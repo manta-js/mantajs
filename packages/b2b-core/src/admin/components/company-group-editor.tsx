@@ -1,0 +1,118 @@
+import { useState } from "react";
+import {
+  Button,
+  Drawer,
+  Input,
+  Label,
+  Text,
+  Textarea,
+  toast,
+} from "@medusajs/ui";
+import { api, Row } from "../lib/api";
+export function CompanyGroupEditor({
+  group,
+  onClose,
+  onSaved,
+}: {
+  group?: Row;
+  onClose: () => void;
+  onSaved: (group: Row) => void;
+}) {
+  const [name, setName] = useState(group?.name || "");
+  const [description, setDescription] = useState(group?.description || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (!name.trim()) {
+      setError("Enter the company group name.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const { company_group } = await api(
+        `/admin/b2b/company-groups${group ? `/${group.id}` : ""}`,
+        "POST",
+        { name: name.trim(), description: description.trim() || null },
+      );
+      toast.success(group ? "Company group updated" : "Company group created");
+      onSaved(company_group);
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Drawer
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose();
+      }}
+    >
+      <Drawer.Content>
+        <Drawer.Header>
+          <Drawer.Title>
+            {group ? "Edit company group" : "Create company group"}
+          </Drawer.Title>
+          <Drawer.Description>
+            Group companies to target native price lists and promotions.
+          </Drawer.Description>
+        </Drawer.Header>
+        <Drawer.Body>
+          <form
+            id="company-group-editor"
+            onSubmit={save}
+            className="flex flex-col gap-y-6"
+          >
+            {error && (
+              <Text role="alert" size="small" className="text-ui-fg-error">
+                {error}
+              </Text>
+            )}
+            <div className="flex flex-col gap-y-2">
+              <Label htmlFor="company-group-name">Name</Label>
+              <Input
+                id="company-group-name"
+                value={name}
+                maxLength={200}
+                required
+                disabled={busy}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-y-2">
+              <Label htmlFor="company-group-description">Description</Label>
+              <Textarea
+                id="company-group-description"
+                value={description}
+                maxLength={2000}
+                disabled={busy}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </div>
+          </form>
+        </Drawer.Body>
+        <Drawer.Footer>
+          <Button
+            size="small"
+            variant="secondary"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="small"
+            form="company-group-editor"
+            type="submit"
+            isLoading={busy}
+          >
+            {group ? "Save" : "Create company group"}
+          </Button>
+        </Drawer.Footer>
+      </Drawer.Content>
+    </Drawer>
+  );
+}

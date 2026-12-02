@@ -1,0 +1,27 @@
+# Manta Dashboard 1.0.0
+
+Distribution candidate for Medusa2.23.1/UI4.3.1. The final archive receipt determines qualification. No current public documentation URL or registry publication is assumed.
+
+- [Current reference](docs/index.md)
+- [Release manifest](docs/release-manifest.json)
+- [overview](docs/overview.md)
+- [installation](docs/installation.md)
+- [data](docs/data.md)
+- [api](docs/api.md)
+- [extensions](docs/extensions.md)
+- [use-cases](docs/use-cases.md)
+- [security](docs/security.md)
+- [operations](docs/operations.md)
+- [compatibility](docs/compatibility.md)
+- [release](docs/release.md)
+
+## Guides
+
+- [Dashboard overview](docs/guides/en/dashboard.md)
+- [Comprendre le Dashboard](docs/guides/fr/dashboard.md)
+- [Configuration and ejection](docs/dashboard-guide.md)
+
+## Earlier editions
+
+- [Historical compatibility](docs/compatibility-history.md)
+- [Historical release notes](docs/release-history.md)

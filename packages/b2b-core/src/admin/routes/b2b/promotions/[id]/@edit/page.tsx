@@ -1,0 +1,5 @@
+import { commerceScreen } from "../../../../../commerce/screen";
+
+const view = commerceScreen("promotionEditDetails");
+const Page = () => <view.Page />;
+export default Page;

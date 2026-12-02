@@ -1,0 +1,216 @@
+import {
+  createStep,
+  createWorkflow,
+  StepResponse,
+  WorkflowResponse,
+  transform,
+  when,
+} from "@medusajs/framework/workflows-sdk";
+import {
+  acquireLockStep,
+  releaseLockStep,
+  deleteLineItemsWorkflow,
+  updateTaxLinesWorkflow,
+  refreshCartItemsWorkflow,
+  createPaymentCollectionForCartWorkflow,
+  createPaymentSessionsWorkflow,
+  updatePaymentSessionClientDataWorkflow,
+} from "@medusajs/medusa/core-flows";
+import {
+  guardCompanyCartMutation,
+  type CompanyCartMutationInput,
+} from "../lib/cart-hold";
+
+/* Company Cart mutations that the native `validate` hooks do not cover. Each wrapper
+ * takes the raw cart_id lock, checks Buyer access and purchase state in a step under
+ * it, then composes the native workflow with runAsStep: as a sub-workflow the native
+ * skips its own cart_id lock and release, so the lock is taken once and released
+ * once, by the wrapper. A failure compensates the native steps, then the acquisition
+ * step releases the lock. Wrappers are not stored: an HTTP retry is a new run that
+ * takes the lock and re-checks. A parent composing them must hold cart_id itself. */
+
+export type CompanyCartInput = {
+  company_id: string;
+  cart_id: string;
+  customer_id: string;
+};
+
+// 30 s covers the checks and one native write and bounds a lock left by a dead process.
+
+const b2bGuardCompanyCartMutationStep = createStep(
+  "b2b-guard-company-cart-mutation",
+  async (input: CompanyCartMutationInput, { container }) =>
+    new StepResponse(await guardCompanyCartMutation(container, input)),
+);
+
+const b2bDeleteCompanyCartItemsWorkflow = createWorkflow(
+  "b2b-delete-company-cart-items",
+  (input: CompanyCartInput & { ids: string[] }) => {
+    acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 30 });
+    const guard = b2bGuardCompanyCartMutationStep(
+      transform({ input }, ({ input }) => ({
+        company_id: input.company_id,
+        cart_id: input.cart_id,
+        customer_id: input.customer_id,
+        line_ids: input.ids,
+      })),
+    );
+    // Native order: delete, then refresh; the refresh hook re-checks the hold too.
+    const deleted = deleteLineItemsWorkflow.runAsStep({
+      input: transform({ input, guard }, ({ input, guard }) => ({
+        cart_id: guard.cart_id,
+        ids: input.ids,
+      })),
+    });
+    releaseLockStep({
+      key: transform({ input, deleted }, ({ input }) => input.cart_id),
+    });
+    return new WorkflowResponse(guard);
+  },
+);
+
+const b2bUpdateCompanyCartTaxesWorkflow = createWorkflow(
+  "b2b-update-company-cart-taxes",
+  (input: CompanyCartInput) => {
+    acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 30 });
+    const guard = b2bGuardCompanyCartMutationStep(input);
+    const updated = updateTaxLinesWorkflow.runAsStep({
+      input: transform({ guard }, ({ guard }) => ({
+        cart_id: guard.cart_id,
+        force_tax_calculation: true,
+      })),
+    });
+    releaseLockStep({
+      key: transform({ input, updated }, ({ input }) => input.cart_id),
+    });
+    return new WorkflowResponse(guard);
+  },
+);
+
+/** Native client-data update takes no cart lock at all; this wrapper adds it. */
+const b2bUpdateCompanyPaymentSessionWorkflow = createWorkflow(
+  "b2b-update-company-payment-session",
+  (
+    input: CompanyCartInput & {
+      payment_session_id: string;
+      payment_collection_id?: string;
+      client_data: Record<string, unknown>;
+    },
+  ) => {
+    acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 30 });
+    const guard = b2bGuardCompanyCartMutationStep(
+      transform({ input }, ({ input }) => ({
+        company_id: input.company_id,
+        cart_id: input.cart_id,
+        customer_id: input.customer_id,
+        payment_session: {
+          id: input.payment_session_id,
+          collection_id: input.payment_collection_id,
+        },
+      })),
+    );
+    const updated = updatePaymentSessionClientDataWorkflow.runAsStep({
+      input: transform({ input, guard }, ({ input, guard }) => ({
+        payment_collection_id: guard.payment_collection_id!,
+        payment_session_id: input.payment_session_id,
+        client_data: input.client_data,
+      })),
+    });
+    releaseLockStep({
+      key: transform({ input, updated }, ({ input }) => input.cart_id),
+    });
+    return new WorkflowResponse(updated);
+  },
+);
+
+/** Returns the existing collection instead of failing like the native workflow. */
+const b2bCreateCompanyPaymentCollectionWorkflow = createWorkflow(
+  "b2b-create-company-payment-collection",
+  (input: CompanyCartInput) => {
+    acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 30 });
+    const guard = b2bGuardCompanyCartMutationStep(input);
+    const created = when(
+      "b2b-company-cart-without-payment-collection",
+      { guard },
+      ({ guard }) => !guard.payment_collection_id,
+    ).then(() =>
+      createPaymentCollectionForCartWorkflow.runAsStep({
+        input: transform({ guard }, ({ guard }) => ({
+          cart_id: guard.cart_id,
+        })),
+      }),
+    );
+    releaseLockStep({
+      key: transform({ input, created }, ({ input }) => input.cart_id),
+    });
+    return new WorkflowResponse(
+      transform(
+        { guard, created },
+        ({ guard, created }) =>
+          guard.payment_collection_id ?? (created as any)?.id ?? null,
+      ),
+    );
+  },
+);
+
+/** Refresh, collection and provider session form one locked unit. The collection is
+ * read before the refresh: the refresh only updates an existing one, and nothing else
+ * can create it while the lock is held. A failure compensates the whole unit. */
+const b2bCreateCompanyCartPaymentWorkflow = createWorkflow(
+  "b2b-create-company-cart-payment",
+  (
+    input: CompanyCartInput & {
+      provider_id: string;
+      data?: Record<string, unknown>;
+    },
+  ) => {
+    // A provider call runs under the lock: same 120 s TTL as native completion.
+    acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 120 });
+    const guard = b2bGuardCompanyCartMutationStep(
+      transform({ input }, ({ input }) => ({
+        company_id: input.company_id,
+        cart_id: input.cart_id,
+        customer_id: input.customer_id,
+        checkout_contact: true,
+      })),
+    );
+    const refreshed = refreshCartItemsWorkflow.runAsStep({
+      input: transform({ guard }, ({ guard }) => ({ cart_id: guard.cart_id })),
+    });
+    const created = when(
+      "b2b-company-cart-payment-without-collection",
+      { guard },
+      ({ guard }) => !guard.payment_collection_id,
+    ).then(() =>
+      createPaymentCollectionForCartWorkflow.runAsStep({
+        input: transform({ guard, refreshed }, ({ guard }) => ({
+          cart_id: guard.cart_id,
+        })),
+      }),
+    );
+    const session = createPaymentSessionsWorkflow.runAsStep({
+      input: transform(
+        { input, guard, created },
+        ({ input, guard, created }) => ({
+          payment_collection_id:
+            guard.payment_collection_id ?? (created as any).id,
+          provider_id: input.provider_id,
+          data: input.data,
+          customer_id: input.customer_id,
+        }),
+      ),
+    });
+    releaseLockStep({
+      key: transform({ input, session }, ({ input }) => input.cart_id),
+    });
+    return new WorkflowResponse(session);
+  },
+);
+
+export {
+  b2bDeleteCompanyCartItemsWorkflow as deleteCompanyCartItemsWorkflow,
+  b2bUpdateCompanyCartTaxesWorkflow as updateCompanyCartTaxesWorkflow,
+  b2bUpdateCompanyPaymentSessionWorkflow as updateCompanyPaymentSessionWorkflow,
+  b2bCreateCompanyPaymentCollectionWorkflow as createCompanyPaymentCollectionWorkflow,
+  b2bCreateCompanyCartPaymentWorkflow as createCompanyCartPaymentWorkflow,
+};

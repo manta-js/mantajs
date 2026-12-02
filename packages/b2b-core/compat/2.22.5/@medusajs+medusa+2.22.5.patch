@@ -1,0 +1,13 @@
+diff --git a/node_modules/@medusajs/medusa/dist/api/admin/returns/[id]/dismiss-items/[action_id]/route.js b/node_modules/@medusajs/medusa/dist/api/admin/returns/[id]/dismiss-items/[action_id]/route.js
+index cf106f7..5ba2bd4 100644
+--- a/node_modules/@medusajs/medusa/dist/api/admin/returns/[id]/dismiss-items/[action_id]/route.js
++++ b/node_modules/@medusajs/medusa/dist/api/admin/returns/[id]/dismiss-items/[action_id]/route.js
+@@ -33,7 +33,7 @@ exports.POST = POST;
+ const DELETE = async (req, res) => {
+     const remoteQuery = req.scope.resolve(utils_1.ContainerRegistrationKeys.REMOTE_QUERY);
+     const { id, action_id } = req.params;
+-    const { result: orderPreview } = await (0, core_flows_1.removeItemReturnActionWorkflow)(req.scope).run({
++    const { result: orderPreview } = await (0, core_flows_1.removeItemReceiveReturnActionWorkflow)(req.scope).run({
+         input: {
+             return_id: id,
+             action_id,

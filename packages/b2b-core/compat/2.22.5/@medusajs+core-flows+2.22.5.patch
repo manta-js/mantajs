@@ -1,0 +1,58 @@
+diff --git a/node_modules/@medusajs/core-flows/dist/cart/workflows/list-shipping-options-for-cart.js b/node_modules/@medusajs/core-flows/dist/cart/workflows/list-shipping-options-for-cart.js
+index e07bea6..36b095b 100644
+--- a/node_modules/@medusajs/core-flows/dist/cart/workflows/list-shipping-options-for-cart.js
++++ b/node_modules/@medusajs/core-flows/dist/cart/workflows/list-shipping-options-for-cart.js
+@@ -215,7 +215,7 @@ exports.listShippingOptionsForCartWorkflow = (0, workflows_sdk_1.createWorkflow)
+                     region_id: cart.region_id,
+                     region: cart.region,
+                     customer_id: cart.customer_id,
+-                    customer: cart.customer,
++                    customer: setPricingContextResult?.customer ?? cart.customer,
+                 },
+             },
+         };
+diff --git a/node_modules/@medusajs/core-flows/dist/cart/workflows/update-line-item-in-cart.js b/node_modules/@medusajs/core-flows/dist/cart/workflows/update-line-item-in-cart.js
+index b9fbe3f..a0ac27b 100644
+--- a/node_modules/@medusajs/core-flows/dist/cart/workflows/update-line-item-in-cart.js
++++ b/node_modules/@medusajs/core-flows/dist/cart/workflows/update-line-item-in-cart.js
+@@ -175,7 +175,7 @@ exports.updateLineItemInCartWorkflow = (0, workflows_sdk_1.createWorkflow)({
+             region_id: data.cart.region_id,
+             region: data.cart.region,
+             customer_id: data.cart.customer_id,
+-            customer: data.cart.customer,
++            customer: data.setPricingContextResult?.customer ?? data.cart.customer,
+         };
+     });
+     const shouldRemoveItem = (0, workflows_sdk_1.transform)({ input }, ({ input }) => !!((0, utils_1.isDefined)(input.update.quantity) &&
+diff --git a/node_modules/@medusajs/core-flows/dist/order/utils/fields.js b/node_modules/@medusajs/core-flows/dist/order/utils/fields.js
+index d6caf6a..9c294eb 100644
+--- a/node_modules/@medusajs/core-flows/dist/order/utils/fields.js
++++ b/node_modules/@medusajs/core-flows/dist/order/utils/fields.js
+@@ -21,6 +21,7 @@ exports.productVariantsFields = [
+     "product.collection.title",
+     "product.handle",
+     "product.discountable",
++    "product.shipping_profile.id",
+     "inventory_items.inventory_item_id",
+     "inventory_items.inventory.id",
+     "inventory_items.required_quantity",
+@@ -42,15 +43,14 @@ exports.productVariantsFields = [
+  * `requiredVariantFieldsForInventoryConfirmation`). Must be passed with
+  * `computeAutomaticTags: true`.
+  *
+- * Deliberately kept separate from the cart module's equivalent: these fields never
+- * read a shipping profile, so tagging this response with
+- * `LinkProductShippingProfile:list:*` would evict it every time a product's shipping
+- * profile is attached or detached, for no coverage.
++ * Shipping profile links determine whether a line requires shipping, including
++ * physical products whose inventory is not managed.
+  */
+ exports.productVariantsCacheTags = [
+     // Reservations adjust inventory levels without emitting inventory level events.
+     "ReservationItem:list:*",
+     "LinkProductVariantInventoryItem:list:*",
+     "LinkSalesChannelStockLocation:list:*",
++    "LinkProductShippingProfile:list:*",
+ ];
+ //# sourceMappingURL=fields.js.map
+\ No newline at end of file

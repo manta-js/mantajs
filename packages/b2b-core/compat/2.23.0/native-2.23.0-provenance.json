@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "archives": [
+    {
+      "package": "@medusajs/core-flows",
+      "version": "2.23.0",
+      "url": "https://registry.npmjs.org/@medusajs/core-flows/-/core-flows-2.23.0.tgz",
+      "integrity": "sha512-TOXWVOGna+eUXHH/TM1zshfeRAxnXj729HzHx6c9ZoIlg4qxf3QpXXPmAJip2AkM4DX6DuFT0TViqzO7mINebA==",
+      "sha256": "fe5b9d77bfc4d52ea5bb998bdf3b1baed5ee9b90d8cacb02ea30e760091c8735"
+    },
+    {
+      "package": "@medusajs/medusa",
+      "version": "2.23.0",
+      "url": "https://registry.npmjs.org/@medusajs/medusa/-/medusa-2.23.0.tgz",
+      "integrity": "sha512-ZeHYqk2f01b+DwqiUxyKNYX4A1mzrIUvBkOloE14X6YqNQUp5EVnHHF5yUT383yi7lLM4R5Pst8Yn1L0bas8Kg==",
+      "sha256": "1e9cbc0a1fdc2196f2b652c9f2e2cb6c63e4eb28f3b6990567db1be1edadbc1a"
+    },
+    {
+      "package": "@medusajs/draft-order",
+      "version": "2.23.0",
+      "url": "https://registry.npmjs.org/@medusajs/draft-order/-/draft-order-2.23.0.tgz",
+      "integrity": "sha512-vZhn/46UlDCDP2I92Z+3osRLlDkUS18Md0gPdoOO5P+iEI9Zp6t1rMJn0uSLxqjC5A+Xt4TeBA5xd7KA89OC/g==",
+      "sha256": "cf33c52f3356c2d4441d382ea3f6e08782564a82c037a375acde87fcddde29d8"
+    }
+  ],
+  "patchedFiles": [
+    {
+      "package": "@medusajs/core-flows",
+      "path": "dist/cart/workflows/list-shipping-options-for-cart.js",
+      "pristineSha256": "f47882bd0d4e05012e252108cb26048cf58e4af29891c25299c1be4930e4c620",
+      "patchedSha256": "7655fec0d15edb106f931c385d68452c8c3c4437d7413744fe3f086f1d0df082"
+    },
+    {
+      "package": "@medusajs/core-flows",
+      "path": "dist/cart/workflows/update-line-item-in-cart.js",
+      "pristineSha256": "757b78b9a9cd021f83c58a2dabcaeafe182454b97a6f2943c9caa7cefb096da4",
+      "patchedSha256": "c5f642fbd0ed5915ec1d1effb3ff4f9975f358af6d1fb5a9e27430cd7e93f00f"
+    },
+    {
+      "package": "@medusajs/core-flows",
+      "path": "dist/order/utils/fields.js",
+      "pristineSha256": "dfcaae34c4fe5d37be9db4aed81298060e6207140e189d00c55e558503a37c51",
+      "patchedSha256": "a4b836483c2fc18d09f911d91921f5ac7b4f20d9cc159a5148ea6c31576f5275"
+    },
+    {
+      "package": "@medusajs/medusa",
+      "path": "dist/api/admin/returns/[id]/dismiss-items/[action_id]/route.js",
+      "pristineSha256": "296248c05a74b3c709a00a738bfde2282ee39afb5bf1b3ea0ea52cbab3e1fc57",
+      "patchedSha256": "205a24cda893fdb2d207074293ad729d791c8e72927583304d04e5ff4f38a659"
+    }
+  ],
+  "draftOrder": {
+    "verdict": "published-assets-present-no-patch",
+    "assets": [
+      ".medusa/server/src/index.js",
+      ".medusa/server/src/admin/index.js",
+      ".medusa/server/src/admin/index.mjs",
+      ".medusa/server/src/types/http/draft-orders/responses.js",
+      ".medusa/server/src/types/http/draft-orders/payloads.js",
+      ".medusa/server/src/types/http/orders/entity.js",
+      ".medusa/server/src/types/http/orders/requests.js"
+    ]
+  },
+  "license": "MIT; see LICENSE.medusa.txt",
+  "vendoredSourceVersion": "2.22.5 (unchanged; not reattributed to 2.23.0)",
+  "patches": [
+    {
+      "path": "@medusajs+core-flows+2.23.0.patch",
+      "sha256": "afde01738c679eb5e8965123b0f59696827cefac24591763642a4b5a2caa733d"
+    },
+    {
+      "path": "@medusajs+medusa+2.23.0.patch",
+      "sha256": "8e3db64f9274a9e564ba196c8a036bab04ca94f329b00eb84c91bb61dc4b69e6"
+    }
+  ],
+  "archiveInspectionDate": "2026-11-24"
+}

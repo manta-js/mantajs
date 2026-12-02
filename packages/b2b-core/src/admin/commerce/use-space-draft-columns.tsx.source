@@ -1,0 +1,52 @@
+import { createDataTableColumnHelper } from "@medusajs/ui"
+import { useMemo } from "react"
+import { useTranslation } from "react-i18next"
+
+import { transactionContact } from "../../../lib/commerce-space/company-draft"
+import { useCommerceSpace } from "../../../providers/commerce-space-provider"
+
+/** The Company the B2B draft routes attach to each draft. */
+type B2BDraft = {
+  email?: string | null
+  company?: { id: string; name?: string | null } | null
+}
+
+type DraftColumn = { id?: string; accessorKey?: unknown }
+
+const isCustomerColumn = (column: DraftColumn) =>
+  (column.id ?? column.accessorKey) === "customer_id"
+
+const columnHelper = createDataTableColumnHelper<B2BDraft>()
+
+/**
+ * The native draft order columns, led in the B2B space by the Company of the
+ * draft and its transaction contact, which replace the customer column.
+ */
+export const useSpaceDraftColumns = <TColumn extends DraftColumn>(
+  columns: TColumn[]
+): TColumn[] => {
+  const { t } = useTranslation()
+  const { space } = useCommerceSpace()
+
+  return useMemo(() => {
+    if (space !== "b2b") {
+      return columns
+    }
+
+    const leading = [
+      columnHelper.display({
+        id: "b2b_company",
+        header: t("b2b.orders.company"),
+        cell: ({ row }) => row.original.company?.name || "-",
+      }),
+      // The contact the draft is placed with, not the customer record.
+      columnHelper.display({
+        id: "b2b_contact",
+        header: t("b2b.orders.contact"),
+        cell: ({ row }) => transactionContact(row.original) ?? "-",
+      }),
+    ] as unknown as TColumn[]
+
+    return [...leading, ...columns.filter((column) => !isCustomerColumn(column))]
+  }, [columns, space, t])
+}

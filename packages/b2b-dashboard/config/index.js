@@ -1,0 +1,294 @@
+// Selects @mantajs/dashboard in place of @medusajs/dashboard for the Medusa admin
+// build. @medusajs/admin-bundler writes `import App from "@medusajs/dashboard"`
+// and `@import "@medusajs/dashboard/css"`; plugins import
+// "@medusajs/dashboard/components", "/hooks" and "/lib". Vite aliases send all
+// of them to this package, so the app, its widgets and plugins share one copy
+// of every provider and of the QueryClient.
+//
+// The merchant's admin options, including their own vite callback, are kept.
+
+"use strict"
+
+const crypto = require("node:crypto")
+const fs = require("node:fs")
+const path = require("node:path")
+
+// Frontend import boundaries whose browser closures contain CommonJS.
+// The emitted-graph regression checks this list; CLI/build helpers stay out.
+const BROWSER_DEPENDENCIES = require("./browser-dependencies.json")
+
+const PACKAGE_ROOT = path.resolve(__dirname, "..")
+const PLUGIN_NAME = "b2b-dashboard:selection"
+
+// Public entries of @medusajs/dashboard 2.22.5 and their files in this package.
+const ENTRIES = {
+  "": { dist: "dist/app.mjs", source: "src/app.tsx" },
+  "/components": { dist: "dist/components.mjs", source: "src/exports/components.tsx" },
+  "/hooks": { dist: "dist/hooks.mjs", source: "src/exports/hooks.ts" },
+  "/lib": { dist: "dist/lib.mjs", source: "src/exports/lib.ts" },
+  "/css": { dist: "dist/app.css", source: "src/index.css" },
+}
+
+// Packages that hold React contexts or module state shared between the
+// dashboard, widgets and plugins. One copy each.
+const DEDUPE = [
+  "react",
+  "react-dom",
+  "react-router-dom",
+  "react-router",
+  "react-i18next",
+  "i18next",
+  "@tanstack/react-query",
+  "@medusajs/ui",
+  "@medusajs/js-sdk",
+  "@medusajs/icons",
+]
+
+const UPSTREAM = "@medusajs/dashboard"
+const escape = (value) => value.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")
+
+const matchesUpstream = (find) => {
+  if (typeof find === "string") {
+    return find === UPSTREAM || find.startsWith(`${UPSTREAM}/`)
+  }
+  if (find instanceof RegExp) {
+    return Object.keys(ENTRIES).some((suffix) => find.test(`${UPSTREAM}${suffix}`))
+  }
+  return false
+}
+
+const normalizeAlias = (alias) => {
+  if (!alias) return []
+  if (Array.isArray(alias)) return alias
+  return Object.entries(alias).map(([find, replacement]) => ({ find, replacement }))
+}
+
+/**
+ * Where the dashboard code is taken from: the built package (default) or an
+ * ejected copy of its sources.
+ */
+function resolveDashboardTarget(options = {}) {
+  const cwd = options.cwd ?? process.cwd()
+  if (options.ejected) {
+    const dir = path.resolve(cwd, options.ejected)
+    const manifest = path.join(dir, "EJECTED.json")
+    if (!fs.existsSync(manifest)) {
+      throw new Error(
+        `[${PLUGIN_NAME}] ${dir} is not an ejected B2B dashboard (EJECTED.json missing). ` +
+          "Run `b2b-dashboard eject` first or remove the `ejected` option."
+      )
+    }
+    return { mode: "source", dir }
+  }
+  const dist = path.join(PACKAGE_ROOT, ENTRIES[""].dist)
+  if (!fs.existsSync(dist)) {
+    throw new Error(
+      `[${PLUGIN_NAME}] ${dist} is missing. Build @mantajs/dashboard before building the admin.`
+    )
+  }
+  return { mode: "dist", dir: PACKAGE_ROOT }
+}
+
+function createDashboardAliases(target) {
+  return Object.entries(ENTRIES).map(([suffix, files]) => ({
+    find: new RegExp(`^${escape(UPSTREAM + suffix)}$`),
+    replacement: path.join(target.dir, target.mode === "source" ? files.source : files.dist),
+  }))
+}
+
+/**
+ * Vite plugin that keeps the selection effective once Vite has merged every
+ * config: it refuses a competing alias and, for ejected sources, compiles the
+ * stylesheet with Tailwind over those sources.
+ */
+function b2bDashboardVitePlugin(target, aliases) {
+  const ours = new Set(aliases.map((a) => a.replacement))
+  const sourceCss = target.mode === "source" ? path.join(target.dir, ENTRIES["/css"].source) : null
+
+  return {
+    name: PLUGIN_NAME,
+    enforce: "pre",
+    config(config) {
+      config.optimizeDeps = {
+        ...config.optimizeDeps,
+        include: [...new Set([
+          ...(config.optimizeDeps?.include ?? []),
+          ...BROWSER_DEPENDENCIES.dashboard.map((id) => `@mantajs/dashboard > ${id}`),
+        ])],
+      }
+      if (target.mode !== "source") return
+      // Ejected sources are application code: let Vite crawl them instead of
+      // pre-bundling them as a dependency.
+      const include = config.optimizeDeps?.include
+      if (Array.isArray(include)) {
+        config.optimizeDeps.include = include.filter(
+          (id) => id !== UPSTREAM && !id.startsWith(`${UPSTREAM}/`)
+        )
+      }
+    },
+    configResolved(resolved) {
+      const first = resolved.resolve.alias.find((entry) => matchesUpstream(entry.find))
+      if (!first || !ours.has(first.replacement)) {
+        throw new Error(
+          `[${PLUGIN_NAME}] "${UPSTREAM}" does not resolve to the B2B dashboard ` +
+            `(first alias: ${first ? String(first.replacement) : "none"}).`
+        )
+      }
+    },
+    async transform(code, id) {
+      if (!sourceCss || id.split("?")[0] !== sourceCss) return null
+      const bundler = require.resolve("@medusajs/admin-bundler", { paths: [process.cwd()] })
+      const req = require("node:module").createRequire(bundler)
+      const postcss = req("postcss")
+      const tailwind = req("tailwindcss")
+      const result = await postcss([
+        tailwind({
+          presets: [require(path.join(target.dir, "build/ui-preset.cjs"))],
+          content: { files: [path.join(target.dir, "src/**/*.{ts,tsx,mjs}")] },
+          darkMode: "class",
+        }),
+      ]).process(code, { from: id, to: id })
+      return { code: result.css, map: null }
+    },
+  }
+}
+
+// @medusajs/draft-order, a default plugin of Medusa, imports permission
+// hooks that this community dashboard does not have. Its admin bundle is
+// replaced by the adaptation in src/extensions/draft-order, made from that
+// exact bundle (PROVENANCE/DRAFT_ORDER.json). Medusa still discovers the
+// plugin and its routes once, through the same import.
+const DRAFT_ORDER_ADMIN = "@medusajs/draft-order/admin"
+const DRAFT_ORDER_PLUGIN_NAME = "b2b-dashboard:draft-order"
+
+function readDraftOrderProvenance() {
+  const file = path.join(PACKAGE_ROOT, "PROVENANCE/DRAFT_ORDER.json")
+  const provenance = JSON.parse(fs.readFileSync(file, "utf8"))
+  return { upstream: provenance.upstream, output: provenance.output.path }
+}
+
+const sha256 = (file) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex")
+const isBare = (id) => !id.startsWith(".") && !id.startsWith("/") && !id.startsWith("\0") && !path.isAbsolute(id)
+
+/**
+ * Vite plugin that resolves the admin bundle of @medusajs/draft-order to its
+ * adaptation. The installed bundle must be the one it was made from; the
+ * adaptation's own imports resolve from the installed plugin, which owns
+ * those dependencies.
+ */
+function b2bDraftOrderVitePlugin(target, provenance = readDraftOrderProvenance()) {
+  const adapted = path.join(target.dir, provenance.output)
+  let installed = null
+
+  return {
+    name: DRAFT_ORDER_PLUGIN_NAME,
+    enforce: "pre",
+    config(config) {
+      // The adaptation is not a prebuilt dependency: its imports go through
+      // resolveId below.
+      const exclude = config.optimizeDeps?.exclude ?? []
+      config.optimizeDeps = {
+        ...config.optimizeDeps,
+        exclude: exclude.includes(DRAFT_ORDER_ADMIN) ? exclude : [...exclude, DRAFT_ORDER_ADMIN],
+      }
+      // Bundle the browser closures, not individual failing CJS leaves.
+      // Resolve them from the native plugin that owns the adapted imports,
+      // including when npm keeps a dependency nested rather than hoisted.
+      config.optimizeDeps.include = [...new Set([
+        ...(config.optimizeDeps.include ?? []).filter((id) => id !== DRAFT_ORDER_ADMIN),
+        `${provenance.upstream.name} > use-sync-external-store/shim`,
+        ...BROWSER_DEPENDENCIES.draft.map((id) => `${provenance.upstream.name} > ${id}`),
+      ])]
+    },
+    async resolveId(source, importer, options) {
+      if (source === DRAFT_ORDER_ADMIN) {
+        const resolved = await this.resolve(source, importer, { ...options, skipSelf: true })
+        if (!resolved || resolved.external) return null
+        const file = resolved.id.split("?")[0]
+        if (installed !== file) {
+          const { name, version, sha256: expected } = provenance.upstream
+          if (sha256(file) !== expected) {
+            throw new Error(
+              `[${DRAFT_ORDER_PLUGIN_NAME}] ${file} is not the admin bundle of ${name} ${version} ` +
+                "that @mantajs/dashboard adapts. Install " + `${name}@${version}.`
+            )
+          }
+          if (!fs.existsSync(adapted)) {
+            throw new Error(`[${DRAFT_ORDER_PLUGIN_NAME}] ${adapted} is missing.`)
+          }
+          installed = file
+        }
+        return adapted
+      }
+      if (installed && importer && importer.split("?")[0] === adapted && isBare(source)) {
+        return this.resolve(source, installed, { ...options, skipSelf: true })
+      }
+      return null
+    },
+  }
+}
+
+/**
+ * Composes the merchant's vite config with the dashboard selection.
+ * `userVite` is the merchant's `admin.vite` callback, if any.
+ */
+function composeVite(userVite, target) {
+  const aliases = createDashboardAliases(target)
+  return (baseConfig) => {
+    const user = (userVite ? userVite(baseConfig) : undefined) ?? {}
+    const userAlias = normalizeAlias(user.resolve?.alias)
+    const competing = userAlias.find((entry) => matchesUpstream(entry.find))
+    if (competing) {
+      throw new Error(
+        `[${PLUGIN_NAME}] admin.vite already aliases ${String(competing.find)}. ` +
+          "Remove that alias: withB2BDashboard selects the dashboard."
+      )
+    }
+    const dedupe = [...new Set([...(user.resolve?.dedupe ?? []), ...DEDUPE])]
+    const include = [...(user.optimizeDeps?.include ?? [])]
+    if (target.mode === "dist") {
+      // Pre-bundle the four entries together so their shared chunks (contexts,
+      // QueryClient) stay single instances in development.
+      for (const suffix of ["/components", "/hooks", "/lib"]) {
+        if (!include.includes(UPSTREAM + suffix)) include.push(UPSTREAM + suffix)
+      }
+    }
+    return {
+      ...user,
+      resolve: { ...user.resolve, alias: [...aliases, ...userAlias], dedupe },
+      optimizeDeps: { ...user.optimizeDeps, include },
+      plugins: [
+        b2bDashboardVitePlugin(target, aliases),
+        b2bDraftOrderVitePlugin(target),
+        ...(user.plugins ?? []),
+      ],
+    }
+  }
+}
+
+/**
+ * Returns the `admin` options of medusa-config with the B2B dashboard
+ * selected. Every other admin option is returned unchanged.
+ *
+ *   admin: withB2BDashboard({ backendUrl: "...", vite: (config) => ({...}) })
+ *   admin: withB2BDashboard({}, { ejected: "./b2b-dashboard" })
+ */
+function withB2BDashboard(admin = {}, options = {}) {
+  if (admin.disable) return admin
+  const target = resolveDashboardTarget(options)
+  return { ...admin, vite: composeVite(admin.vite, target) }
+}
+
+module.exports = {
+  withB2BDashboard,
+  composeVite,
+  createDashboardAliases,
+  resolveDashboardTarget,
+  b2bDashboardVitePlugin,
+  b2bDraftOrderVitePlugin,
+  DEDUPE,
+  DRAFT_ORDER_ADMIN,
+  ENTRIES,
+  PACKAGE_ROOT,
+  PLUGIN_NAME,
+}

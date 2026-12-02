@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "required_checks": [
+    "Source qualifiée",
+    "Types",
+    "Tests",
+    "Build",
+    "Lint",
+    "Dépendances",
+    "Secrets",
+    "Publication confinée"
+  ],
+  "required_audits": [
+    "security",
+    "performance",
+    "ci",
+    "code",
+    "components"
+  ],
+  "max_age_seconds": {
+    "Dépendances": 86400
+  }
+}

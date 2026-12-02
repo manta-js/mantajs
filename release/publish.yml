@@ -1,0 +1,50 @@
+name: Publish npm packages
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact package version to publish
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.1'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install --global npm@11.21.3
+      - name: Check release version
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs'
+          const version = process.env.RELEASE_VERSION
+          if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('A stable version is required')
+          for (const slug of ['b2b-core', 'b2b-dashboard']) {
+            const pkg = JSON.parse(readFileSync(`packages/${slug}/package.json`))
+            if (pkg.version !== version) throw Error(`Version mismatch: ${pkg.name}`)
+          }
+          JS
+      - run: npm ci --strict-peer-deps
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run lint
+      - name: Publish Core
+        run: npm publish --workspace @mantajs/core --access public
+      - name: Publish Dashboard
+        run: npm publish --workspace @mantajs/dashboard --access public

@@ -1,0 +1,437 @@
+import { zodResolver } from "@hookform/resolvers/zod"
+import { HttpTypes } from "@medusajs/types"
+import { Button, Divider, Heading, Input, toast } from "@medusajs/ui"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ComponentType, ReactNode, useEffect } from "react"
+import { Control, useForm, useWatch } from "react-hook-form"
+import { useTranslation } from "react-i18next"
+import { z } from "zod"
+
+import { Form } from "../../../components/common/form"
+import { Combobox } from "../../../components/inputs/combobox"
+import { RouteFocusModal, useRouteModal } from "../../../components/modals"
+import { KeyboundForm } from "../../../components/utilities/keybound-form"
+import { useComboboxData } from "../../../hooks/use-combobox-data"
+import { sdk } from "../../../lib/client"
+import {
+  B2B_DRAFT_ORDERS_PATH,
+  CompanyAddress,
+  CompanyBuyer,
+  companyAddressesPath,
+  companyAddressLabel,
+  companyBuyerOption,
+  companyBuyersPath,
+  companyDraftCreateInput,
+  CompanyDraftCreateInput,
+  CompanyDraftFormValues,
+  defaultCompanyAddressId,
+} from "../../../lib/commerce-space/company-draft"
+import {
+  useCommerceSpace,
+  useSpacePath,
+} from "../../../providers/commerce-space-provider"
+
+type Page<K extends string, T> = {
+  count: number
+  offset: number
+  limit: number
+} & { [key in K]: T[] }
+
+type PageParams = { q?: string; offset?: number; limit?: number }
+
+const companyPath = (id: string) => `/admin/b2b/companies/${encodeURIComponent(id)}`
+type CompanyOption = { id: string; name: string }
+
+async function listCompanies({ id, q, offset, limit }: PageParams & { id?: string | string[] }): Promise<Page<"companies", CompanyOption>> {
+  if (id === undefined) {
+    return sdk.client.fetch("/admin/b2b/companies", { query: { q, offset, limit } })
+  }
+  const companies = await Promise.all([id].flat().map(async (companyId) =>
+    (await sdk.client.fetch<{ company: CompanyOption }>(companyPath(companyId))).company
+  ))
+  return { companies, count: companies.length, offset: 0, limit: companies.length }
+}
+
+const CompanyDraftSchema = z.object({
+  company_id: z.string().min(1),
+  customer_id: z.string(),
+  email: z.string().trim().email(),
+  shipping_address_id: z.string().min(1),
+  region_id: z.string().min(1),
+  sales_channel_id: z.string().min(1),
+})
+
+/**
+ * The draft creation page of the current space: the native page in B2C, the
+ * Company draft page in B2B, whose route only accepts Company data. The whole
+ * page is swapped, so the B2B form reads the route modal of its own page and
+ * not the one bundled with the native extension.
+ */
+export const useSpaceDraftCreatePage = <P extends object>(
+  NativePage: ComponentType<P>
+): ComponentType<P> => {
+  const { space } = useCommerceSpace()
+  return space === "b2b"
+    ? (CompanyDraftCreatePage as ComponentType<P>)
+    : NativePage
+}
+
+/** The Company draft form in the route modal of the dashboard. */
+export const CompanyDraftCreatePage = () => (
+  <RouteFocusModal>
+    <CompanyDraftCreateForm />
+  </RouteFocusModal>
+)
+
+/**
+ * Creates a Company draft. It keeps the layout of the native draft form and
+ * asks for what `POST /admin/b2b/draft-orders` takes: the Company, the
+ * transaction contact with an optional registered buyer, a Company address,
+ * the region and the sales channel. Items, shipping and promotions are added
+ * on the draft page, as for a native draft.
+ */
+export const CompanyDraftCreateForm = () => {
+  const { t } = useTranslation()
+  const { handleSuccess } = useRouteModal()
+  const spacePath = useSpacePath()
+  const { scope } = useCommerceSpace()
+  const queryClient = useQueryClient()
+
+  const form = useForm<CompanyDraftFormValues>({
+    defaultValues: {
+      company_id: "",
+      customer_id: "",
+      email: "",
+      shipping_address_id: "",
+      region_id: "",
+      sales_channel_id: "",
+    },
+    resolver: zodResolver(CompanyDraftSchema),
+  })
+  const companyId = useWatch({ control: form.control, name: "company_id" })
+
+  const companies = useComboboxData({
+    queryKey: scope(["draft-companies"]),
+    queryFn: listCompanies,
+    getOptions: (data) =>
+      data.companies.map((company) => ({
+        label: company.name,
+        value: company.id,
+      })),
+  })
+  const company = useQuery({
+    queryKey: scope(["draft-companies", companyId]),
+    queryFn: () =>
+      sdk.client.fetch<{ company: { id: string; currency_code: string } }>(
+        companyPath(companyId)
+      ),
+    enabled: !!companyId,
+  })
+  const currencyCode = company.data?.company.currency_code
+
+  const buyers = useComboboxData({
+    queryKey: scope(["b2b-company-buyers", companyId]),
+    queryFn: (params: PageParams) =>
+      sdk.client.fetch<Page<"buyers", CompanyBuyer>>(
+        companyBuyersPath(companyId),
+        { query: { offset: params.offset, limit: params.limit } }
+      ),
+    getOptions: (data) => data.buyers.map(companyBuyerOption),
+    enabled: !!companyId,
+  })
+  const addresses = useComboboxData({
+    queryKey: scope(["b2b-company-addresses", companyId]),
+    queryFn: (params: PageParams) =>
+      sdk.client.fetch<Page<"addresses", CompanyAddress>>(
+        companyAddressesPath(companyId),
+        { query: { offset: params.offset, limit: params.limit } }
+      ),
+    getOptions: (data) =>
+      data.addresses.map((address) => ({
+        label: companyAddressLabel(address),
+        value: address.id,
+      })),
+    enabled: !!companyId,
+  })
+  // The draft is priced in the Company currency: only its regions are offered.
+  const regions = useComboboxData({
+    queryKey: ["regions", "company-draft", currencyCode],
+    queryFn: (params: PageParams) =>
+      sdk.admin.region.list({ ...params, currency_code: currencyCode }),
+    getOptions: (data) =>
+      data.regions.map((region) => ({ label: region.name, value: region.id })),
+    enabled: !!currencyCode,
+  })
+  const salesChannels = useComboboxData({
+    queryKey: ["sales-channels", "company-draft"],
+    queryFn: (params: PageParams) =>
+      sdk.admin.salesChannel.list(params),
+    getOptions: (data) =>
+      data.sales_channels.map((channel) => ({
+        label: channel.name,
+        value: channel.id,
+      })),
+  })
+
+  // The server's own default address is preselected and stays editable.
+  // A previous Company's page, kept while the next one loads, is ignored.
+  useEffect(() => {
+    if (!addresses.data || addresses.isPlaceholderData) {
+      return
+    }
+    const id = defaultCompanyAddressId(
+      addresses.data.pages.flatMap((page) => page.addresses)
+    )
+    if (id && !form.getValues("shipping_address_id")) {
+      form.setValue("shipping_address_id", id)
+    }
+  }, [addresses.data, addresses.isPlaceholderData, form])
+
+  const { mutateAsync, isPending } = useMutation({
+    mutationFn: (body: CompanyDraftCreateInput) =>
+      sdk.client.fetch<HttpTypes.AdminDraftOrderResponse>(
+        B2B_DRAFT_ORDERS_PATH,
+        { method: "POST", body }
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["draft-orders", "lists"] }),
+  })
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    await mutateAsync(companyDraftCreateInput(values), {
+      onSuccess: ({ draft_order }) => {
+        handleSuccess(spacePath(`/draft-orders/${draft_order.id}`))
+      },
+      onError: (error) => {
+        toast.error(error.message)
+      },
+    })
+  })
+
+  for (const query of [
+    companies,
+    company,
+    buyers,
+    addresses,
+    regions,
+    salesChannels,
+  ]) {
+    if (query.isError) {
+      throw query.error
+    }
+  }
+
+  // A new Company resets what belongs to the previous one.
+  const onCompanyChange = () => {
+    form.resetField("customer_id")
+    form.resetField("shipping_address_id")
+    form.resetField("region_id")
+  }
+  // A registered buyer brings their email as the contact, which stays editable.
+  const onBuyerChange = (customerId?: string) => {
+    const email = buyers.options.find((o) => o.value === customerId)?.email
+    if (email) {
+      form.setValue("email", email, { shouldDirty: true, shouldValidate: true })
+    }
+  }
+  // Pages of a previous Company or currency are not offered for the next one.
+  const fresh = <T,>(data: { options: T[]; isPlaceholderData: boolean }) =>
+    data.isPlaceholderData ? [] : data.options
+
+  return (
+    <RouteFocusModal.Form form={form}>
+      <KeyboundForm
+        className="flex h-full flex-col overflow-hidden"
+        onSubmit={onSubmit}
+      >
+        <RouteFocusModal.Header />
+        <RouteFocusModal.Body className="flex flex-1 flex-col overflow-hidden">
+          <div className="flex flex-1 flex-col items-center overflow-y-auto">
+            <div className="flex w-full max-w-[720px] flex-col gap-y-6 px-2 py-16">
+              <div>
+                <RouteFocusModal.Title asChild>
+                  <Heading>{t("b2b.drafts.create.title")}</Heading>
+                </RouteFocusModal.Title>
+                <RouteFocusModal.Description asChild>
+                  <span className="sr-only">
+                    {t("b2b.drafts.create.description")}
+                  </span>
+                </RouteFocusModal.Description>
+              </div>
+              <Divider variant="dashed" />
+              <ComboboxField
+                control={form.control}
+                name="company_id"
+                label={t("b2b.drafts.create.company")}
+                hint={t("b2b.drafts.create.companyHint")}
+                options={companies.options}
+                data={companies}
+                searchable
+                onValueChange={onCompanyChange}
+              />
+              <Divider variant="dashed" />
+              <ComboboxField
+                control={form.control}
+                name="customer_id"
+                label={t("b2b.drafts.create.buyer")}
+                hint={t("b2b.drafts.create.buyerHint")}
+                options={fresh(buyers)}
+                data={buyers}
+                disabled={!companyId}
+                optional
+                onValueChange={onBuyerChange}
+              />
+              <Divider variant="dashed" />
+              <Form.Field
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <Form.Item>
+                    <FieldRow
+                      label={t("b2b.drafts.create.contact")}
+                      hint={t("b2b.drafts.create.contactHint")}
+                    >
+                      <Form.Control>
+                        <Input {...field} type="email" autoComplete="off" />
+                      </Form.Control>
+                    </FieldRow>
+                  </Form.Item>
+                )}
+              />
+              <Divider variant="dashed" />
+              <ComboboxField
+                control={form.control}
+                name="shipping_address_id"
+                label={t("b2b.drafts.create.address")}
+                hint={t("b2b.drafts.create.addressHint")}
+                options={fresh(addresses)}
+                data={addresses}
+                disabled={!companyId}
+              />
+              <Divider variant="dashed" />
+              <ComboboxField
+                control={form.control}
+                name="region_id"
+                label={t("fields.region")}
+                hint={t("b2b.drafts.create.regionHint")}
+                options={fresh(regions)}
+                data={regions}
+                disabled={!currencyCode}
+                searchable
+              />
+              <Divider variant="dashed" />
+              <ComboboxField
+                control={form.control}
+                name="sales_channel_id"
+                label={t("fields.salesChannel")}
+                hint={t("b2b.drafts.create.salesChannelHint")}
+                options={salesChannels.options}
+                data={salesChannels}
+                searchable
+              />
+            </div>
+          </div>
+        </RouteFocusModal.Body>
+        <RouteFocusModal.Footer>
+          <div className="flex justify-end gap-x-2">
+            <RouteFocusModal.Close asChild>
+              <Button variant="secondary" size="small">
+                {t("actions.cancel")}
+              </Button>
+            </RouteFocusModal.Close>
+            <Button size="small" type="submit" isLoading={isPending}>
+              {t("actions.save")}
+            </Button>
+          </div>
+        </RouteFocusModal.Footer>
+      </KeyboundForm>
+    </RouteFocusModal.Form>
+  )
+}
+
+/** Label and hint on the left, control on the right, as in the native form. */
+const FieldRow = ({
+  label,
+  hint,
+  optional,
+  children,
+}: {
+  label: string
+  hint: string
+  optional?: boolean
+  children: ReactNode
+}) => (
+  <div className="grid grid-cols-2 gap-x-3">
+    <div className="flex flex-col gap-y-1">
+      <Form.Label optional={optional}>{label}</Form.Label>
+      <Form.Hint>{hint}</Form.Hint>
+    </div>
+    <div>
+      {children}
+      <Form.ErrorMessage />
+    </div>
+  </div>
+)
+
+type PagedOptions = {
+  searchValue: string
+  onSearchValueChange: (value: string) => void
+  fetchNextPage: () => unknown
+  isFetchingNextPage: boolean
+}
+
+const ComboboxField = ({
+  control,
+  name,
+  label,
+  hint,
+  options,
+  data,
+  disabled,
+  optional,
+  searchable,
+  onValueChange,
+}: {
+  control: Control<CompanyDraftFormValues>
+  name: keyof CompanyDraftFormValues
+  label: string
+  hint: string
+  options: { label: string; value: string }[]
+  data: PagedOptions
+  disabled?: boolean
+  optional?: boolean
+  /** The list route searches by name; otherwise the loaded pages are filtered. */
+  searchable?: boolean
+  onValueChange?: (value?: string) => void
+}) => (
+  <Form.Field
+    control={control}
+    name={name}
+    render={({ field: { onChange, ...field } }) => (
+      <Form.Item>
+        <FieldRow label={label} hint={hint} optional={optional}>
+          <Form.Control>
+            <Combobox
+              {...field}
+              onChange={(value?: string) => {
+                onChange(value ?? "")
+                onValueChange?.(value)
+              }}
+              options={options}
+              fetchNextPage={data.fetchNextPage}
+              isFetchingNextPage={data.isFetchingNextPage}
+              {...(searchable
+                ? {
+                    searchValue: data.searchValue,
+                    onSearchValueChange: data.onSearchValueChange,
+                  }
+                : {})}
+              disabled={disabled}
+              autoComplete="off"
+            />
+          </Form.Control>
+        </FieldRow>
+      </Form.Item>
+    )}
+  />
+)

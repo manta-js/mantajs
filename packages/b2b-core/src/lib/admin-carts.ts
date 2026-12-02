@@ -1,0 +1,150 @@
+import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import {
+  ContainerRegistrationKeys,
+  MedusaError,
+} from "@medusajs/framework/utils";
+import { raw } from "@medusajs/framework/mikro-orm/core";
+import { z } from "@medusajs/framework/zod";
+import { core } from "./context";
+import { getCartPurchaseState } from "./cart-hold";
+import {
+  cartPurchaseState,
+  type CartPurchaseStateDTO,
+} from "../modules/b2b-core/cart-hold";
+const key = z.string().min(1).max(120);
+const listSchema = z
+  .object({
+    offset: z.coerce.number().int().min(0).default(0),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    company_id: key.optional(),
+    q: z.string().trim().max(200).optional(),
+  })
+  .strict();
+function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input);
+  if (!result.success)
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, result.error.message);
+  return result.data;
+}
+function notFound(): never {
+  throw new MedusaError(MedusaError.Types.NOT_FOUND, "Company cart not found");
+}
+const adminCartFields = [
+  "id",
+  "email",
+  "created_at",
+  "updated_at",
+  "completed_at",
+  "currency_code",
+  "total",
+  "subtotal",
+  "shipping_total",
+  "tax_total",
+  "customer_id",
+  "customer.*",
+  "items.*",
+  "items.variant.*",
+  "items.variant.product.*",
+  "shipping_address.*",
+  "billing_address.*",
+];
+async function cartProjection(req: MedusaRequest, ctx: any) {
+  const { data } = await req.scope
+    .resolve(ContainerRegistrationKeys.QUERY)
+    .graph({
+      entity: "cart",
+      fields: adminCartFields,
+      filters: { id: ctx.cart_id },
+    });
+  if (!data[0]) notFound();
+  const cart: any = data[0];
+  const purchase_state = await getCartPurchaseState(req.scope, ctx.cart_id);
+  return {
+    ...cart,
+    company: await core(req.scope).retrieveCompany(ctx.company_id),
+    company_id: ctx.company_id,
+    purchase_state,
+    contact: cart.email ?? cart.customer?.email ?? null,
+  };
+}
+export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
+  const input = parse(
+    listSchema.pick({ offset: true, limit: true, company_id: true, q: true }),
+    req.query,
+  );
+  const filters: any = input.company_id ? { company_id: input.company_id } : {};
+  const live = raw(
+    (alias) =>
+      `exists (select 1 from cart c where c.id = ${alias}.cart_id and c.deleted_at is null)`,
+  );
+  filters[live.toString()] = [];
+  if (input.q) {
+    const term = `%${input.q}%`;
+    const predicate = raw(
+      (alias) =>
+        `(${alias}.cart_id ilike ? or exists (select 1 from b2b_company c where c.id = ${alias}.company_id and c.deleted_at is null and c.name ilike ?) or exists (select 1 from cart c where c.id = ${alias}.cart_id and c.deleted_at is null and c.email ilike ?))`,
+      [term, term, term],
+    );
+    filters[predicate.toString()] = [];
+  }
+  const [contexts, count] = await core(req.scope).listAndCountCartContexts(
+    filters,
+    {
+      skip: input.offset,
+      take: input.limit,
+      order: { created_at: "DESC", id: "ASC" },
+    },
+  );
+  let carts: Record<string, unknown>[] = [];
+  if (contexts.length) {
+    const svc = core(req.scope);
+    const cartIds = [...new Set(contexts.map((ctx) => ctx.cart_id))];
+    const companyIds = [...new Set(contexts.map((ctx) => ctx.company_id))];
+    // Each batch explicitly covers the page; native and DML defaults may be smaller.
+    const [{ data }, companies, holds] = await Promise.all([
+      req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+        entity: "cart",
+        fields: adminCartFields,
+        filters: { id: cartIds },
+        pagination: { take: cartIds.length },
+      }),
+      svc.listCompanies({ id: companyIds }, { take: companyIds.length }),
+      svc.listCartHolds({ cart_id: cartIds }, { take: cartIds.length }),
+    ]);
+    const cartsById = new Map(data.map((cart: any) => [cart.id, cart]));
+    const companiesById = new Map(
+      companies.map((company) => [company.id, company]),
+    );
+    const holdsByCartId = new Map(holds.map((hold) => [hold.cart_id, hold]));
+    carts = contexts.map((ctx) => {
+      const cart: any = cartsById.get(ctx.cart_id);
+      const company = companiesById.get(ctx.company_id);
+      // A concurrent deletion must fail the page instead of returning partial rows.
+      if (!cart || !company) notFound();
+      const hold = holdsByCartId.get(ctx.cart_id);
+      const state = cartPurchaseState(hold);
+      return {
+        ...cart,
+        company,
+        company_id: ctx.company_id,
+        purchase_state: {
+          cart_id: ctx.cart_id,
+          state,
+          company_id: state === "open" ? null : hold!.company_id,
+          holder_module: state === "open" ? null : hold!.holder_module,
+          holder_ref: state === "open" ? null : hold!.holder_ref,
+        } satisfies CartPurchaseStateDTO,
+        contact: cart.email ?? cart.customer?.email ?? null,
+      };
+    });
+  }
+  return res.json({ carts, count, offset: input.offset, limit: input.limit });
+}
+export async function cartDetail(req: MedusaRequest, res: MedusaResponse) {
+  const [ctx] = await core(req.scope).listCartContexts(
+    { cart_id: req.params.id },
+    { take: 1 },
+  );
+  if (!ctx) notFound();
+  return res.json({ cart: await cartProjection(req, ctx) });
+}

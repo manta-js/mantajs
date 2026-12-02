@@ -1,0 +1,53 @@
+{
+  "name": "manta-medusa-b2b",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/medusa-b2b.git"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "packageManager": "npm@11.21.3",
+  "workspaces": [
+    "packages/b2b-core",
+    "packages/b2b-dashboard"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace @mantajs/dashboard && npm run build --workspace @mantajs/core",
+    "typecheck": "npm run typecheck --workspace @mantajs/core && tsc --noEmit -p packages/b2b-dashboard/tsconfig.build.json",
+    "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard",
+    "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\"",
+    "postinstall": "patch-package"
+  },
+  "devDependencies": {
+    "patch-package": "8.0.1",
+    "tsx": "^4.20.6",
+    "typescript": "6.0.3",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/core-flows": "2.23.1",
+    "@medusajs/cli": "2.23.1",
+    "@medusajs/dashboard": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/icons": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1",
+    "@medusajs/draft-order": "2.23.1",
+    "@medusajs/eslint-plugin": "2.23.1",
+    "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "@typescript-eslint/parser": "8.74.0",
+    "@hookform/resolvers": "6.0.0",
+    "effect": "4.1.5",
+    "ajv": "8.20.0"
+  },
+  "overrides": {
+    "cross-spawn@^7.0.0": "7.1.0",
+    "glob@14.0.2": "14.0.6",
+    "@rushstack/node-core-library": {
+      "ajv": "8.20.0"
+    }
+  }
+}
