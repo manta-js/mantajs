@@ -28,7 +28,7 @@ Cette carte oriente vers le contrat commun ; les champs, schémas et réponses r
 
 ## Séquence minimale selon le résultat
 
-1. Installer l'archive exacte, aligner les peers, appliquer les deux patchs natifs actifs 2.23.1, migrer et démarrer selon [installation](installation.md). Préparer seulement les ressources natives nécessaires au parcours : région/devise, canal/clé, produit/stock, livraison/provider si checkout.
+1. Installer l'archive exacte, aligner les peers, migrer et démarrer selon [installation](installation.md). Préparer seulement les ressources natives nécessaires au parcours : région/devise, canal/clé, produit/stock, livraison/provider si checkout.
 2. Pour le parcours marchand, suivre le [README](index.md) : Company → Buyer → Order. Pour le parcours Store, suivre [l'exemple Store](use-cases.md) : ouverture Company → catalogue → Cart → livraison/paiement → Order. Si le compte existe, partir de `GET /store/b2b/me/companies` ; ne pas le recréer.
 3. Vérifier le détail Order et ses effets natifs, puis un refus tiers, autre Company et révocation avec token conservé. Vérifier aussi la voie native personnelle et les listes/export affectés.
 4. Ajouter uniquement la politique ou l'extension demandée. Rejouer ses accès directs, listes, mutations, paiements et exports ; un contrôle du seul écran ne ferme pas les API concurrentes.

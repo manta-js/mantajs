@@ -5,15 +5,7 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
-import {
-  createCartWorkflow,
-  addToCartWorkflow,
-  updateCartWorkflow,
-  updateLineItemInCartWorkflow,
-  addShippingMethodToCartWorkflow,
-  updateCartPromotionsWorkflow,
-  listShippingOptionsForCartWithPricingWorkflow,
-} from "@medusajs/medusa/core-flows";
+import { createCartWorkflow } from "@medusajs/medusa/core-flows";
 import {
   core,
   requireCompany,
@@ -28,6 +20,14 @@ import {
   readCompanyOrder,
   selectCompanyCarts,
 } from "../steps/company-resources";
+import { addCompanyCartLineItemsWorkflow } from "../workflows/company-add-line-item";
+import { updateCompanyCartWorkflow } from "../workflows/company-update-cart";
+import { updateCompanyCartPromotionsWorkflow } from "../workflows/company-cart-promotions";
+import { updateCompanyCartLineItemWorkflow } from "../workflows/company-update-line-item";
+import {
+  addCompanyShippingMethodWorkflow,
+  listCompanyShippingOptionsWorkflow,
+} from "../workflows/company-shipping";
 import { completeCompanyCartWorkflow } from "../workflows/company-checkout";
 import {
   deleteCompanyCartItemsWorkflow,
@@ -57,8 +57,7 @@ async function addressesFor(
 }
 function allowedChannels(req: MedusaRequest, salesChannelId?: string) {
   const allowed = (req as any).publishable_key_context?.sales_channel_ids as
-    | string[]
-    | undefined;
+    string[] | undefined;
   if (!allowed?.length) fail("A scoped storefront key is required");
   if (salesChannelId && !allowed.includes(salesChannelId))
     fail("Sales channel not available");
@@ -154,27 +153,26 @@ export async function cart(req: MedusaRequest, res: MedusaResponse) {
     const addresses = input.address_id
       ? await addressesFor(req, req.params.company_id, input.address_id)
       : undefined;
-    const shipping = addresses?.shipping_address ?? cart.shipping_address;
-    const {
-      id: _addressId,
-      created_at: _created,
-      updated_at: _updated,
-      deleted_at: _deleted,
-      ...shippingFields
-    } = shipping ?? {};
-    await updateCartWorkflow(req.scope).run({
+    // The workflow merges transaction changes with the persisted address under
+    // the cart lock. Only an explicit Company address selection replaces fields.
+    const shippingFields = addresses?.shipping_address ?? {};
+    await updateCompanyCartWorkflow(req.scope).run({
       input: {
-        id: cart.id,
-        ...(input.email !== undefined ? { email: input.email } : {}),
-        ...(addresses ? { billing_address: addresses.billing_address } : {}),
-        ...(addresses || input.shipping_address
-          ? {
-              shipping_address: {
-                ...shippingFields,
-                ...input.shipping_address,
-              },
-            }
-          : {}),
+        company_id: req.params.company_id,
+        customer_id: actor(req)!,
+        cart_id: cart.id,
+        update: {
+          ...(input.email !== undefined ? { email: input.email } : {}),
+          ...(addresses ? { billing_address: addresses.billing_address } : {}),
+          ...(addresses || input.shipping_address
+            ? {
+                shipping_address: {
+                  ...shippingFields,
+                  ...input.shipping_address,
+                },
+              }
+            : {}),
+        },
       },
     });
     cart = await getCart(req.scope, cart.id);
@@ -197,8 +195,13 @@ export async function addItem(req: MedusaRequest, res: MedusaResponse) {
     req,
   );
   allowedChannels(req, cart.sales_channel_id);
-  await addToCartWorkflow(req.scope).run({
-    input: { cart_id: cart.id, items: [item] },
+  await addCompanyCartLineItemsWorkflow(req.scope).run({
+    input: {
+      company_id: req.params.company_id,
+      customer_id: actor(req)!,
+      cart_id: cart.id,
+      items: [item],
+    },
   });
   return res.json({ cart: await getCart(req.scope, cart.id) });
 }
@@ -226,8 +229,10 @@ export async function item(req: MedusaRequest, res: MedusaResponse) {
       z.object({ quantity: z.number().int().min(1).max(10000) }).strict(),
       req,
     );
-    await updateLineItemInCartWorkflow(req.scope).run({
+    await updateCompanyCartLineItemWorkflow(req.scope).run({
       input: {
+        company_id: req.params.company_id,
+        customer_id: actor(req)!,
         cart_id: cart.id,
         item_id: req.params.line_id,
         update: { quantity },
@@ -244,8 +249,13 @@ export async function shipping(req: MedusaRequest, res: MedusaResponse) {
     actor(req),
   );
   const { option_id } = body(z.object({ option_id: id }).strict(), req);
-  await addShippingMethodToCartWorkflow(req.scope).run({
-    input: { cart_id: cart.id, options: [{ id: option_id }] },
+  await addCompanyShippingMethodWorkflow(req.scope).run({
+    input: {
+      company_id: req.params.company_id,
+      customer_id: actor(req)!,
+      cart_id: cart.id,
+      options: [{ id: option_id }],
+    },
   });
   return res.json({ cart: await getCart(req.scope, cart.id) });
 }
@@ -365,8 +375,10 @@ export async function promotions(req: MedusaRequest, res: MedusaResponse) {
       .strict(),
     req,
   );
-  const { result } = await updateCartPromotionsWorkflow(req.scope).run({
+  const { result } = await updateCompanyCartPromotionsWorkflow(req.scope).run({
     input: {
+      company_id: req.params.company_id,
+      customer_id: actor(req)!,
       cart_id: cart.id,
       ...input,
       force_refresh_payment_collection: true,
@@ -384,10 +396,10 @@ export async function shippingOptions(req: MedusaRequest, res: MedusaResponse) {
     req.params.cart_id,
     actor(req),
   );
-  const { result } = await listShippingOptionsForCartWithPricingWorkflow(
-    req.scope,
-  ).run({
+  const { result } = await listCompanyShippingOptionsWorkflow(req.scope).run({
     input: {
+      company_id: req.params.company_id,
+      customer_id: actor(req)!,
       cart_id: cart.id,
     },
   });

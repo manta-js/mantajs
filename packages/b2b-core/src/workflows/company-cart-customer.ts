@@ -1,3 +1,4 @@
+import { refreshCompanyCartWorkflow } from "./company-cart-refresh";
 import {
   createStep,
   createWorkflow,
@@ -9,7 +10,6 @@ import {
   acquireLockStep,
   releaseLockStep,
   updateCartsStep,
-  refreshCartItemsWorkflow,
   emitEventStep,
 } from "@medusajs/medusa/core-flows";
 import { CartWorkflowEvents, MedusaError } from "@medusajs/framework/utils";
@@ -48,9 +48,11 @@ const b2bAttachCartCustomerWorkflow = createWorkflow(
     acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 30 });
     const contact = b2bPrepareCartCustomer(input);
     const updated = updateCartsStep(transform(contact, (contact) => [contact]));
-    const refreshed = refreshCartItemsWorkflow.runAsStep({
+    const refreshed = refreshCompanyCartWorkflow.runAsStep({
       input: transform({ input, updated }, ({ input }) => ({
         cart_id: input.cart_id,
+        company_id: input.company_id,
+        customer_id: input.customer_id,
         force_refresh: true,
       })),
     });

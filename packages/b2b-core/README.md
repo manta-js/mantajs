@@ -1,4 +1,4 @@
-# Manta Core 1.0.0
+# Manta Core 1.0.1
 
 `@mantajs/core` ajoute des comptes entreprise à Medusa. Une personne garde son compte Customer personnel et peut acheter pour plusieurs Companies. Les membres actifs d'une même Company partagent ses paniers et son historique. Prix, promotions, commandes, paiements, taxes et stocks restent dans les modules natifs Medusa.
 
@@ -8,7 +8,7 @@ Commencer par [l’installation et la configuration](docs/installation.md), puis
 
 ## État et prérequis
 
-Version **1.0.0** pour **Medusa 2.23.1**, **UI 4.3.1** et **React 19.3.1**. La toolchain vérifiée est **Node 24.14.1** et **npm 11.21.3**. Conserver les versions natives alignées et consulter les [prérequis de compatibilité](docs/compatibility.md).
+Version **1.0.1** pour **Medusa 2.23.1**, **UI 4.3.1** et **React 19.3.1**. La toolchain de référence est **Node 24.14.1** et **npm 11.21.3**. Conserver les versions natives alignées et consulter les [prérequis de compatibilité](docs/compatibility.md).
 
 Prévoir Node compatible avec `engines.node`, une application Medusa configurée, PostgreSQL jetable pour le premier essai, un utilisateur Admin, un Customer authentifiable, une région, un canal de vente, une clé publiable couvrant ce canal, une variante vendable avec stock et une option de livraison disponible. Le plugin ne crée pas ces données métier. Les providers sont choisis par l'application.
 
@@ -17,34 +17,24 @@ Prévoir Node compatible avec `engines.node`, une application Medusa configurée
 Dans la racine d'une application Medusa dont les dépendances sont alignées, installer la version exacte depuis npm. La distribution publique utilise exclusivement le registre npm, sans téléchargement d'archive depuis le site.
 
 ```sh
-npm install --save-dev --save-exact patch-package@8.0.1 typescript@6.0.3
-npm install --strict-peer-deps @mantajs/core@1.0.0 @medusajs/draft-order@2.23.1
+npm install @mantajs/core@1.0.1
 ```
 
-Ajouter cette entrée aux `plugins` existants de `medusa-config.ts`, en conservant `projectConfig` et `modules` de l'application :
+Ajouter cette entrée aux `plugins` existants de `medusa-config.ts`, en conservant la configuration de l’application :
 
 ```ts
 plugins: [{ resolve: "@mantajs/core", options: {} }]
 ```
 
-Le package livre modules, migrations, routes, hooks et pages Admin. Appliquer les **deux patchs natifs 2.23.1 obligatoires** avant le premier build :
+Le package livre modules, migrations, routes, workflows et pages Admin. Migrer puis construire et démarrer l’application :
 
 ```sh
-mkdir -p patches
-cp node_modules/@mantajs/core/compat/*.patch patches/
-npx patch-package
-```
-
-Conserver `patch-package` dans le script `postinstall` de l’application, en préservant ses autres actions. L’outil doit aussi être disponible lors du déploiement. Aucun patch de restauration Draft n’est nécessaire sur 2.23.1. Vérifier ensuite les dépendances, migrer la base de test et démarrer :
-
-```sh
-npm ls --all
 npx medusa db:migrate
 npx medusa build
 npx medusa develop
 ```
 
-Le storefront conserve ses écrans et se raccorde aux API B2B. L’Admin Medusa natif affiche les pages du Core ; **Dashboard 1.0.0 est facultatif** et organise ces mêmes pages. Pour des liens de paiement absolus, configurer `admin.storefrontUrl` et vérifier que l’application possède réellement la route de paiement. [Installation détaillée](docs/installation.md).
+Le storefront conserve ses écrans et se raccorde aux API B2B. L’Admin Medusa natif affiche les pages du Core ; **Dashboard 1.0.1 est facultatif** et organise ces mêmes pages. Pour des liens de paiement absolus, configurer `admin.storefrontUrl` et vérifier que l’application possède réellement la route de paiement. [Installation détaillée](docs/installation.md).
 
 ## Premier compte et première commande
 
@@ -107,7 +97,7 @@ La région doit utiliser l'euro, et la variante être disponible dans le canal. 
 
 - Cart→Draft accepte un `customer_id` optionnel désignant un Buyer actif de la Company. Une opération partielle avec une Order déjà créée est refusée par HTTP409, avec état de préparation `needs_recovery` ; elle n’est pas finalisée automatiquement par un rejeu.
 
-Lire [la référence](docs/index.md) avant d’étendre un parcours. Licence : [MIT](LICENSE), avec les notices natives conservées. Les [notes 1.0.0](docs/release.md) décrivent les changements et l’upgrade.
+Lire [la référence](docs/index.md) avant d’étendre un parcours. Licence : [MIT](LICENSE), avec les notices natives conservées. Les [notes 1.0.1](docs/release.md) décrivent les changements et l’upgrade.
 
 ## Références avancées
 

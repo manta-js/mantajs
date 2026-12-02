@@ -1,6 +1,6 @@
 {
   "name": "manta-medusa-b2b",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -19,11 +19,9 @@
     "build": "npm run build --workspace @mantajs/dashboard && npm run build --workspace @mantajs/core",
     "typecheck": "npm run typecheck --workspace @mantajs/core && tsc --noEmit -p packages/b2b-dashboard/tsconfig.build.json",
     "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard",
-    "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\"",
-    "postinstall": "patch-package"
+    "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\""
   },
   "devDependencies": {
-    "patch-package": "8.0.1",
     "tsx": "^4.20.6",
     "typescript": "6.0.3",
     "@medusajs/framework": "2.23.1",

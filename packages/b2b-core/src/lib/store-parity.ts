@@ -10,13 +10,10 @@ import {
   acceptOrderTransferWorkflow,
   declineOrderTransferRequestWorkflow,
   cancelOrderTransferRequestWorkflow,
-  listShippingOptionsForCartWorkflow,
-  calculateShippingOptionsPricesWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { StorePostReturnsReqSchema } from "@medusajs/medusa/api/store/returns/validators";
 import { StoreUpdateCartCustomer } from "@medusajs/medusa/api/store/carts/validators";
 import { StoreCalculateShippingOptionPrice } from "@medusajs/medusa/api/store/shipping-options/validators";
-import { defaultStoreShippingOptionsFields } from "@medusajs/medusa/api/store/shipping-options/query-config";
 import {
   StoreCreatePaymentCollection,
   StoreUpdatePaymentSession,
@@ -30,6 +27,7 @@ import { body } from "./admin";
 import type { B2BAudit } from "../extensions/events";
 import { fail, getCart, requireCart, requireCompany } from "./context";
 import { readCompanyOrder } from "../steps/company-resources";
+import { calculateCompanyShippingOptionWorkflow } from "../workflows/company-shipping";
 import { orderFields } from "./store";
 import { attachCompanyCartCustomerWorkflow } from "../workflows/company-cart-customer";
 import {
@@ -454,35 +452,16 @@ export async function calculateShippingOption(
     req.params.cart_id ?? input.cart_id!,
     actor(req),
   );
-  // Native calculated-price workflow takes arbitrary IDs. Validate the option against native cart geography/profile/channel rules first.
-  const { result: available } = await listShippingOptionsForCartWorkflow(
-    req.scope,
-  ).run({ input: { cart_id: cart.id } });
-  const optionId = req.params.option_id;
-  if (!(available as any[]).some((option) => option.id === optionId))
-    fail("Shipping option not available for this company cart");
-  const { result } = await calculateShippingOptionsPricesWorkflow(
+  const { result } = await calculateCompanyShippingOptionWorkflow(
     req.scope,
   ).run({
     input: {
+      company_id: req.params.company_id,
+      customer_id: actor(req)!,
       cart_id: cart.id,
-      shipping_options: [{ id: optionId, data: input.data }],
+      option_id: req.params.option_id,
+      data: input.data,
     },
   });
-  const { data } = await req.scope
-    .resolve(ContainerRegistrationKeys.QUERY)
-    .graph({
-      entity: "shipping_option",
-      fields: defaultStoreShippingOptionsFields,
-      filters: { id: optionId },
-    });
-  const calculated = result[0];
-  return res.json({
-    shipping_option: {
-      ...data[0],
-      calculated_price: calculated,
-      amount: calculated.calculated_amount,
-      is_tax_inclusive: calculated.is_calculated_price_tax_inclusive,
-    },
-  });
+  return res.json({ shipping_option: result });
 }

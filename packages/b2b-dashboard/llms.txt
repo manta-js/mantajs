@@ -1,4 +1,4 @@
-# Manta Dashboard 1.0.0
+# Manta Dashboard 1.0.1
 
 Distribution candidate for Medusa2.23.1/UI4.3.1. The final archive receipt determines qualification. No current public documentation URL or registry publication is assumed.
 
@@ -22,6 +22,3 @@ Distribution candidate for Medusa2.23.1/UI4.3.1. The final archive receipt deter
 - [Configuration and ejection](docs/dashboard-guide.md)
 
 ## Earlier editions
-
-- [Historical compatibility](docs/compatibility-history.md)
-- [Historical release notes](docs/release-history.md)

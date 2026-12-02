@@ -2,7 +2,7 @@
 
 Trouvez les routes, les exigences d’authentification et les contrats de requête et de réponse.
 
-@mantajs/core 1.0.0 · Medusa 2.23.1
+@mantajs/core 1.0.1 · Medusa 2.23.1
 
 ## API Store
 

@@ -73,7 +73,7 @@ Puis `npx medusa exec ./scripts/reindex-b2b.ts`. L'application doit disposer de 
 
 Un provider local non durable ne qualifie pas un déploiement multi-instance. Le relais `order.placed` vers `b2b.order.placed` utilise un event_id stable de commande ; la livraison peut être répétée. Un subscriber garde une trace durable de l'effet pour cet event_id. Dédupliquer aussi chez le fournisseur externe, avec une clé stable et les mêmes paramètres après réponse perdue. Un bus non durable peut perdre l'événement lors d'un crash : documenter rattrapage/rapprochement et utiliser le profil de production réellement annoncé.
 
-Ne pas ajouter un second hook sur ceux possédés par Core. Les adaptateurs privés et patchs natifs doivent être reconstruits/requalifiés à chaque montée de version, y compris promotions, prix de quantité et livraison. Les opérations natives de paiement/retour/remboursement restent des effets réels dans une application branchée sur de vrais providers.
+Ne pas ajouter un second hook sur ceux possédés par Core. Les workflows Company et adaptateurs privés doivent être requalifiés à chaque montée de version, y compris promotions, prix de quantité et livraison. Les opérations natives de paiement/retour/remboursement restent des effets réels dans une application branchée sur de vrais providers.
 
 ## Reprendre un workflow après arrêt du processus
 
@@ -128,7 +128,7 @@ Le comparateur natif filtre les20IDs retournés et son count vaut20 ; sa latence
 | --- | --- |
 | Company absente de l'annuaire | Index/schéma, worker, événements, réindexation et filtres ; ne pas accorder des droits depuis le résultat Search. |
 | 401/403 Store | Token Customer, appartenance actuelle, statut Company, ressource et clé/canal. |
-| Prix B2B incohérent | Devise/région/canal, groupes actuels, règle commerciale, Customer de calcul, patchs et collisions de hooks. |
+| Prix B2B incohérent | Devise/région/canal, groupes actuels, règle commerciale, Customer de calcul, orchestrations Company et collisions de hooks. |
 | Contact requis | E-mail explicite du panier/Draft et téléphone de livraison, pas Company.email ni e-mail déduit de session. |
 | Draft non convertible | Company active, devise, contact, état natif, stock et édition en cours. |
 | Export sans téléchargement | Worker workflow, File/Notification, droits et URL publique/privée du provider. |

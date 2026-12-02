@@ -12,7 +12,7 @@ if (!args.includes("--runtime-source") || !/^[a-f0-9]{40}$/.test(runtimeSource ?
   || !args.includes("--medusa-version") || !/^\d+\.\d+\.\d+$/.test(medusaVersion ?? "")) {
   throw new Error("Provide --runtime-source <full commit> --medusa-version <exact version>")
 }
-const requested = args.includes("--packages") ? option("--packages").split(",") : ["@mantajs/b2b-core", "@mantajs/b2b-dashboard"]
+const requested = args.includes("--packages") ? option("--packages").split(",") : ["@mantajs/core", "@mantajs/dashboard"]
 async function filesIn(folder, relative = "docs") {
   const files = []
   for (const entry of await readdir(path.join(folder, relative), { withFileTypes: true })) {

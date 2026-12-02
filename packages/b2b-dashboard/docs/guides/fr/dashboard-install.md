@@ -1,18 +1,26 @@
 # Installer et étendre le Dashboard
 
-Utilisez l’archive qualifiée, gardez votre configuration et exécutez le build Admin Medusa.
+Installez la version npm exacte, gardez votre configuration et exécutez le build Admin Medusa.
 
-@mantajs/dashboard 1.0.0 · Medusa 2.23.1
+@mantajs/dashboard 1.0.1 · Medusa 2.23.1
 
 ## Installer le paquet
 
-Vérifiez les versions exactes des dépendances Medusa. Installez l’archive Dashboard, exécutez la CLI en simulation et examinez le changement de configuration proposé. Appliquez-le, reconstruisez l’Admin puis vérifiez Settings > Commerce et une page entreprise avec le Core.
+Vérifiez les versions exactes des dépendances Medusa. Installez le paquet et enveloppez les options `admin` existantes de `medusa-config.ts` avec le helper. Construisez l’Admin, puis vérifiez Settings > Commerce et une page Company avec le Core.
 
-```bash
-npm install @mantajs/dashboard@1.0.0
-npx b2b-dashboard install
-npx b2b-dashboard install --write
+```sh
+npm install @mantajs/dashboard@1.0.1
+```
+
+```ts
+import { withB2BDashboard } from "@mantajs/dashboard/config"
+// defineConfig: wrap the existing admin options
+admin: withB2BDashboard({ /* existing admin options */ })
+```
+
+```sh
 npx medusa build
+npx medusa develop
 ```
 
 ## Ajouter des routes, widgets et adaptations

@@ -1,4 +1,4 @@
-# Manta Dashboard integration — 1.0.0
+# Manta Dashboard integration — 1.0.1
 
 This distribution candidate arranges the optional Admin navigation; Core owns Company APIs and pages. No private source checkout is required to integrate it.
 

@@ -42,7 +42,7 @@ Adopter Core si les Companies sont de vrais comptes acheteurs, si plusieurs pers
 
 ## Contraintes à accepter avant intégration
 
-- **Versions et patchs** : Medusa 2.23.0/UI 4.3.0, deux patchs natifs requis, installation explicite et requalification lors d'un changement de version. Voir [installation](installation.md).
+- **Versions** : Medusa 2.23.1/UI 4.3.1, installation npm et déclaration Medusa et requalification lors d'un changement de version. Voir [installation](installation.md).
 - **Effet sur les consommateurs natifs** : `GET /admin/orders` et `POST /admin/orders/export` deviennent B2C ; utiliser `/admin/b2b/orders` pour le B2B. Détails et actions Company passent par `/admin/b2b/orders/:id` et `/admin/b2b/draft-orders/:id` ; les routes natives de détail et d’action répondent 404 pour une commande Company. Les listes personnelles Store excluent le B2B.
 - **Partage** : les membres actifs accèdent aux ressources Company partagées ; le créateur historique n'est pas un propriétaire exclusif. CompanyGroup est une audience, sans hiérarchie ni héritage de droits.
 - **Raccordement** : le plugin ne remplace pas le storefront. Les routes Company sont explicites, les helpers backend sont privilégiés et les hooks possédés par Core doivent être composés sans double enregistrement.

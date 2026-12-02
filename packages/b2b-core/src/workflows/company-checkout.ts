@@ -1,3 +1,4 @@
+import { refreshCompanyCartWorkflow } from "./company-cart-refresh";
 import { randomUUID } from "node:crypto";
 import {
   checkoutCartFingerprint,
@@ -16,7 +17,6 @@ import {
 } from "@medusajs/framework/workflows-sdk";
 import {
   completeCartWorkflow,
-  refreshCartItemsWorkflow,
   acquireLockStep,
   releaseLockStep,
 } from "@medusajs/medusa/core-flows";
@@ -41,7 +41,9 @@ const b2bCheckoutLockOwner = createStep(
   async (cartId: string) =>
     new StepResponse(`b2b-checkout:${cartId}:${randomUUID()}`),
 );
-const refreshPersistedCartItems = persistedNativeStep(refreshCartItemsWorkflow);
+const refreshPersistedCartItems = persistedNativeStep(
+  refreshCompanyCartWorkflow,
+);
 const b2bCaptureNativeCheckout = createStep(
   "b2b-capture-native-checkout",
   async (input: Omit<CheckoutEnvelope, "cart_fingerprint">, { container }) =>
@@ -243,7 +245,13 @@ export const completeCompanyCartWorkflow = createWorkflow(
       "b2b-checkout-needs-refresh",
       { prepared },
       ({ prepared }) => !prepared.completed,
-    ).then(() => refreshPersistedCartItems({ cart_id: prepared.cart_id }));
+    ).then(() =>
+      refreshPersistedCartItems({
+        cart_id: prepared.cart_id,
+        company_id: prepared.company_id,
+        customer_id: prepared.customer_id,
+      }),
+    );
     const checked = b2bCheckCurrentCheckoutActor(
       transform({ prepared, refreshed }, ({ prepared }) => prepared),
     );

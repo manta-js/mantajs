@@ -2,7 +2,7 @@
 
 Comprenez comment s’articulent les entreprises, acheteurs, groupes et contextes de vente.
 
-@mantajs/core 1.0.0 · Medusa 2.23.1
+@mantajs/core 1.0.1 · Medusa 2.23.1
 
 ## Company, Customer, Buyer
 
@@ -16,8 +16,8 @@ L’achat personnel passe par les API Store de Medusa. L’achat entreprise comm
 
 ## Installer le Core
 
-Utilisez l’archive Core fournie et les versions Medusa déclarées par le paquet. Ce candidat de diffusion cible Medusa2.23.1 ; son reçu d’archive final détermine la qualification. Déclarez @mantajs/core dans la liste de plugins existante, vérifiez les patchs requis par cette livraison, puis exécutez les migrations sur une base de test.
-Après lecture des instructions de compatibilité et de patchs, installez l’archive avec npm install @mantajs/core@1.0.0. Déclarez le plugin comme ci-dessous, puis lancez npx medusa db:migrate.
+Utilisez l’archive Core fournie et les versions Medusa déclarées par le paquet. Ce candidat de diffusion cible Medusa2.23.1 ; son reçu d’archive final détermine la qualification. Déclarez @mantajs/core dans la liste de plugins existante, puis exécutez les migrations sur une base de test.
+Après lecture des instructions de compatibilité, installez l’archive avec npm install @mantajs/core@1.0.1. Déclarez le plugin comme ci-dessous, puis lancez npx medusa db:migrate.
 
 ```ts
 plugins: [{ resolve: "@mantajs/core", options: {} }]

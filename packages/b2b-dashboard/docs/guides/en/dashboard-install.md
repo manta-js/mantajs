@@ -2,17 +2,25 @@
 
 Install the exact npm version, preserve the application configuration and run the normal Medusa Admin build.
 
-@mantajs/dashboard 1.0.0 · Medusa 2.23.1
+@mantajs/dashboard 1.0.1 · Medusa 2.23.1
 
 ## Install the package
 
-Check the exact versions of the Medusa dependencies first. Install the Dashboard archive, run the installer in dry-run mode, and inspect its proposed config edit. Apply the edit and rebuild. Check Settings > Commerce and a company page with Core enabled.
+Check the exact versions of the Medusa dependencies. Install the package and wrap the existing `admin` options in `medusa-config.ts` with the helper. Build the Admin and check Settings > Commerce and a Company page with Core enabled.
 
-```bash
-npm install @mantajs/dashboard@1.0.0
-npx b2b-dashboard install
-npx b2b-dashboard install --write
+```sh
+npm install @mantajs/dashboard@1.0.1
+```
+
+```ts
+import { withB2BDashboard } from "@mantajs/dashboard/config"
+// defineConfig: wrap the existing admin options
+admin: withB2BDashboard({ /* existing admin options */ })
+```
+
+```sh
 npx medusa build
+npx medusa develop
 ```
 
 ## Add routes, widgets and overrides

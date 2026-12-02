@@ -5,7 +5,7 @@
 Commencer par [la carte d'intégration](integration-recipes.md). Elle relie besoin/acteur/Company/politique commerciale aux routes, imports publics et exemples à suivre. Ce guide n'ajoute aucun contrat parallèle à [API](api.md), [extensions](extensions.md) et [sécurité](security.md).
 
 1. Décrire le résultat demandé, l'acteur authentifié, le contexte personnel ou Company et la politique publique/privée. Classer le besoin : Core, application, add-on ou extension nécessaire. Ne pas inventer rôles, budgets ou droits hérités.
-2. Vérifier l'archive reçue et son empreinte, puis suivre [installation](installation.md) : versions exactes, deux patchs natifs actifs 2.23.1, migrations, démarrage. La [baseline historique](verification.md) ne remplace pas la qualification d'une nouvelle composition.
+2. Vérifier l'archive reçue et son empreinte, puis suivre [installation](installation.md) : versions exactes, migrations, démarrage. La [baseline historique](verification.md) ne remplace pas la qualification d'une nouvelle composition.
 3. Choisir une seule entrée de départ dans [la carte](integration-recipes.md) : ouverture Store, préparation Admin, achat personnel, checkout Company, création marchande ou backend privilégié. Les noms/flags de starters ne sont pas des options Core.
 4. Exécuter l'exemple correspondant avec les ressources de l'application et compiler les imports publics depuis le paquet installé. Lire les schémas exacts avant d'ajouter un champ ; ne pas inférer un endpoint depuis son nom.
 5. Vérifier résultat persistant et refus : tiers, autre Company, révocation avec token existant, chemins natifs concurrents. Contrôler contact explicite, attribution et acteur de placement ; limiter avant pagination/count et préserver les compensations natives.

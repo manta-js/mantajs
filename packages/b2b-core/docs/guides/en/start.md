@@ -1,13 +1,13 @@
-# Start with Core 1.0.0
+# Start with Core 1.0.1
 
 Distribution candidate for Medusa2.23.1/UI4.3.1. Core adds Company purchasing accounts while preserving personal Customer shopping. Active Buyers in the same Company share its carts, addresses and order history.
 
 1. Decide whether this sharing model fits in [adoption](../../adoption.md).
-2. Install the exact archive, apply the two native patches, migrate a test database and build the native Admin using [installation](../../installation.md).
+2. Install `@mantajs/core@1.0.1`, register it in Medusa, migrate a test database and build the native Admin using [installation](../../installation.md).
 3. Create a Company and link an existing Customer. Follow the [README quickstart](../../../README.md) for a merchant-created order or the [Store recipe](../../use-cases.md) for checkout.
 4. Check personal/A/B isolation, colleague access and revocation, then persistent order attribution and the current placement actor.
 
-The native Admin already displays Core’s Company pages. Dashboard1.0.0 is an optional navigation shell. Your application still owns storefront UI, admission policy, authentication, payment/tax/shipping providers and deployment.
+The native Admin already displays Core’s Company pages. Dashboard1.0.1 is an optional navigation shell. Your application still owns storefront UI, admission policy, authentication, payment/tax/shipping providers and deployment.
 
 CompanyGroups are commercial audiences, not parent/subsidiary permissions. Quotation, Sales Proposals, Documents and other add-ons have separate contracts and qualification; installing Core does not include them. Interrupted Cart→Draft creation can require operational reconciliation, with no automatic repair.
 

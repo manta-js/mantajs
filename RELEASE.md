@@ -1,5 +1,7 @@
 # npm releases
 
+Current source release: Core 1.0.1 and Dashboard 1.0.1, targeting Medusa 2.23.1.
+
 Packages are distributed only through npm. The GitHub repository contains their source code.
 
 The template `release/publish.yml` builds, checks and publishes both workspace packages. It is not an active workflow. To activate it, copy it to `.github/workflows/publish.yml` using a GitHub access that permits workflow changes. It uses npm trusted publishing (OIDC), not a stored npm token. Configure the trusted publisher for each package on npm with:

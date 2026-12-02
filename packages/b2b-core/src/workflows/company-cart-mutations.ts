@@ -1,3 +1,4 @@
+import { refreshCompanyCartWorkflow } from "./company-cart-refresh";
 import {
   createStep,
   createWorkflow,
@@ -9,13 +10,14 @@ import {
 import {
   acquireLockStep,
   releaseLockStep,
-  deleteLineItemsWorkflow,
+  deleteLineItemsStep,
+  emitEventStep,
   updateTaxLinesWorkflow,
-  refreshCartItemsWorkflow,
   createPaymentCollectionForCartWorkflow,
   createPaymentSessionsWorkflow,
   updatePaymentSessionClientDataWorkflow,
 } from "@medusajs/medusa/core-flows";
+import { CartWorkflowEvents } from "@medusajs/framework/utils";
 import {
   guardCompanyCartMutation,
   type CompanyCartMutationInput,
@@ -55,15 +57,24 @@ const b2bDeleteCompanyCartItemsWorkflow = createWorkflow(
         line_ids: input.ids,
       })),
     );
-    // Native order: delete, then refresh; the refresh hook re-checks the hold too.
-    const deleted = deleteLineItemsWorkflow.runAsStep({
-      input: transform({ input, guard }, ({ input, guard }) => ({
-        cart_id: guard.cart_id,
-        ids: input.ids,
+    const deleted = deleteLineItemsStep(
+      transform({ input, guard }, ({ input }) => input.ids),
+    );
+    const refreshed = refreshCompanyCartWorkflow.runAsStep({
+      input: transform({ input, guard, deleted }, ({ input }) => ({
+        cart_id: input.cart_id,
+        company_id: input.company_id,
+        customer_id: input.customer_id,
+      })),
+    });
+    const event = emitEventStep({
+      eventName: CartWorkflowEvents.UPDATED,
+      data: transform({ input, refreshed }, ({ input }) => ({
+        id: input.cart_id,
       })),
     });
     releaseLockStep({
-      key: transform({ input, deleted }, ({ input }) => input.cart_id),
+      key: transform({ input, event }, ({ input }) => input.cart_id),
     });
     return new WorkflowResponse(guard);
   },
@@ -174,7 +185,7 @@ const b2bCreateCompanyCartPaymentWorkflow = createWorkflow(
         checkout_contact: true,
       })),
     );
-    const refreshed = refreshCartItemsWorkflow.runAsStep({
+    const refreshed = refreshCompanyCartWorkflow.runAsStep({
       input: transform({ guard }, ({ guard }) => ({ cart_id: guard.cart_id })),
     });
     const created = when(

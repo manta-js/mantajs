@@ -1,42 +1,44 @@
-# Install Dashboard from npm
+# Install Dashboard 1.0.1
 
+[Reference](index.md) · [Compatibility](compatibility.md)
 
-Use an existing native Medusa 2.23.1 application. The campaign toolchain is Node24.14.1/npm11.21.3; engines declare a minimum rather than every qualified runtime. This is the1.0.0 distribution candidate; final qualification belongs to its archive receipt. Public distribution uses the npm registry exclusively; the site does not distribute tarballs. Install the exact package version below. Its `dist` entries/declarations/CSS, config helpers and CLI must be included. Run in the consumer application:
+Dashboard is optional. Core already provides its Company pages in the native Medusa Admin. Add Dashboard to organise navigation for B2B or mixed B2B/B2C commerce.
 
-## Native host alignment before npm installation
+Use an existing Medusa **2.23.1** application and keep its database, authentication and provider configuration. Install and register Core separately for Company pages and APIs, then run its normal migrations. Dashboard has no backend plugin registration or database migration of its own.
 
-In the existing Medusa application, preserve its database, HTTP and CORS configuration, then align the native peers before installing the npm package:
+## Install and configure
+
+From the backend directory:
 
 ```sh
-npm install '@medusajs/admin-bundler@2.23.1' '@medusajs/framework@2.23.1'
+npm install @mantajs/dashboard@1.0.1
 ```
 
+Import the helper in `medusa-config.ts` and wrap the existing `admin` options inside `defineConfig`. Preserve their content, including any Vite callback, `backendUrl` and `storefrontUrl`. If there is no `admin` property yet, add `admin: withB2BDashboard({})`.
+
+```ts
+import { withB2BDashboard } from "@mantajs/dashboard/config"
+
+// Inside the existing defineConfig object:
+admin: withB2BDashboard({
+  // Keep the existing admin options here.
+}),
+```
+
+The helper selects the Dashboard for the Admin build. Existing plugin widgets, routes and settings continue to use normal Medusa discovery. `admin.disable: true` remains effective.
+
+## Build and open the Admin
+
 ```sh
-npm install --strict-peer-deps @mantajs/dashboard@1.0.0
-npm install --save-dev --save-exact typescript@6.0.3
-npm ls --all
-npx b2b-dashboard inventory
-npx b2b-dashboard install
-npx b2b-dashboard install --write
 npx medusa build
 npx medusa develop
 ```
 
-`install` alone is dry-run; `--write` only edits the `admin` config property, adding `withB2BDashboard`, with a `.b2b-dashboard.bak` backup. The installer needs TypeScript resolvable from host or package; use TypeScript 6.0.3 in the consumer to satisfy the optional compiler peer of the native UI dependency. Run `npm ls --all` and require a clean peer graph; a successful `npm install --strict-peer-deps` alone does not prove every pre-existing optional peer is valid. Inventory expects native Medusa 2.23.1 packages. Medusa 2.23.1 is the current host target; CLI/build checks do not qualify the integrated Admin journey. Keep host database/HTTP credentials and CORS. No backend migration is added by this fork; migrate the native host/plugins as needed and create a native merchant User before login.
+Sign in with a merchant User. With Core installed, open **Companies**, create a company and add an existing Customer in its **Buyers** tab. In **Settings › Commerce**, choose **Mixed** or **B2B only** and check the navigation after reloading. The catalogue remains shared; menu visibility grants no backend permission.
 
-Manual equivalent:
+## Further configuration
 
-```ts
-import { withB2BDashboard } from "@mantajs/dashboard/config"
-// Within the existing defineConfig object:
-// admin: withB2BDashboard({ backendUrl: process.env.MEDUSA_BACKEND_URL })
-```
-
-The helper options are `ejected?:string`, `cwd?:string` (default current project directory). It retains user Vite callback, installs dashboard aliases and deduplicates shared providers. `admin.disable:true` is preserved. No plugin registration is needed for the dashboard. Core plugin registration is needed for B2B APIs and registered company pages. Native widgets/routes/settings discovery remains intact. Draft Orders are native Medusa functionality; native 2.23.1 already supplies its seven extension assets. No Draft restoration patch is required. The vendored Dashboard source remains based on 2.22.5.
-
-Read the [walkthrough](dashboard-guide.md) for full `defineConfig`, widget/route and ejection examples. Run a [synthetic use case](use-cases.md). To upgrade/removal, preserve config backup/ejected changes/notices, restore the desired host configuration, change dependencies and rebuild; no schema rollback is provided. See [operations](operations.md).
-
-
-Install the required published packages together in one npm resolution; add optional packages only for features being configured. Never use `--force` or `--legacy-peer-deps`. Contributor-only resolver/effect/AJV build workarounds are not plugin production dependencies. Keep the application lockfile and verify the package identity and npm integrity from the release receipt.
-
-Install exactly @mantajs/dashboard@1.0.0; do not substitute another version or download an archive from the site.
+- Keep `admin.storefrontUrl` for customer payment links and verify the destination storefront route exists.
+- Read [the walkthrough](dashboard-guide.md) for extensions, source ejection and the optional configuration CLI. The helper above is sufficient for installation.
+- Read [compatibility](compatibility.md) for dependency versions, the Medusa 2.22.5 source provenance and community scope. Enterprise/RBAC and Admin SSO are excluded.
+- Read [operations](operations.md) before upgrading or removing an installation, especially if you maintain an ejected copy.

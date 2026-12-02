@@ -25,7 +25,7 @@ for provenance, exclusions and their consequences.
 ## Install
 
 ```bash
-npm install --strict-peer-deps @mantajs/dashboard@1.0.0
+npm install --strict-peer-deps @mantajs/dashboard@1.0.1
 npx b2b-dashboard install          # dry run: prints the dependency inventory and the planned edit
 npx b2b-dashboard install --write  # applies it, keeping medusa-config.ts.b2b-dashboard.bak
 ```

@@ -25,6 +25,17 @@ export const suitePolicyWorkflows: ReadonlySet<string> = new Set([
   "b2b-attach-cart-customer",
   "b2b-register-company-workflow",
   "b2b-delete-company-cart-items",
+  "b2b-update-company-cart-line-item",
+  "b2b-add-company-cart-line-items",
+  "b2b-update-company-cart",
+  "b2b-refresh-company-cart",
+  "b2b-reprice-company-cart-lines",
+  "b2b-update-company-cart-promotions",
+  "b2b-refresh-company-cart-shipping-methods",
+  "b2b-resolve-company-shipping-options",
+  "b2b-list-company-shipping-options",
+  "b2b-calculate-company-shipping-option",
+  "b2b-add-company-shipping-method",
   "b2b-update-company-cart-taxes",
   "b2b-update-company-payment-session",
   "b2b-create-company-payment-collection",
@@ -87,7 +98,10 @@ export function guardCoreWorkflowMutation(
   try {
     exactWorkflowId = segment ? decodeURIComponent(segment) : undefined;
   } catch {
-    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid URL encoding");
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "Invalid URL encoding",
+    );
   }
   const workflowId = exactWorkflowId?.toLowerCase();
   if (workflowId && suitePolicyWorkflows.has(workflowId))
@@ -102,7 +116,10 @@ export function guardCoreWorkflowMutation(
     );
   // The framework creates scheduled jobs dynamically. Their actual registered
   // metadata, rather than a name prefix, identifies this internal entry point.
-  if (exactWorkflowId && WorkflowManager.getWorkflow(exactWorkflowId)?.options.schedule)
+  if (
+    exactWorkflowId &&
+    WorkflowManager.getWorkflow(exactWorkflowId)?.options.schedule
+  )
     throw new MedusaError(
       MedusaError.Types.FORBIDDEN,
       "Scheduled jobs must run through the scheduler or an authorized backend",

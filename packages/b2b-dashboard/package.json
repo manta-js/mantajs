@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/dashboard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Community fork of the MIT Medusa admin dashboard, targeting Medusa 2.23.1 with B2B and B2C spaces",
   "license": "SEE LICENSE IN LICENSE",
   "main": "dist/app.js",

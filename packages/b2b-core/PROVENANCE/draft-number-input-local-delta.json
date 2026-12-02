@@ -1,7 +1,7 @@
 {
   "scope": "Local delta to the historical2.22.5 Core draft snapshot, not a2.23.1 snapshot reattribution",
   "historical_provenance": {
-    "path": "compat/2.22.5/draft-order-provenance.json",
+    "path": "PROVENANCE/draft-order-2.22.5.json",
     "sha256_unchanged": "bf53d92b529c585cf1bd015a23b0af5b3a511cbc37664ce5231a09d110d5bf92"
   },
   "local_delta": {

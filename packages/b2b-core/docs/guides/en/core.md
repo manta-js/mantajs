@@ -2,7 +2,7 @@
 
 Learn how companies, buyers, groups and commerce contexts fit together.
 
-@mantajs/core 1.0.0 · Medusa 2.23.1
+@mantajs/core 1.0.1 · Medusa 2.23.1
 
 ## Company, Customer, Buyer
 
@@ -16,8 +16,8 @@ Personal shopping uses Medusa’s Store APIs. Company shopping starts in a compa
 
 ## Install Core
 
-Install Core from npm with the exact native Medusa dependency versions declared by the package. This distribution candidate targets Medusa2.23.1; qualification belongs to its final archive receipt. Register @mantajs/core in the existing Medusa plugin list, review the patch requirements for that build, then run migrations on a test database.
-After reviewing the release’s compatibility and patch instructions, install from npm with npm install @mantajs/core@1.0.0. Register the plugin as shown below, then run npx medusa db:migrate.
+Install Core from npm with the exact native Medusa dependency versions declared by the package. This distribution candidate targets Medusa2.23.1; qualification belongs to its final archive receipt. Register @mantajs/core in the existing Medusa plugin list, then run migrations on a test database.
+After reviewing the release’s compatibility instructions, install from npm with npm install @mantajs/core@1.0.1. Register the plugin as shown below, then run npx medusa db:migrate.
 
 ```ts
 plugins: [{ resolve: "@mantajs/core", options: {} }]

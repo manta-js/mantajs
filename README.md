@@ -1,16 +1,16 @@
 # Manta B2B for Medusa
 
-Source code for `@mantajs/core` and `@mantajs/dashboard` 1.0.0, targeting Medusa 2.23.1.
+Source code for `@mantajs/core` and `@mantajs/dashboard` 1.0.1, targeting Medusa 2.23.1.
 
 Core adds company purchasing accounts, buyers, shared addresses and company cart/order attribution. Dashboard is an optional community Admin with B2B or mixed navigation and a shared catalogue.
 
 ## Install in a Medusa application
 
 ```sh
-npm install --save-exact --strict-peer-deps @mantajs/core@1.0.0 @mantajs/dashboard@1.0.0
+npm install @mantajs/core@1.0.1 @mantajs/dashboard@1.0.1
 ```
 
-Follow the [Quickstart](https://mantajs.com/docs/quickstart/) for prerequisites, configuration, both required Medusa patches and migrations. Installing the npm packages alone does not configure the application.
+Follow the [Quickstart](https://mantajs.com/docs/quickstart/) for prerequisites, plugin configuration and migrations.
 
 - [Core documentation](https://mantajs.com/docs/core/)
 - [Dashboard documentation](https://mantajs.com/docs/dashboard/)

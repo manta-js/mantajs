@@ -2,7 +2,7 @@
 
 Définissez des conditions commerciales par entreprise ou groupe d’entreprises.
 
-@mantajs/core 1.0.0 · Medusa 2.23.1
+@mantajs/core 1.0.1 · Medusa 2.23.1
 
 ## Choisir les entreprises concernées
 
