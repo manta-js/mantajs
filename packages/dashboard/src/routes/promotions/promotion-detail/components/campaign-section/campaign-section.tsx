@@ -66,10 +66,12 @@ export const CampaignSection = ({
     })
   }
 
-  if (campaign) {
+  const contextWarning = (campaign as (HttpTypes.AdminCampaign & { manta_context_warning?: string }) | null)?.manta_context_warning
+
+  if (campaign && !contextWarning) {
     actions.unshift({
       label: t("promotions.campaign.actions.goToCampaign"),
-      to: `/campaigns/${campaign.id}`,
+      to: spacePath(`/campaigns/${campaign.id}`),
       icon: <ArrowUpRightOnBox />,
     })
   }
@@ -82,7 +84,7 @@ export const CampaignSection = ({
         {actions.length > 0 && <ActionMenu groups={[{ actions }]} />}
       </div>
 
-      {campaign ? (
+      {contextWarning ? <Text size="small" role="status">{contextWarning}</Text> : campaign ? (
         <CampaignDetailSection campaign={campaign} />
       ) : (
         <NoRecords

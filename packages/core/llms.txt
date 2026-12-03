@@ -1,6 +1,6 @@
-# Manta Core 1.0.2
+# Manta Core 1.0.3
 
-Reference for `@mantajs/core` 1.0.2, targeting Medusa 2.23.1 and UI 4.3.1.
+Reference for `@mantajs/core` 1.0.3, targeting Medusa 2.23.1 and UI 4.3.1.
 
 [Online documentation](https://mantajs.com/docs/core/).
 

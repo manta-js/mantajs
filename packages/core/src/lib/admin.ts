@@ -7,6 +7,7 @@ import {
 import { z } from "@medusajs/framework/zod";
 import { core } from "./context";
 import type { B2BAudit } from "../extensions/events";
+import { createCompanyBuyerWorkflow } from "../workflows/create-company-buyer";
 import { grantCompanyBuyerWorkflow } from "../workflows/company-buyer";
 import {
   companyFields,
@@ -288,7 +289,7 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
           { id: rows.map((b) => b.customer_id) },
           {
             take: rows.length,
-            select: ["id", "email", "first_name", "last_name"],
+            select: ["id", "email", "first_name", "last_name", "has_account"],
           },
         )
       : [];
@@ -317,6 +318,34 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
       actor_id: audit.actor?.id ?? null,
       actor_type: "user",
       origin: "admin",
+    },
+  });
+  return res.status(201).json({ buyer });
+}
+/** Create a native Customer and membership as one compensatable command. */
+export async function createBuyer(req: MedusaRequest, res: MedusaResponse) {
+  const customer = body(
+    z
+      .object({
+        email: z
+          .string()
+          .trim()
+          .email()
+          .max(254)
+          .transform((value) => value.toLowerCase()),
+        first_name: z.string().trim().max(255).optional(),
+        last_name: z.string().trim().max(255).optional(),
+        phone: z.string().trim().max(255).optional(),
+      })
+      .strict(),
+    req,
+  );
+  const audit = adminAudit(req);
+  const { result: buyer } = await createCompanyBuyerWorkflow(req.scope).run({
+    input: {
+      company_id: req.params.company_id,
+      customer,
+      actor_id: audit.actor?.id ?? null,
     },
   });
   return res.status(201).json({ buyer });

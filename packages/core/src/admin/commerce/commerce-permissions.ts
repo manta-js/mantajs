@@ -33,6 +33,13 @@ export const commercePermissions: Record<string, NativeHandle> = {
   "promotionAddCampaign": {},
   "editRules": {},
   "promotionMetadata": {},
+  "campaignList": {},
+  "campaignCreate": {},
+  "campaignDetail": {},
+  "campaignEdit": {},
+  "campaignConfiguration": {},
+  "campaignBudgetEdit": {},
+  "campaignAddPromotions": {},
   "draftList": {
     "permissions": [
       "order:read"
@@ -51,13 +58,6 @@ export const commercePermissions: Record<string, NativeHandle> = {
   "draftDetail": {
     "permissions": [
       "order:read"
-    ],
-    "requireAll": true
-  },
-  "draftCustomItems": {
-    "permissions": [
-      "order:read",
-      "order:update"
     ],
     "requireAll": true
   },

@@ -1,10 +1,18 @@
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, AdminOrder } from "@medusajs/framework/types";
 import { Container, Heading, Skeleton, Text } from "@medusajs/ui";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ErrorState } from "../components/table";
 import { date, useResource } from "../lib/api";
-const OrderCompany = ({ data }: DetailWidgetProps<AdminOrder>) => {
+const OrderCompany = (props: DetailWidgetProps<AdminOrder>) => {
+  // Router location already excludes the configured Admin basename. Hide the
+  // entire resource-owning child on native personal orders, before any request.
+  const { pathname } = useLocation();
+  if (!/^\/b2b\/orders(?:\/|$)/.test(pathname)) return null;
+  return <CompanyOrderContext {...props} />;
+};
+
+const CompanyOrderContext = ({ data }: DetailWidgetProps<AdminOrder>) => {
   const resource = useResource(`/admin/b2b/orders/${data.id}/context`);
   if (resource.loading)
     return (

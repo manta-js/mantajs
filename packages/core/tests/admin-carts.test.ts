@@ -182,6 +182,9 @@ for (const size of [1, 20, 100])
     assert.equal(h.body().carts[0].items, h.carts[0].items);
     for (const field of [
       "total",
+      "item_subtotal",
+      "shipping_subtotal",
+      "discount_total",
       "customer.*",
       "items.*",
       "items.variant.*",

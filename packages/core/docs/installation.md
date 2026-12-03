@@ -1,4 +1,4 @@
-# Install Core 1.0.2
+# Install Core 1.0.3
 
 [Reference](index.md) · [Compatibility](compatibility.md) · [Operations](operations.md)
 
@@ -9,15 +9,13 @@ The only prerequisite for installing Core is a working Medusa application. The s
 From the backend directory:
 
 ```sh
-npm install @mantajs/core@1.0.2
+npm install @mantajs/core@1.0.3
 ```
 
 Add this entry to the `plugins` array in `defineConfig` in `medusa-config.ts`. Create the array if it does not exist. Preserve the application’s other plugins, modules, providers and options:
 
-```ts
-plugins: [
-  { resolve: "@mantajs/core", options: {} },
-]
+```json
+{ "resolve": "@mantajs/core", "options": {} }
 ```
 
 No Core option is needed to get started. The package provides modules, migrations, routes and Admin pages.
@@ -38,10 +36,10 @@ Open the Admin and sign in with a merchant User account. Core Company pages are 
 2. Prepare the catalog: products, variants, prices and stock. Make these products available in the sales channel used by your storefront.
 3. Configure shipping options and payment methods.
 4. Open **Companies** and create a company with that currency and its billing address.
-5. In **Buyers**, attach an existing Customer. Customer represents the person; Buyer represents their company membership.
+5. In **Buyers**, use **Add existing customers** to authorize an existing Customer account. **Create buyer** also creates a guest contact, without a store account or login. See [Buyer contracts](api.md#buyer-contact-and-store-account).
 6. From the company detail page, create a draft order, add products and shipping, then enter the contact email and shipping phone before converting it to an order. To connect your storefront afterward, see the [Company journey](use-cases.md#first-company-registration-and-store-checkout) and [API contracts](api.md).
 
-**Dashboard 1.0.2 is optional.** It organizes navigation for the same pages in B2B-only or mixed commerce. Follow its installation guide to wrap existing `admin` options with `withB2BDashboard`; it is not added to the `plugins` array and adds no migration.
+**Dashboard 1.0.3 is optional.** It organizes navigation for the same pages in B2B-only or mixed commerce. Follow its installation guide to wrap existing `admin` options with `withB2BDashboard`; it is not added to the `plugins` array and adds no migration.
 
 ## Configuration and upgrades
 
@@ -51,7 +49,7 @@ Open the Admin and sign in with a merchant User account. Core Company pages are 
 
 ## Enterprise/RBAC reference
 
-This licensed profile requires separate qualification and is not supported by community Dashboard. If the optional RBAC module is present, the `create-b2b-policies` migration creates eight CRUD policies for `b2b_company` and `b2b_company_group`, without roles or user assignments; without RBAC it does nothing. If RBAC is added after Core migrations:
+This licensed profile requires separate qualification and is not qualified with community Dashboard. If the optional RBAC module is present, the `create-b2b-policies` migration creates eight CRUD policies for `b2b_company` and `b2b_company_group`, without roles or user assignments; without RBAC it does nothing. If RBAC is added after Core migrations:
 
 ```sh
 npx medusa exec ./node_modules/@mantajs/core/.medusa/server/src/migration-scripts/create-b2b-policies.js

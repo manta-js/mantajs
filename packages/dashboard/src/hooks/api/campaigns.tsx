@@ -7,7 +7,8 @@ import {
   useMutation,
   useQuery,
 } from "@tanstack/react-query"
-import { sdk } from "../../lib/client"
+import { useCommerceSpace } from "../../providers/commerce-space-provider"
+import { inSpacePlaceholder } from "../../lib/commerce-space/space"
 import { queryClient } from "../../lib/query-client"
 import { queryKeysFactory } from "../../lib/query-key-factory"
 import { promotionsQueryKeys } from "./promotions"
@@ -28,8 +29,9 @@ export const useCampaign = (
     "queryFn" | "queryKey"
   >
 ) => {
+  const { sdk, scope } = useCommerceSpace()
   const { data, ...rest } = useQuery({
-    queryKey: campaignsQueryKeys.detail(id),
+    queryKey: scope(campaignsQueryKeys.detail(id)),
     queryFn: async () => sdk.admin.campaign.retrieve(id, query),
     ...options,
   })
@@ -49,10 +51,12 @@ export const useCampaigns = (
     "queryFn" | "queryKey"
   >
 ) => {
+  const { sdk, scope } = useCommerceSpace()
   const { data, ...rest } = useQuery({
     queryFn: () => sdk.admin.campaign.list(query),
-    queryKey: campaignsQueryKeys.list(query),
+    queryKey: scope(campaignsQueryKeys.list(query)),
     ...options,
+    placeholderData: inSpacePlaceholder(scope(campaignsQueryKeys.list(query)), options?.placeholderData),
   })
 
   return { ...data, ...rest }
@@ -65,6 +69,7 @@ export const useCreateCampaign = (
     HttpTypes.AdminCreateCampaign
   >
 ) => {
+  const { sdk } = useCommerceSpace()
   return useMutation({
     mutationFn: (payload) => sdk.admin.campaign.create(payload),
     ...options,
@@ -84,6 +89,7 @@ export const useUpdateCampaign = (
     HttpTypes.AdminUpdateCampaign
   >
 ) => {
+  const { sdk } = useCommerceSpace()
   return useMutation({
     mutationFn: (payload) => sdk.admin.campaign.update(id, payload),
     ...options,
@@ -107,6 +113,7 @@ export const useDeleteCampaign = (
     void
   >
 ) => {
+  const { sdk } = useCommerceSpace()
   return useMutation({
     mutationFn: () => sdk.admin.campaign.delete(id),
     ...options,
@@ -128,6 +135,7 @@ export const useAddOrRemoveCampaignPromotions = (
     LinkMethodRequest
   >
 ) => {
+  const { sdk } = useCommerceSpace()
   return useMutation({
     mutationFn: (payload) => sdk.admin.campaign.batchPromotions(id, payload),
     ...options,

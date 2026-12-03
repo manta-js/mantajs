@@ -217,9 +217,11 @@ function priceListRules(channel: "b2c" | "b2b") {
       rules?: Record<string, string[]>;
       additional_data?: Record<string, unknown>;
     };
-    if (Object.keys(body.rules ?? {}).some((key) => managedAttributes.includes(key)))
-      throw managedRule();
     const id = req.params?.id;
+    if (!id && Object.keys(body.rules ?? {}).some((key) => managedAttributes.includes(key)))
+      throw managedRule();
+    if (channel === "b2b" && Object.keys(body.rules ?? {}).some((key) => key === "customer.groups.id"))
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Use Company groups for business purchases");
     if (!id) {
       const companies = channel === "b2b" ? await getCreateCompanyRules(req) : {};
       if (channel === "b2b") delete body.additional_data;
@@ -229,9 +231,17 @@ function priceListRules(channel: "b2c" | "b2b") {
       const list = await req.scope
         .resolve(Modules.PRICING)
         .retrievePriceList(id, { relations: ["price_list_rules"] });
-      for (const rule of list.price_list_rules ?? [])
-        if (managedAttributes.includes(rule.attribute!))
-          body.rules[rule.attribute!] = rule.value as string[];
+      const managed = new Map((list.price_list_rules ?? [])
+        .filter((rule: any) => managedAttributes.includes(rule.attribute))
+        .map((rule: any) => [rule.attribute, rule.value]));
+      const normalized = (values: unknown) => Array.isArray(values)
+        ? JSON.stringify([...new Set(values)].sort()) : undefined;
+      for (const attribute of Object.keys(body.rules).filter((key) => managedAttributes.includes(key))) {
+        if (!managed.has(attribute) || normalized(body.rules[attribute]) !== normalized(managed.get(attribute)))
+          throw managedRule();
+      }
+      for (const [attribute, values] of managed)
+        body.rules[attribute as string] = values as string[];
     }
     return next();
   };
@@ -251,6 +261,8 @@ function promotionRules(channel: "b2c" | "b2b") {
     const body = (req.validatedBody ?? {}) as { rules?: PromotionRule[]; additional_data?: Record<string, unknown> };
     if ((body.rules ?? []).some((rule) => managedAttributes.includes(rule.attribute!)))
       throw managedRule();
+    if (channel === "b2b" && (body.rules ?? []).some((rule) => rule.attribute === "customer.groups.id"))
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Use Company groups for business purchases");
     if (!req.params?.id) {
       const companies = channel === "b2b" ? await getCreateCompanyRules(req) : {};
       if (channel === "b2b" && body.additional_data)
@@ -270,7 +282,7 @@ function promotionRules(channel: "b2c" | "b2b") {
 export const nativePromotionRules = promotionRules("b2c");
 export const b2bPromotionRules = promotionRules("b2b");
 
-/** Cart rule batches cannot create, retarget or delete managed rules. */
+/** Native batches may only mutate rules attached to this promotion and rule type. */
 export async function guardPromotionRuleBatch(
   req: MedusaRequest,
   _res: MedusaResponse,
@@ -281,6 +293,9 @@ export async function guardPromotionRuleBatch(
     update?: (PromotionRule & { id: string })[];
     delete?: string[];
   };
+  if (/^\/admin\/b2b\//i.test(req.originalUrl ?? "") &&
+      [...(body.create ?? []), ...(body.update ?? [])].some((rule) => rule.attribute === "customer.groups.id"))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Use Company groups for business purchases");
   if (
     [...(body.create ?? []), ...(body.update ?? [])].some((rule) =>
       managedAttributes.includes(rule.attribute!),
@@ -292,18 +307,54 @@ export async function guardPromotionRuleBatch(
     ...(body.delete ?? []),
   ];
   if (!targeted.length) return next();
-  const { data } = await req.scope
-    .resolve(ContainerRegistrationKeys.QUERY)
-    .graph({
-      entity: "promotion",
-      fields: ["id", "rules.id", "rules.attribute"],
-      filters: { id: req.params.id },
-    });
+  const type = /\/(target-rules|buy-rules)\/batch\/?(?:\?|$)/.exec((req.originalUrl ?? "").toLowerCase())?.[1];
+  const relation = type === "target-rules" ? "application_method.target_rules"
+    : type === "buy-rules" ? "application_method.buy_rules" : "rules";
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
+  const { data } = await query.graph({
+    entity: "promotion",
+    fields: ["id", "application_method.id", `${relation}.id`, `${relation}.attribute`],
+    filters: { id: req.params.id },
+  });
+  const rules = type === "target-rules" ? data[0]?.application_method?.target_rules
+    : type === "buy-rules" ? data[0]?.application_method?.buy_rules : data[0]?.rules;
+  const owned = new Set((rules ?? []).map((rule: any) => rule.id));
+  if (data.length !== 1 || data[0].id !== req.params.id || targeted.some((id) => !owned.has(id)))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Rule IDs must belong to this promotion and rule type");
   const managed = new Set(
-    (data[0]?.rules ?? [])
+    (rules ?? [])
       .filter((rule: any) => managedAttributes.includes(rule.attribute))
       .map((rule: any) => rule.id),
   );
   if (targeted.some((id) => managed.has(id))) throw managedRule();
+  // The actual native graph strips cyclic inverse relations when queried as
+  // Promotion -> Method -> Rule -> Method/Promotion. Fetch owners from the Rule
+  // root instead; missing inverse collections must never imply exclusivity.
+  const ids = [...new Set(targeted)];
+  const { data: inverse } = await query.graph({
+    entity: "promotion_rule",
+    fields: ["id", "attribute", "promotions.id", "method_target_rules.id", "method_buy_rules.id"],
+    filters: { id: ids },
+  });
+  const inverseById = new Map(inverse.map((rule: any) => [rule.id, rule]));
+  const invalidOwner = () => new MedusaError(MedusaError.Types.INVALID_DATA,
+    "Shared rules cannot be modified or deleted through a promotion; each rule must have one exclusive owner and type");
+  if (inverse.length !== ids.length || inverseById.size !== ids.length || inverse.some((rule: any) => !ids.includes(rule.id)))
+    throw invalidOwner();
+  const ownerId = type ? data[0]?.application_method?.id : req.params.id;
+  for (const id of ids) {
+    const rule: any = inverseById.get(id);
+    const member = (rules ?? []).find((rule: any) => rule.id === id);
+    if (!rule || rule.attribute !== member?.attribute ||
+        ![rule.promotions, rule.method_target_rules, rule.method_buy_rules].every(Array.isArray))
+      throw invalidOwner();
+    const links = [
+      ...rule.promotions.map((owner: any) => ({ type: "rules", id: owner?.id })),
+      ...rule.method_target_rules.map((method: any) => ({ type: "target-rules", id: method?.id })),
+      ...rule.method_buy_rules.map((method: any) => ({ type: "buy-rules", id: method?.id })),
+    ];
+    if (!ownerId || links.length !== 1 || links[0].id !== ownerId || links[0].type !== (type ?? "rules"))
+      throw invalidOwner();
+  }
   return next();
 }

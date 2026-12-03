@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import { useQueryParams } from "../../use-query-params"
+import { useCommerceSpace } from "../../../providers/commerce-space-provider"
 
 type UseOrderTableQueryProps = {
   prefix?: string
@@ -10,6 +11,7 @@ export const useOrderTableQuery = ({
   prefix,
   pageSize = 20,
 }: UseOrderTableQueryProps) => {
+  const { space } = useCommerceSpace()
   const queryObject = useQueryParams(
     [
       "offset",
@@ -22,6 +24,7 @@ export const useOrderTableQuery = ({
       // "fulfillment_status",
       "order",
       "total",
+      ...(space === "b2b" ? ["company_id", "status"] : []),
     ],
     prefix
   )
@@ -36,10 +39,12 @@ export const useOrderTableQuery = ({
     region_id,
     q,
     order,
+    company_id,
+    status,
     // total,
   } = queryObject
 
-  const searchParams: HttpTypes.AdminOrderFilters = {
+  const searchParams: HttpTypes.AdminOrderFilters & { company_id?: string } = {
     limit: pageSize,
     offset: offset ? Number(offset) : 0,
     sales_channel_id: sales_channel_id?.split(","),
@@ -50,6 +55,12 @@ export const useOrderTableQuery = ({
     region_id: region_id?.split(","),
     order: order ? order : "-created_at",
     q,
+    ...(space === "b2b"
+      ? {
+          company_id,
+          status: status?.split(",") as HttpTypes.AdminOrderFilters["status"],
+        }
+      : {}),
     // total: total ? JSON.parse(total) : undefined,
   }
 

@@ -1,3 +1,4 @@
+import { useOfferTargeting } from "../../../../../hooks/use-offer-targeting"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   ApplicationMethodAllocationValues,
@@ -76,6 +77,7 @@ const defaultValues = {
 type TabState = Record<Tab, ProgressStatus>
 
 export const CreatePromotionForm = () => {
+  const targeting = useOfferTargeting()
   const spacePath = useSpacePath()
   const [tab, setTab] = useState<Tab>(Tab.TYPE)
   const [tabState, setTabState] = useState<TabState>({
@@ -155,6 +157,7 @@ export const CreatePromotionForm = () => {
       createPromotion(
         {
           ...promotionData,
+          ...targeting.payload,
           rules: buildRulesData(rules),
           application_method: {
             ...applicationMethodData,
@@ -699,6 +702,7 @@ export const CreatePromotionForm = () => {
 
                   <Divider />
 
+                  {targeting.fields}
                   <RulesFormField form={form} ruleType={"rules"} />
 
                   {!currentTemplate?.hiddenFields?.includes(

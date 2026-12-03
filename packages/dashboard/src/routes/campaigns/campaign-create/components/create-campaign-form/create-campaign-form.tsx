@@ -1,3 +1,4 @@
+import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button, toast } from "@medusajs/ui"
 import { useForm } from "react-hook-form"
@@ -35,6 +36,7 @@ export const CreateCampaignSchema = zod.object({
 
 export const CreateCampaignForm = () => {
   const { t } = useTranslation()
+  const spacePath = useSpacePath()
   const { handleSuccess } = useRouteModal()
   const { mutateAsync, isPending } = useCreateCampaign()
 
@@ -69,7 +71,7 @@ export const CreateCampaignForm = () => {
               name: campaign.name,
             })
           )
-          handleSuccess(`/campaigns/${campaign.id}`)
+          handleSuccess(spacePath(`/campaigns/${campaign.id}`))
         },
         onError: (error) => {
           toast.error(error.message)

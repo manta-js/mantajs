@@ -12,7 +12,7 @@ Retain IDs and initial stock quantities. Define expected prices/taxes in fixture
 
 ## First Company registration and Store checkout
 
-Node JavaScript example with Alice’s Customer token and a publishable key. Replace environment variables with application resources. `PAYMENT_PROVIDER_ID` must identify the configured test provider; this code must never be used to collect real payment.
+Save this Node JavaScript example as `company-checkout.mjs` and run `node company-checkout.mjs` with Alice’s Customer token and a publishable key. Replace environment variables with application resources. The script creates a third Company for Alice, separate from Companies A/B used below. `PAYMENT_PROVIDER_ID` must identify the configured test provider; this code must never be used to collect real payment.
 
 ```js
 const base = process.env.MEDUSA_BACKEND_URL;
@@ -39,18 +39,19 @@ async function store(path, data) {
   if (!response.ok) throw new Error(JSON.stringify(payload));
   return payload;
 }
+const address = {
+  first_name: "Alice", last_name: "Example", address_1: "10 Example Street",
+  city: "Lyon", postal_code: "69001", country_code: "fr", phone: "+33000000000",
+};
+const { customer } = await store("/store/customers/me");
 const { company } = await store("/store/b2b/me/companies", {
-  name: "Example Workshop", currency_code: "eur",
-  billing_address: {
-    first_name: "Alice", last_name: "Example", address_1: "10 Example Street",
-    city: "Lyon", postal_code: "69001", country_code: "fr", phone: "+33000000000",
-  },
+  name: "Example Workshop", currency_code: "eur", billing_address: address,
 });
 const c = `/store/b2b/companies/${company.id}`;
 await store(`${c}/products?region_id=${encodeURIComponent(region)}&sales_channel_id=${encodeURIComponent(channel)}&limit=20&offset=0`);
 const { cart } = await store(`${c}/carts`, {
   region_id: region, sales_channel_id: channel,
-  email: "receiving@example.test", shipping_address: { phone: "+33000000000" },
+  email: customer.email, shipping_address: address,
 });
 const p = `${c}/carts/${cart.id}`;
 await store(`${p}/line-items`, { variant_id: variant, quantity: 1 });
@@ -62,7 +63,7 @@ const { order } = await store(`${p}/complete`, {});
 console.log({ company_id: company.id, cart_id: cart.id, order_id: order.id });
 ```
 
-Then verify `GET C/orders/:order_id`: expected Company, explicit contact, variant/quantity, currency, native price/discount/tax/shipping, reservations and placement actor. This Company registration grants no professional discount. Also verify that a native personal call cannot retrieve this order.
+Then verify `GET /store/b2b/companies/:company_id/orders/:order_id`: expected Company, explicit contact, variant/quantity, currency, native price/discount/tax/shipping, reservations and placement actor. This Company registration grants no professional discount. Also verify that a native personal call cannot retrieve this order.
 
 ## Acceptance scenarios
 
@@ -75,7 +76,7 @@ Then verify `GET C/orders/:order_id`: expected Company, explicit contact, varian
 | Contact | Create a cart without email and verify session/finalization refusal. Explicitly add email/phone and succeed. A colleague taking over does not replace the email with their session email. |
 | Audiences | A Company group targets a native price list/discount rule. Verify catalog, item addition/quantity change, shipping and Order. Remove membership, refresh and check subsequent amounts; past Orders remain fixed. |
 | Personal CustomerGroup | Give Alice a personal benefit. It applies to B2C, never implicitly to Company purchases; add a Company discount without affecting B2C. Verify automatic promotions and codes outside the audience. |
-| Merchant creation | Run the README with and without Customer; explicit email/phone. No artificial Customer; correct Company/actor/origin and native stock. |
+| Merchant creation | Follow the [README merchant journey](../README.md#place-the-first-company-order) with and without Customer; explicit email/phone. No artificial Customer; correct Company/actor/origin and native stock. |
 | Draft | Create for A without complete contact, edit items/shipping/promotions through the native cycle. B2B and native conversion are refused while contact/Company/currency is invalid. Complete details, convert one Order and verify reservations; negotiated price is retained. |
 | Address book | Create/edit shipping, unique default, foreign-address attempt refused, singleton billing cannot be deleted; two concurrent writes create no duplicate defaults. |
 | Admin | Create/edit Company, members/groups, prices/promotions, Draft/Order, then native return/refund. B2C/B2B lists/exports have the correct count and scope. Exercise empty/loading/error states, keyboard and relevant desktop/mobile sizes. |
@@ -104,12 +105,6 @@ To prepare a sale, the merchant uses Core Cart→Draft before Sales Proposals. C
 A pack uses native variants and Inventory links, without an invented Core pack field. Prepare two distinct commercial variants selling the same item: unit and pack of 12. Configure native inventory_items links with required_quantity 1 for the unit and 12 for the pack, compatible stock/location/channel and native manage_inventory. Adding quantity 2 of the pack to a cart must consume/reserve 24 units of that inventory item, not 2. Commercial line quantity and inventory-link required_quantity are different quantities. Verify native projection and reservations at finalization rather than manually multiplying prices in Core. Prices, taxes and minimum thresholds remain the sold variant’s native commercial amounts.
 
 Reduce stock below the pack’s requirement and verify native refusal without duplicate reservations. Also test a variant linked to multiple inventory items: each link has its own required_quantity. Bundle components, bills of materials, line splitting and calculated kit pricing are not added by this contract; configure them in a qualified extension if required by the business.
-
-## Prepare a private native draft
-
-![A private Company draft in the native Medusa Admin](images/draft.png)
-
-This screenshot comes from the Medusa 2.23.0 application with the suite installed from its candidate archives, using synthetic Company and Customer data. The native Draft Order page keeps line items, contact, addresses and shipping in the native editing flow. The Sales proposal widget is supplied by the optional Sales Proposals plugin; publishing is a separate action after preparation. The pictured draft still requires a shipping method before it can be shared. A draft remains private until it is made available.
 
 ## Cart→Draft refusals and integrity
 

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+import { useCommerceSpace } from "../../../../../providers/commerce-space-provider"
 import { MagnifyingGlass, XMarkMini } from "@medusajs/icons"
 import {
   Button,
@@ -27,10 +29,12 @@ import { useDocumentDirection } from "../../../../../hooks/use-document-directio
 
 type PriceListDetailsFormProps = {
   form: UseFormReturn<PricingCreateSchemaType>
+  targeting?: ReactNode
 }
 
-export const PriceListDetailsForm = ({ form }: PriceListDetailsFormProps) => {
+export const PriceListDetailsForm = ({ form, targeting }: PriceListDetailsFormProps) => {
   const { t } = useTranslation()
+  const { space } = useCommerceSpace()
   const direction = useDocumentDirection()
   const { fields, remove, append } = useFieldArray({
     control: form.control,
@@ -232,6 +236,7 @@ export const PriceListDetailsForm = ({ form }: PriceListDetailsFormProps) => {
           }}
         />
         <Divider />
+        {space === "b2b" ? targeting : (
         <Form.Field
           control={form.control}
           name="rules.customer_group_id"
@@ -325,6 +330,7 @@ export const PriceListDetailsForm = ({ form }: PriceListDetailsFormProps) => {
             )
           }}
         />
+        )}
       </div>
     </div>
   )

@@ -1,3 +1,4 @@
+import { useSpacePath } from "../../../../providers/commerce-space-provider"
 import { AdminCampaign } from "@medusajs/types"
 import { Button, Container, Heading } from "@medusajs/ui"
 import { keepPreviousData } from "@tanstack/react-query"
@@ -18,6 +19,7 @@ const PAGE_SIZE = 20
 
 export const CampaignListTable = () => {
   const { t } = useTranslation()
+  const spacePath = useSpacePath()
   const { canCreate } = useCampaignPermissions()
   const { raw, searchParams } = useCampaignTableQuery({ pageSize: PAGE_SIZE })
 
@@ -51,7 +53,7 @@ export const CampaignListTable = () => {
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h1">{t("campaigns.domain")}</Heading>
         {canCreate && (
-          <Link to="/campaigns/create">
+          <Link to={spacePath("/campaigns/create")}>
             <Button size="small" variant="secondary">
               {t("actions.create")}
             </Button>

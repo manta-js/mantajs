@@ -8,7 +8,7 @@ import { companyDocuments, companyFields } from "../lib/company-directory";
 import {
   companyDeleted,
   companyEventIds,
-  companySearchEvents,
+  companySearchRefreshEvent,
 } from "../lib/company-search-events";
 
 // Private Admin index: never add this entity to configureStoreSearch. The
@@ -34,12 +34,12 @@ export default defineSearchIndex({
     customer_ids: search.keyword().array().filterable().retrievable(false),
   }),
   settings: { typo_tolerance: { enabled: true } },
-  events: companySearchEvents,
+  events: [companySearchRefreshEvent],
   seed: graphSeed({ fields: companyFields, transform: companyDocuments }),
-  consume: graphConsume({
+  consume: (event, context) => graphConsume({
     fields: companyFields,
     transform: companyDocuments,
     resolve_ids: companyEventIds,
     is_delete: companyDeleted,
-  }),
+  })(event.data, context),
 });

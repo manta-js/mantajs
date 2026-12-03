@@ -54,8 +54,6 @@ test("requests without a B2B route keep their native path", () => {
     "/admin/customers/c1/customer-groups",
     "/admin/customer-groups",
     "/admin/payments/payment-providers",
-    "/admin/promotions/rule-attribute-options/rules",
-    "/admin/promotions/rule-value-options/rules/currency_code",
     "/admin/b2b/companies",
     "/auth/user/emailpass",
   ]) {
@@ -174,7 +172,7 @@ test("the dashboard only deduplicates menu links", () => {
   assert.equal(isOwnedMenuPath("/b2b/audiences"), false)
 })
 
-const CORE_ROUTES = ["/b2b", "/b2b/companies", "/b2b/buyers", "/b2b/company-groups", "/b2b/orders", "/b2b/audiences", "/b2b/reservations", "/b2b/draft-orders", "/b2b/price-lists", "/b2b/promotions"]
+const CORE_ROUTES = ["/b2b", "/b2b/companies", "/b2b/buyers", "/b2b/company-groups", "/b2b/orders", "/b2b/audiences", "/b2b/reservations", "/b2b/draft-orders", "/b2b/price-lists", "/b2b/promotions", "/b2b/campaigns"]
 const flat = (links) => links.flatMap((l) => [l.to, ...(l.items ?? []).map((i) => i.to)])
 
 test("commercial pages appear under B2B orders only when their plugin is registered", () => {
@@ -212,7 +210,7 @@ test("the mixed menu has the catalog, then a B2C and a B2B section", () => {
   assert.deepEqual(flat(menu[2].links), [
     "/b2b/orders", "/b2b/draft-orders",
     "/b2b/companies", "/b2b/buyers", "/b2b/company-groups",
-    "/b2b/price-lists", "/b2b/promotions",
+    "/b2b/price-lists", "/b2b/promotions", "/b2b/campaigns",
   ])
 })
 
@@ -231,7 +229,7 @@ test("the B2B-only menu has one B2B list without headings", () => {
   assert.deepEqual(menu[0].links[1].items.map((item) => item.to), ["/b2b/reservations"])
   const links = flat(menu[1].links)
   assert.ok(!links.some((to) => ["/orders", "/customers", "/customer-groups", "/price-lists"].includes(to)))
-  assert.ok(links.includes("/b2b/promotions") && links.includes("/campaigns"))
+  assert.ok(links.includes("/b2b/promotions") && links.includes("/b2b/campaigns"))
 })
 
 test("the menu follows the commerce settings once they answer", () => {
@@ -351,3 +349,53 @@ test("B2B URLs reach registered plugin routes without a dashboard route override
   assert.doesNotMatch(routeMap, /path:\s*["']\/?b2b\//)
   assert.doesNotMatch(registration, /isOwnedRoute|withB2BSpaceRoutes|B2B_ROUTE_MIRRORS/)
 })
+
+for (const mode of ["mixed", "b2b_only"]) {
+  test(`${mode} keeps campaigns and their parent links in their commercial space`, () => {
+    const menu = buildCommerceMenu(mode, { b2b: true, extensionRoutes: CORE_ROUTES })
+    const b2b = menu.find(section => section.id === "b2b")
+    assert.ok(flat(b2b.links).includes("/b2b/campaigns"))
+    assert.ok(!flat(b2b.links).includes("/campaigns"))
+    const b2c = menu.find(section => section.id === "b2c")
+    if (b2c) assert.ok(flat(b2c.links).includes("/campaigns"))
+  })
+}
+
+test("campaign detail and editing links, loaders and cache stay scoped", () => {
+  for (const suffix of ["", "/cmp_1", "/cmp_1/edit", "/create"]) {
+    assert.equal(toSpacePath("b2b", `/campaigns${suffix}`), `/b2b/campaigns${suffix}`)
+    assert.equal(b2bOnlyRedirect(`/campaigns${suffix}`), `/b2b/campaigns${suffix}`)
+    assert.equal(toSpacePath("b2c", `/campaigns${suffix}`), `/campaigns${suffix}`)
+  }
+  for (const suffix of ["", "/cmp_1", "/cmp_1/promotions"]) {
+    assert.equal(toB2BRequestPath(`/admin/campaigns${suffix}`), `/admin/b2b/campaigns${suffix}`)
+  }
+  assert.deepEqual(scopeQueryKey("b2b", ["campaigns", "detail", "cmp_1"]), ["campaigns", "detail", "cmp_1", B2B])
+  assert.equal(isOwnedMenuPath("/b2b/campaigns"), true)
+})
+
+test("B2B promotion option requests use company targeting options", () => {
+  for (const path of ["/promotions/rule-attribute-options/rules", "/promotions/rule-value-options/rules/company.id"]) {
+    assert.equal(toB2BRequestPath(`/admin${path}`), `/admin/b2b${path}`)
+  }
+})
+
+
+for (const [label, key] of [
+  ["Rule option cache", ["rule-value-options", "rules", "region"]],
+  ["Campaign cache", ["campaigns", "detail", "procamp_selected"]],
+]) {
+  test(`${label} keeps B2B responses separate from fresh B2C responses`, async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, gcTime: Infinity } } })
+    const personal = scopeQueryKey("b2c", key)
+    const business = scopeQueryKey("b2b", key)
+    try {
+      await client.fetchQuery({ queryKey: personal, queryFn: async () => ({ channel: "b2c" }) })
+      const result = await client.fetchQuery({ queryKey: business, queryFn: async () => ({ channel: "b2b" }) })
+      assert.deepEqual(result, { channel: "b2b" }, "Fresh personal data must not prevent the business request from running")
+      assert.notDeepEqual(business, personal)
+      assert.deepEqual(client.getQueryData(personal), { channel: "b2c" })
+      assert.deepEqual(client.getQueryData(business), { channel: "b2b" })
+    } finally { client.clear() }
+  })
+}

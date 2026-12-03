@@ -44,7 +44,7 @@ Inspect old NOT VALID FKs, explicitly repair anomalies and validate the appropri
 
 `Migration20261202230000` removes only `b2b_sales_representative`. Historical migrations remain unchanged. These assignments were informative: their removal creates or removes no purchasing rights or User permissions. Company, Buyer, addresses, Cart/Order attribution and native User/Customer identities remain in place. Old links were read-only: no additional native join table needs removal.
 
-Before upgrading, create and restore the full backup described above in isolation. If the information must be retained separately, also export `b2b_sales_representative` rows to a private location. Then apply the upgrade to the synthetic copy and compare Company/Buyer/User/Customer IDs, fields and counts, and attribution before/after. Verify that old assignment routes return 404 and the Company page retains its employees, addresses and orders.
+Before upgrading, create and restore the full backup described above in isolation. If the information must be retained separately, also export `b2b_sales_representative` rows to a private location. Then apply the upgrade to the synthetic copy and compare Company/Buyer/User/Customer IDs, fields and counts, and attribution before/after. Verify that old assignment routes return 404 and the Company page retains its buyers, addresses and orders.
 
 Removal uses PostgreSQL RESTRICT behavior: an unknown external dependency fails the migration instead of being cascaded away. Identify and explicitly migrate that consumer before retrying. Rollback recreates an empty table with its indexes and Company FK; deleted assignments do not reappear. Recover them through the verified backup, reconciling intervening writes.
 
@@ -52,7 +52,7 @@ Removal uses PostgreSQL RESTRICT behavior: an unknown external dependency fails 
 
 `b2b_company` is a private Admin Search index. It projects names, billing location and active-member contacts. Normalized fields, contacts and internal reverse IDs are not retrievable. Do not add it to Store-accessible entities.
 
-Global search in both Admins uses the Company index through native behavior when configured and accessible. Core handles orders, customers, price lists and promotions through `query.graph` with the segment predicate before totals and pagination. See [Admin segmentation](segmentation.md#global-search).
+Global search retains the native Medusa entities. Manta Dashboard uses the B2B segment in its business space; the native Admin retains B2C global search. Search for companies from the Companies list. Orders, customers, price lists and promotions are filtered by segment before totals and pagination. See [Admin segmentation](segmentation.md#global-search).
 
 Default search favors exact all-term results, then fuzzy text-name matching when no precise result exists; email and purely numeric searches must not become approximate identities. Accent/case normalization does not change business data. CompanyGroups use their CRUD name search.
 

@@ -10,7 +10,7 @@ import {
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { ResourcePicker } from "../../../components/resource-picker";
 import { RemoteTable } from "../../../components/table";
-import { date, Row } from "../../../lib/api";
+import { date, query, Row } from "../../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
 const money = (amount: unknown, currency: string) =>
   new Intl.NumberFormat("en", {
@@ -114,7 +114,7 @@ const B2BOrders = () => {
         key={companyId || "all"}
         path={`/admin/b2b/orders${companyId ? `?company_id=${encodeURIComponent(companyId)}` : ""}`}
         collection="orders"
-        title="B2B orders"
+        title="Orders"
         description="View orders placed for a company."
         columns={columns}
         enableSorting
@@ -134,24 +134,32 @@ const B2BOrders = () => {
           },
         ]}
         onRowClick={(row) => navigate(`/b2b/orders/${row.id}`)}
-        actions={
-          <div className="flex gap-2">
-            <Button size="small" variant="secondary" asChild>
-              <Link to="/b2b/orders/export">Export</Link>
-            </Button>
-            <Button size="small" variant="secondary" asChild>
-              <Link to="/b2b/orders/create">Create B2B order</Link>
-            </Button>
-          </div>
-        }
+        actions={(params) => {
+          const exportQuery = query({
+            ...params,
+            ...(companyId ? { company_id: companyId } : {}),
+          });
+          return (
+            <div className="flex gap-2">
+              <Button size="small" variant="secondary" asChild>
+                <Link to={`/b2b/orders/export${exportQuery ? `?${exportQuery}` : ""}`}>
+                  Export
+                </Link>
+              </Button>
+              <Button size="small" variant="secondary" asChild>
+                <Link to="/b2b/orders/create">Create order</Link>
+              </Button>
+            </div>
+          );
+        }}
       />
       <Outlet />
     </div>
   );
 };
 export default B2BOrders;
-export const config = defineRouteConfig({ label: "B2B orders", rank: 1 });
+export const config = defineRouteConfig({ label: "Orders", rank: 1 });
 export const handle = {
-  breadcrumb: () => "B2B orders",
-  seo: () => ({ title: "B2B orders" }),
+  breadcrumb: () => "Orders",
+  seo: () => ({ title: "Orders" }),
 };

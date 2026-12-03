@@ -12,7 +12,8 @@ import { Form } from "../../../../../../components/common/form"
 import { Combobox } from "../../../../../../components/inputs/combobox"
 import { useStore } from "../../../../../../hooks/api"
 import { useComboboxData } from "../../../../../../hooks/use-combobox-data"
-import { sdk } from "../../../../../../lib/client"
+import { ruleValueQuery } from "../../../../../../lib/commerce-space/rule-value-query"
+import { useCommerceSpace } from "../../../../../../providers/commerce-space-provider"
 
 type RuleValueFormFieldType = {
   form: any
@@ -27,20 +28,6 @@ type RuleValueFormFieldType = {
   applicationMethodTargetType: ApplicationMethodTargetTypeValues | undefined
 }
 
-const buildFilters = (attribute?: string, store?: HttpTypes.AdminStore) => {
-  if (!attribute || !store) {
-    return {}
-  }
-
-  if (attribute === "currency_code") {
-    return {
-      value: store.supported_currencies?.map((c) => c.currency_code),
-    }
-  }
-
-  return {}
-}
-
 export const RuleValueFormField = ({
   form,
   identifier,
@@ -53,6 +40,7 @@ export const RuleValueFormField = ({
   applicationMethodTargetType,
 }: RuleValueFormFieldType) => {
   const { t } = useTranslation()
+  const { sdk, scope: scopeKey } = useCommerceSpace()
 
   const attribute = attributes?.find(
     (attr) => attr.value === fieldRule.attribute
@@ -70,8 +58,7 @@ export const RuleValueFormField = ({
         ruleType,
         attribute?.id!,
         {
-          ...params,
-          ...buildFilters(attribute?.id, store!),
+          ...ruleValueQuery(params, attribute?.id, store?.supported_currencies?.map((currency) => currency.currency_code)),
           application_method_target_type: applicationMethodTargetType,
         }
       )
@@ -81,7 +68,7 @@ export const RuleValueFormField = ({
       ["select", "multiselect"].includes(attribute.field_type) &&
       !isStoreLoading,
     getOptions: (data) => data.values,
-    queryKey: ["rule-value-options", ruleType, attribute?.id],
+    queryKey: scopeKey(["rule-value-options", ruleType, attribute?.id]),
     selectedValue,
   })
 

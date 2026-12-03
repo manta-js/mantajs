@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/core",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Shared company commerce alongside personal commerce for Medusa 2.23.1",
   "files": [
     ".medusa/server",
@@ -30,7 +30,7 @@
   },
   "scripts": {
     "build": "node ../../scripts/build-core-commerce.mjs --write && medusa plugin:build && tsc -p tsconfig.types.json && node ../../scripts/copy-module-snapshots.mjs",
-    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.admin.json && tsc -p tsconfig.tests.json"
   },
   "peerDependencies": {

@@ -7,15 +7,11 @@ import { AdminOrderLinePreview } from "@medusajs/types"
 import { Button, Input, Popover, toast } from "@medusajs/ui"
 
 import { Form } from "../../../../../components/common/form"
-import {
-  useAddDismissItems,
-  useRemoveDismissItem,
-  useUpdateDismissItem,
-} from "../../../../../hooks/api/returns"
 
 // Simpler type of `UseFormReturn` as it causes type check slowness
 export type DismissedQuantityForm = {
   control: Control<FieldValues>
+  getValues: (name: `items.${number}.dismissed_quantity`) => number | null | undefined
   setValue: (
     name: `items.${number}.dismissed_quantity`,
     value: number | null | undefined,
@@ -27,8 +23,10 @@ export type DismissedQuantityForm = {
 }
 
 type DismissedQuantityProps = {
-  returnId: string
-  orderId: string
+  maxQuantity: number
+  disabled: boolean
+  onQuantityChange: (value: number | null) => void
+  onEdit: () => void
   index: number
   item: AdminOrderLinePreview
   form: DismissedQuantityForm
@@ -38,26 +36,13 @@ function DismissedQuantity({
   form,
   item,
   index,
-  returnId,
-  orderId,
+  maxQuantity,
+  disabled,
+  onQuantityChange,
+  onEdit,
 }: DismissedQuantityProps) {
   const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
-
-  const { mutateAsync: addDismissedItems } = useAddDismissItems(
-    returnId,
-    orderId
-  )
-
-  const { mutateAsync: updateDismissedItems } = useUpdateDismissItem(
-    returnId,
-    orderId
-  )
-
-  const { mutateAsync: removeDismissedItems } = useRemoveDismissItem(
-    returnId,
-    orderId
-  )
 
   // quantities only for this return
   const [dismissedQuantity] = useMemo(() => {
@@ -68,7 +53,7 @@ function DismissedQuantity({
     return [dismissedAction?.details?.quantity as number]
   }, [item])
 
-  const onDismissedQuantityChanged = async (value: number | null) => {
+  const onDismissedQuantityChanged = (value: number | null) => {
     // TODO: if out of bounds prevent sending and notify user
 
     const action = item.actions?.find(
@@ -88,7 +73,7 @@ function DismissedQuantity({
 
     if (
       typeof value === "number" &&
-      value > item.quantity - item.detail.return_received_quantity // total received quantity across multiple returns
+      value > maxQuantity
     ) {
       form.setValue(`items.${index}.dismissed_quantity`, dismissedQuantity, {
         shouldTouch: true,
@@ -100,32 +85,13 @@ function DismissedQuantity({
       return
     }
 
-    try {
-      if (value) {
-        if (!action) {
-          await addDismissedItems({
-            items: [{ id: item.id, quantity: value }],
-          })
-        } else {
-          await updateDismissedItems({ actionId: action.id, quantity: value })
-        }
-      } else {
-        if (action) {
-          // remove damaged item if value is unset and it was added before
-          await removeDismissedItems(action.id)
-        }
-      }
-    } catch (e) {
-      toast.error(
-        e instanceof Error ? e.message : t("errorBoundary.defaultTitle")
-      )
-    }
+    onQuantityChange(value)
   }
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <Popover.Trigger asChild>
-        <Button className="flex gap-2 px-2" variant="secondary" type="button">
+        <Button className="flex gap-2 px-2" variant="secondary" type="button" disabled={disabled}>
           <div>
             <HeartBroken />
           </div>
@@ -146,7 +112,8 @@ function DismissedQuantity({
                   <Form.Control>
                     <Input
                       min={0}
-                      max={item.quantity}
+                      max={maxQuantity}
+                      disabled={disabled}
                       type="number"
                       value={value}
                       className="bg-ui-bg-field-component text-right [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -156,12 +123,13 @@ function DismissedQuantity({
                             ? null
                             : parseFloat(e.target.value)
 
+                        onEdit()
                         onChange(value)
                       }}
                       {...field}
                       onBlur={() => {
                         field.onBlur()
-                        onDismissedQuantityChanged(value)
+                        onDismissedQuantityChanged(form.getValues(`items.${index}.dismissed_quantity`) ?? null)
                       }}
                     />
                   </Form.Control>

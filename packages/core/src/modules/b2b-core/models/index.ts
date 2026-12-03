@@ -10,4 +10,5 @@ export {
   CommerceSetting,
   OrderPlacement,
   CartDraftPreparation,
+  CampaignContext,
 } from "./entities";

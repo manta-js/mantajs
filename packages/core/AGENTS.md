@@ -1,4 +1,4 @@
-# Manta Core integration — 1.0.2
+# Manta Core integration — 1.0.3
 
 This distribution candidate owns Company rules, APIs, workflows and registered Admin pages. No private source checkout is required to integrate it.
 

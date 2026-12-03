@@ -1,0 +1,9 @@
+{
+  "provenance": "Captured from installed Medusa 2.23.1 QA, R5 RULE_PROJECTION/GRAPH.log. Synthetic IDs only. Nested cyclic inverse relations are omitted by the actual graph.",
+  "nested": {
+    "data": [{ "id": "promo_01M8Y9M3YTHJDEPA3TARXESYJR", "application_method": { "id": "proappmet_01M8Y9M3YTAEV8C5YY2WS107VX", "target_rules": [{ "id": "prorul_01M8Y9M3YVSFMBVZ0BE2KK1Z0F", "attribute": "items.product.id" }] } }]
+  },
+  "root": {
+    "data": [{ "id": "prorul_01M8Y9M3YVSFMBVZ0BE2KK1Z0F", "attribute": "items.product.id", "promotions": [], "method_target_rules": [{ "id": "proappmet_01M8Y9M3YTAEV8C5YY2WS107VX" }], "method_buy_rules": [] }]
+  }
+}

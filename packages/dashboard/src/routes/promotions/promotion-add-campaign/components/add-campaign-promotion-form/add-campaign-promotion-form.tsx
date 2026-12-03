@@ -1,6 +1,7 @@
+import { isBusinessOnlyPromotion } from "../../../../../lib/commerce-space/promotion-targeting"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AdminCampaign, AdminPromotion } from "@medusajs/types"
-import { Button, RadioGroup, toast } from "@medusajs/ui"
+import { Button, RadioGroup, Text, toast } from "@medusajs/ui"
 import { useEffect } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -11,7 +12,7 @@ import { KeyboundForm } from "../../../../../components/utilities/keybound-form"
 import { useUpdatePromotion } from "../../../../../hooks/api/promotions"
 import { CreateCampaignFormFields } from "../../../../campaigns/common/components/create-campaign-form-fields"
 import { CampaignDetails } from "./campaign-details"
-import { sdk } from "../../../../../lib/client"
+import { useCommerceSpace } from "../../../../../providers/commerce-space-provider"
 import { useComboboxData } from "../../../../../hooks/use-combobox-data"
 import { Combobox } from "../../../../../components/inputs/combobox"
 import { useCampaign } from "../../../../../hooks/api/campaigns"
@@ -30,13 +31,19 @@ export const AddCampaignPromotionFields = ({
   form,
   withNewCampaign = true,
   promotionCurrencyCode,
+  businessOnly = true,
+  unavailableCampaignId,
 }: {
   form: any
   withNewCampaign?: boolean
   promotionCurrencyCode?: string
+  businessOnly?: boolean
+  unavailableCampaignId?: string
 }) => {
+  const { sdk, scope, space } = useCommerceSpace()
   const { t } = useTranslation()
   const direction = useDocumentDirection()
+  const blockedContext = space === "b2b" && !businessOnly
 
   const watchCampaignId = useWatch({
     control: form.control,
@@ -53,7 +60,9 @@ export const AddCampaignPromotionFields = ({
       sdk.admin.campaign.list({
         ...params,
       }),
-    queryKey: ["campaigns"],
+    queryKey: scope(["campaigns"]),
+    enabled: !blockedContext,
+    selectedValue: watchCampaignId && watchCampaignId !== unavailableCampaignId ? watchCampaignId : undefined,
     getOptions: (data) =>
       data.campaigns.map((campaign) => ({
         label: campaign.name.toUpperCase(),
@@ -69,12 +78,14 @@ export const AddCampaignPromotionFields = ({
     watchCampaignId as string,
     undefined,
     {
-      enabled: !!watchCampaignId,
+      enabled: !!watchCampaignId && watchCampaignId !== unavailableCampaignId && !blockedContext,
     }
   )
 
   return (
     <div className="flex flex-col gap-y-8">
+      {unavailableCampaignId && <Text size="small" role="status">The current campaign is unavailable in this purchase context. Choose an available campaign or proceed without one.</Text>}
+      {blockedContext && <Text size="small">Set business-only company availability on this promotion before choosing a business campaign.</Text>}
       <Form.Field
         control={form.control}
         name="campaign_choice"
@@ -99,6 +110,7 @@ export const AddCampaignPromotionFields = ({
 
                   <RadioGroup.ChoiceBox
                     value={"existing"}
+                    disabled={blockedContext}
                     label={t("promotions.form.campaign.existing.title")}
                     description={t(
                       "promotions.form.campaign.existing.description"
@@ -221,6 +233,8 @@ export const AddCampaignPromotionForm = ({
           <AddCampaignPromotionFields
             form={form}
             withNewCampaign={false}
+            businessOnly={isBusinessOnlyPromotion(promotion)}
+            unavailableCampaignId={(campaign as (AdminCampaign & { manta_context_warning?: string }) | null)?.manta_context_warning ? campaign?.id : undefined}
             promotionCurrencyCode={promotion.application_method?.currency_code}
           />
         </RouteDrawer.Body>

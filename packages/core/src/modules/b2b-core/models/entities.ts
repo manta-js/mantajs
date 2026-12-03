@@ -175,3 +175,11 @@ export const CartDraftPreparation = model.define("b2b_cart_draft_preparation", {
   state: model.enum(["prepared", "creating", "ready", "needs_recovery"]),
   snapshot: model.json(),
 });
+
+/** Purchase context of a native Campaign, including campaigns without promotions.
+ * Criteria remain on native Promotions. No cross-module foreign key. */
+export const CampaignContext = model.define("b2b_campaign_context", {
+  id: model.id({ prefix: "bcampctx" }).primaryKey(),
+  campaign_id: model.text(),
+  commerce_type: model.enum(["b2b", "b2c"]),
+}).indexes([{ name: "IDX_b2b_campaign_context_campaign", on: ["campaign_id"], unique: true, where: "deleted_at IS NULL" }]);

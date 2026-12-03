@@ -1,3 +1,4 @@
+import { useSpacePath } from "../../../../providers/commerce-space-provider"
 import { PencilSquare, Trash } from "@medusajs/icons"
 import { AdminCampaign } from "@medusajs/types"
 import { toast, usePrompt } from "@medusajs/ui"
@@ -16,6 +17,7 @@ export const CampaignListTableActions = ({
   campaign: AdminCampaign
 }) => {
   const { t } = useTranslation()
+  const spacePath = useSpacePath()
   const prompt = usePrompt()
   const { canUpdate, canDelete } = useCampaignPermissions()
   const { mutateAsync } = useDeleteCampaign(campaign.id)
@@ -56,7 +58,7 @@ export const CampaignListTableActions = ({
         {
           icon: <PencilSquare />,
           label: t("actions.edit"),
-          to: `/campaigns/${campaign.id}/edit`,
+          to: spacePath(`/campaigns/${campaign.id}/edit`),
         },
       ],
     })

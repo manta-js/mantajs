@@ -2,13 +2,15 @@
 
 Learn how companies, buyers, groups and commerce contexts fit together.
 
-@mantajs/core 1.0.2 · Medusa 2.23.1
+@mantajs/core 1.0.3 · Medusa 2.23.1
 
 ## Company, Customer, Buyer
 
 A Company is a purchasing account. A Customer is an individual. A Buyer links a Customer to a Company and determines their access to that company’s resources. A Company Group groups companies for commercial conditions.
 
-![Companies in the native Medusa Admin](../../images/companies.png)
+## Create a buyer or authorize an account
+
+From a Company’s **Buyers** section, **Create buyer** creates a guest contact without a store account or login. Use **Add existing customers** to authorize an existing registered Customer account. Later Store registration does not automatically claim the guest membership. **Account** displays the native account status when available. See [Buyer contracts](../../api.md#buyer-contact-and-store-account) for the distinction and duplicate-email refusal.
 
 ## Personal and company purchases
 
@@ -16,18 +18,14 @@ Personal shopping uses Medusa’s Store APIs. Company shopping starts in a compa
 
 ## Install Core
 
-Install Core from npm with the exact native Medusa dependency versions declared by the package. This distribution candidate targets Medusa2.23.1; qualification belongs to its final archive receipt. Register @mantajs/core in the existing Medusa plugin list, then run migrations on a test database.
-After reviewing the release’s compatibility instructions, install from npm with npm install @mantajs/core@1.0.2. Register the plugin as shown below, then run npx medusa db:migrate.
+Start with a working Medusa 2.23.1 application. Run `npm install @mantajs/core@1.0.3`, add this entry to the existing `plugins` array in `medusa-config.ts`, keeping the other entries, then run `npx medusa db:migrate`.
 
-```ts
-plugins: [{ resolve: "@mantajs/core", options: {} }]
+```json
+{ "resolve": "@mantajs/core", "options": {} }
 ```
 
 ## References
 
-- [installation](../../installation.md)
-- [data](../../data.md)
-- [compatibility](../../compatibility.md)
-
-
-Screenshots on this page show the earlier Medusa2.23.0 edition with synthetic data. They illustrate the journey and do not qualify the current archive.
+- [Installation](../../installation.md)
+- [Data](../../data.md)
+- [Compatibility](../../compatibility.md)

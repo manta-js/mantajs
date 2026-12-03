@@ -1,3 +1,4 @@
+import { useSpacePath } from "../../../../providers/commerce-space-provider"
 import { AdminCampaign } from "@medusajs/types"
 import { TFunction } from "i18next"
 import { useMemo } from "react"
@@ -10,8 +11,9 @@ import {
 import { CampaignListTableActions } from "./campaign-list-table-actions"
 
 export function createCampaignTableAdapter({
-  t,
+  t, spacePath = (path: string) => path,
 }: {
+  spacePath?: (path: string) => string
   t: TFunction<"translation", undefined>
 }): TableAdapter<AdminCampaign> {
   return createTableAdapter<AdminCampaign>({
@@ -47,7 +49,7 @@ export function createCampaignTableAdapter({
       )
       return { data: campaigns, count, isLoading, isError, error }
     },
-    getRowHref: (row) => `/campaigns/${row.id}`,
+    getRowHref: (row) => spacePath(`/campaigns/${row.id}`),
     renderRowActions: (row) => <CampaignListTableActions campaign={row} />,
     transformColumns: (columns) => {
       const ALLOWED_FILTERS = ["campaign_identifier", "budget.currency_code"]
@@ -69,5 +71,6 @@ export function createCampaignTableAdapter({
 // eslint-disable-next-line max-len
 export function useCampaignTableAdapter(): TableAdapter<AdminCampaign> {
   const { t } = useTranslation()
-  return useMemo(() => createCampaignTableAdapter({ t }), [t])
+  const spacePath = useSpacePath()
+  return useMemo(() => createCampaignTableAdapter({ t, spacePath }), [t, spacePath])
 }

@@ -1,20 +1,25 @@
-# Manta Core 1.0.2
+# Manta Core 1.0.3
 
 [Reference](index.md) · [Installation](installation.md) · [Compatibility](compatibility.md)
 
-This edition retires the informative Sales Representative assignment. The Company detail page, assignment API, generated CRUD/model, read-only User links and directory counter are removed. No replacement feature or new merchant authorization rule is introduced.
+This candidate updates Company, Buyer and native commerce Admin journeys while retaining the public `@mantajs/core` scope and `/admin/b2b` and `/store/b2b` APIs. Core provides its pages with or without Manta Dashboard. The source layout and embedded notices use `upstream/`; applications continue to install the public npm package.
 
-Company data, Buyer membership, native User/Customer identities and their existing authentication remain. Company purchasing workflows introduced in 1.0.1 continue to own pricing, quantity and shipping orchestration on Medusa 2.23.1.
+## Changes from 1.0.2
 
-## Update from 1.0.1
+- Company detail supports creating a guest Buyer contact and explicitly attaching an existing Customer. Guest creation does not create authentication credentials or transfer membership on later Store registration. Native address defaults survive editing. Membership is managed from Company Buyers rather than a separate Customer widget.
+- Company/group offer targeting is available during native price-list and promotion creation. Campaign context remains persisted when a campaign is empty; campaign budget/dates remain native, while targeting belongs to each promotion. Cross-context associations and foreign/shared rule mutations are refused.
+- Company lists, native/B2B global search, selectors and order lists preserve server-side scope. Admin Order lists retain the native default of 15; request `fields=+email` when the response must include email.
+- Admin forms and keyboard navigation use native Medusa components. Company context widgets are restricted to business order pages. Manta Dashboard remains an optional navigation composition, with separate qualification and the [native product-creation limitation](compatibility.md#native-admin-product-creation-limitation) recorded explicitly.
 
-1. Back up the database, configuration and lockfile, then rehearse on an isolated copy. Export the former Company/User assignments if their historical information must be retained. Read [migration limits](operations.md#remove-old-merchant-assignments-102).
-2. Install `@mantajs/core@1.0.2`; align the declared Medusa 2.23.1 peers. Update Dashboard separately if used.
-3. Remove application calls to the retired `sales-representatives` endpoints and generated service methods. They are no longer part of Core.
-4. Run `npx medusa db:migrate`, `npx medusa build` and the affected Company/Buyer journeys. Migration `Migration20261202230000` drops only `b2b_sales_representative`, without `CASCADE`.
+## Upgrade from 1.0.2
 
-The migration's rollback recreates an empty association table; it cannot recover removed rows. Restore a verified backup when those rows must be recovered. Native User/Customer records, Company business fields, addresses, Buyer memberships and purchase attribution are preserved.
+1. Back up the database, configuration and lockfile, then restore and rehearse on an isolated copy. Retain the previous application and its exact archives for an operational rollback.
+2. Install `@mantajs/core@1.0.3` with the declared Medusa 2.23.1 peers. Update optional Dashboard separately to its matching version.
+3. Run `npx medusa db:migrate`, then repeat it to verify idempotence in the isolated copy. Check existing Company, Buyer, Customer, addresses and Cart/Order links and fields. Campaign context adds persistence; do not infer missing legacy context or reassign mixed campaigns automatically.
+4. Run `npx medusa build` and execute the affected Company/Buyer, campaigns/offers, Draft/Order and native personal journeys. Verify refusals as well as successful persisted changes, with and without Dashboard where applicable.
 
-This documentation describes the candidate. The final archive receipt identifies its source, integrity, exact dependency graph and executed integration results. Previous qualification does not replace that receipt.
+For upgrades from 1.0.1 or earlier, 1.0.2 retired the informative Sales Representative assignment and its API/model/User links. `Migration20261202230000` drops only `b2b_sales_representative`, without `CASCADE`; rollback recreates an empty table and cannot restore removed rows. Preserve/export required historical assignments before migration. This removal neither replaces native User permissions nor changes Buyer purchasing rights. See [migration limits](operations.md#remove-old-merchant-assignments-102).
+
+The documentation describes the candidate and reproducible contracts. Its final archive receipt must identify source, hashes, dependency graph, installation, migrations and executed results. Earlier qualification does not automatically transfer to 1.0.3, and this page does not announce npm publication or production readiness.
 
 Core uses [MIT](../LICENSE), retaining embedded Medusa notices in [upstream](../upstream/README.md).

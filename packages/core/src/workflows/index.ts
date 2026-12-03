@@ -110,3 +110,8 @@ export {
   updateCompanyCartPromotionsWorkflow,
   type UpdateCompanyCartPromotionsInput,
 } from "./company-cart-promotions";
+
+export {
+  createCompanyBuyerWorkflow,
+  type CreateCompanyBuyerInput,
+} from "./create-company-buyer";

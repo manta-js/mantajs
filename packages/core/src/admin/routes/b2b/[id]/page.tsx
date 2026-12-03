@@ -30,12 +30,14 @@ import {
   addressError,
   blankAddress,
 } from "../../../components/address-form";
+import { ResourcePicker } from "../../../components/resource-picker";
+import { BuyerCreateForm } from "../../../components/buyer-create-form";
 import { CurrencySelect } from "../../../components/currency-select";
 import { ErrorState, RemoteTable } from "../../../components/table";
 import { api, date, personName, Row, useResource } from "../../../lib/api";
 const column = createDataTableColumnHelper<Row>();
 type Modal = {
-  kind: "company" | "billing" | "shipping" | "employees";
+  kind: "company" | "billing" | "shipping" | "employees" | "create-buyer";
   address?: Row;
 } | null;
 
@@ -189,6 +191,7 @@ const CompanyDetail = () => {
   const companyResource = useResource(base),
     billingResource = useResource(base + "/billing-address");
   const company = companyResource.data?.company as Row | undefined;
+  const [buyerSelection, setBuyerSelection] = useState<Row[]>([]);
   const [modal, setModal] = useState<Modal>(null),
     [busy, setBusy] = useState(false),
     [revision, setRevision] = useState(0);
@@ -232,7 +235,7 @@ const CompanyDetail = () => {
     () => [
       column.display({
         id: "employee",
-        header: "Employee",
+        header: "Buyer",
         cell: ({ row }) => (
           <Link
             to={`/b2b/buyers/${row.original.customer_id}`}
@@ -246,6 +249,18 @@ const CompanyDetail = () => {
         id: "email",
         header: "Email",
         cell: ({ row }) => row.original.customer?.email || "—",
+      }),
+      column.display({
+        id: "account",
+        header: "Account",
+        cell: ({ row }) => {
+          const registered = row.original.customer?.has_account;
+          return registered === true
+            ? "Registered"
+            : registered === false
+              ? "No store account"
+              : "—";
+        },
       }),
       column.display({
         id: "access",
@@ -265,12 +280,12 @@ const CompanyDetail = () => {
                     to: `/b2b/buyers/${row.original.customer_id}`,
                   },
                   {
-                    label: "Remove employee",
+                    label: "Remove buyer",
                     icon: <Trash />,
                     onClick: () =>
                       void remove(
                         base + "/buyers/" + row.original.customer_id,
-                        "Remove employee?",
+                        "Remove buyer?",
                         "This person will lose access to this company. Their personal account and other companies are preserved.",
                       ),
                   },
@@ -388,7 +403,8 @@ const CompanyDetail = () => {
     company: "Edit company",
     billing: "Edit billing address",
     shipping: modal?.address ? "Edit shipping address" : "Add shipping address",
-    employees: "Add employees",
+    employees: "Add existing customers",
+    "create-buyer": "Create buyer",
   };
   const modalTitle = modal ? modalTitles[modal.kind] : "Company";
   return (
@@ -471,19 +487,31 @@ const CompanyDetail = () => {
           <RemoteTable
             path={base + "/buyers"}
             collection="buyers"
-            title="Employees"
+            title="Buyers"
             description="Customers authorized to purchase for this company."
             columns={employeeColumns}
             refreshKey={revision}
             enableSearch={false}
             actions={
-              <Button
-                size="small"
-                variant="secondary"
-                onClick={() => setModal({ kind: "employees" })}
-              >
-                Add employees
-              </Button>
+              <div className="flex gap-x-2">
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onClick={() => setModal({ kind: "create-buyer" })}
+                >
+                  Create buyer
+                </Button>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onClick={() => {
+                    setBuyerSelection([]);
+                    setModal({ kind: "employees" });
+                  }}
+                >
+                  Add existing customers
+                </Button>
+              </div>
             }
           />
           <RemoteTable
@@ -569,6 +597,12 @@ const CompanyDetail = () => {
         <Drawer.Content className={isPicker ? "sm:max-w-[720px]" : undefined}>
           <Drawer.Header>
             <Drawer.Title>{modalTitle}</Drawer.Title>
+            {modal?.kind === "create-buyer" && (
+              <Drawer.Description>
+                Creates a buyer contact without a store account. To authorize an
+                existing store account, use Add existing customers.
+              </Drawer.Description>
+            )}
           </Drawer.Header>
           <Drawer.Body className="overflow-y-auto">
             {modal?.kind === "company" && (
@@ -617,43 +651,25 @@ const CompanyDetail = () => {
                 }
               />
             )}
+            {modal?.kind === "create-buyer" && (
+              <BuyerCreateForm
+                busy={busy}
+                onSubmit={(value) =>
+                  perform(
+                    () => api(base + "/buyers/create", "POST", value),
+                    "Buyer created",
+                  )
+                }
+              />
+            )}
             {isPicker && (
-              <RemoteTable
+              <ResourcePicker
                 path={base + "/buyer-candidates"}
                 collection="customers"
-                title="Customers"
-                description="Search customer accounts and authorize purchases for this company."
-                columns={[
-                  column.display({
-                    id: "name",
-                    header: "Name",
-                    cell: ({ row }) => personName(row.original),
-                  }),
-                  column.accessor("email", { header: "Email" }),
-                  column.display({
-                    id: "add",
-                    cell: ({ row }) => (
-                      <Button
-                        size="small"
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={async () => {
-                          try {
-                            await perform(
-                              () =>
-                                api(base + "/buyers", "POST", {
-                                  customer_id: row.original.id,
-                                }),
-                              "Employee added",
-                            );
-                          } catch {}
-                        }}
-                      >
-                        Add
-                      </Button>
-                    ),
-                  }),
-                ]}
+                label="Customer"
+                selected={buyerSelection}
+                onChange={setBuyerSelection}
+                disabled={busy}
               />
             )}
           </Drawer.Body>
@@ -666,18 +682,39 @@ const CompanyDetail = () => {
             >
               {isPicker ? "Done" : "Cancel"}
             </Button>
+            {isPicker && (
+              <Button
+                size="small"
+                isLoading={busy}
+                disabled={!buyerSelection.length}
+                onClick={async () => {
+                  try {
+                    await perform(
+                      () => api(base + "/buyers", "POST", {
+                        customer_id: buyerSelection[0].id,
+                      }),
+                      "Buyer added",
+                    );
+                  } catch {}
+                }}
+              >
+                Add customer
+              </Button>
+            )}
             {!isPicker && (
               <Button
                 size="small"
                 type="submit"
                 form={
-                  modal?.kind === "company"
+                  modal?.kind === "create-buyer"
+                    ? "buyer-create"
+                    : modal?.kind === "company"
                     ? "company-editor"
                     : "address-editor"
                 }
                 isLoading={busy}
               >
-                Save
+                {modal?.kind === "create-buyer" ? "Create buyer" : "Save"}
               </Button>
             )}
           </Drawer.Footer>

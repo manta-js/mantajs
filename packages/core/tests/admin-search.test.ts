@@ -64,6 +64,31 @@ function harness({
 const graphOf = (graphs: any[], entity: string) =>
   graphs.filter((args) => args.entity === entity);
 
+for (const [segment, route] of [
+  ["personal", nativeSearchRoute],
+  ["company", b2bSearchRoute],
+] as const) {
+  test(`Company-only index preserves native catalogue and scoped commerce defaults (${segment})`, async () => {
+    const h = harness({
+      indexes: [{ name: "b2b_company", entity: "b2b_company" }],
+      query: { q: "Canvas" },
+    });
+    await route(h.req, h.res);
+    const { results } = h.body();
+    assert.ok(
+      results.some((group: any) => group.entity === "product"),
+      "Installing the Company index must not hide native catalogue search",
+    );
+    const [product] = graphOf(h.graphs, "product");
+    assert.equal(product.filters.q, "Canvas");
+    assert.deepEqual(fragments(product.filters), []);
+    const [order] = graphOf(h.graphs, "order");
+    assert.match(fragments(order.filters)[0], segment === "personal" ? /^not \(exists/ : /^exists/);
+    assert.ok(results.some((group: any) => group.entity === "b2b_company"));
+    assert.deepEqual(h.searches.map((query) => query.entity), ["b2b_company"]);
+  });
+}
+
 test("native search scopes commerce entities in SQL and keeps the rest native", async () => {
   const h = harness({ query: { q: "#42" } });
   await nativeSearchRoute(h.req, h.res);
@@ -120,17 +145,16 @@ test("index aliases resolve through listIndexes: commerce indexes are never read
   const { results } = h.body();
   assert.deepEqual(
     results.map((group: any) => group.entity),
-    ["orders_idx", "b2b_company", "product", "customer"],
+    [...DEFAULT_ADMIN_SEARCH_ENTITY_NAMES, "orders_idx", "b2b_company"],
   );
   assert.deepEqual(
     h.searches.map((search) => search.entity),
-    ["b2b_company", "product"],
+    ["product", "b2b_company"],
   );
   const [order] = graphOf(h.graphs, "order");
   assert.equal(order.filters.is_draft_order, false);
   assert.equal(fragments(order.filters).length, 1);
-  assert.equal(results[0].entity, "orders_idx");
-  assert.equal(results[0].count, 7);
+  assert.equal(results.find((group: any) => group.entity === "orders_idx").count, 7);
   const [customer] = graphOf(h.graphs, "customer");
   assert.match(fragments(customer.filters)[0], /b2b_buyer/);
 });
@@ -149,7 +173,7 @@ test("B2B search scopes commerce to Company records and keeps the common catalog
   const h = harness({ query: { q: "acme" } });
   await b2bSearchRoute(h.req, h.res);
   const { results } = h.body();
-  // Same default entity set as the native route.
+  // Native catalogue and commerce defaults stay available.
   assert.deepEqual(
     results.map((group: any) => group.entity),
     DEFAULT_ADMIN_SEARCH_ENTITY_NAMES,
@@ -209,7 +233,7 @@ test("B2B search with indexes: shared indexes stay native, commerce indexes are 
   await b2bSearchRoute(h.req, h.res);
   assert.deepEqual(
     h.body().results.map((group: any) => group.entity),
-    ["orders_idx", "product"],
+    [...DEFAULT_ADMIN_SEARCH_ENTITY_NAMES, "orders_idx"],
   );
   assert.deepEqual(h.searches.map((search) => search.entity), ["product"]);
   const [orderSql] = fragments(graphOf(h.graphs, "order")[0].filters);

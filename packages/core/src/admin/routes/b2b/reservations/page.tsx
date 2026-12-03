@@ -33,7 +33,7 @@ const Reservations = () => {
     <RemoteTable
       path="/admin/b2b/reservations"
       collection="reservations"
-      title="B2B reservations"
+      title="Reservations"
       description="Stock reserved for company orders."
       columns={columns}
       enableSorting

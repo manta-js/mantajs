@@ -115,7 +115,14 @@ The audience comes from three managed native rules: `company_id`, `company_group
 - A rules update keeps the existing managed rules.
 - A creation targets the channel of its prefix. `POST /admin/price-lists` and `POST /admin/promotions` add `commerce_type: [b2c]`, so the new resource is hidden from the B2B routes. `POST /admin/b2b/price-lists` and `POST /admin/b2b/promotions` add `commerce_type: [b2b]`, so it is hidden from the native routes. Both run the native validation and workflow.
 - Updates never add a channel. A resource created before this rule, without a managed rule, stays shared until the audience API retargets it.
-- Campaigns are not segmented.
+
+## Campaigns
+
+Campaign context is persisted separately from native Campaign data. Campaigns created through `/admin/b2b/campaigns` remain B2B when empty; native `/admin/campaigns` creates B2C campaigns. Lists, details, updates, deletion and associations enforce the route context before native operations. Existing campaigns are classified from their promotions when no context has been recorded; mixed historical campaigns are not reassigned automatically and display a warning.
+
+A B2B campaign accepts only unattached, business-only promotions. A shared B2C/B2B promotion cannot join a B2B campaign because its native budget would otherwise cross purchase contexts. Removing a promotion requires that it belongs to the selected campaign. Retargeting through the audience API must also preserve compatible campaign membership. Ordinary campaign budget/date editing remains native; Company targeting belongs to each promotion and is not inherited from the campaign.
+
+Direct promotion `campaign`/`campaign.budget` and campaign `promotions`/`promotions.application_method` projections are scoped. Recursive or inverse commerce relations are refused before queries; selecting fewer identity fields cannot widen access. Rule batches may update/delete only rules owned by the selected promotion and the selected rule type (ordinary, target or buy). Ambiguous shared rules are refused rather than modifying another promotion or rule family.
 
 ## Exports
 
@@ -127,12 +134,12 @@ Native exports run in background workflows. Their stored input must not carry a 
 
 ## Global search
 
-The native `GET /admin/search` serves the B2C segment. `GET /admin/b2b/search` serves Company records. The B2B dashboard sends its whole global search to `/admin/b2b/search`, so both routes accept the same entities. Both reuse the native query validator and authentication. They return the native shape `{results: [{entity, data, count, offset, limit}]}` with `Cache-Control: private, no-store`.
+The native `GET /admin/search` serves the B2C segment. `GET /admin/b2b/search` serves the B2B segment for orders, buyers, price lists and promotions. Companies are searched from the Companies list; Core does not add a Company entity to native global search. The B2B dashboard sends its whole global search to `/admin/b2b/search`, so both routes accept the same entities. Both reuse the native query validator and authentication. They return the native shape `{results: [{entity, data, count, offset, limit}]}` with `Cache-Control: private, no-store`.
 
 - Orders, customers, price lists and promotions are read by Core through `query.graph` with the segment predicate, so the filter applies before count and pagination. This holds when the Search Module has an index for these entities: their index is never read. An index name resolves to its entity through `listIndexes()`, as on the native route.
 - On these four entities, matching uses the native `q` filter of `query.graph`, a substring match on the searchable columns, in default order, with the native fallback fields. It does not follow the index ranking.
-- Other entities (products, regions, customer groups, the private Company index...) are common to both segments. They stay on the native handler, with their index if any, on both routes.
-- Without `entity`, both routes search every index, or the native default entities when no index exists. An explicit `entity` list keeps the caller's order.
+- Other configured search entities (products, regions, customer groups...) are common to both segments. They stay on the native handler, with their index if any, on both routes.
+- Without `entity`, both routes search the native default entities together with every registered index, without duplicate names. A Company-only index therefore keeps catalogue resources available through native graph fallback. An explicit `entity` list keeps the caller's order.
 - Entities the user cannot read are dropped, as on the native route.
 
 ## Relation fields

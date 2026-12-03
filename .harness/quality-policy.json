@@ -8,7 +8,15 @@
     "Lint",
     "Dependencies",
     "Secrets",
-    "Publication isolation"
+    "Publication isolation",
+    "Merchant admin journeys",
+    "Native package integrity",
+    "Installable archives",
+    "Migration preservation",
+    "Embedded documentation",
+    "Upstream dashboard alignment",
+    "Source code security",
+    "Recovery Cart\u2192Draft"
   ],
   "required_audits": [
     "security",
@@ -18,6 +26,8 @@
     "components"
   ],
   "max_age_seconds": {
-    "Dependencies": 86400
+    "Dependencies": 86400,
+    "Secrets": 86400,
+    "Source code security": 86400
   }
 }

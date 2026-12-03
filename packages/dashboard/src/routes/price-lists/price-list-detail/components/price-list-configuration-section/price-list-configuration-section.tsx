@@ -1,3 +1,4 @@
+import { useCommerceSpace } from "../../../../../providers/commerce-space-provider"
 import { PencilSquare } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import { Container, Heading } from "@medusajs/ui"
@@ -17,6 +18,7 @@ type PriceListConfigurationSectionProps = {
 export const PriceListConfigurationSection = ({
   priceList,
 }: PriceListConfigurationSectionProps) => {
+  const { space } = useCommerceSpace()
   const { t } = useTranslation()
   const { canUpdate } = usePriceListPermissions()
 
@@ -26,7 +28,7 @@ export const PriceListConfigurationSection = ({
         <div>
           <Heading level="h2">{t("priceLists.configuration.header")}</Heading>
           <PermissionGuard permission="customer_group:read">
-            <CustomerGroupDisplay priceList={priceList} />
+            {space === "b2c" && <CustomerGroupDisplay priceList={priceList} />}
           </PermissionGuard>
         </div>
         {canUpdate && (

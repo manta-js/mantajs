@@ -54,7 +54,7 @@ export function RemoteTable({
   columns: DataTableColumnDef<Row, any>[];
   title: string;
   description?: string;
-  actions?: ReactNode;
+  actions?: ReactNode | ((params: Readonly<Record<string, unknown>>) => ReactNode);
   refreshKey?: number;
   filters?: DataTableFilter[];
   onRowClick?: (row: Row) => void;
@@ -70,9 +70,7 @@ export function RemoteTable({
     Record<string, boolean>
   >({});
   const [filtering, setFiltering] = useState<DataTableFilteringState>({});
-  const suffix = query({
-    limit: pagination.pageSize,
-    offset: pagination.pageIndex * pagination.pageSize,
+  const activeParams = {
     q: search,
     ...(enableSorting && sorting?.id
       ? { order: `${sorting.desc ? "-" : ""}${sorting.id}` }
@@ -83,6 +81,11 @@ export function RemoteTable({
         Array.isArray(value) ? value[0] : value,
       ]),
     ),
+  };
+  const suffix = query({
+    limit: pagination.pageSize,
+    offset: pagination.pageIndex * pagination.pageSize,
+    ...activeParams,
   });
   const resource = useResource(
     path + (path.includes("?") ? "&" : "?") + suffix,
@@ -160,7 +163,7 @@ export function RemoteTable({
             </Text>
           )}
         </div>
-        {actions}
+        {typeof actions === "function" ? actions(activeParams) : actions}
       </div>
       {resource.error ? (
         <ErrorState message={resource.error} retry={resource.refresh} />

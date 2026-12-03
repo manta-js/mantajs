@@ -25,6 +25,7 @@ import {
   ReactNode,
   useCallback,
   useDeferredValue,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -52,6 +53,8 @@ export interface ComboboxProps<T extends Value = Value>
   searchValue?: string
   onSearchValueChange?: (value: string) => void
   options: ComboboxOption[]
+  /** Labels retained outside the current server-search page. */
+  selectedOptions?: ComboboxOption[]
   fetchNextPage?: () => void
   isFetchingNextPage?: boolean
   onCreateOption?: (value: string) => void
@@ -69,6 +72,7 @@ const ComboboxImpl = <T extends Value = string>(
     searchValue: controlledSearchValue,
     onSearchValueChange,
     options,
+    selectedOptions = [],
     className,
     placeholder,
     fetchNextPage,
@@ -88,6 +92,7 @@ const ComboboxImpl = <T extends Value = string>(
 
   const comboboxRef = useRef<HTMLInputElement>(null)
   const listboxRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
 
   useImperativeHandle(ref, () => comboboxRef.current!)
 
@@ -179,12 +184,15 @@ const ComboboxImpl = <T extends Value = string>(
     })
   }, [options, defferedSearchValue, isSearchControlled, forceHideInput])
 
+  // The observer survives renders; pagination must use the current request.
+  const fetchNextPageRef = useRef(fetchNextPage)
+  fetchNextPageRef.current = fetchNextPage
   const observer = useRef(
     new IntersectionObserver(
       (entries) => {
         const first = entries[0]
         if (first.isIntersecting) {
-          fetchNextPage?.()
+          fetchNextPageRef.current?.()
         }
       },
       { threshold: 1 }
@@ -217,13 +225,32 @@ const ComboboxImpl = <T extends Value = string>(
     setOpen(open)
   }
 
+  // Radix modal Escape handlers run on document capture. Consume the key on
+  // window capture first, so closing this popup cannot also dismiss its form.
+  useEffect(() => {
+    if (!open) return
+    const view = comboboxRef.current?.ownerDocument.defaultView
+    const consumeEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      const target = event.target as Node
+      if (!containerRef.current?.contains(target) && !listboxRef.current?.contains(target)) return
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+      setUncontrolledSearchValue("")
+      onSearchValueChange?.("")
+    }
+    view?.addEventListener("keydown", consumeEscape, true)
+    return () => view?.removeEventListener("keydown", consumeEscape, true)
+  }, [open, onSearchValueChange])
+
   const hasValue = isArrayValue ? selectedValues?.length > 0 : !!selectedValues
 
   const showTag = hasValue && isArrayValue
   const showSelected = showTag && !searchValue && !open
 
   const hideInput = forceHideInput || (!isArrayValue && hasValue && !open)
-  const selectedLabel = options.find((o) => o.value === selectedValues)?.label
+  const selectedLabel = [...options, ...selectedOptions].find((o) => o.value === selectedValues)?.label
 
   const hidePlaceholder = showSelected || open
 
@@ -270,6 +297,7 @@ const ComboboxImpl = <T extends Value = string>(
     >
       {displayMode === "chips" && isArrayValue ? (
         <div
+          ref={containerRef}
           className={clx(
             "relative flex cursor-pointer flex-wrap items-center gap-1.5",
             "min-h-8 w-full rounded-md",
@@ -283,7 +311,7 @@ const ComboboxImpl = <T extends Value = string>(
         >
           {Array.isArray(selectedValues) &&
             selectedValues.map((value) => {
-              const option = options.find((o) => o.value === value)
+              const option = [...options, ...selectedOptions].find((o) => o.value === value)
               if (!option) return null
 
               return (
@@ -294,7 +322,9 @@ const ComboboxImpl = <T extends Value = string>(
                 >
                   <span className="truncate min-w-0">{option.label}</span>
                   <button
-                    tabIndex={-1}
+                    tabIndex={inputProps.disabled ? -1 : 0}
+                    disabled={inputProps.disabled}
+                    aria-label={`Remove ${option.label}`}
                     type="button"
                     onClick={(e) => {
                       e.preventDefault()
@@ -311,7 +341,6 @@ const ComboboxImpl = <T extends Value = string>(
             <PrimitiveCombobox
               autoSelect
               ref={comboboxRef}
-              onFocus={() => setOpen(true)}
               className={clx(
                 "txt-compact-small text-ui-fg-base !placeholder:text-ui-fg-muted transition-fg size-full cursor-pointer bg-transparent pe-8 ps-1 outline-hidden focus:cursor-text"
               )}
@@ -328,10 +357,12 @@ const ComboboxImpl = <T extends Value = string>(
               return (
                 <button
                   {...props}
+                  disabled={inputProps.disabled}
+                  aria-label="Toggle options"
                   type="button"
                   className="text-ui-fg-muted transition-fg hover:bg-ui-bg-field-hover absolute inset-e-0 top-0 flex h-8 w-8 items-center justify-center rounded-r outline-hidden"
                 >
-                  <TrianglesMini />
+                  <TrianglesMini className="pointer-events-none" />
                 </button>
               )
             }}
@@ -339,6 +370,7 @@ const ComboboxImpl = <T extends Value = string>(
         </div>
       ) : (
         <div
+          ref={containerRef}
           className={clx(
             "relative flex cursor-pointer items-center gap-x-2 overflow-hidden",
             "h-8 w-full rounded-md",
@@ -403,7 +435,6 @@ const ComboboxImpl = <T extends Value = string>(
             <PrimitiveCombobox
               autoSelect
               ref={comboboxRef}
-              onFocus={() => setOpen(true)}
               className={clx(
                 "txt-compact-small text-ui-fg-base !placeholder:text-ui-fg-muted transition-fg size-full cursor-pointer bg-transparent pe-8 ps-2 outline-hidden focus:cursor-text",
                 {
@@ -419,6 +450,8 @@ const ComboboxImpl = <T extends Value = string>(
           {allowClear && controlledValue && (
             <button
               type="button"
+              disabled={inputProps.disabled}
+              aria-label="Clear selection"
               onClick={(e) => {
                 e.preventDefault()
                 handleValueChange(undefined)
@@ -433,10 +466,12 @@ const ComboboxImpl = <T extends Value = string>(
               return (
                 <button
                   {...props}
+                  disabled={inputProps.disabled}
+                  aria-label="Toggle options"
                   type="button"
                   className="text-ui-fg-muted transition-fg hover:bg-ui-bg-field-hover absolute inset-e-0 flex size-8 items-center justify-center rounded-r outline-hidden"
                 >
-                  <TrianglesMini />
+                  <TrianglesMini className="pointer-events-none" />
                 </button>
               )
             }}
@@ -465,7 +500,7 @@ const ComboboxImpl = <T extends Value = string>(
             value={value}
             focusOnHover
             setValueOnClick={false}
-            disabled={disabled}
+            disabled={disabled || inputProps.disabled}
             className={clx(
               "transition-fg bg-ui-bg-base data-[active-item=true]:bg-ui-bg-base-hover group flex cursor-pointer items-center gap-x-2 rounded-[4px] px-2 py-1",
               {

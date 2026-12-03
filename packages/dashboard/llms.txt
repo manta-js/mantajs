@@ -1,6 +1,6 @@
-# Manta Dashboard 1.0.2
+# Manta Dashboard 1.0.3
 
-Reference for `@mantajs/dashboard` 1.0.2, targeting Medusa 2.23.1 and UI 4.3.1.
+Reference for `@mantajs/dashboard` 1.0.3, targeting Medusa 2.23.1 and UI 4.3.1.
 
 [Online documentation](https://mantajs.com/docs/dashboard/).
 

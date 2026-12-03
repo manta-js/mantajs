@@ -2,7 +2,7 @@
 
 [Reference](index.md) · [Delegated native contracts](native-api.md) · [Complete flows](use-cases.md)
 
-This page describes Company contracts. The [method and path inventory](routes.md) lists every HTTP export from the plugin. Delegated endpoints retain the pinned Medusa version's validation and responses, detailed in [native contracts](native-api.md). Additional application routes must define their own permissions.
+This page describes Company contracts. The [route and delegation inventory](api-route-inventory.md) lists the plugin’s HTTP exports; this structural inventory does not prove execution. Delegated endpoints retain the pinned Medusa version's validation and responses, detailed in [native contracts](native-api.md). Additional application routes must define their own permissions.
 
 ## Authentication, errors and concurrency
 
@@ -22,7 +22,7 @@ Purchase hold: a B2B cart reserved by a holder module refuses Buyer mutations wi
 
 ## Pagination and common formats
 
-`Page` means integer `limit` 1–100, default 20, and integer `offset` ≥0. Responses are `{collection,count,limit,offset}`. Admin Company/address/buyer/representative lists default to 100. Admin Orders lists (`/admin/b2b/orders` and `.../companies/:company_id/orders`) follow the native default of 15; Store Orders lists use `Page` (20). Paginated JSON export GET has its own default of 20, separate from native CSV export POST. Send the size explicitly. Delegated catalog and Draft lists retain their native parameters: see [native contracts](native-api.md).
+`Page` means integer `limit` 1–100, default 20, and integer `offset` ≥0. Responses are `{collection,count,limit,offset}`. Admin Company/address/buyer lists default to 100. Admin Orders lists (`/admin/b2b/orders` and `.../companies/:company_id/orders`) follow the native default of 15; Store Orders lists use `Page` (20). Paginated JSON export GET has its own default of 20, separate from native CSV export POST. Send the size explicitly. Delegated catalog and Draft lists retain their native parameters: see [native contracts](native-api.md).
 
 `ID` = nonempty string, limited to 100 where the Core schema requires it. Amounts retain the native model's units and currency; do not impose a cents conversion on responses. Buyer/direct Admin Order quantities: integers 1–10 000.
 
@@ -124,11 +124,16 @@ Order sorting: `created_at`, `updated_at`, `display_id`, `id`, prefix `-` for DE
 | POST `D/addresses` | Address + `kind` | 201 `{address}`. |
 | POST `D/addresses/:address_id` | Partial Address | `{address}`; kind/billing checked. |
 | DELETE `D/addresses/:address_id` | — | 204; shipping only. |
-| GET `D/buyers` | Page (default 100) | `{buyers,count,limit,offset}` and Customer projections. |
+| GET `D/buyers` | Page (default 100) | `{buyers,count,limit,offset}` and Customer projections, including native `has_account`. |
 | POST `D/buyers` | Existing `{customer_id}` | 201 `{buyer}`; idempotent addition/reactivation. |
+| POST `D/buyers/create` | `{email,first_name?,last_name?,phone?}` | 201 `{buyer}`; requires Company update and Customer create permissions; creates a native guest Customer (`has_account:false`) and its Company membership together. An existing email is refused with 422 `duplicate_error`; explicitly associate the existing Customer instead. |
 | DELETE `D/buyers/:customer_id` | — | 204; idempotent revocation. |
-| GET `D/orders` | Native Order list query: `fields`, filters, `q`, `order`, page (default 15, max 100) | `{orders,count,limit,offset}` enriched with `b2b_context` and `company`; path Company only. |
+| GET `D/orders` | Native Order list query: `fields`, filters, `q`, `order`, `email?`, `display_id?`, page (default 15, max 100) | `{orders,count,limit,offset}` enriched with `b2b_context` and `company`; path Company only. |
 | GET `/admin/b2b/customers/:customer_id/companies` | — | `{companies,buyers}` for the person's active memberships. |
+
+## Buyer contact and store account
+
+**Create buyer** creates a guest contact without an authentication identity, password, invitation or store login. Later native Store registration creates a separate registered Customer; it does not transfer the guest contact’s Company membership automatically, even with the same email. To authorize an existing registered store account, use **Add existing customers** with its Customer ID. Revoke the old guest membership if no longer needed; revocation does not delete the historical Customer. **Account** displays **Registered** only for `has_account:true`, **No store account** for `false`, and `—` when absent. Membership is managed from the Company’s **Buyers** section; the Customer page has no separate Company membership widget.
 
 Company: trimmed name 1–200, lowercase/digit/hyphen slug 1–100 beginning with an alphanumeric character, currency three lowercase letters (default `eur`), status active/suspended (default active), optional nullable metadata object. `email` and `phone` are refused. The Admin form requires billing; the backend allows it to be completed later. Directory sorting: name, slug, status, currency_code, created_at, updated_at, `-` for DESC, default `-created_at`. Private search includes permitted projections, accents and any native fuzzy matching; it does not change permissions.
 
@@ -153,6 +158,12 @@ Group name trimmed 1–200, nullable trimmed description ≤2000, nullable metad
 
 Audience: `company_ids` and `company_group_ids` arrays ≤100 each, default `[]`; deduplicated IDs of existing entities; `commerce_types?` array of 1–2 `b2c`/`b2b` values. Company/group arrays replace the corresponding Core audiences; other native rules are retained. Omitting commerce_types retains its existing rule; GET without a rule returns both commerce types. Values within a family are alternative audience members; different families are combined by the native engine, with no implicit Company/group OR. Sending `[]` removes that family's targeting and can widen an audience: reread before changing.
 
+## Admin: campaigns
+
+`GET/POST /admin/b2b/campaigns`, `GET/POST/DELETE /admin/b2b/campaigns/:id` and `POST /admin/b2b/campaigns/:id/promotions` use native Campaign bodies and responses. Association accepts `{add?:string[],remove?:string[]}`: additions must be unattached, business-only promotions in the same purchase context, and removals must belong to this campaign. The list accepts `id` (string or array), including retrieval of an existing selection.
+
+A campaign owns its budget and dates. Companies/Company groups targeting belongs to each associated promotion, through its form or `/audience`; campaigns expose no Company targeting API and do not propagate rules. An empty B2B campaign retains its context. Historical mixed campaigns show a warning and are not reassigned automatically.
+
 ## Admin: orders and exports
 
 | Method / path | Input | Response / effect |
@@ -160,9 +171,11 @@ Audience: `company_ids` and `company_group_ids` arrays ≤100 each, default `[]`
 | GET `/admin/b2b/orders` | Native Order list query (`fields`, filters, `q`, `order`, page default 15, max 100), `email?`, `display_id?`, `company_id?` | `{orders,count,limit,offset}` enriched with `b2b_context` and `company`, excluding drafts. |
 | POST `/admin/b2b/orders` | Body below | 201 `{order}`; attribution and native reservations. |
 | GET `/admin/b2b/orders/:order_id` | — | `{order}`; B2B attribution required. Like the native Order reader, GET/HEAD on this path and its sub-resources also read an attributed Company Draft; every other method returns 404 for a Draft, whose writes go through `/admin/b2b/draft-orders`. |
-| GET `/admin/b2b/orders/:order_id/context` | — | `{b2b_context,company}`; nulls for an unattributed Order, used by the native widget. |
+| GET `/admin/b2b/orders/:order_id/context` | — | `{b2b_context,company}` for an attributed Company Order. The Company context widget mounts only on B2B order pages; native personal order pages do not request this endpoint. |
 | GET `/admin/b2b/orders/export` | Page (default 20, max 100), `q?`, `status?`, `email?`, `customer_id?`, `display_id?`, `order?` (created_at, updated_at, display_id, id), `company_id?` | Paginated JSON, default Order fields; advance offset until count. |
 | POST `/admin/b2b/orders/export` | Native Order query filters, `company_id?` | 202 `{transaction_id}` through native CSV export then notification/file. |
+
+Native list projections omit `email` by default. Filtering (`q`, `email`, etc.) does not select the corresponding response field. For example: `GET /admin/b2b/orders?company_id=bcomp_example&status=pending&q=contact%40example.test&fields=%2Bemail`. Native `q` performs case-insensitive substring search combined with Company and status filters. The native Admin order list default is 15.
 
 Strict creation body: required `company_id`, `region_id`, `sales_channel_id`, valid `email`; `customer_id?`, `shipping_address_id?`, `shipping_phone?` trimmed 1–100; `items` 1–100 strict objects `{variant_id,quantity}` with integer quantity 1–10 000. Actor/origin come from the server. Active Company, region with matching currency, optional Customer must be an active member. Recipient phone is required after address resolution. No synthetic Customer or authoritative client-supplied amount. The operation creates an Order; it does not automatically collect payment.
 
@@ -207,14 +220,13 @@ The Store guard covers direct access to attributed carts/orders/collections (inc
 {
   "additional_data": {
     "b2b_audience": {
-      "company_ids": ["bcomp_example"],
-      "company_group_ids": ["bgroup_example"]
+      "company_ids": ["bcomp_example"]
     }
   }
 }
 ```
 
-This excerpt shows only the targeting field. Each list accepts up to 100 IDs, which must identify existing entities. Core deduplicates IDs and saves targeting with the offer's rules. The `/audience` API reads or changes these rules after creation.
+This excerpt targets named Companies only. For groups, use `company_group_ids` instead or alongside `company_ids`. With both families, the Company must satisfy both criteria. This excerpt shows only the targeting field. Each list accepts up to 100 IDs, which must identify existing entities. Core deduplicates IDs and saves targeting with the offer's rules. The `/audience` API reads or changes these rules after creation.
 
 ## Company cart collection and private draft preparation
 

@@ -1,3 +1,4 @@
+import { requireCampaignChannel } from "./campaign-segmentation";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -59,7 +60,12 @@ async function validateCompanyTargets<T extends z.infer<typeof companyTargetSche
 }
 
 function validateAudience(req: MedusaRequest) {
-  return validateCompanyTargets(req, body(audienceSchema, req));
+  const audience = body(audienceSchema, req);
+  if (audience.commerce_types) audience.commerce_types = [...new Set(audience.commerce_types)];
+  if ((audience.company_ids.length || audience.company_group_ids.length) &&
+      audience.commerce_types?.length === 1 && audience.commerce_types[0] === "b2c")
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Company availability requires business purchases");
+  return validateCompanyTargets(req, audience);
 }
 
 export async function getCreateCompanyRules(req: MedusaRequest): Promise<Record<string, string[]>> {
@@ -122,6 +128,7 @@ export async function promotionAudience(
       entity: "promotion",
       fields: [
         "id",
+        "campaign_id",
         "rules.id",
         "rules.attribute",
         "rules.operator",
@@ -150,6 +157,12 @@ export async function promotionAudience(
         ?.values.map((v: any) => v.value) ?? ["b2c", "b2b"],
     });
   const audience = await validateAudience(req);
+  if (promotion.campaign_id) {
+    const restrictedToCompany = !!(audience.company_ids.length || audience.company_group_ids.length);
+    const types = [...new Set(audience.commerce_types ?? managed.find((r: any) => r.attribute === "commerce_type")?.values.map((v: any) => v.value) ?? ["b2c", "b2b"])];
+    const businessOnly = restrictedToCompany || (types.includes("b2b") && !types.includes("b2c"));
+    await requireCampaignChannel(req, promotion.campaign_id, businessOnly ? "b2b" : "b2c");
+  }
   const create = [
     { attribute: "company_id", values: audience.company_ids },
     { attribute: "company_group_ids", values: audience.company_group_ids },

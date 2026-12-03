@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { writeFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
 import { Writable } from "node:stream";
@@ -17,6 +19,21 @@ import {
   selectCompanyCarts,
 } from "../../src/steps/company-resources";
 import { writeScopedOrderExport } from "../../src/lib/order-export";
+
+/** Explicit performance baselines may be normalized or historical checkouts.
+ * Current sources always use packages/core; only the supplied baseline root
+ * may retain the legacy package directory. Never redirect a baseline to current.
+ */
+function loadBaselineModule(relative: string) {
+  const root = process.env.CORE_PERF_BASELINE_ROOT;
+  assert.ok(root, "CORE_PERF_BASELINE_ROOT is required to load a baseline");
+  const layout = existsSync(path.join(root, "packages", "core", "src"))
+    ? "core"
+    : "b2b-core";
+  const filename = path.join(root, "packages", layout, "src", relative);
+  assert.ok(existsSync(filename), `Baseline module not found: ${relative}`);
+  return createRequire(__filename)(filename);
+}
 
 /** Run with `medusa exec` against a newly migrated disposable database. */
 export default async function orderSelectionProof({ container }: any) {
@@ -221,13 +238,10 @@ export default async function orderSelectionProof({ container }: any) {
         }),
       ),
     });
-    // Historical baseline checkouts retain their original package directory.
+    // The explicit baseline resolver supports normalized and legacy layouts.
     let oldCartAttributionRowsRead: number | null = null;
     if (process.env.CORE_PERF_BASELINE_ROOT) {
-      const legacy = createRequire(__filename)(
-        process.env.CORE_PERF_BASELINE_ROOT +
-          "/packages/b2b-core/src/steps/company-resources.ts",
-      );
+      const legacy = loadBaselineModule("steps/company-resources.ts");
       await legacy.selectCompanyCarts(cartScope, "bcomp_perf_a", {
         limit: 1,
         offset: 1,
@@ -512,18 +526,11 @@ export default async function orderSelectionProof({ container }: any) {
       "Early provider success preserves drain across three pages; temporary listeners removed",
     );
 
-    const require = createRequire(__filename);
     const baseline = process.env.CORE_PERF_BASELINE_ROOT
-      ? require(
-          process.env.CORE_PERF_BASELINE_ROOT +
-            "/packages/b2b-core/src/lib/order-segmentation.ts",
-        )
+      ? loadBaselineModule("lib/order-segmentation.ts")
       : null;
     const baselineCounts = process.env.CORE_PERF_BASELINE_ROOT
-      ? require(
-          process.env.CORE_PERF_BASELINE_ROOT +
-            "/packages/b2b-core/src/lib/company-directory.ts",
-        )
+      ? loadBaselineModule("lib/company-directory.ts")
       : null;
     if (["true", "candidate"].includes(process.env.CORE_PERF_BENCHMARK || "")) {
       for (const volume of report.protocol.volumes) {

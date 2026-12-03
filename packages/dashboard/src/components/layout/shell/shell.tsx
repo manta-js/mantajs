@@ -1,16 +1,10 @@
-import { SidebarLeft, TriangleRightMini, XMark } from "@medusajs/icons"
+import { SidebarLeft, XMark } from "@medusajs/icons"
 import { IconButton, clx } from "@medusajs/ui"
 import { AnimatePresence } from "motion/react"
 import { Dialog as RadixDialog } from "radix-ui"
-import { PropsWithChildren, ReactNode, useEffect, useState } from "react"
+import { PropsWithChildren, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  Link,
-  Outlet,
-  UIMatch,
-  useMatches,
-  useNavigation,
-} from "react-router-dom"
+import { Outlet, useNavigation } from "react-router-dom"
 
 import { DocumentTitle } from "../../../hooks/use-document-title"
 import { KeybindProvider } from "../../../providers/keybind-provider"
@@ -28,7 +22,9 @@ import {
   LAYOUT_CONTROLS_LOCATION,
 } from "../../layout-composer/constants"
 import { CORE_LAYOUT_IDS } from "@medusajs/admin-shared"
-import { useRememberedSearch } from "./use-remembered-search"
+import { Breadcrumbs } from "./breadcrumbs"
+
+export { Breadcrumbs } from "./breadcrumbs"
 
 export const Shell = ({ children }: PropsWithChildren) => {
   const globalShortcuts = useGlobalShortcuts()
@@ -105,82 +101,6 @@ const Gutter = ({ children }: PropsWithChildren) => {
   )
 }
 
-export const Breadcrumbs = () => {
-  const withRememberedSearch = useRememberedSearch()
-  const matches = useMatches() as unknown as UIMatch<
-    unknown,
-    {
-      breadcrumb?: (match?: UIMatch) => string | ReactNode
-    }
-  >[]
-
-  const crumbs = matches
-    .filter((match) => match.handle?.breadcrumb)
-    .map((match) => {
-      const handle = match.handle
-
-      let label: string | ReactNode | undefined = undefined
-
-      try {
-        label = handle.breadcrumb?.(match)
-      } catch (error) {
-        // noop
-      }
-
-      if (!label) {
-        return null
-      }
-
-      return {
-        label: label,
-        path: match.pathname,
-      }
-    })
-    .filter(Boolean) as { label: string | ReactNode; path: string }[]
-
-  return (
-    <ol
-      className={clx(
-        "txt-compact-small-plus flex select-none items-center text-ui-fg-muted"
-      )}
-    >
-      {crumbs.map((crumb, index) => {
-        const isLast = index === crumbs.length - 1
-        const isSingle = crumbs.length === 1
-
-        return (
-          <li key={index} className={clx("flex items-center")}>
-            {!isLast ? (
-              <Link
-                className="transition-fg hover:text-ui-fg-subtle"
-                to={withRememberedSearch(crumb.path)}
-              >
-                {crumb.label}
-              </Link>
-            ) : (
-              <div>
-                {!isSingle && <span className="block lg:hidden">...</span>}
-                <span
-                  key={index}
-                  className={clx({
-                    "hidden lg:block": !isSingle,
-                  })}
-                >
-                  {crumb.label}
-                </span>
-              </div>
-            )}
-            {!isLast && (
-              <span className="mx-2">
-                <TriangleRightMini className="rtl:rotate-180" />
-              </span>
-            )}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 const ToggleSidebar = () => {
   const { toggle } = useSidebar()
