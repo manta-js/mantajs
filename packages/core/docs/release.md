@@ -10,8 +10,7 @@ This candidate updates Company, Buyer and native commerce Admin journeys while r
 - Company/group offer targeting is available during native price-list and promotion creation. Campaign context remains persisted when a campaign is empty; campaign budget/dates remain native, while targeting belongs to each promotion. Cross-context associations and foreign/shared rule mutations are refused.
 - Company lists, native/B2B global search, selectors and order lists preserve server-side scope. Admin Order lists retain the native default of 15; request `fields=+email` when the response must include email.
 - Admin forms and keyboard navigation use native Medusa components. Company context widgets are restricted to business order pages. Manta Dashboard remains an optional navigation composition, with separate qualification and the [native product-creation limitation](compatibility.md#native-admin-product-creation-limitation) recorded explicitly.
-
-- Company returns support partial receipts. Further receipts retain previously received quantities; only undamaged quantities return to stock.
+- Company returns support partial receipts. Further receipts retain previously received quantities; only normal (undamaged) quantities return to stock.
 
 ## Upgrade from 1.0.2
 

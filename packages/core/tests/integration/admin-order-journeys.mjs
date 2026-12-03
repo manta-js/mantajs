@@ -435,7 +435,7 @@ export async function runOrderJourneys({ page, base, admin, fixture, check, runI
       }
     }, tracePrefix)
     const promotionReady = async () => {
-      await modal().getByText(promotion.code, { exact: true }).waitFor({ state: "visible" })
+      await modal().getByRole("paragraph").filter({ hasText: literal(promotion.code) }).waitFor({ state: "visible" })
       const combo = modal().getByRole("combobox", { name: "Apply promotions", exact: true })
       // The locator wait observes the real popup state; no Escape,
       // fixed delay, repeated Save click or API write can bypass readiness.
@@ -458,10 +458,10 @@ export async function runOrderJourneys({ page, base, admin, fixture, check, runI
       await action("Edit promotions", { section: "Summary" })
       await traceDrawer()
       await promotionReady()
-      await mutation(() => modal().getByText(promotion.code, { exact: true }).locator("xpath=../..").getByRole("button").last().click(),
+      await mutation(() => modal().getByRole("paragraph").filter({ hasText: literal(promotion.code) }).locator("xpath=../..").getByRole("button").last().click(),
         `/admin/b2b/draft-orders/${draftId}/edit/promotions`, "DELETE",
         request => request.postDataJSON()?.promo_codes?.includes(promotion.code))
-      await modal().getByText(promotion.code, { exact: true }).waitFor({ state: "hidden" })
+      await modal().getByRole("paragraph").filter({ hasText: literal(promotion.code) }).waitFor({ state: "hidden" })
       await modal().getByRole("combobox", { name: "Apply promotions", exact: true }).locator('xpath=self::*[@aria-expanded="false"]').waitFor({ state: "visible" })
       await modal().getByRole("button", { name: "Save", exact: true }).locator('xpath=self::*[not(@disabled) and not(@aria-disabled="true")]').waitFor({ state: "visible" })
       appendTrace({ event: "ready", phase: "remove" })
