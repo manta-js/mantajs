@@ -11817,6 +11817,7 @@ var OrderSummarySection = ({
   plugins
 }) => {
   const spacePath2 = useSpacePath();
+  const { space } = useCommerceSpace();
   const { t: t2 } = useTranslation42();
   const prompt = usePrompt5();
   const { canUpdate: canUpdateOrder } = useOrderPermissions();
@@ -11837,7 +11838,7 @@ var OrderSummarySection = ({
   );
   const { order: orderPreview } = useOrderPreview(order.id);
   const { returns = [] } = useReturns({
-    status: "requested",
+    status: space === "b2b" ? ["requested", "partially_received"] : "requested",
     order_id: order.id,
     fields: "+received_at"
   });

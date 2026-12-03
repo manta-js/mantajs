@@ -117,7 +117,7 @@ export function planCumulativeReturnReceipt(orderReturn: ReceiptReturn, change: 
   };
 }
 
-const snapshotReceiptStep = createStep(
+const b2bSnapshotReturnReceiptStep = createStep(
   "b2b-snapshot-return-receipt",
   async (input: Input, { container }) => {
     const orderService = container.resolve(Modules.ORDER);
@@ -147,7 +147,7 @@ export const b2bConfirmReturnReceiveWorkflow = createWorkflow(
   (input: Input) => {
     const key = transform(input, ({ return_id }) => companyReturnLockKey(return_id));
     const locked = acquireLockStep({ key, timeout: COMPANY_RETURN_LOCK_TIMEOUT, ttl: COMPANY_RETURN_LOCK_EXPIRE, executeOnSubWorkflow: true });
-    const snapshot = snapshotReceiptStep(transform({ input, locked }, ({ input }) => input));
+    const snapshot = b2bSnapshotReturnReceiptStep(transform({ input, locked }, ({ input }) => input));
     const confirmed = confirmReturnReceiveWorkflow.runAsStep({
       input: transform({ input, snapshot }, ({ input }) => input),
     });

@@ -599,7 +599,7 @@
     "dashboard/src/routes/orders/order-detail/components/order-payment-section/index.ts": "54a8f9e0234ee22f6de7ede1e6b4fd21612c65cfd0d263e738e132bc9aba2c76",
     "dashboard/src/routes/orders/order-detail/components/order-payment-section/order-payment-section.tsx": "8c6f1c4d4f45f5e8ae23c29b73d47ef9fc273501156a88399ad4f9810e33e54e",
     "dashboard/src/routes/orders/order-detail/components/order-summary-section/index.ts": "72a9948e256326a7bdd6ea801d7be1292d379a6dd25768f104815d74424ae532",
-    "dashboard/src/routes/orders/order-detail/components/order-summary-section/order-summary-section.tsx": "412b3a96ca656593883a9d3e5bc2816c24eb9c006ef94357c28568147776da60",
+    "dashboard/src/routes/orders/order-detail/components/order-summary-section/order-summary-section.tsx": "6f5e3e3a7448c0e3585938706d9b8413510b9e35bece3cad8d07d3bf86c853be",
     "dashboard/src/routes/orders/order-detail/components/order-summary-section/return-info-popover.tsx": "e441f8d00dc19223901198f06b3c759b095a8f3d56e42ea9060d546addb8d046",
     "dashboard/src/routes/orders/order-detail/components/order-summary-section/shipping-info-popover.tsx": "bc7d0e960989d5a6000432d5b0c1ec1f69bf893fa7aed3e89e445e5b25a6a78f",
     "dashboard/src/routes/orders/order-detail/constants.ts": "3a22962998fc345349988f7cd7d505f1794d86ed831a397080783b4699c3e464",
@@ -747,7 +747,7 @@
   },
   "output": {
     "path": "src/admin/commerce/screens.js",
-    "sha256": "9731b5e46af8ff460794c82989966bcaee025696805d4bb82ea61402f0179e95"
+    "sha256": "f66ea8bde2b90dd0485b9da54cc56606d51f68acedfe17921aa1a081b00048d3"
   },
   "tool": "scripts/build-core-commerce.mjs",
   "scope": "MIT native screens with Company space, host permissions/context, auth/cache/storefront and lifetime adapters; not byte-identical upstream"
