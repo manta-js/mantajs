@@ -9135,7 +9135,7 @@
     {
       "path": "routes/orders/order-receive-return/order-receive-return.tsx",
       "upstream_sha256": "473057c83e74cbfd64b97be2affd486e07934ec5b20808deb7143e939f337b47",
-      "manta_sha256": "da091264cc1fbedfbbb5f340922f79c6a9a4e6a2acfc4e07cf8ae40902ed603a"
+      "manta_sha256": "2fdaebf9419d42894648846b3d173fbda72b0c5769a5fa3c53bd3faa552221cb"
     },
     {
       "path": "routes/price-lists/common/hooks/use-delete-price-list-action.tsx",

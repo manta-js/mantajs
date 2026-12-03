@@ -1,3 +1,4 @@
+import type { AdminReturn } from "@medusajs/types"
 import { useParams } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { Button, Heading, Text } from "@medusajs/ui"
@@ -52,12 +53,13 @@ export function OrderReceiveReturn() {
       const promise = (async () => {
         const current = await refetchPreview()
         if (current.error) throw current.error
-        const remainingQuantity = (item: (typeof orderReturn.items)[number]) =>
+        const returnItems: AdminReturn["items"] = orderReturn.items
+        const remainingQuantity = (item: AdminReturn["items"][number]) =>
           Math.max(0, Number(item.quantity) - Number(item.received_quantity || 0))
         const alreadyReceived = () => new Error(t("orders.returns.receive.alreadyReceived", {
           defaultValue: "All requested items have already been received.",
         }))
-        if (!orderReturn.items.some(item => remainingQuantity(item) > 0)) throw alreadyReceived()
+        if (!returnItems.some(item => remainingQuantity(item) > 0)) throw alreadyReceived()
         const change = current.data?.order.order_change
         if (change) {
           if ((change.change_type as string) !== "return_receive" || change.return_id !== return_id) {
