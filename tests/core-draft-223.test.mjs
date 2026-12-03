@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {adaptCoreDraftSource, rewriteCoreDraftHooks, assertCoreDashboardHooks} from '../scripts/adapt-core-draft-order.mjs'
-const source = await readFile(process.env.CORE_DRAFT_INPUT || new URL('../packages/b2b-dashboard/src/extensions/draft-order/admin.mjs', import.meta.url), 'utf8')
+const source = await readFile(process.env.CORE_DRAFT_INPUT || new URL('../packages/dashboard/src/extensions/draft-order/admin.mjs', import.meta.url), 'utf8')
 test('Core wraps Company columns and creation while retaining native permission checks and metadata', () => {
  const out=adaptCoreDraftSource(source)
  assert.match(out,/useSpaceDraftColumns\(useColumns\$1\(\)\)/)

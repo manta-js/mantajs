@@ -10,7 +10,7 @@ async function loadPage(handle) {
  let load
  const Guard=()=>null
  const root=fileURLToPath(new URL('../',import.meta.url))
- const built=await esbuild.build({entryPoints:[root+'packages/b2b-core/src/admin/commerce/screen.tsx'],bundle:true,format:'cjs',platform:'node',packages:'external',jsx:'automatic',write:false,plugins:[{name:'native-screen-contract',setup(b){b.onLoad({filter:/\/screens\.js$/},()=>({contents:`export const queryClient={}; export const screens={ draftCreate:{Component:()=>null,handle:${JSON.stringify(handle)}} };`,loader:'js'}))}}]})
+ const built=await esbuild.build({entryPoints:[root+'packages/core/src/admin/commerce/screen.tsx'],bundle:true,format:'cjs',platform:'node',packages:'external',jsx:'automatic',write:false,plugins:[{name:'native-screen-contract',setup(b){b.onLoad({filter:/\/screens\.js$/},()=>({contents:`export const queryClient={}; export const screens={ draftCreate:{Component:()=>null,handle:${JSON.stringify(handle)}} };`,loader:'js'}))}}]})
  const module={exports:{}}
  vm.runInNewContext(built.outputFiles[0].text,{module,exports:module.exports,require:name=>{
   if(name==='react')return {...React,lazy:fn=>{load=fn;return()=>null}}

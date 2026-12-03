@@ -1,4 +1,4 @@
-# Manta B2B for Medusa
+# Manta
 
 Source code for `@mantajs/core` and `@mantajs/dashboard` 1.0.2, targeting Medusa 2.23.1.
 
@@ -14,7 +14,6 @@ Follow the [Quickstart](https://mantajs.com/docs/quickstart/) for prerequisites,
 
 - [Core documentation](https://mantajs.com/docs/core/)
 - [Dashboard documentation](https://mantajs.com/docs/dashboard/)
-- [Documentation en français](https://mantajs.com/fr/docs/)
 
 ## Work on the source
 
@@ -24,11 +23,12 @@ Use Node 24.14.1 and npm 11.21.3. Both packages live in this repository because 
 npm ci --strict-peer-deps
 npm run build
 npm run typecheck
+npm run lint
 npm test
 ```
 
 The `examples/b2b-*` directories illustrate backend extensions. They are application code, not additional published packages.
 
-## Licence
+## License
 
 MIT. Dashboard and native-derived Admin components retain their upstream licences and provenance files in the package directories.

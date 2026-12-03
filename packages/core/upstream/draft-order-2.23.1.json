@@ -1,0 +1,46 @@
+{
+  "upstream": {
+    "name": "@medusajs/draft-order",
+    "version": "2.23.1",
+    "license": "MIT",
+    "entry": ".medusa/server/src/admin/index.mjs",
+    "sha256": "433e03f88a5c1dade45d904f5317e073e8c2498bf8f8f5042d843964853e2001"
+  },
+  "stagedInput": {
+    "sha256": "7a1d5a66a23d753cbb021043052e9185f261ebf8472c834b4b83eb478d1c8d5a",
+    "tool": "scripts/adapt-draft-order.mjs",
+    "rules": {
+      "import:dashboard-hooks": "native usePermissions/PermissionGuard retained; commerce space hooks added",
+      "import:js-sdk": "module-level js-sdk import removed",
+      "sdk:config": "backend URL and auth configuration of the module client removed",
+      "sdk:client": "module-level js-sdk client removed",
+      "space:binding": "sdk/scope/spacePath of the current space bound at the start of the hook or component",
+      "space:query-key": "queryKey wrapped by the space scope",
+      "space:public-invalidation": "invalidateQueries keeps the public queryKey, a prefix of the keys of both spaces",
+      "space:link": "absolute link to drafts, orders, customers, promotions or price lists kept in the space",
+      "space:loader": "loader client taken from the request space"
+    },
+    "counts": {
+      "import:dashboard-hooks": 1,
+      "import:js-sdk": 1,
+      "sdk:config": 3,
+      "sdk:client": 1,
+      "space:query-key": 26,
+      "space:binding": 48,
+      "space:public-invalidation": 34,
+      "space:link": 6,
+      "space:loader": 1
+    }
+  },
+  "output": {
+    "path": "src/admin/commerce/draft-source.mjs",
+    "sha256": "2caa91bee780663885ac4ebc987cf51cdac68b9651e6af99d27239aad451261d"
+  },
+  "tool": "scripts/adapt-core-draft-order.mjs",
+  "adaptations": [
+    "Company columns and creation view",
+    "Host native permissions retained",
+    "NumberInput min-w-0; native max remains optional",
+    "Lifetime hook applied by build-core-commerce through native-draft-edit-initiation.mjs"
+  ]
+}

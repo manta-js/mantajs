@@ -1,0 +1,167 @@
+# Migrations, operations and performance
+
+[Reference](index.md) · [Installation](installation.md) · [Security](security.md)
+
+## Migrate a fresh or existing database
+
+A fresh installation applies module and link migrations through `npx medusa db:migrate` in the application. On an existing database, first identify source/target versions, tables, constraints and consuming plugins. Stop writes during the chosen window, back up, restore in isolation and rehearse the same upgrade. A build is not migration evidence.
+
+| Migration | Effect to account for |
+| --- | --- |
+| `Migration20261027224428` | Initial domain tables and attribution constraints. |
+| `Migration20261030122036` | Domain/Admin changes and singleton billing protection. |
+| `Migration20261103121000` | Groups/memberships, metadata, origins, placement actor and snapshot_version; OrderContext.customer_id becomes nullable. Old contexts = legacy. Company FKs NOT VALID preserve historical anomalies. |
+| `Migration20261103180000` | Address metadata, is_default_shipping boolean and partial unique default-shipping index. |
+| `Migration20261104103000` | **Removes Company.email and Company.phone.** Rollback recreates empty columns without restoring values. |
+| `Migration20261116120000` | `b2b_cart_hold` table and live hold uniqueness per cart; additive, earlier carts remain open. |
+| `Migration20261118120000` | `b2b_commerce_setting` table for commerce mode. Rollback removes the setting. |
+| `Migration20261118130000` | `b2b_order_placement` table for Company placements. Rollback removes placements. |
+| `Migration20261202230000` | Removes only the informative assignment table `b2b_sales_representative`, without `CASCADE`. Rollback recreates its empty schema; it does not recover assignments. |
+| `Migration20261118160000` | `order_id` column and partial unique index: linked placement remains its order’s durable Company origin. Rollback removes this link; already attributed orders remain classified by their attribution. |
+
+`Migration20261124120000` adds the `b2b_cart_draft_preparation` journal for Cart→Draft operations and its indexes. Rollback deletes the journal but undoes neither the created native draft nor the transferred hold: reconcile operations before any rollback.
+
+Customer contact details, CompanyAddress phones and existing snapshots are not removed by the latest migration. If old general contact details are needed, export them before migration and explicitly decide their destination; do not inject them arbitrarily into an order contact.
+
+The application migration script `create-b2b-policies` complements these data migrations when RBAC is available. It creates B2B CRUD policies without roles or grants; it has no effect without the RBAC module. If that module is added later, follow the explicit command in [installation](installation.md).
+
+PostgreSQL backup example: supply only the URL of the database authorized for backup and keep the file and credentials out of logs/repositories. This command neither restores nor changes data.
+
+```sh
+umask 077
+pg_dump --format=custom --file=medusa-before-core.dump "$MEDUSA_DATABASE_URL"
+```
+
+Rehearse restoration into **another authorized empty database** using `pg_restore --dbname="$RESTORE_DATABASE_URL" medusa-before-core.dump`, then migrate that copy with test configuration. Verify counts, IDs, historical contacts, attribution, personal orders and out-of-scope plugins before/after. A backup without a rehearsed restore does not prove recovery.
+
+Before contact removal, a targeted SQL export can use `SELECT id,email,phone FROM b2b_company` in that source version, followed by a private CSV export. After removal these columns no longer exist: their rollback does not recover data. The owner defines export retention, encryption and deletion.
+
+Rollback of `Migration20261103121000` refuses to restore customer_id NOT NULL while merchant Orders without Customer exist; do not invent a Customer to make it pass. It removes groups/provenance/actors and may lose their data. Address-field rollback also removes metadata and defaults. To return to a backed-up state, restore a complete copy and check writes made since; blind restoration may lose those writes.
+
+Inspect old NOT VALID FKs, explicitly repair anomalies and validate the appropriate constraints. Lack of validation does not authorize deleting historical rows. Domain data and search may need reindexing after migration.
+
+## Remove old merchant assignments (1.0.2)
+
+`Migration20261202230000` removes only `b2b_sales_representative`. Historical migrations remain unchanged. These assignments were informative: their removal creates or removes no purchasing rights or User permissions. Company, Buyer, addresses, Cart/Order attribution and native User/Customer identities remain in place. Old links were read-only: no additional native join table needs removal.
+
+Before upgrading, create and restore the full backup described above in isolation. If the information must be retained separately, also export `b2b_sales_representative` rows to a private location. Then apply the upgrade to the synthetic copy and compare Company/Buyer/User/Customer IDs, fields and counts, and attribution before/after. Verify that old assignment routes return 404 and the Company page retains its employees, addresses and orders.
+
+Removal uses PostgreSQL RESTRICT behavior: an unknown external dependency fails the migration instead of being cascaded away. Identify and explicitly migrate that consumer before retrying. Rollback recreates an empty table with its indexes and Company FK; deleted assignments do not reappear. Recover them through the verified backup, reconciling intervening writes.
+
+## Company search
+
+`b2b_company` is a private Admin Search index. It projects names, billing location and active-member contacts. Normalized fields, contacts and internal reverse IDs are not retrievable. Do not add it to Store-accessible entities.
+
+Global search in both Admins uses the Company index through native behavior when configured and accessible. Core handles orders, customers, price lists and promotions through `query.graph` with the segment predicate before totals and pagination. See [Admin segmentation](segmentation.md#global-search).
+
+Default search favors exact all-term results, then fuzzy text-name matching when no precise result exists; email and purely numeric searches must not become approximate identities. Accent/case normalization does not change business data. CompanyGroups use their CRUD name search.
+
+Company/address/Buyer/Customer events update the index. Configure workers and the Search provider, then use the application’s native index-management tools for migration/initialization. For explicit reindexing, create `scripts/reindex-b2b.ts` in **the consuming application**:
+
+```ts
+import { Modules } from "@medusajs/framework/utils";
+import type { ExecArgs } from "@medusajs/framework/types";
+export default async function ({ container }: ExecArgs) {
+  await container.resolve(Modules.SEARCH).reindex({ index: "b2b_company" });
+}
+```
+
+Then run `npx medusa exec ./scripts/reindex-b2b.ts`. The application needs a suitable provider and index schema. The index may be eventually consistent; purchasing rights and attribution are still read from the domain. Cloud Search or another provider requires its own test recipe.
+
+## Providers and events
+
+| Service | Application responsibility |
+| --- | --- |
+| PostgreSQL | Domain/constraint persistence; backup, restore and volume. |
+| Workflow and locking | Persisted executions, recovery and consistent shared locks across instances. |
+| Event bus / workers | Event delivery and processing, retries and catch-up. |
+| Search | Private index, migrations/reindexing, event consumption. |
+| Cache | Context-sensitive keys and invalidation; preserve private responses. |
+| Payment / Fulfillment / Tax | Configured native providers, test credentials then specific qualification. |
+| Notification / File | Asynchronous exports, accessible private storage, notifications/recipients. |
+
+A nondurable local provider does not qualify a multi-instance deployment. The `order.placed` relay to `b2b.order.placed` uses a stable order event_id; delivery may repeat. A subscriber keeps a durable effect record for that event_id. Also deduplicate at the external provider with a stable key and the same parameters after a lost response. A nondurable bus may lose the event on a crash: document catch-up/reconciliation and use the actual announced production profile.
+
+Do not add a second hook to Core-owned hooks. Company workflows and private adapters require requalification on every version upgrade, including promotions, quantity pricing and shipping. Native payment/return/refund operations remain real effects in an application connected to real providers.
+
+## Recover a workflow after process termination
+
+`store: true` requests execution retention from the configured workflow provider; with the default in-memory provider, this is not durable persistence after process termination. It does not guarantee a dead process resumes automatically. Distinguish the persisted workflow transaction, business outcome and received HTTP response. After a lost response, read Cart/Order, attribution and payment before replaying creation; HTTP 200 without a result does not prove finalization.
+
+If the process dies during a step, the transaction may remain `invoking` with a `waiting_response` step. Simply rerunning `.run({ input, context: { transactionId } })` on the same transaction does not necessarily restart that step. An authorized backend operator inspects the retained execution, identifies the interrupted step’s exact idempotency key and uses the workflow’s public `retryStep`; see [the extension example](extensions.md). Do not invent a key from cart ID alone or expose this recovery command to the Store.
+
+Before recovery, confirm the old process has stopped working and check persisted effects and provider lock state. Reuse the same transaction and data; follow the recovery worker to its final state, then verify uniqueness of the Order, context, initial actor, reservations and payment effects. A retry request does not prove execution. On failure, inspect compensations and reconcile native effects before another attempt.
+
+HTTP checkout retry after a lost response and step recovery after process death are distinct scenarios. PSP and subscriber idempotency keys remain necessary. No universal automatic recovery or exactly-once delivery is promised; test the actual workflow/locking/event-bus profile and interruption point. Redis evidence in the [baseline](verification.md) concerns only the subscriber after checkout commit. The Medusa 2.23.0 campaign also interrupted the backend and Redis before Order creation, then replayed HTTP checkout after restart: exactly one order persisted, including after a second replay. This recipe uses the default in-memory workflow engine and creates a new SDK parent per HTTP request. It qualifies neither recovery of the same `transactionId` nor checkpoints in a persistent Redis/PostgreSQL workflow engine; these configurations require a dedicated recipe before adoption.
+
+After checkout compensation, also check `Payment.canceled_at`: a native session can still show `authorized` while its payment was canceled. Core then refuses another checkout of the uncompleted cart with `400 invalid_data`. Renew sessions through `POST /store/b2b/companies/:company_id/carts/:cart_id/payment-sessions` with the appropriate provider, then complete again. Verify the new payment is authorized and not canceled; HTTP 200 or session status alone is insufficient.
+
+Core retains checkpoints at placement and reservation boundaries. In this edition targeting Medusa 2.23.1, its local `persisted-native-step` adapter also serializes synchronous subworkflow compensation state into the parent checkpoint, then restores their transactions to invoke native compensation. Native children without `store: true` have no durable state of their own loaded by the SDK. This retention does not prove automatic recovery after abrupt process termination; compensation and replay tests qualify only the interruption points actually exercised. The adapter neither replaces native operations nor globally configures their retention. It depends on the qualified SDK and requires requalification on native changes. These states include native data needed for compensation: size grows with the cart and hooks. Monitor checkpoint size and retained executions; do not purge an execution that may still need compensation.
+
+Before updating Core, the SDK or hooks, stop new writes, finish or reconcile in-progress executions, back up and deploy. Resuming a transaction with a different definition or handlers is not qualified. A new fix does not repair recovery data already lost by an old execution. Termination during compensation, asynchronous subworkflows added by extensions and interruptions inside an ORM transaction or PSP require their own tests.
+
+## Performance and volume limits
+
+B2C/B2B Order lists and the Company Admin Draft list now filter attribution in PostgreSQL through `EXISTS`/`NOT EXISTS` before native count and pagination. Company counters are aggregated in the database; displaying a count does not transfer every order’s details. These selections require Order and Core tables in the same PostgreSQL database. Modules externalized into separate databases need a dedicated adapter and are outside this profile.
+
+CSV exports retain a serializable scope description and reconstruct the predicate on every page with a stable ID cursor. They use native Order, File and Notification projections, protect CSV cells and remove incomplete files on failure. Their internal workflows are `b2b-export-scoped-orders` and `b2b-export-scoped-customers`; recovery persists no ephemeral SQL-fragment identifier.
+
+`companyOrderIds` remains available to integrators explicitly requesting every ID; memory use grows with history. Order lists, Company Draft lists and their paginated exports must not use that collection. Cart lists also use an SQL attribution predicate. Selecting Companies in a group applies membership in the database before count/pagination without materializing every Company in the group.
+
+Source baseline `a346bfdd0ddd0395859c71e5708b372c3c52417d` still collected all IDs for Draft lists and Companies in a group. Replacing this with SQL predicates is a later correction; baseline volume results do not qualify these corrections or a new archive.
+
+`getCompanyGroupIds` collects current audiences for one Company: cost depends on their number, not total Order history. Do not truncate memberships to hide cost, as that changes pricing and promotions. Company indexing may still load all contacts in a Company batch; filter options may scan distinct values across the entire scope. Core publishes no universal volume ceiling or SLA.
+
+Before adoption, define representative volumes and a measurable budget: Companies, Buyers/Company, groups, active carts and historical Orders; initial and deep pages; concurrent users. Measure on the same database and provider: p50/p95/p99 latency, errors, query count/duration, memory and event-bus work. Separate cold/warm caches and instrumentation. Measure catalog, directory, B2C/B2B lists, pricing, checkout and export; record growth at 1k/10k/100k contexts where relevant to the target.
+
+Compare baseline and candidate with the same protocol. An isolated benchmark proves neither improvement nor a threshold. Do not truncate IDs to a first page to hide cost: a selection/index adapter must preserve attribution, permissions and count. Application-specific budgets are approved for the target application and replayed against its exact artifact.
+
+### Measured Medusa 2.23.0 campaign
+
+Runtime candidate `f020fa1a93862e9549bc1aebe7c0b25693d61795` was measured on Node 24.14.1/PostgreSQL 16, with a benchmark worker limited to 1536 MiB and 100% CPU. Every warm HTTP measurement includes 5 warmups and 40 samples; PostgreSQL/OS caches were not purged. These figures are local observations, not an SLA or Cloud qualification.
+
+| Surface and synthetic dataset | Observed result |
+| --- | --- |
+| Global Orders: 100000 complete native Orders and 100000 Companies | p95 419.79 ms; 14 SQL queries, including one batched attribution query above native. No HTTP failures. |
+| Compared Order hydration: same 20 IDs and 11 native fields | Three Core measurements 14/14/14 and native 13/13/13; identical native projection after removing only added Company fields. |
+| Directory: 100000 Companies, real PostgreSQL Search index and 10000 complete Orders | p95 285.82 ms; 4 SQL queries. The 20-entry page includes 9981 Orders for one Company and 1 Order for each of the other 19. |
+| Carts: 100/10000/100000 attributed carts | 12 SQL queries independent of page sizes 1/20/100; p95 below 500 ms. Evidence on candidate 7, identical Core source/compiled backend/types/schema through candidate 10; this equality carries over no UI evidence. |
+
+The initial absolute Order budget of 10 queries failed and remains recorded as a failure. Independent review led to a versioned Medusa 2.23.0 budget: global Core overhead <=2 above measured native hydration, without reducing native fields or objects. The measured path adds 1 query; fallback for a snapshot without a name may add a second and is not claimed exercised in this campaign. A Company-scoped route adds its existence check, counted separately (15 SQL observed for one Order).
+
+The native comparator filters the returned 20 IDs and its count is 20; its latency is therefore not a baseline equivalent to global selection/count over 100000 Orders. It proves projection equality and SQL overhead, not latency improvement. The dense-directory profile is separate from the Order campaign: it does not qualify 100000 concurrent Orders with that index. The earlier combined attempt failed disk admission before HTTP measurements; it was not relabeled a success. Replay with your application’s densities, filters, deep pages, concurrency and providers.
+
+## Diagnostics and monitoring
+
+| Symptom | Check |
+| --- | --- |
+| Company absent from the directory | Index/schema, worker, events, reindexing and filters; do not grant rights from Search results. |
+| Store 401/403 | Customer token, current membership, Company status, resource and key/channel. |
+| Inconsistent B2B prices | Currency/region/channel, current groups, commercial rule, calculation Customer, Company orchestrations and hook collisions. |
+| Contact required | Explicit cart/Draft email and shipping phone, not Company.email or an email inferred from session. |
+| Draft cannot convert | Active Company, currency, contact, native state, stock and in-progress edit. |
+| Export without download | Workflow worker, File/Notification, permissions and provider public/private URL. |
+| Duplicate subscriber effect | event_id/external key, durable deduplication storage, retries and lost response. |
+| Inconsistent Dashboard | Reproduce with role/filter/date/locale/empty state and the effect of native B2C lists/exports. A correct list does not prove dashboard aggregates. |
+
+Monitor expected/unexpected errors, workflow and lock duration, event backlog/retries, Search freshness, DB resources, creation/reservation/payment and export failures. Retain correlation ID, Order/Company ID and event_id without publishing tokens or contacts. Exercise process termination during writes and recovery with the chosen providers. Replay time-sensitive checks and backup/restore before release.
+
+## CartDraftPreparation: diagnose a partial operation
+
+Inspect the journal and reserved native Order by ID through privileged, audited backend access. Native writes and the journal are not one atomic transaction.
+
+| Observed state | Behavior and action |
+| --- | --- |
+| Lost response after `ready`, intact invariants | Exact replay retrieves the same `draft_order_id`, without a second creation. |
+| Existing native Order and non-`ready` journal | HTTP409 refusal with preparation state `needs_recovery`. The same merchant and key do not automatically finalize the operation. |
+| `ready` journal, missing v1 receipt, inconsistent attribution/placement or transfer hold | Refuses to return success; reconcile writes, never trust the `ready` label alone. |
+| Soft-deleted reserved Draft | It is not silently recreated. |
+| Uncertain native creation in transfer mode | Preserve the hold and journal; do not reopen the cart and risk a second purchase. |
+
+Result integrity requires a v1 server completion receipt, Company attribution, expected actor/placement and, for transfer, a consistent terminal hold. The receipt is written atomically with `ready` after native workflow success, initial promotion processing and transfer commit. A promotion legitimately changed or deleted after creation does not invalidate the receipt. It repairs no data. Do not set the journal to `ready`, release a hold or delete the draft through an improvised script. An authorized reconciliation procedure must establish native state, completed writes, data to preserve and any correction; back up and test that procedure on an isolated copy.
+
+The product provides no sweeper, automatic repair or recovery by another merchant. The `/admin/b2b/carts/:id/draft-preparations` list supports authorized diagnostics. Original mode, key and optional `customer_id` remain necessary to identify the operation; a new key does not cancel an earlier creation. Test interruption, replay, injected inconsistencies and hold preservation with the actual installed composition.
+
+### Older `ready` preparations
+
+Journals from older versions may show `ready` without a v1 server completion receipt. They are refused with HTTP409 and preparation state `needs_recovery`: the former status does not prove workflow completion. No migration automatically certifies these operations. Inventory and reconcile these journals before upgrading; an authorized operator procedure must establish actual effects before any correction. Do not inject a receipt to bypass this refusal.

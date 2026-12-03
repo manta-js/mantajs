@@ -7,7 +7,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 // The dashboard is a React admin application, so the backend architecture
 // rules do not apply to it. It receives the same language checks instead.
 const testFiles = ["packages/*/tests/**/*.ts", "starters/tests/**/*.ts"];
-const dashboardFiles = ["packages/b2b-dashboard/src/**/*.{ts,tsx}"];
+const dashboardFiles = ["packages/dashboard/src/**/*.{ts,tsx}"];
 const languageRules = {
   "no-debugger": "error",
   "no-unreachable": "error",
@@ -24,7 +24,7 @@ export default [
             ...(config.ignores ?? []),
             "packages/*/tests/**",
             "starters/tests/**",
-            "packages/b2b-dashboard/**",
+            "packages/dashboard/**",
           ],
         }
       : config,
@@ -60,7 +60,7 @@ export default [
   // Medusa monorepo configuration, which this workspace does not enable.
   {
     files: dashboardFiles,
-    ignores: ["packages/b2b-dashboard/src/routes/b2b/**"],
+    ignores: ["packages/dashboard/src/routes/b2b/**"],
     linterOptions: { reportUnusedDisableDirectives: "off" },
   },
 ];

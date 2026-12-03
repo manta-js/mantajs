@@ -1,0 +1,26 @@
+# Manta Core 1.0.2
+
+Reference for `@mantajs/core` 1.0.2, targeting Medusa 2.23.1 and UI 4.3.1.
+
+[Online documentation](https://mantajs.com/docs/core/).
+
+- [Current reference](docs/index.md)
+- [Release manifest](docs/release-manifest.json)
+- [overview](docs/overview.md)
+- [installation](docs/installation.md)
+- [data](docs/data.md)
+- [api](docs/api.md)
+- [extensions](docs/extensions.md)
+- [use-cases](docs/use-cases.md)
+- [security](docs/security.md)
+- [operations](docs/operations.md)
+- [compatibility](docs/compatibility.md)
+- [release](docs/release.md)
+
+## Guides
+
+- [English start](docs/guides/en/start.md)
+- [Integration paths](docs/integration-recipes.md)
+- [Agent entry](docs/agents.md)
+- [Native contracts](docs/native-api.md)
+- [Route inventory](docs/api-route-inventory.md)

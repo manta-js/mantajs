@@ -9,10 +9,10 @@ import { createRequire } from "node:module"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const dashboardArg = process.argv.indexOf("--dashboard-root")
-const dashboard = dashboardArg < 0 ? path.join(root, "packages/b2b-dashboard") : path.resolve(process.argv[dashboardArg + 1])
+const dashboard = dashboardArg < 0 ? path.join(root, "packages/dashboard") : path.resolve(process.argv[dashboardArg + 1])
 const native = path.join(dashboard, "src")
 const { build } = createRequire(path.join(native, "../package.json"))("esbuild")
-const core = path.join(root, "packages/b2b-core/src/admin/commerce")
+const core = path.join(root, "packages/core/src/admin/commerce")
 const entries = {
   orderExport: "orders/order-export",
   orderDetail: "orders/order-detail",
@@ -191,7 +191,7 @@ const generated = [
 if (process.argv.includes("--write")) {
   await writeFile(output, generated)
   await writeFile(path.join(core, "commerce-permissions.ts"), permissionSource)
-  const upstream = JSON.parse(await readFile(path.join(dashboard, "PROVENANCE/UPSTREAM.json"), "utf8")).upstream
+  const upstream = JSON.parse(await readFile(path.join(dashboard, "upstream/dashboard.json"), "utf8")).upstream
   if (upstream.version !== "2.23.1") throw Error("Core commerce requires Dashboard2.23.1 source provenance")
   const inputs = {}
   for (const file of Object.keys(result.metafile.inputs).sort()) {
@@ -200,7 +200,7 @@ if (process.argv.includes("--write")) {
     const label = absolute.startsWith(native + path.sep) ? "dashboard/src/" + path.relative(native, absolute) : path.relative(root, absolute)
     inputs[label] = createHash("sha256").update(await readFile(absolute)).digest("hex")
   }
-  await writeFile(path.join(core, "../../../PROVENANCE/commerce-screens-2.23.1.json"), JSON.stringify({
+  await writeFile(path.join(core, "../../../upstream/commerce-screens-2.23.1.json"), JSON.stringify({
     upstream, entries, draftScreens, inputs,
     output: { path: "src/admin/commerce/screens.js", sha256: createHash("sha256").update(generated).digest("hex") },
     tool: "scripts/build-core-commerce.mjs",

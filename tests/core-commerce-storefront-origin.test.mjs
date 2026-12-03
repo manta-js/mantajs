@@ -6,7 +6,7 @@ import vm from "node:vm"
 import test from "node:test"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
-const dashboard = process.env.CORE_DASHBOARD_ROOT || path.join(root, "packages/b2b-dashboard")
+const dashboard = process.env.CORE_DASHBOARD_ROOT || path.join(root, "packages/dashboard")
 const esbuild = createRequire(import.meta.url)("esbuild")
 
 test("the real Core prebuild preserves native storefront configuration for independent consumers", async (t) => {

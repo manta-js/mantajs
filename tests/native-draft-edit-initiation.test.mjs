@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import vm from 'node:vm'
 import { adaptNativeDraftEditInitiation } from '../scripts/native-draft-edit-initiation.mjs'
-const original = await readFile(process.env.CORE_DRAFT_INPUT || new URL('../packages/b2b-core/src/admin/commerce/draft-source.mjs', import.meta.url), 'utf8')
+const original = await readFile(process.env.CORE_DRAFT_INPUT || new URL('../packages/core/src/admin/commerce/draft-source.mjs', import.meta.url), 'utf8')
 function nativeHookHarness() {
   const source = adaptNativeDraftEditInitiation(original)
   const start = source.indexOf('let IS_REQUEST_RUNNING = false;') >= 0 ? source.indexOf('let IS_REQUEST_RUNNING = false;') : source.indexOf('const useInitiateOrderEdit = (')

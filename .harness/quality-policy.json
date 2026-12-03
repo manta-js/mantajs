@@ -1,14 +1,14 @@
 {
   "version": 1,
   "required_checks": [
-    "Source qualifiée",
+    "Source integrity",
     "Types",
     "Tests",
     "Build",
     "Lint",
-    "Dépendances",
+    "Dependencies",
     "Secrets",
-    "Publication confinée"
+    "Publication isolation"
   ],
   "required_audits": [
     "security",
@@ -18,6 +18,6 @@
     "components"
   ],
   "max_age_seconds": {
-    "Dépendances": 86400
+    "Dependencies": 86400
   }
 }

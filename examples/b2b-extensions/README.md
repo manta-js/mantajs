@@ -24,8 +24,8 @@ Limits:
 - Direct backend calls to Core's generated CRUD methods (`updateCompanies`, `createBuyers`, …) are privileged. They bypass the business methods and emit no `b2b.*` business event. Backend `createCompanyOrderWorkflow` callers are trusted for the actor they declare.
 - The credit rule is an illustration, not a complete credit-control module. Without a computed total it only sums known line prices (shipping, taxes and later adjustments are absent); if prices are unknown it performs no amount check. Core does not supply a credit check in its place. A consuming application must choose its refusal/preview policy and cover its Draft conversion and other purchase routes explicitly.
 
-`packages/b2b-core/tests/extension-example.test.ts` runs these files against the real Core registry. It is not an HTTP/database proof; run integration tests in the consuming application.
+`packages/core/tests/extension-example.test.ts` runs these files against the real Core registry. It is not an HTTP/database proof; run integration tests in the consuming application.
 
-### Reprise du subscriber
+### Subscriber recovery
 
-Le stockage local marque un événement terminé **après** confirmation de l'effet externe. Si le processus s'arrête après l'envoi mais avant ce marquage, ou si deux livraisons se croisent, le client externe peut être appelé plusieurs fois avec le même `event_id` : le fournisseur doit accepter cette clé d'idempotence. Une simple table locale ne garantit pas un effet externe exactement une fois. Un échec de persistance du marquage reste un échec à rejouer. Une version de schéma inconnue est une erreur visible à traiter/quarantainer, jamais un doublon silencieux. Le stockage mémoire sert seulement à l'exemple, pas à la production.
+Local storage marks an event as complete **after** the external effect is confirmed. If the process stops after sending but before recording completion, or two deliveries overlap, the external client may be called more than once with the same `event_id`. The provider must accept that idempotency key. A local table alone cannot guarantee exactly-once external effects. Failure to persist completion remains a failure that must be retried. An unknown schema version is a visible error to handle or quarantine, never a silently discarded duplicate. The in-memory store is for this example only, not production.

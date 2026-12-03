@@ -1,0 +1,68 @@
+# Manta Core
+
+`@mantajs/core` adds company purchasing accounts to Medusa. Customers keep their personal accounts and can also buy for several companies. Active buyers in a company share its carts, addresses and order history. Pricing, promotions, orders, payments, taxes and inventory continue to use native Medusa modules.
+
+Core is useful when purchasing accounts must outlive individual employees: a colleague can finish a shared cart, and the company keeps its order history when a buyer leaves. The storefront selects the personal or company context explicitly for each request.
+
+Start with [installation and configuration](docs/installation.md), then check [compatibility](docs/compatibility.md). The reference documentation is included in the installed package.
+
+## Requirements
+
+Use an existing Medusa **2.23.1** application. See the official Medusa [installation](https://docs.medusajs.com/resources/create-medusa-app) and [configuration](https://docs.medusajs.com/learn/configurations/medusa-config) documentation to create one.
+
+## Install
+
+From the Medusa backend directory:
+
+```sh
+npm install @mantajs/core@1.0.2
+```
+
+Add Core to the existing `plugins` array in `medusa-config.ts`, preserving the application's other configuration:
+
+```ts
+plugins: [{ resolve: "@mantajs/core", options: {} }]
+```
+
+The package includes modules, migrations, routes, workflows and Admin pages. Migrate, build and start the application:
+
+```sh
+npx medusa db:migrate
+npx medusa build
+npx medusa develop
+```
+
+Your storefront connects its own screens to the B2B APIs. The native Medusa Admin displays Core's pages. **Manta Dashboard is optional** and arranges those same pages. For absolute payment links, configure `admin.storefrontUrl` and provide the corresponding payment route in your storefront. See [installation](docs/installation.md) for details.
+
+## Place the first company order
+
+1. Configure a region and its currency in Medusa.
+2. Add products and variants, configure prices and stock, and associate them with the sales channel you use.
+3. Configure the application's shipping options and payment providers.
+4. In **Companies**, create a company with that currency and its billing address.
+5. In **Buyers**, link the buyer's Customer account to the company.
+6. In your storefront connected to the Company APIs, open the company's cart, add a product, select shipping and payment, and complete the order. The [Store integration recipes](docs/use-cases.md) document the required calls.
+
+The buyer retains their personal Customer account and purchases. The company retains its addresses and history when its membership changes. [Merchant APIs](docs/api.md) also support placing orders on behalf of a company.
+
+## Contract details
+
+- Company has no `email` or `phone` field. Supply the order email explicitly and the phone through the address or transaction. Completion requires both.
+- CompanyGroups represent commercial audiences. They have no parent-child hierarchy or inherited permissions.
+- `GET /admin/orders` and `POST /admin/orders/export` list personal orders for all consumers. Use `/admin/b2b/orders` for company orders. Their details and actions use `/admin/b2b/orders/:id` and `/admin/b2b/draft-orders/:id`. Native `/admin/orders/:id` and `/admin/draft-orders/:id` return 404 for company orders and drafts.
+- `GET /admin/b2b/orders` and `GET /admin/b2b/companies/:company_id/orders` follow the native `GET /admin/orders` list contract: explicit or `+`/`-` fields, filters, `q`, sorting and `count`. They add `company_id` on the collection, `email` and `display_id` filters, cap `limit` at 100, and include `b2b_context` and `company` on each order. The default limit matches the native value, 15.
+- `GET /admin/b2b/draft-orders` and `GET /admin/b2b/draft-orders/:id` also include `b2b_context` and `company`. The company name comes from the stored snapshot; the current company fills in a missing snapshot name only.
+- `/admin/reservations` excludes company order lines. `/admin/b2b/reservations` uses the native handlers and validators for attributed company lines. Writes require a confirmed order, and updates cannot change the line.
+- Privileged backend primitives do not authorize their callers. Preserve native route checks and authorization for direct access by ID.
+- The [migration guide](docs/operations.md) describes dropped columns whose rollback cannot restore their values. Back up and rehearse before migrating data you intend to keep.
+- Cart-to-Draft accepts an optional `customer_id` identifying an active buyer in the company. A partial operation with an already-created Order returns HTTP 409 and preparation state `needs_recovery`; retries do not complete it automatically.
+
+Read the [reference](docs/index.md) before extending a flow. See the [1.0.2 release notes](docs/release.md) for changes and upgrade instructions.
+
+## References
+
+[Integration recipes](docs/integration-recipes.md) · [HTTP API](docs/api.md) · [Extensions](docs/extensions.md) · [Agent instructions](docs/agents.md) · [Operations](docs/operations.md) · [Adoption](docs/adoption.md).
+
+## License
+
+[MIT](LICENSE). Native-derived Admin components retain the [Medusa license and source records](upstream/README.md).

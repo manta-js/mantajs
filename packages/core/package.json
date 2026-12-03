@@ -1,0 +1,112 @@
+{
+  "name": "@mantajs/core",
+  "version": "1.0.2",
+  "description": "Shared company commerce alongside personal commerce for Medusa 2.23.1",
+  "files": [
+    ".medusa/server",
+    "README.md",
+    "upstream",
+    "docs",
+    "src/admin/commerce/LICENSE",
+    "AGENTS.md",
+    "llms.txt",
+    "LICENSE"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./workflows": "./.medusa/server/src/workflows/index.js",
+    "./extensions": "./.medusa/server/src/extensions/index.js",
+    "./*": "./.medusa/server/src/*.js",
+    "./admin": {
+      "import": "./.medusa/server/src/admin/index.mjs",
+      "require": "./.medusa/server/src/admin/index.js",
+      "default": "./.medusa/server/src/admin/index.js"
+    },
+    "./steps": "./.medusa/server/src/steps/index.js",
+    "./docs/*": "./docs/*",
+    "./llms.txt": "./llms.txt"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-core-commerce.mjs --write && medusa plugin:build && tsc -p tsconfig.types.json && node ../../scripts/copy-module-snapshots.mjs",
+    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.admin.json && tsc -p tsconfig.tests.json"
+  },
+  "peerDependencies": {
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "7.18.5",
+    "@medusajs/dashboard": "2.23.1",
+    "@medusajs/draft-order": "2.23.1"
+  },
+  "devDependencies": {
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/cli": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "@swc/core": "^1.7.28",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.5",
+    "ts-node": "^10.9.2",
+    "vite": "8.4.0",
+    "@medusajs/dashboard": "2.23.1",
+    "@medusajs/draft-order": "2.23.1"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "dependencies": {
+    "@ariakit/react": "^0.4.15",
+    "@hookform/error-message": "^2.0.1",
+    "@hookform/resolvers": "6.0.0",
+    "@medusajs/admin-shared": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1",
+    "@tanstack/react-query": "5.107.1",
+    "@tanstack/react-table": "9.3.1",
+    "@tanstack/react-virtual": "^3.14.22",
+    "@uiw/react-json-view": "^2.0.0-alpha.17",
+    "bignumber.js": "^11.1.5",
+    "cmdk": "^1.1.1",
+    "copy-to-clipboard": "^4.0.2",
+    "date-fns": "^4.4.0",
+    "dequal": "^2.0.3",
+    "i18next": "27.1.1",
+    "i18next-browser-languagedetector": "8.3.0",
+    "json-2-csv": "5.6.0",
+    "lodash.debounce": "^4.0.8",
+    "match-sorter": "^8.3.0",
+    "radix-ui": "1.8.1",
+    "react-country-flag": "^3.1.0",
+    "react-currency-input-field": "^4.0.14",
+    "react-hook-form": "7.92.0",
+    "react-i18next": "18.0.1",
+    "zod": "4.6.7"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/mantajs.git",
+    "directory": "packages/core"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "tag": "latest"
+  },
+  "homepage": "https://mantajs.com/docs/core/",
+  "bugs": {
+    "url": "https://github.com/manta-js/mantajs/issues"
+  }
+}

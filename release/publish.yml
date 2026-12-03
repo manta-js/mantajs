@@ -34,7 +34,7 @@ jobs:
           import { readFileSync } from 'node:fs'
           const version = process.env.RELEASE_VERSION
           if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('A stable version is required')
-          for (const slug of ['b2b-core', 'b2b-dashboard']) {
+          for (const slug of ['core', 'dashboard']) {
             const pkg = JSON.parse(readFileSync(`packages/${slug}/package.json`))
             if (pkg.version !== version) throw Error(`Version mismatch: ${pkg.name}`)
           }

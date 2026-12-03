@@ -1,0 +1,236 @@
+# B2B HTTP reference
+
+[Reference](index.md) · [Delegated native contracts](native-api.md) · [Complete flows](use-cases.md)
+
+This page describes Company contracts. The [method and path inventory](routes.md) lists every HTTP export from the plugin. Delegated endpoints retain the pinned Medusa version's validation and responses, detailed in [native contracts](native-api.md). Additional application routes must define their own permissions.
+
+## Authentication, errors and concurrency
+
+Store: a channel-associated `x-publishable-api-key` plus Customer identity through a session or `Authorization: Bearer <token>`. The Customer comes from authentication, never an arbitrary field. The Company and current Buyer must be active. A merchant User is not a Store Buyer.
+
+Admin: native User through a session or bearer token. Native middleware also advertises api-key, but Core requires actor_type=user: a native secret key remains refused by this complete chain. A publishable key never establishes merchant identity. Native `authorize()` checks cover `b2b_company`, `b2b_company_group`, `order`, `price_list`, `promotion`, `customer`, and read/create/update/delete operations according to the route. The resource registry and its migration are part of candidate integration. The application must configure its RBAC profile/license; the presence of these calls does not qualify that profile in every installation. A `policies` property alone does not replace native `authorize()`. Core's global helpers require an unscoped RBAC context; no Company-scoped delegation or ACL inferred from User.metadata is provided. Never expose an Admin token to a storefront.
+
+B2B responses are private with `Cache-Control: private, no-store`. Errors use the Medusa envelope, generally `{type,message}`: 400 (`invalid_data`) for validation or inconsistent currency/channel/address, 401 for missing identity, 403 for denied Company access, and 404 for a resource outside the company or a nonexistent native object. Do not assume every rejected ID returns the same status. Messages are diagnostics, not a stable client protocol.
+
+```json
+{"type":"invalid_data","message":"A valid checkout email is required"}
+```
+
+Core schemas declared strict reject unknown fields. Native adapters apply their own schemas. HTTP 200 does not replace checking effects. Attachments and memberships are idempotent as described in [extensions](extensions.md); creating a new Company/cart/Order is not guaranteed idempotent for an arbitrary client key. Do not blindly retry a creation POST after losing its response: find and reconcile the result before creating another. Locks/compensation do not atomically cancel an already initiated payment during revocation.
+
+Purchase hold: a B2B cart reserved by a holder module refuses Buyer mutations with 409 (`type:"conflict"`). In Medusa 2.23.1, the native HTTP handler replaces the code with `invalid_state_error` and the message with its generic conflict diagnostic. The identifiers `cart_held` (active hold), `cart_transferred` (purchase transferred permanently), `cart_hold_released` (commit of a released hold), `cart_completed` (cart already ordered) and `cart_draft_needs_recovery` are internal service diagnostics, not guaranteed HTTP JSON codes. For Cart→Draft, reread the preparation to check its `needs_recovery` state. Reads remain available. Do not loop on the mutation: reread the cart's `b2b_purchase_state`. See [security](security.md#purchase-holds-and-lock-order).
+
+## Pagination and common formats
+
+`Page` means integer `limit` 1–100, default 20, and integer `offset` ≥0. Responses are `{collection,count,limit,offset}`. Admin Company/address/buyer/representative lists default to 100. Admin Orders lists (`/admin/b2b/orders` and `.../companies/:company_id/orders`) follow the native default of 15; Store Orders lists use `Page` (20). Paginated JSON export GET has its own default of 20, separate from native CSV export POST. Send the size explicitly. Delegated catalog and Draft lists retain their native parameters: see [native contracts](native-api.md).
+
+`ID` = nonempty string, limited to 100 where the Core schema requires it. Amounts retain the native model's units and currency; do not impose a cents conversion on responses. Buyer/direct Admin Order quantities: integers 1–10 000.
+
+Admin `Address` requires `label` (1–100), `address_1` (1–200), nonempty `city` and `postal_code`, and a two-letter lowercase `country_code`. `first_name`, `last_name`, `company` default to `""`; `address_2`, `province`, `phone` are optional/nullable. For Admin shipping, add `kind:"shipping"`. Dedicated billing: omit `kind`, label defaults to `Billing`. The text field `company` is not `company_id`.
+
+`CheckoutAddress` is a strict partial object with `first_name`, `last_name`, `company`, `address_1`, `address_2`, `city`, `postal_code`, `country_code`, `province`, `phone`. At least one field; primary fields must be nonempty when supplied; country is two lowercase letters and phone is trimmed to 1–100. No arbitrary address ID or attribution marker. This change is local to the cart and does not save a CompanyAddress.
+
+## Store: account and catalog
+
+In the tables, `C = /store/b2b/companies/:company_id`.
+
+| Method / path | Input | Response / effect |
+| --- | --- | --- |
+| GET `/store/b2b/me/companies` | Page | `{companies,count,limit,offset}`, active companies of the active Buyer. |
+| POST `/store/b2b/me/companies` | `{name,currency_code,billing_address}` below | 201 `{company}`; creates and links only the current Customer in the same transaction. |
+| GET `C` | — | `{company}`. |
+| GET `C/products` | Catalog context + native product parameters | `{products,count,limit,offset}` and native prices. |
+| GET `C/products/:product_id` | Catalog context + `fields?` | `{product}`. |
+| GET `C/product-variants` | Catalog context + native variant parameters | `{variants,count,limit,offset}`. |
+| GET `C/product-variants/:variant_id` | Catalog context + `fields?` | `{variant}`. |
+
+Store registration: trimmed `name` 1–200, `currency_code` three lowercase letters, strict `billing_address` with `address_1` 1–200, `city` 1–100, `postal_code` 1–30, `country_code` two lowercase letters; optional names ≤100 (default empty), optional `address_2` ≤200, province ≤100, phone ≤50. The server generates the slug; no `customer_id`, status, group or metadata is accepted. Registration does not grant professional pricing. An admission-only portal must explicitly block this entry point if its contract requires it.
+
+Catalog context: required `region_id`, with the Company's currency; `sales_channel_id` must be covered by the key. It is inferred only if the key covers one channel; multiple channels without a choice = 400. `cart_id?` must belong to the same Company/region/channel. Medusa normalizes permitted native filters/expansions; the guard rejects forbidden commerce expansions. The native catalog is retained rather than a separate B2B product list.
+
+## Store: shared address book
+
+| Method / path | Input | Response / effect |
+| --- | --- | --- |
+| GET `C/addresses` | Page, `kind?`, `city?`, `country_code?`, `postal_code?`, `q?` | `{addresses,count,limit,offset}`; sorted by creation ASC then ID. |
+| POST `C/addresses` | Native address + `kind?`, `label?` | 201 `{address,company}`. |
+| GET `C/addresses/:address_id` | — | The Company's `{address}`. |
+| POST `C/addresses/:address_id` | Address fields to change | `{address,company}`. |
+| DELETE `C/addresses/:address_id` | — | `{id,object:"address",deleted:true,parent:company}`; soft-deletes shipping address. |
+
+Native address fields include names, `company`, address lines, city, country, postal code, province, phone, `address_name`, metadata, `is_default_billing` and `is_default_shipping`. If absent, `kind` is inferred from `is_default_billing`; label comes from `label`, `address_name`, then `Billing/Shipping`. The projection adds `address_name=label` and default booleans. Do not change an existing address's kind or delete billing; edit it directly. The service protects singleton billing and a unique default shipping address under the Company lock. All active members can edit the shared address book in the baseline.
+
+## Store: cart, shipping and payment
+
+| Method / path | Body / parameters | Response / effect |
+| --- | --- | --- |
+| GET `C/carts` | Page, `completed=false/true/all` (default false) | `{carts,count,limit,offset}`; shared, sorted by creation DESC then ID. |
+| POST `C/carts` | `{region_id,sales_channel_id,address_id?,email?,shipping_address?:CheckoutAddress}` | 201 `{cart}`; server-side attribution/Customer, copied addresses. |
+| GET `C/carts/:cart_id` | — | `{cart}` with `cart.b2b_purchase_state` = `open`/`held`/`transferred`; holder is never exposed. |
+| POST `C/carts/:cart_id` | `{address_id?,email?,shipping_address?}`, at least one field | `{cart}` with `b2b_purchase_state`; valid `email`, transaction contact details. |
+| POST `C/carts/:cart_id/line-items` | `{variant_id,quantity}` | `{cart}`; native calculation. |
+| POST `C/carts/:cart_id/line-items/:line_id` | `{quantity}` | `{cart}`; line must belong to the cart. |
+| DELETE `C/carts/:cart_id/line-items/:line_id` | — | `{cart}`. |
+| POST `C/carts/:cart_id/promotions` | `{promo_codes:string[],action?:"add"/"remove"/"replace"}` | `{cart,...native result}`; action defaults to add, ≤50 trimmed nonempty codes. |
+| GET `C/carts/:cart_id/shipping-options` | — | Native `{shipping_options}` with prices. |
+| POST `C/carts/:cart_id/shipping-options/:option_id/calculate` | `{data?:object,cart_id?:ID}` | `{shipping_option}` with calculated_price; option checked for availability to this cart. |
+| POST `C/shipping-options/:option_id/calculate` | `{cart_id,data?:object}` | Same response. |
+| POST `C/carts/:cart_id/shipping-methods` | `{option_id}` | `{cart}`; native method. |
+| POST `C/carts/:cart_id/taxes` | `{}` | `{cart}`; forces native tax calculation. |
+| POST `C/carts/:cart_id/customer` | Native attachment contract, generally `{}` | `{cart}`; current Customer becomes the native contact, explicit cart email retained, historical creator unchanged. |
+| POST `C/carts/:cart_id/payment-collections` | `{cart_id?:ID}` | `{payment_collection,cart}`; creates if absent. |
+| POST `C/payment-collections` | `{cart_id}` | Same response. |
+| POST `C/carts/:cart_id/payment-sessions` | `{provider_id,data?:object}` | `{cart,payment_collection}`; checks contact, native refresh then session creation. |
+| POST `C/carts/:cart_id/payment-sessions/:session_id` | `{client_data:object}` | `{cart,payment_collection}`; session checked through the authorized cart. |
+| POST `C/carts/:cart_id/payment-collections/:payment_collection_id/payment-sessions/:session_id` | `{client_data:object}` | Same effect; collection also checked. |
+| POST `C/carts/:cart_id/complete` | `{}` | `{order}`; persisted completion and attribution workflow. An incomplete cart whose authorized session is linked to a canceled payment is refused with 400; renew sessions through `C/carts/:cart_id/payment-sessions` before retrying. |
+
+`address_id` is an address of this Company. Without a choice: default shipping, otherwise first shipping, otherwise billing. Region, currency and channel are checked. Missing email at creation = no order email; it is not inferred from the signed-in Customer. A valid email and nonempty recipient phone are required before dedicated payment session creation and completion. Other native preparation operations retain their contracts; final validation remains mandatory.
+
+On a `held` or `transferred` cart, POST/DELETE operations in this table that write to the cart or its payment (update, lines, promotions, shipping method, taxes, Customer, payment collection and sessions, completion) return 409 without effects; cart/shipping-option GET and option calculation remain available. Some adapters validate their body before this check: an invalid body can therefore receive 400 instead of 409.
+
+For line deletion, taxes, collection and payment sessions, the check runs again under the native cart lock. A lock already held for more than 2 s fails the call without effects; reread the cart before retrying. `POST .../payment-sessions` is a single unit: refresh, collection if absent, then session. If the session fails, the unit is compensated and a collection created by that call disappears. A previously existing collection remains.
+
+A body `cart_id` must match the URL when present there. A session/collection from another cart is refused. The application defines the provider and its `data/client_data`; Core qualifies no real PSP. Completion retains native totals and the first placement actor; see [extensions](extensions.md).
+
+## Store: orders, returns and transfers
+
+| Method / path | Input | Response / effect |
+| --- | --- | --- |
+| GET `C/orders` | Page, `q?`, `status?`, `email?`, `customer_id?`, `display_id?`, `order?` | `{orders,count,limit,offset}`; excludes drafts, includes canceled orders. |
+| GET `C/orders/:order_id` | — | `{order}` enriched with `company` and `b2b_context`. |
+| POST `C/returns` | Strict native return described in [native contracts](native-api.md) | `{return}`; Order Company check then native workflow. |
+| POST `C/orders/:order_id/transfer/request` | `{description?:string,update_order_email?:boolean}` | `{order}`; native request for the current Customer. |
+| POST `C/orders/:order_id/transfer/accept` | Nonempty `{token:string}` | `{order}`; transfer target must also be an active member. |
+| POST `C/orders/:order_id/transfer/decline` | Nonempty `{token:string}` | `{order}`. |
+| POST `C/orders/:order_id/transfer/cancel` | `{}` | `{order}`. |
+
+Order sorting: `created_at`, `updated_at`, `display_id`, `id`, prefix `-` for DESC, default `-created_at`, ID as tie-breaker. Filters remain intersected with Company attributions before count/pagination. The `customer_id` filter is a selection, not a default author permission. A native transfer changes the Customer contact, never Company attribution or provenance.
+
+## Admin: companies and people
+
+`A = /admin/b2b/companies`, `D = A/:company_id`. Reads/mutations carry the corresponding native `b2b_company` permissions; `/customers` routes use `customer`.
+
+| Method / path | Input | Response / effect |
+| --- | --- | --- |
+| GET `A` | Page (default 100), `q?`, `status?`, country/city/currency, `order?` | `{companies,count,limit,offset}` with billing/count projections. |
+| POST `A` | `{name,slug,currency_code?,status?,metadata?,billing_address?:Address}` | 201 `{company}`; transactional creation with optional billing. |
+| GET `A/filter-options` | — | Directory country/city/currency options. |
+| GET `D` | — | `{company}`. |
+| POST `D` | Partial Company fields | `{company}`. |
+| GET `D/billing-address` | — | `{address}`; singleton may be absent. |
+| POST `D/billing-address` | Billing address | `{address}`; singleton upsert. |
+| GET `D/addresses` | Page (default 100), `kind?` | `{addresses,count,limit,offset}`. |
+| POST `D/addresses` | Address + `kind` | 201 `{address}`. |
+| POST `D/addresses/:address_id` | Partial Address | `{address}`; kind/billing checked. |
+| DELETE `D/addresses/:address_id` | — | 204; shipping only. |
+| GET `D/buyers` | Page (default 100) | `{buyers,count,limit,offset}` and Customer projections. |
+| POST `D/buyers` | Existing `{customer_id}` | 201 `{buyer}`; idempotent addition/reactivation. |
+| DELETE `D/buyers/:customer_id` | — | 204; idempotent revocation. |
+| GET `D/orders` | Native Order list query: `fields`, filters, `q`, `order`, page (default 15, max 100) | `{orders,count,limit,offset}` enriched with `b2b_context` and `company`; path Company only. |
+| GET `/admin/b2b/customers/:customer_id/companies` | — | `{companies,buyers}` for the person's active memberships. |
+
+Company: trimmed name 1–200, lowercase/digit/hyphen slug 1–100 beginning with an alphanumeric character, currency three lowercase letters (default `eur`), status active/suspended (default active), optional nullable metadata object. `email` and `phone` are refused. The Admin form requires billing; the backend allows it to be completed later. Directory sorting: name, slug, status, currency_code, created_at, updated_at, `-` for DESC, default `-created_at`. Private search includes permitted projections, accents and any native fuzzy matching; it does not change permissions.
+
+## Admin: groups and audiences
+
+`G = /admin/b2b/company-groups`; native `b2b_company_group` permissions. A group is a static audience, without a parent company.
+
+| Method / path | Input | Response / effect |
+| --- | --- | --- |
+| GET `G` | Page, `q?`, `order?` | `{company_groups,count,limit,offset}`. |
+| POST `G` | `{name,description?,metadata?}` | 201 `{company_group}`. |
+| GET `G/:group_id` | — | `{company_group}`. |
+| POST `G/:group_id` | Partial fields | `{company_group}`. |
+| DELETE `G/:group_id` | — | 204; soft deletion. |
+| GET `G/:group_id/companies` | Page | `{companies,count,limit,offset}`. |
+| POST `G/:group_id/companies` | `{company_ids:string[]}` 1–100 | `{company_group}`; all IDs checked, idempotent addition. |
+| DELETE `G/:group_id/companies/:company_id` | — | 204; idempotent removal. |
+| GET/POST `/admin/b2b/price-lists/:id/audience` | POST: Audience | `{company_ids,company_group_ids,commerce_types?}`; native Pricing rule. |
+| GET/POST `/admin/b2b/promotions/:id/audience` | POST: Audience | Same shape; native Promotion rules. |
+
+Group name trimmed 1–200, nullable trimmed description ≤2000, nullable metadata. Sort by name/created_at/updated_at, default `-created_at`. The per-call addition limit does not limit total membership.
+
+Audience: `company_ids` and `company_group_ids` arrays ≤100 each, default `[]`; deduplicated IDs of existing entities; `commerce_types?` array of 1–2 `b2c`/`b2b` values. Company/group arrays replace the corresponding Core audiences; other native rules are retained. Omitting commerce_types retains its existing rule; GET without a rule returns both commerce types. Values within a family are alternative audience members; different families are combined by the native engine, with no implicit Company/group OR. Sending `[]` removes that family's targeting and can widen an audience: reread before changing.
+
+## Admin: orders and exports
+
+| Method / path | Input | Response / effect |
+| --- | --- | --- |
+| GET `/admin/b2b/orders` | Native Order list query (`fields`, filters, `q`, `order`, page default 15, max 100), `email?`, `display_id?`, `company_id?` | `{orders,count,limit,offset}` enriched with `b2b_context` and `company`, excluding drafts. |
+| POST `/admin/b2b/orders` | Body below | 201 `{order}`; attribution and native reservations. |
+| GET `/admin/b2b/orders/:order_id` | — | `{order}`; B2B attribution required. Like the native Order reader, GET/HEAD on this path and its sub-resources also read an attributed Company Draft; every other method returns 404 for a Draft, whose writes go through `/admin/b2b/draft-orders`. |
+| GET `/admin/b2b/orders/:order_id/context` | — | `{b2b_context,company}`; nulls for an unattributed Order, used by the native widget. |
+| GET `/admin/b2b/orders/export` | Page (default 20, max 100), `q?`, `status?`, `email?`, `customer_id?`, `display_id?`, `order?` (created_at, updated_at, display_id, id), `company_id?` | Paginated JSON, default Order fields; advance offset until count. |
+| POST `/admin/b2b/orders/export` | Native Order query filters, `company_id?` | 202 `{transaction_id}` through native CSV export then notification/file. |
+
+Strict creation body: required `company_id`, `region_id`, `sales_channel_id`, valid `email`; `customer_id?`, `shipping_address_id?`, `shipping_phone?` trimmed 1–100; `items` 1–100 strict objects `{variant_id,quantity}` with integer quantity 1–10 000. Actor/origin come from the server. Active Company, region with matching currency, optional Customer must be an active member. Recipient phone is required after address resolution. No synthetic Customer or authoritative client-supplied amount. The operation creates an Order; it does not automatically collect payment.
+
+## Admin: Company Drafts
+
+`B = /admin/b2b/draft-orders`, `E = B/:id/edit`. Native permissions use `order`. Each operation checks a B2B-attributed draft Order; the optional query `company_id` narrows selection where the adapter uses it.
+
+| Method / path | Contract |
+| --- | --- |
+| GET `B` | Native Draft list query (`fields`, filters, `order`, page) + `company_id?` → `{draft_orders,count,limit,offset}`; each Draft is enriched with `b2b_context` and `company`, as in Order lists. |
+| POST `B` | DraftCreate below → 201 `{draft_order}`. |
+| GET `B/:id` | `fields?` → `{draft_order}` enriched with `b2b_context` and `company`. |
+| POST `B/:id` | `{shipping_address_id?,locale?,email?,shipping_phone?}` → `{draft_order}`. |
+| DELETE `B/:id` | Native deletion of the attributed Draft. |
+| POST `B/:id/convert-to-order` | Active Company/currency/contact validation then native conversion. |
+| POST/DELETE `E` | Start/cancel native editing. |
+| POST `E/items` | Add native lines. |
+| POST/DELETE `E/items/:action_id` | Update/delete a line action. |
+| POST `E/items/item/:item_id` | Edit an existing line. |
+| POST/DELETE `E/promotions` | `{promo_codes:string[]}`; native addition/removal. |
+| POST `E/shipping-methods` | Add a native shipping method. |
+| POST/DELETE `E/shipping-methods/:action_id` | Edit/delete a shipping action. |
+| POST/DELETE `E/shipping-methods/method/:method_id` | Edit/remove an existing method. |
+| POST `E/request` | Native change request. |
+| POST `E/confirm` | Native change confirmation. |
+
+Strict DraftCreate: `company_id`, `region_id`, `sales_channel_id`; `customer_id?`, valid `email?`, `shipping_phone?`, `shipping_address_id?`, `locale?`, `no_notification_order?`, `promo_codes?:string[]` ≤100, `shipping_methods?` strict objects `{name,shipping_option_id,amount>=0,data?}`; `items?` ≤100 strict objects `{variant_id?,title?,quantity>0,unit_price>=0?,metadata?}` with variant_id or title. Nullish fields are accepted for variant_id/title/unit_price/metadata. A Draft can be empty without final contact details; conversion requires email and phone. Explicit negotiated prices are retained. No reservation before conversion; native workflows still manage stock.
+
+Editing schemas, native response envelopes and a lifecycle example are in [native contracts](native-api.md). Do not send the Company creation body to the native Draft controller: the B2B adapter restricts attribution and address updates.
+
+## Effects on native routes
+
+`GET /admin/orders` and `POST /admin/orders/export` exclude B2B attributions before count/pagination for all consumers. Details, actions, after-sales flows and payments, customers, customer groups, price lists and promotions are segmented on the server: see [Admin segmentation](segmentation.md). `/admin/draft-orders/:id/convert-to-order` also applies contact/Company preconditions for a B2B Draft; changing the URL must not bypass them.
+
+The Store guard covers direct access to attributed carts/orders/collections (including a Company order pending placement: `GET /store/orders/:id` directs callers to the Company API), forged B2B markers and certain commerce expansions. `GET /store/orders` retains personal history by excluding B2B IDs. The plugin also provides `/store/products` and `/store/product-variants` list/detail handlers to preserve native B2C context. A private storefront must add its access policy; Core does not automatically close personal sales. Check route collisions with other plugins.
+
+## Create an offer targeting companies
+
+`POST /admin/b2b/price-lists` and `POST /admin/b2b/promotions` accept the native creation body, with this optional field added by Core.
+
+```json
+{
+  "additional_data": {
+    "b2b_audience": {
+      "company_ids": ["bcomp_example"],
+      "company_group_ids": ["bgroup_example"]
+    }
+  }
+}
+```
+
+This excerpt shows only the targeting field. Each list accepts up to 100 IDs, which must identify existing entities. Core deduplicates IDs and saves targeting with the offer's rules. The `/audience` API reads or changes these rules after creation.
+
+## Company cart collection and private draft preparation
+
+Core owns `GET /admin/b2b/carts` and `GET /admin/b2b/carts/:id`, independently of Quotation or Sales Proposals. List query: offset >=0 (default0), limit1..100(default20), optional company_id and q (<=200characters); the response is `{carts,count,offset,limit}`. Search covers cart reference, Company name and contact email. Query filters run before pagination/count. Detail returns `{cart}` with native fields, Company and purchase state. These are privileged merchant views, never Store projections.
+
+`POST /admin/b2b/carts/:id/draft` accepts `{mode:"copy"|"transfer",idempotency_key:string,customer_id?:string}` and rejects unknown fields. `idempotency_key` and any supplied `customer_id` are non-empty strings of at most120 characters. The authenticated merchant supplies actor identity; Company is derived from CartContext, not a request field. Requires Company update and Order create policies; list/detail require Company read. Result: `{preparation,draft_order_id}`. A preparation stores its reserved native draft ID and state (`prepared`, `creating`, `ready`, `needs_recovery`). A successful new operation or intact `ready` replay returns201; do not infer a second draft from this status. An existing native Order with a non-`ready` preparation returns409 `needs_recovery`, never a successful automatic finalization.
+
+Copy preserves the cart's independent purchase path. Transfer commits a Core purchase hold and permanently disables customer mutation/checkout of that cart. Neither mode creates a quotation or Sales Proposal; the private native draft can later be published explicitly through the Sales Proposals plugin. Cart completion, inconsistent ownership, empty/invalid lines and active payment sessions are refused before native creation. Core uses the same cart locks as checkout.
+
+Idempotency is scoped by Company, cart, merchant and key. Mode and optional `customer_id` are part of the request identity; changing either requires a new key. The selected Customer must be a current active Buyer of the source Company. Without an explicit selection, the historical creator is retained only while still an active Buyer; otherwise the draft keeps the cart contact email with no Customer. Selection does not alter the cart creator or grant access. The first snapshot supplies selected quantities/prices/contact/addresses; the draft follows native tax and commercial rules and must be reviewed before publication. This operation does not promise that every cart-specific promotion or shipping adjustment transfers unchanged. A reserved native draft is never silently recreated after deletion. An interruption after creation starts retains its transfer hold and journal. If the reserved native Order exists while the journal is not `ready`, the same-key request refuses with409 `needs_recovery`; it does not attach, confirm, repair promotions or commit the transfer automatically. A `ready` response requires a server completion receipt v1, intact Company attribution and placement, and a consistent terminal transfer hold when applicable. The receipt is written atomically with `ready` only after the native workflow, initial promotion handling and transfer commit have completed. A legitimate later promotion change or removal does not invalidate this receipt. A broken invariant refuses the result. No automatic release may reopen a cart while a draft might exist. Reconcile through an authorized operational procedure; no sweeper, automatic repair or cross-merchant takeover is provided. See [operations](operations.md#cartdraftpreparation-diagnose-a-partial-operation).
+
+`GET /admin/b2b/carts/:id/draft-preparations` lists its durable operations for authorized merchants, with offset/limit pagination and stable created_at/id order. It helps inspect a held cart after an interrupted request; it is not permission to overwrite a snapshot or release a terminal hold. The browser retains its attempt key in session storage where available to survive a reload. A different initiating merchant has a different idempotency scope.
+
+
+The [source-reconciled route inventory](api-route-inventory.md) enumerates exported methods and alias delegation. Counts are structural evidence only.
+
+A historical `ready` without a server completion receipt v1 also returns409 `needs_recovery`. The historical status alone does not establish workflow completion. No client-supplied receipt field is accepted; these older results are not migrated automatically.
+
+For these recovery refusals, **HTTP409 is the transport contract** and `needs_recovery` is the persisted preparation state to inspect. Do not expect a JSON `code` or `error_code` field with that value: Medusa’s native error handler controls the response envelope. Error messages are human diagnostics, not stable client protocol. Read the authorized preparation listing and reconcile the native state before deciding an action.
