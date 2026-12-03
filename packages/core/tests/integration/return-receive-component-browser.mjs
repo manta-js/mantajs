@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url'
 import {build,stop} from 'esbuild'
 // Test-only producer selection for isolated integration tooling; no product option.
 const root=path.resolve(process.env.SUITE_PRODUCER_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../..'))
-const require=createRequire(path.join(root,'package.json')),{chromium}=require('@playwright/test')
+const require=createRequire(path.join(root,'package.json')),{chromium}=createRequire(process.env.SUITE_PLAYWRIGHT_PACKAGE||path.join(root,'package.json'))('@playwright/test')
 const [beforeDir,out]=process.argv.slice(2);assert.ok(beforeDir&&out)
 mkdirSync(out,{recursive:true})
 const pageFile='packages/dashboard/src/routes/orders/order-receive-return/order-receive-return.tsx'

@@ -12,7 +12,7 @@ import {build,stop} from 'esbuild'
 // Test-only producer selection for isolated integration tooling; no product option.
 const root=path.resolve(process.env.SUITE_PRODUCER_SOURCE_ROOT||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../..'))
 const require=createRequire(path.join(root,'package.json'))
-const {chromium}=require('@playwright/test')
+const {chromium}=createRequire(process.env.SUITE_PLAYWRIGHT_PACKAGE||path.join(root,'package.json'))('@playwright/test')
 const [beforeDir,out,cssFile]=process.argv.slice(2);assert.ok(beforeDir&&out&&cssFile,'Args: before-dir-or-dash evidence-dir qualified-admin-css');const qualifiedCSS=readFileSync(cssFile)
 mkdirSync(out,{recursive:true})
 const receipt={css:{path:cssFile,sha256:createHash('sha256').update(qualifiedCSS).digest('hex')},scope:'Real component browser tests; no merchant backend workflow claim',source_root:root,sources:{},cases:[],console:[],pageerrors:[]}
