@@ -18,7 +18,7 @@ Add this entry to the `plugins` array in `defineConfig` in `medusa-config.ts`. C
 { resolve: "@mantajs/core", options: {} }
 ```
 
-No Core option is needed to get started. The package provides modules, migrations, routes and Admin pages. The **Companies** directory requires native Search and an initialized `b2b_company` index. Medusa 2.23.1 configures PostgreSQL Search by default; keep that module enabled and its normal indexing/event processing running. With Search disabled, the directory fails rather than falling back to an unindexed list. This does not require an additional Core-specific provider or a separately configured worker in the default shared application. See [Search operations](operations.md#company-search) for custom deployments and index recovery.
+No Core option is needed to get started. The package provides modules, migrations, routes and Admin pages. The **Companies** directory requires native Search and an initialized `b2b_company` index. Medusa 2.23.1 configures PostgreSQL Search by default; keep that module enabled and its normal indexing/event processing running. In the default setup, `db:migrate` creates the index and shared/worker startup fills it automatically in the background. Allow initialization to finish and inspect Search logs for errors; the manual reindex script is for recovery or explicit reindexing, not a required first-install step. With Search disabled, the directory fails rather than falling back to an unindexed list. This does not require an additional Core-specific provider or a separately configured worker in the default shared application. See [Search operations](operations.md#company-search) for custom deployments and index recovery.
 
 ## Migrate and start
 

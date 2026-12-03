@@ -25,7 +25,7 @@ npx medusa develop
 
 ## Add routes, widgets and overrides
 
-Existing Medusa Admin widgets and routes use the normal discovery mechanism. A plugin can register a B2B route and a menu entry. To own the Dashboard source in your application, use the eject command and set the `ejected` option in the second argument, for example `withB2BDashboard({ /* existing admin options */ }, { ejected: "./b2b-dashboard" })`. The [detailed guide](../../dashboard-guide.md#eject) covers configuration, compatibility limits and rollback.
+Existing Medusa Admin widgets and routes use the normal discovery mechanism. A plugin can register a B2B route and a menu entry. To own the Dashboard source in your application, use the eject command and set the `ejected` option in the second argument, for example `withB2BDashboard({ /* existing admin options */ }, { ejected: "./b2b-dashboard" })`. The [detailed guide](../../dashboard-guide.md#eject) covers ejection and configuration; [operations](../../operations.md) describes removal and restoring the previous host configuration.
 
 ```bash
 npx b2b-dashboard eject

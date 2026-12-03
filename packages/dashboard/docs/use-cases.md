@@ -8,7 +8,7 @@ Do not use real customer data or treat a synthetic receipt as real settlement. K
 
 ## Choose the commerce mode
 
-Open Settings → Commerce, choose the store mode and save. Reload to verify the durable setting. Mixed mode keeps the B2C and B2B sections; B2B-only mode routes the corresponding native merchant entries to their B2B counterparts. This is a store setting, not an authorization grant.
+Open Settings → Commerce, choose the store mode and save. Reload to verify the durable setting. **B2C and B2B** (`mixed`) keeps the two commerce sections; B2B-only mode routes the corresponding native merchant entries to their B2B counterparts. This is a store setting, not an authorization grant.
 
 ![Mixed commerce saved in the running Manta Dashboard](images/mixed.png)
 

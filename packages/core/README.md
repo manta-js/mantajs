@@ -24,9 +24,9 @@ Add Core to the existing `plugins` array in `medusa-config.ts`, preserving the a
 { resolve: "@mantajs/core", options: {} }
 ```
 
-The package includes modules, migrations, routes, workflows and Admin pages. Migrate, build and start the application:
+The package includes modules, migrations, routes, workflows and Admin pages. Before the first migration on a database containing data, back up and restore it in isolation, then rehearse the upgrade as described in [operations](docs/operations.md#migrate-a-fresh-or-existing-database).
 
-Before the first migration on a database containing data, back up and restore it in isolation, then rehearse the upgrade as described in [operations](docs/operations.md#migrate-a-fresh-or-existing-database).
+Migrate, build and start the application:
 
 ```sh
 npx medusa db:migrate
