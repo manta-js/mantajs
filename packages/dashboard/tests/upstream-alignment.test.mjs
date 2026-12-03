@@ -28,7 +28,7 @@ test("native authentication, RBAC, SSO, audit and route guards retain their upst
 test("table and CSS toolchains match the upstream release rather than only its version label", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json")))
   const upstream = JSON.parse(fs.readFileSync(path.join(native, "package.json")))
-  assert.equal(pkg.version, "1.0.2")
+  assert.equal(pkg.version, "1.0.3")
   for (const dep of ["@tanstack/react-table", "radix-ui", "@radix-ui/react-dialog", "@radix-ui/react-dismissable-layer", "react-hook-form", "zod"]) assert.equal(pkg.dependencies[dep], upstream.dependencies[dep], dep)
   assert.match(fs.readFileSync(path.join(root, "src/index.css"), "utf8"), /@import "@medusajs\/ui-preset\/theme.css"/)
   assert.equal(pkg.devDependencies["@medusajs/ui-preset"], "2.23.1")
