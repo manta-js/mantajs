@@ -140,7 +140,9 @@ function fixture({ failStatus = false, failPreview = false, pauseActionRead = fa
   const pending = new Map<string, any[]>();
   const released: any[] = [];
   const releaseStates: any[] = [];
-  const locks = new Map<string, () => void>();
+  const locks = new Map<string, { ownerId?: string | null }>();
+  const acquisitions: { key: string; ownerId?: string | null; expire?: number }[] = [];
+  const releases: { key: string; ownerId?: string | null; released: boolean }[] = [];
   const queued = new Map<string, (() => void)[]>();
   const container = createMedusaContainer();
   const actionRead = deferred();
@@ -191,28 +193,34 @@ function fixture({ failStatus = false, failPreview = false, pauseActionRead = fa
     },
   };
   const locking = {
-    acquire: async (keys: string | string[]) => {
+    acquire: async (keys: string | string[], options?: { ownerId?: string | null; expire?: number }) => {
       for (const key of [keys].flat()) {
-        if (locks.has(key)) await new Promise<void>((resolve) => queued.set(key, [...(queued.get(key) ?? []), resolve]));
-        locks.set(key, () => {}); calls.push("lock");
+        acquisitions.push({ key, ...options });
+        calls.push("acquire:" + key);
+        if (locks.has(key)) {
+          if (key.startsWith("b2b-return-receive:")) editQueued.resolve();
+          await new Promise<void>((resolve) => queued.set(key, [...(queued.get(key) ?? []), resolve]));
+        }
+        locks.set(key, { ownerId: options?.ownerId }); calls.push("lock");
       }
     },
-    release: async (keys: string | string[]) => {
+    release: async (keys: string | string[], options?: { ownerId?: string | null }) => {
+      let success = true;
       for (const key of [keys].flat()) {
+        const released = locks.has(key) && locks.get(key)?.ownerId === options?.ownerId;
+        releases.push({ key, ownerId: options?.ownerId, released });
+        if (!released) { success = false; continue; }
         calls.push("unlock"); locks.delete(key);
         queued.get(key)?.shift()?.();
       }
-      return true;
+      return success;
     },
-    execute: async <T>(keys: string | string[], fn: () => Promise<T>, options?: { timeout?: number; expire?: number }): Promise<T> => {
-      if ([keys].flat().some((key) => key.startsWith("b2b-return-receive:"))) {
-        assert.deepEqual(options, { timeout: 10, expire: 120 });
-        calls.push("execute:" + [keys].flat().join(","));
-        if ([keys].flat().some((key) => locks.has(key))) editQueued.resolve();
-      }
-      await locking.acquire(keys);
-      try { return await fn(); }
-      finally { await locking.release(keys); }
+    execute: async <T>(keys: string | string[], fn: () => Promise<T>): Promise<T> => {
+      calls.push("execute:" + [keys].flat().join(","));
+      // Postgres execute uses advisory locks, independent from acquire's table.
+      // Native inventory may use that domain; receipt handlers must never do so.
+      assert.ok(![keys].flat().some((key) => key.startsWith("b2b-return-receive:")), "Return handlers must share acquire/release, not execute");
+      return await fn();
     },
   };
   container.register({
@@ -258,7 +266,7 @@ function fixture({ failStatus = false, failPreview = false, pauseActionRead = fa
     }),
     logger: asValue({ info() {}, warn() {}, error() {}, debug() {} }),
   });
-  return { container, state, before, calls, pending, released, releaseStates, locks, locking, actionRead, resumeActionRead, editQueued };
+  return { container, state, before, calls, pending, released, releaseStates, locks, acquisitions, releases, locking, actionRead, resumeActionRead, editQueued };
 }
 
 test("native 2.23.1 baseline writes the second delta as ReturnItem quantity", async () => {
@@ -373,7 +381,7 @@ for (const parent of ["claim", "exchange"] as const) {
     const result = handler({ params: { id: "parent" }, scope: f.container } as any, {} as any);
     await f.editQueued.promise;
     assert.equal(called, false);
-    assert.ok(f.calls.includes("execute:" + key));
+    assert.ok(f.acquisitions.some((entry) => entry.key === key && typeof entry.ownerId === "string" && entry.expire === 120));
     await f.locking.release(key);
     assert.equal(await result, "native response");
     assert.equal(called, true);
@@ -386,7 +394,7 @@ for (const parent of ["claim", "exchange"] as const) {
     f.state.parentReturnId = null;
     const handler = withCompanyReturnParentLock(parent, async () => "native response");
     assert.equal(await handler({ params: { id: "parent" }, scope: f.container } as any, {} as any), "native response");
-    assert.ok(!f.calls.some((call) => call.startsWith("execute:")));
+    assert.equal(f.acquisitions.length, 0);
   });
 
   test(`${parent} changing its Return while queued is refused before the native cancellation`, async () => {
@@ -405,3 +413,42 @@ for (const parent of ["claim", "exchange"] as const) {
     assert.equal(f.locks.size, 0);
   });
 }
+
+test("successful handler invocations use distinct owners and release only their own acquired lease", async () => {
+  const f = fixture();
+  const handler = withCompanyReturnLock(async () => "native response");
+  const request = { params: { id: "ret" }, scope: f.container } as any;
+  assert.equal(await handler(request, {}), "native response");
+  assert.equal(await handler(request, {}), "native response");
+  const owners = f.acquisitions.map((entry) => entry.ownerId);
+  assert.equal(owners.length, 2);
+  assert.ok(owners.every((owner) => typeof owner === "string" && owner.length > 0));
+  assert.notEqual(owners[0], owners[1]);
+  assert.deepEqual(f.releases.map((entry) => ({ ownerId: entry.ownerId, released: entry.released })), owners.map((ownerId) => ({ ownerId, released: true })));
+  assert.equal(f.locks.size, 0);
+  assert.ok(!f.calls.some((call) => call.startsWith("execute:")));
+});
+
+test("an expired handler owner cannot release its successor's lease", async () => {
+  const f = fixture();
+  const started = deferred();
+  const businessWrite = deferred();
+  const handler = withCompanyReturnLock(async () => {
+    started.resolve();
+    await businessWrite.promise;
+    return "native response";
+  });
+  const result = handler({ params: { id: "ret" }, scope: f.container } as any, {});
+  await started.promise;
+  const key = companyReturnLockKey("ret");
+  const oldOwner = f.locks.get(key)!.ownerId;
+  assert.ok(oldOwner);
+  // Model expiry and a new successful acquisition, not elapsed wall time.
+  f.locks.set(key, { ownerId: "successor" });
+  businessWrite.resolve();
+  assert.equal(await result, "native response");
+  assert.equal(f.locks.get(key)?.ownerId, "successor");
+  assert.deepEqual(f.releases[f.releases.length - 1], { key, ownerId: oldOwner, released: false });
+  await f.locking.release(key, { ownerId: "successor" });
+  assert.equal(f.locks.size, 0);
+});

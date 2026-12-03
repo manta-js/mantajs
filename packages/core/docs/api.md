@@ -185,6 +185,8 @@ Native list projections omit `email` by default. Filtering (`q`, `email`, etc.) 
 
 Strict creation body: required `company_id`, `region_id`, `sales_channel_id`, valid `email`; `customer_id?`, `shipping_address_id?`, `shipping_phone?` trimmed 1–100; `items` 1–100 strict objects `{variant_id,quantity}` with integer quantity 1–10 000. Actor/origin come from the server. Active Company, region with matching currency, optional Customer must be an active member. Recipient phone is required after address resolution. No synthetic Customer or authoritative client-supplied amount. The operation creates an Order; it does not automatically collect payment.
 
+`POST /admin/b2b/returns/:id/receive/confirm` confirms the open Company return receipt. Received totals include damaged units; only undamaged units return to stock. After a partial receipt, the same Company return can receive its remaining quantity. A fully received return cannot be confirmed again.
+
 ## Admin: Company Drafts
 
 `B = /admin/b2b/draft-orders`, `E = B/:id/edit`. Native permissions use `order`. Each operation checks a B2B-attributed draft Order; the optional query `company_id` narrows selection where the adapter uses it.
