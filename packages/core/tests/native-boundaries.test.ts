@@ -265,6 +265,7 @@ test("generic HTTP run and continuation deny every registered native workflow", 
 test("generic HTTP run and continuation deny every suite policy workflow", async () => {
   for (const id of [
     "b2b-prepare-company-cart-draft",
+    "b2b-confirm-return-receive",
     "company-bank-cart",
     "bank-complete-cart",
     "b2b-confirm-proposition",

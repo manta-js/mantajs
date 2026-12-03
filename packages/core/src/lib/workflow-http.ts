@@ -17,6 +17,7 @@ export { nativeWorkflowIds };
  */
 export const suitePolicyWorkflows: ReadonlySet<string> = new Set([
   "b2b-create-company-order",
+  "b2b-confirm-return-receive",
   "b2b-create-campaign",
   "b2b-create-promotion",
   "b2b-export-scoped-orders",

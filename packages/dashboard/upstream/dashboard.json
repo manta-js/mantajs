@@ -9095,7 +9095,7 @@
     {
       "path": "routes/orders/order-detail/components/order-summary-section/order-summary-section.tsx",
       "upstream_sha256": "52189f6f77c8ed6b0b8233f3031164f5cc5aeaef9b0a9a02966a6762b545ce80",
-      "manta_sha256": "412b3a96ca656593883a9d3e5bc2816c24eb9c006ef94357c28568147776da60"
+      "manta_sha256": "6f5e3e3a7448c0e3585938706d9b8413510b9e35bece3cad8d07d3bf86c853be"
     },
     {
       "path": "routes/orders/order-detail/loader.ts",

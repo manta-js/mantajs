@@ -390,15 +390,94 @@ export async function runOrderJourneys({ page, base, admin, fixture, check, runI
     assert.ok(promotion, "Eligible active B2B promotion fixture required for UI picker")
     await detail("draft-orders", draftId)
     await action("Edit promotions", { section: "Summary" })
-    await choose({ label: "Apply promotions" }, promotion.code)
-    let draft = await saveDraftEdit(draftId)
-    assert.ok(Number(draft.discount_total) > 0, "Selected B2B promotion must actually discount the draft")
-    const discounted = Number(draft.total)
-    await action("Edit promotions", { section: "Summary" })
-    await modal().getByText(promotion.code, { exact: true }).locator("xpath=../..").getByRole("button").last().click()
-    draft = await saveDraftEdit(draftId)
-    assert.ok(Number(draft.total) > discounted)
-    assert.ok(!draft.items.flatMap(row => row.adjustments ?? []).some(row => row.code === promotion.code))
+    // Diagnostic only: capture delivered Save click/submit events and route
+    // paths, never payloads, query strings, headers or authentication material.
+    const trace = []
+    const tracePrefix = "__manta_draft09_event__:"
+    const appendTrace = event => { if (trace.length < 80) trace.push(event) }
+    const relevantPath = url => {
+      const path = new URL(url).pathname
+      return path.startsWith(`/admin/b2b/draft-orders/${draftId}/edit`) ||
+        path === `/admin/b2b/orders/${draftId}/preview` || path === "/admin/b2b/promotions"
+    }
+    const onRequest = request => {
+      if (relevantPath(request.url())) appendTrace({ event: "request", method: request.method(), path: new URL(request.url()).pathname })
+    }
+    const onResponse = response => {
+      if (relevantPath(response.url())) appendTrace({ event: "response", method: response.request().method(), path: new URL(response.url()).pathname, status: response.status() })
+    }
+    const onConsole = message => {
+      if (message.type() === "debug" && message.text().startsWith(tracePrefix)) {
+        appendTrace(JSON.parse(message.text().slice(tracePrefix.length)))
+      }
+    }
+    const traceDrawer = () => page.evaluate(prefix => {
+      window.__mantaDraft09TraceCleanup?.()
+      let count = 0
+      const observe = event => {
+        const target = event.target instanceof Element ? event.target : null
+        const button = event.type === "click" ? target?.closest("button") : null
+        const form = event.type === "submit" && target instanceof HTMLFormElement ? target : null
+        const dialog = (button || form)?.closest('[role="dialog"]')
+        if (!dialog || !dialog.getClientRects().length ||
+          dialog.querySelector("h1")?.textContent?.trim() !== "Edit Promotions") return
+        if (button && button.textContent?.trim() !== "Save") return
+        if (++count > 20) return
+        console.debug(prefix + JSON.stringify({ event: event.type, trusted: event.isTrusted,
+          ...(button ? { button_type: button.type, disabled: button.disabled } : {}) }))
+      }
+      document.addEventListener("click", observe, true)
+      document.addEventListener("submit", observe, true)
+      window.__mantaDraft09TraceCleanup = () => {
+        document.removeEventListener("click", observe, true)
+        document.removeEventListener("submit", observe, true)
+        delete window.__mantaDraft09TraceCleanup
+      }
+    }, tracePrefix)
+    const promotionReady = async () => {
+      await modal().getByText(promotion.code, { exact: true }).waitFor({ state: "visible" })
+      const combo = modal().getByRole("combobox", { name: "Apply promotions", exact: true })
+      // The locator wait observes the real popup state; no Escape,
+      // fixed delay, repeated Save click or API write can bypass readiness.
+      await combo.locator('xpath=self::*[@aria-expanded="false"]').waitFor({ state: "visible" })
+      await modal().getByRole("button", { name: "Save", exact: true }).locator('xpath=self::*[not(@disabled) and not(@aria-disabled="true")]').waitFor({ state: "visible" })
+    }
+    page.on("request", onRequest)
+    page.on("response", onResponse)
+    page.on("console", onConsole)
+    try {
+      await traceDrawer()
+      await mutation(() => choose({ label: "Apply promotions" }, promotion.code),
+        `/admin/b2b/draft-orders/${draftId}/edit/promotions`, "POST",
+        request => request.postDataJSON()?.promo_codes?.includes(promotion.code))
+      await promotionReady()
+      appendTrace({ event: "ready", phase: "add" })
+      let draft = await saveDraftEdit(draftId)
+      assert.ok(Number(draft.discount_total) > 0, "Selected B2B promotion must actually discount the draft")
+      const discounted = Number(draft.total)
+      await action("Edit promotions", { section: "Summary" })
+      await traceDrawer()
+      await promotionReady()
+      await mutation(() => modal().getByText(promotion.code, { exact: true }).locator("xpath=../..").getByRole("button").last().click(),
+        `/admin/b2b/draft-orders/${draftId}/edit/promotions`, "DELETE",
+        request => request.postDataJSON()?.promo_codes?.includes(promotion.code))
+      await modal().getByText(promotion.code, { exact: true }).waitFor({ state: "hidden" })
+      await modal().getByRole("combobox", { name: "Apply promotions", exact: true }).locator('xpath=self::*[@aria-expanded="false"]').waitFor({ state: "visible" })
+      await modal().getByRole("button", { name: "Save", exact: true }).locator('xpath=self::*[not(@disabled) and not(@aria-disabled="true")]').waitFor({ state: "visible" })
+      appendTrace({ event: "ready", phase: "remove" })
+      draft = await saveDraftEdit(draftId)
+      assert.ok(Number(draft.total) > discounted)
+      assert.ok(!draft.items.flatMap(row => row.adjustments ?? []).some(row => row.code === promotion.code))
+      return { drawer_trace: trace }
+    } catch (error) {
+      error.stack = `${error.stack || error.message}\nDRAFT-09 bounded drawer trace: ${JSON.stringify(trace)}`
+      throw error
+    } finally {
+      page.off("request", onRequest)
+      page.off("response", onResponse)
+      page.off("console", onConsole)
+      await page.evaluate(() => window.__mantaDraft09TraceCleanup?.()).catch(() => {})
+    }
   })
   await check("DRAFT-10", async () => writeMetadata("draft-orders", required(draftId, "DRAFT-01"), "ui_journey", tag, true))
   await check("DRAFT-11", async () => {
