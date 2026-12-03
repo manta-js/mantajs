@@ -1,2 +1,4 @@
-/** Native handler; guardB2BOrderFlowResource limits this prefix to records of Company orders. */
-export { POST } from "@medusajs/medusa/api/admin/returns/[id]/dismiss-items/route";
+/** Native guards/validation remain; Company Return writes share the confirmation lock. */
+import { POST as nativePOST } from "@medusajs/medusa/api/admin/returns/[id]/dismiss-items/route";
+import { withCompanyReturnLock } from "../../../../../../lib/company-return-lock";
+export const POST = withCompanyReturnLock(nativePOST);

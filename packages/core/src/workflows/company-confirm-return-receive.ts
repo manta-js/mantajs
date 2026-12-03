@@ -15,6 +15,11 @@ import {
   updateReturnItemsStep,
   updateReturnsStep,
 } from "@medusajs/medusa/core-flows";
+import {
+  companyReturnLockKey,
+  COMPANY_RETURN_LOCK_TIMEOUT,
+  COMPANY_RETURN_LOCK_EXPIRE,
+} from "../lib/company-return-lock";
 
 type ReturnItem = {
   id: string;
@@ -133,14 +138,15 @@ const snapshotReceiptStep = createStep(
 /** Compose public native workflows/compensating steps, without patching Medusa.
  * Company authorization belongs to the guarded HTTP route; the generic runner
  * refuses this workflow. The snapshot validates receipt identity, not tenancy.
- * The lock serializes confirmations on this route, not every native RMA write.
+ * Mirrored Company Return mutations take the same key around their handler.
+ * This does not serialize arbitrary direct backend/native RMA calls.
  * runAsStep retains grouped business events until this outer workflow succeeds.
  * Module CRUD events and SQL operations do not form one global DB transaction. */
 export const b2bConfirmReturnReceiveWorkflow = createWorkflow(
   "b2b-confirm-return-receive",
   (input: Input) => {
-    const key = transform(input, ({ return_id }) => `b2b-return-receive:${return_id}`);
-    const locked = acquireLockStep({ key, timeout: 10, ttl: 120, executeOnSubWorkflow: true });
+    const key = transform(input, ({ return_id }) => companyReturnLockKey(return_id));
+    const locked = acquireLockStep({ key, timeout: COMPANY_RETURN_LOCK_TIMEOUT, ttl: COMPANY_RETURN_LOCK_EXPIRE, executeOnSubWorkflow: true });
     const snapshot = snapshotReceiptStep(transform({ input, locked }, ({ input }) => input));
     const confirmed = confirmReturnReceiveWorkflow.runAsStep({
       input: transform({ input, snapshot }, ({ input }) => input),

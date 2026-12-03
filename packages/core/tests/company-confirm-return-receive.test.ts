@@ -4,6 +4,12 @@ import test from "node:test";
 import { asValue } from "@medusajs/framework/awilix";
 import { createMedusaContainer, MathBN, Modules } from "@medusajs/framework/utils";
 import { confirmReturnReceiveWorkflow } from "@medusajs/medusa/core-flows";
+import { POST as editReceiptItem } from "../src/api/admin/b2b/returns/[id]/receive-items/[action_id]/route";
+import {
+  companyReturnLockKey,
+  withCompanyReturnLock,
+  withCompanyReturnParentLock,
+} from "../src/lib/company-return-lock";
 import {
   b2bConfirmReturnReceiveWorkflow,
   planCumulativeReturnReceipt,
@@ -12,6 +18,11 @@ import {
 } from "../src/workflows/company-confirm-return-receive";
 
 const copy = <T>(value: T): T => structuredClone(value);
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => { resolve = done; });
+  return { promise, resolve };
+}
 function projections(received = 1, quantity = 2, damaged = 0) {
   const orderReturn: ReceiptReturn = {
     id: "ret", order_id: "order", status: received ? "partially_received" : "requested",
@@ -115,14 +126,15 @@ for (const [label, alter] of [
 /** Real public Medusa SDK/workflow and native compensating steps; service/query
  * adapters below are in-memory test doubles, not a DB/backend qualification.
  * Business event grouping is exercised; native module CRUD decorators are not. */
-function fixture({ failStatus = false, failPreview = false } = {}) {
+function fixture({ failStatus = false, failPreview = false, pauseActionRead = false } = {}) {
   const { orderReturn: ret, change } = projections();
   Object.assign(ret, { location_id: "location" });
   Object.assign(ret.items[0], { item: { variant_id: "variant", variant: {
-    id: "variant", manage_inventory: true, inventory_items: [{ required_quantity: 1,
+    id: "variant", manage_inventory: true, inventory_items: [{ variant_id: "variant", required_quantity: 1,
       inventory_item_id: "inventory", inventory: { location_levels: [{ location_id: "location" }] } }],
   } } });
-  const state = { ret: ret as any, change: change as any, received: 1, stocked: 11 };
+  Object.assign(change.actions![0], { id: "action" });
+  const state = { ret: ret as any, change: change as any, received: 1, stocked: 11, parentReturnId: "ret" as string | null };
   const before = copy(state);
   const calls: string[] = [];
   const pending = new Map<string, any[]>();
@@ -131,12 +143,24 @@ function fixture({ failStatus = false, failPreview = false } = {}) {
   const locks = new Map<string, () => void>();
   const queued = new Map<string, (() => void)[]>();
   const container = createMedusaContainer();
+  const actionRead = deferred();
+  const resumeActionRead = deferred();
+  const editQueued = deferred();
+  let pausedActionRead = false;
   let previews = 0;
   const order = {
     retrieveReturn: async () => { calls.push("snapshot"); return copy(state.ret); },
     listOrderChanges: async () => ["pending", "requested"].includes(state.change.status) ? [copy(state.change)] : [],
     listReturns: async () => [copy(state.ret)],
     listReturnItems: async () => copy(state.ret.items),
+    retrieveOrderClaim: async () => { calls.push("parent:claim"); return { id: "parent", return_id: state.parentReturnId }; },
+    retrieveOrderExchange: async () => { calls.push("parent:exchange"); return { id: "parent", return_id: state.parentReturnId }; },
+    listOrderChangeActions: async () => copy(state.change.actions),
+    updateOrderChangeActions: async (updates: any[]) => {
+      calls.push("edit-action");
+      for (const update of updates) Object.assign(state.change.actions.find((action: any) => action.id === update.id), copy(update));
+      return copy(state.change.actions);
+    },
     updateReturns: async (updates: any[]) => {
       calls.push("update-return:" + updates[0].status);
       if (failStatus && updates[0].status === "received") { failStatus = false; throw new Error("status write interrupted"); }
@@ -166,22 +190,34 @@ function fixture({ failStatus = false, failPreview = false } = {}) {
       return { id: "order", items: [{ id: "line", detail: { return_received_quantity: state.received } }] };
     },
   };
-  container.register({
-    [Modules.ORDER]: asValue(order),
-    [Modules.LOCKING]: asValue({
-      acquire: async (key: string) => {
+  const locking = {
+    acquire: async (keys: string | string[]) => {
+      for (const key of [keys].flat()) {
         if (locks.has(key)) await new Promise<void>((resolve) => queued.set(key, [...(queued.get(key) ?? []), resolve]));
         locks.set(key, () => {}); calls.push("lock");
-      },
-      release: async (keys: string | string[]) => {
-        for (const key of [keys].flat()) {
-          calls.push("unlock"); locks.delete(key);
-          queued.get(key)?.shift()?.();
-        }
-        return true;
-      },
-      execute: async (_keys: string[], fn: () => Promise<any>) => fn(),
-    }),
+      }
+    },
+    release: async (keys: string | string[]) => {
+      for (const key of [keys].flat()) {
+        calls.push("unlock"); locks.delete(key);
+        queued.get(key)?.shift()?.();
+      }
+      return true;
+    },
+    execute: async <T>(keys: string | string[], fn: () => Promise<T>, options?: { timeout?: number; expire?: number }): Promise<T> => {
+      if ([keys].flat().some((key) => key.startsWith("b2b-return-receive:"))) {
+        assert.deepEqual(options, { timeout: 10, expire: 120 });
+        calls.push("execute:" + [keys].flat().join(","));
+        if ([keys].flat().some((key) => locks.has(key))) editQueued.resolve();
+      }
+      await locking.acquire(keys);
+      try { return await fn(); }
+      finally { await locking.release(keys); }
+    },
+  };
+  container.register({
+    [Modules.ORDER]: asValue(order),
+    [Modules.LOCKING]: asValue(locking),
     [Modules.INVENTORY]: asValue({ adjustInventory: async (levels: any[]) => {
       for (const level of levels) state.stocked += Number(level.adjustment);
       calls.push("inventory:" + levels.map((level) => level.adjustment).join(","));
@@ -190,7 +226,15 @@ function fixture({ failStatus = false, failPreview = false } = {}) {
     remoteQuery: asValue(async (query: any) => {
       if (query.entryPoint === "return") return [copy(state.ret)];
       if (query.entryPoint === "orders") return [{ id: "order", version: 1 }];
-      if (query.entryPoint === "order_change") return [copy(state.change)];
+      if (query.entryPoint === "order_change") {
+        if (pauseActionRead && !pausedActionRead) {
+          pausedActionRead = true;
+          actionRead.resolve();
+          await resumeActionRead.promise;
+        }
+        const statuses = query.variables?.filters?.status;
+        return !statuses || statuses.includes(state.change.status) ? [copy(state.change)] : [];
+      }
       throw new Error("Unexpected remote query: " + query.entryPoint);
     }),
     query: asValue({ graph: async (query: any) => {
@@ -214,7 +258,7 @@ function fixture({ failStatus = false, failPreview = false } = {}) {
     }),
     logger: asValue({ info() {}, warn() {}, error() {}, debug() {} }),
   });
-  return { container, state, before, calls, pending, released, releaseStates, locks };
+  return { container, state, before, calls, pending, released, releaseStates, locks, locking, actionRead, resumeActionRead, editQueued };
 }
 
 test("native 2.23.1 baseline writes the second delta as ReturnItem quantity", async () => {
@@ -243,7 +287,11 @@ test("public composition completes the second receipt before business events rel
 for (const fault of ["failStatus", "failPreview"] as const) {
   test(`${fault} compensates native and correction effects without releasing business events`, async () => {
     const f = fixture({ [fault]: true });
-    await assert.rejects(b2bConfirmReturnReceiveWorkflow(f.container).run({ input: { return_id: "ret" } }), /interrupted/);
+    await assert.rejects(b2bConfirmReturnReceiveWorkflow(f.container).run({ input: { return_id: "ret" } }), (error: unknown) => {
+      assert.ok(error && typeof error === "object" && "message" in error);
+      assert.equal(error.message, fault === "failStatus" ? "status write interrupted" : "fresh preview interrupted");
+      return true;
+    });
     assert.equal(f.state.received, f.before.received);
     assert.equal(f.state.stocked, f.before.stocked);
     assert.equal(f.state.ret.status, f.before.ret.status);
@@ -268,3 +316,92 @@ test("concurrent confirmations are serialized; the second cannot apply an alread
   assert.equal(f.calls.filter((call) => call === "native-confirm").length, 1);
   assert.equal(f.locks.size, 0);
 });
+
+test("an HTTP receipt edit between snapshot and native action read waits, then native rejects its applied change", async () => {
+  const f = fixture({ pauseActionRead: true });
+  const confirmation = b2bConfirmReturnReceiveWorkflow(f.container).run({ input: { return_id: "ret" } });
+  await f.actionRead.promise;
+  const edit = editReceiptItem({
+    params: { id: "ret", action_id: "action" }, scope: f.container,
+    validatedBody: { quantity: 2 }, queryConfig: { fields: ["id"] }, filterableFields: {},
+  } as any, { json() { throw new Error("An applied receipt edit must not succeed"); } } as any);
+  const rejectedEdit = assert.rejects(edit, (error: unknown) => {
+    assert.ok(error && typeof error === "object" && "message" in error);
+    assert.equal(error.message, "An active Order Change is required to proceed");
+    return true;
+  });
+  // Observe the lock request itself; no sleep or scheduling-dependent delay.
+  await f.editQueued.promise;
+  assert.equal(f.state.change.actions[0].details.quantity, 1);
+  assert.ok(!f.calls.includes("edit-action"));
+  f.resumeActionRead.resolve();
+  await confirmation;
+  await rejectedEdit;
+  assert.ok(!f.calls.includes("edit-action"));
+  assert.equal(f.state.received, 2);
+  assert.equal(f.state.stocked, 12);
+  assert.equal(Number(f.state.ret.items[0].received_quantity), 2);
+  assert.equal(f.state.ret.status, "received");
+  assert.equal(f.locks.size, 0);
+});
+
+test("route lock awaits the handler's complete business promise and releases after rejection", async () => {
+  const f = fixture();
+  const businessWrite = deferred();
+  const handlerStarted = deferred();
+  const handler = withCompanyReturnLock(async () => {
+    handlerStarted.resolve();
+    await businessWrite.promise;
+    throw new Error("handler DB write failed");
+  });
+  const result = handler({ params: { id: "ret" }, scope: f.container } as any, {} as any);
+  await handlerStarted.promise;
+  assert.ok(f.locks.has(companyReturnLockKey("ret")));
+  const rejected = assert.rejects(result, /handler DB write failed/);
+  businessWrite.resolve();
+  await rejected;
+  assert.equal(f.locks.size, 0);
+});
+
+for (const parent of ["claim", "exchange"] as const) {
+  test(`${parent} cancellation resolves the linked Return and waits on the confirmation key`, async () => {
+    const f = fixture();
+    const key = companyReturnLockKey("ret");
+    await f.locking.acquire(key);
+    let called = false;
+    const handler = withCompanyReturnParentLock(parent, async () => { called = true; return "native response"; });
+    const result = handler({ params: { id: "parent" }, scope: f.container } as any, {} as any);
+    await f.editQueued.promise;
+    assert.equal(called, false);
+    assert.ok(f.calls.includes("execute:" + key));
+    await f.locking.release(key);
+    assert.equal(await result, "native response");
+    assert.equal(called, true);
+    assert.equal(f.calls.filter((call) => call === "parent:" + parent).length, 2);
+    assert.equal(f.locks.size, 0);
+  });
+
+  test(`${parent} without a Return keeps the native handler and takes no unrelated lock`, async () => {
+    const f = fixture();
+    f.state.parentReturnId = null;
+    const handler = withCompanyReturnParentLock(parent, async () => "native response");
+    assert.equal(await handler({ params: { id: "parent" }, scope: f.container } as any, {} as any), "native response");
+    assert.ok(!f.calls.some((call) => call.startsWith("execute:")));
+  });
+
+  test(`${parent} changing its Return while queued is refused before the native cancellation`, async () => {
+    const f = fixture();
+    const key = companyReturnLockKey("ret");
+    await f.locking.acquire(key);
+    let called = false;
+    const handler = withCompanyReturnParentLock(parent, async () => { called = true; });
+    const result = handler({ params: { id: "parent" }, scope: f.container } as any, {} as any);
+    const rejected = assert.rejects(result, /parent return changed/);
+    await f.editQueued.promise;
+    f.state.parentReturnId = "other";
+    await f.locking.release(key);
+    await rejected;
+    assert.equal(called, false);
+    assert.equal(f.locks.size, 0);
+  });
+}
