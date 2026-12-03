@@ -1,4 +1,4 @@
-import { Plus, Trash } from "@medusajs/icons"
+import { PencilSquare, Trash } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import {
   Checkbox,
@@ -10,6 +10,7 @@ import {
 } from "@medusajs/ui"
 import { keepPreviousData } from "@tanstack/react-query"
 import { RowSelectionState, createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -20,6 +21,10 @@ import { useDataTable } from "../../../../../hooks/use-data-table"
 import { useLocalesTableColumns } from "../../../common/hooks/use-locales-table-columns"
 import { useLocalesTableQuery } from "../../../common/hooks/use-locales-table-query"
 import { useLocales } from "../../../../../hooks/api"
+import {
+  useStoreLocalePermissions,
+  useStorePermissions,
+} from "../../../../../hooks/use-resource-permissions"
 
 type StoreLocaleSectionProps = {
   store: HttpTypes.AdminStore
@@ -29,6 +34,8 @@ const PAGE_SIZE = 10
 
 export const StoreLocaleSection = ({ store }: StoreLocaleSectionProps) => {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const { canUpdate } = useStorePermissions()
+  const { canRead: canReadLocales } = useStoreLocalePermissions()
 
   const { searchParams, raw } = useLocalesTableQuery({ pageSize: PAGE_SIZE })
 
@@ -39,11 +46,11 @@ export const StoreLocaleSection = ({ store }: StoreLocaleSectionProps) => {
     },
     {
       placeholderData: keepPreviousData,
-      enabled: !!store.supported_locales?.length,
+      enabled: !!store.supported_locales?.length && canReadLocales,
     }
   )
 
-  const columns = useColumns({ canUpdate: true })
+  const columns = useColumns({ canUpdate })
 
   const { table } = useDataTable({
     data: locales ?? [],
@@ -55,7 +62,7 @@ export const StoreLocaleSection = ({ store }: StoreLocaleSectionProps) => {
       updater: setRowSelection,
     },
     enablePagination: true,
-    enableRowSelection: true,
+    enableRowSelection: canUpdate,
     pageSize: PAGE_SIZE,
     meta: {
       storeId: store.id,
@@ -112,14 +119,14 @@ export const StoreLocaleSection = ({ store }: StoreLocaleSectionProps) => {
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{t("store.locales")}</Heading>
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {
                 actions: [
                   {
-                    icon: <Plus />,
-                    label: t("actions.add"),
+                    icon: <PencilSquare />,
+                    label: t("actions.edit"),
                     to: "locales",
                   },
                 ],
@@ -142,7 +149,7 @@ export const StoreLocaleSection = ({ store }: StoreLocaleSectionProps) => {
         isLoading={!store.supported_locales?.length ? false : isLoading}
         queryObject={raw}
       />
-      <CommandBar open={!!Object.keys(rowSelection).length}>
+      <CommandBar open={canUpdate && !!Object.keys(rowSelection).length}>
         <CommandBar.Bar>
           <CommandBar.Value>
             {t("general.countSelected", {
@@ -224,20 +231,25 @@ const LocaleActions = ({
   )
 }
 
-const columnHelper = createColumnHelper<HttpTypes.AdminLocale>()
+const columnHelper = createColumnHelper<
+  DataTableFeatures,
+  HttpTypes.AdminLocale
+>()
 
 const useColumns = ({ canUpdate }: { canUpdate: boolean }) => {
   const base = useLocalesTableColumns()
 
   return useMemo(
     () => [
-      ...([
+      ...(canUpdate
+        ? [
             columnHelper.display({
               id: "select",
               header: ({ table }) => {
                 return (
                   <Checkbox
                     checked={
+                      !table.getIsAllPageRowsSelected() &&
                       table.getIsSomePageRowsSelected()
                         ? "indeterminate"
                         : table.getIsAllPageRowsSelected()
@@ -260,9 +272,11 @@ const useColumns = ({ canUpdate }: { canUpdate: boolean }) => {
                 )
               },
             }),
-          ]),
+          ]
+        : []),
       ...base,
-      ...([
+      ...(canUpdate
+        ? [
             columnHelper.display({
               id: "actions",
               cell: ({ row, table }) => {
@@ -280,8 +294,9 @@ const useColumns = ({ canUpdate }: { canUpdate: boolean }) => {
                 )
               },
             }),
-          ]),
+          ]
+        : []),
     ],
-    [base]
+    [base, canUpdate]
   )
 }

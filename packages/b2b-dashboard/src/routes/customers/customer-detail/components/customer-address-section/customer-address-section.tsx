@@ -7,7 +7,12 @@ import { Link, useNavigate } from "react-router-dom"
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { NoRecords } from "../../../../../components/common/empty-table-content"
 import { Listicle } from "../../../../../components/common/listicle"
+import { PermissionGuard } from "../../../../../components/common/permission-guard"
 import { useDeleteCustomerAddress } from "../../../../../hooks/api/customers"
+import {
+  useCustomerAddressPermissions,
+  useCustomerPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 
 type CustomerAddressSectionProps = {
@@ -21,7 +26,9 @@ export const CustomerAddressSection = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
-  const canDelete = true
+  const { canUpdate: canUpdateCustomer } = useCustomerPermissions()
+  const { canDelete: canDeleteAddress } = useCustomerAddressPermissions()
+  const canDelete = canDeleteAddress && canUpdateCustomer
   const { mutateAsync: deleteAddress } = useDeleteCustomerAddress(customer.id)
 
   const addresses = customer.addresses ?? []
@@ -61,9 +68,13 @@ export const CustomerAddressSection = ({
     <Container className="p-0">
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{t("addresses.title")}</Heading>
-        <Link to={`create-address`} className="text-xs text-ui-fg-muted">
+        <PermissionGuard
+          permissions={["customer:update", "customer_address:create"]}
+        >
+          <Link to={`create-address`} className="text-xs text-ui-fg-muted">
             Add
           </Link>
+        </PermissionGuard>
       </div>
 
       {addresses.length === 0 && (

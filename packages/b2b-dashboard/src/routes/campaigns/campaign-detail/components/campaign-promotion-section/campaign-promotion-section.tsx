@@ -2,6 +2,7 @@ import { PencilSquare, Trash } from "@medusajs/icons"
 import { AdminCampaign, AdminPromotion } from "@medusajs/types"
 import { Button, Checkbox, Container, Heading, usePrompt } from "@medusajs/ui"
 import { RowSelectionState, createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
@@ -17,6 +18,10 @@ import { usePromotionTableColumns } from "../../../../../hooks/table/columns/use
 import { usePromotionTableFilters } from "../../../../../hooks/table/filters/use-promotion-table-filters"
 import { usePromotionTableQuery } from "../../../../../hooks/table/query/use-promotion-table-query"
 import { useDataTable } from "../../../../../hooks/use-data-table"
+import {
+  useCampaignPermissions,
+  usePromotionPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 
 type CampaignPromotionSectionProps = {
   campaign: AdminCampaign
@@ -30,10 +35,13 @@ export const CampaignPromotionSection = ({
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate: canUpdateCampaign } = useCampaignPermissions()
+  const { canUpdate: canUpdatePromotion, canRead: canReadPromotion } =
+    usePromotionPermissions()
 
-  const canManage = true
+  const canManage = canUpdateCampaign && canUpdatePromotion && canReadPromotion
 
-  const columns = useColumns({ canManage, canUpdatePromotion: true })
+  const columns = useColumns({ canManage, canUpdatePromotion })
   const filters = usePromotionTableFilters()
   const { searchParams, raw } = usePromotionTableQuery({ pageSize: PAGE_SIZE })
   const { promotions, count, isLoading, isError, error } = usePromotions({
@@ -172,7 +180,7 @@ export const PromotionActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdatePromotion) {
     groups.push({
       actions: [
         {
@@ -203,7 +211,7 @@ export const PromotionActions = ({
   return <ActionMenu groups={groups} />
 }
 
-const columnHelper = createColumnHelper<AdminPromotion>()
+const columnHelper = createColumnHelper<DataTableFeatures, AdminPromotion>()
 
 const useColumns = ({
   canManage,
@@ -224,6 +232,7 @@ const useColumns = ({
                 return (
                   <Checkbox
                     checked={
+                      !table.getIsAllPageRowsSelected() &&
                       table.getIsSomePageRowsSelected()
                         ? "indeterminate"
                         : table.getIsAllPageRowsSelected()
@@ -249,7 +258,7 @@ const useColumns = ({
           ]
         : []),
       ...columns,
-      ...(canManage
+      ...(canManage || canUpdatePromotion
         ? [
             columnHelper.display({
               id: "actions",
@@ -263,7 +272,7 @@ const useColumns = ({
                     promotion={row.original}
                     campaignId={campaignId}
                     canManage={canManage}
-                    canUpdatePromotion={true}
+                    canUpdatePromotion={canUpdatePromotion}
                   />
                 )
               },
@@ -271,6 +280,6 @@ const useColumns = ({
           ]
         : []),
     ],
-    [columns, canManage]
+    [columns, canManage, canUpdatePromotion]
   )
 }

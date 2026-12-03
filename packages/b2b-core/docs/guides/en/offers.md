@@ -2,7 +2,7 @@
 
 Set commercial conditions for individual companies or company groups.
 
-@mantajs/core 1.0.1 · Medusa 2.23.1
+@mantajs/core 1.0.2 · Medusa 2.23.1
 
 ## Choose who the offer applies to
 

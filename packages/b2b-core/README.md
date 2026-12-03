@@ -1,4 +1,4 @@
-# Manta Core 1.0.1
+# Manta Core 1.0.2
 
 `@mantajs/core` ajoute des comptes entreprise à Medusa. Une personne garde son compte Customer personnel et peut acheter pour plusieurs Companies. Les membres actifs d'une même Company partagent ses paniers et son historique. Prix, promotions, commandes, paiements, taxes et stocks restent dans les modules natifs Medusa.
 
@@ -6,18 +6,16 @@ Core convient lorsque le compte acheteur doit survivre aux changements de person
 
 Commencer par [l’installation et la configuration](docs/installation.md), puis vérifier les [versions compatibles](docs/compatibility.md). La référence est disponible dans le package après installation.
 
-## État et prérequis
+## Prérequis
 
-Version **1.0.1** pour **Medusa 2.23.1**, **UI 4.3.1** et **React 19.3.1**. La toolchain de référence est **Node 24.14.1** et **npm 11.21.3**. Conserver les versions natives alignées et consulter les [prérequis de compatibilité](docs/compatibility.md).
-
-Prévoir Node compatible avec `engines.node`, une application Medusa configurée, PostgreSQL jetable pour le premier essai, un utilisateur Admin, un Customer authentifiable, une région, un canal de vente, une clé publiable couvrant ce canal, une variante vendable avec stock et une option de livraison disponible. Le plugin ne crée pas ces données métier. Les providers sont choisis par l'application.
+Une application Medusa fonctionnelle suffit pour installer Core. La version Medusa prise en charge est **2.23.1**. Pour créer et configurer cette application, suivez la documentation officielle Medusa : [installation](https://docs.medusajs.com/resources/create-medusa-app) et [configuration](https://docs.medusajs.com/learn/configurations/medusa-config).
 
 ## Installation depuis npm
 
-Dans la racine d'une application Medusa dont les dépendances sont alignées, installer la version exacte depuis npm. La distribution publique utilise exclusivement le registre npm, sans téléchargement d'archive depuis le site.
+Dans le dossier du backend Medusa :
 
 ```sh
-npm install @mantajs/core@1.0.1
+npm install @mantajs/core@1.0.2
 ```
 
 Ajouter cette entrée aux `plugins` existants de `medusa-config.ts`, en conservant la configuration de l’application :
@@ -34,55 +32,18 @@ npx medusa build
 npx medusa develop
 ```
 
-Le storefront conserve ses écrans et se raccorde aux API B2B. L’Admin Medusa natif affiche les pages du Core ; **Dashboard 1.0.1 est facultatif** et organise ces mêmes pages. Pour des liens de paiement absolus, configurer `admin.storefrontUrl` et vérifier que l’application possède réellement la route de paiement. [Installation détaillée](docs/installation.md).
+Le storefront conserve ses écrans et se raccorde aux API B2B. L’Admin Medusa natif affiche les pages du Core ; **Dashboard 1.0.2 est facultatif** et organise ces mêmes pages. Pour des liens de paiement absolus, configurer `admin.storefrontUrl` et vérifier que l’application possède réellement la route de paiement. [Installation détaillée](docs/installation.md).
 
-## Premier compte et première commande
+## Préparer la première commande
 
-Exécuter ce JavaScript depuis un terminal Node, jamais depuis le navigateur pour les routes Admin. Fournir l'URL du backend de test et un token User Admin obtenu par l'authentification native. `CUSTOMER_ID`, `REGION_ID`, `SALES_CHANNEL_ID` et `VARIANT_ID` viennent de l'application ; ils ne sont pas créés par cet exemple. Ne pas copier les credentials d'une autre installation.
+1. Dans Medusa, préparez une région et sa devise.
+2. Ajoutez vos produits et variantes au catalogue, configurez leurs prix et leur stock, puis associez-les au canal de vente utilisé.
+3. Configurez les options de livraison et les moyens de paiement de cette application.
+4. Dans **Companies**, créez une entreprise avec la même devise et son adresse de facturation.
+5. Dans **Buyers**, rattachez le Customer de l’acheteur à cette entreprise.
+6. Depuis votre storefront raccordé aux API Company, ouvrez le panier de cette entreprise, ajoutez un produit, choisissez la livraison et le paiement, puis finalisez la commande. Le [parcours Store](docs/use-cases.md#première-ouverture-et-checkout-store) fournit les appels pour ce raccord.
 
-```js
-const base = process.env.MEDUSA_BACKEND_URL;
-const token = process.env.MEDUSA_ADMIN_TOKEN;
-const customerId = process.env.CUSTOMER_ID;
-const regionId = process.env.REGION_ID;
-const salesChannelId = process.env.SALES_CHANNEL_ID;
-const variantId = process.env.VARIANT_ID;
-if ([base, token, customerId, regionId, salesChannelId, variantId].some((v) => !v)) {
-  throw new Error("Set backend URL, Admin token and application resource IDs");
-}
-async function admin(path, data) {
-  const response = await fetch(`${base}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify(data),
-  });
-  const payload = await response.json();
-  if (!response.ok) throw new Error(JSON.stringify(payload));
-  return payload;
-}
-const { company } = await admin("/admin/b2b/companies", {
-  name: "Atelier Exemple", slug: "atelier-exemple", currency_code: "eur",
-  billing_address: {
-    label: "Siège", first_name: "Alice", last_name: "Exemple",
-    company: "Atelier Exemple", address_1: "10 rue Exemple",
-    city: "Lyon", postal_code: "69001", country_code: "fr", phone: "+33000000000",
-  },
-});
-await admin(`/admin/b2b/companies/${company.id}/buyers`, {
-  customer_id: customerId,
-});
-const { order } = await admin("/admin/b2b/orders", {
-  company_id: company.id,
-  region_id: regionId,
-  sales_channel_id: salesChannelId,
-  email: "reception@example.test",
-  shipping_phone: "+33000000000",
-  items: [{ variant_id: variantId, quantity: 1 }],
-});
-console.log({ company_id: company.id, order_id: order.id });
-```
-
-La région doit utiliser l'euro, et la variante être disponible dans le canal. La facturation sert de livraison initiale lorsqu'aucune livraison n'existe. Cette création marchande ne constitue pas un encaissement ni un checkout Store ; paiement et fulfillment continuent par leurs opérations natives. Le [parcours Store](docs/use-cases.md) détaille catalogue, panier, livraison, paiement et finalisation.
+La personne conserve aussi son compte Customer et ses achats personnels. L’entreprise conserve ses adresses et son historique lorsque ses membres changent. Les [API marchandes](docs/api.md) permettent également de créer une commande au nom d’une Company.
 
 ## Points de contrat
 
@@ -97,7 +58,7 @@ La région doit utiliser l'euro, et la variante être disponible dans le canal. 
 
 - Cart→Draft accepte un `customer_id` optionnel désignant un Buyer actif de la Company. Une opération partielle avec une Order déjà créée est refusée par HTTP409, avec état de préparation `needs_recovery` ; elle n’est pas finalisée automatiquement par un rejeu.
 
-Lire [la référence](docs/index.md) avant d’étendre un parcours. Licence : [MIT](LICENSE), avec les notices natives conservées. Les [notes 1.0.1](docs/release.md) décrivent les changements et l’upgrade.
+Lire [la référence](docs/index.md) avant d’étendre un parcours. Licence : [MIT](LICENSE), avec les notices natives conservées. Les [notes 1.0.2](docs/release.md) décrivent les changements et l’upgrade.
 
 ## Références avancées
 

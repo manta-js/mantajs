@@ -1,5 +1,6 @@
+import type { PermissionGuard } from "@medusajs/dashboard/hooks";
 import type { QueryClient } from "@tanstack/react-query";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, ComponentProps, ReactNode } from "react";
 import type { LoaderFunction, UIMatch } from "react-router-dom";
 
 export const queryClient: QueryClient;
@@ -8,5 +9,5 @@ export const screens: Record<string, {
   Breadcrumb?: ComponentType<UIMatch>;
   loader?: LoaderFunction;
   promotionsLoader?: (client: QueryClient) => LoaderFunction;
-  handle?: { breadcrumb?: (match: UIMatch) => ReactNode };
+  handle?: { breadcrumb?: (match: UIMatch) => ReactNode; permissions?: ComponentProps<typeof PermissionGuard>["permissions"]; requireAll?: boolean };
 }>;

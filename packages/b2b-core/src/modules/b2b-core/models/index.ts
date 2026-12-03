@@ -1,6 +1,5 @@
 export {
   Company,
-  SalesRepresentative,
   CompanyAddress,
   Buyer,
   CartContext,

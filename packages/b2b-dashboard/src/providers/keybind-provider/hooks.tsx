@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom"
 
 import { useLogout } from "../../hooks/api/auth"
 import { queryClient } from "../../lib/query-client"
+import { usePermissions } from "../permissions-provider"
 import {
   getSearchEntityShortcuts,
   resolveSearchEntityShortcutLabel,
@@ -101,6 +102,7 @@ export const useShortcuts = ({
 export const useGlobalShortcuts = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { hasPermission } = usePermissions()
 
   const { mutateAsync } = useLogout()
 
@@ -168,6 +170,7 @@ export const useGlobalShortcuts = () => {
     },
   ]
 
-  // `permission` is not filtered on: the Medusa server decides.
-  return globalShortcuts
+  return globalShortcuts.filter(
+    (shortcut) => !shortcut.permission || hasPermission(shortcut.permission)
+  )
 }

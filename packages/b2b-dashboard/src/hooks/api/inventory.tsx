@@ -80,9 +80,10 @@ export const useExportInventoryItems = (
     mutationFn: ({ payload = {}, query }) =>
       sdk.admin.inventoryItem.export(payload, query),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+    onSuccess: (data, variables, onMutateResult, context) => {
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -97,12 +98,13 @@ export const useCreateInventoryItem = (
     mutationFn: (payload: HttpTypes.AdminCreateInventoryItem) =>
       sdk.admin.inventoryItem.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists(),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -118,15 +120,16 @@ export const useUpdateInventoryItem = (
     mutationFn: (payload: HttpTypes.AdminUpdateInventoryItem) =>
       sdk.admin.inventoryItem.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists(),
       })
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.detail(id),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -141,15 +144,16 @@ export const useDeleteInventoryItem = (
   return useMutation({
     mutationFn: () => sdk.admin.inventoryItem.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists(),
       })
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.detail(id),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -166,7 +170,7 @@ export const useDeleteInventoryItemLevel = (
     mutationFn: () =>
       sdk.admin.inventoryItem.deleteLevel(inventoryItemId, locationId),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists(),
       })
@@ -176,8 +180,9 @@ export const useDeleteInventoryItemLevel = (
       queryClient.invalidateQueries({
         queryKey: inventoryItemLevelsQueryKeys.detail(inventoryItemId),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -219,7 +224,7 @@ export const useUpdateInventoryLevel = (
     mutationFn: (payload: HttpTypes.AdminUpdateInventoryLevel) =>
       sdk.admin.inventoryItem.updateLevel(inventoryItemId, locationId, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists(),
       })
@@ -232,8 +237,9 @@ export const useUpdateInventoryLevel = (
       queryClient.invalidateQueries({
         queryKey: variantsQueryKeys.details(),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -252,7 +258,7 @@ export const useBatchInventoryItemLocationLevels = (
         payload
       ),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists(),
       })
@@ -265,8 +271,9 @@ export const useBatchInventoryItemLocationLevels = (
       queryClient.invalidateQueries({
         queryKey: inventoryItemLevelsQueryKeys.list({ inventoryItemId }),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -281,14 +288,15 @@ export const useBatchInventoryItemsLocationLevels = (
     mutationFn: (payload) =>
       sdk.admin.inventoryItem.batchInventoryItemsLocationLevels(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.all,
       })
       queryClient.invalidateQueries({
         queryKey: variantsQueryKeys.lists(),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

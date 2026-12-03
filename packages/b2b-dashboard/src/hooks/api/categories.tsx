@@ -99,11 +99,12 @@ export const useCreateProductCategory = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.productCategory.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: categoriesQueryKeys.lists() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -118,14 +119,15 @@ export const useUpdateProductCategory = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.productCategory.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: categoriesQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: categoriesQueryKeys.detail(id),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -140,14 +142,15 @@ export const useDeleteProductCategory = (
   return useMutation({
     mutationFn: () => sdk.admin.productCategory.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: categoriesQueryKeys.detail(id),
       })
       queryClient.invalidateQueries({ queryKey: categoriesQueryKeys.lists() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -163,7 +166,7 @@ export const useUpdateProductCategoryProducts = (
     mutationFn: (payload) =>
       sdk.admin.productCategory.updateProducts(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: categoriesQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: categoriesQueryKeys.details(),
@@ -179,7 +182,8 @@ export const useUpdateProductCategoryProducts = (
         queryKey: productsQueryKeys.details(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

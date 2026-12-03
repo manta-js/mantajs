@@ -347,7 +347,7 @@ test("B2B URLs reach registered plugin routes without a dashboard route override
     new URL("../src/dashboard-app/dashboard-app.tsx", import.meta.url),
     "utf8"
   )
-  assert.match(routeMap, /\.\.\.coreRoutes/)
+  assert.match(routeMap, /children:\s*coreRoutes/)
   assert.doesNotMatch(routeMap, /path:\s*["']\/?b2b\//)
   assert.doesNotMatch(registration, /isOwnedRoute|withB2BSpaceRoutes|B2B_ROUTE_MIRRORS/)
 })

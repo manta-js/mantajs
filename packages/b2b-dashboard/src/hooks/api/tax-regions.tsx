@@ -67,10 +67,11 @@ export const useCreateTaxRegion = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.taxRegion.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: taxRegionsQueryKeys.all })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -87,14 +88,15 @@ export const useUpdateTaxRegion = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.taxRegion.update(id, payload, query),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: taxRegionsQueryKeys.detail(id),
       })
       queryClient.invalidateQueries({ queryKey: taxRegionsQueryKeys.lists() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -109,7 +111,7 @@ export const useDeleteTaxRegion = (
   return useMutation({
     mutationFn: () => sdk.admin.taxRegion.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: taxRegionsQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: taxRegionsQueryKeys.detail(id),
@@ -118,7 +120,8 @@ export const useDeleteTaxRegion = (
       // Invalidate all detail queries, as the deleted tax region may have been a sublevel region
       queryClient.invalidateQueries({ queryKey: taxRegionsQueryKeys.details() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

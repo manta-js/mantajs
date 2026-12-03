@@ -15,15 +15,29 @@ vi.mock("react-i18next", () => ({
   }),
 }))
 
+vi.mock("../../../../hooks/use-resource-permissions", () => {
+  const allowed = () => ({ canRead: true })
+  return {
+    useCampaignPermissions: allowed,
+    useCustomerGroupPermissions: allowed,
+    useCustomerPermissions: allowed,
+    useInventoryItemPermissions: allowed,
+    useOrderPermissions: allowed,
+    usePriceListPermissions: allowed,
+    useProductCategoryPermissions: allowed,
+    useProductCollectionPermissions: allowed,
+    useProductPermissions: allowed,
+    usePromotionPermissions: allowed,
+    useReservationItemPermissions: allowed,
+    useResourcePermissions: allowed,
+  }
+})
+
 vi.mock("../../../../providers/extension-provider", () => ({
   useExtension: () => ({
     getMenu: () => mocks.menuItems,
-    getExtensionRoutePaths: () => [],
+    getWidgets: () => [],
   }),
-}))
-
-vi.mock("../../../../hooks/api/b2b", () => ({
-  useCommerceMenuState: () => ({ ready: true, b2b: false, mode: "mixed" }),
 }))
 
 vi.mock("../../../../providers/search-provider", () => ({
@@ -44,6 +58,10 @@ vi.mock("../../../../lib/query-client", () => ({
 
 vi.mock("../../../../hooks/use-document-direction", () => ({
   useDocumentDirection: () => "ltr",
+}))
+
+vi.mock("../../../common/permission-guard", () => ({
+  PermissionGuard: () => null,
 }))
 
 vi.mock("../../user-menu", () => ({
@@ -67,6 +85,7 @@ vi.mock("../../../layout-composer", () => {
 })
 
 vi.mock("../../nav-item", () => ({
+  usePermittedNavItems: (items: unknown[]) => items,
   NavItem: ({ to, items }: { to: string; items?: { to: string }[] }) => (
     <p>{`${to}=[${(items ?? []).map((item) => item.to).join(",")}]`}</p>
   ),

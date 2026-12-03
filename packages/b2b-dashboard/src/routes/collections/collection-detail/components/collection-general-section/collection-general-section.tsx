@@ -8,7 +8,10 @@ import {
 } from "../../../../../components/common/action-menu"
 import { useDeleteCollection } from "../../../../../hooks/api/collections"
 import { useNavigate } from "react-router-dom"
-import { useFeatureFlag } from "../../../../../providers/feature-flag-provider"
+import {
+  useProductCollectionPermissions,
+  useCanOpenTranslations,
+} from "../../../../../hooks/use-resource-permissions"
 
 type CollectionGeneralSectionProps = {
   collection: HttpTypes.AdminCollection
@@ -20,9 +23,10 @@ export const CollectionGeneralSection = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
-  const isTranslationsEnabled = useFeatureFlag("translation")
+  const { canUpdate, canDelete } = useProductCollectionPermissions()
+  const canOpenTranslations = useCanOpenTranslations()
 
-  const canManageTranslations = isTranslationsEnabled
+  const canManageTranslations = canOpenTranslations
 
   const { mutateAsync } = useDeleteCollection(collection.id!)
 
@@ -45,7 +49,7 @@ export const CollectionGeneralSection = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -70,7 +74,7 @@ export const CollectionGeneralSection = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

@@ -16,12 +16,6 @@ export const BACKUP_SUFFIX = ".b2b-dashboard.bak"
 export const HELPER = "withB2BDashboard"
 export const HELPER_SOURCE = "@mantajs/dashboard/config"
 
-// Enterprise access control is not supported by this community fork.
-const ENTERPRISE_PATTERNS = [
-  { re: /["']@medusajs\/(medusa\/)?rbac["']/, reason: "the RBAC module is configured" },
-  { re: /\bModules\.RBAC\b/, reason: "the RBAC module is configured" },
-]
-
 function loadTypeScript(projectDir) {
   for (const from of [path.join(projectDir, "package.json"), path.join(PACKAGE_ROOT, "package.json")]) {
     try {
@@ -48,9 +42,6 @@ function optionsLiteral(ejected) {
 export function planConfigEdit(text, { fileName, ts, ejected }) {
   const refusals = []
   const notes = []
-  for (const { re, reason } of ENTERPRISE_PATTERNS) {
-    if (re.test(text)) refusals.push(`${reason}; @mantajs/dashboard does not support Medusa Enterprise access control`)
-  }
   if (/["']@medusajs\/dashboard(\/[a-z]+)?["']/.test(text)) {
     refusals.push("medusa-config already references @medusajs/dashboard (alias or override); remove it first")
   }
@@ -129,8 +120,7 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
 
   if (/auth-(google|github)|authMethodsPerActor/.test(text)) {
     notes.push(
-      "OAuth providers are configured. The community login offers email and password only; " +
-        "single sign-on for admin users is a Medusa Enterprise feature and is not provided."
+      "OAuth providers are configured. Native SSO integration and feature gates are retained; Enterprise backend modules require a valid Medusa commercial agreement."
     )
   }
   return { status: "planned", edits, refusals, notes }
@@ -159,7 +149,7 @@ export function install({ projectDir, write = false, ejected, packageRoot = PACK
   }
   if (fs.existsSync(path.join(projectDir, "node_modules/@medusajs/rbac/package.json"))) {
     report.notes.push(
-      "@medusajs/rbac is installed. If the RBAC module is enabled on the server, the community dashboard refuses to run."
+      "@medusajs/rbac is installed. Native permission gates are retained; its backend module requires a valid Medusa commercial agreement."
     )
   }
 

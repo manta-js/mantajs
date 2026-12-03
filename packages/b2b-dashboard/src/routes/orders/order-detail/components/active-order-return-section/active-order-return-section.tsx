@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { HttpTypes } from "@medusajs/types"
 import { useNavigate } from "react-router-dom"
 import { useCancelReturnRequest } from "../../../../../hooks/api/returns"
+import { useReturnPermissions } from "../../../../../hooks/use-resource-permissions"
 import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 
 type ActiveOrderReturnSectionProps = {
@@ -16,8 +17,13 @@ export const ActiveOrderReturnSection = ({
 }: ActiveOrderReturnSectionProps) => {
   const spacePath = useSpacePath()
   const { t } = useTranslation()
-  const canContinue = true
-  const canCancel = true
+  const {
+    canCreate: canCreateReturn,
+    canUpdate: canUpdateReturn,
+    canDelete: canDeleteReturn,
+  } = useReturnPermissions()
+  const canContinue = canCreateReturn && canUpdateReturn
+  const canCancel = canDeleteReturn
   const orderChange = orderPreview?.order_change
   const returnId = orderChange?.return_id
   const isReturnRequest =

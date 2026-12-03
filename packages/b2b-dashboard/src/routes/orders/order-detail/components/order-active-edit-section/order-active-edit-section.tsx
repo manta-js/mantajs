@@ -11,6 +11,10 @@ import { useMemo } from "react"
 import { AdminOrderLinePreview, HttpTypes } from "@medusajs/types"
 import { Thumbnail } from "../../../../../components/common/thumbnail"
 import { useNavigate } from "react-router-dom"
+import {
+  useOrderChangePermissions,
+  useOrderPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 
 type OrderActiveEditSectionProps = {
@@ -56,9 +60,15 @@ export const OrderActiveEditSection = ({
   const spacePath = useSpacePath()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const canContinue = true
-  const canForceConfirm = true
-  const canCancel = true
+  const { canUpdate: canUpdateOrder } = useOrderPermissions()
+  const {
+    canCreate: canCreateOrderChange,
+    canUpdate: canUpdateOrderChange,
+    canDelete: canDeleteOrderChange,
+  } = useOrderChangePermissions()
+  const canContinue = canCreateOrderChange && canUpdateOrderChange
+  const canForceConfirm = canUpdateOrderChange && canUpdateOrder
+  const canCancel = canDeleteOrderChange
 
   const { order: orderPreview } = useOrderPreview(order.id)
 

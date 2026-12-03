@@ -112,14 +112,13 @@ test("a comment or string naming the helper does not count as configured", () =>
   assert.match(after, /admin: withB2BDashboard\(\{\n    title:/)
 })
 
-test("Enterprise access control and dashboard overrides are refused", () => {
+test("native Enterprise integration config is preserved while dashboard overrides are refused", () => {
   const rbac = plan(TS_CONFIG.replace("plugins:", 'modules: [{ resolve: "@medusajs/medusa/rbac" }],\n  plugins:'))
-  assert.equal(rbac.status, "refused")
-  assert.match(rbac.refusals.join("\n"), /does not support Medusa Enterprise access control/)
-  assert.equal(rbac.edits.length, 0)
+  assert.equal(rbac.status, "planned")
+  assert.ok(rbac.edits.length > 0)
 
   const modules = plan(TS_CONFIG.replace("plugins:", "modules: { [Modules.RBAC]: true },\n  plugins:"))
-  assert.equal(modules.status, "refused")
+  assert.equal(modules.status, "planned")
 
   const alias = plan(TS_CONFIG.replace("server:", 'resolve: { alias: { "@medusajs/dashboard": "./x" } }, server:'))
   assert.equal(alias.status, "refused")
@@ -132,9 +131,9 @@ test("ambiguous configs are refused", () => {
   assert.equal(plan("export default defineConfig(base)\n").status, "refused")
 })
 
-test("OAuth providers produce a note on the community login", () => {
+test("OAuth providers retain the native SSO gates and document backend licensing", () => {
   const { notes } = plan(TS_CONFIG.replace("projectConfig: {", 'projectConfig: {\n    http: { authMethodsPerActor: { user: ["emailpass", "google"] } },'))
-  assert.match(notes.join("\n"), /email and password only/)
+  assert.match(notes.join("\n"), /Native SSO integration and feature gates are retained/)
 })
 
 test("a dry run writes nothing", (t) => {

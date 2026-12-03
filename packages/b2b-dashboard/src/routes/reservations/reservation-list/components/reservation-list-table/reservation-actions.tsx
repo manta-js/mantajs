@@ -8,6 +8,7 @@ import { useDeleteReservationItem } from "../../../../../hooks/api/reservations"
 import { usePrompt } from "@medusajs/ui"
 import { useTranslation } from "react-i18next"
 import { ExtendedReservationItem } from "../../../../inventory/inventory-detail/components/reservations-table/use-reservation-list-table-columns"
+import { useReservationItemPermissions } from "../../../../../hooks/use-resource-permissions"
 
 export const ReservationActions = ({
   reservation,
@@ -16,6 +17,7 @@ export const ReservationActions = ({
 }) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate, canDelete } = useReservationItemPermissions()
   const { mutateAsync } = useDeleteReservationItem(reservation.id)
 
   const handleDelete = async () => {
@@ -35,7 +37,7 @@ export const ReservationActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -47,7 +49,7 @@ export const ReservationActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

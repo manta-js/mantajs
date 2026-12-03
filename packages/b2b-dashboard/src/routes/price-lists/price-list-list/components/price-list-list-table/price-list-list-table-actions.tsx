@@ -6,6 +6,7 @@ import {
   ActionGroup,
   ActionMenu,
 } from "../../../../../components/common/action-menu"
+import { usePriceListPermissions } from "../../../../../hooks/use-resource-permissions"
 import { useDeletePriceListAction } from "../../../common/hooks/use-delete-price-list-action"
 
 type PriceListListTableActionsProps = {
@@ -16,11 +17,12 @@ export const PriceListListTableActions = ({
   priceList,
 }: PriceListListTableActionsProps) => {
   const { t } = useTranslation()
+  const { canUpdate, canDelete } = usePriceListPermissions()
   const handleDelete = useDeletePriceListAction({ priceList })
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -32,7 +34,7 @@ export const PriceListListTableActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

@@ -7,6 +7,8 @@ import { DateRangeDisplay } from "../../../../../components/common/date-range-di
 import { ListSummary } from "../../../../../components/common/list-summary"
 import { Skeleton } from "../../../../../components/common/skeleton"
 import { useCustomerGroups } from "../../../../../hooks/api/customer-groups"
+import { usePriceListPermissions } from "../../../../../hooks/use-resource-permissions"
+import { PermissionGuard } from "../../../../../components/common/permission-guard"
 
 type PriceListConfigurationSectionProps = {
   priceList: HttpTypes.AdminPriceList
@@ -16,15 +18,18 @@ export const PriceListConfigurationSection = ({
   priceList,
 }: PriceListConfigurationSectionProps) => {
   const { t } = useTranslation()
+  const { canUpdate } = usePriceListPermissions()
 
   return (
     <Container className="flex flex-col gap-y-4">
       <div className="flex items-center justify-between">
         <div>
           <Heading level="h2">{t("priceLists.configuration.header")}</Heading>
-          <CustomerGroupDisplay priceList={priceList} />
+          <PermissionGuard permission="customer_group:read">
+            <CustomerGroupDisplay priceList={priceList} />
+          </PermissionGuard>
         </div>
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {

@@ -23,6 +23,10 @@ import {
   useDeleteApiKey,
   useRevokeApiKey,
 } from "../../../../../hooks/api/api-keys"
+import {
+  useApiKeyPermissions,
+  useUserPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { useUser } from "../../../../../hooks/api/users"
 import { useDate } from "../../../../../hooks/use-date"
 import {
@@ -40,6 +44,7 @@ export const ApiKeyGeneralSection = ({ apiKey }: ApiKeyGeneralSectionProps) => {
   const navigate = useNavigate()
   const prompt = usePrompt()
   const { getFullDate } = useDate()
+  const { canUpdate, canDelete } = useApiKeyPermissions()
 
   const { mutateAsync: revokeAsync } = useRevokeApiKey(apiKey.id)
   const { mutateAsync: deleteAsync } = useDeleteApiKey(apiKey.id)
@@ -103,7 +108,7 @@ export const ApiKeyGeneralSection = ({ apiKey }: ApiKeyGeneralSectionProps) => {
 
   const dangerousActions: Action[] = []
 
-  if (!apiKey.revoked_at) {
+  if (!apiKey.revoked_at && canUpdate) {
     dangerousActions.push({
       icon: <XCircle />,
       label: t("apiKeyManagement.actions.revoke"),
@@ -112,7 +117,7 @@ export const ApiKeyGeneralSection = ({ apiKey }: ApiKeyGeneralSectionProps) => {
     })
   }
 
-  {
+  if (canDelete) {
     dangerousActions.push({
       icon: <Trash />,
       label: t("actions.delete"),
@@ -123,7 +128,7 @@ export const ApiKeyGeneralSection = ({ apiKey }: ApiKeyGeneralSectionProps) => {
 
   const menuGroups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     menuGroups.push({
       actions: [
         {
@@ -218,11 +223,12 @@ export const ApiKeyGeneralSection = ({ apiKey }: ApiKeyGeneralSectionProps) => {
 }
 
 const ActionBy = ({ userId }: { userId: string | null }) => {
+  const { canRead: canReadUsers } = useUserPermissions()
   const { user, isLoading, isError, error } = useUser(userId!, undefined, {
-    enabled: !!userId,
+    enabled: !!userId && canReadUsers,
   })
 
-  if (!userId) {
+  if (!userId || !canReadUsers) {
     return (
       <Text size="small" className="text-ui-fg-subtle">
         -

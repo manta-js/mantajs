@@ -23,6 +23,10 @@ import {
   getProvinceByIso2,
   isProvinceInCountry,
 } from "../../../../../lib/data/country-states"
+import {
+  useTaxRatePermissions,
+  useTaxRegionPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { useDeleteTaxRegionAction } from "../../hooks"
 
 interface TaxRegionCardProps extends ComponentPropsWithoutRef<"div"> {
@@ -41,6 +45,7 @@ export const TaxRegionCard = ({
   badge,
 }: TaxRegionCardProps) => {
   const { t } = useTranslation()
+  const { canCreate: canCreateTaxRates } = useTaxRatePermissions()
 
   const { id, country_code, province_code } = taxRegion
 
@@ -73,7 +78,8 @@ export const TaxRegionCard = ({
 
   const showCreateDefaultTaxRate =
     !taxRegion.tax_rates.filter((tr) => tr.is_default).length &&
-    type === "header"
+    type === "header" &&
+    canCreateTaxRates
 
   const Component = (
     <div
@@ -93,7 +99,7 @@ export const TaxRegionCard = ({
                 className={clx(
                   "flex size-fit items-center justify-center overflow-hidden rounded-[1px]",
                   {
-                    "rounded-sm": type === "header",
+                    "rounded-xs": type === "header",
                   }
                 )}
               >
@@ -176,6 +182,7 @@ const TaxRegionCardActions = ({
   showCreateDefaultTaxRate?: boolean
 }) => {
   const { t } = useTranslation()
+  const { canUpdate, canDelete } = useTaxRegionPermissions()
 
   const hasParent = !!taxRegion.parent_id
 
@@ -186,7 +193,7 @@ const TaxRegionCardActions = ({
 
   const groups: ActionGroup[] = []
 
-  if (showCreateDefaultTaxRate) {
+  if (canUpdate && showCreateDefaultTaxRate) {
     groups.push({
       actions: [
         {
@@ -199,18 +206,20 @@ const TaxRegionCardActions = ({
   }
 
   const mutationActions = [
-    !hasParent
+    canUpdate && !hasParent
       ? {
           icon: <PencilSquare />,
           label: t("actions.edit"),
           to: `/settings/tax-regions/${taxRegion.id}/edit`,
         }
       : null,
-    {
+    canDelete
+      ? {
           icon: <Trash />,
           label: t("actions.delete"),
           onClick: handleDelete,
-        },
+        }
+      : null,
   ].filter(Boolean) as unknown as Action[]
 
   if (mutationActions.length) {

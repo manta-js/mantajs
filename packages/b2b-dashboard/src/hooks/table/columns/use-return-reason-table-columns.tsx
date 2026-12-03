@@ -1,4 +1,4 @@
-import type { DataTableColumnDef } from "@medusajs/ui"
+import type { DataTableColumnDef as PortableDataTableColumnDef } from "@medusajs/ui"
 import { HttpTypes } from "@medusajs/types"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
@@ -7,7 +7,7 @@ import { DescriptionCell } from "../../../components/table/table-cells/sales-cha
 
 const columnHelper = createDataTableColumnHelper<HttpTypes.AdminReturnReason>()
 
-export const useReturnReasonTableColumns = (): DataTableColumnDef<HttpTypes.AdminReturnReason, any>[] => {
+export const useReturnReasonTableColumns = () : PortableDataTableColumnDef<HttpTypes.AdminReturnReason, any>[] => {
   const { t } = useTranslation()
 
   return useMemo(

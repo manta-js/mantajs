@@ -2,7 +2,7 @@
 
 Choose between listening to business events, adding workflow logic and composing an integration.
 
-@mantajs/core 1.0.1 · Medusa 2.23.1
+@mantajs/core 1.0.2 · Medusa 2.23.1
 
 ## React to a completed action
 

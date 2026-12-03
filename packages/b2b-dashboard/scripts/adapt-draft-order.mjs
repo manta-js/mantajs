@@ -1,10 +1,7 @@
 // Adapts the MIT admin bundle of @medusajs/draft-order 2.23.1 to the community
 // fork of the dashboard. The pages stay the upstream pages; only the points
 // where the bundle meets the dashboard change:
-//   - `usePermissions` and `PermissionGuard` are Enterprise integrations the
-//     fork does not export. Their checks read as `true`, guards keep their
-//     children and `permissions` route metadata is removed: the server
-//     authorizes every request and a refusal shows as an error.
+//   - native permission hooks, guards and route metadata remain unchanged;
 //   - the module-level js-sdk client is replaced by the client of the current
 //     commerce space (`useCommerceSpace` in hooks and components,
 //     `commerceSpaceOfRequest` in the loader), so a draft opened under /b2b
@@ -152,7 +149,7 @@ function topLevelFunction(statement) {
 const LINK_PAGE = /^\/(draft-orders|orders|customers|promotions|price-lists)(?=[/?#]|$)/
 const isComponentOrHook = (name) => /^(use[A-Z]|[A-Z])/.test(name ?? "")
 
-// Pass 1: permissions, sdk, query keys, links, loader.
+// Pass 1: retain native permissions; adapt sdk, query keys, links and loader.
 function pass1(text) {
   const sf = parse(text)
   const edits = []
@@ -198,81 +195,9 @@ function pass1(text) {
     const top = topLevelFunction(st)
     const needs = { sdk: false, scope: false, spacePath: false }
     const fnEdits = []
-    let permissionBindings = new Set()
+
 
     walk(st, (node) => {
-      // const { hasPermission, hasAllPermissions } = usePermissions();
-      if (
-        ts.isVariableStatement(node) &&
-        node.declarationList.declarations.length === 1 &&
-        node.declarationList.declarations[0].initializer?.getText() === "usePermissions()"
-      ) {
-        const pattern = node.declarationList.declarations[0].name
-        const names = ts.isObjectBindingPattern(pattern)
-          ? pattern.elements.map((e) => (e.propertyName ?? e.name).getText())
-          : []
-        if (!names.length || names.some((n) => !/^(hasPermission|hasAllPermissions)$/.test(n))) {
-          fail(sf, node, `unexpected usePermissions destructuring: ${pattern.getText()}`)
-        }
-        for (const e of pattern.elements) permissionBindings.add(e.name.getText())
-        fnEdits.push({ ...statementRange(sf, node), text: "" })
-        count("permissions:hook")
-        return false
-      }
-      // hasPermission("x") / hasAllPermissions(X) -> true
-      if (
-        ts.isCallExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        /^(hasPermission|hasAllPermissions)$/.test(node.expression.text)
-      ) {
-        if (!permissionBindings.has(node.expression.text)) {
-          fail(sf, node, `${node.expression.text} without usePermissions`)
-        }
-        fnEdits.push({ start: node.getStart(sf), end: node.getEnd(), text: "true" })
-        count("permissions:check")
-        return false
-      }
-      // jsx(PermissionGuard, { permission, children: X }) -> X
-      if (
-        ts.isCallExpression(node) &&
-        node.arguments[0] &&
-        ts.isIdentifier(node.arguments[0]) &&
-        node.arguments[0].text === "PermissionGuard"
-      ) {
-        const props = node.arguments[1]
-        const children =
-          props && ts.isObjectLiteralExpression(props)
-            ? props.properties.find((p) => nameOf(p) === "children")
-            : undefined
-        const others =
-          props && ts.isObjectLiteralExpression(props)
-            ? props.properties.filter((p) => !/^(children|permission|permissions)$/.test(nameOf(p) ?? ""))
-            : []
-        if (!children || !ts.isPropertyAssignment(children) || others.length || node.arguments.length !== 2) {
-          fail(sf, node, "PermissionGuard with other props")
-          return false
-        }
-        // Keep the leading /* @__PURE__ */ annotation out of the replaced range.
-        fnEdits.push({
-          start: node.getStart(sf),
-          end: node.getEnd(),
-          text: children.initializer.getText(sf),
-        })
-        count("permissions:guard")
-        return false
-      }
-      if (ts.isIdentifier(node) && node.text === "PermissionGuard" && isReference(node)) {
-        fail(sf, node, "PermissionGuard outside a jsx call")
-      }
-      if (ts.isIdentifier(node) && node.text === "usePermissions" && isReference(node)) {
-        fail(sf, node, "usePermissions outside a destructuring")
-      }
-      // permissions: X -> removed
-      if (ts.isPropertyAssignment(node) && nameOf(node) === "permissions") {
-        fnEdits.push({ ...propertyRange(sf, node), text: "" })
-        count("permissions:metadata")
-        return false
-      }
       // Free sdk references.
       if (ts.isIdentifier(node) && node.text === "sdk" && isReference(node)) {
         needs.sdk = true
@@ -396,31 +321,8 @@ function pass1(text) {
   const out = apply(text, edits)
   return out.replace(
     "/*HOOKS_IMPORT*/\n",
-    `import { ${names.join(", ")} } from "@medusajs/dashboard/hooks";\n`
+    `import { ${["usePermissions", "PermissionGuard", ...names].join(", ")} } from "@medusajs/dashboard/hooks";\n`
   )
-}
-
-// Pass 2: permission lists left without reader.
-function pass2(text) {
-  const sf = parse(text)
-  const uses = new Map()
-  walk(sf, (node) => {
-    if (ts.isIdentifier(node) && isReference(node)) uses.set(node.text, (uses.get(node.text) ?? 0) + 1)
-  })
-  const edits = []
-  for (const st of sf.statements) {
-    if (!ts.isVariableStatement(st)) continue
-    const decls = st.declarationList.declarations
-    const name = decls.length === 1 && ts.isIdentifier(decls[0].name) ? decls[0].name.text : ""
-    if (!/_PERMISSIONS$/.test(name)) continue
-    if (uses.get(name)) {
-      fail(sf, st, `${name} is still read`)
-      continue
-    }
-    edits.push({ ...statementRange(sf, st), text: "" })
-    count("permissions:constant")
-  }
-  return apply(text, edits)
 }
 
 // Pass 3: what must hold on the result.
@@ -429,10 +331,9 @@ function check(text) {
   const diagnostics = sf.parseDiagnostics ?? []
   for (const d of diagnostics) unresolved.push(`syntax: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`)
   walk(sf, (node) => {
-    if (ts.isIdentifier(node) && /^(usePermissions|PermissionGuard|Medusa)$/.test(node.text) && isReference(node)) {
+    if (ts.isIdentifier(node) && /^Medusa$/.test(node.text) && isReference(node)) {
       fail(sf, node, `${node.text} is left`)
     }
-    if (ts.isPropertyAssignment(node) && nameOf(node) === "permissions") fail(sf, node, "permissions metadata is left")
   })
   // Every sdk reference is bound inside its function.
   for (const st of sf.statements) {
@@ -447,7 +348,7 @@ function check(text) {
 }
 
 let out = pass1(input)
-out = pass2(out)
+
 check(out)
 
 const header = `// Adapted from ${UPSTREAM.name} ${UPSTREAM.version} (${UPSTREAM.license}),
@@ -478,15 +379,10 @@ const provenance = {
   output: { path: OUTPUT, sha256: sha256(out) },
   tool: "scripts/adapt-draft-order.mjs",
   rules: {
-    "import:dashboard-hooks": "usePermissions/PermissionGuard import replaced by the space hooks",
+    "import:dashboard-hooks": "native usePermissions/PermissionGuard retained; commerce space hooks added",
     "import:js-sdk": "module-level js-sdk import removed",
     "sdk:config": "backend URL and auth configuration of the module client removed",
     "sdk:client": "module-level js-sdk client removed",
-    "permissions:hook": "usePermissions() destructuring removed",
-    "permissions:check": "hasPermission/hasAllPermissions call read as true; the server authorizes",
-    "permissions:guard": "PermissionGuard replaced by its children",
-    "permissions:metadata": "permissions route and menu metadata removed",
-    "permissions:constant": "permission lists without reader removed",
     "space:binding": "sdk/scope/spacePath of the current space bound at the start of the hook or component",
     "space:query-key": "queryKey wrapped by the space scope",
     "space:public-invalidation": "invalidateQueries keeps the public queryKey, a prefix of the keys of both spaces",

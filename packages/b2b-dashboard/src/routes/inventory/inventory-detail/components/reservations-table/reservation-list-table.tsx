@@ -10,6 +10,7 @@ import {
   useReservationTableColumn,
 } from "./use-reservation-list-table-columns"
 import { useReservationsTableQuery } from "./use-reservation-list-table-query"
+import { useStockLocationPermissions } from "../../../../../hooks/use-resource-permissions"
 
 const PAGE_SIZE = 20
 
@@ -21,6 +22,7 @@ export const ReservationItemTable = ({
   const { searchParams, raw } = useReservationsTableQuery({
     pageSize: PAGE_SIZE,
   })
+  const { canRead: canReadStockLocations } = useStockLocationPermissions()
 
   const { reservations, count, isPending, isError, error } =
     useReservationItems({
@@ -32,7 +34,7 @@ export const ReservationItemTable = ({
     {
       id: (reservations || []).map((r) => r.location_id),
     },
-    { enabled: true }
+    { enabled: canReadStockLocations }
   )
 
   const data = useMemo<ExtendedReservationItem[]>(() => {

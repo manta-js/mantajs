@@ -9,11 +9,14 @@ import { useDataTableDateColumns } from "../../../../../components/data-table/he
 import { useDataTableDateFilters } from "../../../../../components/data-table/helpers/general/use-data-table-date-filters"
 import { useUsers } from "../../../../../hooks/api/users"
 import { useQueryParams } from "../../../../../hooks/use-query-params"
+import { useInvitePermissions } from "../../../../../hooks/use-resource-permissions"
 import { UserListTableActions } from "./user-list-table-actions"
 
 const PAGE_SIZE = 20
 
 export const UserListTable = () => {
+  const { canCreate: canCreateInvite, canRead: canReadInvite } =
+    useInvitePermissions()
   const { q, order, offset } = useQueryParams(["q", "order", "offset"])
   const { users, count, isPending, isError, error } = useUsers(
     {
@@ -32,7 +35,7 @@ export const UserListTable = () => {
 
   const { t } = useTranslation()
 
-  const canInvite = true
+  const canInvite = canCreateInvite && canReadInvite
 
   if (isError) {
     throw error

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { HttpTypes } from "@medusajs/types"
 import { useNavigate } from "react-router-dom"
 import { useCancelExchangeRequest } from "../../../../../hooks/api/exchanges"
+import { useOrderExchangePermissions } from "../../../../../hooks/use-resource-permissions"
 import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 
 type ActiveOrderExchangeSectionProps = {
@@ -16,8 +17,13 @@ export const ActiveOrderExchangeSection = ({
 }: ActiveOrderExchangeSectionProps) => {
   const spacePath = useSpacePath()
   const { t } = useTranslation()
-  const canContinue = true
-  const canDiscard = true
+  const {
+    canCreate: canCreateExchange,
+    canUpdate: canUpdateExchange,
+    canDelete: canDeleteExchange,
+  } = useOrderExchangePermissions()
+  const canContinue = canCreateExchange && canUpdateExchange
+  const canDiscard = canDeleteExchange
   const exchangeId = orderPreview?.order_change?.exchange_id
 
   const { mutateAsync: cancelExchange } = useCancelExchangeRequest(

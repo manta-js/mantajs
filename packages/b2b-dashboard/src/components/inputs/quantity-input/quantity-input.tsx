@@ -1,11 +1,6 @@
+import type { ForwardRefExoticComponent, RefAttributes } from "react"
 import { clx, Input, Text } from "@medusajs/ui"
-import {
-  ComponentPropsWithoutRef,
-  ElementRef,
-  forwardRef,
-  ForwardRefExoticComponent,
-  RefAttributes,
-} from "react"
+import { ComponentPropsWithoutRef, ElementRef, forwardRef } from "react"
 
 type QuantityInputProps = Omit<
   ComponentPropsWithoutRef<typeof Input>,
@@ -27,9 +22,7 @@ type QuantityInputProps = Omit<
  * anchor the native number stepper to that box, leaving the stepper floating
  * short of the separator.
  */
-export const QuantityInput: ForwardRefExoticComponent<
-  QuantityInputProps & RefAttributes<ElementRef<typeof Input>>
-> = forwardRef<
+export const QuantityInput: ForwardRefExoticComponent<QuantityInputProps & RefAttributes<ElementRef<typeof Input>>> = forwardRef<
   ElementRef<typeof Input>,
   QuantityInputProps
 >(({ unitOfMeasure, className, size = "base", ...props }, ref) => {
@@ -55,7 +48,7 @@ export const QuantityInput: ForwardRefExoticComponent<
         "hover:bg-ui-bg-field-hover",
         "focus-within:shadow-borders-interactive-with-active",
         size === "small" ? "h-7" : "h-8",
-        isInvalid && "!shadow-borders-error",
+        isInvalid && "shadow-borders-error!",
         className
       )}
     >
@@ -64,7 +57,7 @@ export const QuantityInput: ForwardRefExoticComponent<
         type="number"
         className={clx(
           "txt-compact-small text-ui-fg-base placeholder-ui-fg-muted",
-          "size-full min-w-0 flex-1 appearance-none bg-transparent px-2 outline-none",
+          "size-full min-w-0 flex-1 appearance-none bg-transparent px-2 outline-hidden",
           "disabled:cursor-not-allowed disabled:text-ui-fg-disabled",
           size === "small" ? "py-1" : "py-1.5"
         )}

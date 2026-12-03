@@ -2,14 +2,14 @@
 
 Installez la version npm exacte, gardez votre configuration et exécutez le build Admin Medusa.
 
-@mantajs/dashboard 1.0.1 · Medusa 2.23.1
+@mantajs/dashboard 1.0.2 · Medusa 2.23.1
 
 ## Installer le paquet
 
-Vérifiez les versions exactes des dépendances Medusa. Installez le paquet et enveloppez les options `admin` existantes de `medusa-config.ts` avec le helper. Construisez l’Admin, puis vérifiez Settings > Commerce et une page Company avec le Core.
+Partez d’une [application Medusa 2.23.1 fonctionnelle](https://docs.medusajs.com/resources/create-medusa-app). Installez le paquet et enveloppez les options `admin` existantes de `medusa-config.ts` avec le helper. Construisez l’Admin, puis vérifiez Settings > Commerce et une page Company avec le Core.
 
 ```sh
-npm install @mantajs/dashboard@1.0.1
+npm install @mantajs/dashboard@1.0.2
 ```
 
 ```ts

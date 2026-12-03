@@ -20,8 +20,11 @@ import { useTranslation } from "react-i18next"
 
 import { useStore } from "../../../hooks/api/store"
 import { LayoutComposer } from "../../layout-composer"
+import { PermissionGuard } from "../../common/permission-guard"
+import { usePermissions } from "../../../providers/permissions-provider"
+import type { Permission } from "../../../lib/permissions"
 import { Skeleton } from "../../common/skeleton"
-import { INavItem, NavItem } from "../../layout/nav-item"
+import { INavItem, NavItem, usePermittedNavItems, filterPermittedNavItems } from "../../layout/nav-item"
 import { Shell } from "../../layout/shell"
 
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
@@ -85,12 +88,12 @@ const MainSidebar = () => {
   return (
     <aside className="flex flex-1 flex-col justify-between overflow-y-auto">
       <div className="flex flex-1 flex-col">
-        <div className="sticky top-0 bg-ui-bg-subtle">
+        <PermissionGuard resource="store" operation="read"><div className="sticky top-0 bg-ui-bg-subtle">
             <Header />
             <div className="px-3">
               <Divider variant="dashed" />
             </div>
-          </div>
+          </div></PermissionGuard>
         <div className="flex flex-1 flex-col justify-between">
           <div className="flex flex-1 flex-col">
             <SidebarRoutes />
@@ -152,7 +155,7 @@ const Header = () => {
         <DropdownMenu.Trigger
           disabled={!isLoaded}
           className={clx(
-            "grid w-full grid-cols-[24px_1fr_15px] items-center gap-x-3 rounded-md bg-ui-bg-subtle p-0.5 pe-2 outline-none transition-fg",
+            "grid w-full grid-cols-[24px_1fr_15px] items-center gap-x-3 rounded-md bg-ui-bg-subtle p-0.5 pe-2 outline-hidden transition-fg",
             "hover:bg-ui-bg-subtle-hover",
             "data-[state=open]:bg-ui-bg-subtle-hover",
             "focus-visible:shadow-borders-focus"
@@ -180,7 +183,7 @@ const Header = () => {
           <EllipsisHorizontal className="text-ui-fg-muted" />
         </DropdownMenu.Trigger>
         {isLoaded && (
-          <DropdownMenu.Content className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-0">
+          <DropdownMenu.Content className="w-(--radix-dropdown-menu-trigger-width) min-w-0">
             <div className="flex items-center gap-x-3 px-2 py-1">
               <Avatar variant="squared" size="small" fallback={fallback} />
               <div className="flex flex-col overflow-hidden">
@@ -217,6 +220,15 @@ const Header = () => {
   )
 }
 
+const NATIVE_MENU_PERMISSIONS: Record<string, Permission> = {
+  "/orders": "order:read", "/products": "product:read", "/collections": "product_collection:read", "/categories": "product_category:read", "/product-options": "product_option:read", "/inventory": "inventory_item:read", "/reservations": "reservation_item:read", "/customers": "customer:read", "/buyers": "customer:read", "/customer-groups": "customer_group:read", "/promotions": "promotion:read", "/campaigns": "campaign:read", "/price-lists": "price_list:read",
+}
+const menuPermissions = (to: string): Permission[] | undefined => {
+  const nativePath = to.replace(/^\/b2b(?=\/)/, "")
+  const permission = NATIVE_MENU_PERMISSIONS[nativePath]
+  return permission ? [permission] : undefined
+}
+
 const MENU_ICONS: Record<MenuIcon, ReactNode> = {
   orders: <ShoppingCart />,
   products: <Tag />,
@@ -238,6 +250,7 @@ type NavSection = {
  * sections of the commerce mode. Null until the commerce settings answer.
  */
 const useCoreSections = (): NavSection[] | null => {
+  const { hasAllPermissions } = usePermissions()
   const { t } = useTranslation()
   const { getExtensionRoutePaths } = useExtension()
   const commerce = useCommerceMenuState()
@@ -250,9 +263,11 @@ const useCoreSections = (): NavSection[] | null => {
     icon: link.icon ? MENU_ICONS[link.icon] : undefined,
     label: t(link.label as never),
     to: link.to,
+    permissions: menuPermissions(link.to),
     items: (link.items ?? []).map((item) => ({
       label: t(item.label as never),
       to: item.to,
+      permissions: menuPermissions(item.to),
     })),
   })
 
@@ -262,7 +277,7 @@ const useCoreSections = (): NavSection[] | null => {
   }).map((section) => ({
     id: section.id,
     heading: section.heading ? t(section.heading as never) : undefined,
-    routes: section.links.map(toItem),
+    routes: filterPermittedNavItems(section.links.map(toItem), hasAllPermissions),
   }))
 }
 
@@ -275,7 +290,7 @@ const Searchbar = () => {
       <button
         onClick={toggleSearch}
         className={clx(
-          "flex w-full items-center gap-x-2.5 rounded-md bg-ui-bg-subtle px-2 py-1 text-ui-fg-subtle outline-none",
+          "flex w-full items-center gap-x-2.5 rounded-md bg-ui-bg-subtle px-2 py-1 text-ui-fg-subtle outline-hidden",
           "hover:bg-ui-bg-subtle-hover",
           "focus-visible:shadow-borders-focus"
         )}
@@ -314,6 +329,7 @@ const SidebarRoutes = () => {
   const sections = useCoreSections()
 
   const { getMenu } = useExtension()
+  const menuItems = usePermittedNavItems(getMenu("coreExtensions"))
 
   if (!sections) {
     return (
@@ -326,7 +342,6 @@ const SidebarRoutes = () => {
   }
 
   const coreRoutes = sections.flatMap((section) => section.routes)
-  const menuItems = getMenu("coreExtensions")
 
   menuItems.forEach((item) => {
     if (item.nested) {
@@ -409,9 +424,13 @@ const SidebarRoutes = () => {
 const UtilitySection = () => {
   const location = useLocation()
   const { t } = useTranslation()
+  const { getWidgets } = useExtension()
 
   return (
-    <div className="flex flex-col gap-y-0.5 px-3 py-3">
+    <div className="flex flex-col gap-y-2 px-3 py-3">
+      {getWidgets("sidebar.settings.before").map((Component, i) => {
+        return <Component key={i} />
+      })}
       <NavItem
         label={t("app.nav.settings.header")}
         to="/settings"

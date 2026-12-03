@@ -17,6 +17,20 @@ vi.mock("react-i18next", () => ({
   }),
 }))
 
+vi.mock("../../../../../hooks/use-resource-permissions", () => {
+  const allowed = () => ({ canCreate: true, canUpdate: true })
+  return {
+    useOrderChangePermissions: allowed,
+    useOrderClaimPermissions: allowed,
+    useOrderExchangePermissions: allowed,
+    useOrderPermissions: allowed,
+    usePaymentCollectionPermissions: allowed,
+    useRefundPermissions: allowed,
+    useReservationItemPermissions: allowed,
+    useReturnPermissions: allowed,
+  }
+})
+
 vi.mock("../../../../../components/common/action-menu", () => ({
   ActionMenu: ({ children }: { children?: React.ReactNode }) => (
     <>{children}</>

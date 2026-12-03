@@ -1,7 +1,7 @@
 # Trust, authorization and refusals
 
-Navigation visibility grants no permission. All native and company API requests must be authorized by the server. `permissions` on upstream menu definitions is accepted and ignored; no Enterprise permission hooks, guards, policies or roles are exported. An RBAC backend is unsupported and the application refuses to continue. Admin SSO is not available; use email/password.
+Navigation visibility grants no permission. Native permission providers, resource guards, route-loader guards, module discovery and SSO feature checks retain the official Medusa 2.23.1 behavior. Manta commerce menus filter native resources through that permission provider. Company APIs keep their server-side scope checks. Browser permissions never replace server authorization.
 
-Do not package tokens or backend secrets into browser configuration. Use host CORS/auth configuration and preserve plugin server checks. One React Query provider avoids split caches but is not tenant authorization: Core APIs scope company operations. The fork keeps upstream notices and scans excluded Enterprise sources/symbols/hashes on trees, archives and ejected copies. Never restore excluded code to make an integration compile.
+Admin integration code is MIT in 2.23.1; the proprietary Enterprise backend modules remain separately licensed. This package does not include them, enable their feature flags, bypass their license validation or qualify an Enterprise deployment profile. The license scanner rejects restricted backend imports and copied source hashes, including in ejected trees and archives.
 
-See [API](api.md) for entry points and [operations](operations.md) for recovery.
+Do not package tokens or backend secrets into browser configuration. Keep host authentication, CORS and provider settings. Shared React Query providers prevent duplicate state but are not tenant authorization. See [API](api.md) and [operations](operations.md).

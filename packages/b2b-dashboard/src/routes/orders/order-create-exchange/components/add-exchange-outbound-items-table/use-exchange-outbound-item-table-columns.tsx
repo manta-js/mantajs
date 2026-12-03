@@ -1,5 +1,7 @@
+import type { ColumnDef as PortableColumnDef } from "@tanstack/react-table"
 import { Checkbox } from "@medusajs/ui"
 import { createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -12,9 +14,9 @@ import {
   VariantInventoryHeader,
 } from "../../../../../components/table/table-cells/product/variant-inventory-cell"
 
-const columnHelper = createColumnHelper<any>()
+const columnHelper = createColumnHelper<DataTableFeatures, any>()
 
-export const useExchangeOutboundItemTableColumns = (currencyCode: string) => {
+export const useExchangeOutboundItemTableColumns = (currencyCode: string) : PortableColumnDef<DataTableFeatures, any, any>[] => {
   const { t } = useTranslation()
 
   return useMemo(
@@ -25,6 +27,7 @@ export const useExchangeOutboundItemTableColumns = (currencyCode: string) => {
           return (
             <Checkbox
               checked={
+                !table.getIsAllPageRowsSelected() &&
                 table.getIsSomePageRowsSelected()
                   ? "indeterminate"
                   : table.getIsAllPageRowsSelected()

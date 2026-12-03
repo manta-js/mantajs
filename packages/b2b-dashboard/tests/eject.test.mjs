@@ -22,7 +22,7 @@ test("eject copies the sources, notices, preset and a manifest without tests", (
   assert.ok(!fs.existsSync(path.join(out, "src/lib/thing.test.ts")))
   const manifest = JSON.parse(read(out, "EJECTED.json"))
   assert.equal(manifest.from.name, "@mantajs/dashboard")
-  assert.equal(manifest.upstream.upstreamVersion, "2.22.5")
+  assert.equal(manifest.upstream.upstreamVersion, "2.23.1")
   assert.equal(manifest.license_scan.findings, 0)
   assert.ok(manifest.files.some((f) => f.path === "src/app.tsx" && /^[0-9a-f]{64}$/.test(f.sha256)))
   assert.ok(manifest.dependencies.some((row) => row.name === "react" && row.status === "ok"))
@@ -47,12 +47,12 @@ test("eject refuses src/admin, paths outside the project and non-projects", (t) 
 
 test("an Enterprise file in the sources aborts the ejection and leaves nothing behind", (t) => {
   const packageRoot = dashboardPackage(t, {
-    files: { "src/hooks/use-resource-permissions.tsx": "export const x = 1\n" },
+    files: { "src/lib/restricted.ts": 'export { default } from "@medusajs/rbac"\n' },
   })
   const projectDir = project(t)
   assert.throws(
     () => eject({ projectDir, packageRoot }),
-    (error) => error.findings.some((f) => f.kind === "enterprise-path")
+    (error) => error.findings.some((f) => f.kind === "enterprise-import")
   )
   assert.deepEqual(fs.readdirSync(projectDir).sort(), ["node_modules", "package.json"])
 })

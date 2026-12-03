@@ -122,7 +122,6 @@ export const useComboboxData = <
     searchValue,
     onSearchValueChange,
     disabled,
-    data,
     ...rest,
   }
 }

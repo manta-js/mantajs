@@ -96,13 +96,14 @@ export const useCreateProductOption = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.productOption.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: productOptionsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -117,11 +118,12 @@ export const useUpdateProductOption = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.productOption.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       invalidateProductOptionQueries(id)
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -136,11 +138,12 @@ export const useDeleteProductOption = (
   return useMutation({
     mutationFn: () => sdk.admin.productOption.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       invalidateProductOptionQueries(id)
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -154,11 +157,12 @@ export const useDeleteProductOptionLazy = (
   return useMutation({
     mutationFn: (id: string) => sdk.admin.productOption.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       invalidateProductOptionQueries()
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -221,11 +225,12 @@ export const useUpdateProductOptionValue = (
     mutationFn: (payload) =>
       sdk.admin.productOption.updateValue(optionId, valueId, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       invalidateProductOptionQueries(optionId)
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -241,11 +246,12 @@ export const useDeleteProductOptionValue = (
   return useMutation({
     mutationFn: () => sdk.admin.productOption.deleteValue(optionId, valueId),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       invalidateProductOptionQueries(optionId)
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -261,10 +267,11 @@ export const useDeleteProductOptionValueLazy = (
     mutationFn: (valueId: string) =>
       sdk.admin.productOption.deleteValue(optionId, valueId),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       invalidateProductOptionQueries(optionId)
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

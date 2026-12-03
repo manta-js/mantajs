@@ -22,7 +22,6 @@ import {
   AdminPaymentCollection,
   AdminPlugin,
   AdminRegion,
-  AdminReservation,
   AdminReturn,
   AdminReturnItem,
   AdminReturnReason,
@@ -41,6 +40,7 @@ import {
   usePrompt,
 } from "@medusajs/ui"
 
+import { AdminReservation } from "@medusajs/types"
 import {
   Action,
   ActionGroup,
@@ -55,6 +55,16 @@ import { useMarkPaymentCollectionAsPaid } from "../../../../../hooks/api/payment
 import { useReservationItems } from "../../../../../hooks/api/reservations"
 import { useReturns } from "../../../../../hooks/api/returns"
 import { useDate } from "../../../../../hooks/use-date"
+import {
+  useOrderChangePermissions,
+  useOrderClaimPermissions,
+  useOrderExchangePermissions,
+  useOrderPermissions,
+  usePaymentCollectionPermissions,
+  useRefundPermissions,
+  useReservationItemPermissions,
+  useReturnPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { getTotalCreditLines } from "../../../../../lib/credit-line"
 import { formatCurrency } from "../../../../../lib/format-currency"
 import { getReservationsLimitCount } from "../../../../../lib/orders"
@@ -85,11 +95,17 @@ export const OrderSummarySection = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
 
+  const { canUpdate: canUpdateOrder } = useOrderPermissions()
+  const { canUpdate: canUpdateReturn } = useReturnPermissions()
+  const { canCreate: canCreateReservation } = useReservationItemPermissions()
+  const { canUpdate: canUpdatePaymentCollection } =
+    usePaymentCollectionPermissions()
+  const { canCreate: canCreateRefund } = useRefundPermissions()
 
-  const canReceiveReturn = true
-  const canAllocate = true
-  const canMarkAsPaid = true
-  const canRefund = true
+  const canReceiveReturn = canUpdateReturn
+  const canAllocate = canCreateReservation
+  const canMarkAsPaid = canUpdatePaymentCollection && canUpdateOrder
+  const canRefund = canCreateRefund && canUpdateOrder
 
   const { reservations } = useReservationItems(
     {
@@ -311,11 +327,19 @@ const Header = ({
 }) => {
   const spacePath = useSpacePath()
   const { t } = useTranslation()
+  const { canCreate: canCreateOrderChange, canUpdate: canUpdateOrderChange } =
+    useOrderChangePermissions()
+  const { canCreate: canCreateReturn, canUpdate: canUpdateReturn } =
+    useReturnPermissions()
+  const { canCreate: canCreateExchange, canUpdate: canUpdateExchange } =
+    useOrderExchangePermissions()
+  const { canCreate: canCreateClaim, canUpdate: canUpdateClaim } =
+    useOrderClaimPermissions()
 
-  const canEditOrder = true
-  const canCreateReturnAction = true
-  const canCreateExchangeAction = true
-  const canCreateClaimAction = true
+  const canEditOrder = canCreateOrderChange && canUpdateOrderChange
+  const canCreateReturnAction = canCreateReturn && canUpdateReturn
+  const canCreateExchangeAction = canCreateExchange && canUpdateExchange
+  const canCreateClaimAction = canCreateClaim && canUpdateClaim
 
   // is ture if there is no shipped items ATM
   const shouldDisableReturn = order.items.every(
@@ -480,7 +504,7 @@ const Item = ({
                 </span>
               }
             >
-              <ReceiptPercent className="flex-shrink self-center text-ui-fg-subtle" />
+              <ReceiptPercent className="shrink self-center text-ui-fg-subtle" />
             </Tooltip>
           )}
         </div>
@@ -514,7 +538,7 @@ const Item = ({
           </div>
 
           <div className="flex items-center justify-end">
-            <Text size="small" className="pt-[1px]">
+            <Text size="small" className="pt-px">
               {getLocaleAmount(item.subtotal || 0, currencyCode)}
             </Text>
           </div>
@@ -608,7 +632,7 @@ const Cost = ({
   tooltip?: ReactNode
 }) => (
   <div className="grid grid-cols-3 items-center">
-    <Text as="div" size="small" leading="compact">
+    <Text size="small" leading="compact">
       {label} {tooltip}
     </Text>
     <div className="text-right">
@@ -707,7 +731,7 @@ const CostBreakdown = ({
                     </span>
                   </div>
                   <div className="relative flex-1">
-                    <div className="bottom-[calc(50% - 2px)] absolute h-[1px] w-full border-b border-dashed" />
+                    <div className="bottom-[calc(50% - 2px)] absolute h-px w-full border-b border-dashed" />
                   </div>
                   <span className="txt-small text-ui-fg-muted">
                     {getLocaleAmount(sm.subtotal, order.currency_code)}
@@ -759,7 +783,7 @@ const CostBreakdown = ({
                     </span>
                   </div>
                   <div className="relative flex-1">
-                    <div className="bottom-[calc(50% - 2px)] absolute h-[1px] w-full border-b border-dashed" />
+                    <div className="bottom-[calc(50% - 2px)] absolute h-px w-full border-b border-dashed" />
                   </div>
                   <span className="txt-small text-ui-fg-muted">
                     {getLocaleAmount(total, order.currency_code)}
@@ -873,7 +897,7 @@ const DiscountAndTotalBreakdown = ({
                   <span className="txt-small">({codes.join(", ")})</span>
                 </div>
                 <div className="relative flex-1">
-                  <div className="bottom-[calc(50% - 2px)] absolute h-[1px] w-full border-b border-dashed" />
+                  <div className="bottom-[calc(50% - 2px)] absolute h-px w-full border-b border-dashed" />
                 </div>
                 <span className="txt-small text-ui-fg-muted">
                   {getLocaleAmount(total, order.currency_code)}
@@ -944,7 +968,7 @@ const DiscountAndTotalBreakdown = ({
                       </Text>
                     </div>
                     <div className="relative flex-1">
-                      <div className="bottom-[calc(50% - 2px)] absolute h-[1px] w-full border-b border-dashed" />
+                      <div className="bottom-[calc(50% - 2px)] absolute h-px w-full border-b border-dashed" />
                     </div>
                     <span className="txt-small text-ui-fg-muted">
                       {getLocaleAmount(
@@ -1019,7 +1043,7 @@ const InventoryKitBreakdown = ({ item }: { item: AdminOrderLineItem }) => {
                   </span>
                 </div>
                 <div className="relative flex-1">
-                  <div className="bottom-[calc(50% - 2px)] absolute h-[1px] w-full border-b border-dashed" />
+                  <div className="bottom-[calc(50% - 2px)] absolute h-px w-full border-b border-dashed" />
                 </div>
                 <span className="txt-small text-ui-fg-muted">
                   {i.required_quantity}x

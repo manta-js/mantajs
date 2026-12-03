@@ -16,6 +16,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { useUpdateProduct } from "../../../../../hooks/api/products"
 import { HttpTypes } from "@medusajs/types"
+import { useProductPermissions } from "../../../../../hooks/use-resource-permissions"
 
 type ProductMedisaSectionProps = {
   product: HttpTypes.AdminProduct
@@ -26,6 +27,7 @@ export const ProductMediaSection = ({ product }: ProductMedisaSectionProps) => {
   const prompt = usePrompt()
   const navigate = useNavigate()
 
+  const { canUpdate } = useProductPermissions()
 
   const [selection, setSelection] = useState<Record<string, boolean>>({})
 
@@ -88,7 +90,7 @@ export const ProductMediaSection = ({ product }: ProductMedisaSectionProps) => {
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{t("products.media.label")}</Heading>
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {
@@ -114,7 +116,7 @@ export const ProductMediaSection = ({ product }: ProductMedisaSectionProps) => {
                 className="group relative aspect-square size-full cursor-pointer overflow-hidden rounded-[8px] shadow-elevation-card-rest transition-fg hover:shadow-elevation-card-hover"
                 key={i.id}
               >
-                {(
+                {canUpdate && (
                   <div
                     className={clx(
                       "invisible absolute right-2 top-2 opacity-0 transition-fg group-hover:visible group-hover:opacity-100",
@@ -162,7 +164,7 @@ export const ProductMediaSection = ({ product }: ProductMedisaSectionProps) => {
               {t("products.media.emptyState.description")}
             </Text>
           </div>
-          {(
+          {canUpdate && (
             <Button size="small" variant="secondary" asChild>
               <Link to="media?view=edit">
                 {t("products.media.emptyState.action")}
@@ -171,7 +173,7 @@ export const ProductMediaSection = ({ product }: ProductMedisaSectionProps) => {
           )}
         </div>
       )}
-      <CommandBar open={!!Object.keys(selection).length}>
+      <CommandBar open={canUpdate && !!Object.keys(selection).length}>
         <CommandBar.Bar>
           <CommandBar.Value>
             {t("general.countSelected", {

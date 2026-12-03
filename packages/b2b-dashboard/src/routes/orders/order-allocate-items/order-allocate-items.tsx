@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next"
 import { useParams } from "react-router-dom"
 
 import { useOrder } from "../../../hooks/api/orders"
@@ -7,7 +6,6 @@ import { OrderAllocateItemsForm } from "./components/order-create-fulfillment-fo
 
 export function OrderAllocateItems() {
   const { id } = useParams()
-  const { t } = useTranslation()
 
   const { order, isLoading, isError, error } = useOrder(id!, {
     fields:
@@ -22,9 +20,6 @@ export function OrderAllocateItems() {
 
   return (
     <RouteFocusModal>
-      <RouteFocusModal.Title asChild>
-        <span className="sr-only">{t("orders.allocateItems.title")}</span>
-      </RouteFocusModal.Title>
       {ready && <OrderAllocateItemsForm order={order} />}
     </RouteFocusModal>
   )

@@ -8,6 +8,7 @@ import * as hooks from "../../../../components/data-table/helpers/sales-channels
 import { useStore } from "../../../../hooks/api"
 import { useSalesChannels } from "../../../../hooks/api/sales-channels"
 import { SalesChannelListTableActions } from "./sales-channel-list-table-actions"
+import { useSalesChannelPermissions } from "../../../../hooks/use-resource-permissions"
 
 export type SalesChannelWithIsDefault = HttpTypes.AdminSalesChannel & {
   is_default?: boolean
@@ -17,6 +18,7 @@ const PAGE_SIZE = 20
 
 export const SalesChannelListTable = () => {
   const { t } = useTranslation()
+  const { canCreate } = useSalesChannelPermissions()
 
   const { store } = useStore()
 
@@ -61,10 +63,12 @@ export const SalesChannelListTable = () => {
         heading={t("salesChannels.domain")}
         subHeading={t("salesChannels.subtitle")}
         action={
-          {
+          canCreate
+            ? {
                 label: t("actions.create"),
                 to: "/settings/sales-channels/create",
               }
+            : undefined
         }
         rowHref={(row) => `/settings/sales-channels/${row.id}`}
       />

@@ -1,4 +1,4 @@
-import type { DataTableColumnDef } from "@medusajs/ui"
+import type { DataTableColumnDef as PortableDataTableColumnDef } from "@medusajs/ui"
 import { HttpTypes } from "@medusajs/types"
 import { createDataTableColumnHelper, StatusBadge } from "@medusajs/ui"
 import { useTranslation } from "react-i18next"
@@ -8,12 +8,18 @@ import { PlaceholderCell } from "../../../components/table/table-cells/common/pl
 import { getFormattedAddress } from "../../../lib/addresses"
 import { FulfillmentSetType } from "../common/constants"
 import { ListSummary } from "../../../components/common/list-summary"
+import {
+  useFulfillmentSetPermissions,
+  useSalesChannelPermissions,
+} from "../../../hooks/use-resource-permissions"
 import { LocationListTableActions } from "./location-list-table-actions"
 
 const columnHelper = createDataTableColumnHelper<HttpTypes.AdminStockLocation>()
 
-export const useLocationListTableColumns = (): DataTableColumnDef<HttpTypes.AdminStockLocation, any>[] => {
+export const useLocationListTableColumns = () : PortableDataTableColumnDef<HttpTypes.AdminStockLocation, any>[] => {
   const { t } = useTranslation()
+  const { canRead: canReadSalesChannels } = useSalesChannelPermissions()
+  const { canRead: canReadFulfillmentSets } = useFulfillmentSetPermissions()
 
   return useMemo(
     () => [
@@ -53,7 +59,8 @@ export const useLocationListTableColumns = (): DataTableColumnDef<HttpTypes.Admi
           )
         },
       }),
-      ...([
+      ...(canReadFulfillmentSets
+        ? [
             columnHelper.accessor("fulfillment_sets", {
               id: "shipping_fulfillment",
               header: t("stockLocations.fulfillmentSets.shipping.header"),
@@ -96,8 +103,10 @@ export const useLocationListTableColumns = (): DataTableColumnDef<HttpTypes.Admi
                 )
               },
             }),
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadSalesChannels
+        ? [
             columnHelper.accessor("sales_channels", {
               header: t("stockLocations.salesChannels.label"),
               cell: ({ getValue }) => {
@@ -118,12 +127,13 @@ export const useLocationListTableColumns = (): DataTableColumnDef<HttpTypes.Admi
                 )
               },
             }),
-          ]),
+          ]
+        : []),
       columnHelper.display({
         id: "action",
         cell: ({ row }) => <LocationListTableActions location={row.original} />,
       }),
     ],
-    [t]
+    [canReadSalesChannels, canReadFulfillmentSets, t]
   )
 }

@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom"
 import { JsonViewSection } from "../../../common/json-view-section"
 import { MetadataSection } from "../../../common/metadata-section"
 import { PageProps } from "../types"
+import { RequiredPermissionsSection } from "../../../common/required-permissions-section"
 
 export const SingleColumnPage = <TData,>({
   children,
@@ -61,7 +62,7 @@ export const SingleColumnPage = <TData,>({
       })}
       {showMetadata && <MetadataSection data={data!} />}
       {showJSON && <JsonViewSection data={data!} />}
-      {showRequiredPermissions && null}
+      {showRequiredPermissions && <RequiredPermissionsSection />}
       {hasOutlet && <Outlet />}
     </div>
   )

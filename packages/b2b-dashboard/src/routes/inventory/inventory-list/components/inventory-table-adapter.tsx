@@ -10,6 +10,7 @@ import {
 } from "../../../../lib/table/table-adapters"
 import { INVENTORY_ITEM_IDS_KEY } from "../../common/constants"
 import { InventoryActions } from "./inventory-actions"
+import { useInventoryItemPermissions } from "../../../../hooks/use-resource-permissions"
 
 export function createInventoryTableAdapter({
   t,
@@ -51,10 +52,23 @@ export function createInventoryTableAdapter({
     ],
     useData: (fields, params) => {
       const { inventory_items, count, isError, error, isPending } =
-        useInventoryItems({
-          fields,
-          ...params,
-        })
+        useInventoryItems(
+          {
+            fields,
+            ...params,
+          },
+          {
+            placeholderData: (previousData, previousQuery: any) => {
+              // Only keep placeholder data if the fields haven't changed
+              const prevFields =
+                previousQuery?.[previousQuery?.length - 1]?.query?.fields
+              if (prevFields && prevFields !== fields) {
+                return undefined
+              }
+              return previousData
+            },
+          }
+        )
       return {
         data: inventory_items,
         count,
@@ -67,8 +81,8 @@ export function createInventoryTableAdapter({
     renderRowActions: (row) => (
       <InventoryActions
         item={row}
-        canUpdate={true}
-        canDelete={true}
+        canUpdate={canUpdate}
+        canDelete={canDelete}
       />
     ),
     transformColumns: (columns) => {
@@ -105,8 +119,9 @@ export function createInventoryTableAdapter({
 export function useInventoryTableAdapter(): TableAdapter<HttpTypes.AdminInventoryItem> {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { canUpdate, canDelete } = useInventoryItemPermissions()
   return useMemo(
-    () => createInventoryTableAdapter({ t, navigate, canUpdate: true, canDelete: true }),
-    [t, navigate]
+    () => createInventoryTableAdapter({ t, navigate, canUpdate, canDelete }),
+    [t, navigate, canUpdate, canDelete]
   )
 }

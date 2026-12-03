@@ -51,9 +51,19 @@ import {
   isReturnOption,
 } from "../../../../../lib/shipping-options"
 import {
+  useFulfillmentProviderPermissions,
+  useFulfillmentSetPermissions,
+  useInventoryItemPermissions,
+  useServiceZonePermissions,
+  useShippingOptionPermissions,
+  useShippingProfilePermissions,
+  useStockLocationPermissions,
+} from "../../../../../hooks/use-resource-permissions"
+import {
   FulfillmentSetType,
   ShippingOptionPriceType,
 } from "../../../common/constants"
+import { PermissionGuard } from "../../../../../components/common/permission-guard"
 
 type LocationGeneralSectionProps = {
   location: HttpTypes.AdminStockLocation
@@ -79,7 +89,8 @@ export const LocationGeneralSection = ({
         </div>
       </Container>
 
-      <FulfillmentSet
+      <PermissionGuard permission="fulfillment_set:read">
+        <FulfillmentSet
           locationId={location.id}
           locationName={location.name}
           type={FulfillmentSetType.Pickup}
@@ -87,8 +98,10 @@ export const LocationGeneralSection = ({
             (f) => f.type === FulfillmentSetType.Pickup
           )}
         />
+      </PermissionGuard>
 
-      <FulfillmentSet
+      <PermissionGuard permission="fulfillment_set:read">
+        <FulfillmentSet
           locationId={location.id}
           locationName={location.name}
           type={FulfillmentSetType.Shipping}
@@ -96,6 +109,7 @@ export const LocationGeneralSection = ({
             (f) => f.type === FulfillmentSetType.Shipping
           )}
         />
+      </PermissionGuard>
     </>
   )
 }
@@ -113,9 +127,17 @@ function ShippingOption({
 }: ShippingOptionProps) {
   const prompt = usePrompt()
   const { t } = useTranslation()
+  const { canUpdate: canUpdateLocation } = useStockLocationPermissions()
+  const {
+    canUpdate: canUpdateShippingOption,
+    canDelete: canDeleteShippingOption,
+  } = useShippingOptionPermissions()
+  const { canRead: canReadShippingProfiles } = useShippingProfilePermissions()
+  const { canRead: canReadFulfillmentProviders } =
+    useFulfillmentProviderPermissions()
 
-  const canUpdate = true
-  const canDelete = true
+  const canUpdate = canUpdateLocation && canUpdateShippingOption
+  const canDelete = canUpdateLocation && canDeleteShippingOption
 
   const isStoreOption = isOptionEnabledInStore(option)
 
@@ -156,8 +178,8 @@ function ShippingOption({
       <div className="flex-1">
         <Text size="small" weight="plus">
           {option.name}{" "}
-          {`- ${option.shipping_profile.name}`} (
-          {formatProvider(option.provider_id)})
+          {canReadShippingProfiles && `- ${option.shipping_profile.name}`} (
+          {canReadFulfillmentProviders && formatProvider(option.provider_id)})
         </Text>
       </div>
       <Badge
@@ -171,7 +193,7 @@ function ShippingOption({
       {(() => {
         const groups: ActionGroup[] = []
 
-        {
+        if (canUpdate) {
           groups.push({
             actions: [
               {
@@ -190,7 +212,7 @@ function ShippingOption({
           })
         }
 
-        {
+        if (canDelete) {
           groups.push({
             actions: [
               {
@@ -222,7 +244,9 @@ function ServiceZoneOptions({
   type,
 }: ServiceZoneOptionsProps) {
   const { t } = useTranslation()
-  const canCreateOption = true
+  const { canUpdate: canUpdateLocation } = useStockLocationPermissions()
+  const { canCreate: canCreateShippingOption } = useShippingOptionPermissions()
+  const canCreateOption = canUpdateLocation && canCreateShippingOption
 
   const shippingOptions = zone.shipping_options.filter(
     (o) => !isReturnOption(o)
@@ -310,9 +334,16 @@ function ServiceZone({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const [open, setOpen] = useState(true)
+  const { canUpdate: canUpdateLocation } = useStockLocationPermissions()
+  const { canUpdate: canUpdateFulfillmentSet } = useFulfillmentSetPermissions()
+  const { canUpdate: canUpdateServiceZone, canDelete: canDeleteServiceZone } =
+    useServiceZonePermissions()
+  const { canRead: canReadShippingOptions } = useShippingOptionPermissions()
 
-  const canEditZone = true
-  const canDeleteZone = true
+  const canEditZone =
+    canUpdateLocation && canUpdateFulfillmentSet && canUpdateServiceZone
+  const canDeleteZone =
+    canUpdateLocation && canUpdateFulfillmentSet && canDeleteServiceZone
 
   const { mutateAsync: deleteZone } = useDeleteFulfillmentServiceZone(
     fulfillmentSetId,
@@ -388,7 +419,7 @@ function ServiceZone({
           <Map />
         </IconAvatar>
 
-        <div className="grow-1 flex flex-1 flex-col">
+        <div className="grow flex flex-1 flex-col">
           <Text size="small" leading="compact" weight="plus">
             {zone.name}
           </Text>
@@ -399,7 +430,7 @@ function ServiceZone({
               inline
               n={1}
             />
-            {(
+            {canReadShippingOptions && (
               <>
                 <span>·</span>
                 <Text className="txt-small text-ui-fg-subtle">
@@ -419,7 +450,7 @@ function ServiceZone({
         </div>
 
         <div className="flex grow-0 items-center gap-4">
-          {(
+          {canReadShippingOptions && (
             <IconButton
               size="small"
               onClick={() => setOpen((s) => !s)}
@@ -469,7 +500,7 @@ function ServiceZone({
           })()}
         </div>
       </div>
-      {open && (
+      {open && canReadShippingOptions && (
         <ServiceZoneOptions
           fulfillmentSetId={fulfillmentSetId}
           locationId={locationId}
@@ -491,18 +522,25 @@ type FulfillmentSetProps = {
 function FulfillmentSet(props: FulfillmentSetProps) {
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate: canUpdateLocation } = useStockLocationPermissions()
+  const {
+    canCreate: canCreateFulfillmentSet,
+    canDelete: canDeleteFulfillmentSet,
+  } = useFulfillmentSetPermissions()
+  const { canCreate: canCreateServiceZone, canRead: canReadServiceZones } =
+    useServiceZonePermissions()
 
-  const canEnable = true
-  const canDisable = true
+  const canEnable = canUpdateLocation && canCreateFulfillmentSet
+  const canDisable = canUpdateLocation && canDeleteFulfillmentSet
 
-  const canCreateZone = true
+  const canCreateZone = canUpdateLocation && canCreateServiceZone
 
   const { fulfillmentSet, locationName, locationId, type } = props
 
   const fulfillmentSetExists = !!fulfillmentSet
 
   const hasServiceZones =
-    !!fulfillmentSet?.service_zones.length
+    !!fulfillmentSet?.service_zones.length && canReadServiceZones
 
   const { mutateAsync: createFulfillmentSet } =
     useCreateStockLocationFulfillmentSet(locationId)
@@ -648,6 +686,8 @@ function FulfillmentSet(props: FulfillmentSetProps) {
 const Actions = ({ location }: { location: HttpTypes.AdminStockLocation }) => {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const { canUpdate, canDelete } = useStockLocationPermissions()
+  const { canRead: canReadInventory } = useInventoryItemPermissions()
   const { mutateAsync } = useDeleteStockLocation(location.id)
   const prompt = usePrompt()
 
@@ -683,21 +723,25 @@ const Actions = ({ location }: { location: HttpTypes.AdminStockLocation }) => {
   }
 
   const firstGroupActions = [
-    {
+    canUpdate
+      ? {
           icon: <PencilSquare />,
           label: t("actions.edit"),
           to: `edit`,
-        },
-    {
+        }
+      : null,
+    canReadInventory
+      ? {
           icon: <ArchiveBox />,
           label: t("stockLocations.edit.viewInventory"),
           to: `/inventory?location_id=${location.id}`,
-        },
+        }
+      : null,
   ].filter(Boolean) as ActionGroup["actions"]
 
   const groups: ActionGroup[] = [{ actions: firstGroupActions }]
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

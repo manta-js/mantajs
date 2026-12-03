@@ -14,6 +14,11 @@ import { ActiveLocalesSection } from "./components/active-locales-section/active
 import { TranslationListSection } from "./components/translation-list-section/translation-list-section"
 import { TranslationsCompletionSection } from "./components/translations-completion-section/translations-completion-section"
 import { ListCheckbox } from "@medusajs/icons"
+import {
+  useStorePermissions,
+  useTranslationSettingPermissions,
+} from "../../../hooks/use-resource-permissions"
+import { PermissionGuard } from "../../../components/common/permission-guard"
 
 export type TranslatableEntity = {
   label: string
@@ -26,10 +31,19 @@ export type TranslatableEntity = {
 export const TranslationList = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const canManageEntities = true
+  const { canUpdate: canManageLocales } = useStorePermissions()
+  const {
+    canCreate: canCreateSettings,
+    canUpdate: canUpdateSettings,
+    canDelete: canDeleteSettings,
+    canRead: canReadTranslationSettings,
+  } = useTranslationSettingPermissions()
+  const canManageEntities =
+    canCreateSettings && canUpdateSettings && canDeleteSettings
+  const { canRead: canReadStore } = useStorePermissions()
 
   const { store, isPending, isError, error } = useStore(undefined, {
-    enabled: true,
+    enabled: canReadStore,
   })
   const {
     translation_settings,
@@ -41,7 +55,7 @@ export const TranslationList = () => {
       is_active: true,
     },
     {
-      enabled: true,
+      enabled: canReadTranslationSettings,
     }
   )
   const {
@@ -157,7 +171,7 @@ export const TranslationList = () => {
                 >
                   <div className="flex items-center justify-between gap-x-2">
                     <p>{t("translations.activeLocales.noLocalesTip")}.</p>
-                    {(
+                    {canManageLocales && (
                       <Button
                         onClick={handleManageLocales}
                         size="small"
@@ -184,16 +198,19 @@ export const TranslationList = () => {
         side: (
           <>
             <LayoutComposer.Entry id="ActiveLocalesSection">
-              <ActiveLocalesSection
+              <PermissionGuard permission="store:read">
+                <ActiveLocalesSection
                   locales={
                     store?.supported_locales?.map(
                       (suportedLocale) => suportedLocale.locale
                     ) ?? []
                   }
                 ></ActiveLocalesSection>
+              </PermissionGuard>
             </LayoutComposer.Entry>
             <LayoutComposer.Entry id="TranslationsCompletionSection">
-              <TranslationsCompletionSection
+              <PermissionGuard permission="store:read">
+                <TranslationsCompletionSection
                   statistics={statistics ?? {}}
                   locales={
                     store?.supported_locales?.map(
@@ -201,6 +218,7 @@ export const TranslationList = () => {
                     ) ?? []
                   }
                 />
+              </PermissionGuard>
             </LayoutComposer.Entry>
           </>
         ),

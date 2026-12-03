@@ -22,6 +22,10 @@ import {
   ActionGroup,
   ActionMenu,
 } from "../../../../../components/common/action-menu"
+import {
+  useTaxRatePermissions,
+  useTaxRegionPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { useProductTypes } from "../../../../../hooks/api/product-types"
 import { useProducts } from "../../../../../hooks/api/products"
 import { formatPercentage } from "../../../../../lib/percentage-helpers"
@@ -36,7 +40,9 @@ interface TaxOverrideCardProps extends ComponentPropsWithoutRef<"div"> {
 
 export const TaxOverrideCard = ({ taxRate }: TaxOverrideCardProps) => {
   const { t } = useTranslation()
-  const canUpdate = true
+  const { canUpdate: canUpdateTaxRegion, canDelete } = useTaxRegionPermissions()
+  const { canUpdate: canUpdateTaxRates } = useTaxRatePermissions()
+  const canUpdate = canUpdateTaxRegion && canUpdateTaxRates
   const handleDelete = useDeleteTaxRateAction(taxRate)
 
   if (taxRate.is_default) {
@@ -57,7 +63,7 @@ export const TaxOverrideCard = ({ taxRate }: TaxOverrideCardProps) => {
     })
   }
 
-  {
+  if (canDelete) {
     actionGroups.push({
       actions: [
         {

@@ -8,6 +8,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteReservationItem } from "../../../../../hooks/api/reservations"
+import { useReservationItemPermissions } from "../../../../../hooks/use-resource-permissions"
 
 export const ReservationActions = ({
   reservation,
@@ -16,6 +17,7 @@ export const ReservationActions = ({
 }) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate, canDelete } = useReservationItemPermissions()
   const { mutateAsync } = useDeleteReservationItem(reservation.id)
 
   const handleDelete = async () => {
@@ -42,7 +44,7 @@ export const ReservationActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -54,7 +56,7 @@ export const ReservationActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

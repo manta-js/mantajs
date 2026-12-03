@@ -16,6 +16,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteCampaign } from "../../../../../hooks/api/campaigns"
+import { useCampaignPermissions } from "../../../../../hooks/use-resource-permissions"
 import { currencies } from "../../../../../lib/data/currencies"
 import {
   campaignStatus,
@@ -32,6 +33,7 @@ export const CampaignGeneralSection = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
+  const { canUpdate, canDelete } = useCampaignPermissions()
   const { mutateAsync } = useDeleteCampaign(campaign.id)
 
   const handleDelete = async () => {
@@ -79,7 +81,7 @@ export const CampaignGeneralSection = ({
           {(() => {
             const groups: ActionGroup[] = []
 
-            {
+            if (canUpdate) {
               groups.push({
                 actions: [
                   {
@@ -91,7 +93,7 @@ export const CampaignGeneralSection = ({
               })
             }
 
-            {
+            if (canDelete) {
               groups.push({
                 actions: [
                   {

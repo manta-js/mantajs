@@ -71,15 +71,16 @@ export const useCreateShippingOptions = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.shippingOption.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: stockLocationsQueryKeys.all,
       })
       queryClient.invalidateQueries({
         queryKey: shippingOptionsQueryKeys.all,
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -94,15 +95,16 @@ export const useUpdateShippingOptions = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.shippingOption.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: stockLocationsQueryKeys.all,
       })
       queryClient.invalidateQueries({
         queryKey: shippingOptionsQueryKeys.all,
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -117,7 +119,7 @@ export const useDeleteShippingOption = (
   return useMutation({
     mutationFn: () => sdk.admin.shippingOption.delete(optionId),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: stockLocationsQueryKeys.all,
       })
@@ -125,7 +127,8 @@ export const useDeleteShippingOption = (
         queryKey: shippingOptionsQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

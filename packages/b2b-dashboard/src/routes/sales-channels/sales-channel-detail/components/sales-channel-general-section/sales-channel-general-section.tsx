@@ -16,6 +16,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteSalesChannel } from "../../../../../hooks/api/sales-channels"
+import { useSalesChannelPermissions } from "../../../../../hooks/use-resource-permissions"
 
 type SalesChannelGeneralSectionProps = {
   salesChannel: SalesChannelDTO
@@ -27,6 +28,7 @@ export const SalesChannelGeneralSection = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
+  const { canUpdate, canDelete } = useSalesChannelPermissions()
 
   const { mutateAsync } = useDeleteSalesChannel(salesChannel.id)
 
@@ -68,7 +70,7 @@ export const SalesChannelGeneralSection = ({
           {(() => {
             const groups: ActionGroup[] = []
 
-            {
+            if (canUpdate) {
               groups.push({
                 actions: [
                   {
@@ -80,7 +82,7 @@ export const SalesChannelGeneralSection = ({
               })
             }
 
-            {
+            if (canDelete) {
               groups.push({
                 actions: [
                   {

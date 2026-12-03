@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { SectionRow } from "../../../../../components/common/section"
 import { HttpTypes } from "@medusajs/types"
+import { usePermissions } from "../../../../../providers/permissions-provider"
 
 const OptionActions = ({
   option,
@@ -11,7 +12,11 @@ const OptionActions = ({
   option: HttpTypes.AdminProductOption
 }) => {
   const { t } = useTranslation()
+  const { hasPermission } = usePermissions()
 
+  if (!hasPermission("product_option:read")) {
+    return null
+  }
 
   return (
     <ActionMenu
@@ -38,8 +43,15 @@ export const ProductOptionSection = ({
   product,
 }: ProductOptionSectionProps) => {
   const { t } = useTranslation()
+  const { hasAllPermissions } = usePermissions()
 
-  const canManage = true
+  const canManage = hasAllPermissions([
+    "product:update",
+    "product_option:read",
+    "product_option:create",
+    "product_option:update",
+    "product_option:delete",
+  ])
 
   return (
     <Container className="divide-y p-0">

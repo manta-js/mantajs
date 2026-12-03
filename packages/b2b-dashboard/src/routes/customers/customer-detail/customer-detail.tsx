@@ -1,3 +1,5 @@
+import { useCommerceSpace } from "../../../providers/commerce-space-provider"
+import { BuyerCompaniesSection } from "../../b2b/buyers/buyer-companies"
 import { CORE_LAYOUT_IDS } from "@medusajs/admin-shared"
 import { useLoaderData, useParams } from "react-router-dom"
 
@@ -7,9 +9,8 @@ import {
   detailPageDefaultEntries,
 } from "../../../components/layout-composer"
 import { useCustomer } from "../../../hooks/api/customers"
-import { useCommerceSpace } from "../../../providers/commerce-space-provider"
 import { useFeatureFlag } from "../../../providers/feature-flag-provider"
-import { BuyerCompaniesSection } from "../../b2b/buyers/buyer-companies"
+import { PermissionsRequirementsProvider } from "../../../providers/permissions-provider"
 import { CustomerAddressSection } from "./components/customer-address-section/customer-address-section"
 import { CustomerGeneralSection } from "./components/customer-general-section"
 import { CustomerGroupSection } from "./components/customer-group-section"
@@ -17,11 +18,12 @@ import { ConfigurableCustomerGroupSection } from "./components/customer-group-se
 import { CustomerOrderSection } from "./components/customer-order-section"
 import { ConfigurableCustomerOrderSection } from "./components/customer-order-section/configurable-customer-order-section"
 import { customerLoader } from "./loader"
+import { PermissionGuard } from "../../../components/common/permission-guard"
 
 export const CustomerDetail = () => {
+  const { space } = useCommerceSpace()
   const { id } = useParams()
   const isViewConfigEnabled = useFeatureFlag("view_configurations")
-  const { space } = useCommerceSpace()
 
   const initialData = useLoaderData() as Awaited<
     ReturnType<typeof customerLoader>
@@ -41,7 +43,8 @@ export const CustomerDetail = () => {
   }
 
   return (
-    <LayoutComposer
+    <PermissionsRequirementsProvider>
+      <LayoutComposer
         widgetsZonePrefix="customer.details"
         preferredLayoutId={CORE_LAYOUT_IDS.TWO_COLUMN}
         data={customer}
@@ -52,28 +55,24 @@ export const CustomerDetail = () => {
                 <CustomerGeneralSection customer={customer} />
               </LayoutComposer.Entry>
               <LayoutComposer.Entry id="CustomerOrderSection">
-                <>
+                <PermissionGuard permission="order:read">
                   {isViewConfigEnabled ? (
                     <ConfigurableCustomerOrderSection customer={customer} />
                   ) : (
                     <CustomerOrderSection customer={customer} />
                   )}
-                </>
+                </PermissionGuard>
               </LayoutComposer.Entry>
-              {space === "b2b" ? (
-                <LayoutComposer.Entry id="BuyerCompaniesSection">
-                  <BuyerCompaniesSection customer={customer} />
-                </LayoutComposer.Entry>
-              ) : (
-                <LayoutComposer.Entry id="CustomerGroupSection">
-                  <>
-                    {isViewConfigEnabled ? (
-                      <ConfigurableCustomerGroupSection customer={customer} />
-                    ) : (
-                      <CustomerGroupSection customer={customer} />
-                    )}
-                  </>
-                </LayoutComposer.Entry>
+              {space === "b2b" ? <LayoutComposer.Entry id="BuyerCompaniesSection"><BuyerCompaniesSection customer={customer} /></LayoutComposer.Entry> : (
+              <LayoutComposer.Entry id="CustomerGroupSection">
+                <PermissionGuard permission="customer_group:read">
+                  {isViewConfigEnabled ? (
+                    <ConfigurableCustomerGroupSection customer={customer} />
+                  ) : (
+                    <CustomerGroupSection customer={customer} />
+                  )}
+                </PermissionGuard>
+              </LayoutComposer.Entry>
               )}
               {detailPageDefaultEntries(customer)}
             </>
@@ -81,11 +80,14 @@ export const CustomerDetail = () => {
           side: (
             <>
               <LayoutComposer.Entry id="CustomerAddressSection">
-                <CustomerAddressSection customer={customer} />
+                <PermissionGuard permission="customer_address:read">
+                  <CustomerAddressSection customer={customer} />
+                </PermissionGuard>
               </LayoutComposer.Entry>
             </>
           ),
         }}
       />
+    </PermissionsRequirementsProvider>
   )
 }

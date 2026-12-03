@@ -185,15 +185,16 @@ export const useBatchTranslationSettings = (
     mutationFn: (payload: HttpTypes.AdminBatchTranslationSettings) =>
       sdk.admin.translation.batchSettings(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: translationSettingsQueryKeys.lists(),
       })
       queryClient.invalidateQueries({
         queryKey: translationStatisticsQueryKeys.lists(),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 

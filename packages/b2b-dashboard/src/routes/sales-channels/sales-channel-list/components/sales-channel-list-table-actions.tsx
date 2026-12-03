@@ -8,6 +8,7 @@ import {
   ActionMenu,
 } from "../../../../components/common/action-menu"
 import { useDeleteSalesChannelLazy } from "../../../../hooks/api/sales-channels"
+import { useSalesChannelPermissions } from "../../../../hooks/use-resource-permissions"
 import { SalesChannelWithIsDefault } from "./sales-channel-list-table"
 
 export const SalesChannelListTableActions = ({
@@ -18,6 +19,7 @@ export const SalesChannelListTableActions = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
+  const { canUpdate, canDelete } = useSalesChannelPermissions()
 
   const { mutateAsync } = useDeleteSalesChannelLazy()
 
@@ -53,7 +55,7 @@ export const SalesChannelListTableActions = ({
     ? t("salesChannels.tooltip.cannotDeleteDefault")
     : undefined
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -66,7 +68,7 @@ export const SalesChannelListTableActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

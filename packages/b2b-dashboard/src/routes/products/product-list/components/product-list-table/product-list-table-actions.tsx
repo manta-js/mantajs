@@ -8,7 +8,10 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteProduct } from "../../../../../hooks/api/products"
-import { useFeatureFlag } from "../../../../../providers/feature-flag-provider"
+import {
+  useProductPermissions,
+  useCanOpenTranslations,
+} from "../../../../../hooks/use-resource-permissions"
 
 export const ProductActions = ({
   product,
@@ -18,8 +21,9 @@ export const ProductActions = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const { mutateAsync } = useDeleteProduct(product.id)
-  const isTranslationsEnabled = useFeatureFlag("translation")
-  const canManageTranslations = isTranslationsEnabled
+  const { canUpdate, canDelete } = useProductPermissions()
+  const canOpenTranslations = useCanOpenTranslations()
+  const canManageTranslations = canOpenTranslations
 
   const handleDelete = async () => {
     const res = await prompt({
@@ -53,7 +57,7 @@ export const ProductActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -77,7 +81,7 @@ export const ProductActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

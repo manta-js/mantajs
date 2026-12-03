@@ -102,11 +102,11 @@ export declare const PACKAGE_ROOT: string
 export declare const PLUGIN_NAME: string
 ```
 
-`withB2BDashboard(admin?,{ejected?,cwd?})` preserves host Admin options, composes user Vite first, aliases app/components/hooks/lib/css and adds dedupe. `ejected` has no default selected tree, `cwd` defaults `process.cwd()`. `admin.disable:true` passes through. The helper rejects competing aliases. Low-level alias/Vite functions above are exported for composition; prefer the helper. No backend module/workflow/provider is exported. The fork source stays 2.22.5.
+`withB2BDashboard(admin?,{ejected?,cwd?})` preserves host Admin options, composes user Vite first, aliases app/components/hooks/lib/css and adds dedupe. `ejected` has no default selected tree, `cwd` defaults `process.cwd()`. `admin.disable:true` passes through. The helper rejects competing aliases. Low-level alias/Vite functions above are exported for composition; prefer the helper. No backend module/workflow/provider is exported. The complete fork source baseline is the official 2.23.1 release.
 
 ## components barrel
 
-Actual public names and source type origins; generated declarations in `dist` define their full TS signatures. Enterprise permission APIs are absent.
+Actual public names and source type origins; generated declarations in `dist` define their full TS signatures. Native MIT permission APIs are retained; their backend module and license gates remain native.
 
 ```ts
 /**
@@ -228,7 +228,7 @@ export {
 
 ## hooks barrel
 
-Actual public names and source type origins; generated declarations in `dist` define their full TS signatures. Enterprise permission APIs are absent.
+Actual public names and source type origins; generated declarations in `dist` define their full TS signatures. Native MIT permission APIs are retained; their backend module and license gates remain native.
 
 ```ts
 /**
@@ -322,16 +322,55 @@ export {
   useSalesChannelTableQuery,
 } from "../components/data-table/helpers/sales-channels"
 
-export { useCommunityPluginAccess as usePermissions } from "../hooks/use-community-plugin-access"
+export * from "../hooks/use-resource-permissions"
+export {
+  usePermissions,
+  useRegisterPermissions,
+  useRequiredPermissions,
+  PermissionsProvider,
+  PermissionsRequirement,
+} from "../providers/permissions-provider"
+export {
+  PermissionGuard,
+  type PermissionGuardProps,
+} from "../components/common/permission-guard/permission-guard"
+export {
+  RoleGuard,
+  type RoleGuardProps,
+} from "../components/common/role-guard/role-guard"
+export { NoPermissions } from "../routes/no-permissions/no-permissions"
 ```
 
-`usePermissions()` is a community compatibility alias for default Admin plugins, not an Enterprise permission hook. It returns `policy: null`, `roles: []`, `isLoading` and the checks `hasPermission`, `hasAnyPermission`, `hasAllPermissions`, `can`, `hasRole`, `hasAnyRole`, `hasAllRoles`. These checks return the same community Admin-access result; their resource/role arguments do not implement a policy engine. They remain false during loading/refetch, errors, absent/invalid merchant identity, malformed module lists or an installed RBAC module. Once a native merchant identity and an OSS module list are confirmed, they allow the legacy Admin UI. Every backend request still requires its own authorization; never use this hook to protect data or infer server roles. Enterprise RBAC/SSO remain unsupported.
+`usePermissions()` is the native Medusa 2.23.1 hook from the shared `PermissionsProvider`. It evaluates the authenticated actor's native policy and preserves native behavior when the RBAC module is absent. Permission guards, role guards and route-loader metadata remain in the fork and in the Draft adapter. Server authorization remains mandatory. The proprietary backend modules require their own commercial license and are not qualified by this Dashboard release.
 
 ## lib barrel
 
-Actual public names and source type origins; generated declarations in `dist` define their full TS signatures. Enterprise permission APIs are absent.
+Actual public names and source type origins; generated declarations in `dist` define their full TS signatures. Native MIT permission APIs are retained; their backend module and license gates remain native.
 
 ```ts
+export {
+  buildPermission,
+  buildPermissionLookup,
+  parsePermission,
+  checkPermissions,
+  isPermissionError,
+  PermissionError,
+  DEFAULT_LANDING_ROUTES,
+  NO_PERMISSIONS_ROUTE,
+} from "../lib/permissions"
+
+export type {
+  ActorPolicy,
+  ActorRole,
+  RoleMatch,
+  PermissionsContextValue,
+  LandingRoute,
+  PermissionRequirement,
+  Permission,
+  PermissionResource,
+  PermissionOperation,
+} from "../lib/permissions"
+
 export {
   defineCellRenderer,
   type CellRenderer,

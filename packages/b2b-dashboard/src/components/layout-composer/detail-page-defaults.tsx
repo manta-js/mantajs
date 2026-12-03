@@ -1,6 +1,7 @@
 import { ReactNode } from "react"
 import { JsonViewSection } from "../common/json-view-section"
 import { MetadataSection } from "../common/metadata-section"
+import { RequiredPermissionsSection } from "../common/required-permissions-section"
 import { LayoutComposer } from "./layout-composer"
 
 export type DetailPageDefaultsOptions = {
@@ -8,11 +9,13 @@ export type DetailPageDefaultsOptions = {
   metadata?: boolean
   /** Render the JSON view section. @default true */
   jsonView?: boolean
+  /** Render the required-permissions section. @default false */
+  permissions?: boolean
 }
 
 /**
- * Returns the sections common to detail pages (metadata and JSON view),
- * each wrapped in a `LayoutComposer.Entry` with a
+ * Returns the sections common to detail pages (metadata, JSON view, and
+ * required permissions), each wrapped in a `LayoutComposer.Entry` with a
  * stable id so saved user preferences survive component renames.
  *
  * Metadata and JSON render by default.
@@ -21,6 +24,9 @@ export type DetailPageDefaultsOptions = {
  * sections={{ main: <>{...coreContent}{detailPageDefaultEntries(entity)}</> }}
  * // metadata + json only:
  * {detailPageDefaultEntries(entity)}
+ *
+ * // metadata + json + permissions:
+ * {detailPageDefaultEntries(entity, { permissions: true })}
  * ```
  */
 export function detailPageDefaultEntries(
@@ -28,6 +34,7 @@ export function detailPageDefaultEntries(
   {
     metadata = true,
     jsonView = true,
+    permissions = false,
   }: DetailPageDefaultsOptions = {}
 ): ReactNode {
   return (
@@ -40,6 +47,11 @@ export function detailPageDefaultEntries(
       {jsonView && (
         <LayoutComposer.Entry id="JsonViewSection">
           <JsonViewSection data={data} />
+        </LayoutComposer.Entry>
+      )}
+      {permissions && (
+        <LayoutComposer.Entry id="RequiredPermissionsSection">
+          <RequiredPermissionsSection />
         </LayoutComposer.Entry>
       )}
     </>

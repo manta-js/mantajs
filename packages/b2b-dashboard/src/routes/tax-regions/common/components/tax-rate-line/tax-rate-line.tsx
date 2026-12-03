@@ -7,6 +7,10 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { formatPercentage } from "../../../../../lib/percentage-helpers"
+import {
+  useTaxRatePermissions,
+  useTaxRegionPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { useDeleteTaxRateAction } from "../../hooks"
 
 type TaxRateLineProps = {
@@ -56,7 +60,9 @@ export const TaxRateLine = ({
 
 const TaxRateActions = ({ taxRate }: { taxRate: HttpTypes.AdminTaxRate }) => {
   const { t } = useTranslation()
-  const canUpdate = true
+  const { canUpdate: canUpdateTaxRegion } = useTaxRegionPermissions()
+  const { canUpdate: canUpdateTaxRates, canDelete } = useTaxRatePermissions()
+  const canUpdate = canUpdateTaxRegion && canUpdateTaxRates
   const handleDelete = useDeleteTaxRateAction(taxRate)
 
   const groups: ActionGroup[] = []
@@ -73,7 +79,7 @@ const TaxRateActions = ({ taxRate }: { taxRate: HttpTypes.AdminTaxRate }) => {
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

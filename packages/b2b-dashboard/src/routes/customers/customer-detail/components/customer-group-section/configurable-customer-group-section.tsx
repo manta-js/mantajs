@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { ConfigurableDataTable } from "../../../../../components/table/configurable-data-table"
 import { useBatchCustomerCustomerGroups } from "../../../../../hooks/api"
 import { useCustomerGroups } from "../../../../../hooks/api/customer-groups"
+import { useCustomerPermissions } from "../../../../../hooks/use-resource-permissions"
 import { createTableAdapter } from "../../../../../lib/table/table-adapters"
 import { CustomerGroupRowActions } from "./customer-group-section"
 
@@ -16,10 +17,14 @@ export const ConfigurableCustomerGroupSection = ({
 }) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate } = useCustomerPermissions()
 
   const { mutateAsync } = useBatchCustomerCustomerGroups(customer.id)
 
   const commands = useMemo<DataTableCommand[]>(() => {
+    if (!canUpdate) {
+      return []
+    }
     return [
       {
         label: t("actions.remove"),
@@ -44,7 +49,7 @@ export const ConfigurableCustomerGroupSection = ({
         },
       },
     ]
-  }, [t, prompt, mutateAsync])
+  }, [t, prompt, mutateAsync, canUpdate])
 
   const adapter = useMemo(
     () =>
@@ -53,7 +58,7 @@ export const ConfigurableCustomerGroupSection = ({
         viewConfigurationKey: "customer-groups-customer",
         queryPrefix: "cusgr",
         pageSize: 10,
-        enableRowSelection: true,
+        enableRowSelection: canUpdate,
         commands,
         emptyState: {
           empty: {
@@ -78,7 +83,7 @@ export const ConfigurableCustomerGroupSection = ({
           <CustomerGroupRowActions group={row} customerId={customer.id} />
         ),
       }),
-    [t, customer.id, commands]
+    [t, customer.id, canUpdate, commands]
   )
 
   return (
@@ -86,7 +91,9 @@ export const ConfigurableCustomerGroupSection = ({
       adapter={adapter}
       heading={t("customerGroups.domain")}
       actions={
-        [{ label: t("general.add"), to: `add-customer-groups` }]
+        canUpdate
+          ? [{ label: t("general.add"), to: `add-customer-groups` }]
+          : []
       }
     />
   )

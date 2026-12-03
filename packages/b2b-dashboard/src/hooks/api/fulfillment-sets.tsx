@@ -32,7 +32,7 @@ export const useDeleteFulfillmentSet = (
   return useMutation({
     mutationFn: () => sdk.admin.fulfillmentSet.delete(id),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: fulfillmentSetsQueryKeys.detail(id),
       })
@@ -48,8 +48,9 @@ export const useDeleteFulfillmentSet = (
         queryKey: shippingOptionsQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -97,7 +98,7 @@ export const useCreateFulfillmentSetServiceZone = (
     mutationFn: (payload) =>
       sdk.admin.fulfillmentSet.createServiceZone(fulfillmentSetId, payload),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: fulfillmentSetsQueryKeys.lists(),
       })
@@ -105,8 +106,9 @@ export const useCreateFulfillmentSetServiceZone = (
         queryKey: stockLocationsQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -131,7 +133,7 @@ export const useUpdateFulfillmentSetServiceZone = (
         payload
       ),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: fulfillmentSetsQueryKeys.lists(),
       })
@@ -139,8 +141,9 @@ export const useUpdateFulfillmentSetServiceZone = (
         queryKey: stockLocationsQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -163,7 +166,7 @@ export const useDeleteFulfillmentServiceZone = (
         serviceZoneId
       ),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: fulfillmentSetsQueryKeys.lists(),
       })
@@ -174,7 +177,8 @@ export const useDeleteFulfillmentServiceZone = (
         queryKey: stockLocationsQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

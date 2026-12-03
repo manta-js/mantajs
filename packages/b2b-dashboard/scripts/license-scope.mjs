@@ -1,11 +1,5 @@
-// License scope of the forked dashboard.
-//
-// Medusa 2.22.5 ships the dashboard under MIT except for the Enterprise
-// Materials listed in ENTERPRISE-LICENSE.md (tag v2.22.5). This module holds
-// the dashboard part of that list and scans a source tree, a build output, an
-// ejected copy or a packed archive for anything that came from those files.
-//
-// The list is data only. It lets the fork prove what it does not contain.
+// Dashboard 2.23.1 Admin integrations are MIT. Restricted backend modules
+// remain excluded, including transformed, bundled and renamed copies.
 
 import { createHash } from "node:crypto"
 import { execFileSync } from "node:child_process"
@@ -13,32 +7,9 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-export const ENTERPRISE_LICENSE = {
-  tag: "v2.22.5",
-  url: "https://raw.githubusercontent.com/medusajs/medusa/v2.22.5/ENTERPRISE-LICENSE.md",
-  sha256: "454be20d23bd8e39075396f29f7cc2ec7852251408448de530b90741fb309648",
-}
-
-// Paths relative to packages/admin/dashboard/src. A trailing slash covers the
-// whole directory.
-export const ENTERPRISE_DASHBOARD_PATHS = [
-  "routes/policies/",
-  "routes/roles/",
-  "routes/no-permissions/",
-  "routes/users/user-detail/components/user-role-section/",
-  "hooks/api/rbac-policies.tsx",
-  "hooks/api/rbac-roles.tsx",
-  "hooks/use-require-rbac-feature.tsx",
-  "hooks/use-resource-permissions.tsx",
-  "components/authentication/route-permission-guard/",
-  "components/common/permission-guard/",
-  "components/common/role-guard/",
-  "components/common/required-permissions-section/",
-  "dashboard-app/routes/wrap-route-loaders.ts",
-  "lib/permissions/",
-  "providers/permissions-provider/",
-  "routes/login/components/sso-login.tsx",
-]
+export const ENTERPRISE_LICENSE = { tag: "v2.23.1", url: "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/ENTERPRISE-LICENSE.md", sha256: "f7f84d2626d7641f81e2817304298aa8b7930d3ad879750021be5a01dc726de9" }
+export const ENTERPRISE_DASHBOARD_PATHS = ["packages/modules/rbac/", "packages/modules/providers/auth-oidc/", "packages/modules/audit/", "@medusajs/rbac/", "@medusajs/auth-oidc/", "@medusajs/audit/"]
+export const ENTERPRISE_BACKEND_PACKAGES = ["@medusajs/rbac", "@medusajs/auth-oidc", "@medusajs/audit"]
 
 const stripExtension = (p) => p.replace(/\.(tsx?|jsx?|mjs|cjs)$/, "")
 
@@ -52,58 +23,8 @@ export function isEnterprisePath(relative) {
   })
 }
 
-// Names exported by the Enterprise files. Their presence in the fork means a
-// file was copied or an integration was left behind.
-export const ENTERPRISE_SYMBOLS = [
-  "AccessDenied",
-  "ActorPolicy",
-  "ActorRole",
-  "DEFAULT_LANDING_ROUTES",
-  "NO_PERMISSIONS_ROUTE",
-  "OPERATION_IMPLICATIONS",
-  "PermissionError",
-  "PermissionGuard",
-  "PermissionRouteHandle",
-  "PermissionsContext",
-  "PermissionsProvider",
-  "PermissionsRequirement",
-  "PermissionsRequirementsContext",
-  "PermissionsRequirementsProvider",
-  "RequiredPermissionsSection",
-  "RoleGuard",
-  "RoutePermissionGuard",
-  "SsoLogin",
-  "UserRoleSection",
-  "NoPermissions",
-  "assignablePoliciesQueryKey",
-  "assignableRolesQueryKey",
-  "buildPermission",
-  "buildPermissionLookup",
-  "checkPermissions",
-  "invalidateMePermissions",
-  "isPermissionError",
-  "mePermissionsQueryKey",
-  "mePermissionsQueryOptions",
-  "parsePermission",
-  "rbacPoliciesQueryKeys",
-  "rbacRolesQueryKeys",
-  "readRequirementFromHandle",
-  "useCanOpenTranslations",
-  "useMePermissions",
-  "usePermissions",
-  "useRegisterPermissions",
-  "useRequireRbacFeature",
-  "useRequiredPermissions",
-  "useResourcePermissions",
-  "wrapRouteLoaders",
-]
-
-// Families of names exported by the Enterprise hooks (use*Permissions,
-// useRbac*, CRUD hooks over roles and policies).
-const ENTERPRISE_SYMBOL_FAMILIES = [
-  /\buse[A-Z][A-Za-z]*Permissions\b/g,
-  /\buse(?:Create|Update|Delete|Add|Remove)?Rbac[A-Za-z]*\b/g,
-]
+export const ENTERPRISE_SYMBOLS = []
+const ENTERPRISE_SYMBOL_FAMILIES = []
 
 // Files that name the Enterprise paths and symbols on purpose: the
 // provenance manifests and this scanner.
@@ -150,24 +71,6 @@ function lineOf(text, index) {
   return text.slice(0, index).split("\n").length
 }
 
-// The default Cloud plugin imports one public ABI name that is also used by
-// Enterprise. Only the exact export of our original Community implementation
-// is permitted; declarations, imports, calls and every other symbol stay banned.
-function isCommunityPublicAlias(file, text, index, name) {
-  if (name !== "usePermissions") return false
-  const start = text.lastIndexOf("\n", index) + 1
-  const next = text.indexOf("\n", index)
-  const line = text.slice(start, next === -1 ? text.length : next)
-  const sourceOrTypes = /^(?:src\/exports\/hooks\.ts|exports\/hooks\.ts|(?:dist\/)?types\/exports\/hooks\.d\.ts|exports\/hooks\.d\.ts)$/
-  const esm = /^(?:dist\/)?hooks\.mjs$/
-  const cjs = /^(?:dist\/)?hooks\.js$/
-  const allowed =
-    (sourceOrTypes.test(file) && /^export \{ useCommunityPluginAccess as usePermissions \} from "\.\.\/hooks\/use-community-plugin-access";?$/.test(line)) ||
-    (esm.test(file) && /^  useCommunityPluginAccess as usePermissions,?$/.test(line)) ||
-    (cjs.test(file) && /^  usePermissions: \(\) => useCommunityPluginAccess,?$/.test(line))
-  return allowed && index === start + line.indexOf(name)
-}
-
 /**
  * Scans a directory. `srcRoot` is the directory that mirrors the upstream
  * `src` layout (used to resolve relative imports and file paths).
@@ -199,6 +102,7 @@ export function scanTree(root, { srcRoot = null, excludedHashes = [], allow = []
       const resolved = srcRoot ? srcRelative(file, spec, srcRoot) : null
       const hit =
         (resolved && isEnterprisePath(resolved)) ||
+        ENTERPRISE_BACKEND_PACKAGES.some(name => spec === name || spec.startsWith(name + "/")) ||
         ENTERPRISE_DASHBOARD_PATHS.some((entry) =>
           spec.includes("/" + stripExtension(entry.replace(/\/$/, "")))
         )
@@ -234,8 +138,7 @@ export function scanTree(root, { srcRoot = null, excludedHashes = [], allow = []
     for (const name of ENTERPRISE_SYMBOLS) {
       const re = new RegExp(`\\b${name}\\b`, "g")
       for (const match of text.matchAll(re)) {
-        if (isCommunityPublicAlias(rel, text, match.index, name)) continue
-        findings.push({
+                findings.push({
           file: rel,
           line: lineOf(text, match.index),
           kind: "enterprise-symbol",

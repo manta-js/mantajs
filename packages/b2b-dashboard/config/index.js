@@ -20,7 +20,7 @@ const BROWSER_DEPENDENCIES = require("./browser-dependencies.json")
 const PACKAGE_ROOT = path.resolve(__dirname, "..")
 const PLUGIN_NAME = "b2b-dashboard:selection"
 
-// Public entries of @medusajs/dashboard 2.22.5 and their files in this package.
+// Public entries of @medusajs/dashboard 2.23.1 and their files in this package.
 const ENTRIES = {
   "": { dist: "dist/app.mjs", source: "src/app.tsx" },
   "/components": { dist: "dist/components.mjs", source: "src/exports/components.tsx" },
@@ -139,22 +139,21 @@ function b2bDashboardVitePlugin(target, aliases) {
       if (!sourceCss || id.split("?")[0] !== sourceCss) return null
       const bundler = require.resolve("@medusajs/admin-bundler", { paths: [process.cwd()] })
       const req = require("node:module").createRequire(bundler)
-      const postcss = req("postcss")
-      const tailwind = req("tailwindcss")
-      const result = await postcss([
-        tailwind({
-          presets: [require(path.join(target.dir, "build/ui-preset.cjs"))],
-          content: { files: [path.join(target.dir, "src/**/*.{ts,tsx,mjs}")] },
-          darkMode: "class",
-        }),
-      ]).process(code, { from: id, to: id })
-      return { code: result.css, map: null }
+      // Medusa 2.23.1 already installs its native Tailwind 4 Vite plugin.
+      // Resolve the package sources here and let that plugin compile them once.
+      const uiRoot = path.resolve(path.dirname(require.resolve("@medusajs/ui")), "../..")
+      const input = code
+        .replace('@import "tailwindcss";', `@import "${req.resolve("tailwindcss/index.css")}";`)
+        .replace('@import "@medusajs/ui-preset/theme.css";', `@import "${req.resolve("@medusajs/ui-preset/theme.css")}";`)
+        .replace('@source "../../../design-system/ui/src";',
+          `@source "${uiRoot}/dist";\n@source "${path.join(target.dir, "src")}";`)
+      return { code: input, map: null }
     },
   }
 }
 
 // @medusajs/draft-order, a default plugin of Medusa, imports permission
-// hooks that this community dashboard does not have. Its admin bundle is
+// hooks exposed by this fork. Its admin bundle is
 // replaced by the adaptation in src/extensions/draft-order, made from that
 // exact bundle (PROVENANCE/DRAFT_ORDER.json). Medusa still discovers the
 // plugin and its routes once, through the same import.

@@ -50,7 +50,7 @@ export function dashboardPackage(t, { files = {} } = {}) {
       name: "@mantajs/dashboard",
       version: "0.0.0-test",
       dependencies: { react: "^18.3.1" },
-      medusaDashboardFork: { upstream: "@medusajs/dashboard", upstreamVersion: "2.22.5" },
+      medusaDashboardFork: { upstream: "@medusajs/dashboard", upstreamVersion: "2.23.1" },
     })
   )
   write(dir, "LICENSE", "MIT License\n")

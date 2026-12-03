@@ -8,6 +8,7 @@ import {
   ActionMenu,
 } from "../../../../components/common/action-menu"
 import { useDeleteCampaign } from "../../../../hooks/api/campaigns"
+import { useCampaignPermissions } from "../../../../hooks/use-resource-permissions"
 
 export const CampaignListTableActions = ({
   campaign,
@@ -16,6 +17,7 @@ export const CampaignListTableActions = ({
 }) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate, canDelete } = useCampaignPermissions()
   const { mutateAsync } = useDeleteCampaign(campaign.id)
 
   const handleDelete = async () => {
@@ -48,7 +50,7 @@ export const CampaignListTableActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -60,7 +62,7 @@ export const CampaignListTableActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

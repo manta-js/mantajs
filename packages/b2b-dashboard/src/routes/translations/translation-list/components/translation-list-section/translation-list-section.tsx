@@ -2,6 +2,7 @@ import { Button, Container, Text } from "@medusajs/ui"
 import { Link } from "react-router-dom"
 import { TranslatableEntity } from "../../translation-list"
 import { useTranslation } from "react-i18next"
+import { useTranslationPermissions } from "../../../../../hooks/use-resource-permissions"
 
 type TranslationListSectionProps = {
   entities: TranslatableEntity[]
@@ -13,7 +14,8 @@ export const TranslationListSection = ({
   hasLocales = false,
 }: TranslationListSectionProps) => {
   const { t } = useTranslation()
-  const canEdit = true
+  const { canCreate, canUpdate, canDelete } = useTranslationPermissions()
+  const canEdit = canCreate && canUpdate && canDelete
 
   return (
     <Container className="divide-y p-0">

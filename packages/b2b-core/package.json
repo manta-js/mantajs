@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/core",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shared company commerce alongside personal commerce for Medusa 2.23.1",
   "files": [
     ".medusa/server",
@@ -60,7 +60,7 @@
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.5",
     "ts-node": "^10.9.2",
-    "vite": "7.3.7",
+    "vite": "8.4.0",
     "@medusajs/dashboard": "2.23.1",
     "@medusajs/draft-order": "2.23.1"
   },
@@ -74,7 +74,7 @@
     "@medusajs/admin-shared": "2.23.1",
     "@medusajs/js-sdk": "2.23.1",
     "@tanstack/react-query": "5.107.1",
-    "@tanstack/react-table": "8.20.5",
+    "@tanstack/react-table": "9.3.1",
     "@tanstack/react-virtual": "^3.14.22",
     "@uiw/react-json-view": "^2.0.0-alpha.17",
     "bignumber.js": "^11.1.5",
@@ -87,12 +87,12 @@
     "json-2-csv": "5.6.0",
     "lodash.debounce": "^4.0.8",
     "match-sorter": "^8.3.0",
-    "radix-ui": "1.1.2",
+    "radix-ui": "1.8.1",
     "react-country-flag": "^3.1.0",
     "react-currency-input-field": "^4.0.14",
-    "react-hook-form": "7.83.0",
+    "react-hook-form": "7.92.0",
     "react-i18next": "18.0.1",
-    "zod": "4.6.6"
+    "zod": "4.6.7"
   },
   "license": "MIT",
   "repository": {

@@ -8,13 +8,11 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import AvatarBox from "../../components/common/logo-box/avatar-box"
 import { useAuthProviders } from "../../hooks/api"
 import { useExtension } from "../../providers/extension-provider"
-import {
-  CLOUD_AUTH_PROVIDER,
-  CloudAuthLogin,
-} from "./components/cloud-auth-login"
+import { CloudAuthLogin } from "./components/cloud-auth-login"
 import { EmailPassLogin } from "./components/email-pass-login"
 import { MfaChallengeCard } from "./components/mfa-challenge-card"
-import { getRedirectProviders, hasEmailPassProvider } from "./utils"
+import { SsoLogin } from "./components/sso-login"
+import { hasEmailPassProvider } from "./utils"
 
 export const Login = () => {
   const { t } = useTranslation()
@@ -34,13 +32,6 @@ export const Login = () => {
   const providerList = useMemo(() => providers ?? [], [providers])
   const isEmailPassInstalled = useMemo(
     () => hasEmailPassProvider(providerList),
-    [providerList]
-  )
-  const unsupportedProviders = useMemo(
-    () =>
-      getRedirectProviders(providerList).filter(
-        (provider) => provider.id !== CLOUD_AUTH_PROVIDER
-      ),
     [providerList]
   )
 
@@ -106,13 +97,10 @@ export const Login = () => {
             return <Component key={i} />
           })}
           <CloudAuthLogin onMfaChallenge={handleMfaChallenge} />
-          {unsupportedProviders.length > 0 && (
-            <InlineTip label={t("general.tip")} variant="warning">
-              {`Single sign-on (${unsupportedProviders
-                .map((provider) => provider.id)
-                .join(", ")}) is a Medusa Enterprise feature that this community dashboard does not support. Sign in with email and password.`}
-            </InlineTip>
-          )}
+          <SsoLogin
+            providers={providerList}
+            onMfaChallenge={handleMfaChallenge}
+          />
         </div>
         {isEmailPassInstalled && (
           <span className="txt-small my-6 text-ui-fg-muted">
@@ -122,7 +110,7 @@ export const Login = () => {
                 <Link
                   key="reset-password-link"
                   to="/reset-password"
-                  className="font-medium text-ui-fg-interactive outline-none transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover"
+                  className="font-medium text-ui-fg-interactive outline-hidden transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover"
                 />,
               ]}
             />

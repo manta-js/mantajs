@@ -8,6 +8,7 @@ import {
   usePrompt,
 } from "@medusajs/ui"
 import { RowSelectionState, createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { t } from "i18next"
 import { useMemo, useState } from "react"
 
@@ -20,6 +21,7 @@ import {
   Action,
   ActionMenu,
 } from "../../../../../components/common/action-menu"
+import { PermissionGuard } from "../../../../../components/common/permission-guard"
 import { _DataTable } from "../../../../../components/table/data-table"
 import { useBatchCustomerCustomerGroups } from "../../../../../hooks/api"
 import {
@@ -30,6 +32,10 @@ import { useCustomerGroupTableColumns } from "../../../../../hooks/table/columns
 import { useCustomerGroupTableFilters } from "../../../../../hooks/table/filters/use-customer-group-table-filters"
 import { useCustomerGroupTableQuery } from "../../../../../hooks/table/query/use-customer-group-table-query"
 import { useDataTable } from "../../../../../hooks/use-data-table"
+import {
+  useCustomerGroupPermissions,
+  useCustomerPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 
 type CustomerGroupSectionProps = {
   customer: HttpTypes.AdminCustomer
@@ -42,8 +48,10 @@ export const CustomerGroupSection = ({
   customer,
 }: CustomerGroupSectionProps) => {
   const prompt = usePrompt()
+  const { canUpdate: canUpdateCustomers } = useCustomerPermissions()
+  const { canUpdate: canUpdateCustomerGroups } = useCustomerGroupPermissions()
 
-  const canManageMembers = true
+  const canManageMembers = canUpdateCustomers && canUpdateCustomerGroups
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const { raw, searchParams } = useCustomerGroupTableQuery({
@@ -140,11 +148,15 @@ export const CustomerGroupSection = ({
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{t("customerGroups.domain")}</Heading>
-        <Link to={`/customers/${customer.id}/add-customer-groups`}>
+        <PermissionGuard
+          permissions={["customer:update", "customer_group:update"]}
+        >
+          <Link to={`/customers/${customer.id}/add-customer-groups`}>
             <Button variant="secondary" size="small">
               {t("general.add")}
             </Button>
           </Link>
+        </PermissionGuard>
       </div>
       <_DataTable
         table={table}
@@ -181,8 +193,10 @@ export const CustomerGroupRowActions = ({
 }) => {
   const prompt = usePrompt()
   const { t } = useTranslation()
+  const { canUpdate: canUpdateCustomers } = useCustomerPermissions()
+  const { canUpdate: canUpdateCustomerGroups } = useCustomerGroupPermissions()
 
-  const canManageMembers = true
+  const canManageMembers = canUpdateCustomers && canUpdateCustomerGroups
 
   const { mutateAsync } = useRemoveCustomersFromGroup(group.id)
 
@@ -209,7 +223,7 @@ export const CustomerGroupRowActions = ({
 
   const actions: Action[] = []
 
-  {
+  if (canUpdateCustomerGroups) {
     actions.push({
       label: t("actions.edit"),
       icon: <PencilSquare />,
@@ -240,7 +254,10 @@ export const CustomerGroupRowActions = ({
   )
 }
 
-const columnHelper = createColumnHelper<HttpTypes.AdminCustomerGroup>()
+const columnHelper = createColumnHelper<
+  DataTableFeatures,
+  HttpTypes.AdminCustomerGroup
+>()
 
 const useColumns = (customerId: string, canManageMembers: boolean) => {
   const columns = useCustomerGroupTableColumns()
@@ -256,6 +273,7 @@ const useColumns = (customerId: string, canManageMembers: boolean) => {
                 return (
                   <Checkbox
                     checked={
+                      !table.getIsAllPageRowsSelected() &&
                       table.getIsSomePageRowsSelected()
                         ? "indeterminate"
                         : table.getIsAllPageRowsSelected()

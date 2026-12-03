@@ -13,6 +13,7 @@ import {
   useGenerateUserResetPasswordToken,
   useUserAuthProviders,
 } from "../../../../../hooks/api/users"
+import { useUserPermissions } from "../../../../../hooks/use-resource-permissions"
 
 type UserGeneralSectionProps = {
   user: HttpTypes.AdminUser
@@ -26,6 +27,7 @@ export const UserGeneralSection = ({ user }: UserGeneralSectionProps) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const prompt = usePrompt()
+  const { canUpdate, canDelete } = useUserPermissions()
 
   const { mutateAsync } = useDeleteUser(user.id)
   const { mutate: generateResetPasswordToken } =
@@ -86,7 +88,7 @@ export const UserGeneralSection = ({ user }: UserGeneralSectionProps) => {
         {(() => {
           const groups: ActionGroup[] = []
 
-          {
+          if (canUpdate) {
             groups.push({
               actions: [
                 {
@@ -98,7 +100,7 @@ export const UserGeneralSection = ({ user }: UserGeneralSectionProps) => {
             })
           }
 
-          if (canResetPassword) {
+          if (canUpdate && canResetPassword) {
             groups.push({
               actions: [
                 {
@@ -110,7 +112,7 @@ export const UserGeneralSection = ({ user }: UserGeneralSectionProps) => {
             })
           }
 
-          {
+          if (canDelete) {
             groups.push({
               actions: [
                 {

@@ -1,3 +1,4 @@
+import type { I18nExtension } from "../../dashboard-app/types"
 import bg from "./bg.json"
 import de from "./de.json"
 import el from "./el.json"
@@ -34,9 +35,6 @@ import id from "./id.json"
 import zhTW from "./zhTW.json"
 import sv from "./sv.json"
 
-import type { I18nExtension } from "../../dashboard-app/types"
-
-// Annotated: the inferred type of every catalog is too large to emit.
 const translations: I18nExtension = {
   bs: {
     translation: bs,

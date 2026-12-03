@@ -181,7 +181,9 @@ export async function companies(req: MedusaRequest, res: MedusaResponse) {
   );
   return res
     .status(201)
-    .json({ company: await svc.createCompanyWithBilling(data, adminAudit(req)) });
+    .json({
+      company: await svc.createCompanyWithBilling(data, adminAudit(req)),
+    });
 }
 export async function company(req: MedusaRequest, res: MedusaResponse) {
   const svc = core(req.scope),
@@ -325,66 +327,5 @@ export async function revoke(req: MedusaRequest, res: MedusaResponse) {
     customer_id = req.params.customer_id;
   await svc.retrieveCompany(company_id);
   await svc.revokeBuyer(company_id, customer_id, adminAudit(req));
-  return res.status(204).send();
-}
-export async function salesRepresentatives(
-  req: MedusaRequest,
-  res: MedusaResponse,
-) {
-  const svc = core(req.scope),
-    company_id = req.params.company_id;
-  await svc.retrieveCompany(company_id);
-  if (req.method === "GET") {
-    const { limit, offset } = pagination(req);
-    const [rows, count] = await svc.listAndCountSalesRepresentatives(
-      { company_id },
-      { take: limit, skip: offset, order: { created_at: "ASC" } },
-    );
-    const users = rows.length
-      ? await req.scope.resolve(Modules.USER).listUsers(
-          { id: rows.map((r) => r.user_id) },
-          {
-            take: rows.length,
-            select: ["id", "email", "first_name", "last_name"],
-          },
-        )
-      : [];
-    const byId = new Map(users.map((user: any) => [user.id, user]));
-    return res.json({
-      sales_representatives: rows.map((row) => ({
-        ...row,
-        user: byId.get(row.user_id) || null,
-      })),
-      count,
-      limit,
-      offset,
-    });
-  }
-  const { user_id } = body(
-    z.object({ user_id: z.string().min(1) }).strict(),
-    req,
-  );
-  await req.scope.resolve(Modules.USER).retrieveUser(user_id);
-  const [existing] = await svc.listSalesRepresentatives({
-    company_id,
-    user_id,
-  });
-  return res.status(existing ? 200 : 201).json({
-    sales_representative:
-      existing ||
-      (await svc.createSalesRepresentatives({ company_id, user_id })),
-  });
-}
-export async function removeSalesRepresentative(
-  req: MedusaRequest,
-  res: MedusaResponse,
-) {
-  const svc = core(req.scope),
-    company_id = req.params.company_id,
-    user_id = req.params.user_id;
-  await svc.retrieveCompany(company_id);
-  const rows = await svc.listSalesRepresentatives({ company_id, user_id });
-  if (rows.length)
-    await svc.softDeleteSalesRepresentatives(rows.map((row) => row.id));
   return res.status(204).send();
 }

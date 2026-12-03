@@ -17,6 +17,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeletePromotion } from "../../../../../hooks/api/promotions"
+import { usePromotionPermissions } from "../../../../../hooks/use-resource-permissions"
 import { formatCurrency } from "../../../../../lib/format-currency"
 import { formatPercentage } from "../../../../../lib/percentage-helpers"
 import { getPromotionStatus } from "../../../../../lib/promotions"
@@ -55,6 +56,7 @@ export const PromotionGeneralSection = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
+  const { canUpdate, canDelete } = usePromotionPermissions()
   const { mutateAsync } = useDeletePromotion(promotion.id)
 
   const handleDelete = async () => {
@@ -95,7 +97,7 @@ export const PromotionGeneralSection = ({
           {(() => {
             const groups: ActionGroup[] = []
 
-            {
+            if (canUpdate) {
               groups.push({
                 actions: [
                   {
@@ -107,7 +109,7 @@ export const PromotionGeneralSection = ({
               })
             }
 
-            {
+            if (canDelete) {
               groups.push({
                 actions: [
                   {

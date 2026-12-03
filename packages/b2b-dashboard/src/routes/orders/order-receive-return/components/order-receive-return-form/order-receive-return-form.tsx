@@ -24,6 +24,7 @@ import {
   useRemoveReceiveItems,
   useUpdateReceiveItem,
 } from "../../../../../hooks/api/returns"
+import { useOrderPermissions } from "../../../../../hooks/use-resource-permissions"
 import { getStylizedAmount } from "../../../../../lib/money-amount-helpers"
 import { ReceiveReturnSchema } from "./constants"
 import DismissedQuantity, { DismissedQuantityForm } from "./dismissed-quantity"
@@ -43,6 +44,7 @@ export function OrderReceiveReturnForm({
   const spacePath = useSpacePath()
   const { t } = useTranslation()
   const { handleSuccess } = useRouteModal()
+  const { canUpdate: canConfirm } = useOrderPermissions()
 
   /**
    * Items on the preview order that are part of the return we are receiving currently.
@@ -375,7 +377,7 @@ export function OrderReceiveReturnForm({
                         <Form.Label>
                           {t("orders.returns.sendNotification")}
                         </Form.Label>
-                        <Form.Hint className="!mt-1">
+                        <Form.Hint className="mt-1!">
                           {t("orders.returns.receive.sendNotificationHint")}
                         </Form.Hint>
                       </div>
@@ -394,7 +396,7 @@ export function OrderReceiveReturnForm({
                 {t("actions.cancel")}
               </Button>
             </RouteDrawer.Close>
-            {(
+            {canConfirm && (
               <Button size="small" type="submit" isLoading={false}>
                 {t("actions.save")}
               </Button>

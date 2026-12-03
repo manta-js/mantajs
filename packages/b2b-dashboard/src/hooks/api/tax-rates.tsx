@@ -69,7 +69,7 @@ export const useUpdateTaxRate = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.taxRate.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: taxRatesQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: taxRatesQueryKeys.detail(id),
@@ -77,8 +77,9 @@ export const useUpdateTaxRate = (
 
       queryClient.invalidateQueries({ queryKey: taxRegionsQueryKeys.details() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -92,13 +93,14 @@ export const useCreateTaxRate = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.taxRate.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: taxRatesQueryKeys.lists() })
 
       queryClient.invalidateQueries({ queryKey: taxRegionsQueryKeys.details() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -113,7 +115,7 @@ export const useDeleteTaxRate = (
   return useMutation({
     mutationFn: () => sdk.admin.taxRate.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: taxRatesQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: taxRatesQueryKeys.detail(id),
@@ -121,7 +123,8 @@ export const useDeleteTaxRate = (
 
       queryClient.invalidateQueries({ queryKey: taxRegionsQueryKeys.details() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

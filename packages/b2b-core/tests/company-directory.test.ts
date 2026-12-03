@@ -108,7 +108,6 @@ test("directory counts return aggregate results without fetching child records",
           {
             company_id: "A",
             buyer_count: "2",
-            sales_representative_count: "1",
             order_count: "100003",
           },
         ],
@@ -122,7 +121,7 @@ test("directory counts return aggregate results without fetching child records",
   assert.equal(calls, 1);
   assert.equal(rows[0].order_count, 100003);
   assert.equal(rows[0].buyer_count, 2);
-  assert.equal(rows[0].sales_representative_count, 1);
+  assert.equal("sales_representative_count" in rows[0], false);
   assert.equal(rows[0].city, null);
   assert.equal(rows[1].order_count, 0);
   assert.equal(rows[1].city, "Paris");

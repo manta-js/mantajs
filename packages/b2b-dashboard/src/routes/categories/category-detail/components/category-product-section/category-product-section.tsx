@@ -10,6 +10,7 @@ import {
 } from "@medusajs/ui"
 import { keepPreviousData } from "@tanstack/react-query"
 import { RowSelectionState, createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -21,6 +22,7 @@ import { useProductTableColumns } from "../../../../../hooks/table/columns/use-p
 import { useProductTableFilters } from "../../../../../hooks/table/filters/use-product-table-filters"
 import { useProductTableQuery } from "../../../../../hooks/table/query/use-product-table-query"
 import { useDataTable } from "../../../../../hooks/use-data-table"
+import { usePermissions } from "../../../../../providers/permissions-provider"
 
 type CategoryProductSectionProps = {
   category: HttpTypes.AdminProductCategory
@@ -33,8 +35,12 @@ export const CategoryProductSection = ({
 }: CategoryProductSectionProps) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { hasAllPermissions } = usePermissions()
 
-  const canManageProducts = true
+  const canManageProducts = hasAllPermissions([
+    "product:update",
+    "product_category:update",
+  ])
 
   const [selection, setSelection] = useState<RowSelectionState>({})
 
@@ -168,7 +174,10 @@ export const CategoryProductSection = ({
   )
 }
 
-const columnHelper = createColumnHelper<HttpTypes.AdminProduct>()
+const columnHelper = createColumnHelper<
+  DataTableFeatures,
+  HttpTypes.AdminProduct
+>()
 
 const useColumns = ({ canManageProducts }: { canManageProducts: boolean }) => {
   const base = useProductTableColumns()
@@ -183,6 +192,7 @@ const useColumns = ({ canManageProducts }: { canManageProducts: boolean }) => {
                 return (
                   <Checkbox
                     checked={
+                      !table.getIsAllPageRowsSelected() &&
                       table.getIsSomePageRowsSelected()
                         ? "indeterminate"
                         : table.getIsAllPageRowsSelected()

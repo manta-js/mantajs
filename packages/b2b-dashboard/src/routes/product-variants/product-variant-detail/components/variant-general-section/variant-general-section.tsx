@@ -9,7 +9,8 @@ import {
 } from "../../../../../components/common/action-menu"
 import { SectionRow } from "../../../../../components/common/section"
 import { useDeleteVariant } from "../../../../../hooks/api/products"
-import { useFeatureFlag } from "../../../../../providers/feature-flag-provider"
+import { usePermissions } from "../../../../../providers/permissions-provider"
+import { useCanOpenTranslations } from "../../../../../hooks/use-resource-permissions"
 import { ExtendedVariant } from "../../constants"
 
 type VariantGeneralSectionProps = {
@@ -20,11 +21,18 @@ export function VariantGeneralSection({ variant }: VariantGeneralSectionProps) {
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
-  const isTranslationsEnabled = useFeatureFlag("translation")
+  const { hasAllPermissions } = usePermissions()
+  const canOpenTranslations = useCanOpenTranslations()
 
-  const canUpdate = true
-  const canDelete = true
-  const canManageTranslations = isTranslationsEnabled
+  const canUpdate = hasAllPermissions([
+    "product:update",
+    "product_variant:update",
+  ])
+  const canDelete = hasAllPermissions([
+    "product:update",
+    "product_variant:delete",
+  ])
+  const canManageTranslations = canOpenTranslations
 
   const hasInventoryKit = (variant.inventory?.length ?? 0) > 1
 
@@ -83,7 +91,7 @@ export function VariantGeneralSection({ variant }: VariantGeneralSectionProps) {
               })
             }
 
-            if (canManageTranslations && isTranslationsEnabled) {
+            if (canManageTranslations) {
               groups.push({
                 actions: [
                   {

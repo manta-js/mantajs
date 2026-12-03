@@ -1,4 +1,3 @@
-import { useOfferTargeting } from "../../../../../hooks/use-offer-targeting"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button, ProgressStatus, ProgressTabs, toast } from "@medusajs/ui"
 import { FieldPath, useForm } from "react-hook-form"
@@ -78,7 +77,6 @@ export const PriceListCreateForm = ({
     resolver: zodResolver(PricingCreateSchema),
   })
 
-  const targeting = useOfferTargeting()
   const { mutateAsync, isPending } = useCreatePriceList()
 
   const handleSubmit = form.handleSubmit(async (data) => {
@@ -99,7 +97,6 @@ export const PriceListCreateForm = ({
         starts_at: data.starts_at ? data.starts_at.toISOString() : null,
         ends_at: data.ends_at ? data.ends_at.toISOString() : null,
         rules: rulesPayload,
-        ...targeting.payload,
         prices,
       },
       {
@@ -290,7 +287,7 @@ export const PriceListCreateForm = ({
               className="size-full overflow-y-auto"
               value={Tab.DETAIL}
             >
-              <PriceListDetailsForm form={form} availability={targeting.fields} />
+              <PriceListDetailsForm form={form} />
             </ProgressTabs.Content>
             <ProgressTabs.Content
               className="size-full overflow-y-auto"

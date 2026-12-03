@@ -8,19 +8,14 @@
   },
   "output": {
     "path": "src/extensions/draft-order/admin.mjs",
-    "sha256": "aab63790a908fcbc518ed89b74e23c8bb7ed73291caad52b37d7965e637a17a3"
+    "sha256": "fa705d871f3c11a24308c1f6c0571941a18c508dcbcd7e0139d28ebd642e7480"
   },
   "tool": "scripts/adapt-draft-order.mjs",
   "rules": {
-    "import:dashboard-hooks": "usePermissions/PermissionGuard import replaced by the space hooks",
+    "import:dashboard-hooks": "native usePermissions/PermissionGuard retained; commerce space hooks added",
     "import:js-sdk": "module-level js-sdk import removed",
     "sdk:config": "backend URL and auth configuration of the module client removed",
     "sdk:client": "module-level js-sdk client removed",
-    "permissions:hook": "usePermissions() destructuring removed",
-    "permissions:check": "hasPermission/hasAllPermissions call read as true; the server authorizes",
-    "permissions:guard": "PermissionGuard replaced by its children",
-    "permissions:metadata": "permissions route and menu metadata removed",
-    "permissions:constant": "permission lists without reader removed",
     "space:binding": "sdk/scope/spacePath of the current space bound at the start of the hook or component",
     "space:query-key": "queryKey wrapped by the space scope",
     "space:public-invalidation": "invalidateQueries keeps the public queryKey, a prefix of the keys of both spaces",
@@ -35,13 +30,8 @@
     "space:query-key": 26,
     "space:binding": 48,
     "space:public-invalidation": 34,
-    "permissions:hook": 12,
-    "permissions:check": 19,
-    "permissions:metadata": 15,
     "space:link": 6,
-    "space:loader": 1,
-    "permissions:guard": 1,
-    "permissions:constant": 7
+    "space:loader": 1
   },
   "scan": {
     "tool": "scripts/license-scope.mjs scanTree",

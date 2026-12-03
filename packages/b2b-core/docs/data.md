@@ -11,7 +11,6 @@ Le module est résolu sous `b2b_core`. Les douze modèles ont IDs, dates et supp
 | Buyer (`b2b_buyer`, `bbuyer`) | `company_id`, `customer_id`, `active`. Couple entreprise/personne unique ; révocation par désactivation, réactivation du même lien. |
 | CartContext (`b2b_cart_context`, `bcctx`) | `cart_id` unique, `company_id`, `customer_id` créateur, `origin`. Une attribution par panier. |
 | OrderContext (`b2b_order_context`, `boctx`) | `order_id` unique, `company_id`, `customer_id` nullable, `origin`, `placed_by_actor_type/id` nullables, `snapshot_version`, `snapshot`. Une attribution par commande. |
-| SalesRepresentative (`b2b_sales_representative`, `bsrep`) | `company_id`, `user_id`, couple unique ; affectation informative, sans nouveau droit marchand. |
 | CompanyGroup (`b2b_company_group`, `bcgrp`) | `name`, description/metadata nullables ; nom non unique, audience statique. |
 | CompanyGroupMembership (`b2b_company_group_membership`, `bcgmem`) | `company_id`, `company_group_id` ; couple vivant unique, Companies multigroupes. |
 | CommerceSetting (`b2b_commerce_setting`, `bcset`) | `scope` unique et `mode=mixed/b2b_only` ; réglage boutique durable, sans octroi de droits. |
@@ -23,9 +22,9 @@ Le module est résolu sous `b2b_core`. Les douze modèles ont IDs, dates et supp
 
 ## Ownership et liens natifs
 
-Company possède adresses, buyers, cart_contexts, order_contexts, sales_representatives et group_memberships. Le nom interne de relation est `owning_company` avec FK `company_id` ; le champ d'adresse `company` reste un texte imprimable. CompanyGroup possède `memberships`.
+Company possède adresses, buyers, cart_contexts, order_contexts et group_memberships. Le nom interne de relation est `owning_company` avec FK `company_id` ; le champ d'adresse `company` reste un texte imprimable. CompanyGroup possède `memberships`.
 
-Les links read-only raccordent Buyer–Customer, CartContext–Cart, OrderContext–Order et SalesRepresentative–User dans les deux sens. Les alias natifs sont `customer.b2b_buyers`, `cart.b2b_context`, `order.b2b_context` et `user.b2b_sales_representatives`. Ils réutilisent les IDs stockés ; un link Query n'est pas un contrôle d'accès HTTP.
+Les links read-only raccordent Buyer–Customer, CartContext–Cart, OrderContext–Order dans les deux sens. Les alias natifs sont `customer.b2b_buyers`, `cart.b2b_context`, `order.b2b_context`. Ils réutilisent les IDs stockés ; un link Query n'est pas un contrôle d'accès HTTP.
 
 Des FKs vers Company utilisent `ON DELETE RESTRICT`. Les contraintes historiques ajoutées `NOT VALID` protègent les nouvelles écritures sans effacer les anciennes anomalies ; leur validation demande une opération explicite. Les contraintes d'unicité et verrous transactionnels protègent facturation, défaut de livraison et attribution, y compris contre certaines écritures CRUD concurrentes.
 

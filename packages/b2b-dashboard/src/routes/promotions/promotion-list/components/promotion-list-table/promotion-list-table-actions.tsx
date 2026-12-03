@@ -9,6 +9,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeletePromotion } from "../../../../../hooks/api/promotions"
+import { usePromotionPermissions } from "../../../../../hooks/use-resource-permissions"
 import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 
 export const PromotionListTableActions = ({
@@ -20,6 +21,7 @@ export const PromotionListTableActions = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
+  const { canUpdate, canDelete } = usePromotionPermissions()
   const { mutateAsync } = useDeletePromotion(promotion.id)
 
   const handleDelete = async () => {
@@ -51,7 +53,7 @@ export const PromotionListTableActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -63,7 +65,7 @@ export const PromotionListTableActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

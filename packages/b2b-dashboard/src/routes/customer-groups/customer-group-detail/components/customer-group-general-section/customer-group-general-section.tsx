@@ -9,6 +9,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteCustomerGroup } from "../../../../../hooks/api/customer-groups"
+import { useCustomerGroupPermissions } from "../../../../../hooks/use-resource-permissions"
 
 type CustomerGroupGeneralSectionProps = {
   group: HttpTypes.AdminCustomerGroup
@@ -20,6 +21,7 @@ export const CustomerGroupGeneralSection = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
+  const { canUpdate, canDelete } = useCustomerGroupPermissions()
 
   const { mutateAsync } = useDeleteCustomerGroup(group.id)
 
@@ -55,7 +57,7 @@ export const CustomerGroupGeneralSection = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -67,7 +69,7 @@ export const CustomerGroupGeneralSection = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

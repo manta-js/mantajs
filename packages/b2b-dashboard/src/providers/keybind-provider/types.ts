@@ -1,3 +1,4 @@
+import type { Permission } from "../../lib/permissions"
 
 export type KeybindContextState = {}
 
@@ -15,7 +16,7 @@ export type Shortcut = {
   type: ShortcutType
   label: string
   _defaultKeys?: Keys
-  permission?: string
+  permission?: Permission
 } & (
   | {
       callback: () => void

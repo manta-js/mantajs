@@ -1,22 +1,46 @@
 import { Spinner } from "@medusajs/icons"
-import { useQuery } from "@tanstack/react-query"
+import { useMemo } from "react"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 import {
   RBAC_MODULE_KEY,
-  isModuleInstalled,
-  modulesQueryOptions,
+  useIsModuleInstalled,
 } from "../../../hooks/api/modules"
+import { useMePermissions } from "../../../hooks/api/rbac-roles"
 import { useMe } from "../../../hooks/api/users"
+import type { Permission, ActorPolicy } from "../../../lib/permissions"
+import { PermissionsProvider } from "../../../providers/permissions-provider"
 import { SearchProvider } from "../../../providers/search-provider"
 import { SidebarProvider } from "../../../providers/sidebar-provider"
-import { EnterpriseAccessControlUnsupported } from "./enterprise-access-control-unsupported"
 
 export const ProtectedRoute = () => {
   const location = useLocation()
-  const modules = useQuery(modulesQueryOptions)
-  const { user, isLoading: isLoadingUser } = useMe()
+  const { isInstalled: isRbacEnabled, isLoading: isLoadingModules } =
+    useIsModuleInstalled(RBAC_MODULE_KEY)
 
-  if (isLoadingUser || modules.isLoading) {
+  const { user, isLoading: isLoadingUser } = useMe()
+  const {
+    data: permissionsResponse,
+    isLoading: isLoadingPermissions,
+    isError: isPermissionsError,
+    error: permissionsError,
+  } = useMePermissions({
+    // Don't fetch permissions until we know the user is authenticated.
+    enabled: !!user && isRbacEnabled,
+  })
+
+  const policy: ActorPolicy | null = useMemo(() => {
+    if (!permissionsResponse) {
+      return null
+    }
+    return {
+      permissions: permissionsResponse.permissions as Permission[],
+      roles: permissionsResponse.roles,
+      covered_roles: permissionsResponse.covered_roles,
+    }
+  }, [permissionsResponse])
+
+  // Wait for the RBAC check so permission gates never render ungated.
+  if (isLoadingUser || isLoadingModules) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Spinner className="animate-spin text-ui-fg-interactive" />
@@ -28,23 +52,21 @@ export const ProtectedRoute = () => {
     return <Navigate to="/login" state={{ from: location }} replace />
   }
 
-  // Without the module list the dashboard cannot tell whether the server
-  // uses Enterprise access control, so it does not render.
-  if (modules.isError) {
-    throw modules.error
-  }
-
-  // Role-based access control is a Medusa Enterprise feature. This community
-  // dashboard does not support it and does not run against such a server.
-  if (isModuleInstalled(modules.data?.modules, RBAC_MODULE_KEY)) {
-    return <EnterpriseAccessControlUnsupported />
+  if (isPermissionsError) {
+    throw permissionsError
   }
 
   return (
-    <SidebarProvider>
-      <SearchProvider>
-        <Outlet />
-      </SearchProvider>
-    </SidebarProvider>
+    <PermissionsProvider
+      policy={policy}
+      isLoading={isLoadingPermissions}
+      isRbacEnabled={isRbacEnabled}
+    >
+      <SidebarProvider>
+        <SearchProvider>
+          <Outlet />
+        </SearchProvider>
+      </SidebarProvider>
+    </PermissionsProvider>
   )
 }

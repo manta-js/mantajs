@@ -7,6 +7,11 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import { _DataTable } from "../../../../components/table/data-table"
 import { useInventoryItems } from "../../../../hooks/api/inventory"
 import { useDataTable } from "../../../../hooks/use-data-table"
+import {
+  useInventoryItemPermissions,
+  useInventoryLevelPermissions,
+  useStockLocationPermissions,
+} from "../../../../hooks/use-resource-permissions"
 import { INVENTORY_ITEM_IDS_KEY } from "../../common/constants"
 import { useInventoryTableColumns } from "./use-inventory-table-columns"
 import { useInventoryTableFilters } from "./use-inventory-table-filters"
@@ -17,9 +22,19 @@ const PAGE_SIZE = 20
 export const InventoryListTable = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const {
+    canCreate: canCreateItem,
+    canUpdate: canUpdateItem,
+    canDelete: canDeleteItem,
+  } = useInventoryItemPermissions()
+  const { canRead: canReadStockLocations } = useStockLocationPermissions()
+  const {
+    canUpdate: canUpdateInventoryLevels,
+    canRead: canReadInventoryLevels,
+  } = useInventoryLevelPermissions()
 
-  const canCreate = true
-  const canManageLevels = true
+  const canCreate = canCreateItem && canReadStockLocations
+  const canManageLevels = canUpdateInventoryLevels && canReadStockLocations
   const location = useLocation()
 
   const [selection, setSelection] = useState<RowSelectionState>({})
@@ -41,9 +56,9 @@ export const InventoryListTable = () => {
   const filters = useInventoryTableFilters()
   const columns = useInventoryTableColumns({
     showSelectColumn: canManageLevels,
-    showStockLevels: true,
-    canUpdate: true,
-    canDelete: true,
+    showStockLevels: canReadInventoryLevels,
+    canUpdate: canUpdateItem,
+    canDelete: canDeleteItem,
   })
 
   const { table } = useDataTable({
@@ -102,7 +117,8 @@ export const InventoryListTable = () => {
         ]}
         navigateTo={(row) => `${row.id}`}
         commands={
-          [
+          canUpdateInventoryLevels
+            ? [
                 {
                   action: async (selection) => {
                     navigate(
@@ -115,6 +131,7 @@ export const InventoryListTable = () => {
                   shortcut: "i",
                 },
               ]
+            : []
         }
       />
     </Container>

@@ -1,5 +1,6 @@
-import type { DataTableColumnDef } from "@medusajs/ui"
-import { useMemo } from "react"
+import { createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../components/table/data-table/data-table-features"
+import { ReactNode, useMemo } from "react"
 
 import {
   CollectionCell,
@@ -22,51 +23,87 @@ import {
   VariantHeader,
 } from "../../../components/table/table-cells/product/variant-cell"
 import { HttpTypes } from "@medusajs/types"
+import {
+  useProductCollectionPermissions,
+  useProductVariantPermissions,
+  useSalesChannelPermissions,
+} from "../../use-resource-permissions"
 
-type ProductCellContext = { row: { original: HttpTypes.AdminProduct } }
+const columnHelper = createColumnHelper<
+  DataTableFeatures,
+  HttpTypes.AdminProduct
+>()
 
-export const useProductTableColumns = () => {
+export type ProductTableColumnDef = {
+  id: string
+  header: () => ReactNode
+  cell: (context: { row: { original: HttpTypes.AdminProduct } }) => ReactNode
+}
 
-  return useMemo(
+type ProductTableCellContext = Parameters<ProductTableColumnDef["cell"]>[0]
+
+export const useProductTableColumnDefs = () => {
+  const { canRead: canReadSalesChannels } = useSalesChannelPermissions()
+  const { canRead: canReadVariants } = useProductVariantPermissions()
+  const { canRead: canReadCollections } = useProductCollectionPermissions()
+
+  return useMemo<ProductTableColumnDef[]>(
     () => [
       {
         id: "product",
         header: () => <ProductHeader />,
-        cell: ({ row }: ProductCellContext) => <ProductCell product={row.original} />,
+        cell: ({ row }: ProductTableCellContext) => <ProductCell product={row.original} />,
       },
+      ...(canReadCollections
+        ? [
+            {
+              id: "collection",
+              header: () => <CollectionHeader />,
+              cell: ({ row }: ProductTableCellContext) => (
+                <CollectionCell collection={row.original.collection} />
+              ),
+            },
+          ]
+        : []),
+      ...(canReadSalesChannels
+        ? [
+            {
+              id: "sales_channels",
+              header: () => <SalesChannelHeader />,
+              cell: ({ row }: ProductTableCellContext) => (
+                <SalesChannelsCell
+                  salesChannels={row.original.sales_channels}
+                />
+              ),
+            },
+          ]
+        : []),
+      ...(canReadVariants
+        ? [
+            {
+              id: "variants",
+              header: () => <VariantHeader />,
+              cell: ({ row }: ProductTableCellContext) => (
+                <VariantCell variants={row.original.variants} />
+              ),
+            },
+          ]
+        : []),
       {
-        accessorKey: "collection",
-        header: () => <CollectionHeader />,
-        cell: ({ row }: ProductCellContext) => (
-          <CollectionCell collection={row.original.collection} />
-        ),
-      },
-      {
-        accessorKey: "sales_channels",
-        header: () => <SalesChannelHeader />,
-        cell: ({ row }: ProductCellContext) => (
-          <SalesChannelsCell salesChannels={row.original.sales_channels} />
-        ),
-      },
-      {
-        accessorKey: "variants",
-        header: () => <VariantHeader />,
-        cell: ({ row }: ProductCellContext) => (
-          <VariantCell variants={row.original.variants} />
-        ),
-      },
-      {
-        accessorKey: "status",
+        id: "status",
         header: () => <ProductStatusHeader />,
-        cell: ({ row }: ProductCellContext) => <ProductStatusCell status={row.original.status} />,
+        cell: ({ row }: ProductTableCellContext) => <ProductStatusCell status={row.original.status} />,
       },
     ],
-    []
+    [canReadCollections, canReadSalesChannels, canReadVariants]
   )
 }
 
-// The two table engines share these plain column definitions. Their callbacks
-// consume only row.original, so neither engine's CellContext leaks across the
-// boundary. Keep the native UI table's declaration on its public type.
-export const useProductDataTableColumns = (): DataTableColumnDef<HttpTypes.AdminProduct, unknown>[] =>
-  useProductTableColumns()
+export const useProductTableColumns = () => {
+  const columns = useProductTableColumnDefs()
+
+  return useMemo(
+    () => columns.map((column) => columnHelper.display(column)),
+    [columns]
+  )
+}

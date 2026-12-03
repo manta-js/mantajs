@@ -3,6 +3,7 @@ import { HttpTypes } from "@medusajs/types"
 import { Checkbox, Container, Heading, toast, usePrompt } from "@medusajs/ui"
 import { keepPreviousData } from "@tanstack/react-query"
 import { createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { ActionMenu } from "../../../../../components/common/action-menu"
@@ -13,6 +14,8 @@ import { useProductTableColumns } from "../../../../../hooks/table/columns/use-p
 import { useProductTableFilters } from "../../../../../hooks/table/filters/use-product-table-filters"
 import { useProductTableQuery } from "../../../../../hooks/table/query/use-product-table-query"
 import { useDataTable } from "../../../../../hooks/use-data-table"
+import { useProductPermissions } from "../../../../../hooks/use-resource-permissions"
+import { usePermissions } from "../../../../../providers/permissions-provider"
 import { CollectionProductRowActions } from "./collection-product-row-actions"
 
 type CollectionProductSectionProps = {
@@ -25,8 +28,13 @@ export const CollectionProductSection = ({
   collection,
 }: CollectionProductSectionProps) => {
   const { t } = useTranslation()
+  const { hasAllPermissions } = usePermissions()
+  const { canUpdate: canUpdateProducts } = useProductPermissions()
 
-  const canManageCollectionProducts = true
+  const canManageCollectionProducts = hasAllPermissions([
+    "product:update",
+    "product_collection:update",
+  ])
 
   const { searchParams, raw } = useProductTableQuery({ pageSize: PAGE_SIZE })
   const { products, count, isLoading, isError, error } = useProducts(
@@ -49,7 +57,7 @@ export const CollectionProductSection = ({
     getRowId: (row) => row.id,
     count,
     enablePagination: true,
-    enableRowSelection: true,
+    enableRowSelection: canUpdateProducts,
     pageSize: PAGE_SIZE,
     meta: {
       collectionId: collection.id,
@@ -154,7 +162,10 @@ export const CollectionProductSection = ({
   )
 }
 
-const columnHelper = createColumnHelper<HttpTypes.AdminProduct>()
+const columnHelper = createColumnHelper<
+  DataTableFeatures,
+  HttpTypes.AdminProduct
+>()
 
 const useColumns = ({
   canManageCollectionProducts,
@@ -173,6 +184,7 @@ const useColumns = ({
                 return (
                   <Checkbox
                     checked={
+                      !table.getIsAllPageRowsSelected() &&
                       table.getIsSomePageRowsSelected()
                         ? "indeterminate"
                         : table.getIsAllPageRowsSelected()

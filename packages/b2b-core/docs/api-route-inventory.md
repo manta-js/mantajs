@@ -34,8 +34,6 @@ This inventory reconciles route files shipped by this package with the HTTP refe
 | GET, POST | `/admin/b2b/companies/:company_id/buyers` | `export { buyers as GET, buyers as POST } from "../../../../../../lib/admin";` |
 | GET | `/admin/b2b/companies/:company_id/orders` | `export { companyOrders as GET } from "../../../../../../lib/company-order-list";` |
 | GET, POST | `/admin/b2b/companies/:company_id` | `export { company as GET, company as POST } from "../../../../../lib/admin";` |
-| DELETE | `/admin/b2b/companies/:company_id/sales-representatives/:user_id` | `export { removeSalesRepresentative as DELETE } from "../../../../../../../lib/admin";` |
-| GET, POST | `/admin/b2b/companies/:company_id/sales-representatives` | `export { salesRepresentatives as GET, salesRepresentatives as POST, } from "../../../../../../lib/admin";` |
 | GET | `/admin/b2b/companies/filter-options` | `export { companyFilterOptions as GET } from "../../../../../lib/company-directory";` |
 | GET, POST | `/admin/b2b/companies` | `export { companies as GET, companies as POST } from "../../../../lib/admin";` |
 | DELETE | `/admin/b2b/company-groups/:group_id/companies/:company_id` | `export { removeGroupCompany as DELETE } from "../../../handlers";` |

@@ -135,7 +135,6 @@ export async function enrichCompanyCounts(
     rows: {
       company_id: string;
       buyer_count: string;
-      sales_representative_count: string;
       order_count: string;
     }[];
   }>(
@@ -143,8 +142,6 @@ export async function enrichCompanyCounts(
     select c.id as company_id,
       (select count(*) from b2b_buyer b
         where b.company_id = c.id and b.active = true and b.deleted_at is null) as buyer_count,
-      (select count(*) from b2b_sales_representative r
-        where r.company_id = c.id and r.deleted_at is null) as sales_representative_count,
       (select count(*) from b2b_order_context ctx
         join "order" o on o.id = ctx.order_id and o.deleted_at is null
         where ctx.company_id = c.id and ctx.deleted_at is null
@@ -162,9 +159,6 @@ export async function enrichCompanyCounts(
       country_code: row.country_code || null,
       city: row.city || null,
       buyer_count: Number(count?.buyer_count ?? 0),
-      sales_representative_count: Number(
-        count?.sales_representative_count ?? 0,
-      ),
       order_count: Number(count?.order_count ?? 0),
     };
   });

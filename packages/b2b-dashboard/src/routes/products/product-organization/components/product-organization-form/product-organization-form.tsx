@@ -16,6 +16,13 @@ import { useComboboxData } from "../../../../../hooks/use-combobox-data"
 import { sdk } from "../../../../../lib/client"
 import { useExtension } from "../../../../../providers/extension-provider"
 import { CategoryCombobox } from "../../../common/components/category-combobox"
+import {
+  useProductCategoryPermissions,
+  useProductCollectionPermissions,
+  useProductTagPermissions,
+  useProductTypePermissions,
+} from "../../../../../hooks/use-resource-permissions"
+import { PermissionGuard } from "../../../../../components/common/permission-guard"
 import { collectionsQueryKeys } from "../../../../../hooks/api/collections"
 import { productTypesQueryKeys } from "../../../../../hooks/api/product-types"
 import { productTagsQueryKeys } from "../../../../../hooks/api/tags"
@@ -38,6 +45,10 @@ export const ProductOrganizationForm = ({
   const { handleSuccess } = useRouteModal()
   const { getFormConfigs, getFormFields } = useExtension()
 
+  const { canUpdate: canUpdateTypes } = useProductTypePermissions()
+  const { canUpdate: canUpdateCollections } = useProductCollectionPermissions()
+  const { canUpdate: canUpdateTags } = useProductTagPermissions()
+  const { canUpdate: canUpdateCategories } = useProductCategoryPermissions()
 
   const configs = getFormConfigs("product", "organize")
   const fields = getFormFields("product", "organize")
@@ -50,7 +61,7 @@ export const ProductOrganizationForm = ({
         label: collection.title!,
         value: collection.id!,
       })),
-    enabled: true,
+    enabled: canUpdateCollections,
   })
 
   const types = useComboboxData({
@@ -61,7 +72,7 @@ export const ProductOrganizationForm = ({
         label: type.value,
         value: type.id,
       })),
-    enabled: true,
+    enabled: canUpdateTypes,
   })
 
   const tags = useComboboxData({
@@ -72,7 +83,7 @@ export const ProductOrganizationForm = ({
         label: tag.value,
         value: tag.id,
       })),
-    enabled: true,
+    enabled: canUpdateTags,
   })
 
   const form = useExtendableForm({
@@ -92,10 +103,14 @@ export const ProductOrganizationForm = ({
   const handleSubmit = form.handleSubmit(async (data) => {
     await mutateAsync(
       {
-        type_id: data.type_id || null,
-        collection_id: data.collection_id || null,
-        categories: data.category_ids.map((c) => ({ id: c })),
-        tags: data.tag_ids?.map((t) => ({ id: t })),
+        type_id: canUpdateTypes ? data.type_id || null : undefined,
+        collection_id: canUpdateCollections
+          ? data.collection_id || null
+          : undefined,
+        categories: canUpdateCategories
+          ? data.category_ids.map((c) => ({ id: c }))
+          : undefined,
+        tags: canUpdateTags ? data.tag_ids?.map((t) => ({ id: t })) : undefined,
       },
       {
         onSuccess: ({ product }) => {
@@ -118,7 +133,8 @@ export const ProductOrganizationForm = ({
       <KeyboundForm onSubmit={handleSubmit} className="flex h-full flex-col">
         <RouteDrawer.Body>
           <div className="flex h-full flex-col gap-y-4">
-            <Form.Field
+            <PermissionGuard permission="product_type:update">
+              <Form.Field
                 control={form.control}
                 name="type_id"
                 render={({ field }) => {
@@ -144,7 +160,9 @@ export const ProductOrganizationForm = ({
                   )
                 }}
               />
-            <Form.Field
+            </PermissionGuard>
+            <PermissionGuard permission="product_collection:update">
+              <Form.Field
                 control={form.control}
                 name="collection_id"
                 render={({ field }) => {
@@ -171,7 +189,9 @@ export const ProductOrganizationForm = ({
                   )
                 }}
               />
-            <Form.Field
+            </PermissionGuard>
+            <PermissionGuard permission="product_category:update">
+              <Form.Field
                 control={form.control}
                 name="category_ids"
                 render={({ field }) => {
@@ -188,7 +208,9 @@ export const ProductOrganizationForm = ({
                   )
                 }}
               />
-            <Form.Field
+            </PermissionGuard>
+            <PermissionGuard permission="product_tag:update">
+              <Form.Field
                 control={form.control}
                 name="tag_ids"
                 render={({ field }) => {
@@ -212,6 +234,7 @@ export const ProductOrganizationForm = ({
                   )
                 }}
               />
+            </PermissionGuard>
             <FormExtensionZone fields={fields} form={form} />
           </div>
         </RouteDrawer.Body>

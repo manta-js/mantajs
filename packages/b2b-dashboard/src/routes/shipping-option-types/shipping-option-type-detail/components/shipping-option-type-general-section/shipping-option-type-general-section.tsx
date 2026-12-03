@@ -6,6 +6,7 @@ import {
   ActionGroup,
   ActionMenu,
 } from "../../../../../components/common/action-menu"
+import { useShippingOptionTypePermissions } from "../../../../../hooks/use-resource-permissions"
 import { useDeleteShippingOptionTypeAction } from "../../../common/hooks/use-delete-shipping-option-type-action"
 
 type ShippingOptionTypeGeneralSectionProps = {
@@ -16,6 +17,7 @@ export const ShippingOptionTypeGeneralSection = ({
   shippingOptionType,
 }: ShippingOptionTypeGeneralSectionProps) => {
   const { t } = useTranslation()
+  const { canUpdate, canDelete } = useShippingOptionTypePermissions()
   const handleDelete = useDeleteShippingOptionTypeAction(
     shippingOptionType.id,
     shippingOptionType.label
@@ -23,7 +25,7 @@ export const ShippingOptionTypeGeneralSection = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -35,7 +37,7 @@ export const ShippingOptionTypeGeneralSection = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

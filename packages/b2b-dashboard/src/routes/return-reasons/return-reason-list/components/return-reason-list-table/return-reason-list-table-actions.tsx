@@ -9,6 +9,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteReturnReason } from "../../../../../hooks/api/return-reasons"
+import { useReturnReasonPermissions } from "../../../../../hooks/use-resource-permissions"
 
 export const ReturnReasonListTableActions = ({
   returnReason,
@@ -18,6 +19,7 @@ export const ReturnReasonListTableActions = ({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const prompt = usePrompt()
+  const { canUpdate, canDelete } = useReturnReasonPermissions()
 
   const { mutateAsync } = useDeleteReturnReason()
 
@@ -51,7 +53,7 @@ export const ReturnReasonListTableActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -64,7 +66,7 @@ export const ReturnReasonListTableActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

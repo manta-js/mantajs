@@ -7,7 +7,10 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteProductTagAction } from "../../../common/hooks/use-delete-product-tag-action"
-import { useFeatureFlag } from "../../../../../providers/feature-flag-provider"
+import {
+  useProductTagPermissions,
+  useCanOpenTranslations,
+} from "../../../../../hooks/use-resource-permissions"
 
 type ProductTagGeneralSectionProps = {
   productTag: HttpTypes.AdminProductTag
@@ -18,13 +21,14 @@ export const ProductTagGeneralSection = ({
 }: ProductTagGeneralSectionProps) => {
   const { t } = useTranslation()
   const handleDelete = useDeleteProductTagAction({ productTag })
-  const isTranslationsEnabled = useFeatureFlag("translation")
+  const { canUpdate, canDelete } = useProductTagPermissions()
+  const canOpenTranslations = useCanOpenTranslations()
 
-  const canManageTranslations = isTranslationsEnabled
+  const canManageTranslations = canOpenTranslations
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -48,7 +52,7 @@ export const ProductTagGeneralSection = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

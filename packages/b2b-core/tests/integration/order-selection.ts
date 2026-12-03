@@ -56,8 +56,6 @@ export default async function orderSelectionProof({ container }: any) {
       ('buyer_active','bcomp_perf_a','customer_a',true,null),
       ('buyer_revoked','bcomp_perf_a','customer_b',false,null),
       ('buyer_deleted','bcomp_perf_a','customer_c',true,now())`);
-    await db.raw(`insert into b2b_sales_representative (id,company_id,user_id) values
-      ('rep_a','bcomp_perf_a','user_a')`);
     await db.raw(`insert into b2b_company_address (id,company_id,kind,label,address_1,city,postal_code,country_code,deleted_at) values
       ('addr_a','bcomp_perf_a','billing','Billing','1 test','Paris','75000','fr',null),
       ('addr_b','bcomp_perf_b','billing','Billing','2 test','London','00000','gb',now())`);
@@ -168,7 +166,7 @@ export default async function orderSelectionProof({ container }: any) {
       { id: "bcomp_perf_b" },
     ]);
     assert.equal(counts[0].buyer_count, 1);
-    assert.equal(counts[0].sales_representative_count, 1);
+    assert.equal("sales_representative_count" in counts[0], false);
     assert.equal(counts[0].order_count, 103);
     assert.equal(counts[1].order_count, 1);
     let options: any;

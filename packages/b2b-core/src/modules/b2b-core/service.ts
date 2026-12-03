@@ -11,7 +11,6 @@ import {
 } from "@medusajs/framework/utils";
 import {
   Company,
-  SalesRepresentative,
   CompanyAddress,
   Buyer,
   CartContext,
@@ -73,10 +72,7 @@ function auditOf(context: B2BAuditedContext | undefined): B2BAudit | undefined {
 }
 
 type ResourceType =
-  | "company"
-  | "buyer"
-  | "company_group_membership"
-  | "company_address";
+  "company" | "buyer" | "company_group_membership" | "company_address";
 
 /** Queues a versioned business event on the same aggregator as CRUD events.
  *
@@ -178,7 +174,6 @@ function requireHoldText(data: Record<string, unknown>, fields: string[]) {
 
 export default class B2BCoreService extends MedusaService({
   Company,
-  SalesRepresentative,
   CompanyAddress,
   Buyer,
   CartContext,
@@ -1099,7 +1094,6 @@ export default class B2BCoreService extends MedusaService({
         OrderContext,
         CompanyGroup,
         CompanyGroupMembership,
-        SalesRepresentative,
       ],
       alias: [
         {
@@ -1114,11 +1108,6 @@ export default class B2BCoreService extends MedusaService({
           ],
           entity: "B2bCompanyGroupMembership",
           args: { methodSuffix: "CompanyGroupMemberships" },
-        },
-        {
-          name: ["b2b_sales_representative", "b2b_sales_representatives"],
-          entity: "B2bSalesRepresentative",
-          args: { methodSuffix: "SalesRepresentatives" },
         },
         {
           name: ["b2b_company", "b2b_companies"],

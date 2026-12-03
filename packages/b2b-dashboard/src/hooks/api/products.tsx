@@ -78,13 +78,19 @@ export const useCreateProductVariant = (
         fields: "id",
       }),
     ...options,
-    onSuccess: (data: any, variables: any, context: any, mutationContext) => {
+    onSuccess: (
+      data: any,
+      variables: any,
+      onMutateResult: any,
+      context: any
+    ) => {
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.detail(productId),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -99,7 +105,12 @@ export const useUpdateProductVariant = (
         fields: "id",
       }),
     ...options,
-    onSuccess: (data: any, variables: any, context: any, mutationContext) => {
+    onSuccess: (
+      data: any,
+      variables: any,
+      onMutateResult: any,
+      context: any
+    ) => {
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: variantsQueryKeys.detail(variantId),
@@ -108,8 +119,9 @@ export const useUpdateProductVariant = (
         queryKey: productsQueryKeys.detail(productId),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -125,15 +137,21 @@ export const useUpdateProductVariantsBatch = (
         update: payload,
       }),
     ...options,
-    onSuccess: (data: any, variables: any, context: any, mutationContext) => {
+    onSuccess: (
+      data: any,
+      variables: any,
+      onMutateResult: any,
+      context: any
+    ) => {
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.lists() })
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.details() })
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.detail(productId),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -149,15 +167,21 @@ export const useProductVariantsInventoryItemsBatch = (
     mutationFn: (payload) =>
       sdk.admin.product.batchVariantInventoryItems(productId, payload),
     ...options,
-    onSuccess: (data: any, variables: any, context: any, mutationContext) => {
+    onSuccess: (
+      data: any,
+      variables: any,
+      onMutateResult: any,
+      context: any
+    ) => {
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.lists() })
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.details() })
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.detail(productId),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -172,7 +196,12 @@ export const useDeleteVariant = (
         fields: "id",
       }),
     ...options,
-    onSuccess: (data: any, variables: any, context: any, mutationContext) => {
+    onSuccess: (
+      data: any,
+      variables: any,
+      onMutateResult: any,
+      context: any
+    ) => {
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: variantsQueryKeys.detail(variantId),
@@ -181,8 +210,9 @@ export const useDeleteVariant = (
         queryKey: productsQueryKeys.detail(productId),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -198,7 +228,7 @@ export const useDeleteVariantLazy = (
     mutationFn: ({ variantId }) =>
       sdk.admin.product.deleteVariant(productId, variantId),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: variantsQueryKeys.detail(variables.variantId),
@@ -207,8 +237,9 @@ export const useDeleteVariantLazy = (
         queryKey: productsQueryKeys.detail(productId),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -290,7 +321,7 @@ export const useCreateProduct = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.product.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.lists() })
       // if `manage_inventory` is true on created variants that will create inventory items automatically
       queryClient.invalidateQueries({
@@ -302,8 +333,9 @@ export const useCreateProduct = (
         queryKey: productOptionsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -322,7 +354,7 @@ export const useUpdateProduct = (
           "-type,-collection,-options,-tags,-images,-variants,-sales_channels",
       }),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: productsQueryKeys.lists(),
       })
@@ -330,8 +362,9 @@ export const useUpdateProduct = (
         queryKey: productsQueryKeys.detail(id),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -346,7 +379,12 @@ export const useDeleteProduct = (
   return useMutation({
     mutationFn: () => sdk.admin.product.delete(id),
     ...options,
-    onSuccess: (data: any, variables: any, context: any, mutationContext) => {
+    onSuccess: (
+      data: any,
+      variables: any,
+      onMutateResult: any,
+      context: any
+    ) => {
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.lists() })
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.detail(id) })
 
@@ -354,8 +392,9 @@ export const useDeleteProduct = (
         queryKey: productOptionsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -370,7 +409,7 @@ export const useLinkProductOptions = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.product.linkOptions(productId, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: productsQueryKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.detail(productId),
@@ -379,8 +418,9 @@ export const useLinkProductOptions = (
         queryKey: productOptionsQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -398,9 +438,10 @@ export const useExportProducts = (
     mutationFn: ({ payload = {}, query }) =>
       sdk.admin.product.export(payload, query),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+    onSuccess: (data, variables, onMutateResult, context) => {
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -414,9 +455,10 @@ export const useImportProducts = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.product.createImport(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+    onSuccess: (data, variables, onMutateResult, context) => {
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -426,9 +468,10 @@ export const useConfirmImportProducts = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.product.confirmImport(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+    onSuccess: (data, variables, onMutateResult, context) => {
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -445,15 +488,16 @@ export const useBatchImageVariants = (
     mutationFn: (payload) =>
       sdk.admin.product.batchImageVariants(productId, imageId, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.detail(productId),
       })
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.lists() })
       queryClient.invalidateQueries({ queryKey: variantsQueryKeys.details() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -470,7 +514,7 @@ export const useBatchVariantImages = (
     mutationFn: (payload) =>
       sdk.admin.product.batchVariantImages(productId, variantId, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.detail(productId),
       })
@@ -481,7 +525,8 @@ export const useBatchVariantImages = (
         queryKey: variantsQueryKeys.detail(variantId),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

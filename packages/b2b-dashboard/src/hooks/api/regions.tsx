@@ -68,7 +68,7 @@ export const useCreateRegion = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.region.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: regionsQueryKeys.lists() })
 
       queryClient.invalidateQueries({
@@ -78,8 +78,9 @@ export const useCreateRegion = (
         queryKey: pricePreferencesQueryKeys.details(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -94,7 +95,7 @@ export const useUpdateRegion = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.region.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: regionsQueryKeys.lists() })
       queryClient.invalidateQueries({ queryKey: regionsQueryKeys.details() })
 
@@ -105,8 +106,9 @@ export const useUpdateRegion = (
         queryKey: pricePreferencesQueryKeys.details(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -121,11 +123,12 @@ export const useDeleteRegion = (
   return useMutation({
     mutationFn: () => sdk.admin.region.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: regionsQueryKeys.lists() })
       queryClient.invalidateQueries({ queryKey: regionsQueryKeys.detail(id) })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

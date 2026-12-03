@@ -7,6 +7,7 @@ import { SectionRow } from "../../../../../components/common/section"
 import { useInventoryItem } from "../../../../../hooks/api/inventory"
 import { useStockLocation } from "../../../../../hooks/api/stock-locations"
 import { useTranslation } from "react-i18next"
+import { useReservationItemPermissions } from "../../../../../hooks/use-resource-permissions"
 import { formatQuantity } from "../../../../../lib/format-quantity"
 
 type ReservationGeneralSectionProps = {
@@ -17,6 +18,7 @@ export const ReservationGeneralSection = ({
   reservation,
 }: ReservationGeneralSectionProps) => {
   const { t } = useTranslation()
+  const { canUpdate } = useReservationItemPermissions()
 
   const { inventory_item: inventoryItem, isPending: isLoadingInventoryItem } =
     useInventoryItem(reservation.inventory_item_id)
@@ -45,7 +47,7 @@ export const ReservationGeneralSection = ({
             itemName: inventoryItem.title ?? inventoryItem.sku,
           })}
         </Heading>
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {

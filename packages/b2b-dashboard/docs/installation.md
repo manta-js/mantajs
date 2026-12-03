@@ -1,17 +1,17 @@
-# Install Dashboard 1.0.1
+# Install Dashboard 1.0.2
 
 [Reference](index.md) · [Compatibility](compatibility.md)
 
 Dashboard is optional. Core already provides its Company pages in the native Medusa Admin. Add Dashboard to organise navigation for B2B or mixed B2B/B2C commerce.
 
-Use an existing Medusa **2.23.1** application and keep its database, authentication and provider configuration. Install and register Core separately for Company pages and APIs, then run its normal migrations. Dashboard has no backend plugin registration or database migration of its own.
+The prerequisite is a functioning, supported **Medusa 2.23.1 application**. If needed, create one with [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app). Keep its existing configuration. Install and register Core separately for Company pages and APIs, then run its normal migrations. Dashboard has no backend plugin registration or database migration of its own.
 
 ## Install and configure
 
 From the backend directory:
 
 ```sh
-npm install @mantajs/dashboard@1.0.1
+npm install @mantajs/dashboard@1.0.2
 ```
 
 Import the helper in `medusa-config.ts` and wrap the existing `admin` options inside `defineConfig`. Preserve their content, including any Vite callback, `backendUrl` and `storefrontUrl`. If there is no `admin` property yet, add `admin: withB2BDashboard({})`.
@@ -40,5 +40,5 @@ Sign in with a merchant User. With Core installed, open **Companies**, create a 
 
 - Keep `admin.storefrontUrl` for customer payment links and verify the destination storefront route exists.
 - Read [the walkthrough](dashboard-guide.md) for extensions, source ejection and the optional configuration CLI. The helper above is sufficient for installation.
-- Read [compatibility](compatibility.md) for dependency versions, the Medusa 2.22.5 source provenance and community scope. Enterprise/RBAC and Admin SSO are excluded.
+- Read [compatibility](compatibility.md) for detailed dependency versions, the official Medusa 2.23.1 source provenance and license scope. Native feature and permission gates remain effective.
 - Read [operations](operations.md) before upgrading or removing an installation, especially if you maintain an ejected copy.

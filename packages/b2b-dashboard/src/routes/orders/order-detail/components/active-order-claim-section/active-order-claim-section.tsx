@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { HttpTypes } from "@medusajs/types"
 import { useNavigate } from "react-router-dom"
 import { useCancelClaimRequest } from "../../../../../hooks/api/claims"
+import { useOrderClaimPermissions } from "../../../../../hooks/use-resource-permissions"
 import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 
 type ActiveOrderClaimSectionProps = {
@@ -16,8 +17,13 @@ export const ActiveOrderClaimSection = ({
 }: ActiveOrderClaimSectionProps) => {
   const spacePath = useSpacePath()
   const { t } = useTranslation()
-  const canContinue = true
-  const canDiscard = true
+  const {
+    canCreate: canCreateClaim,
+    canUpdate: canUpdateClaim,
+    canDelete: canDeleteClaim,
+  } = useOrderClaimPermissions()
+  const canContinue = canCreateClaim && canUpdateClaim
+  const canDiscard = canDeleteClaim
   const claimId = orderPreview?.order_change?.claim_id
 
   const { mutateAsync: cancelClaim } = useCancelClaimRequest(

@@ -20,6 +20,11 @@ import {
   useCapturePayment,
   useAuthorizePaymentSession,
 } from "../../../../../hooks/api"
+import {
+  useCapturePermissions,
+  useOrderPermissions,
+  useRefundPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { formatCurrency } from "../../../../../lib/format-currency"
 import { formatProvider } from "../../../../../lib/format-provider"
 import {
@@ -144,9 +149,12 @@ const Payment = ({
   const spacePath = useSpacePath()
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate: canUpdateOrder } = useOrderPermissions()
+  const { canCreate: canCapture } = useCapturePermissions()
+  const { canCreate: canRefund } = useRefundPermissions()
 
-  const canCapturePayment = true
-  const canRefundPayment = true
+  const canCapturePayment = canCapture && canUpdateOrder
+  const canRefundPayment = canRefund && canUpdateOrder
   const { mutateAsync } = useCapturePayment(order.id, payment.id)
 
   const handleCapture = async () => {

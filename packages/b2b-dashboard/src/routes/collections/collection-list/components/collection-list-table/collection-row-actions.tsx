@@ -8,7 +8,10 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteCollection } from "../../../../../hooks/api/collections"
-import { useFeatureFlag } from "../../../../../providers/feature-flag-provider"
+import {
+  useProductCollectionPermissions,
+  useCanOpenTranslations,
+} from "../../../../../hooks/use-resource-permissions"
 
 export const CollectionRowActions = ({
   collection,
@@ -17,9 +20,10 @@ export const CollectionRowActions = ({
 }) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
-  const isTranslationsEnabled = useFeatureFlag("translation")
+  const { canUpdate, canDelete } = useProductCollectionPermissions()
+  const canOpenTranslations = useCanOpenTranslations()
 
-  const canManageTranslations = isTranslationsEnabled
+  const canManageTranslations = canOpenTranslations
 
   const { mutateAsync } = useDeleteCollection(collection.id!)
 
@@ -44,7 +48,7 @@ export const CollectionRowActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -68,7 +72,7 @@ export const CollectionRowActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

@@ -1,4 +1,4 @@
-import type { DataTableColumnDef } from "@medusajs/ui"
+import type { DataTableColumnDef as PortableDataTableColumnDef } from "@medusajs/ui"
 import { HttpTypes } from "@medusajs/types"
 import { createDataTableColumnHelper } from "@medusajs/ui"
 import { useMemo } from "react"
@@ -6,14 +6,20 @@ import { useTranslation } from "react-i18next"
 import { DataTableStatusCell } from "../../../components/data-table/components/data-table-status-cell/data-table-status-cell"
 import { PencilSquare } from "@medusajs/icons"
 import { useNavigate, useSearchParams } from "react-router-dom"
+import { usePermissions } from "../../../providers/permissions-provider"
 
 const columnHelper = createDataTableColumnHelper<HttpTypes.AdminEntityInfo>()
 
-export const usePropertyLabelsTableColumns = (): DataTableColumnDef<HttpTypes.AdminEntityInfo, any>[] => {
+export const usePropertyLabelsTableColumns = () : PortableDataTableColumnDef<HttpTypes.AdminEntityInfo, any>[] => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const canEdit = true
+  const { hasAllPermissions } = usePermissions()
+  const canEdit = hasAllPermissions([
+    "property_label:create",
+    "property_label:update",
+    "property_label:delete",
+  ])
 
   return useMemo(
     () => [

@@ -1,19 +1,22 @@
-import type { DataTableColumnDef } from "@medusajs/ui"
 import { HttpTypes } from "@medusajs/types"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
-import { createDataTableColumnHelper, Tooltip } from "@medusajs/ui"
+import {
+  createDataTableColumnHelper,
+  DataTableColumnDef,
+  Tooltip,
+} from "@medusajs/ui"
 import { DataTableStatusCell } from "../../components/data-table-status-cell/data-table-status-cell"
 import { useDataTableDateColumns } from "../general/use-data-table-date-columns"
 
 const columnHelper = createDataTableColumnHelper<HttpTypes.AdminSalesChannel>()
 
-export const useSalesChannelTableColumns = (): DataTableColumnDef<HttpTypes.AdminSalesChannel, any>[] => {
+export const useSalesChannelTableColumns = () => {
   const { t } = useTranslation()
   const dateColumns = useDataTableDateColumns<HttpTypes.AdminSalesChannel>()
 
-  return useMemo(
+  return useMemo<DataTableColumnDef<HttpTypes.AdminSalesChannel, any>[]>(
     () => [
       columnHelper.accessor("name", {
         header: () => t("fields.name"),

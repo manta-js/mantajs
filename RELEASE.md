@@ -1,6 +1,6 @@
 # npm releases
 
-Current source release: Core 1.0.1 and Dashboard 1.0.1, targeting Medusa 2.23.1.
+Current source release: Core 1.0.2 and Dashboard 1.0.2, targeting Medusa 2.23.1.
 
 Packages are distributed only through npm. The GitHub repository contains their source code.
 

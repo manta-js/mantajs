@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next"
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { useCancelOrder } from "../../../../../hooks/api/orders"
 import { useDate } from "../../../../../hooks/use-date"
+import { useOrderPermissions } from "../../../../../hooks/use-resource-permissions"
 import {
   getCanceledOrderStatus,
   getOrderFulfillmentStatus,
@@ -28,6 +29,7 @@ export const OrderGeneralSection = ({ order }: OrderGeneralSectionProps) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
   const { getFullDate } = useDate()
+  const { canUpdate } = useOrderPermissions()
 
   const { mutateAsync: cancelOrder } = useCancelOrder(order.id)
 
@@ -75,7 +77,7 @@ export const OrderGeneralSection = ({ order }: OrderGeneralSectionProps) => {
           <PaymentBadge order={order} />
           <FulfillmentBadge order={order} />
         </div>
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {

@@ -2,6 +2,7 @@ import { HttpTypes } from "@medusajs/types"
 import { Button, Container, Heading } from "@medusajs/ui"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
+import { useInventoryLevelPermissions } from "../../../../hooks/use-resource-permissions"
 import { ItemLocationListTable } from "./location-levels-table/location-list-table"
 
 type InventoryItemLocationLevelsSectionProps = {
@@ -11,7 +12,8 @@ export const InventoryItemLocationLevelsSection = ({
   inventoryItem,
 }: InventoryItemLocationLevelsSectionProps) => {
   const { t } = useTranslation()
-  const canManageLocations = true
+  const { canCreate, canUpdate, canDelete } = useInventoryLevelPermissions()
+  const canManageLocations = canCreate || canUpdate || canDelete
 
   return (
     <Container className="divide-y p-0">

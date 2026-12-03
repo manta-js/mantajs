@@ -2,6 +2,7 @@ import { PencilSquare, Trash } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import { Button, Checkbox, Container, Heading, usePrompt } from "@medusajs/ui"
 import { RowSelectionState, createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
@@ -17,6 +18,10 @@ import { useCustomerTableColumns } from "../../../../../hooks/table/columns/use-
 import { useCustomerTableFilters } from "../../../../../hooks/table/filters/use-customer-table-filters"
 import { useCustomerTableQuery } from "../../../../../hooks/table/query/use-customer-table-query"
 import { useDataTable } from "../../../../../hooks/use-data-table"
+import {
+  useCustomerGroupPermissions,
+  useCustomerPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 
 type CustomerGroupCustomerSectionProps = {
   group: HttpTypes.AdminCustomerGroup
@@ -30,8 +35,10 @@ export const CustomerGroupCustomerSection = ({
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate: canUpdateCustomers } = useCustomerPermissions()
+  const { canUpdate: canUpdateCustomerGroups } = useCustomerGroupPermissions()
 
-  const canManageMembers = true
+  const canManageMembers = canUpdateCustomers && canUpdateCustomerGroups
 
   const { searchParams, raw } = useCustomerTableQuery({ pageSize: PAGE_SIZE })
   const { customers, count, isLoading, isError, error } = useCustomers({
@@ -149,8 +156,10 @@ export const CustomerActions = ({
 }) => {
   const { t } = useTranslation()
   const { mutateAsync } = useRemoveCustomersFromGroup(customerGroupId)
+  const { canUpdate: canEditCustomer } = useCustomerPermissions()
+  const { canUpdate: canUpdateCustomerGroup } = useCustomerGroupPermissions()
 
-  const canManageMembers = true
+  const canManageMembers = canUpdateCustomerGroup && canEditCustomer
 
   const prompt = usePrompt()
 
@@ -175,7 +184,7 @@ export const CustomerActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canEditCustomer) {
     groups.push({
       actions: [
         {
@@ -206,7 +215,10 @@ export const CustomerActions = ({
   return <ActionMenu groups={groups} />
 }
 
-const columnHelper = createColumnHelper<HttpTypes.AdminCustomer>()
+const columnHelper = createColumnHelper<
+  DataTableFeatures,
+  HttpTypes.AdminCustomer
+>()
 
 const useColumns = ({ canManageMembers }: { canManageMembers: boolean }) => {
   const columns = useCustomerTableColumns()
@@ -221,6 +233,7 @@ const useColumns = ({ canManageMembers }: { canManageMembers: boolean }) => {
                 return (
                   <Checkbox
                     checked={
+                      !table.getIsAllPageRowsSelected() &&
                       table.getIsSomePageRowsSelected()
                         ? "indeterminate"
                         : table.getIsAllPageRowsSelected()

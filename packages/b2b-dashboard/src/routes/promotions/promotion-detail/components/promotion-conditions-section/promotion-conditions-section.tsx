@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { BadgeListSummary } from "../../../../../components/common/badge-list-summary"
 import { NoRecords } from "../../../../../components/common/empty-table-content"
+import { usePromotionPermissions } from "../../../../../hooks/use-resource-permissions"
 import { ExtendedPromotionRule } from "../../promotion-detail"
 
 type RuleProps = {
@@ -30,7 +31,7 @@ function RuleBlock({ rule }: RuleProps) {
 
         <BadgeListSummary
           inline
-          className="!txt-compact-small-plus"
+          className="txt-compact-small-plus!"
           list={
             (rule.field_type === "number"
               ? [rule.values]
@@ -55,6 +56,7 @@ export const PromotionConditionsSection = ({
   applicationMethodTargetType,
 }: PromotionConditionsSectionProps) => {
   const { t } = useTranslation()
+  const { canUpdate } = usePromotionPermissions()
 
   return (
     <Container className="p-0">
@@ -69,7 +71,7 @@ export const PromotionConditionsSection = ({
           </Heading>
         </div>
 
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {
@@ -93,10 +95,12 @@ export const PromotionConditionsSection = ({
             title={t("general.noRecordsTitle")}
             message={t("promotions.conditions.list.noRecordsMessage")}
             action={
-              {
+              canUpdate
+                ? {
                     to: `${ruleType}/edit`,
                     label: t("promotions.conditions.add"),
                   }
+                : undefined
             }
             buttonVariant="transparentIconLeft"
           />

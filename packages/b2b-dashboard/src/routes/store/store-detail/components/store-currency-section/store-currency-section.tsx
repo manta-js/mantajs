@@ -10,6 +10,7 @@ import {
 } from "@medusajs/ui"
 import { keepPreviousData } from "@tanstack/react-query"
 import { RowSelectionState, createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -22,6 +23,10 @@ import { useUpdateStore } from "../../../../../hooks/api/store"
 import { useDataTable } from "../../../../../hooks/use-data-table"
 import { useCurrenciesTableColumns } from "../../../common/hooks/use-currencies-table-columns"
 import { useCurrenciesTableQuery } from "../../../common/hooks/use-currencies-table-query"
+import {
+  usePricePreferencePermissions,
+  useStorePermissions,
+} from "../../../../../hooks/use-resource-permissions"
 
 type StoreCurrencySectionProps = {
   store: HttpTypes.AdminStore
@@ -31,6 +36,8 @@ const PAGE_SIZE = 10
 
 export const StoreCurrencySection = ({ store }: StoreCurrencySectionProps) => {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const { canUpdate } = useStorePermissions()
+  const { canRead: canReadPricePreferences } = usePricePreferencePermissions()
 
   const { searchParams, raw } = useCurrenciesTableQuery({ pageSize: PAGE_SIZE })
 
@@ -62,11 +69,11 @@ export const StoreCurrencySection = ({ store }: StoreCurrencySectionProps) => {
       value: store.supported_currencies?.map((c) => c.currency_code),
     },
     {
-      enabled: !!store.supported_currencies?.length,
+      enabled: canReadPricePreferences && !!store.supported_currencies?.length,
     }
   )
 
-  const columns = useColumns({ canUpdate: true })
+  const columns = useColumns({ canUpdate })
   const prefMap = useMemo(() => {
     return new Map(pricePreferences?.map((pref) => [pref.value!, pref]))
   }, [pricePreferences])
@@ -86,7 +93,7 @@ export const StoreCurrencySection = ({ store }: StoreCurrencySectionProps) => {
       updater: setRowSelection,
     },
     enablePagination: true,
-    enableRowSelection: true,
+    enableRowSelection: canUpdate,
     pageSize: PAGE_SIZE,
     meta: {
       storeId: store.id,
@@ -150,7 +157,7 @@ export const StoreCurrencySection = ({ store }: StoreCurrencySectionProps) => {
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{t("store.currencies")}</Heading>
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {
@@ -180,7 +187,7 @@ export const StoreCurrencySection = ({ store }: StoreCurrencySectionProps) => {
         isLoading={!store.supported_currencies?.length ? false : isLoading}
         queryObject={raw}
       />
-      <CommandBar open={!!Object.keys(rowSelection).length}>
+      <CommandBar open={canUpdate && !!Object.keys(rowSelection).length}>
         <CommandBar.Bar>
           <CommandBar.Value>
             {t("general.countSelected", {
@@ -215,6 +222,7 @@ const CurrencyActions = ({
   const { mutateAsync } = useUpdateStore(storeId)
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate } = useStorePermissions()
 
   const handleRemove = async () => {
     const result = await prompt({
@@ -274,6 +282,9 @@ const CurrencyActions = ({
     )
   }
 
+  if (!canUpdate) {
+    return null
+  }
 
   return (
     <ActionMenu
@@ -309,22 +320,26 @@ const CurrencyActions = ({
 }
 
 const columnHelper = createColumnHelper<
+  DataTableFeatures,
   HttpTypes.AdminCurrency & { is_tax_inclusive?: boolean }
 >()
 
 const useColumns = ({ canUpdate }: { canUpdate: boolean }) => {
   const base = useCurrenciesTableColumns()
+  const { canRead: canReadPricePreferences } = usePricePreferencePermissions()
   const { t } = useTranslation()
 
   return useMemo(
     () => [
-      ...([
+      ...(canUpdate
+        ? [
             columnHelper.display({
               id: "select",
               header: ({ table }) => {
                 return (
                   <Checkbox
                     checked={
+                      !table.getIsAllPageRowsSelected() &&
                       table.getIsSomePageRowsSelected()
                         ? "indeterminate"
                         : table.getIsAllPageRowsSelected()
@@ -347,9 +362,11 @@ const useColumns = ({ canUpdate }: { canUpdate: boolean }) => {
                 )
               },
             }),
-          ]),
+          ]
+        : []),
       ...base,
-      ...([
+      ...(canReadPricePreferences
+        ? [
             columnHelper.accessor("is_tax_inclusive", {
               header: t("fields.taxInclusivePricing"),
               cell: ({ getValue }) => {
@@ -361,8 +378,10 @@ const useColumns = ({ canUpdate }: { canUpdate: boolean }) => {
                 )
               },
             }),
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canUpdate
+        ? [
             columnHelper.display({
               id: "actions",
               cell: ({ row, table }) => {
@@ -389,8 +408,9 @@ const useColumns = ({ canUpdate }: { canUpdate: boolean }) => {
                 )
               },
             }),
-          ]),
+          ]
+        : []),
     ],
-    [base, t]
+    [base, t, canUpdate, canReadPricePreferences]
   )
 }

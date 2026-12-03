@@ -71,13 +71,14 @@ export const useCreateStockLocation = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.stockLocation.create(payload),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: stockLocationsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -92,7 +93,7 @@ export const useUpdateStockLocation = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.stockLocation.update(id, payload),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: stockLocationsQueryKeys.details(),
       })
@@ -100,8 +101,9 @@ export const useUpdateStockLocation = (
         queryKey: stockLocationsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -117,7 +119,7 @@ export const useUpdateStockLocationSalesChannels = (
     mutationFn: (payload) =>
       sdk.admin.stockLocation.updateSalesChannels(id, payload),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: stockLocationsQueryKeys.details(),
       })
@@ -125,8 +127,9 @@ export const useUpdateStockLocationSalesChannels = (
         queryKey: stockLocationsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -141,7 +144,7 @@ export const useDeleteStockLocation = (
   return useMutation({
     mutationFn: () => sdk.admin.stockLocation.delete(id),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: stockLocationsQueryKeys.lists(),
       })
@@ -149,8 +152,9 @@ export const useDeleteStockLocation = (
         queryKey: stockLocationsQueryKeys.detail(id),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -166,13 +170,14 @@ export const useCreateStockLocationFulfillmentSet = (
     mutationFn: (payload) =>
       sdk.admin.stockLocation.createFulfillmentSet(locationId, payload),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: stockLocationsQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -188,7 +193,7 @@ export const useUpdateStockLocationFulfillmentProviders = (
     mutationFn: async (payload) =>
       await sdk.admin.stockLocation.updateFulfillmentProviders(id, payload),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
+    onSuccess: async (data, variables, onMutateResult, context) => {
       await queryClient.invalidateQueries({
         queryKey: stockLocationsQueryKeys.details(),
       })
@@ -196,7 +201,8 @@ export const useUpdateStockLocationFulfillmentProviders = (
         queryKey: fulfillmentProvidersQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

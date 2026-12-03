@@ -35,7 +35,7 @@ import { ErrorState, RemoteTable } from "../../../components/table";
 import { api, date, personName, Row, useResource } from "../../../lib/api";
 const column = createDataTableColumnHelper<Row>();
 type Modal = {
-  kind: "company" | "billing" | "shipping" | "employees" | "representatives";
+  kind: "company" | "billing" | "shipping" | "employees";
   address?: Row;
 } | null;
 
@@ -283,44 +283,6 @@ const CompanyDetail = () => {
     ],
     [base],
   );
-  const repColumns = useMemo(
-    () => [
-      column.display({
-        id: "representative",
-        header: "Representative",
-        cell: ({ row }) => personName(row.original.user),
-      }),
-      column.display({
-        id: "email",
-        header: "Email",
-        cell: ({ row }) => row.original.user?.email || "—",
-      }),
-      column.display({
-        id: "actions",
-        cell: ({ row }) => (
-          <ActionMenu
-            groups={[
-              {
-                actions: [
-                  {
-                    label: "Remove representative",
-                    icon: <Trash />,
-                    onClick: () =>
-                      void remove(
-                        base + "/sales-representatives/" + row.original.user_id,
-                        "Remove representative?",
-                        "This user will no longer be assigned as a sales representative for this company.",
-                      ),
-                  },
-                ],
-              },
-            ]}
-          />
-        ),
-      }),
-    ],
-    [base],
-  );
   const addressColumns = useMemo(
     () => [
       column.accessor("label", { header: "Name" }),
@@ -374,7 +336,10 @@ const CompanyDetail = () => {
         id: "order",
         header: "Order",
         cell: ({ row }) => (
-          <Link to={`/b2b/orders/${row.original.id}`} className="hover:underline">
+          <Link
+            to={`/b2b/orders/${row.original.id}`}
+            className="hover:underline"
+          >
             #{row.original.display_id || row.original.id}
           </Link>
         ),
@@ -418,18 +383,14 @@ const CompanyDetail = () => {
         <Skeleton className="h-64 w-full" />
       </div>
     );
-  const isPicker =
-    modal?.kind === "employees" || modal?.kind === "representatives";
+  const isPicker = modal?.kind === "employees";
   const modalTitles = {
     company: "Edit company",
     billing: "Edit billing address",
     shipping: modal?.address ? "Edit shipping address" : "Add shipping address",
     employees: "Add employees",
-    representatives: "Assign sales representative",
   };
-  const modalTitle = modal
-    ? modalTitles[modal.kind]
-    : "Assign sales representative";
+  const modalTitle = modal ? modalTitles[modal.kind] : "Company";
   return (
     <div className="flex flex-col gap-y-4">
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -526,24 +487,6 @@ const CompanyDetail = () => {
             }
           />
           <RemoteTable
-            path={base + "/sales-representatives"}
-            collection="sales_representatives"
-            title="Sales representatives"
-            description="Merchant users assigned to this company."
-            columns={repColumns}
-            refreshKey={revision}
-            enableSearch={false}
-            actions={
-              <Button
-                size="small"
-                variant="secondary"
-                onClick={() => setModal({ kind: "representatives" })}
-              >
-                Assign representative
-              </Button>
-            }
-          />
-          <RemoteTable
             path={base + "/addresses?kind=shipping"}
             collection="addresses"
             title="Shipping addresses"
@@ -607,8 +550,7 @@ const CompanyDetail = () => {
             <div className="flex flex-col gap-y-3 px-6 py-4">
               <Text size="small" className="text-ui-fg-subtle">
                 Employees use their customer account to purchase for this
-                company. Sales representatives are merchant users, managed
-                separately.
+                company.
               </Text>
               <Text size="small" className="text-ui-fg-subtle">
                 The billing address belongs to the company. Shipping addresses
@@ -677,18 +619,10 @@ const CompanyDetail = () => {
             )}
             {isPicker && (
               <RemoteTable
-                path={
-                  modal?.kind === "employees"
-                    ? base + "/buyer-candidates"
-                    : "/admin/users"
-                }
-                collection={modal?.kind === "employees" ? "customers" : "users"}
-                title={modal?.kind === "employees" ? "Customers" : "Users"}
-                description={
-                  modal?.kind === "employees"
-                    ? "Search customer accounts and authorize purchases for this company."
-                    : "Choose a merchant user to assign to this company."
-                }
+                path={base + "/buyer-candidates"}
+                collection="customers"
+                title="Customers"
+                description="Search customer accounts and authorize purchases for this company."
                 columns={[
                   column.display({
                     id: "name",
@@ -707,19 +641,10 @@ const CompanyDetail = () => {
                           try {
                             await perform(
                               () =>
-                                api(
-                                  base +
-                                    (modal?.kind === "employees"
-                                      ? "/buyers"
-                                      : "/sales-representatives"),
-                                  "POST",
-                                  modal?.kind === "employees"
-                                    ? { customer_id: row.original.id }
-                                    : { user_id: row.original.id },
-                                ),
-                              modal?.kind === "employees"
-                                ? "Employee added"
-                                : "Representative assigned",
+                                api(base + "/buyers", "POST", {
+                                  customer_id: row.original.id,
+                                }),
+                              "Employee added",
                             );
                           } catch {}
                         }}

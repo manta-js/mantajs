@@ -16,9 +16,6 @@ export const Company = model.define("b2b_company", {
   order_contexts: model.hasMany(() => OrderContext, {
     mappedBy: "owning_company",
   }),
-  sales_representatives: model.hasMany(() => SalesRepresentative, {
-    mappedBy: "owning_company",
-  }),
   group_memberships: model.hasMany(() => CompanyGroupMembership, {
     mappedBy: "owning_company",
   }),
@@ -112,17 +109,6 @@ export const OrderContext = model.define("b2b_order_context", {
   snapshot_version: model.number().default(1),
   snapshot: model.json(),
 });
-
-export const SalesRepresentative = model
-  .define("b2b_sales_representative", {
-    id: model.id({ prefix: "bsrep" }).primaryKey(),
-    owning_company: model.belongsTo(() => Company, {
-      mappedBy: "sales_representatives",
-      foreignKeyName: "company_id",
-    }),
-    user_id: model.text().index(),
-  })
-  .indexes([{ on: ["company_id", "user_id"], unique: true }]);
 
 export const CompanyGroup = model.define("b2b_company_group", {
   id: model.id({ prefix: "bcgrp" }).primaryKey(),

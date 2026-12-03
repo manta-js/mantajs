@@ -99,13 +99,14 @@ export const useCreateProductTag = (
   return useMutation({
     mutationFn: async (data) => sdk.admin.productTag.create(data, query),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: productTagsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -121,7 +122,7 @@ export const useUpdateProductTag = (
   return useMutation({
     mutationFn: async (data) => sdk.admin.productTag.update(id, data, query),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: productTagsQueryKeys.lists(),
       })
@@ -129,8 +130,9 @@ export const useUpdateProductTag = (
         queryKey: productTagsQueryKeys.detail(data.product_tag.id, query),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -145,7 +147,7 @@ export const useDeleteProductTag = (
   return useMutation({
     mutationFn: async () => sdk.admin.productTag.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: productTagsQueryKeys.lists(),
       })
@@ -153,7 +155,8 @@ export const useDeleteProductTag = (
         queryKey: productTagsQueryKeys.detail(id),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

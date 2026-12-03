@@ -16,6 +16,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteCustomer } from "../../../../../hooks/api/customers"
+import { useCustomerPermissions } from "../../../../../hooks/use-resource-permissions"
 import {
   useCommerceSpace,
   useSpacePath,
@@ -33,6 +34,7 @@ export const CustomerGeneralSection = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
+  const { canUpdate, canDelete } = useCustomerPermissions()
 
   const { mutateAsync } = useDeleteCustomer(customer.id)
 
@@ -79,7 +81,7 @@ export const CustomerGeneralSection = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -92,7 +94,7 @@ export const CustomerGeneralSection = ({
   }
 
   // The B2B buyer routes do not delete customers.
-  if (space !== "b2b") {
+  if (canDelete && space !== "b2b") {
     groups.push({
       actions: [
         {

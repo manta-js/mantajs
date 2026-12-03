@@ -2,7 +2,7 @@
 
 Installez l’Admin facultatif et choisissez le menu adapté à votre activité.
 
-@mantajs/dashboard 1.0.1 · Medusa 2.23.1
+@mantajs/dashboard 1.0.2 · Medusa 2.23.1
 
 ## Ce qu’il change
 

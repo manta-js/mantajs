@@ -8,7 +8,7 @@ Cette page décrit les contrats Company. Les [méthodes et chemins inventoriés]
 
 Store : `x-publishable-api-key` associé au canal + identité Customer par session ou `Authorization: Bearer <token>`. Le Customer vient de l'authentification, jamais d'un champ libre. Company doit être active et le Buyer courant actif. Un User marchand n'est pas un Buyer Store.
 
-Admin : User natif par session ou bearer. Le middleware natif annonce aussi api-key, mais le contrôle Core exige actor_type=user : une clé secrète native reste refusée dans cette chaîne complète. Une clé publishable ne constitue jamais une identité marchande. Les contrôles natifs `authorize()` portent sur `b2b_company`, `b2b_company_group`, `order`, `price_list`, `promotion`, `customer`, et les opérations read/create/update/delete suivant la route. Le registre des ressources et leur migration font partie de l'intégration du candidat. L'application doit configurer son profil/licence RBAC ; la présence de ces appels ne certifie pas ce profil dans toute installation. Une simple propriété `policies` ne remplace pas `authorize()` natif. Les helpers globaux Core exigent un contexte RBAC non scoped ; aucune délégation Company scoped ni ACL déduite de User.metadata n’est fournie. SalesRepresentative n'est pas une ACL restrictive. Ne jamais exposer un token Admin au storefront.
+Admin : User natif par session ou bearer. Le middleware natif annonce aussi api-key, mais le contrôle Core exige actor_type=user : une clé secrète native reste refusée dans cette chaîne complète. Une clé publishable ne constitue jamais une identité marchande. Les contrôles natifs `authorize()` portent sur `b2b_company`, `b2b_company_group`, `order`, `price_list`, `promotion`, `customer`, et les opérations read/create/update/delete suivant la route. Le registre des ressources et leur migration font partie de l'intégration du candidat. L'application doit configurer son profil/licence RBAC ; la présence de ces appels ne certifie pas ce profil dans toute installation. Une simple propriété `policies` ne remplace pas `authorize()` natif. Les helpers globaux Core exigent un contexte RBAC non scoped ; aucune délégation Company scoped ni ACL déduite de User.metadata n’est fournie. Ne jamais exposer un token Admin au storefront.
 
 Les réponses B2B sont privées et `Cache-Control: private, no-store`. Les erreurs utilisent l'enveloppe Medusa, généralement `{type,message}` : 400 (`invalid_data`) pour validation, devise/canal/adresse incohérents, 401 pour identité absente, 403 pour accès Company interdit, 404 pour ressource absente de l'entreprise ou objet natif inexistant. Ne pas supposer que tous les refus d'ID rendent le même statut. Les messages sont destinés au diagnostic, pas à un protocole client stable.
 
@@ -127,9 +127,6 @@ Tri Order : `created_at`, `updated_at`, `display_id`, `id`, préfixe `-` pour DE
 | GET `D/buyers` | Page (défaut 100) | `{buyers,count,limit,offset}` et projections Customer. |
 | POST `D/buyers` | `{customer_id}` existant | 201 `{buyer}` ; ajout/réactivation idempotent. |
 | DELETE `D/buyers/:customer_id` | — | 204 ; révocation idempotente. |
-| GET `D/sales-representatives` | Page (défaut 100) | `{sales_representatives,count,limit,offset}` avec Users. |
-| POST `D/sales-representatives` | `{user_id}` existant | 201 `{sales_representative}`, 200 si déjà présent. |
-| DELETE `D/sales-representatives/:user_id` | — | 204. |
 | GET `D/orders` | Requête de liste Order native : `fields`, filtres, `q`, `order`, page (défaut 15, max 100) | `{orders,count,limit,offset}` enrichis `b2b_context` et `company` ; Company du chemin seulement. |
 | GET `/admin/b2b/customers/:customer_id/companies` | — | `{companies,buyers}` pour les appartenances actives de la personne. |
 

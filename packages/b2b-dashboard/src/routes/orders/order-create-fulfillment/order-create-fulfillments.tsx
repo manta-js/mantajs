@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next"
 import { useParams, useSearchParams } from "react-router-dom"
 
 import { RouteFocusModal } from "../../../components/modals"
@@ -7,7 +6,6 @@ import { OrderCreateFulfillmentForm } from "./components/order-create-fulfillmen
 
 export function OrderCreateFulfillment() {
   const { id } = useParams()
-  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const requiresShipping = searchParams.get("requires_shipping") === "true"
 
@@ -24,9 +22,6 @@ export function OrderCreateFulfillment() {
 
   return (
     <RouteFocusModal>
-      <RouteFocusModal.Title asChild>
-        <span className="sr-only">{t("orders.fulfillment.create")}</span>
-      </RouteFocusModal.Title>
       {ready && (
         <OrderCreateFulfillmentForm
           order={order}

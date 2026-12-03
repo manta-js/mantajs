@@ -8,4 +8,4 @@ No measured performance or production/SLA claim is made by this reference. Set w
 
 ## Build memory
 
-The full TypeScript declaration build covers the community dashboard source tree. On a constrained build worker, provision at least 2 GiB and an explicit Node heap, for example `NODE_OPTIONS=--max-old-space-size=1536 npm run build`. A heap exhaustion is a failed build; do not omit declaration checks or publish its partial output. Production consumers install the prebuilt archive and compile their own Admin with the host's supported build resources.
+The full TypeScript declaration build covers the community dashboard source tree. On a constrained build worker, provision at least 3 GiB and an explicit Node heap, for example `NODE_OPTIONS=--max-old-space-size=2500 npm run build`. A heap exhaustion is a failed build; do not omit declaration checks or publish its partial output. Production consumers install the prebuilt archive and compile their own Admin with the host's supported build resources.

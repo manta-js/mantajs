@@ -8,6 +8,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteRegion } from "../../../../../hooks/api/regions"
+import { useRegionPermissions } from "../../../../../exports/hooks"
 
 export const RegionListTableActions = ({
   region,
@@ -16,6 +17,7 @@ export const RegionListTableActions = ({
 }) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
+  const { canUpdate, canDelete } = useRegionPermissions()
 
   const { mutateAsync } = useDeleteRegion(region.id)
 
@@ -45,8 +47,10 @@ export const RegionListTableActions = ({
     })
   }
 
-  const groups: ActionGroup[] = [
-    {
+  const groups: ActionGroup[] = []
+
+  if (canUpdate) {
+    groups.push({
       actions: [
         {
           label: t("actions.edit"),
@@ -54,8 +58,11 @@ export const RegionListTableActions = ({
           icon: <PencilSquare />,
         },
       ],
-    },
-    {
+    })
+  }
+
+  if (canDelete) {
+    groups.push({
       actions: [
         {
           label: t("actions.delete"),
@@ -63,8 +70,12 @@ export const RegionListTableActions = ({
           icon: <Trash />,
         },
       ],
-    },
-  ]
+    })
+  }
+
+  if (!groups.length) {
+    return null
+  }
 
   return <ActionMenu groups={groups} />
 }

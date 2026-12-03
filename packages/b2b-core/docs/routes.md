@@ -22,9 +22,6 @@ Inventaire des méthodes exportées par les routes du plugin. Les contrôles des
 | GET | `/admin/b2b/companies/:company_id/orders` | [API B2B](api.md) |
 | GET | `/admin/b2b/companies/:company_id` | [API B2B](api.md) |
 | POST | `/admin/b2b/companies/:company_id` | [API B2B](api.md) |
-| DELETE | `/admin/b2b/companies/:company_id/sales-representatives/:user_id` | [API B2B](api.md) |
-| GET | `/admin/b2b/companies/:company_id/sales-representatives` | [API B2B](api.md) |
-| POST | `/admin/b2b/companies/:company_id/sales-representatives` | [API B2B](api.md) |
 | GET | `/admin/b2b/companies/filter-options` | [API B2B](api.md) |
 | GET | `/admin/b2b/companies` | [API B2B](api.md) |
 | POST | `/admin/b2b/companies` | [API B2B](api.md) |

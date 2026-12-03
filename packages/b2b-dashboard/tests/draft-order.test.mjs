@@ -64,7 +64,7 @@ test("only the documented SDK and Dashboard hooks imports change; native asset i
   const replaced = new Set(["@medusajs/dashboard/hooks", "@medusajs/js-sdk"])
   assert.deepEqual(imports(adapted).filter(([name]) => !replaced.has(name)), imports(upstream).filter(([name]) => !replaced.has(name)))
   const hooks = imports(adapted).find(([name]) => name === "@medusajs/dashboard/hooks")
-  assert.equal(hooks[1], "{ useCommerceSpace, useSpacePath, commerceSpaceOfRequest }")
+  assert.equal(hooks[1], "{ usePermissions, PermissionGuard, useCommerceSpace, useSpacePath, commerceSpaceOfRequest }")
   assert.deepEqual(imports(adapted).filter(([name]) => name.startsWith(".")), imports(upstream).filter(([name]) => name.startsWith(".")))
 })
 
@@ -79,4 +79,20 @@ test("the adaptation is reproducible from the pinned bundle and rejects differen
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "PROVENANCE/DRAFT_ORDER.json"))), provenance)
   const changed = write(dir, "changed.mjs", fs.readFileSync(installed, "utf8") + "\n// changed\n")
   assert.throws(() => execFileSync(process.execPath, [tool, changed, dir], { stdio: "pipe" }), /Command failed/)
+})
+
+
+test("Draft adaptation preserves every native permission call and route permission property", () => {
+  const permissions = sf => {
+    const result = []
+    const visit = node => {
+      if (ts.isCallExpression(node) && /^(usePermissions|hasPermission|hasAllPermissions)$/.test(node.expression.getText(sf))) result.push(node.getText(sf))
+      if (ts.isPropertyAssignment(node) && node.name.getText(sf) === "permissions") result.push(node.getText(sf))
+      node.forEachChild(visit)
+    }
+    visit(sf)
+    return result
+  }
+  assert.deepEqual(permissions(adapted), permissions(upstream))
+  assert.match(fs.readFileSync(path.join(root, provenance.output.path), "utf8"), /jsx\w*\(PermissionGuard,/)
 })

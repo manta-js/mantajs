@@ -1,4 +1,4 @@
-# Manta Core 1.0.1
+# Manta Core 1.0.2
 
 Distribution candidate for Medusa2.23.1/UI4.3.1. The final archive receipt determines qualification. No current public documentation URL or registry publication is assumed.
 

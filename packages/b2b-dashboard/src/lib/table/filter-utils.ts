@@ -1,17 +1,9 @@
 import { HttpTypes } from "@medusajs/types"
 import { createDataTableFilterHelper, DataTableFilter } from "@medusajs/ui"
-
-// The upstream source imports these types from its monorepo checkout of
-// @medusajs/ui, whose package entry does not export them.
-type DataTableFilterType =
-  | "radio"
-  | "select"
-  | "date"
-  | "multiselect"
-  | "string"
-  | "number"
-  | "custom"
-type DataTableFilterOption<T = string> = { label: string; value: T }
+// Derive the missing aliases from the public UI filter contract, rather than
+// importing a path that exists only in Medusa's monorepo checkout.
+type DataTableFilterType = DataTableFilter["type"]
+type DataTableFilterOption = Extract<DataTableFilter, { type: "select" }>["options"][number]
 
 const filterHelper = createDataTableFilterHelper()
 
@@ -54,7 +46,7 @@ function getFilterType(column: HttpTypes.AdminColumn): DataTableFilterType {
  */
 export function generateFiltersFromColumns(
   apiColumns: HttpTypes.AdminColumn[],
-  relationshipOptions?: Record<string, DataTableFilterOption<string>[]>
+  relationshipOptions?: Record<string, DataTableFilterOption[]>
 ): DataTableFilter[] {
   const filters: DataTableFilter[] = []
 

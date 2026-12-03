@@ -1,3 +1,4 @@
+import { useCommerceMenuState } from "../../../hooks/api/b2b"
 import { CORE_LAYOUT_IDS } from "@medusajs/admin-shared"
 import { ArrowUturnLeft } from "@medusajs/icons"
 import { clx, Divider, Text } from "@medusajs/ui"
@@ -5,15 +6,39 @@ import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router-dom"
 
-import { useCommerceMenuState } from "../../../hooks/api/b2b"
+import {
+  AUDIT_MODULE_KEY,
+  RBAC_MODULE_KEY,
+  useIsModuleInstalled,
+} from "../../../hooks/api/modules"
 import { useSearchIndexes } from "../../../hooks/api/search-indexes"
 import { useFeatureFlag } from "../../../providers/feature-flag-provider"
 import { useExtension } from "../../../providers/extension-provider"
 import { LayoutComposer } from "../../layout-composer"
 import { CUSTOMIZE_IDS } from "../../layout-composer/constants"
-import { INavItem, NavItem } from "../nav-item"
+import { INavItem, NavItem, usePermittedNavItems } from "../nav-item"
 import { Shell } from "../shell"
 import { UserMenu } from "../user-menu"
+import {
+  useApiKeyPermissions,
+  useAuditLogPermissions,
+  useProductTagPermissions,
+  useProductTypePermissions,
+  useRbacPolicyPermissions,
+  useRbacRolePermissions,
+  useRefundReasonPermissions,
+  useRegionPermissions,
+  useResourcePermissions,
+  useReturnReasonPermissions,
+  useSalesChannelPermissions,
+  useSearchIndexPermissions,
+  useStockLocationPermissions,
+  useStorePermissions,
+  useTaxRegionPermissions,
+  useTranslationPermissions,
+  useUserPermissions,
+  useWorkflowExecutionPermissions,
+} from "../../../hooks/use-resource-permissions"
 
 export const SettingsLayout = () => {
   return (
@@ -24,83 +49,143 @@ export const SettingsLayout = () => {
 }
 
 const useSettingRoutes = (): INavItem[] => {
-  const isTranslationsEnabled = useFeatureFlag("translation")
-  const isViewConfigEnabled = useFeatureFlag("view_configurations")
   const commerce = useCommerceMenuState()
   const hasCommerceSettings = commerce.ready && commerce.b2b
+  const { isInstalled: isRbacEnabled } = useIsModuleInstalled(RBAC_MODULE_KEY)
+  const { isInstalled: isAuditEnabled } = useIsModuleInstalled(AUDIT_MODULE_KEY)
+  const isViewConfigEnabled = useFeatureFlag("view_configurations")
   const { t } = useTranslation()
+
+  const { canRead: canReadRbacRoles } = useRbacRolePermissions()
+  const { canRead: canReadRbacPolicies } = useRbacPolicyPermissions()
+  const { canRead: canReadAuditLogPolicy } = useAuditLogPermissions()
+  const { canRead: canReadProductTags } = useProductTagPermissions()
+  const { canRead: canReadProductTypes } = useProductTypePermissions()
+  const { canRead: canReadRegions } = useRegionPermissions()
+  const { canRead: canReadReturnReasons } = useReturnReasonPermissions()
+  const { canRead: canReadRefundReasons } = useRefundReasonPermissions()
+  const { canRead: canReadSalesChannels } = useSalesChannelPermissions()
+  const { canRead: canReadTaxRegions } = useTaxRegionPermissions()
+  const { canRead: canReadStockLocations } = useStockLocationPermissions()
+  const { canRead: canReadPropertyLabels } =
+    useResourcePermissions("property_label")
+  const { canRead: canReadStore } = useStorePermissions()
+  const { canRead: canReadUsers } = useUserPermissions()
+  const { canRead: canReadTranslations } = useTranslationPermissions()
+
+  const canReadRoles = isRbacEnabled && canReadRbacRoles
+  const canReadPolicies = isRbacEnabled && canReadRbacPolicies
+  // Without RBAC every permission check passes, so only the module gates it.
+  const canReadAuditLogs = isAuditEnabled && canReadAuditLogPolicy
 
   return useMemo(
     () => [
-      ...([
+      ...(hasCommerceSettings ? [{ label: t("b2b.settings.domain"), to: "/settings/commerce" }] : []),
+      ...(canReadStore
+        ? [
             {
               label: t("store.domain"),
               to: "/settings/store",
             },
-          ]),
-      ...(hasCommerceSettings
-        ? [
-            {
-              label: t("b2b.settings.domain"),
-              to: "/settings/commerce",
-            },
           ]
         : []),
-      ...([
+      ...(canReadUsers
+        ? [
             {
               label: t("users.domain"),
               to: "/settings/users",
             },
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadRoles
+        ? [
+            {
+              label: t("roles.domain"),
+              to: "/settings/roles",
+            },
+          ]
+        : []),
+      ...(canReadPolicies
+        ? [
+            {
+              label: t("policies.domain"),
+              to: "/settings/policies",
+            },
+          ]
+        : []),
+      ...(canReadAuditLogs
+        ? [
+            {
+              label: t("auditLogs.domain"),
+              to: "/settings/audit-logs",
+            },
+          ]
+        : []),
+      ...(canReadRegions
+        ? [
             {
               label: t("regions.domain"),
               to: "/settings/regions",
             },
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadTaxRegions
+        ? [
             {
               label: t("taxRegions.domain"),
               to: "/settings/tax-regions",
             },
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadReturnReasons
+        ? [
             {
               label: t("returnReasons.domain"),
               to: "/settings/return-reasons",
             },
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadRefundReasons
+        ? [
             {
               label: t("refundReasons.domain"),
               to: "/settings/refund-reasons",
             },
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadSalesChannels
+        ? [
             {
               label: t("salesChannels.domain"),
               to: "/settings/sales-channels",
             },
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadProductTypes
+        ? [
             {
               label: t("productTypes.domain"),
               to: "/settings/product-types",
             },
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadProductTags
+        ? [
             {
               label: t("productTags.domain"),
               to: "/settings/product-tags",
             },
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadStockLocations
+        ? [
             {
               label: t("stockLocations.domain"),
               to: "/settings/locations",
             },
-          ]),
-      ...(isViewConfigEnabled
+          ]
+        : []),
+      ...(isViewConfigEnabled && canReadPropertyLabels
         ? [
             {
               label: t("propertyLabels.domain", "Property Labels"),
@@ -108,7 +193,7 @@ const useSettingRoutes = (): INavItem[] => {
             },
           ]
         : []),
-      ...(isTranslationsEnabled
+      ...(canReadTranslations
         ? [
             {
               label: t("translations.domain"),
@@ -119,8 +204,22 @@ const useSettingRoutes = (): INavItem[] => {
     ],
     [
       t,
-      isTranslationsEnabled,
+      canReadTranslations,
+      canReadRoles,
+      canReadPolicies,
+      canReadAuditLogs,
+      canReadProductTags,
+      canReadProductTypes,
+      canReadRegions,
+      canReadReturnReasons,
+      canReadRefundReasons,
+      canReadSalesChannels,
+      canReadTaxRegions,
+      canReadStockLocations,
+      canReadPropertyLabels,
       hasCommerceSettings,
+      canReadStore,
+      canReadUsers,
       isViewConfigEnabled,
     ]
   )
@@ -128,12 +227,18 @@ const useSettingRoutes = (): INavItem[] => {
 
 const useDeveloperRoutes = (): INavItem[] => {
   const { t } = useTranslation()
-  const { enabled: isSearchEnabled } = useSearchIndexes()
+  const { canRead: canReadSearchIndexes } = useSearchIndexPermissions()
+  const { enabled: isSearchEnabled } = useSearchIndexes({
+    enabled: canReadSearchIndexes,
+  })
 
+  const { canRead: canReadApiKeys } = useApiKeyPermissions()
+  const { canRead: canReadWorkflows } = useWorkflowExecutionPermissions()
 
   return useMemo(
     () => [
-      ...([
+      ...(canReadApiKeys
+        ? [
             {
               label: t("apiKeyManagement.domain.publishable"),
               to: "/settings/publishable-api-keys",
@@ -142,13 +247,16 @@ const useDeveloperRoutes = (): INavItem[] => {
               label: t("apiKeyManagement.domain.secret"),
               to: "/settings/secret-api-keys",
             },
-          ]),
-      ...([
+          ]
+        : []),
+      ...(canReadWorkflows
+        ? [
             {
               label: t("workflowExecutions.domain"),
               to: "/settings/workflows",
             },
-          ]),
+          ]
+        : []),
       ...(isSearchEnabled
         ? [
             {
@@ -158,7 +266,7 @@ const useDeveloperRoutes = (): INavItem[] => {
           ]
         : []),
     ],
-    [t, isSearchEnabled]
+    [t, canReadApiKeys, canReadWorkflows, isSearchEnabled]
   )
 }
 
@@ -201,7 +309,7 @@ const SettingsSidebar = () => {
   const routes = useSettingRoutes()
   const developerRoutes = useDeveloperRoutes()
   const myAccountRoutes = useMyAccountRoutes()
-  const extensionRoutes = getMenu("settingsExtensions")
+  const extensionRoutes = usePermittedNavItems(getMenu("settingsExtensions"))
 
   return (
     <aside className="relative flex flex-1 flex-col justify-between overflow-y-auto">
@@ -254,7 +362,7 @@ const Header = () => {
         to={from}
         replace
         className={clx(
-          "flex items-center rounded-md bg-ui-bg-subtle outline-none transition-fg",
+          "flex items-center rounded-md bg-ui-bg-subtle outline-hidden transition-fg",
           "hover:bg-ui-bg-subtle-hover",
           "focus-visible:shadow-borders-focus"
         )}

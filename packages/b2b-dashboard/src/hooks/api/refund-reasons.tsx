@@ -66,13 +66,14 @@ export const useCreateRefundReason = (
   return useMutation({
     mutationFn: async (data) => sdk.admin.refundReason.create(data, query),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: refundReasonsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -87,7 +88,7 @@ export const useUpdateRefundReason = (
   return useMutation({
     mutationFn: async (data) => sdk.admin.refundReason.update(id, data),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: refundReasonsQueryKeys.lists(),
       })
@@ -95,8 +96,9 @@ export const useUpdateRefundReason = (
         queryKey: refundReasonsQueryKeys.detail(data.refund_reason.id),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -110,7 +112,7 @@ export const useDeleteRefundReasonLazy = (
   return useMutation({
     mutationFn: (id: string) => sdk.admin.refundReason.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: refundReasonsQueryKeys.lists(),
       })
@@ -118,7 +120,8 @@ export const useDeleteRefundReasonLazy = (
         queryKey: refundReasonsQueryKeys.details(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

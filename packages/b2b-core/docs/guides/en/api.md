@@ -2,7 +2,7 @@
 
 Find the exact routes, authentication requirements and request and response contracts.
 
-@mantajs/core 1.0.1 · Medusa 2.23.1
+@mantajs/core 1.0.2 · Medusa 2.23.1
 
 ## Store API
 

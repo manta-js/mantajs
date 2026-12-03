@@ -1,4 +1,3 @@
-import { useOfferTargeting } from "../../../../../hooks/use-offer-targeting"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   ApplicationMethodAllocationValues,
@@ -25,7 +24,7 @@ import {
   Text,
   toast,
 } from "@medusajs/ui"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { Trans, useTranslation } from "react-i18next"
 import { z } from "zod"
@@ -94,7 +93,6 @@ export const CreatePromotionForm = () => {
   })
   const { setValue, reset, getValues } = form
 
-  const targeting = useOfferTargeting()
   const { mutateAsync: createPromotion } = useCreatePromotion()
 
   const handleSubmit = form.handleSubmit(
@@ -157,7 +155,6 @@ export const CreatePromotionForm = () => {
       createPromotion(
         {
           ...promotionData,
-          ...targeting.payload,
           rules: buildRulesData(rules),
           application_method: {
             ...applicationMethodData,
@@ -265,11 +262,11 @@ export const CreatePromotionForm = () => {
     name: "template_id",
   })
 
-  const currentTemplate = templates.find(
-    (template) => template.id === watchTemplateId
-  )
+  const currentTemplate = useMemo(() => {
+    const currentTemplate = templates.find(
+      (template) => template.id === watchTemplateId
+    )
 
-  useEffect(() => {
     if (!currentTemplate) {
       return
     }
@@ -292,7 +289,8 @@ export const CreatePromotionForm = () => {
       setValue("application_method.max_quantity", null)
     }
 
-  }, [currentTemplate, watchTemplateId, setValue, reset])
+    return currentTemplate
+  }, [watchTemplateId, setValue, reset])
 
   const watchValueType = useWatch({
     control: form.control,
@@ -364,13 +362,15 @@ export const CreatePromotionForm = () => {
     (rule) => rule.attribute === "currency_code"
   )
 
-  const ruleCurrency = watchCurrencyRule?.values
-  useEffect(() => {
-    if (typeof ruleCurrency === "string" &&
-        ruleCurrency !== getValues("application_method.currency_code")) {
-      setValue("application_method.currency_code", ruleCurrency)
+  if (watchCurrencyRule) {
+    const formData = form.getValues()
+    const currencyCode = formData.application_method.currency_code
+    const ruleValue = watchCurrencyRule.values
+
+    if (!Array.isArray(ruleValue) && currencyCode !== ruleValue) {
+      form.setValue("application_method.currency_code", ruleValue as string)
     }
-  }, [ruleCurrency, getValues, setValue])
+  }
 
   return (
     <RouteFocusModal.Form form={form}>
@@ -627,7 +627,7 @@ export const CreatePromotionForm = () => {
                                     <Form.Label>
                                       {t("promotions.form.taxInclusive.title")}
                                     </Form.Label>
-                                    <Form.Hint className="!mt-1">
+                                    <Form.Hint className="mt-1!">
                                       {t(
                                         "promotions.form.taxInclusive.description"
                                       )}
@@ -699,14 +699,7 @@ export const CreatePromotionForm = () => {
 
                   <Divider />
 
-                  {targeting.fields}
-                  <RulesFormField
-                    form={form}
-                    ruleType="rules"
-                    excludedAttribute={targeting.fields ? "customer.groups.id" : undefined}
-                    heading={targeting.fields ? "Other conditions" : undefined}
-                    description={targeting.fields ? "Add eligibility conditions such as region or sales channel." : undefined}
-                  />
+                  <RulesFormField form={form} ruleType={"rules"} />
 
                   {!currentTemplate?.hiddenFields?.includes(
                     "application_method.type"
@@ -807,7 +800,7 @@ export const CreatePromotionForm = () => {
                                         ? getCurrencySymbol(currencyCode)
                                         : "$"
                                     }
-                                    value={value ?? ""}
+                                    value={value}
                                     disabled={!currencyCode}
                                   />
                                 ) : (
@@ -817,7 +810,7 @@ export const CreatePromotionForm = () => {
                                     min={0}
                                     max={100}
                                     {...field}
-                                    value={value ?? ""}
+                                    value={value}
                                     onChange={(e) => {
                                       onChange(
                                         e.target.value === ""

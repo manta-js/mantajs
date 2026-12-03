@@ -19,6 +19,7 @@ import { Combobox } from "../../../../../components/inputs/combobox"
 import { formatProvider } from "../../../../../lib/format-provider"
 import { sdk } from "../../../../../lib/client"
 import { i18n } from "../../../../../components/utilities/i18n"
+import { PermissionGuard } from "../../../../../components/common/permission-guard"
 
 type TaxRegionCreateFormProps = {
   parentId?: string
@@ -173,9 +174,10 @@ export const TaxRegionCreateForm = ({ parentId }: TaxRegionCreateFormProps) => {
                   />
                 </div>
               </div>
-              <div className="flex flex-col gap-4">
+              <PermissionGuard permission="tax_rate:create">
+                <div className="flex flex-col gap-4">
                   <div className="flex items-center gap-x-1">
-                    <Heading level="h2" className="!txt-compact-small-plus">
+                    <Heading level="h2" className="txt-compact-small-plus!">
                       {t("taxRegions.fields.defaultTaxRate.label")}
                     </Heading>
                     <Text
@@ -255,6 +257,7 @@ export const TaxRegionCreateForm = ({ parentId }: TaxRegionCreateFormProps) => {
                     </div>
                   </div>
                 </div>
+              </PermissionGuard>
             </div>
           </div>
         </RouteFocusModal.Body>

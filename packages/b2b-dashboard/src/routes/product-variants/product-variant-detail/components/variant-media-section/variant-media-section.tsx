@@ -4,6 +4,7 @@ import { HttpTypes } from "@medusajs/types"
 import { PencilSquare, ThumbnailBadge } from "@medusajs/icons"
 
 import { ActionMenu } from "../../../../../components/common/action-menu"
+import { usePermissions } from "../../../../../providers/permissions-provider"
 
 type VariantMediaSectionProps = {
   variant: Omit<HttpTypes.AdminProductVariant, "images"> & {
@@ -15,7 +16,11 @@ type VariantMediaSectionProps = {
 
 export const VariantMediaSection = ({ variant }: VariantMediaSectionProps) => {
   const { t } = useTranslation()
-  const canUpdate = true
+  const { hasAllPermissions } = usePermissions()
+  const canUpdate = hasAllPermissions([
+    "product:update",
+    "product_variant:update",
+  ])
 
   // show only variant scoped images
   const media = (variant.images || []).filter((image) =>

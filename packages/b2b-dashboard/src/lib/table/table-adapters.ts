@@ -1,4 +1,3 @@
-import type { DataTableRowData } from "@medusajs/ui"
 import { HttpTypes } from "@medusajs/types"
 import {
   DataTableColumnAlignment,
@@ -6,6 +5,7 @@ import {
   DataTableCommand,
   DataTableEmptyStateProps,
   DataTableFilter,
+  DataTableRowData,
 } from "@medusajs/ui"
 import { ReactNode } from "react"
 

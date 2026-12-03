@@ -7,6 +7,12 @@ import {
 } from "../../../../../components/common/action-menu"
 import { CustomerInfo } from "../../../../../components/common/customer-info"
 import { HttpTypes } from "@medusajs/types"
+import { PermissionGuard } from "../../../../../components/common/permission-guard"
+import {
+  useCustomerPermissions,
+  useOrderAddressPermissions,
+  useOrderPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 
 type OrderCustomerSectionProps = {
   order: HttpTypes.AdminOrder
@@ -19,7 +25,9 @@ export const OrderCustomerSection = ({ order }: OrderCustomerSectionProps) => {
       <CustomerInfo.ID data={order} />
       <CustomerInfo.Contact data={order} />
       <CustomerInfo.Company data={order} />
-      <CustomerInfo.Addresses data={order} />
+      <PermissionGuard permission="customer_address:read">
+        <CustomerInfo.Addresses data={order} />
+      </PermissionGuard>
     </Container>
   )
 }
@@ -27,9 +35,12 @@ export const OrderCustomerSection = ({ order }: OrderCustomerSectionProps) => {
 const Header = () => {
   const { t } = useTranslation()
 
+  const { canUpdate: canUpdateCustomers } = useCustomerPermissions()
+  const { canUpdate: canUpdateOrderAddresses } = useOrderAddressPermissions()
+  const { canUpdate: canUpdateOrders } = useOrderPermissions()
 
-  const canTransfer = true
-  const canUpdateAddresses = true
+  const canTransfer = canUpdateCustomers && canUpdateOrders
+  const canUpdateAddresses = canUpdateOrderAddresses && canUpdateOrders
 
   const groups: ActionGroup[] = []
 
@@ -62,7 +73,7 @@ const Header = () => {
     })
   }
 
-  {
+  if (canUpdateOrders) {
     groups.push({
       actions: [
         {

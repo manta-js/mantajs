@@ -11,7 +11,10 @@ import {
 import { SectionRow } from "../../../../../components/common/section"
 import { useDeleteProduct } from "../../../../../hooks/api/products"
 import { useExtension } from "../../../../../providers/extension-provider"
-import { useFeatureFlag } from "../../../../../providers/feature-flag-provider"
+import {
+  useProductPermissions,
+  useCanOpenTranslations,
+} from "../../../../../hooks/use-resource-permissions"
 
 const productStatusColor = (status: string) => {
   switch (status) {
@@ -39,7 +42,8 @@ export const ProductGeneralSection = ({
   const prompt = usePrompt()
   const navigate = useNavigate()
   const { getDisplays } = useExtension()
-  const isTranslationsEnabled = useFeatureFlag("translation")
+  const { canUpdate, canDelete } = useProductPermissions()
+  const canOpenTranslations = useCanOpenTranslations()
 
   const displays = getDisplays("product", "general")
 
@@ -71,11 +75,11 @@ export const ProductGeneralSection = ({
     })
   }
 
-  const canManageTranslations = isTranslationsEnabled
+  const canManageTranslations = canOpenTranslations
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -99,7 +103,7 @@ export const ProductGeneralSection = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

@@ -4,9 +4,10 @@ import { createHash } from 'node:crypto'
 // edit when confirmation invalidates the preview before the drawer unmounts.
 // Keep the original source snapshot intact; fail closed if its hook changes.
 export function adaptNativeDraftEditInitiation(source) {
-  const start = source.indexOf('let IS_REQUEST_RUNNING = false;')
+  const oldStart = source.indexOf('let IS_REQUEST_RUNNING = false;')
+  const start = oldStart >= 0 ? oldStart : source.indexOf('var IS_REQUEST_RUNNING = false;')
   const end = source.indexOf('function convertNumber', start)
-  if (start < 0 || end < start || createHash('sha256').update(source.slice(start, end)).digest('hex') !== '355264316d6da072528959a7d33a47eae60084855b8329cc673bf2671b1a707a')
+  if (start < 0 || end < start || !new Set(['355264316d6da072528959a7d33a47eae60084855b8329cc673bf2671b1a707a', 'ca3b49d9c2626206fa64053fe6042df45d6f019cb6b7e8b51d99042753f3485d']).has(createHash('sha256').update(source.slice(start, end)).digest('hex')))
     throw new Error('Native draft edit initiation changed; review the lifetime adapter')
   const hook = `const useInitiateOrderEdit = ({
   preview

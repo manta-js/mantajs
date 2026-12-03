@@ -2,7 +2,7 @@
 
 Choisissez entre écouter des événements, ajouter de la logique métier et composer une intégration.
 
-@mantajs/core 1.0.1 · Medusa 2.23.1
+@mantajs/core 1.0.2 · Medusa 2.23.1
 
 ## Réagir à une action terminée
 

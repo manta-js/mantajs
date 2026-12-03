@@ -48,9 +48,7 @@ export const EditRules = () => {
   return (
     <RouteDrawer>
       <RouteDrawer.Header>
-        <RouteDrawer.Title asChild>
-          <Heading>{t(`promotions.edit.${ruleType}.title`)}</Heading>
-        </RouteDrawer.Title>
+        <Heading>{t(`promotions.edit.${ruleType}.title`)}</Heading>
       </RouteDrawer.Header>
 
       {!isLoading && promotion && (

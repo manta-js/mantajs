@@ -9,6 +9,7 @@ import { _DataTable } from "../../../../../components/table/data-table"
 
 import { LinkButton } from "../../../../../components/common/link-button"
 import { useDataTable } from "../../../../../hooks/use-data-table"
+import { usePermissions } from "../../../../../providers/permissions-provider"
 import { useInventoryTableColumns } from "./use-inventory-table-columns"
 
 const PAGE_SIZE = 20
@@ -24,8 +25,14 @@ export function VariantInventorySection({
   inventoryItems,
 }: VariantInventorySectionProps) {
   const { t } = useTranslation()
+  const { hasAllPermissions } = usePermissions()
 
-  const canUpdate = true
+  const canUpdate = hasAllPermissions([
+    "inventory_item:create",
+    "inventory_item:update",
+    "inventory_item:delete",
+    "product_variant:update",
+  ])
 
   const columns = useInventoryTableColumns()
 
@@ -82,9 +89,13 @@ export function VariantInventorySection({
 
 export function InventorySectionPlaceholder() {
   const { t } = useTranslation()
+  const { hasAllPermissions } = usePermissions()
   // The "edit" link targets the variant edit form (updateProductVariant), which
   // is gated product_variant:update + product:update at the HTTP layer.
-  const canUpdate = true
+  const canUpdate = hasAllPermissions([
+    "product:update",
+    "product_variant:update",
+  ])
 
   return (
     <Container className="divide-y p-0">

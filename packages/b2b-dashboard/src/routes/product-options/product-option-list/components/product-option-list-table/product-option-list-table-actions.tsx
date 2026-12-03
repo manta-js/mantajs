@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom"
 
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { useDeleteProductOptionLazy } from "../../../../../hooks/api/product-options"
+import { useResourcePermissions } from "../../../../../hooks/use-resource-permissions"
 
 export const ProductOptionListTableActions = ({
   productOption,
@@ -17,6 +18,7 @@ export const ProductOptionListTableActions = ({
   const prompt = usePrompt()
 
   const { mutateAsync } = useDeleteProductOptionLazy()
+  const { canUpdate, canDelete } = useResourcePermissions("product_option")
 
   const handleDelete = async () => {
     const confirm = await prompt({
@@ -42,11 +44,15 @@ export const ProductOptionListTableActions = ({
     })
   }
 
+  if (!canUpdate && !canDelete) {
+    return null
+  }
 
   return (
     <ActionMenu
       groups={[
-        ...([
+        ...(canUpdate
+          ? [
               {
                 actions: [
                   {
@@ -57,8 +63,10 @@ export const ProductOptionListTableActions = ({
                   },
                 ],
               },
-            ]),
-        ...([
+            ]
+          : []),
+        ...(canDelete
+          ? [
               {
                 actions: [
                   {
@@ -68,7 +76,8 @@ export const ProductOptionListTableActions = ({
                   },
                 ],
               },
-            ]),
+            ]
+          : []),
       ]}
     />
   )

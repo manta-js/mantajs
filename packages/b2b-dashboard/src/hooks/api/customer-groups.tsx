@@ -70,12 +70,13 @@ export const useCreateCustomerGroup = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.customerGroup.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists(),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -90,7 +91,7 @@ export const useUpdateCustomerGroup = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.customerGroup.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists(),
       })
@@ -98,8 +99,9 @@ export const useUpdateCustomerGroup = (
         queryKey: customerGroupsQueryKeys.detail(id),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -114,7 +116,7 @@ export const useDeleteCustomerGroup = (
   return useMutation({
     mutationFn: () => sdk.admin.customerGroup.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists(),
       })
@@ -122,8 +124,9 @@ export const useDeleteCustomerGroup = (
         queryKey: customerGroupsQueryKeys.detail(id),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -137,7 +140,7 @@ export const useDeleteCustomerGroupLazy = (
   return useMutation({
     mutationFn: ({ id }) => sdk.admin.customerGroup.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists(),
       })
@@ -145,8 +148,9 @@ export const useDeleteCustomerGroupLazy = (
         queryKey: customerGroupsQueryKeys.detail(variables.id),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -162,7 +166,7 @@ export const useAddCustomersToGroup = (
     mutationFn: (payload) =>
       sdk.admin.customerGroup.batchCustomers(id, { add: payload }),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists(),
       })
@@ -173,8 +177,9 @@ export const useAddCustomersToGroup = (
         queryKey: customersQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -190,7 +195,7 @@ export const useRemoveCustomersFromGroup = (
     mutationFn: (payload) =>
       sdk.admin.customerGroup.batchCustomers(id, { remove: payload }),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists(),
       })
@@ -201,7 +206,8 @@ export const useRemoveCustomersFromGroup = (
         queryKey: customersQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

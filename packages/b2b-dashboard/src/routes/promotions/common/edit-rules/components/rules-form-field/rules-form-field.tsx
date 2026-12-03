@@ -40,9 +40,6 @@ type RulesFormFieldType = {
   scope?:
     "application_method.buy_rules" | "rules" | "application_method.target_rules"
   formType?: "create" | "edit"
-  excludedAttribute?: string
-  heading?: string
-  description?: string
 }
 
 export type RuleWithFormAttributes = Omit<
@@ -65,9 +62,6 @@ export const RulesFormField = ({
   scope = "rules",
   promotion,
   formType = "create",
-  excludedAttribute,
-  heading,
-  description,
 }: RulesFormFieldType) => {
   const initialRulesSet = useRef(false)
 
@@ -178,7 +172,7 @@ export const RulesFormField = ({
   return (
     <div className="flex flex-col">
       <Heading level="h2" className="mb-2">
-        {heading ?? t(
+        {t(
           ruleType === "target-rules"
             ? (`promotions.fields.conditions.${ruleType}.${applicationMethodTargetType}.title` as any)
             : (`promotions.fields.conditions.${ruleType}.title` as any)
@@ -186,7 +180,7 @@ export const RulesFormField = ({
       </Heading>
 
       <Text className="txt-small mb-6 text-ui-fg-subtle">
-        {description ?? t(
+        {t(
           ruleType === "target-rules"
             ? (`promotions.fields.conditions.${ruleType}.${applicationMethodTargetType}.description` as any)
             : (`promotions.fields.conditions.${ruleType}.description` as any)
@@ -213,7 +207,7 @@ export const RulesFormField = ({
                           return true
                         }
 
-                        return attr.value !== excludedAttribute && !existingAttributes.includes(attr.value)
+                        return !existingAttributes.includes(attr.value)
                       }) || []
 
                     const disabled = !!fieldRule.required
@@ -403,7 +397,7 @@ export const RulesFormField = ({
 
             {index < fields.length - 1 && (
               <div className="relative px-6 py-3">
-                <div className="absolute bottom-0 left-[40px] top-0 z-[-1] w-px border-ui-border-strong bg-[linear-gradient(var(--border-strong)_33%,rgba(255,255,255,0)_0%)] bg-[length:1px_3px] bg-repeat-y"></div>
+                <div className="absolute bottom-0 left-[40px] top-0 z-[-1] w-px border-ui-border-strong bg-[linear-gradient(var(--border-strong)_33%,rgba(255,255,255,0)_0%)] bg-size-[1px_3px] bg-repeat-y"></div>
 
                 <Badge size="2xsmall" className="text-xs">
                   {t("promotions.form.and")}

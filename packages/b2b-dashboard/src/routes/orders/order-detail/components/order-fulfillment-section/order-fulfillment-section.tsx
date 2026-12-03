@@ -26,6 +26,11 @@ import {
   useMarkOrderFulfillmentAsDelivered,
 } from "../../../../../hooks/api/orders"
 import { useStockLocation } from "../../../../../hooks/api/stock-locations"
+import {
+  useFulfillmentPermissions,
+  useOrderPermissions,
+  useStockLocationPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { formatProvider } from "../../../../../lib/format-provider"
 import { getLocaleAmount } from "../../../../../lib/money-amount-helpers"
 import { FulfillmentSetType } from "../../../../locations/common/constants"
@@ -151,8 +156,10 @@ const UnfulfilledItemDisplay = ({
 }) => {
   const spacePath = useSpacePath()
   const { t } = useTranslation()
+  const { canUpdate: canUpdateOrder } = useOrderPermissions()
+  const { canCreate: canCreateFulfillment } = useFulfillmentPermissions()
 
-  const canFulfill = true
+  const canFulfill = canCreateFulfillment && canUpdateOrder
 
   if (order.status === "canceled") {
     return
@@ -216,10 +223,13 @@ const Fulfillment = ({
   const { t } = useTranslation()
   const prompt = usePrompt()
   const navigate = useNavigate()
+  const { canUpdate: canUpdateOrder } = useOrderPermissions()
+  const { canUpdate: canUpdateFulfillment } = useFulfillmentPermissions()
+  const { canRead: canReadStockLocations } = useStockLocationPermissions()
 
-  const canManage = true
+  const canManage = canUpdateFulfillment && canUpdateOrder
 
-  const showLocation = !!fulfillment.location_id
+  const showLocation = !!fulfillment.location_id && canReadStockLocations
 
   const isPickUpFulfillment =
     fulfillment.shipping_option?.service_zone?.fulfillment_set?.type ===
@@ -320,14 +330,17 @@ const Fulfillment = ({
     })
 
     if (res) {
-      await mutateAsync(undefined, {
-        onSuccess: () => {
-          toast.success(t("orders.fulfillment.toast.canceled"))
-        },
-        onError: (e) => {
-          toast.error(e.message)
-        },
-      })
+      await mutateAsync(
+        {},
+        {
+          onSuccess: () => {
+            toast.success(t("orders.fulfillment.toast.canceled"))
+          },
+          onError: (e) => {
+            toast.error(e.message)
+          },
+        }
+      )
     }
   }
 

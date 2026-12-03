@@ -6,7 +6,7 @@
 // rerun the tool. Rules and counts are in PROVENANCE/DRAFT_ORDER.json.
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { LayoutComposer } from "@medusajs/dashboard/components";
-import { useCommerceSpace, useSpacePath, commerceSpaceOfRequest } from "@medusajs/dashboard/hooks";
+import { usePermissions, PermissionGuard, useCommerceSpace, useSpacePath, commerceSpaceOfRequest } from "@medusajs/dashboard/hooks";
 import { Avatar, Badge, Button, Container, Copy, CurrencyInput, DataTable, Divider, Drawer, DropdownMenu, FocusModal, Heading, Hint, IconButton, Input, Kbd, Label, Prompt, Select, Skeleton, StatusBadge, Switch, Text, Tooltip, clx, createDataTableColumnHelper, createDataTableFilterHelper, toast, useDataTable, usePrompt } from "@medusajs/ui";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { Fragment, Suspense, createContext, forwardRef, useCallback, useContext, useDeferredValue, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useTransition } from "react";
@@ -899,24 +899,55 @@ var useDataTableDateFilters = (disableRangeOption) => {
 /**
 * The draft order details page and the list behind the create modal
 */
+var VIEW_DRAFT_ORDER_PERMISSIONS = ["order:read"];
 /**
 * The create modal: region and sales channel are required fields whose
 * pickers throw when they can't be loaded
 */
+var CREATE_DRAFT_ORDER_PERMISSIONS = [
+	"order:read",
+	"order:create",
+	"region:read",
+	"sales_channel:read"
+];
 /**
 * Editors that only read and update the draft order: email, addresses,
 * metadata, items and custom items
 */
+var EDIT_DRAFT_ORDER_PERMISSIONS = ["order:read", "order:update"];
 /**
 * The sales channel editor: the sales channel picker is its only field
 */
+var EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS = [
+	"order:read",
+	"order:update",
+	"sales_channel:read"
+];
 /**
 * The transfer ownership editor: the customer picker is its only field
 */
+var TRANSFER_DRAFT_ORDER_PERMISSIONS = [
+	"order:read",
+	"order:update",
+	"customer:read"
+];
+var EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS = [
+	"order:read",
+	"order:update",
+	"promotion:read",
+	"order_change:read",
+	"order_change:update"
+];
 /**
 * The shipping editor: a shipping method is added by picking a stock location
 * and then one of its shipping options
 */
+var EDIT_DRAFT_ORDER_SHIPPING_PERMISSIONS = [
+	"order:read",
+	"order:update",
+	"shipping_option:read",
+	"stock_location:read"
+];
 // src/admin/routes/draft-orders/page.tsx
 var PAGE_SIZE = 20;
 var Breadcrumb = () => {
@@ -934,7 +965,8 @@ var List = () => {
 	}, { placeholderData: keepPreviousData });
 	const columns = useColumns$1();
 	const filters = useFilters();
-	const canCreate = true;
+	const { hasAllPermissions } = usePermissions();
+	const canCreate = hasAllPermissions(CREATE_DRAFT_ORDER_PERMISSIONS);
 	if (isError) throw error;
 	return /* @__PURE__ */ jsx(LayoutComposer, {
 		widgetsZonePrefix: "draft_order.list",
@@ -975,7 +1007,8 @@ var List = () => {
 var config = defineRouteConfig({
 	label: "draftOrders.domain",
 	translationNs: "translation",
-	nested: "/orders"
+	nested: "/orders",
+	permissions: VIEW_DRAFT_ORDER_PERMISSIONS
 });
 var columnHelper$1 = createDataTableColumnHelper();
 var useColumns$1 = () => {
@@ -1027,9 +1060,10 @@ var useColumns$1 = () => {
 var useFilters = () => {
 	const { t } = useTranslation();
 	const dateFilterOptions = useDataTableDateFilters();
-	const canReadCustomers = true;
-	const canReadSalesChannels = true;
-	const canReadRegions = true;
+	const { hasPermission } = usePermissions();
+	const canReadCustomers = hasPermission("customer:read");
+	const canReadSalesChannels = hasPermission("sales_channel:read");
+	const canReadRegions = hasPermission("region:read");
 	const { customers } = useCustomers({
 		limit: 1e3,
 		fields: "id,email"
@@ -3826,7 +3860,8 @@ var CreateForm = () => {
   const { sdk, scope } = useCommerceSpace();
   const spacePath = useSpacePath();
 	const { handleSuccess } = useRouteModal();
-	const canReadCustomers = true;
+	const { hasPermission } = usePermissions();
+	const canReadCustomers = hasPermission("customer:read");
 	const form = useForm({
 		defaultValues: {
 			region_id: "",
@@ -4097,7 +4132,8 @@ var AddressField = ({ type, control, setValue }) => {
 		control,
 		name: "same_as_shipping"
 	});
-	const canReadAddresses = true;
+	const { hasPermission } = usePermissions();
+	const canReadAddresses = hasPermission("customer_address:read");
 	const { customer } = useCustomer(customerId, {}, { enabled: !!customerId });
 	const addresses = useComboboxData({
 		queryFn: async (params) => {
@@ -4390,7 +4426,7 @@ var schema$6 = z.object({
 		});
 	}
 });
-var handle$11 = {  };
+var handle$11 = { permissions: CREATE_DRAFT_ORDER_PERMISSIONS };
 // src/admin/components/common/page-skeleton.tsx
 var PageSkeleton = ({ mainSections = 2, sidebarSections = 1, showJSON = false, showMetadata = true }) => {
 	const showExtraData = showJSON || showMetadata;
@@ -4423,7 +4459,8 @@ var DETAILS_PAGE_REGEX = /\/draft-orders\/[a-zA-Z0-9_-]+\/?$/;
 var ActiveOrderChange = ({ orderId }) => {
 	const { order: preview } = useOrderPreview(orderId);
 	const location = useLocation();
-	const canUpdate = true;
+	const { hasPermission } = usePermissions();
+	const canUpdate = hasPermission("order:update");
 	const isPending = preview?.order_change?.status === "pending";
 	const isDetailsPage = DETAILS_PAGE_REGEX.test(location.pathname);
 	const { mutateAsync, isPending: isMutating } = useDraftOrderCancelEdit(orderId);
@@ -4562,7 +4599,8 @@ var CollapsibleActivityItemList = ({ items }) => {
 	});
 };
 var ActivityItem = ({ item, isFirst = false }) => {
-	const showUser = !!item.userId && true;
+	const { hasPermission } = usePermissions();
+	const showUser = !!item.userId && hasPermission("user:read");
 	const { user, isPending, isError, error } = useUser(item.userId, void 0, { enabled: showUser });
 	if (isError) throw error;
 	const isUserLoaded = !isPending && !!user && !!item.userId;
@@ -4811,8 +4849,9 @@ var CustomerSection = ({ order }) => {
 	});
 };
 var Header = () => {
-	const canTransfer = true;
-	const canEdit = true;
+	const { hasAllPermissions } = usePermissions();
+	const canTransfer = hasAllPermissions(TRANSFER_DRAFT_ORDER_PERMISSIONS);
+	const canEdit = hasAllPermissions(EDIT_DRAFT_ORDER_PERMISSIONS);
 	return /* @__PURE__ */ jsxs("div", {
 		className: "flex items-center justify-between px-6 py-4 gap-2",
 		children: [/* @__PURE__ */ jsx(Heading, {
@@ -4978,9 +5017,10 @@ var Addresses = ({ order }) => {
 var GeneralSection = ({ order }) => {
   const spacePath = useSpacePath();
 	const navigate = useNavigate();
-	const canReadRegion = true;
-	const canEditSalesChannel = true;
-	const canDelete = true;
+	const { hasPermission, hasAllPermissions } = usePermissions();
+	const canReadRegion = hasPermission("region:read");
+	const canEditSalesChannel = hasAllPermissions(EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS);
+	const canDelete = hasPermission("order:delete");
 	const { mutateAsync: deleteDraftOrder, isPending: isDeleting } = useDeleteDraftOrder();
 	const { region, isPending, isError, error } = useRegion(order.region_id, void 0, { enabled: canReadRegion && !!order.region_id });
 	const isRegionLoaded = !!region && !isPending;
@@ -5190,7 +5230,8 @@ var Copied = ({ style, value }) => {
 };
 // src/admin/components/draft-orders/metadata-section.tsx
 var MetadataSection = ({ order }) => {
-	const canEdit = true;
+	const { hasAllPermissions } = usePermissions();
+	const canEdit = hasAllPermissions(EDIT_DRAFT_ORDER_PERMISSIONS);
 	return /* @__PURE__ */ jsxs(Container, {
 		className: "flex items-center justify-between",
 		children: [/* @__PURE__ */ jsxs("div", {
@@ -5233,7 +5274,8 @@ var Thumbnail = ({ thumbnail, alt = "" }) => {
 // src/admin/components/draft-orders/shipping-section.tsx
 var ShippingSection = ({ order }) => {
 	const orderHasShipping = order.shipping_methods.length > 0;
-	const canEditShipping = true;
+	const { hasAllPermissions } = usePermissions();
+	const canEditShipping = hasAllPermissions(EDIT_DRAFT_ORDER_SHIPPING_PERMISSIONS);
 	const { shipping_options = [], isPending, isError, error } = useShippingOptions({
 		id: order.shipping_methods.map((method) => method.shipping_option_id).filter(Boolean),
 		fields: "+service_zone.*,+service_zone.fulfillment_set.*,+service_zone.fulfillment_set.location.*,shipping_profile.*"
@@ -5489,9 +5531,10 @@ var getStylizedAmount = (amount, currencyCode) => {
 // src/admin/components/draft-orders/summary-section.tsx
 var SummarySection = ({ order }) => {
 	const promotions = order.promotions || [];
-	const canEditItems = true;
-	const canEditPromotions = true;
-	const canConvert = true;
+	const { hasAllPermissions, hasPermission } = usePermissions();
+	const canEditItems = hasAllPermissions(EDIT_DRAFT_ORDER_PERMISSIONS);
+	const canEditPromotions = hasAllPermissions(EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS);
+	const canConvert = hasPermission("order:update");
 	return /* @__PURE__ */ jsxs(Container, {
 		className: "p-0 overflow-hidden",
 		children: [
@@ -5712,7 +5755,8 @@ async function loader({ params, request }) {
 	return await sdk.admin.order.retrieve(id, { fields: "id,display_id" });
 }
 var handle$10 = {
-	breadcrumb: (match) => `#${match.loaderData.order.display_id}`
+	breadcrumb: (match) => `#${match.loaderData.order.display_id}`,
+	permissions: VIEW_DRAFT_ORDER_PERMISSIONS
 };
 var ID = () => {
 	const { id } = useParams();
@@ -5750,7 +5794,10 @@ var ID = () => {
 				}),
 				/* @__PURE__ */ jsx(LayoutComposer.Entry, {
 					id: "ShippingSection",
-					children: /* @__PURE__ */ jsx(ShippingSection, { order })
+					children: /* @__PURE__ */ jsx(PermissionGuard, {
+						permission: "shipping_option:read",
+						children: /* @__PURE__ */ jsx(ShippingSection, { order })
+					})
 				}),
 				/* @__PURE__ */ jsx(LayoutComposer.Entry, {
 					id: "MetadataSection",
@@ -5957,7 +6004,7 @@ var BillingAddressForm = ({ order }) => {
 	});
 };
 var schema$5 = addressSchema;
-var handle$9 = {  };
+var handle$9 = { permissions: EDIT_DRAFT_ORDER_PERMISSIONS };
 // src/admin/routes/draft-orders/[id]/@custom-items/page.tsx
 var CustomItems = () => {
 	return /* @__PURE__ */ jsxs(RouteDrawer, { children: [/* @__PURE__ */ jsx(RouteDrawer.Header, { children: /* @__PURE__ */ jsx(RouteDrawer.Title, {
@@ -5990,7 +6037,7 @@ var CustomItemsForm = () => {
 	});
 };
 var schema$4 = z.object({ email: z.string().email() });
-var handle$8 = {  };
+var handle$8 = { permissions: EDIT_DRAFT_ORDER_PERMISSIONS };
 // src/admin/routes/draft-orders/[id]/@email/page.tsx
 var Email = () => {
 	const { id } = useParams();
@@ -6061,7 +6108,7 @@ var EmailForm = ({ order }) => {
 	});
 };
 var schema$3 = z.object({ email: z.string().email() });
-var handle$7 = {  };
+var handle$7 = { permissions: EDIT_DRAFT_ORDER_PERMISSIONS };
 // src/admin/components/inputs/number-input.tsx
 var NumberInput = forwardRef(({ value, onChange, size = "base", min = 0, max, step = 1, className, disabled, ...props }, ref) => {
 	const handleChange = (event) => {
@@ -6217,7 +6264,8 @@ var ItemsForm = ({ preview, currencyCode }) => {
 	const [modalContent, setModalContent] = useState(null);
 	const { handleSuccess } = useRouteModal();
 	const { searchValue, onSearchValueChange, query } = useDebouncedSearch();
-	const canReadVariants = true;
+	const { hasPermission } = usePermissions();
+	const canReadVariants = hasPermission("product_variant:read");
 	const { mutateAsync: confirmOrderEdit } = useDraftOrderConfirmEdit(preview.id);
 	const { mutateAsync: requestOrderEdit } = useDraftOrderRequestEdit(preview.id);
 	const itemCount = preview.items?.reduce((acc, item) => acc + item.quantity, 0) || 0;
@@ -7129,7 +7177,7 @@ var customItemSchema = z.object({
 	quantity: z.number(),
 	unit_price: z.union([z.number(), z.string()])
 });
-var handle$6 = {  };
+var handle$6 = { permissions: EDIT_DRAFT_ORDER_PERMISSIONS };
 // src/admin/components/common/inline-tip.tsx
 /**
 * A component for rendering inline tips. Useful for providing additional information or context.
@@ -7421,7 +7469,7 @@ function getHasUneditableRows(metadata) {
 	if (!metadata) return false;
 	return Object.values(metadata).some((value) => !EDITABLE_TYPES.includes(typeof value));
 }
-var handle$5 = {  };
+var handle$5 = { permissions: EDIT_DRAFT_ORDER_PERMISSIONS };
 // src/admin/hooks/api/promotions.tsx
 var PROMOTION_QUERY_KEY = "promotions";
 var promotionsQueryKeys = {
@@ -7665,7 +7713,7 @@ function getPromotionIds(items, shippingMethods) {
 	}
 	return Array.from(promotionIds);
 }
-var handle$4 = {  };
+var handle$4 = { permissions: EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS };
 // src/admin/routes/draft-orders/[id]/@sales-channel/page.tsx
 var SalesChannel = () => {
 	const { id } = useParams();
@@ -7767,7 +7815,7 @@ var SalesChannelField = ({ control, order }) => {
 	});
 };
 var schema$2 = z.object({ sales_channel_id: z.string().min(1) });
-var handle$3 = {  };
+var handle$3 = { permissions: EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS };
 // src/admin/routes/draft-orders/[id]/@shipping/page.tsx
 var STACKED_FOCUS_MODAL_ID = "shipping-form";
 var Shipping = () => {
@@ -8503,7 +8551,7 @@ var CustomAmountField = ({ control, currencyCode }) => {
 		}
 	});
 };
-var handle$2 = {  };
+var handle$2 = { permissions: EDIT_DRAFT_ORDER_SHIPPING_PERMISSIONS };
 // src/admin/routes/draft-orders/[id]/@shipping-address/page.tsx
 var ShippingAddress = () => {
 	const { id } = useParams();
@@ -8698,7 +8746,7 @@ var ShippingAddressForm = ({ order }) => {
 	});
 };
 var schema$1 = addressSchema;
-var handle$1 = {  };
+var handle$1 = { permissions: EDIT_DRAFT_ORDER_PERMISSIONS };
 // src/admin/routes/draft-orders/[id]/@transfer-ownership/page.tsx
 var TransferOwnership = () => {
 	const { id } = useParams();
@@ -9126,7 +9174,7 @@ var Illustration = () => {
 	});
 };
 var schema = z.object({ customer_id: z.string().min(1) });
-var handle = {  };
+var handle = { permissions: TRANSFER_DRAFT_ORDER_PERMISSIONS };
 // ../../admin/admin-shared/dist/index.mjs
 var PRODUCT_CUSTOM_FIELD_MODEL = "product";
 var PRODUCT_CUSTOM_FIELD_FORM_ZONES = [
@@ -9559,6 +9607,7 @@ var plugin = {
 		handle: {
 			label: config.label,
 			translationNs: config.translationNs,
+			permissions: config.permissions,
 			...handle$12
 		},
 		children: [{
@@ -9630,7 +9679,8 @@ var plugin = {
 		path: "/draft-orders",
 		nested: "/orders",
 		rank: void 0,
-		translationNs: config.translationNs
+		translationNs: config.translationNs,
+		permissions: config.permissions
 	}] },
 	formModule: { customFields: {} },
 	displayModule: { displays: {} },

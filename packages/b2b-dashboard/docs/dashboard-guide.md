@@ -1,94 +1,38 @@
 # @mantajs/dashboard
 
-A community fork of the Medusa 2.22.5 admin dashboard (`@medusajs/dashboard`)
+A community fork of the Medusa 2.23.1 admin dashboard (`@medusajs/dashboard`)
 with B2B navigation. It keeps the native pages, components, hooks, forms and
 widget zones, and it replaces the `@medusajs/dashboard` entry that
 `@medusajs/admin-bundler` builds. Admin extensions and plugins keep working
 through the native discovery and share the dashboard's single React Query
 client.
 
-It is not published to npm. Install it from a packed archive or from a
-workspace for development. A workspace run is not an independent installation receipt; the distributable recipe uses the exact local tar archive and checksum.
-
-Only the MIT-licensed part of upstream is included. See [NOTICE.md](../NOTICE.md)
-for provenance, exclusions and their consequences.
+The complete 2.23.1 Admin source baseline is MIT, with the explicit Manta delta and hashes recorded in [provenance](../PROVENANCE/UPSTREAM.json). Native authentication and permission gates remain in place. See [NOTICE](../NOTICE.md) for backend Enterprise licensing boundaries.
 
 ## Requirements
 
-- Current host Medusa `2.23.1` for `@medusajs/medusa`, `@medusajs/framework`,
-  `@medusajs/admin-bundler`, `@medusajs/admin-shared`,
-  `@medusajs/admin-vite-plugin`, `@medusajs/dashboard`, `@medusajs/js-sdk` and
-  `@medusajs/icons`. Other versions are refused by the installer.
-- UI `4.3.1`, Node `24.14.1`, npm `11.21.3`. See [compatibility](compatibility.md) for the candidate qualification scope.
-- No Medusa Enterprise access control on the server (see [Limits](#limits)).
+A functioning, supported **Medusa 2.23.1 application**. If needed, create one using [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app). Keep the existing application configuration. Detailed versions belong to [compatibility](compatibility.md).
 
 ## Install
 
 ```bash
-npm install --strict-peer-deps @mantajs/dashboard@1.0.1
+npm install --strict-peer-deps @mantajs/dashboard@1.0.2
 npx b2b-dashboard install          # dry run: prints the dependency inventory and the planned edit
 npx b2b-dashboard install --write  # applies it, keeping medusa-config.ts.b2b-dashboard.bak
 ```
 
 The installer edits nothing else, refuses to run over an existing backup, and
-refuses a config that already aliases `@medusajs/dashboard` or enables the RBAC
-module. You can also make the change by hand.
+refuses a config that already aliases `@medusajs/dashboard`. You can also make the change by hand.
 
 ## medusa-config
 
+Wrap the existing Admin settings rather than replacing application setup:
+
 ```ts
-import { loadEnv, defineConfig } from "@medusajs/framework/utils"
 import { withB2BDashboard } from "@mantajs/dashboard/config"
-
-loadEnv(process.env.NODE_ENV || "development", process.cwd())
-
-function requiredEnv(name: string): string {
-  const value = process.env[name]
-  if (!value) throw new Error(`Missing required environment variable: ${name}`)
-  return value
-}
-
-module.exports = defineConfig({
-  projectConfig: {
-    databaseUrl: process.env.DATABASE_URL,
-    http: {
-      storeCors: process.env.STORE_CORS!,
-      adminCors: process.env.ADMIN_CORS!,
-      authCors: process.env.AUTH_CORS!,
-      jwtSecret: requiredEnv("JWT_SECRET"),
-      cookieSecret: requiredEnv("COOKIE_SECRET"),
-    },
-  },
-  admin: withB2BDashboard({
-    backendUrl: process.env.MEDUSA_BACKEND_URL,
-    // Your own Vite options are kept and receive the admin-bundler base config.
-    vite: () => ({ server: { allowedHosts: [".example.com"] } }),
-  }),
-})
+// Inside the existing defineConfig object:
+admin: withB2BDashboard({ /* existing admin options */ })
 ```
-
-`withB2BDashboard(admin, options?)` returns your `admin` options with a `vite`
-callback that:
-
-- calls your `vite` callback first and keeps its result;
-- aliases `@medusajs/dashboard`, `/components`, `/hooks`, `/lib` and `/css` to
-  this package, so plugins that import `@medusajs/dashboard` get the fork;
-- deduplicates React, React Router, react-i18next, React Query and
-  `@medusajs/ui` so that the app, your extensions and plugins share one
-  provider tree and one query client;
-- stops the build if your config or a Vite plugin points
-  `@medusajs/dashboard` elsewhere.
-
-`admin.disable: true` is passed through unchanged.
-
-Options:
-
-| Option    | Default | Effect                                                     |
-| --------- | ------- | ---------------------------------------------------------- |
-| `ejected` | none    | Path of an ejected copy, relative to the project directory |
-| `cwd`     | `process.cwd()` | Base directory for `ejected`                       |
-
-Generate separate unpredictable JWT and cookie secrets in the host’s secret manager and provide `JWT_SECRET` and `COOKIE_SECRET` before starting the application. Missing values stop this example; no shared fallback is supplied. Preserve the existing host CORS and authentication settings.
 
 ## Extensions
 
@@ -203,17 +147,7 @@ a blocking problem.
 
 ## Limits
 
-- **No Medusa Enterprise access control.** Role, policy and permission screens,
-  route guards and the permission hooks are Enterprise materials and are not
-  included or imitated. Every control of the native screens stays visible; the
-  Medusa server authorizes each request, and its refusals are shown as errors.
-  When the server has the RBAC module installed, the dashboard shows that it
-  does not support it and offers to log out.
-- **No admin single sign-on.** Login is by email and password. When SSO
-  providers are configured, the login page says they are not supported.
-- **Host target Medusa 2.23.1; community snapshot provenance 2.22.5.** The final archive needs its own qualification; earlier receipts do not qualify all compositions. Preserve the existing license and provenance notices.
-- Only the compositions recorded in the project evidence have been built. No
-  general compatibility with third-party plugins is claimed.
+Native 2.23.1 permission providers, role/policy pages, SSO and audit Admin integrations remain present and gated. The proprietary Enterprise backend modules are not included, enabled, licensed or qualified by this package. Follow [compatibility](compatibility.md) and retain the notices. Only compositions recorded in the final archive receipt are qualified; arbitrary third-party plugins and ejected changes need their own checks.
 
 ## Development
 

@@ -71,12 +71,13 @@ export const useCreateSalesChannel = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.salesChannel.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: salesChannelsQueryKeys.lists(),
       })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -91,7 +92,7 @@ export const useUpdateSalesChannel = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.salesChannel.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: salesChannelsQueryKeys.lists(),
       })
@@ -99,8 +100,9 @@ export const useUpdateSalesChannel = (
         queryKey: salesChannelsQueryKeys.detail(id),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -115,7 +117,7 @@ export const useDeleteSalesChannel = (
   return useMutation({
     mutationFn: () => sdk.admin.salesChannel.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: salesChannelsQueryKeys.lists(),
       })
@@ -128,8 +130,9 @@ export const useDeleteSalesChannel = (
         queryKey: productsQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -143,7 +146,7 @@ export const useDeleteSalesChannelLazy = (
   return useMutation({
     mutationFn: (id: string) => sdk.admin.salesChannel.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: salesChannelsQueryKeys.lists(),
       })
@@ -156,8 +159,9 @@ export const useDeleteSalesChannelLazy = (
         queryKey: productsQueryKeys.all,
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -173,7 +177,7 @@ export const useSalesChannelRemoveProducts = (
     mutationFn: (payload) =>
       sdk.admin.salesChannel.batchProducts(id, { remove: payload }),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: salesChannelsQueryKeys.lists(),
       })
@@ -193,8 +197,9 @@ export const useSalesChannelRemoveProducts = (
         queryKey: productsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -210,7 +215,7 @@ export const useSalesChannelAddProducts = (
     mutationFn: (payload) =>
       sdk.admin.salesChannel.batchProducts(id, { add: payload }),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: salesChannelsQueryKeys.lists(),
       })
@@ -230,7 +235,8 @@ export const useSalesChannelAddProducts = (
         queryKey: productsQueryKeys.lists(),
       })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

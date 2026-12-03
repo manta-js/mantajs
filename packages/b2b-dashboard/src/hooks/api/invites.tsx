@@ -66,10 +66,11 @@ export const useCreateInvite = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.invite.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: invitesQueryKeys.lists() })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -80,11 +81,12 @@ export const useResendInvite = (
   return useMutation({
     mutationFn: () => sdk.admin.invite.resend(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: invitesQueryKeys.lists() })
       queryClient.invalidateQueries({ queryKey: invitesQueryKeys.detail(id) })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -99,11 +101,12 @@ export const useDeleteInvite = (
   return useMutation({
     mutationFn: () => sdk.admin.invite.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: invitesQueryKeys.lists() })
       queryClient.invalidateQueries({ queryKey: invitesQueryKeys.detail(id) })
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -128,8 +131,9 @@ export const useAcceptInvite = (
       )
     },
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+    onSuccess: (data, variables, onMutateResult, context) => {
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

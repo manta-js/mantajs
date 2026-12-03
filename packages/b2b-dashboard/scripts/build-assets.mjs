@@ -56,17 +56,13 @@ esbuild.stop()
 // CSS: Tailwind over the fork's own sources, so the stylesheet covers every
 // class the fork uses, including the B2B screens.
 const postcss = require("postcss")
-const tailwind = require("tailwindcss")
+const tailwind = require("@tailwindcss/postcss")
+const uiRoot = path.resolve(path.dirname(require.resolve("@medusajs/ui")), "../..")
 const cssIn = fs.readFileSync(path.join(src, "index.css"), "utf8")
-const css = await postcss([
-  tailwind({
-    presets: [require(path.join(root, "build/ui-preset.cjs"))],
-    content: {
-      files: [path.join(src, "**/*.{ts,tsx,mjs}")],
-    },
-    darkMode: "class",
-  }),
-]).process(cssIn, { from: path.join(src, "index.css"), to: path.join(dist, "app.css") })
+  .replace('@source "../../../design-system/ui/src";', `@source "${uiRoot}/dist";\n@source "${src}";`)
+const css = await postcss([tailwind({ base: root })]).process(cssIn, {
+  from: path.join(src, "index.css"), to: path.join(dist, "app.css"),
+})
 fs.writeFileSync(path.join(dist, "app.css"), `/* src/index.css */\n${css.css}`)
 fs.cpSync(path.join(src, "assets/fonts"), path.join(dist, "assets/fonts"), {
   recursive: true,

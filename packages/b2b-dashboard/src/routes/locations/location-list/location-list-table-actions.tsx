@@ -9,6 +9,7 @@ import { ActionGroup, ActionMenu } from "../../../components/common/action-menu"
 import { stockLocationsQueryKeys } from "../../../hooks/api/stock-locations"
 import { sdk } from "../../../lib/client"
 import { queryClient } from "../../../lib/query-client"
+import { useStockLocationPermissions } from "../../../hooks/use-resource-permissions"
 
 export const LocationListTableActions = ({
   location,
@@ -18,6 +19,7 @@ export const LocationListTableActions = ({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const prompt = usePrompt()
+  const { canUpdate, canDelete } = useStockLocationPermissions()
 
   const handleDelete = async () => {
     const result = await prompt({
@@ -51,7 +53,7 @@ export const LocationListTableActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -65,7 +67,7 @@ export const LocationListTableActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

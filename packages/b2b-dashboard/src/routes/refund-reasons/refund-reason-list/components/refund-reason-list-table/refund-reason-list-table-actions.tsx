@@ -9,6 +9,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteRefundReasonLazy } from "../../../../../hooks/api"
+import { useRefundReasonPermissions } from "../../../../../hooks/use-resource-permissions"
 
 export const RefundReasonListTableActions = ({
   refundReason,
@@ -18,6 +19,7 @@ export const RefundReasonListTableActions = ({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const prompt = usePrompt()
+  const { canUpdate, canDelete } = useRefundReasonPermissions()
 
   const { mutateAsync } = useDeleteRefundReasonLazy()
 
@@ -47,7 +49,7 @@ export const RefundReasonListTableActions = ({
 
   const groups: ActionGroup[] = []
 
-  {
+  if (canUpdate) {
     groups.push({
       actions: [
         {
@@ -60,7 +62,7 @@ export const RefundReasonListTableActions = ({
     })
   }
 
-  {
+  if (canDelete) {
     groups.push({
       actions: [
         {

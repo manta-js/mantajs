@@ -1,8 +1,7 @@
+import type { ForwardRefExoticComponent, RefAttributes } from "react"
 import {
   ComponentPropsWithoutRef,
   forwardRef,
-  ForwardRefExoticComponent,
-  RefAttributes,
   useImperativeHandle,
   useRef,
 } from "react"
@@ -11,16 +10,14 @@ import { useTranslation } from "react-i18next"
 import { getCountryProvinceObjectByIso2 } from "../../../lib/data/country-states"
 
 type ProvinceSelectProps = ComponentPropsWithoutRef<typeof Select> & {
-  placeholder?: string
-  defaultValue?: string
-  country_code: string
-  valueAs?: "iso_2" | "name"
-  onChange?: (value: string) => void
-}
+    placeholder?: string
+    defaultValue?: string
+    country_code: string
+    valueAs?: "iso_2" | "name"
+    onChange?: (value: string) => void
+  }
 
-export const ProvinceSelect: ForwardRefExoticComponent<
-  ProvinceSelectProps & RefAttributes<HTMLButtonElement>
-> = forwardRef<HTMLButtonElement, ProvinceSelectProps>(
+export const ProvinceSelect: ForwardRefExoticComponent<ProvinceSelectProps & RefAttributes<HTMLButtonElement>> = forwardRef<HTMLButtonElement, ProvinceSelectProps>(
   (
     {
       disabled,

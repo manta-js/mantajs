@@ -7,6 +7,13 @@ import { Link } from "react-router-dom"
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { useSalesChannel, useStockLocation } from "../../../../../hooks/api"
 import { useRegion } from "../../../../../hooks/api/regions"
+import {
+  useRegionPermissions,
+  useSalesChannelPermissions,
+  useStockLocationPermissions,
+  useStorePermissions,
+} from "../../../../../hooks/use-resource-permissions"
+import { PermissionGuard } from "../../../../../components/common/permission-guard"
 
 type StoreGeneralSectionProps = {
   store: AdminStore
@@ -14,15 +21,19 @@ type StoreGeneralSectionProps = {
 
 export const StoreGeneralSection = ({ store }: StoreGeneralSectionProps) => {
   const { t } = useTranslation()
+  const { canUpdate } = useStorePermissions()
+  const { canRead: canReadRegions } = useRegionPermissions()
+  const { canRead: canReadSalesChannels } = useSalesChannelPermissions()
+  const { canRead: canReadStockLocations } = useStockLocationPermissions()
 
   const { region } = useRegion(store.default_region_id!, undefined, {
-    enabled: !!store.default_region_id,
+    enabled: canReadRegions && !!store.default_region_id,
   })
 
   const defaultCurrency = store.supported_currencies?.find((c) => c.is_default)
 
   const { sales_channel } = useSalesChannel(store.default_sales_channel_id!, {
-    enabled: !!store.default_sales_channel_id,
+    enabled: canReadSalesChannels && !!store.default_sales_channel_id,
   })
 
   const { stock_location } = useStockLocation(
@@ -31,7 +42,7 @@ export const StoreGeneralSection = ({ store }: StoreGeneralSectionProps) => {
       fields: "id,name",
     },
     {
-      enabled: !!store.default_location_id,
+      enabled: canReadStockLocations && !!store.default_location_id,
     }
   )
 
@@ -44,7 +55,7 @@ export const StoreGeneralSection = ({ store }: StoreGeneralSectionProps) => {
             {t("store.manageYourStoresDetails")}
           </Text>
         </div>
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {
@@ -68,7 +79,8 @@ export const StoreGeneralSection = ({ store }: StoreGeneralSectionProps) => {
           {store.name}
         </Text>
       </div>
-      <div className="grid grid-cols-2 px-6 py-4 text-ui-fg-subtle">
+      <PermissionGuard permission="currency:read">
+        <div className="grid grid-cols-2 px-6 py-4 text-ui-fg-subtle">
           <Text size="small" leading="compact" weight="plus">
             {t("store.defaultCurrency")}
           </Text>
@@ -87,8 +99,10 @@ export const StoreGeneralSection = ({ store }: StoreGeneralSectionProps) => {
             </Text>
           )}
         </div>
+      </PermissionGuard>
 
-      <div className="grid grid-cols-2 px-6 py-4 text-ui-fg-subtle">
+      <PermissionGuard permission="region:read">
+        <div className="grid grid-cols-2 px-6 py-4 text-ui-fg-subtle">
           <Text size="small" leading="compact" weight="plus">
             {t("store.defaultRegion")}
           </Text>
@@ -104,8 +118,10 @@ export const StoreGeneralSection = ({ store }: StoreGeneralSectionProps) => {
             )}
           </div>
         </div>
+      </PermissionGuard>
 
-      <div className="grid grid-cols-2 px-6 py-4 text-ui-fg-subtle">
+      <PermissionGuard permission="sales_channel:read">
+        <div className="grid grid-cols-2 px-6 py-4 text-ui-fg-subtle">
           <Text size="small" leading="compact" weight="plus">
             {t("store.defaultSalesChannel")}
           </Text>
@@ -123,8 +139,10 @@ export const StoreGeneralSection = ({ store }: StoreGeneralSectionProps) => {
             )}
           </div>
         </div>
+      </PermissionGuard>
 
-      <div className="grid grid-cols-2 px-6 py-4 text-ui-fg-subtle">
+      <PermissionGuard permission="stock_location:read">
+        <div className="grid grid-cols-2 px-6 py-4 text-ui-fg-subtle">
           <Text size="small" leading="compact" weight="plus">
             {t("store.defaultLocation")}
           </Text>
@@ -142,6 +160,7 @@ export const StoreGeneralSection = ({ store }: StoreGeneralSectionProps) => {
             )}
           </div>
         </div>
+      </PermissionGuard>
     </Container>
   )
 }

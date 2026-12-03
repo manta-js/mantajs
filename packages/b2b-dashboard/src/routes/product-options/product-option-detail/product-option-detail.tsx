@@ -1,6 +1,7 @@
 import { CORE_LAYOUT_IDS } from "@medusajs/admin-shared"
 import { useLoaderData, useParams } from "react-router-dom"
 
+import { PermissionGuard } from "../../../components/common/permission-guard"
 import { SingleColumnPageSkeleton } from "../../../components/common/skeleton"
 import {
   LayoutComposer,
@@ -51,7 +52,7 @@ export const ProductOptionDetail = () => {
               <ProductOptionGeneralSection productOption={product_option} />
             </LayoutComposer.Entry>
             <LayoutComposer.Entry id="ProductOptionValuesSection">
-              <>
+              <PermissionGuard permission="product_option_value:read">
                 {isViewConfigEnabled ? (
                   <ConfigurableProductOptionValuesSection
                     productOption={product_option}
@@ -59,10 +60,10 @@ export const ProductOptionDetail = () => {
                 ) : (
                   <ProductOptionValuesSection productOption={product_option} />
                 )}
-              </>
+              </PermissionGuard>
             </LayoutComposer.Entry>
             <LayoutComposer.Entry id="ProductOptionProductSection">
-              <>
+              <PermissionGuard permission="product:read">
                 {isViewConfigEnabled ? (
                   <ConfigurableProductOptionProductSection
                     productOptionId={product_option.id}
@@ -72,7 +73,7 @@ export const ProductOptionDetail = () => {
                     productOptionId={product_option.id}
                   />
                 )}
-              </>
+              </PermissionGuard>
             </LayoutComposer.Entry>
             {detailPageDefaultEntries(product_option)}
           </>

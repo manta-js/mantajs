@@ -1,4 +1,3 @@
-import type { ReactNode } from "react"
 import { MagnifyingGlass, XMarkMini } from "@medusajs/icons"
 import {
   Button,
@@ -28,10 +27,9 @@ import { useDocumentDirection } from "../../../../../hooks/use-document-directio
 
 type PriceListDetailsFormProps = {
   form: UseFormReturn<PricingCreateSchemaType>
-  availability?: ReactNode
 }
 
-export const PriceListDetailsForm = ({ form, availability }: PriceListDetailsFormProps) => {
+export const PriceListDetailsForm = ({ form }: PriceListDetailsFormProps) => {
   const { t } = useTranslation()
   const direction = useDocumentDirection()
   const { fields, remove, append } = useFieldArray({
@@ -234,101 +232,99 @@ export const PriceListDetailsForm = ({ form, availability }: PriceListDetailsFor
           }}
         />
         <Divider />
-        {availability ?? (
-          <Form.Field
-            control={form.control}
-            name="rules.customer_group_id"
-            render={({ field }) => {
-              return (
-                <Form.Item>
-                  <div>
-                    <Form.Label optional>
-                      {t("priceLists.fields.customerAvailability.label")}
-                    </Form.Label>
-                    <Form.Hint>
-                      {t("priceLists.fields.customerAvailability.hint")}
-                    </Form.Hint>
-                  </div>
-                  <Form.Control>
-                    <div
-                      className={clx(
-                        "grid gap-1.5 rounded-xl bg-ui-bg-component py-1.5 shadow-elevation-card-rest transition-fg",
-                        "aria-[invalid='true']:shadow-borders-error"
-                      )}
-                      role="application"
-                      ref={field.ref}
-                    >
-                      <div className="grid gap-1.5 px-1.5 text-ui-fg-subtle md:grid-cols-2">
-                        <div className="txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base">
-                          {t("priceLists.fields.customerAvailability.attribute")}
-                        </div>
-                        <div className="txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base">
-                          {t("operators.in")}
-                        </div>
+        <Form.Field
+          control={form.control}
+          name="rules.customer_group_id"
+          render={({ field }) => {
+            return (
+              <Form.Item>
+                <div>
+                  <Form.Label optional>
+                    {t("priceLists.fields.customerAvailability.label")}
+                  </Form.Label>
+                  <Form.Hint>
+                    {t("priceLists.fields.customerAvailability.hint")}
+                  </Form.Hint>
+                </div>
+                <Form.Control>
+                  <div
+                    className={clx(
+                      "grid gap-1.5 rounded-xl bg-ui-bg-component py-1.5 shadow-elevation-card-rest transition-fg",
+                      "aria-invalid:shadow-borders-error"
+                    )}
+                    role="application"
+                    ref={field.ref}
+                  >
+                    <div className="grid gap-1.5 px-1.5 text-ui-fg-subtle md:grid-cols-2">
+                      <div className="txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base">
+                        {t("priceLists.fields.customerAvailability.attribute")}
                       </div>
-                      <div className="flex items-center gap-1.5 px-1.5">
-                        <StackedFocusModal id="cg">
-                          <StackedFocusModal.Trigger asChild>
-                            <button
-                              type="button"
-                              className="txt-compact-small flex flex-1 items-center gap-x-2 rounded-md bg-ui-bg-field-component px-2 py-1.5 text-ui-fg-muted shadow-borders-base outline-none transition-fg hover:bg-ui-bg-field-component-hover focus-visible:shadow-borders-interactive-with-active"
-                            >
-                              <MagnifyingGlass />
-                              {t(
-                                "priceLists.fields.customerAvailability.placeholder"
-                              )}
-                            </button>
-                          </StackedFocusModal.Trigger>
-                          <StackedFocusModal.Trigger asChild>
-                            <Button variant="secondary">
-                              {t("actions.browse")}
-                            </Button>
-                          </StackedFocusModal.Trigger>
-                          <StackedFocusModal.Content>
-                            <StackedFocusModal.Header />
-                            <PriceListCustomerGroupRuleForm
-                              state={fields}
-                              setState={handleAddCustomerGroup}
-                              type="focus"
-                            />
-                          </StackedFocusModal.Content>
-                        </StackedFocusModal>
+                      <div className="txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base">
+                        {t("operators.in")}
                       </div>
-                      {fields.length > 0 ? (
-                        <div className="flex flex-col gap-y-1.5">
-                          <Divider variant="dashed" />
-                          <div className="flex flex-col gap-y-1.5 px-1.5">
-                            {fields.map((field, index) => {
-                              return (
-                                <div
-                                  key={field.cg_id}
-                                  className="flex items-center justify-between gap-2 rounded-md bg-ui-bg-field-component px-2 py-0.5 shadow-borders-base"
-                                >
-                                  <Text size="small" leading="compact">
-                                    {field.name}
-                                  </Text>
-                                  <IconButton
-                                    size="small"
-                                    variant="transparent"
-                                    type="button"
-                                    onClick={() => remove(index)}
-                                  >
-                                    <XMarkMini />
-                                  </IconButton>
-                                </div>
-                              )
-                            })}
-                          </div>
-                        </div>
-                      ) : null}
                     </div>
-                  </Form.Control>
-                  <Form.ErrorMessage />
-                </Form.Item>
-              )
-            }}
-          />
-        )}
+                    <div className="flex items-center gap-1.5 px-1.5">
+                      <StackedFocusModal id="cg">
+                        <StackedFocusModal.Trigger asChild>
+                          <button
+                            type="button"
+                            className="txt-compact-small flex flex-1 items-center gap-x-2 rounded-md bg-ui-bg-field-component px-2 py-1.5 text-ui-fg-muted shadow-borders-base outline-hidden transition-fg hover:bg-ui-bg-field-component-hover focus-visible:shadow-borders-interactive-with-active"
+                          >
+                            <MagnifyingGlass />
+                            {t(
+                              "priceLists.fields.customerAvailability.placeholder"
+                            )}
+                          </button>
+                        </StackedFocusModal.Trigger>
+                        <StackedFocusModal.Trigger asChild>
+                          <Button variant="secondary">
+                            {t("actions.browse")}
+                          </Button>
+                        </StackedFocusModal.Trigger>
+                        <StackedFocusModal.Content>
+                          <StackedFocusModal.Header />
+                          <PriceListCustomerGroupRuleForm
+                            state={fields}
+                            setState={handleAddCustomerGroup}
+                            type="focus"
+                          />
+                        </StackedFocusModal.Content>
+                      </StackedFocusModal>
+                    </div>
+                    {fields.length > 0 ? (
+                      <div className="flex flex-col gap-y-1.5">
+                        <Divider variant="dashed" />
+                        <div className="flex flex-col gap-y-1.5 px-1.5">
+                          {fields.map((field, index) => {
+                            return (
+                              <div
+                                key={field.cg_id}
+                                className="flex items-center justify-between gap-2 rounded-md bg-ui-bg-field-component px-2 py-0.5 shadow-borders-base"
+                              >
+                                <Text size="small" leading="compact">
+                                  {field.name}
+                                </Text>
+                                <IconButton
+                                  size="small"
+                                  variant="transparent"
+                                  type="button"
+                                  onClick={() => remove(index)}
+                                >
+                                  <XMarkMini />
+                                </IconButton>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </Form.Control>
+                <Form.ErrorMessage />
+              </Form.Item>
+            )
+          }}
+        />
       </div>
     </div>
   )

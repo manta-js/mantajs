@@ -8,6 +8,7 @@ import { Button, Container, Heading } from "@medusajs/ui"
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { NoRecords } from "../../../../../components/common/empty-table-content"
 import { getLocaleAmount } from "../../../../../lib/money-amount-helpers"
+import { usePermissions } from "../../../../../providers/permissions-provider"
 
 type VariantPricesSectionProps = {
   variant: Omit<HttpTypes.AdminProductVariant, "prices"> & {
@@ -19,7 +20,13 @@ type VariantPricesSectionProps = {
 
 export function VariantPricesSection({ variant }: VariantPricesSectionProps) {
   const { t } = useTranslation()
-  const canUpdate = true
+  const { hasAllPermissions } = usePermissions()
+  const canUpdate = hasAllPermissions([
+    "product:update",
+    "product_variant:create",
+    "product_variant:update",
+    "product_variant:delete",
+  ])
 
   const prices = variant.prices
     ?.filter((p) => !Object.keys(p.rules || {}).length)

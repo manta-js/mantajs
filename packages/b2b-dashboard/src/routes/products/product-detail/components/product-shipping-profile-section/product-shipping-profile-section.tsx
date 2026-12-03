@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { SidebarLink } from "../../../../../components/common/sidebar-link/sidebar-link"
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { ExtendedProduct } from "../../constants"
+import { useProductPermissions } from "../../../../../hooks/use-resource-permissions"
 
 type ProductShippingProfileSectionProps = {
   product: ExtendedProduct
@@ -15,13 +16,14 @@ export const ProductShippingProfileSection = ({
 }: ProductShippingProfileSectionProps) => {
   const { t } = useTranslation()
 
+  const { canUpdate } = useProductPermissions()
   const shippingProfile = product.shipping_profile
 
   return (
     <Container className="p-0">
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{t("products.shippingProfile.header")}</Heading>
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {

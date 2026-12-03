@@ -10,6 +10,10 @@ import {
 import { useDeletePriceListAction } from "../../../common/hooks/use-delete-price-list-action"
 import { getPriceListStatus } from "../../../common/utils"
 import { usePriceListPrices } from "../../../../../hooks/api"
+import {
+  usePriceListPermissions,
+  usePricePermissions,
+} from "../../../../../hooks/use-resource-permissions"
 
 type PriceListGeneralSectionProps = {
   priceList: HttpTypes.AdminPriceList
@@ -19,6 +23,8 @@ export const PriceListGeneralSection = ({
   priceList,
 }: PriceListGeneralSectionProps) => {
   const { t } = useTranslation()
+  const { canUpdate, canDelete } = usePriceListPermissions()
+  const { canRead: canReadPrices } = usePricePermissions()
   const {
     count: overrideCount,
     isLoading,
@@ -28,7 +34,7 @@ export const PriceListGeneralSection = ({
     {
       limit: 1,
     },
-    { enabled: true }
+    { enabled: canReadPrices }
   )
 
   const { color, text } = getPriceListStatus(t, priceList)
@@ -49,7 +55,7 @@ export const PriceListGeneralSection = ({
           {(() => {
             const groups: ActionGroup[] = []
 
-            {
+            if (canUpdate) {
               groups.push({
                 actions: [
                   {
@@ -61,7 +67,7 @@ export const PriceListGeneralSection = ({
               })
             }
 
-            {
+            if (canDelete) {
               groups.push({
                 actions: [
                   {
@@ -97,7 +103,7 @@ export const PriceListGeneralSection = ({
         <Text leading="compact" size="small" weight="plus">
           {t("priceLists.fields.priceOverrides.label")}
         </Text>
-        {!isLoading && !error && (
+        {canReadPrices && !isLoading && !error && (
           <Text size="small" className="text-pretty">
             {overrideCount || "-"}
           </Text>

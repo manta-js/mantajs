@@ -1,4 +1,6 @@
+import type { ColumnDef as PortableColumnDef } from "@tanstack/react-table"
 import { createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../components/table/data-table/data-table-features"
 import { useMemo } from "react"
 
 import {
@@ -15,9 +17,12 @@ import {
 } from "../../../components/table/table-cells/region/region-cell"
 import { HttpTypes } from "@medusajs/types"
 
-const columnHelper = createColumnHelper<HttpTypes.AdminRegion>()
+const columnHelper = createColumnHelper<
+  DataTableFeatures,
+  HttpTypes.AdminRegion
+>()
 
-export const useRegionTableColumns = () => {
+export const useRegionTableColumns = () : PortableColumnDef<DataTableFeatures, HttpTypes.AdminRegion, any>[] => {
   return useMemo(
     () => [
       columnHelper.accessor("name", {

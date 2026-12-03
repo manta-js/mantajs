@@ -64,9 +64,10 @@ export const useSignInWithEmailPass = (
         payload
       ) as Promise<AuthLoginResponse>,
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+    onSuccess: async (data, variables, onMutateResult, context) => {
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -80,9 +81,10 @@ export const useSignUpWithEmailPass = (
   return useMutation({
     mutationFn: (payload) => sdk.auth.register("user", "emailpass", payload),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+    onSuccess: async (data, variables, onMutateResult, context) => {
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -95,9 +97,10 @@ export const useResetPasswordForEmailPass = (
         identifier: payload.email,
       }),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+    onSuccess: async (data, variables, onMutateResult, context) => {
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -116,8 +119,9 @@ export const useUpdateProviderForEmailPass = (
     mutationFn: (payload) =>
       sdk.auth.updateProvider("user", "emailpass", payload, token),
     ...options,
-    onSuccess: async (data, variables, context, mutationContext) => {
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+    onSuccess: async (data, variables, onMutateResult, context) => {
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

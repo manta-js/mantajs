@@ -1,6 +1,8 @@
+import type { ColumnDef as PortableColumnDef } from "@tanstack/react-table"
 import { useMemo } from "react"
 import { Checkbox } from "@medusajs/ui"
 import { createColumnHelper } from "@tanstack/react-table"
+import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -10,9 +12,9 @@ import {
 import { getStylizedAmount } from "../../../../../lib/money-amount-helpers"
 import { getReturnableQuantity } from "../../../../../lib/rma"
 
-const columnHelper = createColumnHelper<any>()
+const columnHelper = createColumnHelper<DataTableFeatures, any>()
 
-export const useReturnItemTableColumns = (currencyCode: string) => {
+export const useReturnItemTableColumns = (currencyCode: string) : PortableColumnDef<DataTableFeatures, any, any>[] => {
   const { t } = useTranslation()
 
   return useMemo(
@@ -23,6 +25,7 @@ export const useReturnItemTableColumns = (currencyCode: string) => {
           return (
             <Checkbox
               checked={
+                !table.getIsAllPageRowsSelected() &&
                 table.getIsSomePageRowsSelected()
                   ? "indeterminate"
                   : table.getIsAllPageRowsSelected()

@@ -2,7 +2,7 @@
 
 [Référence](index.md) · [API](api.md) · [Extensions](extensions.md)
 
-Les frontières sont l'identité native, l'appartenance Company courante et l'attribution durable de la ressource. Une clé publiable limite le canal mais n'est pas une autorisation Company. Un Customer membre ne devient pas un marchand ; un SalesRepresentative affecté n'acquiert pas une ACL restrictive par portefeuille.
+Les frontières sont l'identité native, l'appartenance Company courante et l'attribution durable de la ressource. Une clé publiable limite le canal mais n'est pas une autorisation Company. Un Customer membre ne devient pas un marchand. L'identité et les autorisations User restent celles de Medusa.
 
 ## Contrôles à préserver
 

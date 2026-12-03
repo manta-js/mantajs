@@ -5,13 +5,11 @@ import React from "react"
  */
 export const KeyboundForm = React.forwardRef<
   HTMLFormElement,
-  Omit<React.FormHTMLAttributes<HTMLFormElement>, "onSubmit"> & {
-    onSubmit?: React.FormEventHandler<HTMLFormElement>
-  }
+  React.FormHTMLAttributes<HTMLFormElement>
 >(({ onSubmit, onKeyDown, ...rest }, ref) => {
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSubmit?.(event)
+    onSubmit?.(event as React.SubmitEvent<HTMLFormElement>)
   }
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {

@@ -6,6 +6,13 @@ import { Link } from "react-router-dom"
 import { ActionMenu } from "../../../../../components/common/action-menu"
 import { SectionRow } from "../../../../../components/common/section"
 import { useExtension } from "../../../../../providers/extension-provider"
+import {
+  useProductCategoryPermissions,
+  useProductCollectionPermissions,
+  useProductPermissions,
+  useProductTagPermissions,
+  useProductTypePermissions,
+} from "../../../../../hooks/use-resource-permissions"
 
 type ProductOrganizationSectionProps = {
   product: HttpTypes.AdminProduct
@@ -17,12 +24,17 @@ export const ProductOrganizationSection = ({
   const { t } = useTranslation()
   const { getDisplays } = useExtension()
 
+  const { canUpdate } = useProductPermissions()
+  const { canRead: canReadTags } = useProductTagPermissions()
+  const { canRead: canReadTypes } = useProductTypePermissions()
+  const { canRead: canReadCollections } = useProductCollectionPermissions()
+  const { canRead: canReadCategories } = useProductCategoryPermissions()
 
   return (
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{t("products.organization.header")}</Heading>
-        {(
+        {canUpdate && (
           <ActionMenu
             groups={[
               {
@@ -39,7 +51,7 @@ export const ProductOrganizationSection = ({
         )}
       </div>
 
-      {(
+      {canReadTags && (
         <SectionRow
           title={t("fields.tags")}
           value={
@@ -55,7 +67,7 @@ export const ProductOrganizationSection = ({
           }
         />
       )}
-      {(
+      {canReadTypes && (
         <SectionRow
           title={t("fields.type")}
           value={
@@ -69,7 +81,7 @@ export const ProductOrganizationSection = ({
         />
       )}
 
-      {(
+      {canReadCollections && (
         <SectionRow
           title={t("fields.collection")}
           value={
@@ -83,7 +95,7 @@ export const ProductOrganizationSection = ({
         />
       )}
 
-      {(
+      {canReadCategories && (
         <SectionRow
           title={t("fields.categories")}
           value={

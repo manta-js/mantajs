@@ -1,15 +1,15 @@
-# Installer Core 1.0.1
+# Installer Core 1.0.2
 
 [Référence](index.md) · [Compatibilité](compatibility.md) · [Exploitation](operations.md)
 
-Partez d’une application Medusa **2.23.1** avec PostgreSQL et la configuration habituelle de base de données, d’authentification et de providers. Conservez son `medusa-config.ts` et les versions natives alignées ; la [compatibilité](compatibility.md) détaille les dépendances.
+Le seul prérequis pour installer Core est une application Medusa fonctionnelle. La version Medusa prise en charge est **2.23.1**. Pour préparer cette application, utilisez les guides officiels Medusa : [installation](https://docs.medusajs.com/resources/create-medusa-app) et [configuration](https://docs.medusajs.com/learn/configurations/medusa-config).
 
 ## Installer et déclarer Core
 
 Depuis le dossier du backend :
 
 ```sh
-npm install @mantajs/core@1.0.1
+npm install @mantajs/core@1.0.2
 ```
 
 Ajoutez cette entrée au tableau `plugins` de `defineConfig` dans `medusa-config.ts`. Si ce tableau n’existe pas, créez-le. Conservez les autres plugins, modules, providers et options de l’application :
@@ -32,13 +32,16 @@ npx medusa develop
 
 Ouvrez l’Admin et connectez-vous avec un compte marchand User. Les pages Company du Core sont disponibles dans l’Admin Medusa natif. Le storefront reste celui de votre application.
 
-## Créer la première entreprise
+## Préparer la première commande
 
-1. Ouvrez **Companies** dans l’espace B2B et créez une entreprise avec sa devise et son adresse de facturation.
-2. Dans **Buyers**, rattachez un Customer existant. Le Customer représente la personne ; le Buyer représente son appartenance à cette entreprise.
-3. Préparez le catalogue, les prix et les ressources natives nécessaires à votre première commande : région, canal de vente, stock et providers. Suivez les [parcours d’usage](use-cases.md) et les [contrats d’API](api.md) pour le raccord du storefront.
+1. Dans Medusa, configurez une région et sa devise.
+2. Préparez le catalogue : produits, variantes, prix et stock. Rendez ces produits disponibles dans le canal de vente utilisé par votre storefront.
+3. Configurez les options de livraison et les moyens de paiement.
+4. Ouvrez **Companies** et créez une entreprise avec cette devise et son adresse de facturation.
+5. Dans **Buyers**, rattachez un Customer existant. Le Customer représente la personne ; le Buyer représente son appartenance à l’entreprise.
+6. Depuis la fiche entreprise, créez un brouillon de commande, ajoutez les produits et la livraison, puis renseignez l’email de contact et le téléphone de livraison avant de le convertir en commande. Pour raccorder ensuite votre storefront, consultez le [parcours Company](use-cases.md#première-ouverture-et-checkout-store) et les [contrats d’API](api.md).
 
-**Dashboard 1.0.1 est facultatif.** Il organise la navigation des mêmes pages pour le B2B seul ou le commerce mixte. Suivez son guide d’installation pour envelopper les options `admin` existantes avec `withB2BDashboard` ; il ne s’ajoute pas au tableau `plugins` et n’ajoute aucune migration.
+**Dashboard 1.0.2 est facultatif.** Il organise la navigation des mêmes pages pour le B2B seul ou le commerce mixte. Suivez son guide d’installation pour envelopper les options `admin` existantes avec `withB2BDashboard` ; il ne s’ajoute pas au tableau `plugins` et n’ajoute aucune migration.
 
 ## Configuration et évolution
 

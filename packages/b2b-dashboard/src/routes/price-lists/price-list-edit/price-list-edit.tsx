@@ -20,9 +20,7 @@ export const PriceListEdit = () => {
   return (
     <RouteDrawer>
       <RouteDrawer.Header>
-        <RouteDrawer.Title asChild>
-          <Heading>{t("priceLists.edit.header")}</Heading>
-        </RouteDrawer.Title>
+        <Heading>{t("priceLists.edit.header")}</Heading>
       </RouteDrawer.Header>
       {ready && <PriceListEditForm priceList={price_list} />}
     </RouteDrawer>

@@ -1,4 +1,4 @@
-import type { DataTableColumnDef } from "@medusajs/ui"
+import type { DataTableColumnDef as PortableDataTableColumnDef } from "@medusajs/ui"
 import { AdminInventoryLevel } from "@medusajs/types"
 import { PencilSquare, Trash } from "@medusajs/icons"
 
@@ -14,12 +14,14 @@ import { sdk } from "../../../../../lib/client"
 import { formatQuantity } from "../../../../../lib/format-quantity"
 import { queryClient } from "../../../../../lib/query-client"
 import { useNavigate } from "react-router-dom"
+import { useInventoryLevelPermissions } from "../../../../../hooks/use-resource-permissions"
 
 const columnHelper = createDataTableColumnHelper<AdminInventoryLevel>()
 
-export const useLocationListTableColumns = (unitOfMeasure?: string | null): DataTableColumnDef<AdminInventoryLevel, any>[] => {
+export const useLocationListTableColumns = (unitOfMeasure?: string | null) : PortableDataTableColumnDef<AdminInventoryLevel, any>[] => {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { canUpdate, canDelete } = useInventoryLevelPermissions()
 
   const prompt = usePrompt()
 
@@ -136,12 +138,14 @@ export const useLocationListTableColumns = (unitOfMeasure?: string | null): Data
           )
         },
       }),
-      ...([
+      ...(canUpdate || canDelete
+        ? [
             columnHelper.action({
               actions: (ctx) => {
                 const level = ctx.row.original
                 return [
-                  ...([
+                  ...(canUpdate
+                    ? [
                         [
                           {
                             icon: <PencilSquare />,
@@ -151,8 +155,10 @@ export const useLocationListTableColumns = (unitOfMeasure?: string | null): Data
                             },
                           },
                         ],
-                      ]),
-                  ...([
+                      ]
+                    : []),
+                  ...(canDelete
+                    ? [
                         [
                           {
                             icon: <Trash />,
@@ -163,12 +169,14 @@ export const useLocationListTableColumns = (unitOfMeasure?: string | null): Data
                               level.stocked_quantity > 0,
                           },
                         ],
-                      ]),
+                      ]
+                    : []),
                 ]
               },
             }),
-          ]),
+          ]
+        : []),
     ],
-    [t, navigate, unitOfMeasure]
+    [t, canUpdate, canDelete, navigate, unitOfMeasure]
   )
 }

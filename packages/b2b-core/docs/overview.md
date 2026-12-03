@@ -10,7 +10,7 @@ Une personne peut acheter personnellement et représenter plusieurs entreprises.
 | Customer | Personne authentifiée ; ses achats B2C restent personnels. |
 | Company | Compte commercial acheteur actif/suspendu, avec une devise. |
 | Buyer | Appartenance active/révoquée entre un Customer et une Company. |
-| User / SalesRepresentative | Identité marchande native / affectation informative à Company, sans ACL implicite. |
+| User | Identité marchande native, authentifiée et autorisée par les mécanismes Medusa. |
 | CompanyGroup | Audience commerciale statique ; plusieurs groupes par Company. |
 | Créateur | Personne à l'origine d'un panier ; provenance historique. |
 | Acteur de placement | Personne ou marchand qui finalise effectivement ; peut différer du créateur. |

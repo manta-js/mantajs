@@ -98,11 +98,12 @@ export const useCreateProductType = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.productType.create(payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({ queryKey: productTypesQueryKeys.lists() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -117,14 +118,15 @@ export const useUpdateProductType = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.productType.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: productTypesQueryKeys.detail(id),
       })
       queryClient.invalidateQueries({ queryKey: productTypesQueryKeys.lists() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
 
@@ -139,13 +141,14 @@ export const useDeleteProductType = (
   return useMutation({
     mutationFn: () => sdk.admin.productType.delete(id),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: productTypesQueryKeys.detail(id),
       })
       queryClient.invalidateQueries({ queryKey: productTypesQueryKeys.lists() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }

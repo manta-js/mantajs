@@ -10,6 +10,10 @@ import {
 } from "../../../../../components/common/action-menu"
 import { DateRangeDisplay } from "../../../../../components/common/date-range-display"
 import { NoRecords } from "../../../../../components/common/empty-table-content"
+import {
+  useCampaignPermissions,
+  usePromotionPermissions,
+} from "../../../../../hooks/use-resource-permissions"
 import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 
 const CampaignDetailSection = ({
@@ -47,8 +51,10 @@ export const CampaignSection = ({
   const spacePath = useSpacePath()
   const { t } = useTranslation()
   const { id } = useParams()
+  const { canUpdate: canUpdatePromotion } = usePromotionPermissions()
+  const { canUpdate: canUpdateCampaign } = useCampaignPermissions()
 
-  const canManagePromotionCampaign = true
+  const canManagePromotionCampaign = canUpdatePromotion && canUpdateCampaign
 
   const actions: Action[] = []
 

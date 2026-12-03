@@ -18,11 +18,13 @@ import {
   RouterProvider,
 } from "react-router-dom"
 import { INavItem } from "../components/layout/nav-item"
+import type { Permission } from "../lib/permissions"
 import { Providers } from "../providers"
 import coreTranslations from "../i18n/translations"
 import { getRouteMap } from "./routes/get-route.map"
 import { isOwnedMenuPath } from "../lib/commerce-space/space"
 import { createRouteMap, getRouteExtensions } from "./routes/utils"
+import { wrapRouteLoaders } from "./routes/wrap-route-loaders"
 import { sortMenuItemsByRank } from "./utils/sort-menu-items-by-rank"
 import { CORE_LAYOUTS } from "../components/layout-composer/core-layouts"
 import {
@@ -66,8 +68,8 @@ export class DashboardApp {
   private fields: FormFieldMap
   private configs: ConfigFieldMap
   private displays: DisplayMap
-  private coreRoutes: RouteObject[]
   private extensionRoutePaths: string[]
+  private coreRoutes: RouteObject[]
   private settingsRoutes: RouteObject[]
   private i18nResources: I18nExtension
 
@@ -76,10 +78,9 @@ export class DashboardApp {
     this.layouts = this.populateLayouts(plugins)
     this.menus = this.populateMenus(plugins)
 
-    const { coreRoutes, settingsRoutes, extensionRoutePaths } =
-      this.populateRoutes(plugins)
-    this.coreRoutes = coreRoutes
+    const { coreRoutes, settingsRoutes, extensionRoutePaths } = this.populateRoutes(plugins)
     this.extensionRoutePaths = extensionRoutePaths
+    this.coreRoutes = coreRoutes
     this.settingsRoutes = settingsRoutes
 
     const { fields, configs } = this.populateForm(plugins)
@@ -90,9 +91,9 @@ export class DashboardApp {
   }
 
   private populateRoutes(plugins: DashboardPlugin[]) {
+    const extensionRoutePaths: string[] = []
     const coreRoutes: RouteObject[] = []
     const settingsRoutes: RouteObject[] = []
-    const extensionRoutePaths: string[] = []
 
     for (const plugin of plugins) {
       const filteredCoreRoutes = getRouteExtensions(plugin.routeModule, "core")
@@ -104,9 +105,9 @@ export class DashboardApp {
       const coreRoutesMap = createRouteMap(filteredCoreRoutes)
       const settingsRoutesMap = createRouteMap(filteredSettingsRoutes)
 
+      extensionRoutePaths.push(...filteredCoreRoutes.map(route => route.path))
       coreRoutes.push(...coreRoutesMap)
       settingsRoutes.push(...settingsRoutesMap)
-      extensionRoutePaths.push(...filteredCoreRoutes.map((route) => route.path))
     }
 
     return { coreRoutes, settingsRoutes, extensionRoutePaths }
@@ -229,7 +230,7 @@ export class DashboardApp {
         rank: item.rank,
         translationNs: item.translationNs,
         permissions: item.permissions
-          ? ([item.permissions].flat() as string[])
+          ? ([item.permissions].flat() as Permission[])
           : undefined,
       }
 
@@ -594,10 +595,12 @@ export class DashboardApp {
   }
 
   render() {
-    const routes = getRouteMap({
-      settingsRoutes: this.settingsRoutes,
-      coreRoutes: this.coreRoutes,
-    })
+    const routes = wrapRouteLoaders(
+      getRouteMap({
+        settingsRoutes: this.settingsRoutes,
+        coreRoutes: this.coreRoutes,
+      })
+    )
 
     const router = createBrowserRouter(routes, {
       basename: __BASE__ || "/",

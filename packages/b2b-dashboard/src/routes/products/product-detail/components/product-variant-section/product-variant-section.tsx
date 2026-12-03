@@ -13,6 +13,7 @@ import {
   createDataTableCommandHelper,
   createDataTableFilterHelper,
   DataTableAction,
+  DataTableCellContext,
   Tooltip,
   usePrompt,
 } from "@medusajs/ui"
@@ -20,7 +21,6 @@ import { keepPreviousData } from "@tanstack/react-query"
 import { useCallback, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
-import type { DataTableCellContext } from "@medusajs/ui"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { DataTable } from "../../../../../components/data-table"
 import { useDataTableDateFilters } from "../../../../../components/data-table/helpers/general/use-data-table-date-filters"
@@ -32,7 +32,11 @@ import {
 import { useQueryParams } from "../../../../../hooks/use-query-params"
 import { PRODUCT_VARIANT_IDS_KEY } from "../../../common/constants"
 import { Thumbnail } from "../../../../../components/common/thumbnail"
-import { useFeatureFlag } from "../../../../../providers/feature-flag-provider"
+import { usePermissions } from "../../../../../providers/permissions-provider"
+import {
+  useInventoryLevelPermissions,
+  useCanOpenTranslations,
+} from "../../../../../hooks/use-resource-permissions"
 
 type ProductVariantSectionProps = {
   product: HttpTypes.AdminProduct
@@ -45,14 +49,37 @@ export const ProductVariantSection = ({
   product,
 }: ProductVariantSectionProps) => {
   const { t } = useTranslation()
-  const isTranslationsEnabled = useFeatureFlag("translation")
+  const { hasAllPermissions } = usePermissions()
+  const { canRead: canReadInventory } = useInventoryLevelPermissions()
+  const canOpenTranslations = useCanOpenTranslations()
 
-  const canUpdateVariant = true
-  const canCreateVariant = true
-  const canDelete = true
-  const canUpdatePrices = true
-  const canUpdateInventory = true
-  const canManageTranslations = isTranslationsEnabled
+  const canUpdateVariant = hasAllPermissions([
+    "product:update",
+    "product_variant:update",
+  ])
+  const canCreateVariant = hasAllPermissions([
+    "product:update",
+    "product_variant:create",
+  ])
+  const canDelete = hasAllPermissions([
+    "product_variant:delete",
+    "product:update",
+  ])
+  const canUpdatePrices = hasAllPermissions([
+    "product:update",
+    "product_variant:create",
+    "product_variant:update",
+    "product_variant:delete",
+  ])
+  const canUpdateInventory = hasAllPermissions([
+    "stock_location:read",
+    "inventory_item:read",
+    "inventory_level:read",
+    "inventory_level:create",
+    "inventory_level:update",
+    "inventory_level:delete",
+  ])
+  const canManageTranslations = canOpenTranslations
 
   const { q, order, offset, allow_backorder, manage_inventory } =
     useQueryParams(
@@ -63,7 +90,7 @@ export const ProductVariantSection = ({
   const columns = useColumns(product, {
     canUpdateVariant,
     canManageTranslations,
-    canReadInventory: true,
+    canReadInventory,
     canDelete,
   })
   const filters = useFilters()
@@ -314,7 +341,7 @@ const useColumns = (
 
       const inventoryItemsCount = variant.inventory_items?.length || 0
 
-      {
+      if (canReadInventory) {
         switch (inventoryItemsCount) {
           case 0:
             break
@@ -364,10 +391,12 @@ const useColumns = (
       canUpdate,
       canDelete,
       canManageTranslations,
+      canReadInventory,
     ]
   )
 
-  const hasRowActions = canUpdate || canDelete || canManageTranslations
+  const hasRowActions =
+    canUpdate || canDelete || canManageTranslations || canReadInventory
 
   return useMemo(() => {
     return [
@@ -377,7 +406,7 @@ const useColumns = (
         maxSize: 72,
         cell: ({ row }) => {
           return (
-            <div className="flex items-center pl-[1px]">
+            <div className="flex items-center pl-px">
               <Thumbnail src={row.original.thumbnail} />
             </div>
           )
@@ -396,7 +425,8 @@ const useColumns = (
         sortDescLabel: t("filters.sorting.alphabeticallyDesc"),
       }),
       ...optionColumns,
-      ...([
+      ...(canReadInventory
+        ? [
             columnHelper.display({
               id: "inventory",
               header: t("fields.inventory"),
@@ -405,7 +435,8 @@ const useColumns = (
               ),
               maxSize: 250,
             }),
-          ]),
+          ]
+        : []),
       ...(hasRowActions
         ? [
             columnHelper.action({
@@ -414,7 +445,7 @@ const useColumns = (
           ]
         : []),
     ]
-  }, [t, optionColumns, getActions, hasRowActions])
+  }, [t, optionColumns, getActions, hasRowActions, canReadInventory])
 }
 
 const filterHelper =

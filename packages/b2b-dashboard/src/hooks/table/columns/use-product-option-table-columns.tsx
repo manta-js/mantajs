@@ -1,21 +1,22 @@
-import type { DataTableColumnDef } from "@medusajs/ui"
+import type { DataTableColumnDef as PortableDataTableColumnDef } from "@medusajs/ui"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { TextCell } from "../../../components/table/table-cells/common/text-cell"
 import { HttpTypes } from "@medusajs/types"
-import { Badge } from "@medusajs/ui"
+import { Badge, createDataTableColumnHelper } from "@medusajs/ui"
 
+const columnHelper = createDataTableColumnHelper<HttpTypes.AdminProductOption>()
 
-export const useProductOptionTableColumns = (): DataTableColumnDef<HttpTypes.AdminProductOption, any>[] => {
+export const useProductOptionTableColumns = () : PortableDataTableColumnDef<HttpTypes.AdminProductOption, any>[] => {
   const { t } = useTranslation()
 
-  return useMemo<DataTableColumnDef<HttpTypes.AdminProductOption, any>[]>(
+  return useMemo(
     () => [
-      { accessorKey: "title",
+      columnHelper.accessor("title", {
         header: t("fields.title"),
         cell: ({ getValue }) => <TextCell text={getValue()} />,
-      },
-      { accessorKey: "values",
+      }),
+      columnHelper.accessor("values", {
         header: t("fields.values"),
         cell: ({ getValue }) => {
           const values = getValue()
@@ -29,8 +30,8 @@ export const useProductOptionTableColumns = (): DataTableColumnDef<HttpTypes.Adm
 
           return <TextCell text={displayText} />
         },
-      },
-      { accessorKey: "is_exclusive",
+      }),
+      columnHelper.accessor("is_exclusive", {
         header: t("fields.status"),
         cell: ({ getValue }) => {
           const isExclusive = getValue()
@@ -40,7 +41,7 @@ export const useProductOptionTableColumns = (): DataTableColumnDef<HttpTypes.Adm
             </Badge>
           )
         },
-      },
+      }),
     ],
     [t]
   )

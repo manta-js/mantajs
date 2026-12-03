@@ -9,6 +9,7 @@ import {
   ActionMenu,
 } from "../../../../../components/common/action-menu"
 import { useDeleteCustomerGroupLazy } from "../../../../../hooks/api"
+import { useCustomerGroupPermissions } from "../../../../../hooks/use-resource-permissions"
 
 type CustomerGroupListTableActionsProps = {
   customerGroup: HttpTypes.AdminCustomerGroup
@@ -20,6 +21,7 @@ export const CustomerGroupListTableActions = ({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const prompt = usePrompt()
+  const { canUpdate, canDelete } = useCustomerGroupPermissions()
 
   const { mutateAsync: deleteCustomerGroup } = useDeleteCustomerGroupLazy()
 
@@ -52,7 +54,8 @@ export const CustomerGroupListTableActions = ({
     )
   }
 
-  const editGroup = [
+  const editGroup = canUpdate
+    ? [
         {
           icon: <PencilSquare />,
           label: t("actions.edit"),
@@ -61,8 +64,10 @@ export const CustomerGroupListTableActions = ({
           },
         },
       ]
+    : []
 
-  const deleteGroup = [
+  const deleteGroup = canDelete
+    ? [
         {
           icon: <Trash />,
           label: t("actions.delete"),
@@ -71,6 +76,7 @@ export const CustomerGroupListTableActions = ({
           },
         },
       ]
+    : []
 
   const actionGroups = [editGroup, deleteGroup].filter(
     (group) => group.length > 0

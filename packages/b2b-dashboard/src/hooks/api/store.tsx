@@ -68,7 +68,7 @@ export const useUpdateStore = (
   return useMutation({
     mutationFn: (payload) => sdk.admin.store.update(id, payload),
     ...options,
-    onSuccess: (data, variables, context, mutationContext) => {
+    onSuccess: (data, variables, onMutateResult, context) => {
       queryClient.invalidateQueries({
         queryKey: pricePreferencesQueryKeys.list(),
       })
@@ -77,7 +77,8 @@ export const useUpdateStore = (
       })
       queryClient.invalidateQueries({ queryKey: storeQueryKeys.details() })
 
-      return options?.onSuccess?.(data, variables, context, mutationContext)
+      return options?.onSuccess?.(data, variables, onMutateResult, context)
     },
+
   })
 }
