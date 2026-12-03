@@ -12,11 +12,11 @@ Core **1.0.3** is the matching Company-API/page composition for this release can
 
 1.0.3 is a distribution candidate. The final receipt must identify its archive checksum, source, installed graph, build, license scan, native plugin discovery, navigation modes, direct-route behavior, actual Core pages and desktop/mobile journeys. Historical component or browser results do not establish this candidate’s result. Changing Core, native versions or an ejected tree requires the affected recipes to run again.
 
-Only the compositions recorded against the final archive are qualified. No general promise covers arbitrary third-party plugins, Medusa2.22/2.23.0, future versions, other platforms or live payment providers.
+Only the compositions recorded against the final archive are qualified. No general promise covers arbitrary third-party plugins, Medusa 2.22/2.23.0, future versions, other platforms or live payment providers.
 
 ## Native Admin product creation limitation
 
-An isolated unmodified Medusa 2.23.1 Admin baseline, without Core or Manta Dashboard, reproduced duplicate **Create Product** dialogs marked `aria-hidden`, blocking the accessible creation journey. Manta Dashboard corrects the duplicate mounting; the separately installed native Medusa Admin retains this limitation. A failed native creation journey is not a successful check for this release.
+An isolated unmodified Medusa 2.23.1 Admin baseline, without Core or Manta Dashboard, reproduced duplicate **Create Product** dialogs marked `aria-hidden`, preventing the tested accessible-role/keyboard creation journey. Pointer interaction may still work; that baseline does not establish that every product creation method fails or qualify a pointer-only workaround. Manta Dashboard corrects the duplicate mounting; the default native Medusa Admin without Manta Dashboard retains this accessibility limitation. The failed native accessible journey remains a failure for this release.
 
 ## Native source and licensing scope
 

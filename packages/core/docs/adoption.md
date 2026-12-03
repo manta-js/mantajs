@@ -32,13 +32,13 @@ Concrete recipes and their refusals are in [use cases](use-cases.md). The [integ
 | Core | Company/addresses, Buyer, commercial CompanyGroups, durable Cart/Order attribution, creator/actor, sharing, Company protections and list/export segmentation. Admin provides B2B spaces and reuses native details/actions. |
 | Application policy | Private admission, professional approval, account-selection interface, catalog visibility, chosen commercial terms, providers and backend-integration authorization. Core does not decide who deserves a discount. |
 | Add-ons | Bilateral quotations, Company payment terms, bank transfer, weight-based shipping or consignment according to their contracts and qualified compositions. Installing an add-on does not automatically qualify all its journeys. |
-| Required extension | Invitations, distinct buyer roles, author/department restrictions, budgets, approvals, holding/subsidiaries or inheritance. Define permissions, data, bypass paths and recovery before announcing them. |
+| Required extension | Invitations, distinct buyer roles, author/department restrictions, Company purchasing budgets, approvals, holding/subsidiaries or inheritance. Define permissions, data, bypass paths and recovery before announcing them. |
 
 ## Reasons to adopt or rule out Core
 
 Adopt Core when Companies are genuine purchasing accounts, several people must share their resources and you want to retain native commerce engines. The explicit contract supports integration with an existing storefront or an authorized merchant process.
 
-Rule out Core when the need is limited to a personal CustomerGroup discount without a shared company account. Defer adoption if your application immediately requires a parent/child hierarchy, budgets or buyer permissions you do not want to develop, or cannot accept the following constraints.
+Rule out Core when the need is limited to a personal CustomerGroup discount without a shared company account. Defer adoption if your application immediately requires a parent/child hierarchy, Company purchasing budgets or buyer permissions you do not want to develop, or cannot accept the following constraints.
 
 ## Constraints to accept before integration
 

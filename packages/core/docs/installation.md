@@ -14,13 +14,15 @@ npm install @mantajs/core@1.0.3
 
 Add this entry to the `plugins` array in `defineConfig` in `medusa-config.ts`. Create the array if it does not exist. Preserve the application’s other plugins, modules, providers and options:
 
-```json
-{ "resolve": "@mantajs/core", "options": {} }
+```ts
+{ resolve: "@mantajs/core", options: {} }
 ```
 
-No Core option is needed to get started. The package provides modules, migrations, routes and Admin pages.
+No Core option is needed to get started. The package provides modules, migrations, routes and Admin pages. The **Companies** directory requires native Search and an initialized `b2b_company` index. Medusa 2.23.1 configures PostgreSQL Search by default; keep that module enabled and its normal indexing/event processing running. With Search disabled, the directory fails rather than falling back to an unindexed list. This does not require an additional Core-specific provider or a separately configured worker in the default shared application. See [Search operations](operations.md#company-search) for custom deployments and index recovery.
 
 ## Migrate and start
+
+Before the first migration on a database containing data, back up and restore it in isolation, then rehearse the upgrade as described in [operations](operations.md#migrate-a-fresh-or-existing-database).
 
 ```sh
 npx medusa db:migrate
@@ -33,10 +35,10 @@ Open the Admin and sign in with a merchant User account. Core Company pages are 
 ## Prepare the first order
 
 1. In Medusa, configure a region and its currency.
-2. Prepare the catalog: products, variants, prices and stock. Make these products available in the sales channel used by your storefront.
+2. Prepare the catalog: products, variants, prices and stock. Make these products available in the sales channel used by your storefront. The default native Admin has a [documented product-creation accessibility limitation](compatibility.md#native-admin-product-creation-limitation); pointer interaction may still work.
 3. Configure shipping options and payment methods.
 4. Open **Companies** and create a company with that currency and its billing address.
-5. In **Buyers**, use **Add existing customers** to authorize an existing Customer account. **Create buyer** also creates a guest contact, without a store account or login. See [Buyer contracts](api.md#buyer-contact-and-store-account).
+5. In **Buyers**, use **Add existing customers** to authorize an existing Customer account. **Create buyer** creates only a guest contact, without a store account or login. See [Buyer contracts](api.md#buyer-contact-and-store-account).
 6. From the company detail page, create a draft order, add products and shipping, then enter the contact email and shipping phone before converting it to an order. To connect your storefront afterward, see the [Company journey](use-cases.md#first-company-registration-and-store-checkout) and [API contracts](api.md).
 
 **Dashboard 1.0.3 is optional.** It organizes navigation for the same pages in B2B-only or mixed commerce. Follow its installation guide to wrap existing `admin` options with `withB2BDashboard`; it is not added to the `plugins` array and adds no migration.

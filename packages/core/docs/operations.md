@@ -16,12 +16,12 @@ A fresh installation applies module and link migrations through `npx medusa db:m
 | `Migration20261116120000` | `b2b_cart_hold` table and live hold uniqueness per cart; additive, earlier carts remain open. |
 | `Migration20261118120000` | `b2b_commerce_setting` table for commerce mode. Rollback removes the setting. |
 | `Migration20261118130000` | `b2b_order_placement` table for Company placements. Rollback removes placements. |
-| `Migration20261202230000` | Removes only the informative assignment table `b2b_sales_representative`, without `CASCADE`. Rollback recreates its empty schema; it does not recover assignments. |
 | `Migration20261118160000` | `order_id` column and partial unique index: linked placement remains its order’s durable Company origin. Rollback removes this link; already attributed orders remain classified by their attribution. |
+| `Migration20261124120000` | Adds the `b2b_cart_draft_preparation` journal and indexes. Rollback deletes the journal but undoes neither the created native draft nor the transferred hold: reconcile before rollback. |
+| `Migration20261202230000` | Removes only the informative assignment table `b2b_sales_representative`, without `CASCADE`. Rollback recreates its empty schema; it does not recover assignments. |
+| `Migration20261203120000` | Adds `b2b_campaign_context` and its active-campaign unique index. Rollback removes the recorded campaign contexts, not native Campaigns or Promotions. |
 
-`Migration20261124120000` adds the `b2b_cart_draft_preparation` journal for Cart→Draft operations and its indexes. Rollback deletes the journal but undoes neither the created native draft nor the transferred hold: reconcile operations before any rollback.
-
-Customer contact details, CompanyAddress phones and existing snapshots are not removed by the latest migration. If old general contact details are needed, export them before migration and explicitly decide their destination; do not inject them arbitrarily into an order contact.
+Customer contact details, CompanyAddress phones and existing snapshots are not removed by `Migration20261104103000`. If old general contact details are needed, export them before migration and explicitly decide their destination; do not inject them arbitrarily into an order contact.
 
 The application migration script `create-b2b-policies` complements these data migrations when RBAC is available. It creates B2B CRUD policies without roles or grants; it has no effect without the RBAC module. If that module is added later, follow the explicit command in [installation](installation.md).
 
@@ -44,7 +44,7 @@ Inspect old NOT VALID FKs, explicitly repair anomalies and validate the appropri
 
 `Migration20261202230000` removes only `b2b_sales_representative`. Historical migrations remain unchanged. These assignments were informative: their removal creates or removes no purchasing rights or User permissions. Company, Buyer, addresses, Cart/Order attribution and native User/Customer identities remain in place. Old links were read-only: no additional native join table needs removal.
 
-Before upgrading, create and restore the full backup described above in isolation. If the information must be retained separately, also export `b2b_sales_representative` rows to a private location. Then apply the upgrade to the synthetic copy and compare Company/Buyer/User/Customer IDs, fields and counts, and attribution before/after. Verify that old assignment routes return 404 and the Company page retains its buyers, addresses and orders.
+Before upgrading, create and restore the full backup described above in isolation. If the information must be retained separately, also export `b2b_sales_representative` rows to a private location. Then apply the upgrade to the isolated restored copy and compare Company/Buyer/User/Customer IDs, fields and counts, and attribution before/after. Verify that old assignment routes return 404 and the Company page retains its buyers, addresses and orders.
 
 Removal uses PostgreSQL RESTRICT behavior: an unknown external dependency fails the migration instead of being cascaded away. Identify and explicitly migrate that consumer before retrying. Rollback recreates an empty table with its indexes and Company FK; deleted assignments do not reappear. Recover them through the verified backup, reconciling intervening writes.
 
@@ -56,7 +56,7 @@ Global search retains the native Medusa entities. Manta Dashboard uses the B2B s
 
 Default search favors exact all-term results, then fuzzy text-name matching when no precise result exists; email and purely numeric searches must not become approximate identities. Accent/case normalization does not change business data. CompanyGroups use their CRUD name search.
 
-Company/address/Buyer/Customer events update the index. Configure workers and the Search provider, then use the application’s native index-management tools for migration/initialization. For explicit reindexing, create `scripts/reindex-b2b.ts` in **the consuming application**:
+Company/address/Buyer/Customer events update the index. Medusa 2.23.1 supplies PostgreSQL Search in its default configuration. If Search is disabled, the Companies directory fails with 400 `Search module is not loaded.`; it has no unindexed fallback. For a custom deployment, configure its worker/event processing and Search provider, then use the application’s native index-management tools for migration/initialization. For explicit reindexing, create `scripts/reindex-b2b.ts` in **the consuming application**:
 
 ```ts
 import { Modules } from "@medusajs/framework/utils";
@@ -108,7 +108,7 @@ CSV exports retain a serializable scope description and reconstruct the predicat
 
 `companyOrderIds` remains available to integrators explicitly requesting every ID; memory use grows with history. Order lists, Company Draft lists and their paginated exports must not use that collection. Cart lists also use an SQL attribution predicate. Selecting Companies in a group applies membership in the database before count/pagination without materializing every Company in the group.
 
-Source baseline `a346bfdd0ddd0395859c71e5708b372c3c52417d` still collected all IDs for Draft lists and Companies in a group. Replacing this with SQL predicates is a later correction; baseline volume results do not qualify these corrections or a new archive.
+Historical internal measurements predate SQL-predicate corrections to Draft and Company-group lists. They do not qualify the corrected paths or 1.0.3 archives.
 
 `getCompanyGroupIds` collects current audiences for one Company: cost depends on their number, not total Order history. Do not truncate memberships to hide cost, as that changes pricing and promotions. Company indexing may still load all contacts in a Company batch; filter options may scan distinct values across the entire scope. Core publishes no universal volume ceiling or SLA.
 
@@ -116,18 +116,20 @@ Before adoption, define representative volumes and a measurable budget: Companie
 
 Compare baseline and candidate with the same protocol. An isolated benchmark proves neither improvement nor a threshold. Do not truncate IDs to a first page to hide cost: a selection/index adapter must preserve attribution, permissions and count. Application-specific budgets are approved for the target application and replayed against its exact artifact.
 
-### Measured Medusa 2.23.0 campaign
+### Historical internal Medusa 2.23.0 measurements
 
-Runtime candidate `f020fa1a93862e9549bc1aebe7c0b25693d61795` was measured on Node 24.14.1/PostgreSQL 16, with a benchmark worker limited to 1536 MiB and 100% CPU. Every warm HTTP measurement includes 5 warmups and 40 samples; PostgreSQL/OS caches were not purged. These figures are local observations, not an SLA or Cloud qualification.
+These measurements are not qualification of 1.0.3. Re-run the applicable workloads against your exact candidate and deployment.
+
+The historical internal runtime was measured on Node 24.14.1/PostgreSQL 16, with a benchmark worker limited to 1536 MiB and 100% CPU. Every warm HTTP measurement includes 5 warmups and 40 samples; PostgreSQL/OS caches were not purged. These figures are local observations, not an SLA or Cloud qualification.
 
 | Surface and synthetic dataset | Observed result |
 | --- | --- |
 | Global Orders: 100000 complete native Orders and 100000 Companies | p95 419.79 ms; 14 SQL queries, including one batched attribution query above native. No HTTP failures. |
 | Compared Order hydration: same 20 IDs and 11 native fields | Three Core measurements 14/14/14 and native 13/13/13; identical native projection after removing only added Company fields. |
 | Directory: 100000 Companies, real PostgreSQL Search index and 10000 complete Orders | p95 285.82 ms; 4 SQL queries. The 20-entry page includes 9981 Orders for one Company and 1 Order for each of the other 19. |
-| Carts: 100/10000/100000 attributed carts | 12 SQL queries independent of page sizes 1/20/100; p95 below 500 ms. Evidence on candidate 7, identical Core source/compiled backend/types/schema through candidate 10; this equality carries over no UI evidence. |
+| Carts: 100/10000/100000 attributed carts | 12 SQL queries independent of page sizes 1/20/100; p95 below 500 ms. Historical internal measurement; no current archive or UI qualification. |
 
-The initial absolute Order budget of 10 queries failed and remains recorded as a failure. Independent review led to a versioned Medusa 2.23.0 budget: global Core overhead <=2 above measured native hydration, without reducing native fields or objects. The measured path adds 1 query; fallback for a snapshot without a name may add a second and is not claimed exercised in this campaign. A Company-scoped route adds its existence check, counted separately (15 SQL observed for one Order).
+The initial absolute Order budget of 10 queries failed and remains recorded as a failure. The historical Medusa 2.23.0 comparison used a versioned budget: global Core overhead <=2 above measured native hydration, without reducing native fields or objects. The measured path adds 1 query; fallback for a snapshot without a name may add a second and is not claimed exercised in this campaign. A Company-scoped route adds its existence check, counted separately (15 SQL observed for one Order).
 
 The native comparator filters the returned 20 IDs and its count is 20; its latency is therefore not a baseline equivalent to global selection/count over 100000 Orders. It proves projection equality and SQL overhead, not latency improvement. The dense-directory profile is separate from the Order campaign: it does not qualify 100000 concurrent Orders with that index. The earlier combined attempt failed disk admission before HTTP measurements; it was not relabeled a success. Replay with your application’s densities, filters, deep pages, concurrency and providers.
 
@@ -153,7 +155,7 @@ Inspect the journal and reserved native Order by ID through privileged, audited 
 | Observed state | Behavior and action |
 | --- | --- |
 | Lost response after `ready`, intact invariants | Exact replay retrieves the same `draft_order_id`, without a second creation. |
-| Existing native Order and non-`ready` journal | HTTP409 refusal with preparation state `needs_recovery`. The same merchant and key do not automatically finalize the operation. |
+| Existing native Order and non-`ready` journal | HTTP 409 refusal with preparation state `needs_recovery`. The same merchant and key do not automatically finalize the operation. |
 | `ready` journal, missing v1 receipt, inconsistent attribution/placement or transfer hold | Refuses to return success; reconcile writes, never trust the `ready` label alone. |
 | Soft-deleted reserved Draft | It is not silently recreated. |
 | Uncertain native creation in transfer mode | Preserve the hold and journal; do not reopen the cart and risk a second purchase. |
@@ -164,4 +166,4 @@ The product provides no sweeper, automatic repair or recovery by another merchan
 
 ### Older `ready` preparations
 
-Journals from older versions may show `ready` without a v1 server completion receipt. They are refused with HTTP409 and preparation state `needs_recovery`: the former status does not prove workflow completion. No migration automatically certifies these operations. Inventory and reconcile these journals before upgrading; an authorized operator procedure must establish actual effects before any correction. Do not inject a receipt to bypass this refusal.
+Journals from older versions may show `ready` without a v1 server completion receipt. They are refused with HTTP 409 and preparation state `needs_recovery`: the former status does not prove workflow completion. No migration automatically certifies these operations. Inventory and reconcile these journals before upgrading; an authorized operator procedure must establish actual effects before any correction. Do not inject a receipt to bypass this refusal.

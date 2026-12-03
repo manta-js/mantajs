@@ -20,11 +20,13 @@ npm install @mantajs/core@1.0.3
 
 Add Core to the existing `plugins` array in `medusa-config.ts`, preserving the application's other configuration:
 
-```json
-{ "resolve": "@mantajs/core", "options": {} }
+```ts
+{ resolve: "@mantajs/core", options: {} }
 ```
 
 The package includes modules, migrations, routes, workflows and Admin pages. Migrate, build and start the application:
+
+Before the first migration on a database containing data, back up and restore it in isolation, then rehearse the upgrade as described in [operations](docs/operations.md#migrate-a-fresh-or-existing-database).
 
 ```sh
 npx medusa db:migrate
@@ -37,7 +39,7 @@ Your storefront connects its own screens to the B2B APIs. The native Medusa Admi
 ## Place the first company order
 
 1. Configure a region and its currency in Medusa.
-2. Add products and variants, configure prices and stock, and associate them with the sales channel you use.
+2. Add products and variants, configure prices and stock, and associate them with the sales channel you use. The default native Admin has a [documented product-creation accessibility limitation](docs/compatibility.md#native-admin-product-creation-limitation); pointer interaction may still work.
 3. Configure the application's shipping options and payment providers.
 4. In **Companies**, create a company with that currency and its billing address.
 5. In **Buyers**, use **Add existing customers** to authorize an existing Customer account for company purchases. **Create buyer** creates a guest contact without a store account or login. See [Buyer contracts](docs/api.md#buyer-contact-and-store-account).

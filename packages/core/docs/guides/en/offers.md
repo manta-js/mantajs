@@ -6,7 +6,7 @@ Set commercial conditions for individual companies or company groups.
 
 ## Choose who the offer applies to
 
-In the B2B section, open **Price Lists** or **Promotions**, then select **Create**. Set **Companies**, **Company groups**, or both. When both are set, the Company must match both criteria. Complete the native Medusa steps and save. Core persists the selectors as pricing or promotion rules.
+With Manta Dashboard, open **Price Lists** or **Promotions** in the B2B section. With the default native Admin, use Core’s registered **Price Lists** or **Promotions** menu entries (`/app/b2b/price-lists` and `/app/b2b/promotions` with the default `/app` Admin path). Then select **Create**. Set **Companies**, **Company groups**, or both. When both are set, the Company must match both criteria. Complete the native Medusa steps and save. Core persists the selectors as pricing or promotion rules.
 
 ## Send the same targeting through the API
 
@@ -26,7 +26,7 @@ Send the following optional field with the native create payload to `POST /admin
 
 ## Campaigns and targeting
 
-In **Campaigns**, create the budget and dates, then associate promotions from the same B2B space. Set Companies/Company groups on each promotion, in its form or **Company audience**. The campaign does not propagate targeting rules to its promotions. It retains its B2B context even when empty; budgets and consumption follow the native Medusa engine. Core provides these pages with or without the `@mantajs/dashboard` package.
+Open **Campaigns** under B2B **Promotions** in Manta Dashboard, or use Core’s registered **Campaigns** entry (`/app/b2b/campaigns`) in the native Admin. Create the budget and dates, then associate promotions from the same B2B space. Set Companies/Company groups on each promotion, in its form or **Company audience**. The campaign does not propagate targeting rules to its promotions. It retains its B2B context even when empty; budgets and consumption follow the native Medusa engine. Core provides these pages with or without the `@mantajs/dashboard` package.
 
 ## References
 

@@ -27,12 +27,12 @@ Core provides its pages in the native Medusa Admin. Dashboard 1.0.3 is optional 
 - PostgreSQL Search does not qualify Medusa Cloud Search.
 - The community profile does not prove a licensed Enterprise/RBAC integration; native rules still require configuration and testing.
 - Dashboard retains native 2.23.1 Admin RBAC, SSO and audit integrations. Using them requires the corresponding backend services and licenses; this profile does not qualify them.
-- CompanyGroups are commercial audiences without hierarchy or inherited permissions. Budgets, departments and approvals require an extension.
+- CompanyGroups are commercial audiences without hierarchy or inherited permissions. Company purchasing budgets, departments and approvals require an extension.
 - Recovery of a partial Cart→Draft operation is not automatic: [operations](operations.md#cartdraftpreparation-diagnose-a-partial-operation).
 
 ## Native Admin product creation limitation
 
-An isolated unmodified Medusa 2.23.1 Admin baseline, without Core or Manta Dashboard, reproduced duplicate **Create Product** dialogs marked `aria-hidden`, blocking the accessible creation journey. Manta Dashboard corrects the duplicate mounting; the separately installed native Medusa Admin retains this limitation. A failed native creation journey is not a successful check for this release.
+An isolated unmodified Medusa 2.23.1 Admin baseline, without Core or Manta Dashboard, reproduced duplicate **Create Product** dialogs marked `aria-hidden`, preventing the tested accessible-role/keyboard creation journey. Pointer interaction may still work; that baseline does not establish that every product creation method fails or qualify a pointer-only workaround. Manta Dashboard corrects the duplicate mounting; the default native Medusa Admin without Manta Dashboard retains this accessibility limitation. The failed native accessible journey remains a failure for this release.
 
 ## Provenance
 
@@ -46,4 +46,4 @@ Company routes use Core orchestrations to preserve their pricing context on unmo
 
 The Company subscriber uses public Search methods `listIndexes` and `ingest`. During first initialization, `listIndexes` returns `pending` both before and during data loading. To distinguish these states, Core reads, without modifying, `search_index.active_version` and the current `search_index_version.status`, joined by `search_index_id` and ordered by `version`. This read depends on the pinned native schema.
 
-Native `search/dist/utils/seeding.js` records `building` before its first graph read. A mutation committed before this transition is included in the full load. Thereafter, Core waits up to 30 seconds for an active version, then awaits native ingestion. An activation timeout or provider error rejects the subscriber so the native queue can retry; it is not reported as success. Initial loading runs in the background, so the HTTP response does not wait for indexing. No host configuration, extra model, outbox or framework patch is required. Review this schema and ordering contract when upgrading Medusa.
+Native `search/dist/utils/seeding.js` records `building` before its first graph read. A mutation committed before this transition is included in the full load. Thereafter, Core waits up to 30 seconds for an active version, then awaits native ingestion. An activation timeout or provider error rejects the subscriber so the native queue can retry; it is not reported as success. Initial loading runs in the background, so the HTTP response does not wait for indexing. Once native Search is configured and initialized, this subscriber needs no additional host configuration, extra model, outbox or framework patch. The Company directory itself requires Search; see [installation](installation.md). Review this schema and ordering contract when upgrading Medusa.

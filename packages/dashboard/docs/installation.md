@@ -34,7 +34,7 @@ npx medusa build
 npx medusa develop
 ```
 
-Sign in with a merchant User. With Core installed, open **Companies**, create a company and add an existing Customer in its **Buyers** tab. In **Settings › Commerce**, choose **Mixed** or **B2B only** and check the navigation after reloading. The catalogue remains shared; menu visibility grants no backend permission.
+Sign in with a merchant User. With Core installed, open **Companies**, create a company and add an existing Customer in its **Buyers** section. In **Settings → Commerce**, choose **Mixed** or **B2B only** and check the navigation after reloading. The catalogue remains shared; menu visibility grants no backend permission.
 
 ## Further configuration
 

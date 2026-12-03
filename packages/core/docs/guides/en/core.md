@@ -20,8 +20,8 @@ Personal shopping uses Medusa’s Store APIs. Company shopping starts in a compa
 
 Start with a working Medusa 2.23.1 application. Run `npm install @mantajs/core@1.0.3`, add this entry to the existing `plugins` array in `medusa-config.ts`, keeping the other entries, then run `npx medusa db:migrate`.
 
-```json
-{ "resolve": "@mantajs/core", "options": {} }
+```ts
+{ resolve: "@mantajs/core", options: {} }
 ```
 
 ## References
