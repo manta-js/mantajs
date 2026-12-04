@@ -1,3 +1,4 @@
+import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 import { AdminCampaign, AdminPromotion } from "@medusajs/types"
 import { DataTableCommand, usePrompt } from "@medusajs/ui"
 import { useMemo } from "react"
@@ -30,6 +31,7 @@ export const ConfigurableCampaignPromotionSection = ({
   campaign: AdminCampaign
 }) => {
   const { t } = useTranslation()
+  const spacePath = useSpacePath()
   const prompt = usePrompt()
   const { mutateAsync } = useAddOrRemoveCampaignPromotions(campaign.id)
   const { canUpdate: canUpdateCampaign } = useCampaignPermissions()
@@ -92,7 +94,7 @@ export const ConfigurableCampaignPromotionSection = ({
             })
           return { data: promotions, count, isLoading, isError, error }
         },
-        getRowHref: (row) => `/promotions/${row.id}`,
+        getRowHref: (row) => spacePath(`/promotions/${row.id}`),
         renderRowActions: (row) => (
           <PromotionActions
             promotion={row}

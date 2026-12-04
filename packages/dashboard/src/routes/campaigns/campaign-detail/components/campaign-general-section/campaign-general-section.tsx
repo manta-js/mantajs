@@ -1,3 +1,4 @@
+import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 import { PencilSquare, Trash } from "@medusajs/icons"
 import { AdminCampaignResponse } from "@medusajs/types"
 import {
@@ -31,6 +32,7 @@ export const CampaignGeneralSection = ({
   campaign,
 }: CampaignGeneralSectionProps) => {
   const { t } = useTranslation()
+  const spacePath = useSpacePath()
   const prompt = usePrompt()
   const navigate = useNavigate()
   const { canUpdate, canDelete } = useCampaignPermissions()
@@ -58,7 +60,7 @@ export const CampaignGeneralSection = ({
           })
         )
 
-        navigate("/campaigns", { replace: true })
+        navigate(spacePath("/campaigns"), { replace: true })
       },
       onError: (error) => {
         toast.error(error.message)
@@ -87,7 +89,7 @@ export const CampaignGeneralSection = ({
                   {
                     icon: <PencilSquare />,
                     label: t("actions.edit"),
-                    to: `/campaigns/${campaign.id}/edit`,
+                    to: spacePath(`/campaigns/${campaign.id}/edit`),
                   },
                 ],
               })

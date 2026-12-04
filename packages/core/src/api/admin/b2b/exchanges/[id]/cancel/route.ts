@@ -1,2 +1,4 @@
-/** Native handler; guardB2BOrderFlowResource limits this prefix to records of Company orders. */
-export { POST } from "@medusajs/medusa/api/admin/exchanges/[id]/cancel/route";
+/** Native Company guards remain; cancellation shares its linked Return lock. */
+import { POST as nativePOST } from "@medusajs/medusa/api/admin/exchanges/[id]/cancel/route";
+import { withCompanyReturnParentLock } from "../../../../../../lib/company-return-lock";
+export const POST = withCompanyReturnParentLock("exchange", nativePOST);

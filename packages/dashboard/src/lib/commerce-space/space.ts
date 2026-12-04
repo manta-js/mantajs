@@ -26,6 +26,9 @@ export const B2B_ADMIN_ROUTES: readonly string[] = [
   "/buyers/:id",
   "/buyers/:id/addresses",
   "/buyers/:id/addresses/:address_id",
+  "/campaigns",
+  "/campaigns/:id",
+  "/campaigns/:id/promotions",
   "/claims",
   "/claims/:id",
   "/claims/:id/cancel",
@@ -107,6 +110,8 @@ export const B2B_ADMIN_ROUTES: readonly string[] = [
   "/price-lists/:id/prices",
   "/price-lists/:id/prices/batch",
   "/price-lists/:id/products",
+  "/promotions/rule-attribute-options/:rule_type",
+  "/promotions/rule-value-options/:rule_type/:rule_attribute_id",
   "/promotions",
   "/promotions/:id",
   "/promotions/:id/:rule_type",
@@ -136,8 +141,6 @@ export const B2B_ADMIN_ROUTES: readonly string[] = [
 /** Native routes shared by both segments whose shape a B2B pattern would capture. */
 const SHARED_ADMIN_ROUTES = [
   /^\/admin\/payments\/payment-providers(\/|$)/,
-  /^\/admin\/promotions\/rule-attribute-options(\/|$)/,
-  /^\/admin\/promotions\/rule-value-options(\/|$)/,
 ]
 
 const B2B_ROUTE_PATTERNS = B2B_ADMIN_ROUTES.map(
@@ -188,6 +191,8 @@ export const SEGMENTED_QUERY_FAMILIES: ReadonlySet<string> = new Set([
   "price-lists",
   "price-list-prices",
   "promotions",
+  "campaigns",
+  "rule-value-options",
   "reservation_items",
   "customers",
   "customers-addresses",
@@ -287,6 +292,7 @@ const SPACE_PAGES: ReadonlyArray<[string, string]> = [
   ["/customers", `${B2B_PATH}/buyers`],
   ["/price-lists", `${B2B_PATH}/price-lists`],
   ["/promotions", `${B2B_PATH}/promotions`],
+  ["/campaigns", `${B2B_PATH}/campaigns`],
 ]
 
 function matchPage(path: string, page: string): string | null {
@@ -342,6 +348,7 @@ export const B2B_PLUGIN_PAGES = {
   reservations: `${B2B_PATH}/reservations`,
   priceLists: `${B2B_PATH}/price-lists`,
   promotions: `${B2B_PATH}/promotions`,
+  campaigns: `${B2B_PATH}/campaigns`,
 } as const
 
 function normalizeRoutePath(path: string): string {
@@ -436,7 +443,7 @@ function b2cLinks(routes: readonly string[]): MenuLink[] {
   ]
 }
 
-function b2bLinks(routes: readonly string[], mode: CommerceMode): MenuLink[] {
+function b2bLinks(routes: readonly string[]): MenuLink[] {
   const companyChildren: MenuLink[] = []
   if (has(routes, B2B_PLUGIN_PAGES.buyers)) {
     companyChildren.push({ label: "b2b.menu.buyers", to: B2B_PLUGIN_PAGES.buyers })
@@ -482,8 +489,8 @@ function b2bLinks(routes: readonly string[], mode: CommerceMode): MenuLink[] {
       label: "promotions.domain",
       to: B2B_PLUGIN_PAGES.promotions,
       icon: "promotions" as const,
-      items: mode === "b2b_only"
-        ? [{ label: "campaigns.domain", to: "/campaigns" }]
+      items: has(routes, B2B_PLUGIN_PAGES.campaigns)
+        ? [{ label: "campaigns.domain", to: B2B_PLUGIN_PAGES.campaigns }]
         : [],
     }] : []),
   ]
@@ -516,7 +523,7 @@ export function buildCommerceMenu(
   }
 
   if (mode === "b2b_only") {
-    return [catalog, { id: "b2b", links: b2bLinks(routes, mode) }]
+    return [catalog, { id: "b2b", links: b2bLinks(routes) }]
   }
 
   return [
@@ -525,7 +532,7 @@ export function buildCommerceMenu(
     {
       id: "b2b",
       heading: "b2b.menu.b2bHeading",
-      links: b2bLinks(routes, mode),
+      links: b2bLinks(routes),
     },
   ]
 }

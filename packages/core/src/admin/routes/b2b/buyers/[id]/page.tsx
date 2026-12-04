@@ -110,7 +110,7 @@ const BuyerDetail = () => {
   const [pendingRemoval, setPendingRemoval] = useState("");
   const [addressOffset, setAddressOffset] = useState(0);
   const shownAddresses = useResource<{ addresses: Address[]; count: number }>(
-    `${path}/addresses?offset=${addressOffset}&limit=50`,
+    `${path}/addresses?offset=${addressOffset}&limit=50&fields=${encodeURIComponent("+is_default_shipping,+is_default_billing")}`,
   );
   const customer = buyer.data?.customer;
   if (buyer.error)
@@ -279,7 +279,7 @@ const BuyerDetail = () => {
       <RemoteTable
         path={`/admin/b2b/orders?customer_id=${encodeURIComponent(id)}`}
         collection="orders"
-        title="B2B orders"
+        title="Orders"
         columns={orderColumns}
       />
       <Container className="flex flex-col gap-y-3">

@@ -1,6 +1,6 @@
 {
   "name": "mantajs",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -18,7 +18,7 @@
   "scripts": {
     "build": "npm run build --workspace @mantajs/dashboard && npm run build --workspace @mantajs/core",
     "typecheck": "npm run typecheck --workspace @mantajs/core && tsc --noEmit -p packages/dashboard/tsconfig.build.json",
-    "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard && node --test tests/*.test.mjs",
+    "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard && node --test tests/*.test.mjs scripts/*.test.mjs",
     "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\""
   },
   "devDependencies": {

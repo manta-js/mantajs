@@ -1,5 +1,9 @@
+import { adaptNativeDraftItemsSave } from "./native-draft-items-save.mjs"
 import { readCommercePermissions } from "./core-commerce-permissions.mjs"
 import { rewriteCoreDraftHooks, assertCoreDashboardHooks } from "./adapt-core-draft-order.mjs"
+import { adaptReportedDraftMutationErrors } from "./adapt-reported-mutation-errors.mjs"
+import { adaptCoreDraftPromotionRequest } from "./adapt-core-draft-promotion-request.mjs"
+import { adaptCoreDraftCustomerActions } from "./adapt-core-draft-customer-actions.mjs"
 import { adaptNativeDraftEditInitiation } from "./native-draft-edit-initiation.mjs"
 import { readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -13,6 +17,15 @@ const dashboard = dashboardArg < 0 ? path.join(root, "packages/dashboard") : pat
 const native = path.join(dashboard, "src")
 const { build } = createRequire(path.join(native, "../package.json"))("esbuild")
 const core = path.join(root, "packages/core/src/admin/commerce")
+// The standalone Core uses the same native combobox as the optional Dashboard.
+// Keep the small local import adapter generated rather than maintaining two UIs.
+const nativeComboboxPath = path.join(core, "../components/native-combobox.tsx")
+const nativeCombobox = "// Adapted from the MIT Medusa 2.23.1 Dashboard combobox. Copyright (c) Medusa.\n" +
+  (await readFile(path.join(native, "components/inputs/combobox/combobox.tsx"), "utf8"))
+    .replace('import { genericForwardRef } from "../../utilities/generic-forward-ref"', 'import { genericForwardRef } from "./native-forward-ref"')
+if (process.argv.includes("--write")) await writeFile(nativeComboboxPath, nativeCombobox)
+if (process.argv.includes("--check") && await readFile(nativeComboboxPath, "utf8") !== nativeCombobox)
+  throw Error("Core native combobox is stale. Regenerate it with --write.")
 const entries = {
   orderExport: "orders/order-export",
   orderDetail: "orders/order-detail",
@@ -44,12 +57,18 @@ const entries = {
   promotionAddCampaign: "promotions/promotion-add-campaign",
   editRules: "promotions/common/edit-rules",
   promotionMetadata: "promotions/promotion-metadata",
+  campaignList: "campaigns/campaign-list",
+  campaignCreate: "campaigns/campaign-create",
+  campaignDetail: "campaigns/campaign-detail",
+  campaignEdit: "campaigns/campaign-edit",
+  campaignConfiguration: "campaigns/campaign-configuration",
+  campaignBudgetEdit: "campaigns/campaign-budget-edit",
+  campaignAddPromotions: "campaigns/add-campaign-promotions",
 }
 const draftScreens = {
   draftList: "/draft-orders",
   draftCreate: "/draft-orders/create",
   draftDetail: "/draft-orders/:id",
-  draftCustomItems: "/draft-orders/:id/custom-items",
   draftEmail: "/draft-orders/:id/email",
   draftItems: "/draft-orders/:id/items",
   draftMetadata: "/draft-orders/:id/metadata",
@@ -140,7 +159,7 @@ const result = await build({
         resolveDir: path.join(native, "providers/commerce-space-provider"),
       }))
       builder.onLoad({ filter: /\/draft-source\.mjs$/ }, async ({path: source}) => ({
-        contents: rewriteCoreDraftHooks(adaptNativeDraftEditInitiation(await readFile(source, "utf8")), native, core),
+        contents: adaptNativeDraftItemsSave(rewriteCoreDraftHooks(adaptNativeDraftEditInitiation(adaptReportedDraftMutationErrors(adaptCoreDraftPromotionRequest(adaptCoreDraftCustomerActions(await readFile(source, "utf8"))))), native, core), path.join(core, "draft-item-editor-context.tsx")),
         loader: "js",
         resolveDir: path.dirname(source),
       }))
@@ -202,6 +221,7 @@ if (process.argv.includes("--write")) {
   }
   await writeFile(path.join(core, "../../../upstream/commerce-screens-2.23.1.json"), JSON.stringify({
     upstream, entries, draftScreens, inputs,
+    draft_items_save_adapter: { tool: "scripts/native-draft-items-save.mjs", sha256: createHash("sha256").update(await readFile(path.join(root, "scripts/native-draft-items-save.mjs"))).digest("hex") },
     output: { path: "src/admin/commerce/screens.js", sha256: createHash("sha256").update(generated).digest("hex") },
     tool: "scripts/build-core-commerce.mjs",
     scope: "MIT native screens with Company space, host permissions/context, auth/cache/storefront and lifetime adapters; not byte-identical upstream",

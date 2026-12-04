@@ -21,6 +21,7 @@ import {
   CommerceSetting,
   OrderPlacement,
   CartDraftPreparation,
+  CampaignContext,
 } from "./models";
 import { B2BExtensionRegistry } from "../../extensions/registry";
 import {
@@ -184,6 +185,7 @@ export default class B2BCoreService extends MedusaService({
   CommerceSetting,
   OrderPlacement,
   CartDraftPreparation,
+  CampaignContext,
 }) {
   // MedusaService exposes these at runtime; its factory type omits protected members.
   declare protected __container__: Record<string, any>;

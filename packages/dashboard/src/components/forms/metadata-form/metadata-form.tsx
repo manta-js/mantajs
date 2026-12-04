@@ -91,6 +91,7 @@ const InnerForm = <TRes,>({
   const handleSubmit = form.handleSubmit(async (data) => {
     const parsedData = parseValues(data, metadata)
 
+    let mutationErrorReported = false
     await hook(
       {
         metadata: parsedData,
@@ -102,9 +103,12 @@ const InnerForm = <TRes,>({
         },
         onError: (error) => {
           toast.error(error.message)
+          mutationErrorReported = true
         },
       }
-    )
+    ).catch((error) => {
+      if (!mutationErrorReported) throw error
+    })
   })
 
   const { fields, insert, remove } = useFieldArray({

@@ -4,11 +4,13 @@ import {
   remoteQueryObjectFromString,
 } from "@medusajs/framework/utils";
 import { removeItemReceiveReturnActionWorkflow } from "@medusajs/medusa/core-flows";
+import { POST as nativePOST } from "@medusajs/medusa/api/admin/returns/[id]/dismiss-items/[action_id]/route";
+import { withCompanyReturnLock } from "../../../../../../../lib/company-return-lock";
 
-export { POST } from "@medusajs/medusa/api/admin/returns/[id]/dismiss-items/[action_id]/route";
+export const POST = withCompanyReturnLock(nativePOST);
 
 /** Company scope and permissions are enforced by guardB2BOrderFlowResource. */
-export const DELETE = async (req: MedusaRequest, res: MedusaResponse) => {
+export const DELETE = withCompanyReturnLock(async (req: MedusaRequest, res: MedusaResponse) => {
   const { id, action_id } = req.params;
   const { result: orderPreview } = await removeItemReceiveReturnActionWorkflow(
     req.scope,
@@ -22,4 +24,4 @@ export const DELETE = async (req: MedusaRequest, res: MedusaResponse) => {
     }),
   );
   res.json({ order_preview: orderPreview, return: orderReturn });
-};
+});

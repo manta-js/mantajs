@@ -1,3 +1,7 @@
+import { setTimeout as delay } from "node:timers/promises";
+import type { Knex } from "@medusajs/framework/mikro-orm/knex";
+import type { ISearchModuleService, MedusaContainer } from "@medusajs/framework/types";
+import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
 import { directoryRows, type DirectoryQuery } from "./company-directory";
 
 export const companySearchEvents = [
@@ -64,4 +68,49 @@ export async function companyEventIds(
     for (const row of page.data) owners.add(row.id);
   }
   return [...owners];
+}
+
+// Public entity events are guarded before native ingestion. Search 2.23.1 starts
+// its initial seed in the background, so "pending" alone cannot justify an ack.
+export const companySearchRefreshEvent = "b2b_core.company-search.refresh";
+export async function ingestCompanySearchEvent(
+  event: { name: string; data: any }, container: MedusaContainer,
+  activationTimeoutMs = 30_000,
+) {
+  const search = container.resolve<ISearchModuleService>(Modules.SEARCH, { allowUnregistered: true });
+  if (!search) return;
+  const index = (await search.listIndexes()).find((index) => index.name === "b2b_company");
+  if (!index) return;
+  if (index.status === "pending") {
+    // Native listIndexes collapses an unstarted version and a running first seed
+    // to pending. Read-only coupling to Search 2.23.1 bookkeeping distinguishes
+    // them; all actual indexing stays through public Search.ingest.
+    const database = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
+    const state = async () => {
+      const { rows } = await database.raw<{ rows: { active_version: number | null; status: string | null }[] }>(`
+        select i.active_version, v.status from search_index i
+        left join lateral (
+          select status from search_index_version
+          where search_index_id = i.id and deleted_at is null
+          order by version desc limit 1
+        ) v on true
+        where i.name = ? and i.deleted_at is null
+      `, ["b2b_company"]);
+      return rows[0];
+    };
+    let version = await state();
+    // The mutation committed before this event. Native persists BUILDING before
+    // its first graph read, so an unstarted full seed will include that mutation.
+    if (!version || (version.active_version == null && (version.status === "pending" || version.status == null))) return;
+    const deadline = Date.now() + activationTimeoutMs;
+    while (version?.active_version == null) {
+      if (Date.now() >= deadline)
+        throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Company search activation is not ready; retry this event");
+      await delay(Math.min(250, Math.max(0, deadline - Date.now())));
+      version = await state();
+    }
+  }
+  // Preserve native retry and provider task settlement. No private bus event is
+  // emitted: this subscriber acknowledges only after the actual write settles.
+  return await search.ingest({ name: companySearchRefreshEvent, data: event });
 }

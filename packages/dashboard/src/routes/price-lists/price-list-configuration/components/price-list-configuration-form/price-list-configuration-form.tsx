@@ -1,3 +1,4 @@
+import { useCommerceSpace } from "../../../../../providers/commerce-space-provider"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { MagnifyingGlass, XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
@@ -46,6 +47,7 @@ export const PriceListConfigurationForm = ({
   priceList,
   customerGroups,
 }: PriceListConfigurationFormProps) => {
+  const { space } = useCommerceSpace()
   const { t } = useTranslation()
   const { handleSuccess } = useRouteModal()
   const { setIsOpen } = useStackedModal()
@@ -99,6 +101,12 @@ export const PriceListConfigurationForm = ({
     } else {
       delete rules["customer.groups.id"]
     }
+
+    // Managed Company rules are preserved server-side; never round-trip them
+    // through the generic native rule editor.
+    for (const key of ["company_id", "company_group_ids", "commerce_type"])
+      delete rules[key]
+    if (space === "b2b") delete rules["customer.groups.id"]
 
     await mutateAsync(
       {
@@ -184,6 +192,7 @@ export const PriceListConfigurationForm = ({
             }}
           />
           <Divider />
+          {space === "b2b" ? <Text size="small">Edit company availability in the Company audience section of this price list.</Text> : (
           <Form.Field
             control={form.control}
             name="customer_group_id"
@@ -292,6 +301,7 @@ export const PriceListConfigurationForm = ({
               )
             }}
           />
+          )}
         </RouteDrawer.Body>
         <RouteDrawer.Footer className="shrink-0">
           <div className="flex items-center justify-end gap-x-2">

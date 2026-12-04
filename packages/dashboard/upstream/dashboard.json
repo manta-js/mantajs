@@ -8353,6 +8353,16 @@
       "manta_sha256": "49da2a72098bf09fa7b662ce3d7b5eda3f19022675d34671124f13ab4843bc36"
     },
     {
+      "path": "components/forms/metadata-form/metadata-form.tsx",
+      "upstream_sha256": "33b3d59403efc0fa3975bfa4339276774f2e7c8403663e12168c823621833c7b",
+      "manta_sha256": "cf89791ad132795c33db31180310eb8b8533bc49ad9f033e5c26fb991c0f3c05"
+    },
+    {
+      "path": "components/inputs/combobox/combobox.tsx",
+      "upstream_sha256": "2636f20e395370698bb96be17216ddcc22e6cb48188c2319d7625c32288a4ccf",
+      "manta_sha256": "1d22db83f412d62dffb41f59ce7b811d1a5cff1c5fbab659df6577de43b720a0"
+    },
+    {
       "path": "components/inputs/percentage-input/percentage-input.tsx",
       "upstream_sha256": "26192391a874abbd65d2a6efcd33d92da72c4cc68e547d8009dcc089f46ab2ec",
       "manta_sha256": "9101f6c15229ead73c9a27e8f711bffd4e367aab8ba9a6ddce5dddaa706d045f"
@@ -8368,11 +8378,6 @@
       "manta_sha256": "3a52044214794fbd6d5d6fe803c87309e9c5e7d2bc432a0fff505ddfd3260fba"
     },
     {
-      "path": "components/layout-composer/detail-page-defaults.tsx",
-      "upstream_sha256": "d08578c6fa4f29afa6d136c71001ce125b48297f25615134a051f25a7819101b",
-      "manta_sha256": "2547e5649bded40c48ed1c430d65b6a6f086d97c141ff8a8c539abc10fb520cb"
-    },
-    {
       "path": "components/layout/main-layout/main-layout.tsx",
       "upstream_sha256": "55caf01fff82223cd9050d0b8c6497532dda83214662f5bed14a92e3e8e2be27",
       "manta_sha256": "3bf6eb439e96d48fd403e490c37dc963437dbda8edb8037ea877169a565d66db"
@@ -8381,6 +8386,26 @@
       "path": "components/layout/settings-layout/settings-layout.tsx",
       "upstream_sha256": "b59405c8909b8d855676ce8d643274e35f18f14c049a1926b5adbc0809a5ec98",
       "manta_sha256": "9dccb80a7ffc7edfba959b2fc54bd33d823a57a38fe5f047ea576102866b1c38"
+    },
+    {
+      "path": "components/layout/shell/breadcrumb-context.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "52e71b180e5a26b42a2d3b9ece77b48ff70eae6c781d2a3f78d652f9f8ec7e9f"
+    },
+    {
+      "path": "components/layout/shell/breadcrumbs.tsx",
+      "upstream_sha256": null,
+      "manta_sha256": "80e0733c3ae066c8a6d9481b591a7cd257a8b229e95723003f9a820d6e86474e"
+    },
+    {
+      "path": "components/layout/shell/shell.tsx",
+      "upstream_sha256": "fbc560ad1a93eeb368e16cc17cfc99ea1682381ebe07770bb06cc65f3ce8d3a0",
+      "manta_sha256": "e7e7fc44e93336d4ccf16eab9098bfa82e8178fc06079a9df98bc5f806f6fa29"
+    },
+    {
+      "path": "components/layout-composer/detail-page-defaults.tsx",
+      "upstream_sha256": "d08578c6fa4f29afa6d136c71001ce125b48297f25615134a051f25a7819101b",
+      "manta_sha256": "2547e5649bded40c48ed1c430d65b6a6f086d97c141ff8a8c539abc10fb520cb"
     },
     {
       "path": "components/search/use-search-results.tsx",
@@ -8430,7 +8455,7 @@
     {
       "path": "hooks/api/campaigns.tsx",
       "upstream_sha256": "c6580698bf5bc846aedc781a6a1e3f904904c9213358532f68a79d3742639ee3",
-      "manta_sha256": "74642e1758e34a0b9a1c5132e9753592b5edab3bc0a9f92d95e62aa0435cf758"
+      "manta_sha256": "a74b05df6b97c5379964590c3388511056f72def07919c78ac088af652c0a720"
     },
     {
       "path": "hooks/api/categories.tsx",
@@ -8713,14 +8738,19 @@
       "manta_sha256": "7125f9f2f97f84c034a53ce65a2ca445139c0f0de007052d5381a697ca65c524"
     },
     {
+      "path": "hooks/table/query/use-order-table-query.tsx",
+      "upstream_sha256": "85df63ba55f6fd5f23a9132d3087e186d44d0403cf90d069a668657b289a1dac",
+      "manta_sha256": "2cdca101d5e20792c7637e4bbb4af48ed9f9add047da67fc7112467e4b2177a2"
+    },
+    {
       "path": "hooks/table/use-relationship-filter-options.tsx",
       "upstream_sha256": "8f7bbfdc1e9280629921ebe5064d6d8cc35625825d455210e3c571ec3cf02b71",
       "manta_sha256": "a682bb55408c26076f79f65fe1d9af9e68bebdffa2c53af7b353488d9da645b6"
     },
     {
-      "path": "hooks/use-offer-targeting.ts",
+      "path": "hooks/use-offer-targeting.tsx",
       "upstream_sha256": null,
-      "manta_sha256": "3b461a4b47be0d1937a6bd30175dd994722703d097fcbeead54bb22ed99422dc"
+      "manta_sha256": "8378aef194d33cca1f8a033b60fb559604152849a7924a503754ff31369c1738"
     },
     {
       "path": "i18n/translations/$schema.json",
@@ -8748,9 +8778,19 @@
       "manta_sha256": "aa519614b217d923dfbbb45e0e8202d52f103e4f535a4701c23106911aa0cb46"
     },
     {
+      "path": "lib/commerce-space/promotion-targeting.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "16c7f6b3713485a9e46d593e3deb1676ef66e58763dc5db7a2524f10c7e17823"
+    },
+    {
+      "path": "lib/commerce-space/rule-value-query.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "d6cc469682ab0a30286daa8091dee584d09a1b04bd924c68f9d59047c8cc7a51"
+    },
+    {
       "path": "lib/commerce-space/space.ts",
       "upstream_sha256": null,
-      "manta_sha256": "6f765b3c6c90061d23ad3e5ecf65ac6d26d0bddd8ad8a1dd3895267e377649bb"
+      "manta_sha256": "58e842d9195e1f2e81929a21f79f1ced008f193f929128e6732506eabafb00ca"
     },
     {
       "path": "lib/search/search-query.ts",
@@ -8771,6 +8811,11 @@
       "path": "providers/search-provider/search-provider.tsx",
       "upstream_sha256": "4a2ea09a0bc77cd86c6f8d28d2b163d4f311e67c024adceffe68428b5d98e33e",
       "manta_sha256": "0bb87b6643903d02529265d4cfe18633459eccecc368e0b1f47d0d09b6243472"
+    },
+    {
+      "path": "routes/api-key-management/api-key-management-list/components/api-key-management-list-table/configurable-api-key-management-list-table.tsx",
+      "upstream_sha256": "7412b16790383ddbe36aeed75d9f7ceabd7e092512801f1ac90b071690b921e8",
+      "manta_sha256": "617f4c82037bd6fa522e2831a5321045996ceae6422b5f30216d80af63429dd2"
     },
     {
       "path": "routes/api-key-management/api-key-management-list/components/api-key-management-list-table/use-api-key-management-table-columns.tsx",
@@ -8803,9 +8848,69 @@
       "manta_sha256": "d94f080d0834911fefb399e311e635c0ce993c0c00b7119a5886e4d2f6875c62"
     },
     {
+      "path": "routes/campaigns/add-campaign-promotions/components/add-campaign-promotions-form.tsx",
+      "upstream_sha256": "6593c7bdb494538be3a1ce41187d3f766af01ae531d726bb15958b96864d1435",
+      "manta_sha256": "7494a1f18f535f5af55a1e15ed7ec80ef1d03bbfe72b4014865f68268f12cf1b"
+    },
+    {
+      "path": "routes/campaigns/campaign-create/components/create-campaign-form/create-campaign-form.tsx",
+      "upstream_sha256": "15a2b9d2c4fe1accb04efb1b4416c861e9472fcf6d12ffa12ee76a73b3d0f3ed",
+      "manta_sha256": "08456bf8cdada78d54bf1500fd79dfc372ba5c6b9621052d5f3a8b8689a4ff21"
+    },
+    {
+      "path": "routes/campaigns/campaign-detail/campaign-detail.tsx",
+      "upstream_sha256": "6182e51059818e03a3fac75151324ad7acd7f6898edd747bb3c4e8c77240f8d3",
+      "manta_sha256": "d4dde68aba8cf0f0ddd6909332539af5a3f68ac3cdc689c5da64bb4aafcd5cfd"
+    },
+    {
+      "path": "routes/campaigns/campaign-detail/components/campaign-general-section/campaign-general-section.tsx",
+      "upstream_sha256": "7c589faa832c4db2f47cf243aa03653f26420cedf6d9f9e0640586eb489fa3ac",
+      "manta_sha256": "17344e6a709b71446f55e6cde94ce94ba28e1fdc356aca0ae5bf2b52238eb6f5"
+    },
+    {
+      "path": "routes/campaigns/campaign-detail/components/campaign-promotion-section/campaign-promotion-section.tsx",
+      "upstream_sha256": "30020aead3f0b5690b4fa5105de9d9b80feff3f15159f54a6ef1128250dc5977",
+      "manta_sha256": "f95dff1012db91bbff4ee39fcff2ba7838bc153b6c80ed152f10cef603369c5c"
+    },
+    {
+      "path": "routes/campaigns/campaign-detail/components/campaign-promotion-section/configurable-campaign-promotion-section.tsx",
+      "upstream_sha256": "322cbb826fb55b9b62f44fda3c5b358ed90e87e3c532a2ddc3799aff1dcd85a3",
+      "manta_sha256": "9304ea7c08e929573c2cc6c09328a6a808e28ea32327b96dccd35f9973624648"
+    },
+    {
+      "path": "routes/campaigns/campaign-detail/loader.ts",
+      "upstream_sha256": "175226c5032b62e97724d5df99665afdfcbe47b404b96e1dd85ae44a693a486d",
+      "manta_sha256": "df02f6ed2ed531b5b21c6b64402e1d00952ecbd6e4b39f883b5046e4b4734216"
+    },
+    {
+      "path": "routes/campaigns/campaign-list/components/campaign-list-table-actions.tsx",
+      "upstream_sha256": "77a57c4c40fb7ff2849fd07570d2ab07cbd054fc36ee810a77933a33354fdb15",
+      "manta_sha256": "a7f3a072ae43a11c31fe26892ca3d17bb57761f7b44844da670bf8e38da8424d"
+    },
+    {
+      "path": "routes/campaigns/campaign-list/components/campaign-list-table.tsx",
+      "upstream_sha256": "0ddf15fec71d1c3e4808ee630cb6132e24dce58f450beea5a1ada5100ed30406",
+      "manta_sha256": "ae33c824618b30dc76044895e3de8440c5d248792aeaf456d1ab0eec33233032"
+    },
+    {
+      "path": "routes/campaigns/campaign-list/components/campaign-table-adapter.tsx",
+      "upstream_sha256": "d2286bea2071e137ab01723b72462c06a43dd9a99b2d9635e686b01ee170fe1c",
+      "manta_sha256": "d481a1cd8199fafa0115a0b80b6f2637253ddb758a0c4df1526030e7ff5f3489"
+    },
+    {
       "path": "routes/categories/category-list/components/category-list-table/use-category-table-columns.tsx",
       "upstream_sha256": "16c0792c4d4ad5d47a874021b2dab6ba8548426c21c63ddbbc2ea68c1bcd50b5",
       "manta_sha256": "3c232870d958dddeabff8f691d7f4041b86ca878c788659d219d96f4264f5540"
+    },
+    {
+      "path": "routes/collections/collection-list/components/collection-list-table/configurable-collection-list-table.tsx",
+      "upstream_sha256": "108e15112312d44211550640991dc998d9e5cb229472ba1a1d404b98cbe5748c",
+      "manta_sha256": "fd2d0f0903b43e1365c857e93badd9bf3f9ce5d4e92f0f0f18806e8297a94337"
+    },
+    {
+      "path": "routes/customer-groups/customer-group-list/components/customer-group-list-table/configurable-customer-group-list-table.tsx",
+      "upstream_sha256": "e23f3d87d392a5c449b566fbe0939a1cd62f91bdcfd085c3e613ba67236096d7",
+      "manta_sha256": "836fbaba97de7cc670d4ebd2afd649e213337c851caf2ce04fd20b9ce376dcaa"
     },
     {
       "path": "routes/customers/customer-create-address/components/create-customer-address-form/create-customer-address-form.tsx",
@@ -8841,6 +8946,11 @@
       "path": "routes/customers/customer-detail/loader.ts",
       "upstream_sha256": "228c2757161365a0e75baf38d951a08d906952ce85e243c0380748f585e38b10",
       "manta_sha256": "1ebe14d05e3346e1091ad49d9702626224ae196afe7470d3ed03f7987135b87b"
+    },
+    {
+      "path": "routes/customers/customer-list/components/customer-list-table/configurable-customer-list-table.tsx",
+      "upstream_sha256": "99b233e6d43a596fab12169c3e2157da15f387922aeb56745163b102e1aad2b1",
+      "manta_sha256": "1cb196c50cd44e2a66855886bda33089ce8a22a0e114526eaf57ba84741f3310"
     },
     {
       "path": "routes/customers/customer-list/components/customer-list-table/customer-list-table-actions.tsx",
@@ -8985,7 +9095,7 @@
     {
       "path": "routes/orders/order-detail/components/order-summary-section/order-summary-section.tsx",
       "upstream_sha256": "52189f6f77c8ed6b0b8233f3031164f5cc5aeaef9b0a9a02966a6762b545ce80",
-      "manta_sha256": "412b3a96ca656593883a9d3e5bc2816c24eb9c006ef94357c28568147776da60"
+      "manta_sha256": "6f5e3e3a7448c0e3585938706d9b8413510b9e35bece3cad8d07d3bf86c853be"
     },
     {
       "path": "routes/orders/order-detail/loader.ts",
@@ -9013,14 +9123,19 @@
       "manta_sha256": "34051ae23fc7e14757c185d07d249325e3f5c49a347054fbd26635e0e5bb90a5"
     },
     {
+      "path": "routes/orders/order-receive-return/components/order-receive-return-form/dismissed-quantity.tsx",
+      "upstream_sha256": "6d98bcdddc57f869cd0f17feb3a9285e65f5c6692446d1aebd0ee2825987b1b2",
+      "manta_sha256": "f2abe0d13a6535757f6e486e60521f85f03e2aeafe49a49acb765f71e3cf5f71"
+    },
+    {
       "path": "routes/orders/order-receive-return/components/order-receive-return-form/order-receive-return-form.tsx",
       "upstream_sha256": "096da18b523adb59b012c734448a912a5b5f49dae3e85adb93810812b5d5540f",
-      "manta_sha256": "193d1755770203699cc683ae74293449cc7a10801b810ac85dda91dab7e1c8d1"
+      "manta_sha256": "a573bd93c3a4822327456e7237c87577de97336ed93d0dd78c536b4bfa98eb77"
     },
     {
       "path": "routes/orders/order-receive-return/order-receive-return.tsx",
       "upstream_sha256": "473057c83e74cbfd64b97be2affd486e07934ec5b20808deb7143e939f337b47",
-      "manta_sha256": "e96d373010ef8c1cdf40c96408c65fa9cd5ae3fb4d8bd7eab05e3c2ec14a4017"
+      "manta_sha256": "2fdaebf9419d42894648846b3d173fbda72b0c5769a5fa3c53bd3faa552221cb"
     },
     {
       "path": "routes/price-lists/common/hooks/use-delete-price-list-action.tsx",
@@ -9028,9 +9143,39 @@
       "manta_sha256": "bdb7ab1957439ff5c984158154d80bbee91fa473c4487ecae3908a9dcee53ae1"
     },
     {
+      "path": "routes/price-lists/price-list-configuration/components/price-list-configuration-form/price-list-configuration-form.tsx",
+      "upstream_sha256": "57a3841d6055310f591623657beaf8289d24dbcca0f986a54831f39f596f4393",
+      "manta_sha256": "7b51546ee8d287b326ec692a672b163bf6571d028599d91d6e695d620692244c"
+    },
+    {
+      "path": "routes/price-lists/price-list-configuration/price-list-configuration.tsx",
+      "upstream_sha256": "c6f22c24301916b3e793b173e7df43d73967d13ed3ae6ec6e8a3c9505fcef599",
+      "manta_sha256": "25e53385046fe2808e089712d240e05f682c154546dd219a390b06a86fb9c0f1"
+    },
+    {
+      "path": "routes/price-lists/price-list-create/components/price-list-create-form/price-list-create-form.tsx",
+      "upstream_sha256": "53fd1aa2f00c9c91f339519868af05f94218a92c457a2dc55612ca33a8726379",
+      "manta_sha256": "fd22797675c6a2a8f967276d88d27bd5d201a26884a6bc8f2f5091360f9e2bdf"
+    },
+    {
+      "path": "routes/price-lists/price-list-create/components/price-list-create-form/price-list-details-form.tsx",
+      "upstream_sha256": "85e6759533d4e98ffecbaa020738908d689370555a17b51baea8091fd5e59d15",
+      "manta_sha256": "e237ac329fb923da2af2da5f737888593e98f82b35b87a4ffd32cb2a845db74f"
+    },
+    {
+      "path": "routes/price-lists/price-list-detail/components/price-list-configuration-section/price-list-configuration-section.tsx",
+      "upstream_sha256": "ec139e97cb276ec442268f4e597422c3131b1941a34297544ce5c07ae5cb961a",
+      "manta_sha256": "51e3f01dd9429ba1602d7bec546531e6b487fded336dcccd6ee2ec87705be0e8"
+    },
+    {
       "path": "routes/price-lists/price-list-detail/loader.ts",
       "upstream_sha256": "2448c2eca6eb66b71c91c45bf700a7b3ca3faf4e7cf4b40e132e0deefe6169bf",
       "manta_sha256": "8264f52f2ef20944d257c0b37b55ae740e92f31bf2ad3ab5f277eacc7ac3e45c"
+    },
+    {
+      "path": "routes/price-lists/price-list-list/components/price-list-list-table/configurable-price-list-list-table.tsx",
+      "upstream_sha256": "75c4a3bac70b68eeb8e1c5d678a83b4fd2a1b331765ab27ed9bbaf430e63b531",
+      "manta_sha256": "04daf357c5d8bfe344f9313ff5a9ae6698b228597f89458a805757046ddfba4c"
     },
     {
       "path": "routes/price-lists/price-list-list/components/price-list-list-table/price-list-table-adapter.tsx",
@@ -9043,19 +9188,44 @@
       "manta_sha256": "f274e91a02c1fbfe28f3349deb2989cf3fd4dc9b03442f0b1c379792e1806af8"
     },
     {
+      "path": "routes/product-options/product-option-list/components/product-option-list-table/configurable-product-option-list-table.tsx",
+      "upstream_sha256": "d9098db107ee1876f6477e2f477c4999a264b70d9896bf00d203714d83e33b4d",
+      "manta_sha256": "ba399bf30d60d59bf1f2adacb88c8efbd3c743f9705a03a6ca1af8a11e157a46"
+    },
+    {
       "path": "routes/product-variants/product-variant-detail/components/variant-inventory-section/use-inventory-table-columns.tsx",
       "upstream_sha256": "eb4ff940881db4e629e9ac9222009f2e8de68f7d14c6ff92645bf63525153abd",
       "manta_sha256": "750ee852b8ff4a7dfb29289cf95df8fadefd8dfcab485e0e827d0834aaf19c39"
     },
     {
+      "path": "routes/products/product-list/components/product-list-table/configurable-product-list-table.tsx",
+      "upstream_sha256": "a5f8a531b5ed40699c44dc016a6caf6625053129fd1f8b685bee34574735c389",
+      "manta_sha256": "d1b0b8082ff09709bed9983dca92785d33f6f3d91d2826daadb8806eeed7c5cd"
+    },
+    {
+      "path": "routes/products/product-list/components/product-list-table/product-list-table.tsx",
+      "upstream_sha256": "884f5fa092defacf3bec042b815698e4039d99cf9093ae997ad375b6c17bd50c",
+      "manta_sha256": "f0bc33e33a889fae59ef26d6b9d682804d3e57010f89751a6f15012fdf27bd29"
+    },
+    {
+      "path": "routes/promotions/common/edit-rules/components/rule-value-form-field/rule-value-form-field.tsx",
+      "upstream_sha256": "43317a8c9045493c27e0455e2e92d657054b069e0df2f1e1be05a2726e9536c5",
+      "manta_sha256": "3af36b5623cac3020794fbb80803998d1d97f1e486c829c0a4ad11d8ee06c267"
+    },
+    {
+      "path": "routes/promotions/promotion-add-campaign/components/add-campaign-promotion-form/add-campaign-promotion-form.tsx",
+      "upstream_sha256": "8439b60d7e88b0603878d75d1bd5c9c9cd7c3d52eebc29965e08b420cc7616bf",
+      "manta_sha256": "3c3e58d93a7fde6fb4372a964478018b141e458969d853d7b6f381a65768db9c"
+    },
+    {
       "path": "routes/promotions/promotion-create/components/create-promotion-form/create-promotion-form.tsx",
       "upstream_sha256": "cb34681c8daba71b45fa5ad68ae04d0959ff25e31eb4fb4033a7cd1704080bc9",
-      "manta_sha256": "3ea1a341241bafff26aa4c6819ee42a6f5c6506aee78ff1339d68e5a42c8eada"
+      "manta_sha256": "a22add818fce451ca27e03fbaefb2bef37c9b4fb66861971b9ff85f9b6aeb175"
     },
     {
       "path": "routes/promotions/promotion-detail/components/campaign-section/campaign-section.tsx",
       "upstream_sha256": "06fb5bf6c08e0f47495dc3ddb469d1778a2938e147d92c60bccd75a3fee657bf",
-      "manta_sha256": "105eb0d80f021673147565dbc85410f7e62b59b4d21e7b02a58a35ec5638b81a"
+      "manta_sha256": "bb734fe43c5f6c1ff2d24c865247bdf119b0d8e065a2b4d13e0d386bffd16c4a"
     },
     {
       "path": "routes/promotions/promotion-detail/components/promotion-general-section/promotion-general-section.tsx",
@@ -9068,9 +9238,19 @@
       "manta_sha256": "3a36363f5cd5197c90615a32eaa9bf216a7c39ba7c181c6889d788bbdebbad36"
     },
     {
+      "path": "routes/promotions/promotion-list/components/promotion-list-table/configurable-promotion-list-table.tsx",
+      "upstream_sha256": "3475d978c96ae75b500d05d0dab68058524a0b79e809fa90afcce9b6c41eeaa1",
+      "manta_sha256": "2ecb3cdf093e76e69f00c4601318a5724224a4895deabde40b101af55ddb2cd9"
+    },
+    {
       "path": "routes/promotions/promotion-list/components/promotion-list-table/promotion-list-table-actions.tsx",
       "upstream_sha256": "e1210c43cb9243f3d1762a0f25d3728bd8f99bb6048c7de2de36ef52511285ef",
       "manta_sha256": "f4b5391058516307ca899f103f184e465bfb2ad35c8bfb0794dfe71341a03275"
+    },
+    {
+      "path": "routes/promotions/promotion-list/components/promotion-list-table/promotion-list-table.tsx",
+      "upstream_sha256": "bbfc47810c1a334af7171d737ddfe6ddbc4610de03a6166c12f4a9e761527db4",
+      "manta_sha256": "e59bfb44fee4eb60ad75962e11d2118b6e785f1543422dfef726911f3b89a760"
     },
     {
       "path": "routes/promotions/promotion-list/components/promotion-list-table/promotion-table-adapter.tsx",
@@ -9091,6 +9271,11 @@
       "path": "routes/regions/common/hooks/use-countries.tsx",
       "upstream_sha256": "2c43b2ab9eb9b6c4fd7cbf636460e0e2e92e647a0968028834d079ef34326820",
       "manta_sha256": "2c2b88033a31c4407f402d18cfc13e80d42afc889c5a76725c08d85d6695efd4"
+    },
+    {
+      "path": "routes/regions/region-list/components/region-list-table/configurable-region-list-table.tsx",
+      "upstream_sha256": "669d5ad03a998cc1ed73f38a1c511208e1400e40ee2a86e8ad67aa79a56e5517",
+      "manta_sha256": "46bd0c7b73898612cea5b81a0b38f9c66a3ada94c3931c006c519ae9e6f75958"
     },
     {
       "path": "routes/reservations/reservation-detail/loader.ts",
@@ -9116,6 +9301,11 @@
       "path": "routes/shipping-profiles/shipping-profiles-list/components/shipping-profile-list-table/use-shipping-profile-table-columns.tsx",
       "upstream_sha256": "56e504f72403a584bcb87590379c7bd7e9ecbdf53436bc80a49cc307c861e4da",
       "manta_sha256": "12c05b0bd8a3d9fdc097eb9e8f19d372261e67806da834e0681a7a1d78cce3d9"
+    },
+    {
+      "path": "routes/users/user-list/components/user-list-table/configurable-user-list-table.tsx",
+      "upstream_sha256": "c312bcaaf97b8642d44f36f3d77dfc0343a29c15221a5c0751ff0e9ec93c6fd0",
+      "manta_sha256": "c2b2f950e99c830bb38fb560aab4b458b2f333502bd5baca9c9f52373d55e713"
     },
     {
       "path": "vendor.d.ts",

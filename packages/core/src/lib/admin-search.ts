@@ -128,13 +128,11 @@ export function segmentedAdminSearch(segment: Segment) {
     const entityOf = (name: string) => resolveSearchEntity(name, indexEntities);
     const commerce = (name: string) => isCommerceEntity(entityOf(name));
 
-    // Same default set as the native route in both segments: every index, else
-    // the fallback registry. Shared entities stay common to B2C and B2B.
+    // A Core Company index must not hide native catalogue/commerce entities
+    // that still use graph fallback. Keep custom indexes and explicit callers.
     const names = entity?.length
       ? entity
-      : searchModule && indexEntities.size
-        ? [...indexEntities.keys()]
-        : DEFAULT_ADMIN_SEARCH_ENTITY_NAMES;
+      : [...new Set([...DEFAULT_ADMIN_SEARCH_ENTITY_NAMES, ...indexEntities.keys()])];
 
     // Unreadable entities are dropped, as on the native route.
     const readable = new Set(

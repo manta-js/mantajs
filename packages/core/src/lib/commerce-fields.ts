@@ -99,6 +99,17 @@ function requestedFields(query: unknown) {
     .filter((field) => field.trim());
 }
 
+/** Forward relations used by native screens stay available. Reverse relations
+ * can leave the selected offer and cannot inherit its commercial scope. */
+function crossOfferField(field: string, family: "promotions" | "campaigns") {
+  const segments = segmentsOf(field).map((segment) => segment.replace(/^[*+-]+/, "").toLowerCase());
+  if (segments[0] === "metadata") return false;
+  if (segments.some((segment) => ["promotion", "method_target_rules", "method_buy_rules"].includes(segment))) return true;
+  if (family === "promotions")
+    return segments.some((segment, index) => segment === "promotions" || segment === "campaigns" || (segment === "campaign" && index !== 0));
+  return segments.some((segment, index) => segment === "campaign" || segment === "campaigns" || (segment === "promotions" && index !== 0));
+}
+
 /**
  * Admin middleware before every native validator: refuses cross-commerce
  * expansions with an explicit 400. Default fields are server-defined.
@@ -108,7 +119,15 @@ export async function rejectCrossCommerceFields(
   _res: MedusaResponse,
   next: MedusaNextFunction,
 ) {
-  const root = fieldFamily(req.originalUrl.split("?")[0]);
+  const path = req.originalUrl.split("?")[0];
+  const offerFamily = path.match(/^\/admin\/(?:b2b\/)?(promotions|campaigns)(?:\/|$)/i)?.[1]?.toLowerCase() as "promotions" | "campaigns" | undefined;
+  if (offerFamily) {
+    const refused = requestedFields(req.query).filter((field) => crossOfferField(field, offerFamily));
+    if (refused.length)
+      throw new MedusaError(MedusaError.Types.INVALID_DATA,
+        `Fields cross promotion or campaign relations and are not supported: ${refused.map((field) => field.trim()).join(", ")}`);
+  }
+  const root = fieldFamily(path);
   const refused = requestedFields(req.query).filter(
     (field) => !allowedCommerceField(field, root),
   );

@@ -1,3 +1,5 @@
+import { Text } from "@medusajs/ui"
+import { useCommerceSpace } from "../../../providers/commerce-space-provider"
 import { CORE_LAYOUT_IDS } from "@medusajs/admin-shared"
 import { useLoaderData, useParams } from "react-router-dom"
 
@@ -24,6 +26,7 @@ export const CampaignDetail = () => {
     ReturnType<typeof campaignLoader>
   >
 
+  const { space } = useCommerceSpace()
   const { id } = useParams()
   const isViewConfigEnabled = useFeatureFlag("view_configurations")
   const { campaign, isLoading, isError, error } = useCampaign(
@@ -57,6 +60,7 @@ export const CampaignDetail = () => {
           <>
             <LayoutComposer.Entry id="CampaignGeneralSection">
               <CampaignGeneralSection campaign={campaign} />
+              {space === "b2b" && <Text size="small" className="text-ui-fg-subtle">Company eligibility is configured on each promotion in this campaign. The campaign controls the shared budget and dates.</Text>}
             </LayoutComposer.Entry>
             <LayoutComposer.Entry id="CampaignPromotionSection">
               <PermissionGuard permission="promotion:read">

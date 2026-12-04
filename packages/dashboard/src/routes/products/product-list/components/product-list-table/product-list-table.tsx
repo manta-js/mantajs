@@ -4,7 +4,7 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, Outlet, useLoaderData, useLocation } from "react-router-dom"
+import { Link, useLoaderData, useLocation } from "react-router-dom"
 
 import { HttpTypes } from "@medusajs/types"
 import { _DataTable } from "../../../../../components/table/data-table"
@@ -98,7 +98,6 @@ export const ProductListTable = () => {
           message: t("products.list.noRecordsMessage"),
         }}
       />
-      <Outlet />
     </Container>
   )
 }

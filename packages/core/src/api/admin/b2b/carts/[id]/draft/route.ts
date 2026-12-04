@@ -29,13 +29,28 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       MedusaError.Types.NOT_FOUND,
       "Company cart not found",
     );
-  const { result } = await prepareCompanyCartDraftWorkflow(req.scope).run({
-    input: {
-      ...input.data,
-      cart_id: req.params.id,
-      company_id: binding.company_id,
-      actor_id: actor.actor_id,
-    },
-  });
-  return res.status(201).json(result);
+  try {
+    const { result } = await prepareCompanyCartDraftWorkflow(req.scope).run({
+      input: {
+        ...input.data,
+        cart_id: req.params.id,
+        company_id: binding.company_id,
+        actor_id: actor.actor_id,
+      },
+    });
+    return res.status(201).json(result);
+  } catch (cause) {
+    if (
+      cause &&
+      MedusaError.isMedusaError(cause) &&
+      cause.code === "cart_draft_needs_recovery"
+    ) {
+      return res.status(409).json({
+        type: cause.type,
+        code: cause.code,
+        message: "Draft preparation is incomplete and requires operator recovery. No additional draft was created. Retrying this action will not create a duplicate.",
+      });
+    }
+    throw cause;
+  }
 }

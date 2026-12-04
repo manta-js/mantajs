@@ -26,7 +26,7 @@ The Admin provides Companies, CompanyGroups, B2B orders and audiences. Details, 
 
 ## Boundaries
 
-Core provides no holding/subsidiary structure, inherited permissions, budgets, buyer roles, approval process, departments or restrictive sales portfolios. Sharing a CompanyGroup grants no access to other Companies’ orders. A parent/child hierarchy requires an explicit contract and a tested extension.
+Core provides no holding/subsidiary structure, inherited permissions, Company purchasing budgets, buyer roles, approval process, departments or restrictive sales portfolios. Sharing a CompanyGroup grants no access to other Companies’ orders. A parent/child hierarchy requires an explicit contract and a tested extension.
 
 Invitations, PDF invoices, credit, payment schedules and real PSPs are not provided by Core alone. A tax identifier in metadata creates no exemption. A channel distributes products; knowing it does not authorize Company access. A private portal adds its server policy to native and Company paths.
 

@@ -80,7 +80,7 @@ import { CopyPaymentLink } from "../copy-payment-link/copy-payment-link"
 import ReturnInfoPopover from "./return-info-popover"
 import ShippingInfoPopover from "./shipping-info-popover"
 import { formatPercentage } from "../../../../../lib/percentage-helpers.ts"
-import { useSpacePath } from "../../../../../providers/commerce-space-provider"
+import { useCommerceSpace, useSpacePath } from "../../../../../providers/commerce-space-provider"
 
 type OrderSummarySectionProps = {
   order: AdminOrder
@@ -92,6 +92,7 @@ export const OrderSummarySection = ({
   plugins,
 }: OrderSummarySectionProps) => {
   const spacePath = useSpacePath()
+  const { space } = useCommerceSpace()
   const { t } = useTranslation()
   const prompt = usePrompt()
 
@@ -118,7 +119,7 @@ export const OrderSummarySection = ({
   const { order: orderPreview } = useOrderPreview(order.id!)
 
   const { returns = [] } = useReturns({
-    status: "requested",
+    status: space === "b2b" ? ["requested", "partially_received"] : "requested",
     order_id: order.id,
     fields: "+received_at",
   })

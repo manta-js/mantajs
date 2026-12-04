@@ -77,7 +77,9 @@ const CreateCompany = () => {
           noValidate
         >
           <FocusModal.Header>
-            <FocusModal.Title>Create company</FocusModal.Title>
+            <FocusModal.Title asChild>
+              <span className="sr-only">Create company</span>
+            </FocusModal.Title>
             <FocusModal.Description className="sr-only">
               Create a company and its billing address.
             </FocusModal.Description>

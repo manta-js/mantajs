@@ -1,18 +1,22 @@
-# Compatibility — Dashboard 1.0.2 candidate
+# Compatibility — Dashboard 1.0.3 candidate
 
 [Reference](index.md) · [Installation](installation.md) · [Release](release.md)
 
 ## Exact target
 
-Medusa **2.23.1** native packages, UI **4.3.1**, React/ReactDOM **19.3.1**, React Router **7.18.5**. The campaign toolchain is Node **24.14.1**, npm **11.21.3**. Keep the host native dependency set aligned; the installer checks its pinned native versions. Node engines declare a minimum, not proof for every admitted runtime.
+Medusa **2.23.1** native packages, UI **4.3.1**, React/ReactDOM **19.3.1**, React Router **7.18.5**. The qualification toolchain is Node **24.14.1**, npm **11.21.3**. Keep the host native dependency set aligned; the installer checks its pinned native versions. Node engines declare a minimum, not proof for every admitted runtime.
 
-Core **1.0.2** is the matching Company-API/page composition for this release candidate. It is installed and registered independently, with its own migrations. The Dashboard alone adds no backend module, workflow or provider. Native Draft assets are present in Medusa2.23.1; no restoration patch is required.
+Core **1.0.3** is the matching Company-API/page composition for this release candidate. It is installed and registered independently, with its own migrations. The Dashboard alone adds no backend module, workflow or provider. Native Draft assets are present in Medusa 2.23.1; no restoration patch is required.
 
 ## Qualification
 
-1.0.2 is a distribution candidate. The final receipt must identify its archive checksum, source, installed graph, build, license scan, native plugin discovery, navigation modes, direct-route behavior, actual Core pages and desktop/mobile journeys. Historical component or browser results do not establish this candidate’s result. Changing Core, native versions or an ejected tree requires the affected recipes to run again.
+1.0.3 is a distribution candidate. The final receipt must identify its archive checksum, source, installed graph, build, license scan, native plugin discovery, navigation modes, direct-route behavior, actual Core pages and desktop/mobile journeys. Historical component or browser results do not establish this candidate’s result. Changing Core, native versions or an ejected tree requires the affected recipes to run again.
 
-Only the compositions recorded against the final archive are qualified. No general promise covers arbitrary third-party plugins, Medusa2.22/2.23.0, future versions, other platforms or live payment providers.
+Only the compositions recorded against the final archive are qualified. No general promise covers arbitrary third-party plugins, Medusa 2.22/2.23.0, future versions, other platforms or live payment providers.
+
+## Native Admin product creation limitation
+
+An isolated unmodified Medusa 2.23.1 Admin baseline, without Core or Manta Dashboard, reproduced duplicate **Create Product** dialogs marked `aria-hidden`, preventing the tested accessible-role/keyboard creation journey. Pointer interaction may still work; that baseline does not establish that every product creation method fails or qualify a pointer-only workaround. Manta Dashboard corrects the duplicate mounting; the default native Medusa Admin without Manta Dashboard retains this accessibility limitation. The failed native accessible journey remains a failure for this release.
 
 ## Native source and licensing scope
 

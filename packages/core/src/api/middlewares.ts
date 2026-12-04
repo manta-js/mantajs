@@ -1,3 +1,7 @@
+import { AdminGetB2BCampaignsParams } from "./admin/b2b/campaigns/validators";
+import { listTransformQueryConfig as campaignListQueryConfig } from "@medusajs/medusa/api/admin/campaigns/query-config";
+import { adminCampaignRoutesMiddlewares } from "@medusajs/medusa/api/admin/campaigns/middlewares";
+import { campaignList, campaignResource, campaignResponse, promotionResponse, commercialIdentityFields, promotionCampaign, campaignPromotions } from "../lib/campaign-segmentation";
 import { authorizeAdmin as authorize } from "../lib/authorize-admin";
 import {
   defineMiddlewares,
@@ -153,6 +157,11 @@ const b2bPriceListMiddlewares = mirrorOnB2B(
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/admin/b2b/companies/:company_id/buyers/create",
+      method: ["POST"],
+      middlewares: [authorize([{ resource: "customer", operation: "create" }])],
+    },
     // Cross-commerce field expansions answer 400 before any native query.
     { matcher: "/admin/*", middlewares: [rejectCrossCommerceFields] },
     {
@@ -199,6 +208,16 @@ export default defineMiddlewares({
       middlewares: [guardNativePromotion],
     },
     { matcher: b2bPromotionResourceMatcher, middlewares: [guardB2BPromotion] },
+    { matcher: /^\/admin\/campaigns\/[^/]+/i, middlewares: [campaignResource("b2c")] },
+    { matcher: /^\/admin\/b2b\/campaigns\/[^/]+/i, middlewares: [campaignResource("b2b")] },
+    { matcher: "/admin/promotions", middlewares: [promotionResponse("b2c")] },
+    { matcher: "/admin/promotions/*", middlewares: [promotionResponse("b2c")] },
+    { matcher: "/admin/b2b/promotions", middlewares: [promotionResponse("b2b")] },
+    { matcher: "/admin/b2b/promotions/*", middlewares: [promotionResponse("b2b")] },
+    { matcher: "/admin/campaigns", middlewares: [campaignResponse("b2c")] },
+    { matcher: "/admin/campaigns/*", middlewares: [campaignResponse("b2c")] },
+    { matcher: "/admin/b2b/campaigns", middlewares: [campaignResponse("b2b")] },
+    { matcher: "/admin/b2b/campaigns/*", middlewares: [campaignResponse("b2b")] },
     {
       matcher: nativeOrderFlowResourceMatcher,
       middlewares: [guardNativeOrderFlowResource],
@@ -247,13 +266,36 @@ export default defineMiddlewares({
       adminPromotionRoutesMiddlewares,
       "/admin/promotions",
       {
-        "GET ": [restrictB2BPromotionList],
-        "POST ": [b2bPromotionRules],
-        "POST /:id": [b2bPromotionRules],
+        "GET ": [commercialIdentityFields, restrictB2BPromotionList],
+        "GET /:id": [commercialIdentityFields],
+        "POST ": [b2bPromotionRules, promotionCampaign("b2b"), commercialIdentityFields],
+        "POST /:id": [b2bPromotionRules, promotionCampaign("b2b"), commercialIdentityFields],
         "POST /:id/rules/batch": [guardPromotionRuleBatch],
+        "POST /:id/target-rules/batch": [guardPromotionRuleBatch],
+        "POST /:id/buy-rules/batch": [guardPromotionRuleBatch],
       },
-      /rule-(?:attribute|value)-options/,
     ),
+    ...mirrorOnB2B(adminCampaignRoutesMiddlewares.map((route) =>
+      route.matcher === "/admin/campaigns" && [route.method ?? []].flat().includes("GET")
+        ? { ...route, middlewares: route.middlewares!.map((middleware) =>
+            middleware.name === "validateQuery"
+              ? validateAndTransformQuery(AdminGetB2BCampaignsParams, campaignListQueryConfig)
+              : middleware) }
+        : route), "/admin/campaigns", {
+      "GET ": [commercialIdentityFields, campaignList("b2b")],
+      "GET /:id": [commercialIdentityFields],
+      "POST ": [commercialIdentityFields],
+      "POST /:id": [commercialIdentityFields],
+      "POST /:id/promotions": [campaignPromotions("b2b"), commercialIdentityFields],
+    }),
+    { matcher: "/admin/campaigns", method: ["GET"], middlewares: [campaignList("b2c")] },
+    { matcher: "/admin/campaigns/:id/promotions", method: ["POST"], middlewares: [campaignPromotions("b2c"), commercialIdentityFields] },
+    ...["/admin/promotions", "/admin/promotions/:id"].map((matcher) => ({
+      matcher, method: ["POST" as const], middlewares: [promotionCampaign("b2c")],
+    })),
+    ...["/admin/promotions", "/admin/promotions/:id", "/admin/campaigns", "/admin/campaigns/:id"].map((matcher) => ({
+      matcher, method: ["GET" as const, "POST" as const], middlewares: [commercialIdentityFields],
+    })),
     // Order flows of Company orders, mirrored with their native policies.
     // Fulfillments only mirror cancellation: Company fulfillments are created
     // and shipped through /admin/b2b/orders, where payment policies apply.
@@ -448,11 +490,11 @@ export default defineMiddlewares({
       method: ["POST" as const],
       middlewares: [nativePromotionRules],
     })),
-    {
-      matcher: "/admin/promotions/:id/rules/batch",
-      method: ["POST"],
+    ...["rules", "target-rules", "buy-rules"].map((type) => ({
+      matcher: `/admin/promotions/:id/${type}/batch`,
+      method: ["POST" as const],
       middlewares: [guardPromotionRuleBatch],
-    },
+    })),
     ...(["returns", "claims", "exchanges", "payments"] as const).map(
       (flow) => ({
         matcher: `/admin/${flow}`,

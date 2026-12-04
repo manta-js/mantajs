@@ -91,7 +91,9 @@ const CreateB2BOrder = () => {
           className="flex h-full flex-col overflow-hidden"
         >
           <FocusModal.Header>
-            <FocusModal.Title>B2B / Create order</FocusModal.Title>
+            <FocusModal.Title asChild>
+              <span className="sr-only">Create order</span>
+            </FocusModal.Title>
             <FocusModal.Description>
               Create a native Medusa order attributed to a company.
             </FocusModal.Description>
@@ -99,7 +101,7 @@ const CreateB2BOrder = () => {
           <FocusModal.Body className="flex flex-1 flex-col items-center overflow-y-auto px-6 py-12">
             <div className="flex w-full max-w-3xl flex-col gap-y-8">
               <div>
-                <Heading>Create B2B order</Heading>
+                <Heading>Create order</Heading>
                 <Text size="small" className="text-ui-fg-subtle">
                   Company addresses and commercial conditions apply. A customer
                   contact is optional; the company does not become a customer
@@ -301,7 +303,7 @@ const CreateB2BOrder = () => {
               Cancel
             </Button>
             <Button type="submit" size="small" isLoading={busy}>
-              Create B2B order
+              Create order
             </Button>
           </FocusModal.Footer>
         </form>
@@ -312,6 +314,6 @@ const CreateB2BOrder = () => {
 export default CreateB2BOrder;
 
 export const handle = {
-  breadcrumb: () => "Create B2B order",
-  seo: () => ({ title: "Create B2B order" }),
+  breadcrumb: () => "Create order",
+  seo: () => ({ title: "Create order" }),
 };

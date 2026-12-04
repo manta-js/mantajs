@@ -1,4 +1,4 @@
-# Install Dashboard 1.0.2
+# Install Dashboard 1.0.3
 
 [Reference](index.md) · [Compatibility](compatibility.md)
 
@@ -11,7 +11,7 @@ The prerequisite is a functioning, supported **Medusa 2.23.1 application**. If n
 From the backend directory:
 
 ```sh
-npm install @mantajs/dashboard@1.0.2
+npm install @mantajs/dashboard@1.0.3
 ```
 
 Import the helper in `medusa-config.ts` and wrap the existing `admin` options inside `defineConfig`. Preserve their content, including any Vite callback, `backendUrl` and `storefrontUrl`. If there is no `admin` property yet, add `admin: withB2BDashboard({})`.
@@ -34,7 +34,7 @@ npx medusa build
 npx medusa develop
 ```
 
-Sign in with a merchant User. With Core installed, open **Companies**, create a company and add an existing Customer in its **Buyers** tab. In **Settings › Commerce**, choose **Mixed** or **B2B only** and check the navigation after reloading. The catalogue remains shared; menu visibility grants no backend permission.
+Sign in with a merchant User. With Core installed, open **Companies**, create a company and add an existing Customer in its **Buyers** section. In **Settings → Commerce**, choose **B2C and B2B** or **B2B only** and check the navigation after reloading. The catalogue remains shared; menu visibility grants no backend permission.
 
 ## Further configuration
 

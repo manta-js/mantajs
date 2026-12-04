@@ -16,7 +16,7 @@ A functioning, supported **Medusa 2.23.1 application**. If needed, create one us
 ## Install
 
 ```bash
-npm install --strict-peer-deps @mantajs/dashboard@1.0.2
+npm install @mantajs/dashboard@1.0.3
 npx b2b-dashboard install          # dry run: prints the dependency inventory and the planned edit
 npx b2b-dashboard install --write  # applies it, keeping medusa-config.ts.b2b-dashboard.bak
 ```
@@ -36,49 +36,9 @@ admin: withB2BDashboard({ /* existing admin options */ })
 
 ## Extensions
 
-Widgets, routes and settings pages in `src/admin` are discovered by the native
-admin bundler, as with `@medusajs/dashboard`:
+Existing widgets, routes and settings retain native discovery. Follow the [Medusa Admin extension documentation](https://docs.medusajs.com/learn/fundamentals/admin) for extension implementation. Dashboard places a discovered route whose path begins `/b2b/` and which has a menu entry in its B2B navigation; the route and action components remain registered normally.
 
-```tsx
-// src/admin/widgets/order-note.tsx
-import { defineWidgetConfig } from "@medusajs/admin-sdk"
-import { Container, Heading, Text } from "@medusajs/ui"
-import { DetailWidgetProps, AdminOrder } from "@medusajs/framework/types"
-
-const OrderNote = ({ data }: DetailWidgetProps<AdminOrder>) => (
-  <Container>
-    <Heading level="h2">Note</Heading>
-    <Text size="small">Order {data.display_id}</Text>
-  </Container>
-)
-
-export const config = defineWidgetConfig({ zone: "order.details.after" })
-
-export default OrderNote
-```
-
-The `permissions` field that upstream accepts on menu items is accepted and
-ignored: the Medusa server decides what each request may do.
-
-A route page whose path starts with `/b2b/` and that has a menu entry is listed
-in the B2B section of the menu:
-
-```tsx
-// src/admin/routes/b2b/reports/page.tsx
-import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { DocumentText } from "@medusajs/icons"
-import { Container, Heading } from "@medusajs/ui"
-
-const Reports = () => (
-  <Container>
-    <Heading>Reports</Heading>
-  </Container>
-)
-
-export const config = defineRouteConfig({ label: "Reports", icon: DocumentText })
-
-export default Reports
-```
+The extension menu-item `permissions` field is accepted but ignored: it does not enforce authorization or hide the link. Native permission providers and native route gates remain active; the backend must authorize each request. Preserve these checks in extension routes and endpoints.
 
 ## B2B space
 
@@ -86,21 +46,21 @@ The B2B space needs the Manta Core plugin on the server. It reads and writes
 through the plugin's `/admin/b2b/*` routes. Without the plugin, the commerce
 settings answer 404 and the dashboard shows the native menu.
 
-**Commerce mode.** _Settings > Commerce_ stores the mode on the server through
+**Commerce mode.** **Settings → Commerce** stores the mode on the server through
 `/admin/b2b/settings/commerce`. The browser keeps no copy outside the query
 cache.
 
 | Mode             | Menu                                                                                                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mixed`          | The shared catalog first, then a **B2C** section (Orders, Customers, Price lists, Promotions) and a **B2B** section (Orders, Companies, Price lists, Promotions) |
-| `b2b_only`       | The shared catalog, then the B2B entries without headings. B2C order, draft, customer, price list and promotion pages redirect to their B2B page, and customer groups to company groups          |
+| `mixed`          | The shared catalog first, then a **B2C** section (Orders, Customers, Price lists, Promotions → Campaigns) and a **B2B** section (Orders, Companies, Price lists, Promotions → Campaigns) |
+| `b2b_only`       | The shared catalog, then the B2B entries without headings. B2C order, draft, customer, price list, promotion and campaign pages redirect to their B2B page, and customer groups to company groups          |
 
 Users who may not read the settings (403) get the `mixed` menu. The server
 still decides what they may do.
 
 **B2B pages.** The menu links to the Admin routes registered by installed
 plugins. Manta Core registers its order, draft, company, buyer, reservation,
-price list and promotion pages and their action routes. Both Admin shells
+price list, promotion and campaign pages and their action routes. Both Admin shells
 load the same registrations. The Core pages and their clients use the
 scoped Admin APIs. The dashboard places the registered links according to the
 store's commerce mode and keeps the route breadcrumbs.
@@ -148,13 +108,6 @@ a blocking problem.
 ## Limits
 
 Native 2.23.1 permission providers, role/policy pages, SSO and audit Admin integrations remain present and gated. The proprietary Enterprise backend modules are not included, enabled, licensed or qualified by this package. Follow [compatibility](compatibility.md) and retain the notices. Only compositions recorded in the final archive receipt are qualified; arbitrary third-party plugins and ejected changes need their own checks.
-
-## Development
-
-```bash
-npm run build   # dist/: ESM and CJS entries, CSS, fonts, type declarations
-npm test        # node:test suites for selection, install, inventory and eject
-```
 
 ## License
 

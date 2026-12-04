@@ -100,7 +100,7 @@ test("the B2B prefix reuses the native price list and promotion handlers", () =>
   assert.equal(b2bPriceListRoute.GET, nativePriceLists);
   assert.equal(b2bPriceListRoute.POST, nativePriceListRoute.POST);
   assert.equal(b2bPromotionRoute.GET, nativePromotionRoute.GET);
-  assert.equal(b2bPromotionRoute.POST, nativePromotionRoute.POST);
+  assert.equal(typeof b2bPromotionRoute.POST, "function"); // Composes compensating native campaign/promotion workflows.
   for (const method of ["GET", "POST", "DELETE"] as const) {
     assert.equal((b2bPriceList as any)[method], (nativePriceList as any)[method]);
     assert.equal((b2bPromotion as any)[method], (nativePromotion as any)[method]);
@@ -154,8 +154,12 @@ function commercialScope({
           : {
               graph: async (input: any) => {
                 graphs.push(input);
+                if (input.entity === "promotion_rule")
+                  return { data: promotionRules.filter((rule) => input.filters.id.includes(rule.id)).map((rule) => ({
+                    ...rule, promotions: [{ id: "promo_1" }], method_target_rules: [], method_buy_rules: [],
+                  })) };
                 if (input.fields.includes("rules.id"))
-                  return { data: [{ id: input.filters.id, rules: promotionRules }] };
+                  return { data: [{ id: input.filters.id, rules: promotionRules.map(({ id, attribute }) => ({ id, attribute })) }] };
                 const sql = fragment(input.filters);
                 const ids = /["']b2b["']/.test(sql) ? b2b : b2c;
                 return {
@@ -450,11 +454,11 @@ test("B2B creation validates company targets and adds them to native price and p
   const request = { params: {}, scope, body: { additional_data: { b2b_audience: input } } };
   const price = {
     ...request,
-    validatedBody: { rules: { "customer.groups.id": ["customer_group_1"] } },
+    validatedBody: { rules: { "region_id": ["region_1"] } },
   };
   assert.equal(await run(b2bPriceListRules, price), true);
   assert.deepEqual(price.validatedBody.rules, {
-    "customer.groups.id": ["customer_group_1"],
+    "region_id": ["region_1"],
     company_id: ["company_1"],
     company_group_ids: ["group_1"],
     commerce_type: ["b2b"],
@@ -502,5 +506,29 @@ test("native and B2B creation can load promotion rule defaults without exposing 
     for (const [method, suffix] of [["POST", "/null/rules"], ["GET", "/null"], ["GET", "/null/rules/batch"]]) {
       await assert.rejects(run(guard, { method, originalUrl: prefix+suffix, scope }), /not found/i);
     }
+  }
+});
+
+test("Price list edit roundtrips unchanged server criteria while rejecting injected or changed targets", async () => {
+  for (const [boundary, channel] of [[nativePriceListRules, "b2c"], [b2bPriceListRules, "b2b"]] as const) {
+    const stored = [
+      { attribute: "commerce_type", value: [channel] },
+      ...(channel === "b2b" ? [{ attribute: "company_id", value: ["comp_1"] }] : []),
+    ];
+    const ownRules = Object.fromEntries(stored.map((rule) => [rule.attribute, rule.value]));
+    const request = (rules: any) => ({ params: { id: "plist_1" }, validatedBody: { title: "Edit", rules }, scope: commercialScope({ priceListRules: stored }).scope });
+    const req = request({ ...ownRules, "region_id": ["reg_1"] });
+    assert.equal(await run(boundary, req), true);
+    assert.equal(await run(boundary, req), true, "Re-running the guard on a preserved native body must be idempotent");
+    assert.deepEqual(req.validatedBody.rules, { ...ownRules, region_id: ["reg_1"] });
+    const duplicateEcho = request({ ...ownRules, commerce_type: [channel, channel] });
+    assert.equal(await run(boundary, duplicateEcho), true);
+    assert.deepEqual(duplicateEcho.validatedBody.rules.commerce_type, [channel]);
+    for (const rules of [
+      { ...ownRules, commerce_type: [channel === "b2c" ? "b2b" : "b2c"] },
+      { ...ownRules, company_id: ["comp_injected"] },
+      { ...ownRules, company_group_ids: ["group_injected"] },
+      { ...ownRules, commerce_type: [] },
+    ]) await assert.rejects(run(boundary, request(rules)), /audience API/);
   }
 });

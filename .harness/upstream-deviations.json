@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "deviations": [
+    {
+      "id": "MEDUSA-2231-NATIVE-CREATE-PRODUCT-ARIA",
+      "version": 1,
+      "scope": {
+        "control": "Merchant admin journeys",
+        "release_version": "1.0.3",
+        "installation": "core-native",
+        "package": "@mantajs/core",
+        "medusa_version": "2.23.1",
+        "native_dashboard_version": "2.23.1",
+        "scenario_id": "CATALOGUE-01",
+        "route": "/app/products/create",
+        "allowed_raw_status": "failed",
+        "maximum_allowed_failed_scenarios": 1,
+        "never_applies_to": [
+          "core-dashboard",
+          "Any other failed/blocked/not_run scenario",
+          "Any functional Product persistence failure",
+          "Any Manta regression including Draft open-item global Save"
+        ]
+      },
+      "reason": "The unchanged native Medusa 2.23.1 Create Product screen mounts two aria-hidden dialogs. The accessible-role case fails without Manta; this is not a Manta feature regression.",
+      "raw_status_must_remain": "failed",
+      "failure_signature": {
+        "operation": "Accessible-role Save as draft button lookup/click timeout",
+        "visible_create_product_dialogs": 2,
+        "both_aria_hidden": "true",
+        "pointer_events": [
+          "none",
+          "auto"
+        ],
+        "current_accessible_save_as_draft_button_count": 0,
+        "dynamic_radix_ids_not_compared": true,
+        "same_failure_without_manta": true,
+        "no_unrelated_pageerror_or_http_cause": true,
+        "missing_or_different_signature": "block_exception"
+      },
+      "requirements": {
+        "versioned_adoption": "Adopt exact independently reviewed exception ID/version in tracked project profile/policy; no silent override of current policy.",
+        "candidate_binding": "Seal exact candidate source/tree, both final archive hashes, installed graphs, host/browser/toolchain, policy, matrix and proof hashes; missing/stale binding blocks.",
+        "preserved_raw_failure": "Run and retain CATALOGUE-01 raw failed, raw runner exit/status, snapshots and error. No passed/skip/not_applicable rewrite, omission or full-raw-green claim.",
+        "upstream_baseline": "Retain no-Manta reproduction and establish validity on unchanged native Product/dialog implementation and tested environment; version name alone is insufficient.",
+        "native_integrity": "Current run must verify all6578 official native Core-flows/Medusa files. Also bind actual native Dashboard Product/dialog source/package integrity, because6578 does not fingerprint that frontend cause.",
+        "fresh_functional_pointer": "On the same final Core-native archives/host as GREEN Draft run, normal measured unobstructed physical mouse click creates one native Product; reload+GET confirms it; UI edit+reload+GET confirms change. No force/DOM-ARIA surgery/mock/API write fallback.",
+        "other_journeys": "All other applicable scenarios and required regressions pass in both compositions; no second failed, blocked, not_run or cascading case allowed.",
+        "dashboard_accessibility": "Core+Manta Dashboard CATALOGUE-01 and all applicable accessible/keyboard cases pass normally. No exception in this profile; no global WCAG AA claim.",
+        "public_disclosure": "Distributed compatibility documentation discloses the native Medusa 2.23.1 Create Product assistive-accessibility limitation and the Manta Dashboard correction. Manual keyboard blocking was not established; no global accessibility or AA qualification is claimed.",
+        "other_gates": "All other required checks and five audits remain applicable, including security/dependencies/migrations/recovery and Draft open-item global Save green in both profiles.",
+        "seal_verify": "Seal and verify adopted profile/policy, candidate and evidence immediately before already authorized delivery; every nonzero verifier result stops delivery."
+      },
+      "expiry": {
+        "conditions": [
+          "Medusa/native Dashboard version changes from2.23.1",
+          "Native Product/list/create route, ancestor Outlet/layout or modal/dialog implementation/behavior changes",
+          "Manta extension/global Admin behavior affects this native Product path",
+          "Raw structural signature differs or functional pointer proof fails",
+          "Native integrity missing/failed",
+          "Host/browser/native graph/config changes without renewed validity review",
+          "Another release version without renewed scope review",
+          "Candidate/evidence/policy changes after sealing"
+        ],
+        "effect": "No automatic rollover; renewed evidence and independent scope review required."
+      },
+      "verdict_label": "Manta integration qualified with the disclosed native Medusa2.23.1 Create Product accessibility limitation",
+      "forbidden_claims": [
+        "All raw journeys passed",
+        "Native accessible Product test passed",
+        "CATALOGUE-01 not applicable",
+        "WCAG AA certified"
+      ]
+    }
+  ]
+}

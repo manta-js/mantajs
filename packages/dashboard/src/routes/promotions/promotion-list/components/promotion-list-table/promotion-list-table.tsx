@@ -4,7 +4,7 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { DataTableFeatures } from "../../../../../components/table/data-table/data-table-features"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, Outlet, useLoaderData } from "react-router-dom"
+import { Link, useLoaderData } from "react-router-dom"
 
 import { keepPreviousData } from "@tanstack/react-query"
 import { _DataTable } from "../../../../../components/table/data-table"
@@ -79,7 +79,6 @@ export const PromotionListTable = () => {
           { key: "updated_at", label: t("fields.updatedAt") },
         ]}
       />
-      <Outlet />
     </Container>
   )
 }

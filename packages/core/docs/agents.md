@@ -4,7 +4,7 @@
 
 Start with [the integration map](integration-recipes.md). It maps the need/actor/Company/commercial policy to routes, public imports and examples. This guide adds no parallel contract to [API](api.md), [extensions](extensions.md) and [security](security.md).
 
-1. Describe the requested outcome, authenticated actor, personal or Company context and public/private policy. Classify the need: Core, application, add-on or required extension. Do not invent roles, budgets or inherited permissions.
+1. Describe the requested outcome, authenticated actor, personal or Company context and public/private policy. Classify the need: Core, application, add-on or required extension. Do not invent roles, Company purchasing budgets or inherited permissions.
 2. Verify the received archive and its hash, then follow [installation](installation.md): exact versions, migrations and startup. The [historical baseline](verification.md) does not replace qualification of a new composition.
 3. Choose one starting entry in [the map](integration-recipes.md): Store registration, Admin preparation, personal purchase, Company checkout, merchant creation or privileged backend. Starter names/flags are not Core options.
 4. Run the corresponding example with application resources and compile public imports from the installed package. Read exact schemas before adding a field; do not infer an endpoint from its name.

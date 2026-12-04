@@ -1,3 +1,4 @@
+import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 import { PencilSquare, Trash } from "@medusajs/icons"
 import { AdminCampaign, AdminPromotion } from "@medusajs/types"
 import { Button, Checkbox, Container, Heading, usePrompt } from "@medusajs/ui"
@@ -34,6 +35,7 @@ export const CampaignPromotionSection = ({
 }: CampaignPromotionSectionProps) => {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const { t } = useTranslation()
+  const spacePath = useSpacePath()
   const prompt = usePrompt()
   const { canUpdate: canUpdateCampaign } = useCampaignPermissions()
   const { canUpdate: canUpdatePromotion, canRead: canReadPromotion } =
@@ -97,7 +99,7 @@ export const CampaignPromotionSection = ({
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{t("promotions.domain")}</Heading>
         {canManage && (
-          <Link to={`/campaigns/${campaign.id}/add-promotions`}>
+          <Link to={spacePath(`/campaigns/${campaign.id}/add-promotions`)}>
             <Button variant="secondary" size="small">
               {t("general.add")}
             </Button>
@@ -111,7 +113,7 @@ export const CampaignPromotionSection = ({
         pageSize={PAGE_SIZE}
         isLoading={isLoading}
         count={count}
-        navigateTo={(row) => `/promotions/${row.id}`}
+        navigateTo={(row) => spacePath(`/promotions/${row.id}`)}
         filters={filters}
         search
         pagination
@@ -153,6 +155,7 @@ export const PromotionActions = ({
   canUpdatePromotion: boolean
 }) => {
   const { t } = useTranslation()
+  const spacePath = useSpacePath()
   const { mutateAsync } = useAddOrRemoveCampaignPromotions(campaignId)
 
   const prompt = usePrompt()
@@ -186,7 +189,7 @@ export const PromotionActions = ({
         {
           icon: <PencilSquare />,
           label: t("actions.edit"),
-          to: `/promotions/${promotion.id}/edit`,
+          to: spacePath(`/promotions/${promotion.id}/edit`),
         },
       ],
     })

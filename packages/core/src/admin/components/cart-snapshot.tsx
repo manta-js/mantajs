@@ -45,8 +45,12 @@ export function CommercialSnapshot({
           )}
         </Text>
         <Text>
-          Shipping: {money(snapshot.shipping_total, snapshot.currency_code)}
+          Shipping:{" "}
+          {money(snapshot.shipping_subtotal ?? snapshot.shipping_total, snapshot.currency_code)}
         </Text>
+        {Number(snapshot.discount_total) > 0 && (
+          <Text>Discount: {money(-Number(snapshot.discount_total), snapshot.currency_code)}</Text>
+        )}
         <Text>Tax: {money(snapshot.tax_total, snapshot.currency_code)}</Text>
         <Text weight="plus">
           Total: {money(snapshot.total, snapshot.currency_code)}

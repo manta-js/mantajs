@@ -1,3 +1,5 @@
+import { useCommerceSpace } from "../../../../providers/commerce-space-provider"
+import { isBusinessOnlyPromotion } from "../../../../lib/commerce-space/promotion-targeting"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AdminCampaign, HttpTypes } from "@medusajs/types"
 import { Button, Checkbox, Hint, Tooltip, toast } from "@medusajs/ui"
@@ -35,6 +37,7 @@ const PAGE_SIZE = 50
 export const AddCampaignPromotionsForm = ({
   campaign,
 }: AddCampaignPromotionsFormProps) => {
+  const { space } = useCommerceSpace()
   const { t } = useTranslation()
   const { handleSuccess } = useRouteModal()
 
@@ -75,7 +78,7 @@ export const AddCampaignPromotionsForm = ({
     data: promotions ?? [],
     columns,
     enableRowSelection: (row) => {
-      return row.original.campaign_id !== campaign.id
+      return row.original.campaign_id !== campaign.id && (space !== "b2b" || isBusinessOnlyPromotion(row.original))
     },
     enablePagination: true,
     getRowId: (row) => row.id,
@@ -171,6 +174,7 @@ const columnHelper = createColumnHelper<
 
 const useColumns = () => {
   const base = usePromotionTableColumns()
+  const { space } = useCommerceSpace()
   const { t } = useTranslation()
 
   return useMemo(
@@ -198,6 +202,7 @@ const useColumns = () => {
             budgetType: string
           }
 
+          const wrongContext = space === "b2b" && !isBusinessOnlyPromotion(row.original)
           const isTypeSpend = budgetType === "spend"
           const isAdded = row.original.campaign_id === campaignId
           const isAddedToADiffCampaign =
@@ -212,7 +217,7 @@ const useColumns = () => {
           const Component = (
             <Checkbox
               checked={isIndeterminate ? "indeterminate" : isSelected}
-              disabled={isAdded || isAddedToADiffCampaign || currencyMismatch}
+              disabled={wrongContext || isAdded || isAddedToADiffCampaign || currencyMismatch}
               onCheckedChange={(value) => row.toggleSelected(!!value)}
               onClick={(e) => {
                 e.stopPropagation()
@@ -220,6 +225,9 @@ const useColumns = () => {
             />
           )
 
+          if (wrongContext) {
+            return <Tooltip content="Set business-only company availability on this promotion before adding it to a business campaign.">{Component}</Tooltip>
+          }
           if (isAddedToADiffCampaign) {
             return (
               <Tooltip
@@ -260,6 +268,6 @@ const useColumns = () => {
       }),
       ...base,
     ],
-    [t, base]
+    [t, base, space]
   )
 }

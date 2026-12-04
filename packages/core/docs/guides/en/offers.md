@@ -2,17 +2,15 @@
 
 Set commercial conditions for individual companies or company groups.
 
-@mantajs/core 1.0.2 · Medusa 2.23.1
+@mantajs/core 1.0.3 · Medusa 2.23.1
 
 ## Choose who the offer applies to
 
-In B2B Price Lists or B2B Promotions, choose Create. Use Companies for named accounts and Company groups for a group. Finish the native Medusa steps and save. The Core persists the selectors as pricing or promotion rules.
-
-![Company and Company Group targeting in the native price-list form](../../images/prices.png)
+With Manta Dashboard, open **Price Lists** or **Promotions** in the B2B section. With the default native Admin, use Core’s registered **Price Lists** or **Promotions** menu entries (`/app/b2b/price-lists` and `/app/b2b/promotions` with the default `/app` Admin path). Then select **Create**. Set **Companies**, **Company groups**, or both. When both are set, the Company must match both criteria. Complete the native Medusa steps and save. Core persists the selectors as pricing or promotion rules.
 
 ## Send the same targeting through the API
 
-Send the following optional field with the native create payload to POST /admin/b2b/price-lists or POST /admin/b2b/promotions. This is a payload fragment. The endpoint still requires the usual offer fields. Each selector accepts up to 100 existing IDs. GET the offer’s /audience subroute to verify the result.
+Send the following optional field with the native create payload to `POST /admin/b2b/price-lists` or `POST /admin/b2b/promotions`. This fragment targets named Companies only. For groups, use `company_group_ids`, alone or with `company_ids`. When both are supplied, the Company must match both criteria. The endpoint still requires the usual offer fields. Each selector accepts up to 100 existing IDs. Verify the result with `GET /admin/b2b/price-lists/:id/audience` or `GET /admin/b2b/promotions/:id/audience`.
 
 ```json
 {
@@ -20,27 +18,17 @@ Send the following optional field with the native create payload to POST /admin/
     "b2b_audience": {
       "company_ids": [
         "bcomp_example"
-      ],
-      "company_group_ids": [
-        "bgroup_example"
       ]
     }
   }
 }
 ```
 
-![Create Promotion with company and company group selections](../../images/promotions.png)
+## Campaigns and targeting
 
-## Target a promotion
-
-In B2B Promotions, select the native promotion type, then choose Companies and Company groups in Details. Complete the remaining native steps. The screenshot shows the targeting selection before the promotion is saved.
-
-![Company and Company Group targeting in native Promotion Details](../../images/promotions.png)
+Open **Campaigns** under B2B **Promotions** in Manta Dashboard, or use Core’s registered **Campaigns** entry (`/app/b2b/campaigns`) in the native Admin. Create the budget and dates, then associate promotions from the same B2B space. Set Companies/Company groups on each promotion, in its form or **Company audience**. The campaign does not propagate targeting rules to its promotions. It retains its B2B context even when empty; budgets and consumption follow the native Medusa engine. Core provides these pages with or without the `@mantajs/dashboard` package.
 
 ## References
 
-- [api](../../api.md)
-- [segmentation](../../segmentation.md)
-
-
-Screenshots on this page show the earlier Medusa2.23.0 edition with synthetic data. They illustrate the journey and do not qualify the current archive.
+- [API](../../api.md)
+- [Segmentation](../../segmentation.md)
