@@ -42192,6 +42192,164 @@ var AddCampaignPromotions = () => {
   return /* @__PURE__ */ jsx257(RouteFocusModal, { children: campaign && /* @__PURE__ */ jsx257(AddCampaignPromotionsForm, { campaign }) });
 };
 
+// packages/core/src/admin/commerce/draft-item-editor-context.tsx
+import {
+  createContext as createContext10,
+  useContext as useContext10,
+  useEffect as useEffect58,
+  useLayoutEffect,
+  useMemo as useMemo74,
+  useRef as useRef21,
+  useSyncExternalStore
+} from "react";
+
+// packages/core/src/admin/commerce/draft-item-editors.ts
+function createDraftItemEditors(draftId) {
+  const entries = /* @__PURE__ */ new Map();
+  const listeners = /* @__PURE__ */ new Set();
+  let pending;
+  let active = true;
+  let generation = 0;
+  const notify = () => listeners.forEach((listener) => listener());
+  function assertDraft(id2) {
+    if (!id2 || id2 !== draftId)
+      throw new Error("Item editor belongs to another draft");
+    if (!active) throw new Error("Item editor is no longer mounted");
+  }
+  return {
+    get saving() {
+      return !!pending;
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    activate() {
+      active = true;
+    },
+    dispose() {
+      active = false;
+      generation++;
+      entries.clear();
+    },
+    register(id2, lineId, editor) {
+      assertDraft(id2);
+      if (!lineId) throw new Error("An item identity is required");
+      entries.set(lineId, editor);
+      return () => {
+        if (entries.get(lineId) === editor) entries.delete(lineId);
+      };
+    },
+    save(id2, finalize) {
+      try {
+        assertDraft(id2);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      if (pending) return pending;
+      const currentGeneration = generation;
+      const assertCurrent = () => {
+        assertDraft(id2);
+        if (generation !== currentGeneration)
+          throw new Error("Item editor changed before saving completed");
+      };
+      let firstInvalid;
+      pending = Promise.resolve().then(async () => {
+        assertCurrent();
+        const snapshot = [...entries.entries()];
+        let valid = true;
+        for (const [, editor] of snapshot) {
+          if (!await editor.validate()) {
+            valid = false;
+            firstInvalid ??= editor;
+          }
+          assertCurrent();
+        }
+        if (!valid)
+          throw new Error("Review invalid item fields before saving.");
+        for (const [lineId, editor] of snapshot) {
+          assertCurrent();
+          if (entries.get(lineId) !== editor)
+            throw new Error("An item editor changed. Save again.");
+          await editor.commit();
+          assertCurrent();
+        }
+        const captured = new Set(snapshot.map(([, editor]) => editor));
+        if ([...entries.values()].some((editor) => !captured.has(editor)))
+          throw new Error("An item editor changed. Save again.");
+        assertCurrent();
+        await finalize();
+      }).finally(() => {
+        pending = void 0;
+        notify();
+        if (active && generation === currentGeneration)
+          firstInvalid?.focusInvalid?.();
+      });
+      notify();
+      return pending;
+    }
+  };
+}
+
+// packages/core/src/admin/commerce/draft-item-editor-context.tsx
+import { jsx as jsx258 } from "react/jsx-runtime";
+var Context = createContext10(null);
+function DraftItemEditorsProvider({
+  draftId,
+  children
+}) {
+  const registry = useMemo74(() => createDraftItemEditors(draftId), [draftId]);
+  useLayoutEffect(() => {
+    registry.activate();
+    return () => registry.dispose();
+  }, [registry]);
+  const value2 = useMemo74(() => ({ draftId, registry }), [draftId, registry]);
+  return /* @__PURE__ */ jsx258(Context.Provider, { value: value2, children });
+}
+function useBoundDraftItemEditors(draftId) {
+  const context = useContext10(Context);
+  if (!context || context.draftId !== draftId)
+    throw new Error("Item editor requires its own draft context");
+  return context.registry;
+}
+function useDraftItemEditor(draftId, lineId, editing, form, submit) {
+  const registry = useBoundDraftItemEditors(draftId);
+  const latest = useRef21({ form, submit });
+  latest.current = { form, submit };
+  useEffect58(() => {
+    if (!editing) return;
+    let mounted = true;
+    const unregister = registry.register(draftId, lineId, {
+      validate: () => latest.current.form.trigger(void 0, { shouldFocus: true }),
+      // Re-focus after the fieldset is unlocked. Disabled fields cannot take
+      // focus during the validation pass itself.
+      focusInvalid: () => {
+        requestAnimationFrame(() => {
+          if (mounted)
+            void latest.current.form.trigger(void 0, { shouldFocus: true });
+        });
+      },
+      commit: () => latest.current.form.handleSubmit(
+        (values) => latest.current.submit(values),
+        () => {
+          throw new Error("Review invalid item fields before saving.");
+        }
+      )()
+    });
+    return () => {
+      mounted = false;
+      unregister();
+    };
+  }, [registry, draftId, lineId, editing]);
+  return useSyncExternalStore(
+    registry.subscribe,
+    () => registry.saving,
+    () => false
+  );
+}
+
 // packages/core/src/admin/commerce/draft-source.mjs
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { LayoutComposer as LayoutComposer2 } from "@medusajs/dashboard/components";
@@ -42199,7 +42357,7 @@ import { usePermissions as usePermissions2, PermissionGuard as PermissionGuard2 
 
 // packages/core/src/admin/commerce/use-space-draft-columns.tsx.source
 import { createDataTableColumnHelper as createDataTableColumnHelper2 } from "@medusajs/ui";
-import { useMemo as useMemo74 } from "react";
+import { useMemo as useMemo75 } from "react";
 import { useTranslation as useTranslation191 } from "react-i18next";
 
 // packages/core/src/admin/commerce/company-draft.ts
@@ -42238,7 +42396,7 @@ var columnHelper21 = createDataTableColumnHelper2();
 var useSpaceDraftColumns = (columns) => {
   const { t: t2 } = useTranslation191();
   const { space } = useCommerceSpace();
-  return useMemo74(() => {
+  return useMemo75(() => {
     if (space !== "b2b") {
       return columns;
     }
@@ -42263,11 +42421,11 @@ var useSpaceDraftColumns = (columns) => {
 import { zodResolver as zodResolver30 } from "@hookform/resolvers/zod";
 import { Button as Button63, Divider as Divider6, Heading as Heading66, Input as Input32, toast as toast55 } from "@medusajs/ui";
 import { useMutation as useMutation47, useQuery as useQuery56, useQueryClient } from "@tanstack/react-query";
-import { useEffect as useEffect58 } from "react";
+import { useEffect as useEffect59 } from "react";
 import { useForm as useForm31, useWatch as useWatch18 } from "react-hook-form";
 import { useTranslation as useTranslation192 } from "react-i18next";
 import { z as z20 } from "zod";
-import { jsx as jsx258, jsxs as jsxs162 } from "react/jsx-runtime";
+import { jsx as jsx259, jsxs as jsxs162 } from "react/jsx-runtime";
 var companyPath = (id2) => `/admin/b2b/companies/${encodeURIComponent(id2)}`;
 async function listCompanies({ id: id2, q, offset, limit }) {
   if (id2 === void 0) {
@@ -42290,7 +42448,7 @@ var useSpaceDraftCreatePage = (NativePage) => {
   const { space } = useCommerceSpace();
   return space === "b2b" ? CompanyDraftCreatePage : NativePage;
 };
-var CompanyDraftCreatePage = () => /* @__PURE__ */ jsx258(RouteFocusModal, { children: /* @__PURE__ */ jsx258(CompanyDraftCreateForm, {}) });
+var CompanyDraftCreatePage = () => /* @__PURE__ */ jsx259(RouteFocusModal, { children: /* @__PURE__ */ jsx259(CompanyDraftCreateForm, {}) });
 var CompanyDraftCreateForm = () => {
   const { t: t2 } = useTranslation192();
   const { handleSuccess } = useRouteModal();
@@ -42360,7 +42518,7 @@ var CompanyDraftCreateForm = () => {
       value: channel.id
     }))
   });
-  useEffect58(() => {
+  useEffect59(() => {
     if (!addresses.data || addresses.isPlaceholderData) {
       return;
     }
@@ -42412,20 +42570,20 @@ var CompanyDraftCreateForm = () => {
     }
   };
   const fresh = (data) => data.isPlaceholderData ? [] : data.options;
-  return /* @__PURE__ */ jsx258(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs162(
+  return /* @__PURE__ */ jsx259(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs162(
     KeyboundForm,
     {
       className: "flex h-full flex-col overflow-hidden",
       onSubmit,
       children: [
-        /* @__PURE__ */ jsx258(RouteFocusModal.Header, {}),
-        /* @__PURE__ */ jsx258(RouteFocusModal.Body, { className: "flex flex-1 flex-col overflow-hidden", children: /* @__PURE__ */ jsx258("div", { className: "flex flex-1 flex-col items-center overflow-y-auto", children: /* @__PURE__ */ jsxs162("div", { className: "flex w-full max-w-[720px] flex-col gap-y-6 px-2 py-16", children: [
+        /* @__PURE__ */ jsx259(RouteFocusModal.Header, {}),
+        /* @__PURE__ */ jsx259(RouteFocusModal.Body, { className: "flex flex-1 flex-col overflow-hidden", children: /* @__PURE__ */ jsx259("div", { className: "flex flex-1 flex-col items-center overflow-y-auto", children: /* @__PURE__ */ jsxs162("div", { className: "flex w-full max-w-[720px] flex-col gap-y-6 px-2 py-16", children: [
           /* @__PURE__ */ jsxs162("div", { children: [
-            /* @__PURE__ */ jsx258(RouteFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsx258(Heading66, { children: t2("b2b.drafts.create.title") }) }),
-            /* @__PURE__ */ jsx258(RouteFocusModal.Description, { asChild: true, children: /* @__PURE__ */ jsx258("span", { className: "sr-only", children: t2("b2b.drafts.create.description") }) })
+            /* @__PURE__ */ jsx259(RouteFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsx259(Heading66, { children: t2("b2b.drafts.create.title") }) }),
+            /* @__PURE__ */ jsx259(RouteFocusModal.Description, { asChild: true, children: /* @__PURE__ */ jsx259("span", { className: "sr-only", children: t2("b2b.drafts.create.description") }) })
           ] }),
-          /* @__PURE__ */ jsx258(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx258(
+          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx259(
             ComboboxField,
             {
               control: form.control,
@@ -42438,8 +42596,8 @@ var CompanyDraftCreateForm = () => {
               onValueChange: onCompanyChange
             }
           ),
-          /* @__PURE__ */ jsx258(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx258(
+          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx259(
             ComboboxField,
             {
               control: form.control,
@@ -42453,24 +42611,24 @@ var CompanyDraftCreateForm = () => {
               onValueChange: onBuyerChange
             }
           ),
-          /* @__PURE__ */ jsx258(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx258(
+          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx259(
             Form.Field,
             {
               control: form.control,
               name: "email",
-              render: ({ field }) => /* @__PURE__ */ jsx258(Form.Item, { children: /* @__PURE__ */ jsx258(
+              render: ({ field }) => /* @__PURE__ */ jsx259(Form.Item, { children: /* @__PURE__ */ jsx259(
                 FieldRow,
                 {
                   label: t2("b2b.drafts.create.contact"),
                   hint: t2("b2b.drafts.create.contactHint"),
-                  children: /* @__PURE__ */ jsx258(Form.Control, { children: /* @__PURE__ */ jsx258(Input32, { ...field, type: "email", autoComplete: "off" }) })
+                  children: /* @__PURE__ */ jsx259(Form.Control, { children: /* @__PURE__ */ jsx259(Input32, { ...field, type: "email", autoComplete: "off" }) })
                 }
               ) })
             }
           ),
-          /* @__PURE__ */ jsx258(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx258(
+          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx259(
             ComboboxField,
             {
               control: form.control,
@@ -42482,8 +42640,8 @@ var CompanyDraftCreateForm = () => {
               disabled: !companyId
             }
           ),
-          /* @__PURE__ */ jsx258(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx258(
+          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx259(
             ComboboxField,
             {
               control: form.control,
@@ -42496,8 +42654,8 @@ var CompanyDraftCreateForm = () => {
               searchable: true
             }
           ),
-          /* @__PURE__ */ jsx258(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx258(
+          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx259(
             ComboboxField,
             {
               control: form.control,
@@ -42510,9 +42668,9 @@ var CompanyDraftCreateForm = () => {
             }
           )
         ] }) }) }),
-        /* @__PURE__ */ jsx258(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs162("div", { className: "flex justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx258(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx258(Button63, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx258(Button63, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
+        /* @__PURE__ */ jsx259(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs162("div", { className: "flex justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx259(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx259(Button63, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx259(Button63, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
         ] }) })
       ]
     }
@@ -42525,12 +42683,12 @@ var FieldRow = ({
   children
 }) => /* @__PURE__ */ jsxs162("div", { className: "grid grid-cols-2 gap-x-3", children: [
   /* @__PURE__ */ jsxs162("div", { className: "flex flex-col gap-y-1", children: [
-    /* @__PURE__ */ jsx258(Form.Label, { optional, children: label }),
-    /* @__PURE__ */ jsx258(Form.Hint, { children: hint })
+    /* @__PURE__ */ jsx259(Form.Label, { optional, children: label }),
+    /* @__PURE__ */ jsx259(Form.Hint, { children: hint })
   ] }),
   /* @__PURE__ */ jsxs162("div", { children: [
     children,
-    /* @__PURE__ */ jsx258(Form.ErrorMessage, {})
+    /* @__PURE__ */ jsx259(Form.ErrorMessage, {})
   ] })
 ] });
 var ComboboxField = ({
@@ -42544,12 +42702,12 @@ var ComboboxField = ({
   optional,
   searchable,
   onValueChange
-}) => /* @__PURE__ */ jsx258(
+}) => /* @__PURE__ */ jsx259(
   Form.Field,
   {
     control,
     name,
-    render: ({ field: { onChange, ...field } }) => /* @__PURE__ */ jsx258(Form.Item, { children: /* @__PURE__ */ jsx258(FieldRow, { label, hint, optional, children: /* @__PURE__ */ jsx258(Form.Control, { children: /* @__PURE__ */ jsx258(
+    render: ({ field: { onChange, ...field } }) => /* @__PURE__ */ jsx259(Form.Item, { children: /* @__PURE__ */ jsx259(FieldRow, { label, hint, optional, children: /* @__PURE__ */ jsx259(Form.Control, { children: /* @__PURE__ */ jsx259(
       Combobox,
       {
         ...field,
@@ -42574,11 +42732,11 @@ var ComboboxField = ({
 // packages/core/src/admin/commerce/draft-source.mjs
 import { Avatar as Avatar3, Badge as Badge21, Button as Button64, Container as Container30, Copy as Copy7, CurrencyInput as CurrencyInput13, DataTable as DataTable3, Divider as Divider7, Drawer as Drawer5, DropdownMenu as DropdownMenu9, FocusModal as FocusModal3, Heading as Heading67, Hint as Hint3, IconButton as IconButton20, Input as Input33, Kbd as Kbd3, Label as Label9, Prompt as Prompt3, Select as Select8, Skeleton as Skeleton2, StatusBadge as StatusBadge8, Switch as Switch11, Text as Text63, Tooltip as Tooltip32, clx as clx51, createDataTableColumnHelper as createDataTableColumnHelper3, createDataTableFilterHelper as createDataTableFilterHelper4, toast as toast56, useDataTable as useDataTable4, usePrompt as usePrompt22 } from "@medusajs/ui";
 import { keepPreviousData as keepPreviousData11, useInfiniteQuery as useInfiniteQuery4, useMutation as useMutation48, useQuery as useQuery57, useQueryClient as useQueryClient2 } from "@tanstack/react-query";
-import React15, { Fragment as Fragment29, Suspense as Suspense2, createContext as createContext10, forwardRef as forwardRef10, useCallback as useCallback31, useContext as useContext10, useDeferredValue as useDeferredValue3, useEffect as useEffect59, useId as useId3, useImperativeHandle as useImperativeHandle4, useMemo as useMemo75, useRef as useRef21, useState as useState86, useTransition } from "react";
+import React15, { Fragment as Fragment29, Suspense as Suspense2, createContext as createContext11, forwardRef as forwardRef10, useCallback as useCallback31, useContext as useContext11, useDeferredValue as useDeferredValue3, useEffect as useEffect60, useId as useId3, useImperativeHandle as useImperativeHandle4, useMemo as useMemo76, useRef as useRef22, useState as useState86, useTransition } from "react";
 import { useTranslation as useTranslation193 } from "react-i18next";
 import { Link as Link15, useBlocker as useBlocker2, useLocation as useLocation4, useNavigate as useNavigate21, useParams as useParams32, useSearchParams as useSearchParams12 } from "react-router-dom";
 import { ArrowDownMini as ArrowDownMini2, ArrowPath as ArrowPath4, ArrowUpMini as ArrowUpMini2, ArrowUpRightOnBox as ArrowUpRightOnBox5, Buildings as Buildings2, Channels, Check as Check2, CheckMini as CheckMini4, Component as Component3, CurrencyDollar as CurrencyDollar3, EllipseMiniSolid as EllipseMiniSolid6, EllipsisHorizontal as EllipsisHorizontal2, EllipsisVertical as EllipsisVertical2, Envelope as Envelope2, ExclamationCircleSolid as ExclamationCircleSolid3, FlyingBox as FlyingBox2, InformationCircleSolid as InformationCircleSolid7, Minus, PencilSquare as PencilSquare20, Photo as Photo2, Plus as Plus4, PlusMini as PlusMini4, ReceiptPercent as ReceiptPercent5, Shopping, SquareTwoStack as SquareTwoStack3, Trash as Trash12, TriangleDownMini as TriangleDownMini5, TriangleRightMini, TrianglesMini as TrianglesMini3, TruckFast, XMark as XMark7, XMarkMini as XMarkMini10 } from "@medusajs/icons";
-import { Fragment as Fragment$1, jsx as jsx259, jsxs as jsxs163 } from "react/jsx-runtime";
+import { Fragment as Fragment$1, jsx as jsx260, jsxs as jsxs163 } from "react/jsx-runtime";
 import { format as format4, formatDistance as formatDistance2, sub as sub2, subDays as subDays2, subMonths as subMonths2 } from "date-fns";
 import { enUS as enUS3 } from "date-fns/locale";
 import { zodResolver as zodResolver31 } from "@hookform/resolvers/zod";
@@ -42601,51 +42759,51 @@ function useQueryParams2(keys, prefix) {
   return result;
 }
 var ConditionalTooltip2 = ({ children, showTooltip = false, ...props }) => {
-  if (showTooltip) return /* @__PURE__ */ jsx259(Tooltip32, {
+  if (showTooltip) return /* @__PURE__ */ jsx260(Tooltip32, {
     ...props,
     children
   });
   return children;
 };
 var ActionMenu2 = ({ groups, variant = "transparent", children }) => {
-  const inner = children ?? /* @__PURE__ */ jsx259(IconButton20, {
+  const inner = children ?? /* @__PURE__ */ jsx260(IconButton20, {
     size: "small",
     variant,
-    children: /* @__PURE__ */ jsx259(EllipsisHorizontal2, {})
+    children: /* @__PURE__ */ jsx260(EllipsisHorizontal2, {})
   });
-  return /* @__PURE__ */ jsxs163(DropdownMenu9, { children: [/* @__PURE__ */ jsx259(DropdownMenu9.Trigger, {
+  return /* @__PURE__ */ jsxs163(DropdownMenu9, { children: [/* @__PURE__ */ jsx260(DropdownMenu9.Trigger, {
     asChild: true,
     children: inner
-  }), /* @__PURE__ */ jsx259(DropdownMenu9.Content, { children: groups.map((group, index) => {
+  }), /* @__PURE__ */ jsx260(DropdownMenu9.Content, { children: groups.map((group, index) => {
     if (!group.actions.length) return null;
     const isLast = index === groups.length - 1;
     return /* @__PURE__ */ jsxs163(DropdownMenu9.Group, { children: [group.actions.map((action, index2) => {
-      const Wrapper = action.disabledTooltip ? ({ children: children2 }) => /* @__PURE__ */ jsx259(ConditionalTooltip2, {
+      const Wrapper = action.disabledTooltip ? ({ children: children2 }) => /* @__PURE__ */ jsx260(ConditionalTooltip2, {
         showTooltip: action.disabled,
         content: action.disabledTooltip,
         side: "right",
-        children: /* @__PURE__ */ jsx259("div", { children: children2 })
+        children: /* @__PURE__ */ jsx260("div", { children: children2 })
       }) : "div";
-      if (action.onClick) return /* @__PURE__ */ jsx259(Wrapper, { children: /* @__PURE__ */ jsxs163(DropdownMenu9.Item, {
+      if (action.onClick) return /* @__PURE__ */ jsx260(Wrapper, { children: /* @__PURE__ */ jsxs163(DropdownMenu9.Item, {
         disabled: action.disabled,
         onClick: (e) => {
           e.stopPropagation();
           action.onClick();
         },
         className: clx51("[&_svg]:text-ui-fg-subtle flex items-center gap-x-2", { "[&_svg]:text-ui-fg-disabled": action.disabled }),
-        children: [action.icon, /* @__PURE__ */ jsx259("span", { children: action.label })]
+        children: [action.icon, /* @__PURE__ */ jsx260("span", { children: action.label })]
       }) }, index2);
-      return /* @__PURE__ */ jsx259(Wrapper, { children: /* @__PURE__ */ jsx259(DropdownMenu9.Item, {
+      return /* @__PURE__ */ jsx260(Wrapper, { children: /* @__PURE__ */ jsx260(DropdownMenu9.Item, {
         className: clx51("[&_svg]:text-ui-fg-subtle flex items-center gap-x-2", { "[&_svg]:text-ui-fg-disabled": action.disabled }),
         asChild: true,
         disabled: action.disabled,
         children: /* @__PURE__ */ jsxs163(Link15, {
           to: action.to,
           onClick: (e) => e.stopPropagation(),
-          children: [action.icon, /* @__PURE__ */ jsx259("span", { children: action.label })]
+          children: [action.icon, /* @__PURE__ */ jsx260("span", { children: action.label })]
         })
       }) }, index2);
-    }), !isLast && /* @__PURE__ */ jsx259(DropdownMenu9.Separator, {})] }, index);
+    }), !isLast && /* @__PURE__ */ jsx260(DropdownMenu9.Separator, {})] }, index);
   }) })] });
 };
 var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, getRowId, rowCount = 0, enablePagination = true, enableSearch = true, autoFocusSearch = false, rowHref, heading, subHeading, prefix, pageSize = 10, emptyState, rowSelection, isLoading = false, layout = "auto" }) => {
@@ -42763,27 +42921,27 @@ var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, 
         },
         children: [/* @__PURE__ */ jsxs163("div", {
           className: "flex w-full items-center justify-between gap-2",
-          children: [shouldRenderHeading && /* @__PURE__ */ jsxs163("div", { children: [heading && /* @__PURE__ */ jsx259(Heading67, { children: heading }), subHeading && /* @__PURE__ */ jsx259(Text63, {
+          children: [shouldRenderHeading && /* @__PURE__ */ jsxs163("div", { children: [heading && /* @__PURE__ */ jsx260(Heading67, { children: heading }), subHeading && /* @__PURE__ */ jsx260(Text63, {
             size: "small",
             className: "text-ui-fg-subtle",
             children: subHeading
           })] }), /* @__PURE__ */ jsxs163("div", {
             className: "flex items-center justify-end gap-x-2 md:hidden",
             children: [
-              enableFiltering && /* @__PURE__ */ jsx259(DataTable3.FilterMenu, { tooltip: t2("filters.filterLabel") }),
-              /* @__PURE__ */ jsx259(DataTable3.SortingMenu, { tooltip: t2("filters.sortLabel") }),
-              actionMenu && /* @__PURE__ */ jsx259(ActionMenu2, {
+              enableFiltering && /* @__PURE__ */ jsx260(DataTable3.FilterMenu, { tooltip: t2("filters.filterLabel") }),
+              /* @__PURE__ */ jsx260(DataTable3.SortingMenu, { tooltip: t2("filters.sortLabel") }),
+              actionMenu && /* @__PURE__ */ jsx260(ActionMenu2, {
                 variant: "primary",
                 ...actionMenu
               }),
-              action && /* @__PURE__ */ jsx259(DataTableAction2, { ...action })
+              action && /* @__PURE__ */ jsx260(DataTableAction2, { ...action })
             ]
           })]
         }), /* @__PURE__ */ jsxs163("div", {
           className: "flex w-full items-center gap-2 md:justify-end",
-          children: [enableSearch && /* @__PURE__ */ jsx259("div", {
+          children: [enableSearch && /* @__PURE__ */ jsx260("div", {
             className: "w-full md:w-auto",
-            children: /* @__PURE__ */ jsx259(DataTable3.Search, {
+            children: /* @__PURE__ */ jsx260(DataTable3.Search, {
               "data-modal-id": "modal-search-input",
               placeholder: t2("filters.searchLabel"),
               autoFocus: autoFocusSearch
@@ -42791,26 +42949,26 @@ var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, 
           }), /* @__PURE__ */ jsxs163("div", {
             className: "hidden items-center gap-x-2 md:flex",
             children: [
-              enableFiltering && /* @__PURE__ */ jsx259(DataTable3.FilterMenu, { tooltip: t2("filters.filterLabel") }),
-              /* @__PURE__ */ jsx259(DataTable3.SortingMenu, { tooltip: t2("filters.sortLabel") }),
-              actionMenu && /* @__PURE__ */ jsx259(ActionMenu2, {
+              enableFiltering && /* @__PURE__ */ jsx260(DataTable3.FilterMenu, { tooltip: t2("filters.filterLabel") }),
+              /* @__PURE__ */ jsx260(DataTable3.SortingMenu, { tooltip: t2("filters.sortLabel") }),
+              actionMenu && /* @__PURE__ */ jsx260(ActionMenu2, {
                 variant: "primary",
                 ...actionMenu
               }),
-              action && /* @__PURE__ */ jsx259(DataTableAction2, { ...action })
+              action && /* @__PURE__ */ jsx260(DataTableAction2, { ...action })
             ]
           })]
         })]
       }),
-      /* @__PURE__ */ jsx259(DataTable3.Table, { emptyState }),
-      enablePagination && /* @__PURE__ */ jsx259(DataTable3.Pagination, { translations: {
+      /* @__PURE__ */ jsx260(DataTable3.Table, { emptyState }),
+      enablePagination && /* @__PURE__ */ jsx260(DataTable3.Pagination, { translations: {
         of: t2("general.of"),
         results: t2("general.results"),
         pages: t2("general.pages"),
         prev: t2("general.prev"),
         next: t2("general.next")
       } }),
-      enableCommands && /* @__PURE__ */ jsx259(DataTable3.CommandBar, { selectedLabel: (count) => `${count} selected` })
+      enableCommands && /* @__PURE__ */ jsx260(DataTable3.CommandBar, { selectedLabel: (count) => `${count} selected` })
     ]
   });
 };
@@ -42854,15 +43012,15 @@ var DataTableAction2 = ({ label, disabled, ...props }) => {
     type: "button",
     variant: "secondary"
   };
-  if ("to" in props) return /* @__PURE__ */ jsx259(Button64, {
+  if ("to" in props) return /* @__PURE__ */ jsx260(Button64, {
     ...buttonProps,
     asChild: true,
-    children: /* @__PURE__ */ jsx259(Link15, {
+    children: /* @__PURE__ */ jsx260(Link15, {
       to: props.to,
       children: label
     })
   });
-  return /* @__PURE__ */ jsx259(Button64, {
+  return /* @__PURE__ */ jsx260(Button64, {
     ...buttonProps,
     onClick: props.onClick,
     children: label
@@ -43360,12 +43518,12 @@ var getFullDate = ({ date: date3, includeTime = false }) => {
 var filterHelper4 = createDataTableFilterHelper4();
 var useDateFilterOptions = () => {
   const { t: t2 } = useTranslation193();
-  const today2 = useMemo75(() => {
+  const today2 = useMemo76(() => {
     const date3 = /* @__PURE__ */ new Date();
     date3.setHours(0, 0, 0, 0);
     return date3;
   }, []);
-  return useMemo75(() => {
+  return useMemo76(() => {
     return [
       {
         label: t2("filters.date.today"),
@@ -43393,7 +43551,7 @@ var useDateFilterOptions = () => {
 var useDataTableDateFilters2 = (disableRangeOption) => {
   const { t: t2 } = useTranslation193();
   const dateFilterOptions = useDateFilterOptions();
-  const rangeOptions = useMemo75(() => {
+  const rangeOptions = useMemo76(() => {
     if (disableRangeOption) return { disableRangeOption: true };
     return {
       rangeOptionStartLabel: t2("filters.date.starting"),
@@ -43406,7 +43564,7 @@ var useDataTableDateFilters2 = (disableRangeOption) => {
     t2,
     dateFilterOptions
   ]);
-  return useMemo75(() => {
+  return useMemo76(() => {
     return [filterHelper4.accessor("created_at", {
       type: "date",
       label: t2("fields.createdAt"),
@@ -43463,9 +43621,9 @@ var EDIT_DRAFT_ORDER_SHIPPING_PERMISSIONS = [
 var PAGE_SIZE16 = 20;
 var Breadcrumb = () => {
   const { t: t2 } = useTranslation193();
-  return /* @__PURE__ */ jsx259(Fragment$1, { children: t2("draftOrders.domain") });
+  return /* @__PURE__ */ jsx260(Fragment$1, { children: t2("draftOrders.domain") });
 };
-var handle$12 = { breadcrumb: () => /* @__PURE__ */ jsx259(Breadcrumb, {}) };
+var handle$12 = { breadcrumb: () => /* @__PURE__ */ jsx260(Breadcrumb, {}) };
 var List = () => {
   const { t: t2 } = useTranslation193();
   const queryParams = useDraftOrderTableQuery({ pageSize: PAGE_SIZE16 });
@@ -43479,14 +43637,14 @@ var List = () => {
   const { hasAllPermissions } = usePermissions2();
   const canCreate = hasAllPermissions(CREATE_DRAFT_ORDER_PERMISSIONS);
   if (isError) throw error;
-  return /* @__PURE__ */ jsx259(LayoutComposer2, {
+  return /* @__PURE__ */ jsx260(LayoutComposer2, {
     widgetsZonePrefix: "draft_order.list",
     preferredLayoutId: "core:single-column",
-    sections: { main: /* @__PURE__ */ jsx259(LayoutComposer2.Entry, {
+    sections: { main: /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
       id: "DraftOrderListTable",
-      children: /* @__PURE__ */ jsx259(Container30, {
+      children: /* @__PURE__ */ jsx260(Container30, {
         className: "p-0",
-        children: /* @__PURE__ */ jsx259(DataTable$1, {
+        children: /* @__PURE__ */ jsx260(DataTable$1, {
           data: draft_orders,
           getRowId: (row) => row.id,
           columns,
@@ -43524,7 +43682,7 @@ var config = defineRouteConfig({
 var columnHelper$1 = createDataTableColumnHelper3();
 var useColumns$1 = () => {
   const { t: t2 } = useTranslation193();
-  return useMemo75(() => [
+  return useMemo76(() => [
     columnHelper$1.accessor("display_id", {
       header: t2("orders.fields.displayId"),
       cell: ({ getValue: getValue2 }) => {
@@ -43535,12 +43693,12 @@ var useColumns$1 = () => {
     columnHelper$1.accessor("created_at", {
       header: t2("fields.date"),
       cell: ({ getValue: getValue2 }) => {
-        return /* @__PURE__ */ jsx259(Tooltip32, {
+        return /* @__PURE__ */ jsx260(Tooltip32, {
           content: getFullDate({
             date: getValue2(),
             includeTime: true
           }),
-          children: /* @__PURE__ */ jsx259("span", { children: getFullDate({ date: getValue2() }) })
+          children: /* @__PURE__ */ jsx260("span", { children: getFullDate({ date: getValue2() }) })
         });
       },
       enableSorting: true
@@ -43596,7 +43754,7 @@ var useFilters = () => {
     throwOnError: true,
     enabled: canReadRegions
   });
-  return useMemo75(() => {
+  return useMemo76(() => {
     const filters = [];
     if (canReadCustomers) filters.push({
       id: "customer_id",
@@ -45445,18 +45603,18 @@ var AddressCard = ({ customerId, addressId, tag = "shipping", onRemove }) => {
   return /* @__PURE__ */ jsxs163("div", {
     className: "px-3 py-2 rounded-lg bg-ui-bg-component shadow-elevation-card-rest flex items-center gap-4",
     children: [
-      !(!isPending && !!address) ? /* @__PURE__ */ jsx259(LoadingState$1, {}) : /* @__PURE__ */ jsx259(AddressInfo, { address }),
-      /* @__PURE__ */ jsx259(Badge21, {
+      !(!isPending && !!address) ? /* @__PURE__ */ jsx260(LoadingState$1, {}) : /* @__PURE__ */ jsx260(AddressInfo, { address }),
+      /* @__PURE__ */ jsx260(Badge21, {
         size: "2xsmall",
         children: tag === "shipping" ? "Shipping" : "Billing"
       }),
-      onRemove && /* @__PURE__ */ jsx259(IconButton20, {
+      onRemove && /* @__PURE__ */ jsx260(IconButton20, {
         className: "shrink-0",
         variant: "transparent",
         size: "small",
         onClick: onRemove,
         type: "button",
-        children: /* @__PURE__ */ jsx259(XMark7, {})
+        children: /* @__PURE__ */ jsx260(XMark7, {})
       })
     ]
   });
@@ -45465,9 +45623,9 @@ var LoadingState$1 = () => {
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex flex-col gap-0.5",
     children: [
-      /* @__PURE__ */ jsx259(Skeleton2, { className: "w-20 h-5" }),
-      /* @__PURE__ */ jsx259(Skeleton2, { className: "w-16 h-5" }),
-      /* @__PURE__ */ jsx259(Skeleton2, { className: "w-16 h-5" })
+      /* @__PURE__ */ jsx260(Skeleton2, { className: "w-20 h-5" }),
+      /* @__PURE__ */ jsx260(Skeleton2, { className: "w-16 h-5" }),
+      /* @__PURE__ */ jsx260(Skeleton2, { className: "w-16 h-5" })
     ]
   });
 };
@@ -45475,7 +45633,7 @@ var AddressInfo = ({ address }) => {
   const addressSegments = getFormattedAddress2(address);
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex flex-col flex-1",
-    children: [address.address_name && /* @__PURE__ */ jsx259(Text63, {
+    children: [address.address_name && /* @__PURE__ */ jsx260(Text63, {
       size: "small",
       weight: "plus",
       leading: "compact",
@@ -45493,22 +45651,22 @@ var CustomerCard = ({ customerId, onRemove }) => {
   if (isError) throw error;
   return /* @__PURE__ */ jsxs163("div", {
     className: "px-3 py-2 rounded-lg bg-ui-bg-component shadow-elevation-card-rest flex items-center gap-4",
-    children: [!(!isPending && !!customer) ? /* @__PURE__ */ jsx259(LoadingState, {}) : /* @__PURE__ */ jsx259(CustomerInfo2, { customer }), onRemove && /* @__PURE__ */ jsx259(IconButton20, {
+    children: [!(!isPending && !!customer) ? /* @__PURE__ */ jsx260(LoadingState, {}) : /* @__PURE__ */ jsx260(CustomerInfo2, { customer }), onRemove && /* @__PURE__ */ jsx260(IconButton20, {
       className: "shrink-0",
       variant: "transparent",
       size: "small",
       onClick: onRemove,
       type: "button",
-      children: /* @__PURE__ */ jsx259(XMark7, {})
+      children: /* @__PURE__ */ jsx260(XMark7, {})
     })]
   });
 };
 var LoadingState = () => {
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex items-center gap-4",
-    children: [/* @__PURE__ */ jsx259(Skeleton2, { className: "w-7 h-7 rounded-full" }), /* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsx260(Skeleton2, { className: "w-7 h-7 rounded-full" }), /* @__PURE__ */ jsxs163("div", {
       className: "flex flex-col gap-y-1",
-      children: [/* @__PURE__ */ jsx259(Skeleton2, { className: "w-20 h-5" }), /* @__PURE__ */ jsx259(Skeleton2, { className: "w-16 h-5" })]
+      children: [/* @__PURE__ */ jsx260(Skeleton2, { className: "w-20 h-5" }), /* @__PURE__ */ jsx260(Skeleton2, { className: "w-16 h-5" })]
     })]
   });
 };
@@ -45517,19 +45675,19 @@ var CustomerInfo2 = ({ customer }) => {
   const fallback = name ? name[0] : customer.email?.[0] || "-";
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex items-center gap-4 flex-1",
-    children: [/* @__PURE__ */ jsx259(Avatar3, {
+    children: [/* @__PURE__ */ jsx260(Avatar3, {
       size: "small",
       fallback,
       className: "w-6 h-6"
     }), /* @__PURE__ */ jsxs163("div", {
       className: "flex flex-col flex-1 overflow-hidden",
-      children: [name && /* @__PURE__ */ jsx259(Text63, {
+      children: [name && /* @__PURE__ */ jsx260(Text63, {
         leading: "compact",
         size: "small",
         weight: "plus",
         className: "truncate",
         children: name
-      }), /* @__PURE__ */ jsx259(Text63, {
+      }), /* @__PURE__ */ jsx260(Text63, {
         leading: "compact",
         size: "small",
         className: "text-ui-fg-subtle truncate",
@@ -45539,17 +45697,17 @@ var CustomerInfo2 = ({ customer }) => {
   });
 };
 var Provider2 = FormProvider2;
-var FormFieldContext2 = createContext10({});
+var FormFieldContext2 = createContext11({});
 var Field2 = ({ ...props }) => {
-  return /* @__PURE__ */ jsx259(FormFieldContext2.Provider, {
+  return /* @__PURE__ */ jsx260(FormFieldContext2.Provider, {
     value: { name: props.name },
-    children: /* @__PURE__ */ jsx259(Controller9, { ...props })
+    children: /* @__PURE__ */ jsx260(Controller9, { ...props })
   });
 };
-var FormItemContext2 = createContext10({});
+var FormItemContext2 = createContext11({});
 var useFormField2 = () => {
-  const fieldContext = useContext10(FormFieldContext2);
-  const itemContext = useContext10(FormItemContext2);
+  const fieldContext = useContext11(FormFieldContext2);
+  const itemContext = useContext11(FormItemContext2);
   const { getFieldState } = useFormContext2();
   const formState = useFormState2({ name: fieldContext.name });
   const fieldState = getFieldState(fieldContext.name, formState);
@@ -45567,9 +45725,9 @@ var useFormField2 = () => {
 };
 var Item$2 = forwardRef10(({ className, ...props }, ref) => {
   const id2 = useId3();
-  return /* @__PURE__ */ jsx259(FormItemContext2.Provider, {
+  return /* @__PURE__ */ jsx260(FormItemContext2.Provider, {
     value: { id: id2 },
-    children: /* @__PURE__ */ jsx259("div", {
+    children: /* @__PURE__ */ jsx260("div", {
       ref,
       className: clx51("flex flex-col gap-y-2", className),
       ...props
@@ -45582,7 +45740,7 @@ var Label$1 = forwardRef10(({ className, optional = false, tooltip, icon, varian
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex items-center gap-x-1",
     children: [
-      /* @__PURE__ */ jsx259(Label9, {
+      /* @__PURE__ */ jsx260(Label9, {
         id: formLabelId,
         ref,
         className: clx51({ "text-ui-fg-subtle": variant === "subtle" }, className),
@@ -45591,12 +45749,12 @@ var Label$1 = forwardRef10(({ className, optional = false, tooltip, icon, varian
         weight: variant === "default" ? "plus" : "regular",
         ...props
       }),
-      tooltip && /* @__PURE__ */ jsx259(Tooltip32, {
+      tooltip && /* @__PURE__ */ jsx260(Tooltip32, {
         content: tooltip,
-        children: /* @__PURE__ */ jsx259(InformationCircleSolid7, { className: "text-ui-fg-muted" })
+        children: /* @__PURE__ */ jsx260(InformationCircleSolid7, { className: "text-ui-fg-muted" })
       }),
       icon,
-      optional && /* @__PURE__ */ jsx259(Text63, {
+      optional && /* @__PURE__ */ jsx260(Text63, {
         size: "small",
         leading: "compact",
         className: "text-ui-fg-muted",
@@ -45608,7 +45766,7 @@ var Label$1 = forwardRef10(({ className, optional = false, tooltip, icon, varian
 Label$1.displayName = "Form.Label";
 var Control7 = forwardRef10(({ ...props }, ref) => {
   const { error, formItemId, formDescriptionId, formErrorMessageId, formLabelId } = useFormField2();
-  return /* @__PURE__ */ jsx259(Slot2.Root, {
+  return /* @__PURE__ */ jsx260(Slot2.Root, {
     ref,
     id: formItemId,
     "aria-describedby": !error ? `${formDescriptionId}` : `${formDescriptionId} ${formErrorMessageId}`,
@@ -45620,7 +45778,7 @@ var Control7 = forwardRef10(({ ...props }, ref) => {
 Control7.displayName = "Form.Control";
 var Hint$1 = forwardRef10(({ className, ...props }, ref) => {
   const { formDescriptionId } = useFormField2();
-  return /* @__PURE__ */ jsx259(Hint3, {
+  return /* @__PURE__ */ jsx260(Hint3, {
     ref,
     id: formDescriptionId,
     className,
@@ -45632,7 +45790,7 @@ var ErrorMessage3 = forwardRef10(({ className, children, ...props }, ref) => {
   const { error, formErrorMessageId } = useFormField2();
   const msg = error ? String(error?.message) : children;
   if (!msg || msg === "undefined") return null;
-  return /* @__PURE__ */ jsx259(Hint3, {
+  return /* @__PURE__ */ jsx260(Hint3, {
     ref,
     id: formErrorMessageId,
     className,
@@ -45662,7 +45820,7 @@ var KeyboundForm2 = React15.forwardRef(({ onSubmit, onKeyDown, ...rest }, ref) =
       if (event.metaKey || event.ctrlKey) handleSubmit(event);
     }
   };
-  return /* @__PURE__ */ jsx259("form", {
+  return /* @__PURE__ */ jsx260("form", {
     ...rest,
     onSubmit: handleSubmit,
     onKeyDown: onKeyDown ?? handleKeyDown,
@@ -45678,8 +45836,8 @@ var TAG_BASE_WIDTH3 = 28;
 var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlledSearchValue, onSearchValueChange, options, className, placeholder, fetchNextPage, isFetchingNextPage, onCreateOption, noResultsPlaceholder, ...inputProps }, ref) => {
   const [open, setOpen] = useState86(false);
   const [isPending, startTransition] = useTransition();
-  const comboboxRef = useRef21(null);
-  const listboxRef = useRef21(null);
+  const comboboxRef = useRef22(null);
+  const listboxRef = useRef22(null);
   useImperativeHandle4(ref, () => comboboxRef.current);
   const isValueControlled = controlledValue !== void 0;
   const isSearchControlled = controlledSearchValue !== void 0;
@@ -45703,7 +45861,7 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
     setUncontrolledSearchValue(query3);
     if (onSearchValueChange) onSearchValueChange(query3);
   };
-  const matches = useMemo75(() => {
+  const matches = useMemo76(() => {
     if (isSearchControlled) return [];
     return matchSorter3(options, defferedSearchValue, { keys: ["label"] });
   }, [
@@ -45711,7 +45869,7 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
     defferedSearchValue,
     isSearchControlled
   ]);
-  const observer = useRef21(new IntersectionObserver((entries) => {
+  const observer = useRef22(new IntersectionObserver((entries) => {
     if (entries[0].isIntersecting) fetchNextPage?.();
   }, { threshold: 1 }));
   const lastOptionRef = useCallback31((node) => {
@@ -45729,11 +45887,11 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
   const hideInput = !isArrayValue && hasValue && !open;
   const selectedLabel = options.find((o) => o.value === selectedValues)?.label;
   const hidePlaceholder = hasValue || showSelected || open;
-  const tagWidth = useMemo75(() => {
+  const tagWidth = useMemo76(() => {
     if (!Array.isArray(selectedValues)) return 36;
     return TAG_BASE_WIDTH3 + selectedValues.length.toString().length * TABLUAR_NUM_WIDTH3;
   }, [selectedValues]);
-  const results = useMemo75(() => {
+  const results = useMemo76(() => {
     return isSearchControlled ? options : matches;
   }, [
     matches,
@@ -45760,38 +45918,38 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
             handleValueChange(void 0);
           },
           className: "bg-ui-bg-base hover:bg-ui-bg-base-hover txt-compact-small-plus text-ui-fg-subtle focus-within:border-ui-fg-interactive transition-fg absolute left-0.5 top-0.5 z-[1] flex h-[28px] items-center rounded-[4px] border py-[3px] pl-1.5 pr-1 outline-hidden",
-          children: [/* @__PURE__ */ jsx259("span", {
+          children: [/* @__PURE__ */ jsx260("span", {
             className: "tabular-nums",
             children: selectedValues.length
-          }), /* @__PURE__ */ jsx259(XMarkMini10, { className: "text-ui-fg-muted" })]
+          }), /* @__PURE__ */ jsx260(XMarkMini10, { className: "text-ui-fg-muted" })]
         }),
         /* @__PURE__ */ jsxs163("div", {
           className: "relative flex size-full items-center",
           children: [
-            showSelected && /* @__PURE__ */ jsx259("div", {
+            showSelected && /* @__PURE__ */ jsx260("div", {
               className: clx51("pointer-events-none absolute inset-y-0 flex size-full items-center", {
                 "left-[calc(var(--tag-width)+8px)]": showTag,
                 "left-2": !showTag
               }),
-              children: /* @__PURE__ */ jsx259(Text63, {
+              children: /* @__PURE__ */ jsx260(Text63, {
                 size: "small",
                 leading: "compact",
                 children: "Selected"
               })
             }),
-            hideInput && /* @__PURE__ */ jsx259("div", {
+            hideInput && /* @__PURE__ */ jsx260("div", {
               className: clx51("pointer-events-none absolute inset-y-0 flex size-full items-center overflow-hidden pr-10", {
                 "left-[calc(var(--tag-width)+8px)]": showTag,
                 "left-2": !showTag
               }),
-              children: /* @__PURE__ */ jsx259(Text63, {
+              children: /* @__PURE__ */ jsx260(Text63, {
                 size: "small",
                 leading: "compact",
                 className: "truncate",
                 children: selectedLabel
               })
             }),
-            /* @__PURE__ */ jsx259(Combobox3, {
+            /* @__PURE__ */ jsx260(Combobox3, {
               autoSelect: true,
               ref: comboboxRef,
               onFocus: () => setOpen(true),
@@ -45805,12 +45963,12 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
             })
           ]
         }),
-        /* @__PURE__ */ jsx259(ComboboxDisclosure, { render: (props) => {
-          return /* @__PURE__ */ jsx259("button", {
+        /* @__PURE__ */ jsx260(ComboboxDisclosure, { render: (props) => {
+          return /* @__PURE__ */ jsx260("button", {
             ...props,
             type: "button",
             className: "text-ui-fg-muted transition-fg hover:bg-ui-bg-field-hover absolute right-0 flex size-8 items-center justify-center rounded-r outline-hidden",
-            children: /* @__PURE__ */ jsx259(TrianglesMini3, {})
+            children: /* @__PURE__ */ jsx260(TrianglesMini3, {})
           });
         } })
       ]
@@ -45832,37 +45990,37 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
             "text-ui-fg-disabled": disabled,
             "bg-ui-bg-component": disabled
           }),
-          children: [/* @__PURE__ */ jsx259(ComboboxItemCheck, {
+          children: [/* @__PURE__ */ jsx260(ComboboxItemCheck, {
             className: "flex !size-5 items-center justify-center",
-            children: isArrayValue ? /* @__PURE__ */ jsx259(CheckMini4, {}) : /* @__PURE__ */ jsx259(EllipseMiniSolid6, {})
-          }), /* @__PURE__ */ jsx259(ComboboxItemValue, {
+            children: isArrayValue ? /* @__PURE__ */ jsx260(CheckMini4, {}) : /* @__PURE__ */ jsx260(EllipseMiniSolid6, {})
+          }), /* @__PURE__ */ jsx260(ComboboxItemValue, {
             className: "txt-compact-small",
             children: label
           })]
         }, value2)),
-        !!fetchNextPage && /* @__PURE__ */ jsx259("div", {
+        !!fetchNextPage && /* @__PURE__ */ jsx260("div", {
           ref: lastOptionRef,
           className: "w-px"
         }),
-        isFetchingNextPage && /* @__PURE__ */ jsx259("div", {
+        isFetchingNextPage && /* @__PURE__ */ jsx260("div", {
           className: "transition-fg bg-ui-bg-base flex items-center rounded-[4px] px-2 py-1.5",
-          children: /* @__PURE__ */ jsx259("div", { className: "bg-ui-bg-component size-full h-5 w-full animate-pulse rounded-[4px]" })
+          children: /* @__PURE__ */ jsx260("div", { className: "bg-ui-bg-component size-full h-5 w-full animate-pulse rounded-[4px]" })
         }),
-        !results.length && (noResultsPlaceholder && !searchValue?.length ? noResultsPlaceholder : /* @__PURE__ */ jsx259("div", {
+        !results.length && (noResultsPlaceholder && !searchValue?.length ? noResultsPlaceholder : /* @__PURE__ */ jsx260("div", {
           className: "flex items-center gap-x-2 rounded-[4px] px-2 py-1.5",
-          children: /* @__PURE__ */ jsx259(Text63, {
+          children: /* @__PURE__ */ jsx260(Text63, {
             size: "small",
             leading: "compact",
             className: "text-ui-fg-subtle",
             children: "No results found"
           })
         })),
-        !results.length && onCreateOption && /* @__PURE__ */ jsxs163(Fragment29, { children: [/* @__PURE__ */ jsx259(Separator, { className: "bg-ui-border-base -mx-1" }), /* @__PURE__ */ jsxs163(ComboboxItem, {
+        !results.length && onCreateOption && /* @__PURE__ */ jsxs163(Fragment29, { children: [/* @__PURE__ */ jsx260(Separator, { className: "bg-ui-border-base -mx-1" }), /* @__PURE__ */ jsxs163(ComboboxItem, {
           value: uncontrolledSearchValue,
           focusOnHover: true,
           setValueOnClick: false,
           className: "transition-fg bg-ui-bg-base data-[active-item=true]:bg-ui-bg-base-hover group mt-1 flex cursor-pointer items-center gap-x-2 rounded-[4px] px-2 py-1.5",
-          children: [/* @__PURE__ */ jsx259(PlusMini4, { className: "text-ui-fg-subtle" }), /* @__PURE__ */ jsxs163(Text63, {
+          children: [/* @__PURE__ */ jsx260(PlusMini4, { className: "text-ui-fg-subtle" }), /* @__PURE__ */ jsxs163(Text63, {
             size: "small",
             leading: "compact",
             children: [
@@ -45878,25 +46036,25 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
 };
 var Combobox$1 = genericForwardRef3(ComboboxImpl3);
 var CountrySelect2 = forwardRef10(({ className, disabled, placeholder, value: value2, defaultValue, ...props }, ref) => {
-  const innerRef = useRef21(null);
+  const innerRef = useRef22(null);
   useImperativeHandle4(ref, () => innerRef.current);
   const isPlaceholder = innerRef.current?.value === "";
   return /* @__PURE__ */ jsxs163("div", {
     className: "relative",
-    children: [/* @__PURE__ */ jsx259(TrianglesMini3, { className: clx51("text-ui-fg-muted transition-fg pointer-events-none absolute right-2 top-1/2 -translate-y-1/2", { "text-ui-fg-disabled": disabled }) }), /* @__PURE__ */ jsxs163("select", {
+    children: [/* @__PURE__ */ jsx260(TrianglesMini3, { className: clx51("text-ui-fg-muted transition-fg pointer-events-none absolute right-2 top-1/2 -translate-y-1/2", { "text-ui-fg-disabled": disabled }) }), /* @__PURE__ */ jsxs163("select", {
       value: value2 !== void 0 ? value2.toLowerCase() : void 0,
       defaultValue: defaultValue ? defaultValue.toLowerCase() : void 0,
       disabled,
       className: clx51("bg-ui-bg-field shadow-buttons-neutral transition-fg txt-compact-small flex w-full select-none appearance-none items-center justify-between rounded-md px-2 py-1.5 outline-hidden", "placeholder:text-ui-fg-muted text-ui-fg-base", "hover:bg-ui-bg-field-hover", "focus-visible:shadow-borders-interactive-with-active data-[state=open]:!shadow-borders-interactive-with-active", "aria-[invalid=true]:border-ui-border-error aria-[invalid=true]:shadow-borders-error", "invalid::border-ui-border-error invalid:shadow-borders-error", "disabled:!bg-ui-bg-disabled disabled:!text-ui-fg-disabled", { "text-ui-fg-muted": isPlaceholder }, className),
       ...props,
       ref: innerRef,
-      children: [/* @__PURE__ */ jsx259("option", {
+      children: [/* @__PURE__ */ jsx260("option", {
         value: "",
         disabled: true,
         className: "text-ui-fg-muted",
         children: placeholder || "Select country"
       }), countries2.map((country) => {
-        return /* @__PURE__ */ jsx259("option", {
+        return /* @__PURE__ */ jsx260("option", {
           value: country.iso_2.toLowerCase(),
           children: country.display_name
         }, country.iso_2);
@@ -45933,14 +46091,14 @@ var RouteModalForm2 = ({ form, blockSearchParams: blockSearch = false, children,
   };
   return /* @__PURE__ */ jsxs163(Form$2, {
     ...form,
-    children: [children, /* @__PURE__ */ jsx259(Prompt3, {
+    children: [children, /* @__PURE__ */ jsx260(Prompt3, {
       open: blocker.state === "blocked",
       variant: "confirmation",
-      children: /* @__PURE__ */ jsxs163(Prompt3.Content, { children: [/* @__PURE__ */ jsxs163(Prompt3.Header, { children: [/* @__PURE__ */ jsx259(Prompt3.Title, { children: "Unsaved Changes" }), /* @__PURE__ */ jsx259(Prompt3.Description, { children: "You have unsaved changes. Are you sure you want to leave?" })] }), /* @__PURE__ */ jsxs163(Prompt3.Footer, { children: [/* @__PURE__ */ jsx259(Prompt3.Cancel, {
+      children: /* @__PURE__ */ jsxs163(Prompt3.Content, { children: [/* @__PURE__ */ jsxs163(Prompt3.Header, { children: [/* @__PURE__ */ jsx260(Prompt3.Title, { children: "Unsaved Changes" }), /* @__PURE__ */ jsx260(Prompt3.Description, { children: "You have unsaved changes. Are you sure you want to leave?" })] }), /* @__PURE__ */ jsxs163(Prompt3.Footer, { children: [/* @__PURE__ */ jsx260(Prompt3.Cancel, {
         onClick: handleCancel,
         type: "button",
         children: "Cancel"
-      }), /* @__PURE__ */ jsx259(Prompt3.Action, {
+      }), /* @__PURE__ */ jsx260(Prompt3.Action, {
         onClick: handleContinue,
         type: "button",
         children: "Continue"
@@ -45948,7 +46106,7 @@ var RouteModalForm2 = ({ form, blockSearchParams: blockSearch = false, children,
     })]
   });
 };
-var RouteModalProviderContext2 = createContext10(null);
+var RouteModalProviderContext2 = createContext11(null);
 var RouteModalProvider2 = ({ prev, children }) => {
   const navigate = useNavigate21();
   const [closeOnEscape, setCloseOnEscape] = useState86(true);
@@ -45958,7 +46116,7 @@ var RouteModalProvider2 = ({ prev, children }) => {
       state: { isSubmitSuccessful: true }
     });
   }, [navigate, prev]);
-  const value2 = useMemo75(() => ({
+  const value2 = useMemo76(() => ({
     handleSuccess,
     setCloseOnEscape,
     __internal: { closeOnEscape }
@@ -45967,12 +46125,12 @@ var RouteModalProvider2 = ({ prev, children }) => {
     setCloseOnEscape,
     closeOnEscape
   ]);
-  return /* @__PURE__ */ jsx259(RouteModalProviderContext2.Provider, {
+  return /* @__PURE__ */ jsx260(RouteModalProviderContext2.Provider, {
     value: value2,
     children
   });
 };
-var StackedModalContext2 = createContext10(null);
+var StackedModalContext2 = createContext11(null);
 var StackedModalProvider2 = ({ children, onOpenChange }) => {
   const [state, setState] = useState86({});
   const getIsOpen = (id2) => {
@@ -45998,7 +46156,7 @@ var StackedModalProvider2 = ({ children, onOpenChange }) => {
       return newState;
     });
   };
-  return /* @__PURE__ */ jsx259(StackedModalContext2.Provider, {
+  return /* @__PURE__ */ jsx260(StackedModalContext2.Provider, {
     value: {
       getIsOpen,
       setIsOpen,
@@ -46009,7 +46167,7 @@ var StackedModalProvider2 = ({ children, onOpenChange }) => {
   });
 };
 var useStackedModal2 = () => {
-  const context = useContext10(StackedModalContext2);
+  const context = useContext11(StackedModalContext2);
   if (!context) throw new Error("useStackedModal must be used within a StackedModalProvider");
   return context;
 };
@@ -46017,7 +46175,7 @@ var Root$3 = ({ prev = "..", onClose, children }) => {
   const navigate = useNavigate21();
   const [open, setOpen] = useState86(false);
   const [stackedModalOpen, onStackedModalOpen] = useState86(false);
-  useEffect59(() => {
+  useEffect60(() => {
     setOpen(true);
     return () => {
       setOpen(false);
@@ -46035,14 +46193,14 @@ var Root$3 = ({ prev = "..", onClose, children }) => {
     }
     setOpen(open2);
   };
-  return /* @__PURE__ */ jsx259(Drawer5, {
+  return /* @__PURE__ */ jsx260(Drawer5, {
     open,
     onOpenChange: handleOpenChange,
-    children: /* @__PURE__ */ jsx259(RouteModalProvider2, {
+    children: /* @__PURE__ */ jsx260(RouteModalProvider2, {
       prev,
-      children: /* @__PURE__ */ jsx259(StackedModalProvider2, {
+      children: /* @__PURE__ */ jsx260(StackedModalProvider2, {
         onOpenChange: onStackedModalOpen,
-        children: /* @__PURE__ */ jsx259(Drawer5.Content, {
+        children: /* @__PURE__ */ jsx260(Drawer5.Content, {
           "aria-describedby": void 0,
           className: clx51({ "!bg-ui-bg-disabled !inset-y-5 !right-5": stackedModalOpen }),
           children
@@ -46067,7 +46225,7 @@ var RouteDrawer2 = Object.assign(Root$3, {
   Form: RouteModalForm2
 });
 var useRouteModal2 = () => {
-  const context = useContext10(RouteModalProviderContext2);
+  const context = useContext11(RouteModalProviderContext2);
   if (!context) throw new Error("useRouteModal must be used within a RouteModalProvider");
   return context;
 };
@@ -46075,7 +46233,7 @@ var Root$2 = ({ prev = "..", onClose, children }) => {
   const navigate = useNavigate21();
   const [open, setOpen] = useState86(false);
   const [stackedModalOpen, onStackedModalOpen] = useState86(false);
-  useEffect59(() => {
+  useEffect60(() => {
     setOpen(true);
     return () => {
       setOpen(false);
@@ -46093,14 +46251,14 @@ var Root$2 = ({ prev = "..", onClose, children }) => {
     }
     setOpen(open2);
   };
-  return /* @__PURE__ */ jsx259(FocusModal3, {
+  return /* @__PURE__ */ jsx260(FocusModal3, {
     open,
     onOpenChange: handleOpenChange,
-    children: /* @__PURE__ */ jsx259(RouteModalProvider2, {
+    children: /* @__PURE__ */ jsx260(RouteModalProvider2, {
       prev,
-      children: /* @__PURE__ */ jsx259(StackedModalProvider2, {
+      children: /* @__PURE__ */ jsx260(StackedModalProvider2, {
         onOpenChange: onStackedModalOpen,
-        children: /* @__PURE__ */ jsx259(Content$2, {
+        children: /* @__PURE__ */ jsx260(Content$2, {
           stackedModalOpen,
           children
         })
@@ -46111,7 +46269,7 @@ var Root$2 = ({ prev = "..", onClose, children }) => {
 var Content$2 = ({ stackedModalOpen, children }) => {
   const { __internal } = useRouteModal2();
   const shouldPreventClose = !__internal.closeOnEscape;
-  return /* @__PURE__ */ jsx259(FocusModal3.Content, {
+  return /* @__PURE__ */ jsx260(FocusModal3.Content, {
     onEscapeKeyDown: shouldPreventClose ? (e) => {
       e.preventDefault();
     } : void 0,
@@ -46136,11 +46294,11 @@ var RouteFocusModal2 = Object.assign(Root$2, {
 });
 var Root$1 = ({ id: id2, children }) => {
   const { register, unregister, getIsOpen, setIsOpen } = useStackedModal2();
-  useEffect59(() => {
+  useEffect60(() => {
     register(id2);
     return () => unregister(id2);
   }, []);
-  return /* @__PURE__ */ jsx259(Drawer5, {
+  return /* @__PURE__ */ jsx260(Drawer5, {
     open: getIsOpen(id2),
     onOpenChange: (open) => setIsOpen(id2, open),
     children
@@ -46161,7 +46319,7 @@ Title$1.displayName = "StackedDrawer.Title";
 var Description$1 = Drawer5.Description;
 Description$1.displayName = "StackedDrawer.Description";
 var Content$1 = forwardRef10(({ className, ...props }, ref) => {
-  return /* @__PURE__ */ jsx259(Drawer5.Content, {
+  return /* @__PURE__ */ jsx260(Drawer5.Content, {
     ref,
     className: clx51(className),
     overlayProps: { className: "bg-transparent" },
@@ -46181,7 +46339,7 @@ Object.assign(Root$1, {
 });
 var Root5 = ({ id: id2, onOpenChangeCallback, children }) => {
   const { register, unregister, getIsOpen, setIsOpen } = useStackedModal2();
-  useEffect59(() => {
+  useEffect60(() => {
     register(id2);
     return () => unregister(id2);
   }, []);
@@ -46189,7 +46347,7 @@ var Root5 = ({ id: id2, onOpenChangeCallback, children }) => {
     setIsOpen(id2, open);
     onOpenChangeCallback?.(open);
   };
-  return /* @__PURE__ */ jsx259(FocusModal3, {
+  return /* @__PURE__ */ jsx260(FocusModal3, {
     open: getIsOpen(id2),
     onOpenChange: handleOpenChange,
     children
@@ -46210,7 +46368,7 @@ Title5.displayName = "StackedFocusModal.Title";
 var Description5 = FocusModal3.Description;
 Description5.displayName = "StackedFocusModal.Description";
 var Content4 = forwardRef10(({ className, ...props }, ref) => {
-  return /* @__PURE__ */ jsx259(FocusModal3.Content, {
+  return /* @__PURE__ */ jsx260(FocusModal3.Content, {
     ref,
     className: clx51("!top-6", className),
     overlayProps: { className: "bg-transparent" },
@@ -46232,7 +46390,7 @@ var useDebouncedSearch2 = () => {
   const [searchValue, onSearchValueChange] = useState86("");
   const [debouncedQuery, setDebouncedQuery] = useState86("");
   const debouncedUpdate = useCallback31(debounce5((query3) => setDebouncedQuery(query3), 300), []);
-  useEffect59(() => {
+  useEffect60(() => {
     debouncedUpdate(searchValue);
     return () => debouncedUpdate.cancel();
   }, [searchValue, debouncedUpdate]);
@@ -46299,11 +46457,11 @@ var addressSchema = z21.object({
   phone: z21.string().nullish()
 });
 var Create = () => {
-  return /* @__PURE__ */ jsx259(RouteFocusModal2, { children: /* @__PURE__ */ jsx259(CreateForm, {}) });
+  return /* @__PURE__ */ jsx260(RouteFocusModal2, { children: /* @__PURE__ */ jsx260(CreateForm, {}) });
 };
 var CoreCreate = () => {
   const Page = useSpaceDraftCreatePage(Create);
-  return jsx259(Page, {});
+  return jsx260(Page, {});
 };
 var CreateForm = () => {
   const { sdk: sdk2, scope } = useCommerceSpace();
@@ -46370,38 +46528,38 @@ var CreateForm = () => {
   });
   if (regions.isError) throw regions.error;
   if (salesChannels.isError) throw salesChannels.error;
-  return /* @__PURE__ */ jsx259(RouteFocusModal2.Form, {
+  return /* @__PURE__ */ jsx260(RouteFocusModal2.Form, {
     form,
     children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
       className: "flex h-full flex-col overflow-hidden",
       onSubmit,
       children: [
-        /* @__PURE__ */ jsx259(RouteFocusModal2.Header, {}),
-        /* @__PURE__ */ jsx259(RouteFocusModal2.Body, {
+        /* @__PURE__ */ jsx260(RouteFocusModal2.Header, {}),
+        /* @__PURE__ */ jsx260(RouteFocusModal2.Body, {
           className: "flex flex-1 flex-col overflow-hidden",
-          children: /* @__PURE__ */ jsx259("div", {
+          children: /* @__PURE__ */ jsx260("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
             children: /* @__PURE__ */ jsxs163("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-2 py-16",
               children: [
-                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Title, {
+                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx259(Heading67, { children: "Create Draft Order" })
-                }), /* @__PURE__ */ jsx259(RouteFocusModal2.Description, {
+                  children: /* @__PURE__ */ jsx260(Heading67, { children: "Create Draft Order" })
+                }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx259("span", {
+                  children: /* @__PURE__ */ jsx260("span", {
                     className: "sr-only",
                     children: "Create a new draft order"
                   })
                 })] }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Form$2.Field, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Form$2.Field, {
                   control: form.control,
                   name: "region_id",
                   render: ({ field }) => {
-                    return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                    return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
                       className: "grid grid-cols-2 gap-x-3",
-                      children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "Region" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Choose region" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Combobox$1, {
+                      children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Region" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose region" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
                         options: regions.options,
                         fetchNextPage: regions.fetchNextPage,
                         isFetchingNextPage: regions.isFetchingNextPage,
@@ -46410,18 +46568,18 @@ var CreateForm = () => {
                         placeholder: "Select region",
                         ...field,
                         autoComplete: "off"
-                      }) }), /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})] })]
+                      }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
                     }) });
                   }
                 }) }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Form$2.Field, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Form$2.Field, {
                   control: form.control,
                   name: "sales_channel_id",
                   render: ({ field }) => {
-                    return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                    return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
                       className: "grid grid-cols-2 gap-x-3",
-                      children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "Sales Channel" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Choose sales channel" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Combobox$1, {
+                      children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Sales Channel" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose sales channel" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
                         options: salesChannels.options,
                         fetchNextPage: salesChannels.fetchNextPage,
                         isFetchingNextPage: salesChannels.isFetchingNextPage,
@@ -46429,24 +46587,24 @@ var CreateForm = () => {
                         onSearchValueChange: salesChannels.onSearchValueChange,
                         placeholder: "Select sales channel",
                         ...field
-                      }) }), /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})] })]
+                      }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
                     }) });
                   }
                 }) }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                canReadCustomers && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx259(CustomerField$1, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                canReadCustomers && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(CustomerField$1, {
                   control: form.control,
                   setValue: form.setValue
-                }), /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" })] }),
-                /* @__PURE__ */ jsx259(EmailField, { control: form.control }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259(AddressField, {
+                }), /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] }),
+                /* @__PURE__ */ jsx260(EmailField, { control: form.control }),
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(AddressField, {
                   type: "shipping_address",
                   control: form.control,
                   setValue: form.setValue
                 }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259(AddressField, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(AddressField, {
                   type: "billing_address",
                   control: form.control,
                   setValue: form.setValue
@@ -46455,16 +46613,16 @@ var CreateForm = () => {
             })
           })
         }),
-        /* @__PURE__ */ jsx259(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsx260(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
           className: "flex justify-end gap-x-2",
-          children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Close, {
+          children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Close, {
             asChild: true,
-            children: /* @__PURE__ */ jsx259(Button64, {
+            children: /* @__PURE__ */ jsx260(Button64, {
               variant: "secondary",
               size: "small",
               children: "Cancel"
             })
-          }), /* @__PURE__ */ jsx259(Button64, {
+          }), /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             children: "Save"
           })]
@@ -46478,20 +46636,20 @@ var EmailField = ({ control }) => {
     control,
     name: "customer_id"
   });
-  return /* @__PURE__ */ jsx259(Form$2.Field, {
+  return /* @__PURE__ */ jsx260(Form$2.Field, {
     control,
     name: "email",
     render: ({ field }) => {
-      return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
         className: "grid grid-cols-2 gap-x-3",
-        children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "Email" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Input a email to associate with the order" })] }), /* @__PURE__ */ jsx259(ConditionalTooltip2, {
+        children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Email" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Input a email to associate with the order" })] }), /* @__PURE__ */ jsx260(ConditionalTooltip2, {
           content: "You cannot change the email when a customer is selected",
           showTooltip: !!customerId,
-          children: /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, {
+          children: /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, {
             ...field,
             placeholder: "john@doe.com",
             disabled: field.disabled || !!customerId
-          }) }), /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})] })
+          }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })
         })]
       }) });
     }
@@ -46534,7 +46692,7 @@ var CustomerField$1 = ({ control, setValue: setValue2 }) => {
     customers.options
   ]);
   if (customers.isError) throw customers.error;
-  return /* @__PURE__ */ jsx259(Form$2.Field, {
+  return /* @__PURE__ */ jsx260(Form$2.Field, {
     control,
     name: "customer_id",
     render: ({ field: { onChange, ...field } }) => {
@@ -46542,15 +46700,15 @@ var CustomerField$1 = ({ control, setValue: setValue2 }) => {
         onChange("");
         setValue2("shipping_address_id", "");
       };
-      return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
         className: "grid grid-cols-2 gap-x-3",
-        children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Label, {
+        children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, {
           optional: true,
           children: "Customer"
-        }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Choose an existing customer" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Control, { children: customerId ? /* @__PURE__ */ jsx259(CustomerCard, {
+        }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose an existing customer" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: customerId ? /* @__PURE__ */ jsx260(CustomerCard, {
           customerId,
           onRemove
-        }) : /* @__PURE__ */ jsx259(Combobox$1, {
+        }) : /* @__PURE__ */ jsx260(Combobox$1, {
           options: customers.options,
           fetchNextPage: customers.fetchNextPage,
           isFetchingNextPage: customers.isFetchingNextPage,
@@ -46562,7 +46720,7 @@ var CustomerField$1 = ({ control, setValue: setValue2 }) => {
             onChange(value2);
           },
           ...field
-        }) }), /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})] })]
+        }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
       }) });
     }
   });
@@ -46621,7 +46779,7 @@ var AddressField = ({ type, control, setValue: setValue2 }) => {
     className: "grid grid-cols-2 gap-x-3",
     children: [/* @__PURE__ */ jsxs163("div", {
       className: "flex flex-col gap-y-1",
-      children: [/* @__PURE__ */ jsx259(Label9, {
+      children: [/* @__PURE__ */ jsx260(Label9, {
         size: "small",
         weight: "plus",
         children: type === "shipping_address" ? "Shipping address" : "Billing address"
@@ -46632,7 +46790,7 @@ var AddressField = ({ type, control, setValue: setValue2 }) => {
       ] })]
     }), /* @__PURE__ */ jsxs163("div", {
       className: "flex flex-col gap-y-3",
-      children: [type === "billing_address" && /* @__PURE__ */ jsx259(Form$2.Field, {
+      children: [type === "billing_address" && /* @__PURE__ */ jsx260(Form$2.Field, {
         control,
         name: "same_as_shipping",
         render: ({ field: { value: value2, onChange, ...field } }) => {
@@ -46644,16 +46802,16 @@ var AddressField = ({ type, control, setValue: setValue2 }) => {
             }
             onChange(checked);
           };
-          return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+          return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
             className: "grid grid-cols-[28px_1fr] items-start gap-3",
-            children: [/* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Switch11, {
+            children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Switch11, {
               size: "small",
               ...field,
               checked: value2,
               onCheckedChange
             }) }), /* @__PURE__ */ jsxs163("div", {
               className: "flex flex-col",
-              children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "Same as shipping address" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Use the same address for billing and shipping" })]
+              children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Same as shipping address" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Use the same address for billing and shipping" })]
             })]
           }) });
         }
@@ -46661,26 +46819,26 @@ var AddressField = ({ type, control, setValue: setValue2 }) => {
         className: "flex flex-col gap-y-3",
         children: [customerId && canReadAddresses && /* @__PURE__ */ jsxs163("div", {
           className: "flex flex-col gap-y-3",
-          children: [/* @__PURE__ */ jsx259(Form$2.Field, {
+          children: [/* @__PURE__ */ jsx260(Form$2.Field, {
             control,
             name: `${type}_id`,
             render: ({ field: { onChange, ...field } }) => {
               const onRemove = () => {
                 onChange("");
               };
-              return /* @__PURE__ */ jsx259(Form$2.Item, { children: addressId ? /* @__PURE__ */ jsx259(AddressCard, {
+              return /* @__PURE__ */ jsx260(Form$2.Item, { children: addressId ? /* @__PURE__ */ jsx260(AddressCard, {
                 customerId,
                 addressId,
                 tag: type === "shipping_address" ? "shipping" : "billing",
                 onRemove
               }) : /* @__PURE__ */ jsxs163(Fragment29, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Saved addresses"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Choose one of the customers saved addresses." }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Combobox$1, {
+                /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose one of the customers saved addresses." }),
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
                   options: addresses.options,
                   fetchNextPage: addresses.fetchNextPage,
                   isFetchingNextPage: addresses.isFetchingNextPage,
@@ -46693,139 +46851,139 @@ var AddressField = ({ type, control, setValue: setValue2 }) => {
                   },
                   ...field
                 }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] }) });
             }
-          }), /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" })]
+          }), /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })]
         }), !addressId && /* @__PURE__ */ jsxs163("div", {
           className: "flex flex-col gap-y-3",
           children: [
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control,
               name: `${type}.country_code`,
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   variant: "subtle",
                   children: "Country"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(CountrySelect2, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CountrySelect2, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
             /* @__PURE__ */ jsxs163("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx259(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
                 control,
                 name: `${type}.first_name`,
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, {
+                  /* @__PURE__ */ jsx260(Form$2.Label, {
                     variant: "subtle",
                     children: "First name"
                   }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx259(Form$2.Field, {
+              }), /* @__PURE__ */ jsx260(Form$2.Field, {
                 control,
                 name: `${type}.last_name`,
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, {
+                  /* @__PURE__ */ jsx260(Form$2.Label, {
                     variant: "subtle",
                     children: "Last name"
                   }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control,
               name: `${type}.company`,
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Company"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control,
               name: `${type}.address_1`,
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   variant: "subtle",
                   children: "Address"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control,
               name: `${type}.address_2`,
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Apartment, suite, etc."
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
             /* @__PURE__ */ jsxs163("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx259(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
                 control,
                 name: `${type}.postal_code`,
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, {
+                  /* @__PURE__ */ jsx260(Form$2.Label, {
                     variant: "subtle",
                     children: "Postal code"
                   }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx259(Form$2.Field, {
+              }), /* @__PURE__ */ jsx260(Form$2.Field, {
                 control,
                 name: `${type}.city`,
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, {
+                  /* @__PURE__ */ jsx260(Form$2.Label, {
                     variant: "subtle",
                     children: "City"
                   }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control,
               name: `${type}.province`,
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Province / State"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control,
               name: `${type}.phone`,
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Phone"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             })
           ]
@@ -46878,25 +47036,25 @@ var schema$6 = z21.object({
 var handle$11 = { permissions: CREATE_DRAFT_ORDER_PERMISSIONS };
 var PageSkeleton = ({ mainSections = 2, sidebarSections = 1, showJSON = false, showMetadata = true }) => {
   const showExtraData = showJSON || showMetadata;
-  return /* @__PURE__ */ jsx259("div", {
+  return /* @__PURE__ */ jsx260("div", {
     className: "flex flex-col gap-y-3",
     children: /* @__PURE__ */ jsxs163("div", {
       className: "flex flex-col gap-x-4 gap-y-3 xl:flex-row xl:items-start",
       children: [/* @__PURE__ */ jsxs163("div", {
         className: "flex w-full flex-col gap-y-3",
         children: [Array.from({ length: mainSections }, (_, i) => i).map((section) => {
-          return /* @__PURE__ */ jsx259(Skeleton2, { className: clx51("h-full max-h-[460px] w-full rounded-lg", { "max-h-[219px]": section === 0 }) }, section);
+          return /* @__PURE__ */ jsx260(Skeleton2, { className: clx51("h-full max-h-[460px] w-full rounded-lg", { "max-h-[219px]": section === 0 }) }, section);
         }), showExtraData && /* @__PURE__ */ jsxs163("div", {
           className: "hidden flex-col gap-y-3 xl:flex",
-          children: [showMetadata && /* @__PURE__ */ jsx259(Skeleton2, { className: "h-[60px] w-full rounded-lg" }), showJSON && /* @__PURE__ */ jsx259(Skeleton2, { className: "h-[60px] w-full rounded-lg" })]
+          children: [showMetadata && /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[60px] w-full rounded-lg" }), showJSON && /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[60px] w-full rounded-lg" })]
         })]
       }), /* @__PURE__ */ jsxs163("div", {
         className: "flex w-full max-w-[100%] flex-col gap-y-3 xl:mt-0 xl:max-w-[440px]",
         children: [Array.from({ length: sidebarSections }, (_, i) => i).map((section) => {
-          return /* @__PURE__ */ jsx259(Skeleton2, { className: clx51("h-full max-h-[320px] w-full rounded-lg", { "max-h-[140px]": section === 0 }) }, section);
+          return /* @__PURE__ */ jsx260(Skeleton2, { className: clx51("h-full max-h-[320px] w-full rounded-lg", { "max-h-[140px]": section === 0 }) }, section);
         }), showExtraData && /* @__PURE__ */ jsxs163("div", {
           className: "flex flex-col gap-y-3 xl:hidden",
-          children: [showMetadata && /* @__PURE__ */ jsx259(Skeleton2, { className: "h-[60px] w-full rounded-lg" }), showJSON && /* @__PURE__ */ jsx259(Skeleton2, { className: "h-[60px] w-full rounded-lg" })]
+          children: [showMetadata && /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[60px] w-full rounded-lg" }), showJSON && /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[60px] w-full rounded-lg" })]
         })]
       })]
     })
@@ -46924,7 +47082,7 @@ var ActiveOrderChange = ({ orderId }) => {
   };
   const actions = preview.order_change.actions;
   const noActions = !actions || actions.length === 0;
-  return /* @__PURE__ */ jsx259("div", {
+  return /* @__PURE__ */ jsx260("div", {
     className: "border-b border-x px-3 py-3 -mx-4 -mt-3",
     style: { background: "repeating-linear-gradient(-45deg, rgb(212, 212, 216, 0.15), rgb(212, 212, 216,.15) 10px, transparent 10px, transparent 20px)" },
     children: /* @__PURE__ */ jsxs163(Container30, {
@@ -46932,25 +47090,25 @@ var ActiveOrderChange = ({ orderId }) => {
       children: [
         /* @__PURE__ */ jsxs163("div", {
           className: "px-6 py-4 flex items-center gap-x-2",
-          children: [/* @__PURE__ */ jsx259(ExclamationCircleSolid3, { className: "text-ui-fg-interactive" }), /* @__PURE__ */ jsx259(Heading67, { children: "Edit pending" })]
+          children: [/* @__PURE__ */ jsx260(ExclamationCircleSolid3, { className: "text-ui-fg-interactive" }), /* @__PURE__ */ jsx260(Heading67, { children: "Edit pending" })]
         }),
-        /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-        /* @__PURE__ */ jsx259("div", {
+        /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+        /* @__PURE__ */ jsx260("div", {
           className: "px-6 py-4",
-          children: /* @__PURE__ */ jsx259(Text63, {
+          children: /* @__PURE__ */ jsx260(Text63, {
             className: "text-pretty",
             children: noActions ? "There is a pending edit on this draft order with no changes. Click below to cancel it, or open one of the menus to start making changes." : "There is a pending edit on this draft order with changes. Click below to cancel it, or continue to complete the edit."
           })
         }),
-        canUpdate && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsxs163("div", {
+        canUpdate && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsxs163("div", {
           className: "bg-ui-bg-component px-6 py-4 justify-end items-center flex gap-x-2",
-          children: [!noActions && /* @__PURE__ */ jsx259(Button64, {
+          children: [!noActions && /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             isLoading: isMutating,
             onClick: onCancel,
             children: "Continue"
-          }), /* @__PURE__ */ jsx259(Button64, {
+          }), /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             isLoading: isMutating,
@@ -46984,19 +47142,19 @@ var useUser2 = (id2, query3, options) => {
   };
 };
 var ActivitySection = ({ order, changes }) => {
-  const activityItems = useMemo75(() => getActivityItems(order, changes), [order, changes]);
+  const activityItems = useMemo76(() => getActivityItems(order, changes), [order, changes]);
   return /* @__PURE__ */ jsxs163(Container30, {
     className: "overflow-hidden p-0",
-    children: [/* @__PURE__ */ jsx259("div", {
+    children: [/* @__PURE__ */ jsx260("div", {
       className: "px-6 py-4",
-      children: /* @__PURE__ */ jsx259(Heading67, { children: "Activity" })
-    }), /* @__PURE__ */ jsx259(ActivityItemList, { items: activityItems })]
+      children: /* @__PURE__ */ jsx260(Heading67, { children: "Activity" })
+    }), /* @__PURE__ */ jsx260(ActivityItemList, { items: activityItems })]
   });
 };
 var ActivityItemList = ({ items }) => {
-  if (items.length <= 3) return /* @__PURE__ */ jsx259("div", {
+  if (items.length <= 3) return /* @__PURE__ */ jsx260("div", {
     className: "flex flex-col gap-y-0.5 px-6 pb-6",
-    children: items.map((item, idx) => /* @__PURE__ */ jsx259(ActivityItem, {
+    children: items.map((item, idx) => /* @__PURE__ */ jsx260(ActivityItem, {
       item,
       isFirst: idx === items.length - 1
     }, idx))
@@ -47007,9 +47165,9 @@ var ActivityItemList = ({ items }) => {
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex flex-col gap-y-0.5 px-6 pb-6",
     children: [
-      lastItems.map((item, idx) => /* @__PURE__ */ jsx259(ActivityItem, { item }, idx)),
-      /* @__PURE__ */ jsx259(CollapsibleActivityItemList, { items: collapsibleItems }),
-      /* @__PURE__ */ jsx259(ActivityItem, {
+      lastItems.map((item, idx) => /* @__PURE__ */ jsx260(ActivityItem, { item }, idx)),
+      /* @__PURE__ */ jsx260(CollapsibleActivityItemList, { items: collapsibleItems }),
+      /* @__PURE__ */ jsx260(ActivityItem, {
         item: firstItem,
         isFirst: true
       }, items.length - 1)
@@ -47023,22 +47181,22 @@ var CollapsibleActivityItemList = ({ items }) => {
     onOpenChange: setOpen,
     children: [!open && /* @__PURE__ */ jsxs163("div", {
       className: "grid grid-cols-[20px_1fr] items-start gap-2",
-      children: [/* @__PURE__ */ jsx259("div", {
+      children: [/* @__PURE__ */ jsx260("div", {
         className: "flex size-full flex-col items-center",
-        children: /* @__PURE__ */ jsx259("div", { className: "border-ui-border-strong w-px flex-1 bg-[linear-gradient(var(--border-strong)_33%,rgba(255,255,255,0)_0%)] bg-[length:1px_3px] bg-clip-content bg-right bg-repeat-y" })
-      }), /* @__PURE__ */ jsx259(Collapsible.Trigger, {
+        children: /* @__PURE__ */ jsx260("div", { className: "border-ui-border-strong w-px flex-1 bg-[linear-gradient(var(--border-strong)_33%,rgba(255,255,255,0)_0%)] bg-[length:1px_3px] bg-clip-content bg-right bg-repeat-y" })
+      }), /* @__PURE__ */ jsx260(Collapsible.Trigger, {
         className: "text-ui-fg-muted hover:text-ui-fg-base focus:text-ui-fg-base m-0 p-0 pb-4 text-left outline-hidden transition-colors",
-        children: /* @__PURE__ */ jsx259(Text63, {
+        children: /* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           weight: "plus",
           children: `Show ${items.length} more ${items.length === 1 ? "activity" : "activities"}`
         })
       })]
-    }), /* @__PURE__ */ jsx259(Collapsible.Content, { children: /* @__PURE__ */ jsx259("div", {
+    }), /* @__PURE__ */ jsx260(Collapsible.Content, { children: /* @__PURE__ */ jsx260("div", {
       className: "flex flex-col gap-y-0.5",
       children: items.map((item, idx) => {
-        return /* @__PURE__ */ jsx259(ActivityItem, { item }, idx);
+        return /* @__PURE__ */ jsx260(ActivityItem, { item }, idx);
       })
     }) })]
   });
@@ -47053,32 +47211,32 @@ var ActivityItem = ({ item, isFirst = false }) => {
     className: clx51("grid w-full grid-cols-[20px_1fr] items-start gap-x-2"),
     children: [/* @__PURE__ */ jsxs163("div", {
       className: "flex h-full flex-col items-center gap-0.5",
-      children: [/* @__PURE__ */ jsx259("div", {
+      children: [/* @__PURE__ */ jsx260("div", {
         className: "flex size-5 items-center justify-center",
-        children: /* @__PURE__ */ jsx259("div", {
+        children: /* @__PURE__ */ jsx260("div", {
           className: "shadow-borders-base flex size-2.5 items-center justify-center rounded-full",
-          children: /* @__PURE__ */ jsx259("div", { className: "bg-ui-tag-neutral-icon size-1.5 rounded-full" })
+          children: /* @__PURE__ */ jsx260("div", { className: "bg-ui-tag-neutral-icon size-1.5 rounded-full" })
         })
-      }), !isFirst && /* @__PURE__ */ jsx259("div", {
+      }), !isFirst && /* @__PURE__ */ jsx260("div", {
         className: "flex flex-1 items-center justify-center",
-        children: /* @__PURE__ */ jsx259("div", { className: "bg-ui-border-base h-full w-px" })
+        children: /* @__PURE__ */ jsx260("div", { className: "bg-ui-border-base h-full w-px" })
       })]
     }), /* @__PURE__ */ jsxs163("div", {
       className: clx51("flex flex-col", !isFirst && "pb-4"),
       children: [
         /* @__PURE__ */ jsxs163("div", {
           className: "flex items-center justify-between gap-x-2",
-          children: [/* @__PURE__ */ jsx259(Text63, {
+          children: [/* @__PURE__ */ jsx260(Text63, {
             size: "small",
             weight: "plus",
             leading: "compact",
             children: item.label
-          }), /* @__PURE__ */ jsx259(Tooltip32, {
+          }), /* @__PURE__ */ jsx260(Tooltip32, {
             content: getFullDate({
               date: item.timestamp,
               includeTime: true
             }),
-            children: /* @__PURE__ */ jsx259(Text63, {
+            children: /* @__PURE__ */ jsx260(Text63, {
               size: "small",
               leading: "compact",
               className: "cursor-default",
@@ -47087,19 +47245,19 @@ var ActivityItem = ({ item, isFirst = false }) => {
           })]
         }),
         item.content && renderContent(item.content),
-        showUser && /* @__PURE__ */ jsx259("div", {
+        showUser && /* @__PURE__ */ jsx260("div", {
           className: "text-ui-fg-muted pt-2",
-          children: isUserLoaded ? /* @__PURE__ */ jsx259(Link15, {
+          children: isUserLoaded ? /* @__PURE__ */ jsx260(Link15, {
             to: `/settings/users/${user.id}`,
             className: "w-fit",
             children: /* @__PURE__ */ jsxs163("div", {
               className: "flex w-fit items-center gap-x-1.5",
               children: [
-                /* @__PURE__ */ jsx259(Text63, {
+                /* @__PURE__ */ jsx260(Text63, {
                   size: "small",
                   children: "By"
                 }),
-                /* @__PURE__ */ jsx259(Avatar3, {
+                /* @__PURE__ */ jsx260(Avatar3, {
                   size: "2xsmall",
                   fallback: [user.first_name, user.last_name].filter(Boolean).join("").slice(0, 1)
                 }),
@@ -47116,12 +47274,12 @@ var ActivityItem = ({ item, isFirst = false }) => {
           }) : /* @__PURE__ */ jsxs163("div", {
             className: "flex items-center gap-x-1.5",
             children: [
-              /* @__PURE__ */ jsx259(Text63, {
+              /* @__PURE__ */ jsx260(Text63, {
                 size: "small",
                 children: "By"
               }),
-              /* @__PURE__ */ jsx259(Skeleton2, { className: "h-5 w-5 rounded-full" }),
-              /* @__PURE__ */ jsx259(Skeleton2, { className: "h-4 w-[75px]" })
+              /* @__PURE__ */ jsx260(Skeleton2, { className: "h-5 w-5 rounded-full" }),
+              /* @__PURE__ */ jsx260(Skeleton2, { className: "h-4 w-[75px]" })
             ]
           })
         })
@@ -47130,7 +47288,7 @@ var ActivityItem = ({ item, isFirst = false }) => {
   });
 };
 function renderContent(content) {
-  if (typeof content === "string") return /* @__PURE__ */ jsx259(Text63, {
+  if (typeof content === "string") return /* @__PURE__ */ jsx260(Text63, {
     size: "small",
     className: "text-ui-fg-subtle",
     children: content
@@ -47291,10 +47449,10 @@ var CustomerSection = ({ order }) => {
   return /* @__PURE__ */ jsxs163(Container30, {
     className: "p-0 divide-y",
     children: [
-      /* @__PURE__ */ jsx259(Header8, {}),
-      /* @__PURE__ */ jsx259(ID$1, { order }),
-      /* @__PURE__ */ jsx259(Contact2, { order }),
-      /* @__PURE__ */ jsx259(Addresses2, { order })
+      /* @__PURE__ */ jsx260(Header8, {}),
+      /* @__PURE__ */ jsx260(ID$1, { order }),
+      /* @__PURE__ */ jsx260(Contact2, { order }),
+      /* @__PURE__ */ jsx260(Addresses2, { order })
     ]
   });
 };
@@ -47303,17 +47461,17 @@ var Header8 = () => {
   const canEdit = hasAllPermissions(EDIT_DRAFT_ORDER_PERMISSIONS);
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex items-center justify-between px-6 py-4 gap-2",
-    children: [/* @__PURE__ */ jsx259(Heading67, {
+    children: [/* @__PURE__ */ jsx260(Heading67, {
       level: "h2",
       children: "Customer"
-    }), canEdit && /* @__PURE__ */ jsx259(ActionMenu2, { groups: [{ actions: [{
+    }), canEdit && /* @__PURE__ */ jsx260(ActionMenu2, { groups: [{ actions: [{
       label: "Edit shipping address",
       to: "shipping-address",
-      icon: /* @__PURE__ */ jsx259(FlyingBox2, {})
+      icon: /* @__PURE__ */ jsx260(FlyingBox2, {})
     }] }, { actions: [{
       label: "Edit email",
       to: `email`,
-      icon: /* @__PURE__ */ jsx259(Envelope2, {})
+      icon: /* @__PURE__ */ jsx260(Envelope2, {})
     }] }] })]
   });
 };
@@ -47325,22 +47483,22 @@ var ID$1 = ({ order }) => {
   const fallback = (name || email || "").charAt(0).toUpperCase();
   return /* @__PURE__ */ jsxs163("div", {
     className: "text-ui-fg-subtle grid grid-cols-2 items-center px-6 py-4",
-    children: [/* @__PURE__ */ jsx259(Text63, {
+    children: [/* @__PURE__ */ jsx260(Text63, {
       size: "small",
       leading: "compact",
       weight: "plus",
       children: "ID"
-    }), /* @__PURE__ */ jsx259(Link15, {
+    }), /* @__PURE__ */ jsx260(Link15, {
       to: spacePath2(`/customers/${id2}`),
       className: "focus:shadow-borders-focus rounded-[4px] outline-hidden transition-shadow",
       children: /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center gap-x-2",
-        children: [/* @__PURE__ */ jsx259(Avatar3, {
+        children: [/* @__PURE__ */ jsx260(Avatar3, {
           size: "2xsmall",
           fallback
-        }), /* @__PURE__ */ jsx259("div", {
+        }), /* @__PURE__ */ jsx260("div", {
           className: "flex flex-1 overflow-hidden",
-          children: /* @__PURE__ */ jsx259(Text63, {
+          children: /* @__PURE__ */ jsx260(Text63, {
             size: "small",
             leading: "compact",
             className: "text-ui-fg-subtle hover:text-ui-fg-base transition-fg truncate",
@@ -47356,7 +47514,7 @@ var Contact2 = ({ order }) => {
   const email = order.email || "";
   return /* @__PURE__ */ jsxs163("div", {
     className: "text-ui-fg-subtle grid grid-cols-2 items-start px-6 py-4",
-    children: [/* @__PURE__ */ jsx259(Text63, {
+    children: [/* @__PURE__ */ jsx260(Text63, {
       size: "small",
       leading: "compact",
       weight: "plus",
@@ -47365,28 +47523,28 @@ var Contact2 = ({ order }) => {
       className: "flex flex-col gap-y-2",
       children: [/* @__PURE__ */ jsxs163("div", {
         className: "grid grid-cols-[1fr_20px] items-start gap-x-2",
-        children: [/* @__PURE__ */ jsx259(Text63, {
+        children: [/* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           className: "text-pretty break-all",
           children: email
-        }), /* @__PURE__ */ jsx259("div", {
+        }), /* @__PURE__ */ jsx260("div", {
           className: "flex justify-end",
-          children: /* @__PURE__ */ jsx259(Copy7, {
+          children: /* @__PURE__ */ jsx260(Copy7, {
             content: email,
             className: "text-ui-fg-muted"
           })
         })]
       }), phone && /* @__PURE__ */ jsxs163("div", {
         className: "grid grid-cols-[1fr_20px] items-start gap-x-2",
-        children: [/* @__PURE__ */ jsx259(Text63, {
+        children: [/* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           className: "text-pretty break-all",
           children: phone
-        }), /* @__PURE__ */ jsx259("div", {
+        }), /* @__PURE__ */ jsx260("div", {
           className: "flex justify-end",
-          children: /* @__PURE__ */ jsx259(Copy7, {
+          children: /* @__PURE__ */ jsx260(Copy7, {
             content: phone,
             className: "text-ui-fg-muted"
           })
@@ -47398,30 +47556,30 @@ var Contact2 = ({ order }) => {
 var AddressPrint2 = ({ address, type }) => {
   return /* @__PURE__ */ jsxs163("div", {
     className: "text-ui-fg-subtle grid grid-cols-2 items-start px-6 py-4",
-    children: [/* @__PURE__ */ jsx259(Text63, {
+    children: [/* @__PURE__ */ jsx260(Text63, {
       size: "small",
       leading: "compact",
       weight: "plus",
       children: type === "shipping" ? "Shipping address" : "Billing address"
     }), address ? /* @__PURE__ */ jsxs163("div", {
       className: "grid grid-cols-[1fr_20px] items-start gap-x-2",
-      children: [/* @__PURE__ */ jsx259(Text63, {
+      children: [/* @__PURE__ */ jsx260(Text63, {
         size: "small",
         leading: "compact",
         children: getFormattedAddress2(address).map((line, i) => {
           return /* @__PURE__ */ jsxs163("span", {
             className: "wrap-break-word",
-            children: [line, /* @__PURE__ */ jsx259("br", {})]
+            children: [line, /* @__PURE__ */ jsx260("br", {})]
           }, i);
         })
-      }), /* @__PURE__ */ jsx259("div", {
+      }), /* @__PURE__ */ jsx260("div", {
         className: "flex justify-end",
-        children: /* @__PURE__ */ jsx259(Copy7, {
+        children: /* @__PURE__ */ jsx260(Copy7, {
           content: getFormattedAddress2(address).join("\n"),
           className: "text-ui-fg-muted"
         })
       })]
-    }) : /* @__PURE__ */ jsx259(Text63, {
+    }) : /* @__PURE__ */ jsx260(Text63, {
       size: "small",
       leading: "compact",
       children: "-"
@@ -47431,21 +47589,21 @@ var AddressPrint2 = ({ address, type }) => {
 var Addresses2 = ({ order }) => {
   return /* @__PURE__ */ jsxs163("div", {
     className: "divide-y",
-    children: [/* @__PURE__ */ jsx259(AddressPrint2, {
+    children: [/* @__PURE__ */ jsx260(AddressPrint2, {
       address: order.shipping_address,
       type: "shipping"
-    }), !isSameAddress2(order.shipping_address, order.billing_address) ? /* @__PURE__ */ jsx259(AddressPrint2, {
+    }), !isSameAddress2(order.shipping_address, order.billing_address) ? /* @__PURE__ */ jsx260(AddressPrint2, {
       address: order.billing_address,
       type: "billing"
     }) : /* @__PURE__ */ jsxs163("div", {
       className: "grid grid-cols-2 items-center px-6 py-4",
-      children: [/* @__PURE__ */ jsx259(Text63, {
+      children: [/* @__PURE__ */ jsx260(Text63, {
         size: "small",
         leading: "compact",
         weight: "plus",
         className: "text-ui-fg-subtle",
         children: "Billing address"
-      }), /* @__PURE__ */ jsx259(Text63, {
+      }), /* @__PURE__ */ jsx260(Text63, {
         size: "small",
         leading: "compact",
         className: "text-ui-fg-muted",
@@ -47471,31 +47629,31 @@ var GeneralSection = ({ order }) => {
       className: "flex items-center gap-x-2",
       children: [
         /* @__PURE__ */ jsxs163(Heading67, { children: ["Draft Order #", order.display_id] }),
-        /* @__PURE__ */ jsx259(Copy7, { content: `#${order.display_id}` }),
-        canReadRegion && (isRegionLoaded ? /* @__PURE__ */ jsx259(Badge21, {
+        /* @__PURE__ */ jsx260(Copy7, { content: `#${order.display_id}` }),
+        canReadRegion && (isRegionLoaded ? /* @__PURE__ */ jsx260(Badge21, {
           size: "2xsmall",
           rounded: "full",
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Link15, {
+          children: /* @__PURE__ */ jsx260(Link15, {
             to: `/settings/regions/${region?.id}`,
             children: region?.name
           })
-        }) : /* @__PURE__ */ jsx259(Skeleton2, { className: "w-14 h-5 rounded-full" }))
+        }) : /* @__PURE__ */ jsx260(Skeleton2, { className: "w-14 h-5 rounded-full" }))
       ]
-    }), /* @__PURE__ */ jsx259(Text63, {
+    }), /* @__PURE__ */ jsx260(Text63, {
       size: "small",
       className: "text-ui-fg-subtle",
       children: `${getFullDate({
         date: order.created_at,
         includeTime: true
       })} from ${order.sales_channel?.name}`
-    })] }), (canEditSalesChannel || canDelete) && /* @__PURE__ */ jsx259(ActionMenu2, { groups: [{ actions: [...canEditSalesChannel ? [{
+    })] }), (canEditSalesChannel || canDelete) && /* @__PURE__ */ jsx260(ActionMenu2, { groups: [{ actions: [...canEditSalesChannel ? [{
       label: "Edit sales channel",
-      icon: /* @__PURE__ */ jsx259(Channels, {}),
+      icon: /* @__PURE__ */ jsx260(Channels, {}),
       to: "sales-channel"
     }] : [], ...canDelete ? [{
       label: "Delete draft order",
-      icon: /* @__PURE__ */ jsx259(Trash12, {}),
+      icon: /* @__PURE__ */ jsx260(Trash12, {}),
       onClick: async () => {
         try {
           await deleteDraftOrder(order.id);
@@ -47514,21 +47672,21 @@ var JsonViewSection2 = ({ data }) => {
     className: "flex items-center justify-between px-6 py-4",
     children: [/* @__PURE__ */ jsxs163("div", {
       className: "flex items-center gap-x-4",
-      children: [/* @__PURE__ */ jsx259(Heading67, {
+      children: [/* @__PURE__ */ jsx260(Heading67, {
         level: "h2",
         children: "JSON"
-      }), /* @__PURE__ */ jsx259(Badge21, {
+      }), /* @__PURE__ */ jsx260(Badge21, {
         size: "2xsmall",
         rounded: "full",
         children: `${numberOfKeys} ${numberOfKeys === 1 ? "key" : "keys"}`
       })]
-    }), /* @__PURE__ */ jsxs163(Drawer5, { children: [/* @__PURE__ */ jsx259(Drawer5.Trigger, {
+    }), /* @__PURE__ */ jsxs163(Drawer5, { children: [/* @__PURE__ */ jsx260(Drawer5.Trigger, {
       asChild: true,
-      children: /* @__PURE__ */ jsx259(IconButton20, {
+      children: /* @__PURE__ */ jsx260(IconButton20, {
         size: "small",
         variant: "transparent",
         className: "text-ui-fg-muted hover:text-ui-fg-subtle",
-        children: /* @__PURE__ */ jsx259(ArrowUpRightOnBox5, {})
+        children: /* @__PURE__ */ jsx260(ArrowUpRightOnBox5, {})
       })
     }), /* @__PURE__ */ jsxs163(Drawer5.Content, {
       className: "bg-ui-contrast-bg-base text-ui-code-fg-subtle !shadow-elevation-commandbar overflow-hidden border border-none max-md:inset-x-2 max-md:max-w-[calc(100%-16px)]",
@@ -47536,44 +47694,44 @@ var JsonViewSection2 = ({ data }) => {
         className: "bg-ui-code-bg-base flex items-center justify-between px-6 py-4",
         children: [/* @__PURE__ */ jsxs163("div", {
           className: "flex items-center gap-x-4",
-          children: [/* @__PURE__ */ jsx259(Drawer5.Title, {
+          children: [/* @__PURE__ */ jsx260(Drawer5.Title, {
             asChild: true,
             children: /* @__PURE__ */ jsxs163(Heading67, {
               className: "text-ui-contrast-fg-primary",
               children: [
                 "JSON",
                 " ",
-                /* @__PURE__ */ jsx259("span", {
+                /* @__PURE__ */ jsx260("span", {
                   className: "text-ui-fg-subtle",
                   children: numberOfKeys
                 }, "count-span")
               ]
             })
-          }), /* @__PURE__ */ jsx259(Drawer5.Description, {
+          }), /* @__PURE__ */ jsx260(Drawer5.Description, {
             className: "sr-only",
             children: "View the JSON representation of the draft order."
           })]
         }), /* @__PURE__ */ jsxs163("div", {
           className: "flex items-center gap-x-2",
-          children: [/* @__PURE__ */ jsx259(Kbd3, {
+          children: [/* @__PURE__ */ jsx260(Kbd3, {
             className: "bg-ui-contrast-bg-subtle border-ui-contrast-border-base text-ui-contrast-fg-secondary",
             children: "esc"
-          }), /* @__PURE__ */ jsx259(Drawer5.Close, {
+          }), /* @__PURE__ */ jsx260(Drawer5.Close, {
             asChild: true,
-            children: /* @__PURE__ */ jsx259(IconButton20, {
+            children: /* @__PURE__ */ jsx260(IconButton20, {
               size: "small",
               variant: "transparent",
               className: "text-ui-contrast-fg-secondary hover:text-ui-contrast-fg-primary hover:bg-ui-contrast-bg-base-hover active:bg-ui-contrast-bg-base-pressed focus-visible:bg-ui-contrast-bg-base-hover focus-visible:shadow-borders-interactive-with-active",
-              children: /* @__PURE__ */ jsx259(XMarkMini10, {})
+              children: /* @__PURE__ */ jsx260(XMarkMini10, {})
             })
           })]
         })]
-      }), /* @__PURE__ */ jsx259(Drawer5.Body, {
+      }), /* @__PURE__ */ jsx260(Drawer5.Body, {
         className: "flex flex-1 flex-col overflow-hidden px-[5px] py-0 pb-[5px]",
-        children: /* @__PURE__ */ jsx259("div", {
+        children: /* @__PURE__ */ jsx260("div", {
           className: "bg-ui-contrast-bg-subtle flex-1 overflow-auto rounded-b-[4px] rounded-t-lg p-3",
-          children: /* @__PURE__ */ jsx259(Suspense2, {
-            fallback: /* @__PURE__ */ jsx259("div", { className: "flex size-full flex-col" }),
+          children: /* @__PURE__ */ jsx260(Suspense2, {
+            fallback: /* @__PURE__ */ jsx260("div", { className: "flex size-full flex-col" }),
             children: /* @__PURE__ */ jsxs163(Primitive3, {
               value: data,
               displayDataTypes: false,
@@ -47599,28 +47757,28 @@ var JsonViewSection2 = ({ data }) => {
               },
               collapsed: 1,
               children: [
-                /* @__PURE__ */ jsx259(Primitive3.Quote, { render: () => /* @__PURE__ */ jsx259("span", {}) }),
-                /* @__PURE__ */ jsx259(Primitive3.Null, { render: () => /* @__PURE__ */ jsx259("span", {
+                /* @__PURE__ */ jsx260(Primitive3.Quote, { render: () => /* @__PURE__ */ jsx260("span", {}) }),
+                /* @__PURE__ */ jsx260(Primitive3.Null, { render: () => /* @__PURE__ */ jsx260("span", {
                   className: "text-ui-tag-red-icon",
                   children: "null"
                 }) }),
-                /* @__PURE__ */ jsx259(Primitive3.Undefined, { render: () => /* @__PURE__ */ jsx259("span", {
+                /* @__PURE__ */ jsx260(Primitive3.Undefined, { render: () => /* @__PURE__ */ jsx260("span", {
                   className: "text-ui-tag-blue-icon",
                   children: "undefined"
                 }) }),
-                /* @__PURE__ */ jsx259(Primitive3.CountInfo, { render: (_props, { value: value2 }) => {
-                  return /* @__PURE__ */ jsx259("span", {
+                /* @__PURE__ */ jsx260(Primitive3.CountInfo, { render: (_props, { value: value2 }) => {
+                  return /* @__PURE__ */ jsx260("span", {
                     className: "text-ui-contrast-fg-secondary ml-2",
                     children: `${Object.keys(value2).length} ${Object.keys(value2).length === 1 ? "key" : "keys"}`
                   });
                 } }),
-                /* @__PURE__ */ jsx259(Primitive3.Arrow, { children: /* @__PURE__ */ jsx259(TriangleDownMini5, { className: "text-ui-contrast-fg-secondary -ml-[0.5px]" }) }),
-                /* @__PURE__ */ jsx259(Primitive3.Colon, { children: /* @__PURE__ */ jsx259("span", {
+                /* @__PURE__ */ jsx260(Primitive3.Arrow, { children: /* @__PURE__ */ jsx260(TriangleDownMini5, { className: "text-ui-contrast-fg-secondary -ml-[0.5px]" }) }),
+                /* @__PURE__ */ jsx260(Primitive3.Colon, { children: /* @__PURE__ */ jsx260("span", {
                   className: "mr-1",
                   children: ":"
                 }) }),
-                /* @__PURE__ */ jsx259(Primitive3.Copied, { render: ({ style }, { value: value2 }) => {
-                  return /* @__PURE__ */ jsx259(Copied2, {
+                /* @__PURE__ */ jsx260(Primitive3.Copied, { render: ({ style }, { value: value2 }) => {
+                  return /* @__PURE__ */ jsx260(Copied2, {
                     style,
                     value: value2
                   });
@@ -47651,20 +47809,20 @@ var Copied2 = ({ style, value: value2 }) => {
     whiteSpace: "nowrap",
     width: "20px"
   };
-  if (copied) return /* @__PURE__ */ jsx259("span", {
+  if (copied) return /* @__PURE__ */ jsx260("span", {
     style: {
       ...style,
       ...styl
     },
-    children: /* @__PURE__ */ jsx259(Check2, { className: "text-ui-contrast-fg-primary" })
+    children: /* @__PURE__ */ jsx260(Check2, { className: "text-ui-contrast-fg-primary" })
   });
-  return /* @__PURE__ */ jsx259("span", {
+  return /* @__PURE__ */ jsx260("span", {
     style: {
       ...style,
       ...styl
     },
     onClick: handler,
-    children: /* @__PURE__ */ jsx259(SquareTwoStack3, { className: "text-ui-contrast-fg-secondary" })
+    children: /* @__PURE__ */ jsx260(SquareTwoStack3, { className: "text-ui-contrast-fg-secondary" })
   });
 };
 var MetadataSection2 = ({ order }) => {
@@ -47674,7 +47832,7 @@ var MetadataSection2 = ({ order }) => {
     className: "flex items-center justify-between",
     children: [/* @__PURE__ */ jsxs163("div", {
       className: "flex items-center gap-x-2",
-      children: [/* @__PURE__ */ jsx259(Heading67, {
+      children: [/* @__PURE__ */ jsx260(Heading67, {
         level: "h2",
         children: "Metadata"
       }), /* @__PURE__ */ jsxs163(Badge21, {
@@ -47682,14 +47840,14 @@ var MetadataSection2 = ({ order }) => {
         rounded: "full",
         children: [Object.keys(order.metadata || {}).length, " keys"]
       })]
-    }), canEdit && /* @__PURE__ */ jsx259(IconButton20, {
+    }), canEdit && /* @__PURE__ */ jsx260(IconButton20, {
       variant: "transparent",
       size: "small",
       className: "text-ui-fg-muted hover:text-ui-fg-subtle",
       asChild: true,
-      children: /* @__PURE__ */ jsx259(Link15, {
+      children: /* @__PURE__ */ jsx260(Link15, {
         to: "metadata",
-        children: /* @__PURE__ */ jsx259(ArrowUpRightOnBox5, {})
+        children: /* @__PURE__ */ jsx260(ArrowUpRightOnBox5, {})
       })
     })]
   });
@@ -47698,13 +47856,13 @@ function pluralize(count, plural, singular) {
   return count === 1 ? singular : plural;
 }
 var Thumbnail2 = ({ thumbnail, alt = "" }) => {
-  return /* @__PURE__ */ jsx259("div", {
+  return /* @__PURE__ */ jsx260("div", {
     className: "relative w-6 h-8 rounded-sm overflow-hidden flex items-center justify-center bg-ui-bg-component",
-    children: thumbnail ? /* @__PURE__ */ jsx259("img", {
+    children: thumbnail ? /* @__PURE__ */ jsx260("img", {
       src: thumbnail,
       className: "w-full h-full object-cover",
       alt: alt ?? void 0
-    }) : /* @__PURE__ */ jsx259(Photo2, {})
+    }) : /* @__PURE__ */ jsx260(Photo2, {})
   });
 };
 var ShippingSection = ({ order }) => {
@@ -47717,7 +47875,7 @@ var ShippingSection = ({ order }) => {
   }, { enabled: orderHasShipping });
   if (isError) throw error;
   const ready = !orderHasShipping ? true : shipping_options && !isPending;
-  const data = useMemo75(() => {
+  const data = useMemo76(() => {
     const shippingProfilesData = getShippingProfileData(order.items);
     const profileIdMap = /* @__PURE__ */ new Map();
     shippingProfilesData.forEach((profile) => {
@@ -47734,27 +47892,27 @@ var ShippingSection = ({ order }) => {
   return /* @__PURE__ */ jsxs163(Container30, {
     className: "p-0 overflow-hidden",
     children: [
-      /* @__PURE__ */ jsx259("div", {
+      /* @__PURE__ */ jsx260("div", {
         className: "px-6 py-4",
-        children: /* @__PURE__ */ jsx259(Heading67, { children: "Shipping" })
+        children: /* @__PURE__ */ jsx260(Heading67, { children: "Shipping" })
       }),
-      /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-      /* @__PURE__ */ jsx259(Accordion.Root, {
+      /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+      /* @__PURE__ */ jsx260(Accordion.Root, {
         type: "multiple",
-        children: ready && data.map((profile, idx) => /* @__PURE__ */ jsx259("div", { children: renderShippingProfile(profile, shipping_options, idx === data.length - 1) }, profile.id))
+        children: ready && data.map((profile, idx) => /* @__PURE__ */ jsx260("div", { children: renderShippingProfile(profile, shipping_options, idx === data.length - 1) }, profile.id))
       }),
-      canEditShipping && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsx259(Footer$1, { isSomeProfilesAssigned })] })
+      canEditShipping && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsx260(Footer$1, { isSomeProfilesAssigned })] })
     ]
   });
 };
 function renderShippingProfile(profile, shippingOptions, isLast) {
   const shippingOption = shippingOptions.find((option) => option.shipping_profile_id === profile.id);
-  if (shippingOption) return /* @__PURE__ */ jsx259(ProfileWithShipping, {
+  if (shippingOption) return /* @__PURE__ */ jsx260(ProfileWithShipping, {
     profile,
     shippingOption,
     isLast
   });
-  return /* @__PURE__ */ jsx259(ProfileWithoutShipping, {
+  return /* @__PURE__ */ jsx260(ProfileWithoutShipping, {
     profile,
     isLast
   });
@@ -47763,28 +47921,28 @@ var ProfileWithShipping = ({ profile, shippingOption, isLast }) => {
   const hasItems = profile.items.length > 0;
   return /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163(Accordion.Item, {
     value: profile.id,
-    children: [/* @__PURE__ */ jsx259("div", {
+    children: [/* @__PURE__ */ jsx260("div", {
       className: "flex items-center px-6 py-4 justify-between gap-x-3",
       children: /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center gap-x-3 max-sm:items-start",
-        children: [/* @__PURE__ */ jsx259(Accordion.Trigger, {
+        children: [/* @__PURE__ */ jsx260(Accordion.Trigger, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(IconButton20, {
+          children: /* @__PURE__ */ jsx260(IconButton20, {
             size: "2xsmall",
             variant: "transparent",
             className: "group/trigger",
             disabled: !hasItems,
-            children: /* @__PURE__ */ jsx259(TriangleRightMini, { className: "group-data-[state=open]/trigger:rotate-90 transition-transform" })
+            children: /* @__PURE__ */ jsx260(TriangleRightMini, { className: "group-data-[state=open]/trigger:rotate-90 transition-transform" })
           })
         }), /* @__PURE__ */ jsxs163("div", {
           className: "flex items-center gap-[5px] max-sm:flex-col max-sm:items-start flex-1 w-full overflow-hidden",
           children: [
-            /* @__PURE__ */ jsx259(Tooltip32, {
-              content: /* @__PURE__ */ jsx259("ul", { children: profile.items.map((item) => /* @__PURE__ */ jsx259("li", { children: `${item.quantity}x ${item.variant?.product?.title} (${item.variant?.title})` }, item.id)) }),
+            /* @__PURE__ */ jsx260(Tooltip32, {
+              content: /* @__PURE__ */ jsx260("ul", { children: profile.items.map((item) => /* @__PURE__ */ jsx260("li", { children: `${item.quantity}x ${item.variant?.product?.title} (${item.variant?.title})` }, item.id)) }),
               children: /* @__PURE__ */ jsxs163(Badge21, {
                 className: "flex items-center gap-x-[3px] overflow-hidden cursor-default",
                 size: "xsmall",
-                children: [/* @__PURE__ */ jsx259(Shopping, { className: "shrink-0" }), /* @__PURE__ */ jsxs163("span", {
+                children: [/* @__PURE__ */ jsx260(Shopping, { className: "shrink-0" }), /* @__PURE__ */ jsxs163("span", {
                   className: "truncate",
                   children: [
                     profile.items.reduce((acc, item) => acc + item.quantity, 0),
@@ -47794,23 +47952,23 @@ var ProfileWithShipping = ({ profile, shippingOption, isLast }) => {
                 })]
               })
             }),
-            /* @__PURE__ */ jsx259(Tooltip32, {
+            /* @__PURE__ */ jsx260(Tooltip32, {
               content: shippingOption.service_zone?.fulfillment_set?.location?.name,
               children: /* @__PURE__ */ jsxs163(Badge21, {
                 className: "flex items-center gap-x-[3px] overflow-hidden cursor-default",
                 size: "xsmall",
-                children: [/* @__PURE__ */ jsx259(Buildings2, { className: "shrink-0" }), /* @__PURE__ */ jsx259("span", {
+                children: [/* @__PURE__ */ jsx260(Buildings2, { className: "shrink-0" }), /* @__PURE__ */ jsx260("span", {
                   className: "truncate",
                   children: shippingOption.service_zone?.fulfillment_set?.location?.name
                 })]
               })
             }),
-            /* @__PURE__ */ jsx259(Tooltip32, {
+            /* @__PURE__ */ jsx260(Tooltip32, {
               content: shippingOption.name,
               children: /* @__PURE__ */ jsxs163(Badge21, {
                 className: "flex items-center gap-x-[3px] overflow-hidden cursor-default",
                 size: "xsmall",
-                children: [/* @__PURE__ */ jsx259(TruckFast, { className: "shrink-0" }), /* @__PURE__ */ jsx259("span", {
+                children: [/* @__PURE__ */ jsx260(TruckFast, { className: "shrink-0" }), /* @__PURE__ */ jsx260("span", {
                   className: "truncate",
                   children: shippingOption.name
                 })]
@@ -47819,8 +47977,8 @@ var ProfileWithShipping = ({ profile, shippingOption, isLast }) => {
           ]
         })]
       })
-    }), /* @__PURE__ */ jsx259(ShippingProfileItems, { profile })]
-  }), !isLast && /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" })] });
+    }), /* @__PURE__ */ jsx260(ShippingProfileItems, { profile })]
+  }), !isLast && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] });
 };
 var ProfileWithoutShipping = ({ profile, isLast }) => {
   return /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163(Accordion.Item, {
@@ -47829,49 +47987,49 @@ var ProfileWithoutShipping = ({ profile, isLast }) => {
       className: "flex items-center gap-x-3 justify-between px-6 py-4",
       children: [/* @__PURE__ */ jsxs163("div", {
         className: "flex items-center gap-x-3",
-        children: [/* @__PURE__ */ jsx259(Accordion.Trigger, {
+        children: [/* @__PURE__ */ jsx260(Accordion.Trigger, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(IconButton20, {
+          children: /* @__PURE__ */ jsx260(IconButton20, {
             size: "2xsmall",
             variant: "transparent",
             className: "group/trigger",
-            children: /* @__PURE__ */ jsx259(TriangleRightMini, { className: "group-data-[state=open]/trigger:rotate-90 transition-transform" })
+            children: /* @__PURE__ */ jsx260(TriangleRightMini, { className: "group-data-[state=open]/trigger:rotate-90 transition-transform" })
           })
         }), /* @__PURE__ */ jsxs163("div", {
           className: "flex-1 flex items-center gap-x-3",
-          children: [/* @__PURE__ */ jsx259(ShippingBadge, {}), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Text63, {
+          children: [/* @__PURE__ */ jsx260(ShippingBadge, {}), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Text63, {
             size: "small",
             weight: "plus",
             leading: "compact",
             children: profile.name
-          }), /* @__PURE__ */ jsx259(Text63, {
+          }), /* @__PURE__ */ jsx260(Text63, {
             size: "small",
             leading: "compact",
             className: "text-ui-fg-subtle",
             children: `${profile.items.length} ${pluralize(profile.items.length, "item", "items")}`
           })] })]
         })]
-      }), /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(StatusBadge8, {
+      }), /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(StatusBadge8, {
         color: "orange",
         children: "Requires shipping"
       }) })]
-    }), /* @__PURE__ */ jsx259(ShippingProfileItems, { profile })]
-  }), !isLast && /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" })] });
+    }), /* @__PURE__ */ jsx260(ShippingProfileItems, { profile })]
+  }), !isLast && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] });
 };
 var ShippingProfileItems = ({ profile }) => {
-  return /* @__PURE__ */ jsxs163(Accordion.Content, { children: [/* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }), profile.items.map((item, idx) => {
+  return /* @__PURE__ */ jsxs163(Accordion.Content, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), profile.items.map((item, idx) => {
     return /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163("div", {
       className: "px-6 flex items-center gap-x-3",
-      children: [/* @__PURE__ */ jsx259("div", {
+      children: [/* @__PURE__ */ jsx260("div", {
         className: "w-5 h-[72px] flex flex-col justify-center items-center",
-        children: /* @__PURE__ */ jsx259(Divider7, {
+        children: /* @__PURE__ */ jsx260(Divider7, {
           variant: "dashed",
           orientation: "vertical"
         })
       }), /* @__PURE__ */ jsxs163("div", {
         className: "py-4 flex items-center gap-x-3",
         children: [
-          /* @__PURE__ */ jsx259("div", {
+          /* @__PURE__ */ jsx260("div", {
             className: "size-7 flex items-center justify-center tabular-nums",
             children: /* @__PURE__ */ jsxs163(Text63, {
               size: "small",
@@ -47880,7 +48038,7 @@ var ShippingProfileItems = ({ profile }) => {
               children: [item.quantity, "x"]
             })
           }),
-          /* @__PURE__ */ jsx259(Thumbnail2, { thumbnail: item.thumbnail }),
+          /* @__PURE__ */ jsx260(Thumbnail2, { thumbnail: item.thumbnail }),
           /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163(Text63, {
             size: "small",
             leading: "compact",
@@ -47891,7 +48049,7 @@ var ShippingProfileItems = ({ profile }) => {
               item.variant?.title,
               ")"
             ]
-          }), /* @__PURE__ */ jsx259(Text63, {
+          }), /* @__PURE__ */ jsx260(Text63, {
             size: "small",
             leading: "compact",
             className: "text-ui-fg-subtle",
@@ -47899,17 +48057,17 @@ var ShippingProfileItems = ({ profile }) => {
           })] })
         ]
       })]
-    }, item.id), idx !== profile.items.length - 1 && /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" })] }, item.id);
+    }, item.id), idx !== profile.items.length - 1 && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] }, item.id);
   })] });
 };
 var Footer$1 = ({ isSomeProfilesAssigned }) => {
-  return /* @__PURE__ */ jsx259("div", {
+  return /* @__PURE__ */ jsx260("div", {
     className: "px-6 py-4 flex items-center justify-end bg-ui-bg-component",
-    children: /* @__PURE__ */ jsx259(Button64, {
+    children: /* @__PURE__ */ jsx260(Button64, {
       size: "small",
       variant: "secondary",
       asChild: true,
-      children: /* @__PURE__ */ jsx259(Link15, {
+      children: /* @__PURE__ */ jsx260(Link15, {
         to: "shipping",
         children: isSomeProfilesAssigned ? "Edit shipping" : "Add shipping"
       })
@@ -47917,11 +48075,11 @@ var Footer$1 = ({ isSomeProfilesAssigned }) => {
   });
 };
 var ShippingBadge = ({ className }) => {
-  return /* @__PURE__ */ jsx259("div", {
+  return /* @__PURE__ */ jsx260("div", {
     className: clx51("size-7 rounded-md shadow-borders-base flex items-center justify-center", className),
-    children: /* @__PURE__ */ jsx259("div", {
+    children: /* @__PURE__ */ jsx260("div", {
       className: "size-6 rounded-sm bg-ui-bg-component-hover flex items-center justify-center",
-      children: /* @__PURE__ */ jsx259(Shopping, { className: "text-ui-fg-subtle" })
+      children: /* @__PURE__ */ jsx260(Shopping, { className: "text-ui-fg-subtle" })
     })
   });
 };
@@ -47973,26 +48131,26 @@ var SummarySection = ({ order }) => {
     children: [
       /* @__PURE__ */ jsxs163("div", {
         className: "px-6 py-4 flex items-center justify-between gap-x-4",
-        children: [/* @__PURE__ */ jsx259(Heading67, { children: "Summary" }), (canEditItems || canEditPromotions) && /* @__PURE__ */ jsx259(ActionMenu2, { groups: [...canEditItems ? [{ actions: [{
+        children: [/* @__PURE__ */ jsx260(Heading67, { children: "Summary" }), (canEditItems || canEditPromotions) && /* @__PURE__ */ jsx260(ActionMenu2, { groups: [...canEditItems ? [{ actions: [{
           label: "Edit items",
-          icon: /* @__PURE__ */ jsx259(Plus4, {}),
+          icon: /* @__PURE__ */ jsx260(Plus4, {}),
           to: "items"
         }] }] : [], ...canEditPromotions ? [{ actions: [{
           label: "Edit promotions",
-          icon: /* @__PURE__ */ jsx259(ReceiptPercent5, {}),
+          icon: /* @__PURE__ */ jsx260(ReceiptPercent5, {}),
           to: "promotions"
         }] }] : []] })]
       }),
-      /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-      /* @__PURE__ */ jsx259("div", { children: order.items.sort((a, b) => {
+      /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+      /* @__PURE__ */ jsx260("div", { children: order.items.sort((a, b) => {
         if (a.variant_id && !b.variant_id) return -1;
         return 1;
-      }).map((item, idx) => /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Item$1, {
+      }).map((item, idx) => /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Item$1, {
         item,
         currencyCode: order.currency_code
-      }), idx !== order.items.length - 1 && /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" })] }, item.id)) }),
-      /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-      /* @__PURE__ */ jsx259(Total3, {
+      }), idx !== order.items.length - 1 && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] }, item.id)) }),
+      /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+      /* @__PURE__ */ jsx260(Total3, {
         currencyCode: order.currency_code,
         total: order.total,
         shippingSubtotal: order.shipping_subtotal,
@@ -48002,7 +48160,7 @@ var SummarySection = ({ order }) => {
         itemSubTotal: order.item_subtotal,
         itemCount: order.items?.reduce((acc, item) => acc + item.quantity, 0) || 0
       }),
-      canConvert && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsx259(Footer5, { order })] })
+      canConvert && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsx260(Footer5, { order })] })
     ]
   });
 };
@@ -48011,12 +48169,12 @@ var Item$1 = ({ item, currencyCode }) => {
     className: "px-6 py-4 grid grid-cols-2 gap-3",
     children: [/* @__PURE__ */ jsxs163("div", {
       className: "flex items-center gap-x-3",
-      children: [item.variant_id && /* @__PURE__ */ jsx259(Thumbnail2, {
+      children: [item.variant_id && /* @__PURE__ */ jsx260(Thumbnail2, {
         thumbnail: item.thumbnail,
         alt: item.title
       }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163("div", {
         className: "flex items-center gap-x-1",
-        children: [/* @__PURE__ */ jsx259(Text63, {
+        children: [/* @__PURE__ */ jsx260(Text63, {
           size: "small",
           weight: "plus",
           leading: "compact",
@@ -48031,7 +48189,7 @@ var Item$1 = ({ item, currencyCode }) => {
             ")"
           ]
         })]
-      }), /* @__PURE__ */ jsx259(Text63, {
+      }), /* @__PURE__ */ jsx260(Text63, {
         size: "small",
         leading: "compact",
         className: "text-ui-fg-subtle",
@@ -48040,9 +48198,9 @@ var Item$1 = ({ item, currencyCode }) => {
     }), /* @__PURE__ */ jsxs163("div", {
       className: "grid grid-cols-3 items-center gap-3 [&>div]:text-right text-ui-fg-subtle",
       children: [
-        /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Text63, { children: getLocaleAmount2(item.unit_price, currencyCode) }) }),
-        /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsxs163(Text63, { children: [item.quantity, "x"] }) }),
-        /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Text63, { children: getLocaleAmount2(item.subtotal, currencyCode) }) })
+        /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, { children: getLocaleAmount2(item.unit_price, currencyCode) }) }),
+        /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsxs163(Text63, { children: [item.quantity, "x"] }) }),
+        /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, { children: getLocaleAmount2(item.subtotal, currencyCode) }) })
       ]
     })]
   });
@@ -48055,22 +48213,22 @@ var Total3 = ({ total, discountTotal, shippingSubtotal, taxTotal, currencyCode, 
       itemCount > 0 && /* @__PURE__ */ jsxs163("div", {
         className: "grid grid-cols-3 items-center justify-between gap-x-4 text-ui-fg-subtle",
         children: [
-          /* @__PURE__ */ jsx259(Text63, {
+          /* @__PURE__ */ jsx260(Text63, {
             size: "small",
             leading: "compact",
             children: "Subtotal"
           }),
-          /* @__PURE__ */ jsx259("div", {
+          /* @__PURE__ */ jsx260("div", {
             className: "flex items-center justify-end",
-            children: /* @__PURE__ */ jsx259(Text63, {
+            children: /* @__PURE__ */ jsx260(Text63, {
               size: "small",
               leading: "compact",
               children: `${itemCount} ${itemCount === 1 ? "item" : "items"}`
             })
           }),
-          /* @__PURE__ */ jsx259("div", {
+          /* @__PURE__ */ jsx260("div", {
             className: "flex items-center justify-end",
-            children: /* @__PURE__ */ jsx259(Text63, {
+            children: /* @__PURE__ */ jsx260(Text63, {
               size: "small",
               leading: "compact",
               children: getLocaleAmount2(itemSubTotal, currencyCode)
@@ -48080,11 +48238,11 @@ var Total3 = ({ total, discountTotal, shippingSubtotal, taxTotal, currencyCode, 
       }),
       shippingSubtotal !== null && /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center justify-between gap-x-4 text-ui-fg-subtle",
-        children: [/* @__PURE__ */ jsx259(Text63, {
+        children: [/* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           children: "Shipping"
-        }), /* @__PURE__ */ jsx259(Text63, {
+        }), /* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           children: getLocaleAmount2(shippingSubtotal, currencyCode)
@@ -48093,25 +48251,25 @@ var Total3 = ({ total, discountTotal, shippingSubtotal, taxTotal, currencyCode, 
       discountTotal !== null && /* @__PURE__ */ jsxs163("div", {
         className: clx51("grid grid-cols-2 items-center gap-x-4 text-ui-fg-subtle", { "grid-cols-3": !!promotions }),
         children: [
-          /* @__PURE__ */ jsx259(Text63, {
+          /* @__PURE__ */ jsx260(Text63, {
             size: "small",
             leading: "compact",
             children: "Discount"
           }),
-          /* @__PURE__ */ jsx259("div", {
+          /* @__PURE__ */ jsx260("div", {
             className: "flex items-center justify-end gap-x-2",
-            children: promotions.map((promotion) => /* @__PURE__ */ jsx259(Link15, {
+            children: promotions.map((promotion) => /* @__PURE__ */ jsx260(Link15, {
               to: spacePath2(`/promotions/${promotion.id}`),
-              children: /* @__PURE__ */ jsx259(Text63, {
+              children: /* @__PURE__ */ jsx260(Text63, {
                 size: "small",
                 leading: "compact",
                 children: promotion.code
               })
             }, promotion.id))
           }),
-          /* @__PURE__ */ jsx259("div", {
+          /* @__PURE__ */ jsx260("div", {
             className: "flex items-center justify-end",
-            children: /* @__PURE__ */ jsx259(Text63, {
+            children: /* @__PURE__ */ jsx260(Text63, {
               size: "small",
               leading: "compact",
               children: getLocaleAmount2(discountTotal, currencyCode)
@@ -48121,11 +48279,11 @@ var Total3 = ({ total, discountTotal, shippingSubtotal, taxTotal, currencyCode, 
       }),
       taxTotal !== null && /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center justify-between gap-x-4 text-ui-fg-subtle",
-        children: [/* @__PURE__ */ jsx259(Text63, {
+        children: [/* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           children: "Tax"
-        }), /* @__PURE__ */ jsx259(Text63, {
+        }), /* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           children: taxTotal > 0 ? getLocaleAmount2(taxTotal, currencyCode) : "-"
@@ -48133,12 +48291,12 @@ var Total3 = ({ total, discountTotal, shippingSubtotal, taxTotal, currencyCode, 
       }),
       /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center justify-between gap-x-4",
-        children: [/* @__PURE__ */ jsx259(Text63, {
+        children: [/* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           weight: "plus",
           children: "Total"
-        }), /* @__PURE__ */ jsx259(Text63, {
+        }), /* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           weight: "plus",
@@ -48174,9 +48332,9 @@ var Footer5 = ({ order }) => {
       if (!mutationErrorReported) throw error;
     });
   };
-  return /* @__PURE__ */ jsx259("div", {
+  return /* @__PURE__ */ jsx260("div", {
     className: "px-6 py-4 flex items-center justify-end gap-x-2 bg-ui-bg-component",
-    children: /* @__PURE__ */ jsx259(Button64, {
+    children: /* @__PURE__ */ jsx260(Button64, {
       size: "small",
       variant: "secondary",
       isLoading: isPending,
@@ -48204,52 +48362,52 @@ var ID2 = () => {
   ] });
   if (isError) throw error;
   if (isOrderChangesError) throw orderChangesError;
-  if (!(!isPending && !isOrderChangesPending && !!order && !!order_changes)) return /* @__PURE__ */ jsx259(PageSkeleton, {
+  if (!(!isPending && !isOrderChangesPending && !!order && !!order_changes)) return /* @__PURE__ */ jsx260(PageSkeleton, {
     mainSections: 3,
     sidebarSections: 2,
     showJSON: true,
     showMetadata: true
   });
-  return /* @__PURE__ */ jsx259(LayoutComposer2, {
+  return /* @__PURE__ */ jsx260(LayoutComposer2, {
     widgetsZonePrefix: "draft_order.details",
     preferredLayoutId: "core:two-column",
     data: order,
     sections: {
       main: /* @__PURE__ */ jsxs163(Fragment$1, { children: [
-        /* @__PURE__ */ jsx259(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
           id: "ActiveOrderChange",
-          children: /* @__PURE__ */ jsx259(ActiveOrderChange, { orderId: order.id })
+          children: /* @__PURE__ */ jsx260(ActiveOrderChange, { orderId: order.id })
         }),
-        /* @__PURE__ */ jsx259(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
           id: "GeneralSection",
-          children: /* @__PURE__ */ jsx259(GeneralSection, { order })
+          children: /* @__PURE__ */ jsx260(GeneralSection, { order })
         }),
-        /* @__PURE__ */ jsx259(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
           id: "SummarySection",
-          children: /* @__PURE__ */ jsx259(SummarySection, { order })
+          children: /* @__PURE__ */ jsx260(SummarySection, { order })
         }),
-        /* @__PURE__ */ jsx259(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
           id: "ShippingSection",
-          children: /* @__PURE__ */ jsx259(PermissionGuard2, {
+          children: /* @__PURE__ */ jsx260(PermissionGuard2, {
             permission: "shipping_option:read",
-            children: /* @__PURE__ */ jsx259(ShippingSection, { order })
+            children: /* @__PURE__ */ jsx260(ShippingSection, { order })
           })
         }),
-        /* @__PURE__ */ jsx259(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
           id: "MetadataSection",
-          children: /* @__PURE__ */ jsx259(MetadataSection2, { order })
+          children: /* @__PURE__ */ jsx260(MetadataSection2, { order })
         }),
-        /* @__PURE__ */ jsx259(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
           id: "JsonViewSection",
-          children: /* @__PURE__ */ jsx259(JsonViewSection2, { data: order })
+          children: /* @__PURE__ */ jsx260(JsonViewSection2, { data: order })
         })
       ] }),
-      side: /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx259(LayoutComposer2.Entry, {
+      side: /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
         id: "CustomerSection",
-        children: /* @__PURE__ */ jsx259(CustomerSection, { order })
-      }), /* @__PURE__ */ jsx259(LayoutComposer2.Entry, {
+        children: /* @__PURE__ */ jsx260(CustomerSection, { order })
+      }), /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
         id: "ActivitySection",
-        children: /* @__PURE__ */ jsx259(ActivitySection, {
+        children: /* @__PURE__ */ jsx260(ActivitySection, {
           order,
           changes: order_changes
         })
@@ -48262,16 +48420,16 @@ var BillingAddress = () => {
   const { order, isPending, isError, error } = useOrder2(id2, { fields: "+billing_address" });
   if (isError) throw error;
   const isReady = !isPending && !!order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx259(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259(Heading67, { children: "Edit Billing Address" })
-  }), /* @__PURE__ */ jsx259(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Billing Address" })
+  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259("span", {
+    children: /* @__PURE__ */ jsx260("span", {
       className: "sr-only",
       children: "Edit the billing address for the draft order"
     })
-  })] }), isReady && /* @__PURE__ */ jsx259(BillingAddressForm, { order })] });
+  })] }), isReady && /* @__PURE__ */ jsx260(BillingAddressForm, { order })] });
 };
 var BillingAddressForm = ({ order }) => {
   const form = useForm32({
@@ -48301,134 +48459,134 @@ var BillingAddressForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx259(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
     form,
     children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit,
-      children: [/* @__PURE__ */ jsx259(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
         children: /* @__PURE__ */ jsxs163("div", {
           className: "flex flex-col gap-y-4",
           children: [
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "country_code",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, { children: "Country" }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(CountrySelect2, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Label, { children: "Country" }),
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CountrySelect2, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
             /* @__PURE__ */ jsxs163("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx259(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
                 control: form.control,
                 name: "first_name",
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, { children: "First name" }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "First name" }),
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx259(Form$2.Field, {
+              }), /* @__PURE__ */ jsx260(Form$2.Field, {
                 control: form.control,
                 name: "last_name",
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, { children: "Last name" }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "Last name" }),
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "company",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   children: "Company"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "address_1",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, { children: "Address" }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Label, { children: "Address" }),
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "address_2",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   children: "Apartment, suite, etc."
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
             /* @__PURE__ */ jsxs163("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx259(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
                 control: form.control,
                 name: "postal_code",
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, { children: "Postal code" }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "Postal code" }),
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx259(Form$2.Field, {
+              }), /* @__PURE__ */ jsx260(Form$2.Field, {
                 control: form.control,
                 name: "city",
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, { children: "City" }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "City" }),
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "province",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   children: "Province / State"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "phone",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   children: "Phone"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             })
           ]
         })
-      }), /* @__PURE__ */ jsx259(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx259(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -48441,27 +48599,27 @@ var BillingAddressForm = ({ order }) => {
 var schema$5 = addressSchema;
 var handle$9 = { permissions: EDIT_DRAFT_ORDER_PERMISSIONS };
 var CustomItems = () => {
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsx259(RouteDrawer2.Header, { children: /* @__PURE__ */ jsx259(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Header, { children: /* @__PURE__ */ jsx260(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259(Heading67, { children: "Edit Custom Items" })
-  }) }), /* @__PURE__ */ jsx259(CustomItemsForm, {})] });
+    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Custom Items" })
+  }) }), /* @__PURE__ */ jsx260(CustomItemsForm, {})] });
 };
 var CustomItemsForm = () => {
   const form = useForm32({ resolver: zodResolver31(schema$4) });
-  return /* @__PURE__ */ jsx259(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
     form,
     children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
       className: "flex flex-1 flex-col",
-      children: [/* @__PURE__ */ jsx259(RouteDrawer2.Body, {}), /* @__PURE__ */ jsx259(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {}), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx259(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "submit",
           children: "Save"
@@ -48477,16 +48635,16 @@ var Email = () => {
   const { order, isPending, isError, error } = useOrder2(id2, { fields: "+email" });
   if (isError) throw error;
   const isReady = !isPending && !!order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx259(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259(Heading67, { children: "Edit Email" })
-  }), /* @__PURE__ */ jsx259(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Email" })
+  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259("span", {
+    children: /* @__PURE__ */ jsx260("span", {
       className: "sr-only",
       children: "Edit the email for the draft order"
     })
-  })] }), isReady && /* @__PURE__ */ jsx259(EmailForm, { order })] });
+  })] }), isReady && /* @__PURE__ */ jsx260(EmailForm, { order })] });
 };
 var EmailForm = ({ order }) => {
   const form = useForm32({
@@ -48505,32 +48663,32 @@ var EmailForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx259(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
     form,
     children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit,
-      children: [/* @__PURE__ */ jsx259(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
-        children: /* @__PURE__ */ jsx259(Form$2.Field, {
+        children: /* @__PURE__ */ jsx260(Form$2.Field, {
           control: form.control,
           name: "email",
           render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-            /* @__PURE__ */ jsx259(Form$2.Label, { children: "Email" }),
-            /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-            /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+            /* @__PURE__ */ jsx260(Form$2.Label, { children: "Email" }),
+            /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+            /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
           ] })
         })
-      }), /* @__PURE__ */ jsx259(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx259(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -48561,7 +48719,7 @@ var NumberInput = forwardRef10(({ value: value2, onChange, size = "base", min = 
       "h-8": size === "base"
     }, className),
     children: [
-      /* @__PURE__ */ jsx259("input", {
+      /* @__PURE__ */ jsx260("input", {
         ref,
         type: "number",
         value: value2,
@@ -48580,7 +48738,7 @@ var NumberInput = forwardRef10(({ value: value2, onChange, size = "base", min = 
         type: "button",
         onClick: handleDecrement,
         disabled: min !== void 0 && value2 <= min || disabled,
-        children: [/* @__PURE__ */ jsx259(Minus, {}), /* @__PURE__ */ jsx259("span", {
+        children: [/* @__PURE__ */ jsx260(Minus, {}), /* @__PURE__ */ jsx260("span", {
           className: "sr-only",
           children: `Decrease by ${step}`
         })]
@@ -48593,7 +48751,7 @@ var NumberInput = forwardRef10(({ value: value2, onChange, size = "base", min = 
         type: "button",
         onClick: handleIncrement,
         disabled: max !== void 0 && value2 >= max || disabled,
-        children: [/* @__PURE__ */ jsx259(Plus4, {}), /* @__PURE__ */ jsx259("span", {
+        children: [/* @__PURE__ */ jsx260(Plus4, {}), /* @__PURE__ */ jsx260("span", {
           className: "sr-only",
           children: `Increase by ${step}`
         })]
@@ -48634,11 +48792,11 @@ var useCancelOrderEdit2 = ({ preview }) => {
 var useInitiateOrderEdit = ({
   preview
 }) => {
-  const initiatedDraft = useRef21(null);
+  const initiatedDraft = useRef22(null);
   const spacePath2 = useSpacePath();
   const navigate = useNavigate21();
   const { mutateAsync } = useDraftOrderBeginEdit(preview?.id);
-  useEffect59(() => {
+  useEffect60(() => {
     async function run() {
       if (!preview?.id || initiatedDraft.current === preview.id) return;
       initiatedDraft.current = preview.id;
@@ -48665,27 +48823,28 @@ var Items = () => {
   const { onCancel } = useCancelOrderEdit2({ preview });
   if (isError) throw error;
   if (isPreviewError) throw previewError;
-  return /* @__PURE__ */ jsx259(RouteFocusModal2, {
+  return /* @__PURE__ */ jsx260(RouteFocusModal2, {
     onClose: onCancel,
-    children: !!preview && !isPreviewPending && !!draft_order && !isPending ? /* @__PURE__ */ jsx259(ItemsForm, {
+    children: !!preview && !isPreviewPending && !!draft_order && !isPending ? /* @__PURE__ */ jsx260(ItemsForm, {
       preview,
       currencyCode: draft_order.currency_code
-    }) : /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Title, {
+    }) : /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
       asChild: true,
-      children: /* @__PURE__ */ jsx259("span", {
+      children: /* @__PURE__ */ jsx260("span", {
         className: "sr-only",
         children: "Edit Items"
       })
-    }), /* @__PURE__ */ jsx259(RouteFocusModal2.Description, {
+    }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
       asChild: true,
-      children: /* @__PURE__ */ jsx259("span", {
+      children: /* @__PURE__ */ jsx260("span", {
         className: "sr-only",
         children: "Loading data for the draft order, please wait..."
       })
     })] })
   });
 };
-var ItemsForm = ({ preview, currencyCode }) => {
+var NativeItemsForm = ({ preview, currencyCode }) => {
+  const editors = useBoundDraftItemEditors(preview.id);
   const [isSubmitting, setIsSubmitting] = useState86(false);
   const [modalContent, setModalContent] = useState86(null);
   const { handleSuccess } = useRouteModal2();
@@ -48695,7 +48854,7 @@ var ItemsForm = ({ preview, currencyCode }) => {
   const { mutateAsync: confirmOrderEdit } = useDraftOrderConfirmEdit(preview.id);
   const { mutateAsync: requestOrderEdit } = useDraftOrderRequestEdit(preview.id);
   const itemCount = preview.items?.reduce((acc, item) => acc + item.quantity, 0) || 0;
-  const matches = useMemo75(() => {
+  const matches = useMemo76(() => {
     return matchSorter3(preview.items, query3, { keys: [
       "product_title",
       "variant_title",
@@ -48705,34 +48864,42 @@ var ItemsForm = ({ preview, currencyCode }) => {
   }, [preview.items, query3]);
   const onSubmit = async () => {
     setIsSubmitting(true);
-    let requestSucceeded = false;
-    await requestOrderEdit(void 0, {
-      onError: (e) => {
-        toast56.error(`Failed to request order edit: ${e.message}`);
-      },
-      onSuccess: () => {
-        requestSucceeded = true;
-      }
-    });
-    if (!requestSucceeded) {
+    try {
+      await editors.save(preview.id, async () => {
+        let requestSucceeded = false;
+        await requestOrderEdit(void 0, {
+          onError: (e) => {
+          },
+          onSuccess: () => {
+            requestSucceeded = true;
+          }
+        });
+        if (!requestSucceeded) {
+          setIsSubmitting(false);
+          return;
+        }
+        await confirmOrderEdit(void 0, {
+          onError: (e) => {
+          },
+          onSuccess: () => {
+            handleSuccess();
+          },
+          onSettled: () => {
+            setIsSubmitting(false);
+          }
+        });
+      });
+    } catch (error) {
+      toast56.error(error?.message || "Failed to save edited items");
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-    await confirmOrderEdit(void 0, {
-      onError: (e) => {
-        toast56.error(`Failed to confirm order edit: ${e.message}`);
-      },
-      onSuccess: () => {
-        handleSuccess();
-      },
-      onSettled: () => {
-        setIsSubmitting(false);
-      }
-    });
   };
   const onKeyDown = useCallback31((e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       if (modalContent || isSubmitting) return;
+      e.preventDefault();
+      e.stopPropagation();
       onSubmit();
     }
   }, [
@@ -48740,7 +48907,7 @@ var ItemsForm = ({ preview, currencyCode }) => {
     isSubmitting,
     onSubmit
   ]);
-  useEffect59(() => {
+  useEffect60(() => {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
@@ -48749,120 +48916,120 @@ var ItemsForm = ({ preview, currencyCode }) => {
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex h-full flex-col overflow-hidden",
     children: [
-      /* @__PURE__ */ jsx259(RouteFocusModal2.Header, {}),
-      /* @__PURE__ */ jsx259(RouteFocusModal2.Body, {
+      /* @__PURE__ */ jsx260(RouteFocusModal2.Header, {}),
+      /* @__PURE__ */ jsx260(RouteFocusModal2.Body, {
         className: "flex flex-1 flex-col overflow-hidden",
         children: /* @__PURE__ */ jsxs163(StackedFocusModal2, {
           id: STACKED_MODAL_ID2,
           onOpenChangeCallback: (open) => {
             if (!open) setModalContent(null);
           },
-          children: [/* @__PURE__ */ jsx259("div", {
+          children: [/* @__PURE__ */ jsx260("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
             children: /* @__PURE__ */ jsxs163("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-6 py-16",
               children: [
-                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Title, {
+                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx259(Heading67, { children: "Edit Items" })
-                }), /* @__PURE__ */ jsx259(RouteFocusModal2.Description, {
+                  children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Items" })
+                }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx259(Text63, {
+                  children: /* @__PURE__ */ jsx260(Text63, {
                     size: "small",
                     className: "text-ui-fg-subtle",
                     children: "Edit the items in the draft order"
                   })
                 })] }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
                 /* @__PURE__ */ jsxs163("div", {
                   className: "flex flex-col gap-y-6",
                   children: [/* @__PURE__ */ jsxs163("div", {
                     className: "grid grid-cols-2 items-center gap-3",
                     children: [/* @__PURE__ */ jsxs163("div", {
                       className: "flex flex-col",
-                      children: [/* @__PURE__ */ jsx259(Text63, {
+                      children: [/* @__PURE__ */ jsx260(Text63, {
                         size: "small",
                         weight: "plus",
                         leading: "compact",
                         children: "Items"
-                      }), /* @__PURE__ */ jsx259(Text63, {
+                      }), /* @__PURE__ */ jsx260(Text63, {
                         size: "small",
                         className: "text-ui-fg-subtle",
                         children: "Choose items from the product catalog."
                       })]
                     }), /* @__PURE__ */ jsxs163("div", {
                       className: "flex items-center gap-2",
-                      children: [/* @__PURE__ */ jsx259("div", {
+                      children: [/* @__PURE__ */ jsx260("div", {
                         className: "flex-1",
-                        children: /* @__PURE__ */ jsx259(Input33, {
+                        children: /* @__PURE__ */ jsx260(Input33, {
                           type: "search",
                           placeholder: "Search items",
                           value: searchValue,
                           onChange: (e) => onSearchValueChange(e.target.value)
                         })
-                      }), /* @__PURE__ */ jsxs163(DropdownMenu9, { children: [/* @__PURE__ */ jsx259(DropdownMenu9.Trigger, {
+                      }), /* @__PURE__ */ jsxs163(DropdownMenu9, { children: [/* @__PURE__ */ jsx260(DropdownMenu9.Trigger, {
                         asChild: true,
-                        children: /* @__PURE__ */ jsx259(IconButton20, {
+                        children: /* @__PURE__ */ jsx260(IconButton20, {
                           type: "button",
-                          children: /* @__PURE__ */ jsx259(Plus4, {})
+                          children: /* @__PURE__ */ jsx260(Plus4, {})
                         })
-                      }), /* @__PURE__ */ jsxs163(DropdownMenu9.Content, { children: [canReadVariants && /* @__PURE__ */ jsx259(StackedModalTrigger$1, {
+                      }), /* @__PURE__ */ jsxs163(DropdownMenu9.Content, { children: [canReadVariants && /* @__PURE__ */ jsx260(StackedModalTrigger$1, {
                         type: "add-items",
                         setModalContent
-                      }), /* @__PURE__ */ jsx259(StackedModalTrigger$1, {
+                      }), /* @__PURE__ */ jsx260(StackedModalTrigger$1, {
                         type: "add-custom-item",
                         setModalContent
                       })] })] })]
                     })]
                   }), /* @__PURE__ */ jsxs163("div", {
                     className: "bg-ui-bg-subtle shadow-elevation-card-rest rounded-xl",
-                    children: [/* @__PURE__ */ jsx259("div", {
+                    children: [/* @__PURE__ */ jsx260("div", {
                       className: "px-[5px]",
                       children: /* @__PURE__ */ jsxs163("div", {
                         className: "text-ui-fg-muted grid grid-cols-[2fr_1fr_2fr_28px] gap-3 px-4 py-2",
                         children: [
-                          /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Text63, {
+                          /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
                             size: "small",
                             weight: "plus",
                             children: "Item"
                           }) }),
-                          /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Text63, {
+                          /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
                             size: "small",
                             weight: "plus",
                             children: "Quantity"
                           }) }),
-                          /* @__PURE__ */ jsx259("div", {
+                          /* @__PURE__ */ jsx260("div", {
                             className: "text-right",
-                            children: /* @__PURE__ */ jsx259(Text63, {
+                            children: /* @__PURE__ */ jsx260(Text63, {
                               size: "small",
                               weight: "plus",
                               children: "Price"
                             })
                           }),
-                          /* @__PURE__ */ jsx259("div", {})
+                          /* @__PURE__ */ jsx260("div", {})
                         ]
                       })
-                    }), /* @__PURE__ */ jsx259("div", {
+                    }), /* @__PURE__ */ jsx260("div", {
                       className: "flex flex-col gap-y-1.5 px-[5px] pb-[5px]",
                       children: itemCount <= 0 ? /* @__PURE__ */ jsxs163("div", {
                         className: "bg-ui-bg-base shadow-elevation-card-rest flex flex-col items-center justify-center gap-1 gap-x-3 rounded-lg p-4",
-                        children: [/* @__PURE__ */ jsx259(Text63, {
+                        children: [/* @__PURE__ */ jsx260(Text63, {
                           size: "small",
                           weight: "plus",
                           leading: "compact",
                           children: "There are no items in this order"
-                        }), /* @__PURE__ */ jsx259(Text63, {
+                        }), /* @__PURE__ */ jsx260(Text63, {
                           size: "small",
                           className: "text-ui-fg-subtle",
                           children: "Add items to the order to get started."
                         })]
-                      }) : matches.length > 0 ? matches?.map((item) => /* @__PURE__ */ jsx259(Item3, {
+                      }) : matches.length > 0 ? matches?.map((item) => /* @__PURE__ */ jsx260(Item3, {
                         item,
                         preview,
                         currencyCode
                       }, item.id)) : /* @__PURE__ */ jsxs163("div", {
                         className: "bg-ui-bg-base shadow-elevation-card-rest flex flex-col items-center justify-center gap-1 gap-x-3 rounded-lg p-4",
-                        children: [/* @__PURE__ */ jsx259(Text63, {
+                        children: [/* @__PURE__ */ jsx260(Text63, {
                           size: "small",
                           weight: "plus",
                           leading: "compact",
@@ -48880,17 +49047,17 @@ var ItemsForm = ({ preview, currencyCode }) => {
                     })]
                   })]
                 }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
                 /* @__PURE__ */ jsxs163("div", {
                   className: "grid grid-cols-[1fr_0.5fr_0.5fr] gap-3",
                   children: [
-                    /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Text63, {
+                    /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
                       size: "small",
                       weight: "plus",
                       leading: "compact",
                       children: "Subtotal"
                     }) }),
-                    /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsxs163(Text63, {
+                    /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsxs163(Text63, {
                       size: "small",
                       leading: "compact",
                       className: "text-ui-fg-subtle",
@@ -48900,9 +49067,9 @@ var ItemsForm = ({ preview, currencyCode }) => {
                         itemCount === 1 ? "item" : "items"
                       ]
                     }) }),
-                    /* @__PURE__ */ jsx259("div", {
+                    /* @__PURE__ */ jsx260("div", {
                       className: "text-right",
-                      children: /* @__PURE__ */ jsx259(Text63, {
+                      children: /* @__PURE__ */ jsx260(Text63, {
                         size: "small",
                         weight: "plus",
                         leading: "compact",
@@ -48913,26 +49080,26 @@ var ItemsForm = ({ preview, currencyCode }) => {
                 })
               ]
             })
-          }), modalContent && (modalContent === "add-items" ? /* @__PURE__ */ jsx259(ExistingItemsForm, {
+          }), modalContent && (modalContent === "add-items" ? /* @__PURE__ */ jsx260(ExistingItemsForm, {
             orderId: preview.id,
             items: preview.items
-          }) : modalContent === "add-custom-item" ? /* @__PURE__ */ jsx259(CustomItemForm, {
+          }) : modalContent === "add-custom-item" ? /* @__PURE__ */ jsx260(CustomItemForm, {
             orderId: preview.id,
             currencyCode
           }) : null)]
         })
       }),
-      /* @__PURE__ */ jsx259(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      /* @__PURE__ */ jsx260(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Close, {
+        children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "button",
           onClick: onSubmit,
@@ -48943,19 +49110,21 @@ var ItemsForm = ({ preview, currencyCode }) => {
     ]
   });
 };
+var ItemsForm = (props) => jsx260(DraftItemEditorsProvider, { draftId: props.preview.id, children: jsx260(NativeItemsForm, props) }, props.preview.id);
 var Item3 = ({ item, preview, currencyCode }) => {
-  if (item.variant_id) return /* @__PURE__ */ jsx259(VariantItem, {
+  if (item.variant_id) return /* @__PURE__ */ jsx260(VariantItem, {
     item,
     preview,
     currencyCode
   });
-  return /* @__PURE__ */ jsx259(CustomItem, {
+  return /* @__PURE__ */ jsx260(CustomItem, {
     item,
     preview,
     currencyCode
   });
 };
 var VariantItem = ({ item, preview, currencyCode }) => {
+  const editors = useBoundDraftItemEditors(preview.id);
   const [editing, setEditing] = useState86(false);
   const form = useForm32({
     defaultValues: {
@@ -48964,14 +49133,14 @@ var VariantItem = ({ item, preview, currencyCode }) => {
     },
     resolver: zodResolver31(variantItemSchema)
   });
-  const actionId = useMemo75(() => {
+  const actionId = useMemo76(() => {
     return item.actions?.find((a) => a.action === "ITEM_ADD")?.id;
   }, [item]);
   const { mutateAsync: updateActionItem, isPending: isUpdatingActionItem } = useDraftOrderUpdateActionItem(preview.id);
   const { mutateAsync: removeActionItem, isPending: isRemovingActionItem } = useDraftOrderRemoveActionItem(preview.id);
   const { mutateAsync: updateOriginalItem, isPending: isUpdatingOriginalItem } = useDraftOrderUpdateItem(preview.id);
   const isPending = isUpdatingActionItem || isUpdatingOriginalItem || isRemovingActionItem;
-  const onSubmit = form.handleSubmit(async (data) => {
+  const submitValues = async (data) => {
     if (convertNumber(data.unit_price) === item.unit_price && data.quantity === item.quantity) {
       setEditing(false);
       return;
@@ -48986,7 +49155,7 @@ var VariantItem = ({ item, preview, currencyCode }) => {
           setEditing(false);
         },
         onError: (e) => {
-          toast56.error(e.message);
+          if (!editors.saving) toast56.error(e.message);
         }
       });
       return;
@@ -48997,7 +49166,7 @@ var VariantItem = ({ item, preview, currencyCode }) => {
           setEditing(false);
         },
         onError: (e) => {
-          toast56.error(e.message);
+          if (!editors.saving) toast56.error(e.message);
         }
       });
       return;
@@ -49011,27 +49180,29 @@ var VariantItem = ({ item, preview, currencyCode }) => {
         setEditing(false);
       },
       onError: (e) => {
-        toast56.error(e.message);
+        if (!editors.saving) toast56.error(e.message);
       }
     });
-  });
-  return /* @__PURE__ */ jsx259(Form$2, {
+  };
+  const onSubmit = form.handleSubmit(submitValues);
+  const globalSubmitting = useDraftItemEditor(preview.id, item.id, editing, form, submitValues);
+  return /* @__PURE__ */ jsx260(Form$2, {
     ...form,
-    children: /* @__PURE__ */ jsx259("form", {
+    children: /* @__PURE__ */ jsx260("form", {
       onSubmit,
-      children: /* @__PURE__ */ jsxs163("div", {
+      children: jsx260("fieldset", { disabled: globalSubmitting, className: "contents", children: /* @__PURE__ */ jsxs163("div", {
         className: "bg-ui-bg-base shadow-elevation-card-rest grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_28px] items-center gap-3 rounded-lg px-4 py-2",
         children: [
           /* @__PURE__ */ jsxs163("div", {
             className: "flex w-full items-center gap-x-3",
-            children: [/* @__PURE__ */ jsx259(Thumbnail2, {
+            children: [/* @__PURE__ */ jsx260(Thumbnail2, {
               thumbnail: item.thumbnail,
               alt: item.product_title ?? void 0
             }), /* @__PURE__ */ jsxs163("div", {
               className: "flex flex-col",
               children: [/* @__PURE__ */ jsxs163("div", {
                 className: "flex items-center gap-x-1",
-                children: [/* @__PURE__ */ jsx259(Text63, {
+                children: [/* @__PURE__ */ jsx260(Text63, {
                   size: "small",
                   weight: "plus",
                   leading: "compact",
@@ -49046,7 +49217,7 @@ var VariantItem = ({ item, preview, currencyCode }) => {
                     ")"
                   ]
                 })]
-              }), /* @__PURE__ */ jsx259(Text63, {
+              }), /* @__PURE__ */ jsx260(Text63, {
                 size: "small",
                 leading: "compact",
                 className: "text-ui-fg-subtle",
@@ -49054,30 +49225,30 @@ var VariantItem = ({ item, preview, currencyCode }) => {
               })]
             })]
           }),
-          editing ? /* @__PURE__ */ jsx259("div", {
+          editing ? /* @__PURE__ */ jsx260("div", {
             className: "w-full flex-1",
-            children: /* @__PURE__ */ jsx259(Form$2.Field, {
+            children: /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "quantity",
               render: ({ field }) => {
-                return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(NumberInput, { ...field }) }) });
+                return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(NumberInput, { ...field }) }) });
               }
             })
-          }) : /* @__PURE__ */ jsx259("div", {
+          }) : /* @__PURE__ */ jsx260("div", {
             className: "w-full flex-1",
-            children: /* @__PURE__ */ jsx259(Text63, {
+            children: /* @__PURE__ */ jsx260(Text63, {
               size: "small",
               weight: "plus",
               children: item.quantity
             })
           }),
-          editing ? /* @__PURE__ */ jsx259("div", {
+          editing ? /* @__PURE__ */ jsx260("div", {
             className: "w-full flex-1",
-            children: /* @__PURE__ */ jsx259(Form$2.Field, {
+            children: /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "unit_price",
               render: ({ field: { onChange, ...field } }) => {
-                return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(CurrencyInput13, {
+                return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CurrencyInput13, {
                   ...field,
                   symbol: getNativeSymbol2(currencyCode),
                   code: currencyCode,
@@ -49085,25 +49256,25 @@ var VariantItem = ({ item, preview, currencyCode }) => {
                 }) }) });
               }
             })
-          }) : /* @__PURE__ */ jsx259("div", {
+          }) : /* @__PURE__ */ jsx260("div", {
             className: "flex w-full flex-1 items-center justify-end",
-            children: /* @__PURE__ */ jsx259(Text63, {
+            children: /* @__PURE__ */ jsx260(Text63, {
               size: "small",
               weight: "plus",
               children: getLocaleAmount2(item.unit_price, currencyCode)
             })
           }),
-          /* @__PURE__ */ jsx259(IconButton20, {
+          /* @__PURE__ */ jsx260(IconButton20, {
             type: "button",
             size: "small",
             onClick: editing ? onSubmit : () => {
               setEditing(true);
             },
-            disabled: isPending,
-            children: editing ? /* @__PURE__ */ jsx259(Check2, {}) : /* @__PURE__ */ jsx259(PencilSquare20, {})
+            disabled: isPending || globalSubmitting,
+            children: editing ? /* @__PURE__ */ jsx260(Check2, {}) : /* @__PURE__ */ jsx260(PencilSquare20, {})
           })
         ]
-      })
+      }) })
     })
   });
 };
@@ -49112,6 +49283,7 @@ var variantItemSchema = z21.object({
   unit_price: z21.union([z21.number(), z21.string()])
 });
 var CustomItem = ({ item, preview, currencyCode }) => {
+  const editors = useBoundDraftItemEditors(preview.id);
   const [editing, setEditing] = useState86(false);
   const { quantity, unit_price, title } = item;
   const form = useForm32({
@@ -49122,7 +49294,7 @@ var CustomItem = ({ item, preview, currencyCode }) => {
     },
     resolver: zodResolver31(customItemSchema)
   });
-  useEffect59(() => {
+  useEffect60(() => {
     form.reset({
       title,
       quantity,
@@ -49134,14 +49306,14 @@ var CustomItem = ({ item, preview, currencyCode }) => {
     quantity,
     unit_price
   ]);
-  const actionId = useMemo75(() => {
+  const actionId = useMemo76(() => {
     return item.actions?.find((a) => a.action === "ITEM_ADD")?.id;
   }, [item]);
   const { mutateAsync: updateActionItem, isPending: isUpdatingActionItem } = useDraftOrderUpdateActionItem(preview.id);
   const { mutateAsync: removeActionItem, isPending: isRemovingActionItem } = useDraftOrderRemoveActionItem(preview.id);
   const { mutateAsync: updateOriginalItem, isPending: isUpdatingOriginalItem } = useDraftOrderUpdateItem(preview.id);
   const isPending = isUpdatingActionItem || isUpdatingOriginalItem;
-  const onSubmit = form.handleSubmit(async (data) => {
+  const submitValues = async (data) => {
     if (convertNumber(data.unit_price) === item.unit_price && data.quantity === item.quantity && data.title === item.title) {
       setEditing(false);
       return;
@@ -49156,7 +49328,7 @@ var CustomItem = ({ item, preview, currencyCode }) => {
           setEditing(false);
         },
         onError: (e) => {
-          toast56.error(e.message);
+          if (!editors.saving) toast56.error(e.message);
         }
       });
       return;
@@ -49167,7 +49339,7 @@ var CustomItem = ({ item, preview, currencyCode }) => {
           setEditing(false);
         },
         onError: (e) => {
-          toast56.error(e.message);
+          if (!editors.saving) toast56.error(e.message);
         }
       });
       return;
@@ -49181,75 +49353,77 @@ var CustomItem = ({ item, preview, currencyCode }) => {
         setEditing(false);
       },
       onError: (e) => {
-        toast56.error(e.message);
+        if (!editors.saving) toast56.error(e.message);
       }
     });
-  });
-  return /* @__PURE__ */ jsx259(Form$2, {
+  };
+  const onSubmit = form.handleSubmit(submitValues);
+  const globalSubmitting = useDraftItemEditor(preview.id, item.id, editing, form, submitValues);
+  return /* @__PURE__ */ jsx260(Form$2, {
     ...form,
-    children: /* @__PURE__ */ jsx259("form", {
+    children: /* @__PURE__ */ jsx260("form", {
       onSubmit,
-      children: /* @__PURE__ */ jsxs163("div", {
+      children: jsx260("fieldset", { disabled: globalSubmitting, className: "contents", children: /* @__PURE__ */ jsxs163("div", {
         className: "bg-ui-bg-base shadow-elevation-card-rest grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_28px] items-center gap-3 rounded-lg px-4 py-2",
         children: [
           /* @__PURE__ */ jsxs163("div", {
             className: "flex items-center gap-x-3",
-            children: [/* @__PURE__ */ jsx259(Thumbnail2, {
+            children: [/* @__PURE__ */ jsx260(Thumbnail2, {
               thumbnail: item.thumbnail,
               alt: item.title ?? void 0
-            }), editing ? /* @__PURE__ */ jsx259(Form$2.Field, {
+            }), editing ? /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "title",
               render: ({ field }) => {
-                return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }) });
+                return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }) });
               }
-            }) : /* @__PURE__ */ jsx259(Text63, {
+            }) : /* @__PURE__ */ jsx260(Text63, {
               size: "small",
               weight: "plus",
               children: item.title
             })]
           }),
-          editing ? /* @__PURE__ */ jsx259(Form$2.Field, {
+          editing ? /* @__PURE__ */ jsx260(Form$2.Field, {
             control: form.control,
             name: "quantity",
             render: ({ field }) => {
-              return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(NumberInput, { ...field }) }) });
+              return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(NumberInput, { ...field }) }) });
             }
-          }) : /* @__PURE__ */ jsx259(Text63, {
+          }) : /* @__PURE__ */ jsx260(Text63, {
             size: "small",
             weight: "plus",
             children: item.quantity
           }),
-          editing ? /* @__PURE__ */ jsx259(Form$2.Field, {
+          editing ? /* @__PURE__ */ jsx260(Form$2.Field, {
             control: form.control,
             name: "unit_price",
             render: ({ field: { onChange, ...field } }) => {
-              return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(CurrencyInput13, {
+              return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CurrencyInput13, {
                 ...field,
                 symbol: getNativeSymbol2(currencyCode),
                 code: currencyCode,
                 onValueChange: (_value, _name, values) => onChange(values?.value)
               }) }) });
             }
-          }) : /* @__PURE__ */ jsx259("div", {
+          }) : /* @__PURE__ */ jsx260("div", {
             className: "flex flex-1 items-center justify-end",
-            children: /* @__PURE__ */ jsx259(Text63, {
+            children: /* @__PURE__ */ jsx260(Text63, {
               size: "small",
               weight: "plus",
               children: getLocaleAmount2(item.unit_price, currencyCode)
             })
           }),
-          /* @__PURE__ */ jsx259(IconButton20, {
+          /* @__PURE__ */ jsx260(IconButton20, {
             type: "button",
             size: "small",
             onClick: editing ? onSubmit : () => {
               setEditing(true);
             },
-            disabled: isPending,
-            children: editing ? /* @__PURE__ */ jsx259(Check2, {}) : /* @__PURE__ */ jsx259(PencilSquare20, {})
+            disabled: isPending || globalSubmitting,
+            children: editing ? /* @__PURE__ */ jsx260(Check2, {}) : /* @__PURE__ */ jsx260(PencilSquare20, {})
           })
         ]
-      })
+      }) })
     })
   });
 };
@@ -49263,9 +49437,9 @@ var StackedModalTrigger$1 = ({ type, setModalContent }) => {
     setIsOpen,
     type
   ]);
-  return /* @__PURE__ */ jsx259(StackedFocusModal2.Trigger, {
+  return /* @__PURE__ */ jsx260(StackedFocusModal2.Trigger, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259(DropdownMenu9.Item, {
+    children: /* @__PURE__ */ jsx260(DropdownMenu9.Item, {
       onClick,
       children: type === "add-items" ? "Add items" : "Add custom item"
     })
@@ -49279,7 +49453,7 @@ var ExistingItemsForm = ({ orderId, items }) => {
     acc[item.variant_id] = true;
     return acc;
   }, {}));
-  useEffect59(() => {
+  useEffect60(() => {
     setRowSelection(items.reduce((acc, item) => {
       if (item.variant_id) acc[item.variant_id] = true;
       return acc;
@@ -49322,22 +49496,22 @@ var ExistingItemsForm = ({ orderId, items }) => {
       if (searchInput) searchInput.focus();
     },
     children: [
-      /* @__PURE__ */ jsxs163(StackedFocusModal2.Header, { children: [/* @__PURE__ */ jsx259(StackedFocusModal2.Title, {
+      /* @__PURE__ */ jsxs163(StackedFocusModal2.Header, { children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Title, {
         asChild: true,
-        children: /* @__PURE__ */ jsx259("span", {
+        children: /* @__PURE__ */ jsx260("span", {
           className: "sr-only",
           children: "Product Variants"
         })
-      }), /* @__PURE__ */ jsx259(StackedFocusModal2.Description, {
+      }), /* @__PURE__ */ jsx260(StackedFocusModal2.Description, {
         asChild: true,
-        children: /* @__PURE__ */ jsx259("span", {
+        children: /* @__PURE__ */ jsx260("span", {
           className: "sr-only",
           children: "Choose product variants to add to the order."
         })
       })] }),
-      /* @__PURE__ */ jsx259(StackedFocusModal2.Body, {
+      /* @__PURE__ */ jsx260(StackedFocusModal2.Body, {
         className: "flex-1 overflow-hidden",
-        children: /* @__PURE__ */ jsx259(DataTable$1, {
+        children: /* @__PURE__ */ jsx260(DataTable$1, {
           data: variants,
           columns,
           isLoading: isPending,
@@ -49355,17 +49529,17 @@ var ExistingItemsForm = ({ orderId, items }) => {
           autoFocusSearch: true
         })
       }),
-      /* @__PURE__ */ jsx259(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      /* @__PURE__ */ jsx260(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx259(StackedFocusModal2.Close, {
+        children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "button",
           onClick: onSubmit,
@@ -49400,7 +49574,7 @@ var getVariantInventory2 = (variant) => {
   };
 };
 var useColumns9 = () => {
-  return useMemo75(() => {
+  return useMemo76(() => {
     return [
       columnHelper22.select(),
       columnHelper22.accessor("product.title", {
@@ -49408,10 +49582,10 @@ var useColumns9 = () => {
         cell: ({ row }) => {
           return /* @__PURE__ */ jsxs163("div", {
             className: "flex items-center gap-x-2",
-            children: [/* @__PURE__ */ jsx259(Thumbnail2, {
+            children: [/* @__PURE__ */ jsx260(Thumbnail2, {
               thumbnail: row.original.product?.thumbnail,
               alt: row.original.product?.title
-            }), /* @__PURE__ */ jsx259("span", { children: row.original.product?.title })]
+            }), /* @__PURE__ */ jsx260("span", { children: row.original.product?.title })]
           });
         },
         enableSorting: true
@@ -49430,12 +49604,12 @@ var useColumns9 = () => {
       columnHelper22.accessor("updated_at", {
         header: "Updated",
         cell: ({ getValue: getValue2 }) => {
-          return /* @__PURE__ */ jsx259(Tooltip32, {
+          return /* @__PURE__ */ jsx260(Tooltip32, {
             content: getFullDate({
               date: getValue2(),
               includeTime: true
             }),
-            children: /* @__PURE__ */ jsx259("span", { children: getFullDate({ date: getValue2() }) })
+            children: /* @__PURE__ */ jsx260("span", { children: getFullDate({ date: getValue2() }) })
           });
         },
         enableSorting: true,
@@ -49445,12 +49619,12 @@ var useColumns9 = () => {
       columnHelper22.accessor("created_at", {
         header: "Created",
         cell: ({ getValue: getValue2 }) => {
-          return /* @__PURE__ */ jsx259(Tooltip32, {
+          return /* @__PURE__ */ jsx260(Tooltip32, {
             content: getFullDate({
               date: getValue2(),
               includeTime: true
             }),
-            children: /* @__PURE__ */ jsx259("span", { children: getFullDate({ date: getValue2() }) })
+            children: /* @__PURE__ */ jsx260("span", { children: getFullDate({ date: getValue2() }) })
           });
         },
         enableSorting: true,
@@ -49462,11 +49636,11 @@ var useColumns9 = () => {
         header: "Stock",
         cell: ({ row }) => {
           const { text, hasInventoryKit, quantity, notManaged } = getVariantInventory2(row.original);
-          return /* @__PURE__ */ jsx259(Tooltip32, {
+          return /* @__PURE__ */ jsx260(Tooltip32, {
             content: text,
             children: /* @__PURE__ */ jsxs163("div", {
               className: "flex h-full w-full items-center gap-2 overflow-hidden",
-              children: [hasInventoryKit && /* @__PURE__ */ jsx259(Component3, {}), /* @__PURE__ */ jsx259("span", {
+              children: [hasInventoryKit && /* @__PURE__ */ jsx260(Component3, {}), /* @__PURE__ */ jsx260("span", {
                 className: clx51("truncate", { "text-ui-fg-error": !quantity && !notManaged }),
                 children: text
               })]
@@ -49502,68 +49676,68 @@ var CustomItemForm = ({ orderId, currencyCode }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx259(Form$2, {
+  return /* @__PURE__ */ jsx260(Form$2, {
     ...form,
-    children: /* @__PURE__ */ jsx259(KeyboundForm2, {
+    children: /* @__PURE__ */ jsx260(KeyboundForm2, {
       onSubmit,
       children: /* @__PURE__ */ jsxs163(StackedFocusModal2.Content, { children: [
-        /* @__PURE__ */ jsx259(StackedFocusModal2.Header, {}),
-        /* @__PURE__ */ jsx259(StackedFocusModal2.Body, {
+        /* @__PURE__ */ jsx260(StackedFocusModal2.Header, {}),
+        /* @__PURE__ */ jsx260(StackedFocusModal2.Body, {
           className: "flex flex-1 flex-col overflow-hidden",
-          children: /* @__PURE__ */ jsx259("div", {
+          children: /* @__PURE__ */ jsx260("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
             children: /* @__PURE__ */ jsxs163("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-2 py-16",
               children: [
-                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(StackedFocusModal2.Title, {
+                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Title, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx259(Heading67, { children: "Add custom item" })
-                }), /* @__PURE__ */ jsx259(StackedFocusModal2.Description, {
+                  children: /* @__PURE__ */ jsx260(Heading67, { children: "Add custom item" })
+                }), /* @__PURE__ */ jsx260(StackedFocusModal2.Description, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx259(Text63, {
+                  children: /* @__PURE__ */ jsx260(Text63, {
                     size: "small",
                     className: "text-ui-fg-subtle",
                     children: "Add a custom item to the order. This will add a new line item that is not associated with an existing product."
                   })
                 })] }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259(Form$2.Field, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(Form$2.Field, {
                   control: form.control,
                   name: "title",
-                  render: ({ field }) => /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                  render: ({ field }) => /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
                     className: "grid grid-cols-2 gap-x-3",
-                    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "Title" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Enter the title of the item" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }), /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})] })]
+                    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Title" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Enter the title of the item" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
                   }) })
                 }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259(Form$2.Field, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(Form$2.Field, {
                   control: form.control,
                   name: "unit_price",
-                  render: ({ field: { onChange, ...field } }) => /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                  render: ({ field: { onChange, ...field } }) => /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
                     className: "grid grid-cols-2 gap-x-3",
-                    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "Unit price" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Enter the unit price of the item" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(CurrencyInput13, {
+                    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Unit price" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Enter the unit price of the item" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CurrencyInput13, {
                       symbol: getNativeSymbol2(currencyCode),
                       code: currencyCode,
                       onValueChange: (_value, _name, values) => onChange(values?.value),
                       ...field
-                    }) }), /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})] })]
+                    }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
                   }) })
                 }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259(Form$2.Field, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(Form$2.Field, {
                   control: form.control,
                   name: "quantity",
-                  render: ({ field }) => /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                  render: ({ field }) => /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
                     className: "grid grid-cols-2 gap-x-3",
-                    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "Quantity" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Enter the quantity of the item" })] }), /* @__PURE__ */ jsxs163("div", {
+                    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Quantity" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Enter the quantity of the item" })] }), /* @__PURE__ */ jsxs163("div", {
                       className: "w-full flex-1",
-                      children: [/* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259("div", {
+                      children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260("div", {
                         className: "w-full flex-1",
-                        children: /* @__PURE__ */ jsx259(NumberInput, {
+                        children: /* @__PURE__ */ jsx260(NumberInput, {
                           ...field,
                           className: "w-full"
                         })
-                      }) }), /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})]
+                      }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})]
                     })]
                   }) })
                 })
@@ -49571,17 +49745,17 @@ var CustomItemForm = ({ orderId, currencyCode }) => {
             })
           })
         }),
-        /* @__PURE__ */ jsx259(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsx260(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
           className: "flex items-center justify-end gap-x-2",
-          children: [/* @__PURE__ */ jsx259(StackedFocusModal2.Close, {
+          children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Close, {
             asChild: true,
-            children: /* @__PURE__ */ jsx259(Button64, {
+            children: /* @__PURE__ */ jsx260(Button64, {
               size: "small",
               variant: "secondary",
               type: "button",
               children: "Cancel"
             })
-          }), /* @__PURE__ */ jsx259(Button64, {
+          }), /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             type: "button",
             onClick: onSubmit,
@@ -49604,7 +49778,7 @@ var InlineTip2 = forwardRef10(({ variant = "tip", label, className, children, ..
     ref,
     className: clx51("bg-ui-bg-component txt-small text-ui-fg-subtle grid grid-cols-[4px_1fr] items-start gap-3 rounded-lg border p-3", className),
     ...props,
-    children: [/* @__PURE__ */ jsx259("div", {
+    children: [/* @__PURE__ */ jsx260("div", {
       role: "presentation",
       className: clx51("w-4px bg-ui-tag-neutral-icon h-full rounded-full", { "bg-ui-tag-orange-icon": variant === "warning" })
     }), /* @__PURE__ */ jsxs163("div", {
@@ -49657,16 +49831,16 @@ var Metadata = () => {
   const { order, isPending, isError, error } = useOrder2(id2, { fields: "metadata" });
   if (isError) throw error;
   const isReady = !isPending && !!order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx259(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259(Heading67, { children: "Metadata" })
-  }), /* @__PURE__ */ jsx259(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx260(Heading67, { children: "Metadata" })
+  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259("span", {
+    children: /* @__PURE__ */ jsx260("span", {
       className: "sr-only",
       children: "Add metadata to the draft order."
     })
-  })] }), !isReady ? /* @__PURE__ */ jsx259(PlaceholderInner2, {}) : /* @__PURE__ */ jsx259(MetadataForm2, {
+  })] }), !isReady ? /* @__PURE__ */ jsx260(PlaceholderInner2, {}) : /* @__PURE__ */ jsx260(MetadataForm2, {
     orderId: id2,
     metadata: order?.metadata
   })] });
@@ -49716,7 +49890,7 @@ var MetadataForm2 = ({ orderId, metadata }) => {
       disabled: false
     });
   }
-  return /* @__PURE__ */ jsx259(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
     form,
     children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
       onSubmit: handleSubmit,
@@ -49727,15 +49901,15 @@ var MetadataForm2 = ({ orderId, metadata }) => {
           className: "bg-ui-bg-base shadow-elevation-card-rest grid grid-cols-1 divide-y rounded-lg",
           children: [/* @__PURE__ */ jsxs163("div", {
             className: "bg-ui-bg-subtle grid grid-cols-2 divide-x rounded-t-lg",
-            children: [/* @__PURE__ */ jsx259("div", {
+            children: [/* @__PURE__ */ jsx260("div", {
               className: "txt-compact-small-plus text-ui-fg-subtle px-2 py-1.5",
-              children: /* @__PURE__ */ jsx259("label", {
+              children: /* @__PURE__ */ jsx260("label", {
                 id: METADATA_KEY_LABEL_ID2,
                 children: "Key"
               })
-            }), /* @__PURE__ */ jsx259("div", {
+            }), /* @__PURE__ */ jsx260("div", {
               className: "txt-compact-small-plus text-ui-fg-subtle px-2 py-1.5",
-              children: /* @__PURE__ */ jsx259("label", {
+              children: /* @__PURE__ */ jsx260("label", {
                 id: METADATA_VALUE_LABEL_ID2,
                 children: "Value"
               })
@@ -49745,29 +49919,29 @@ var MetadataForm2 = ({ orderId, metadata }) => {
             let placeholder = "-";
             if (typeof field.value === "object") placeholder = "{ ... }";
             if (Array.isArray(field.value)) placeholder = "[ ... ]";
-            return /* @__PURE__ */ jsx259(ConditionalTooltip2, {
+            return /* @__PURE__ */ jsx260(ConditionalTooltip2, {
               showTooltip: isDisabled,
               content: "This row is disabled because it contains non-primitive data.",
               children: /* @__PURE__ */ jsxs163("div", {
                 className: "group/table relative",
                 children: [/* @__PURE__ */ jsxs163("div", {
                   className: clx51("grid grid-cols-2 divide-x", { "overflow-hidden rounded-b-lg": index === fields.length - 1 }),
-                  children: [/* @__PURE__ */ jsx259(Form$2.Field, {
+                  children: [/* @__PURE__ */ jsx260(Form$2.Field, {
                     control: form.control,
                     name: `metadata.${index}.key`,
                     render: ({ field: field2 }) => {
-                      return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(GridInput2, {
+                      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(GridInput2, {
                         "aria-labelledby": METADATA_KEY_LABEL_ID2,
                         ...field2,
                         disabled: isDisabled,
                         placeholder: "Key"
                       }) }) });
                     }
-                  }), /* @__PURE__ */ jsx259(Form$2.Field, {
+                  }), /* @__PURE__ */ jsx260(Form$2.Field, {
                     control: form.control,
                     name: `metadata.${index}.value`,
                     render: ({ field: { value: value2, ...field2 } }) => {
-                      return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(GridInput2, {
+                      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(GridInput2, {
                         "aria-labelledby": METADATA_VALUE_LABEL_ID2,
                         ...field2,
                         value: isDisabled ? placeholder : value2,
@@ -49776,51 +49950,51 @@ var MetadataForm2 = ({ orderId, metadata }) => {
                       }) }) });
                     }
                   })]
-                }), /* @__PURE__ */ jsxs163(DropdownMenu9, { children: [/* @__PURE__ */ jsx259(DropdownMenu9.Trigger, {
+                }), /* @__PURE__ */ jsxs163(DropdownMenu9, { children: [/* @__PURE__ */ jsx260(DropdownMenu9.Trigger, {
                   className: clx51("invisible absolute inset-y-0 -right-2.5 my-auto group-hover/table:visible data-[state='open']:visible", { hidden: isDisabled }),
                   disabled: isDisabled,
                   asChild: true,
-                  children: /* @__PURE__ */ jsx259(IconButton20, {
+                  children: /* @__PURE__ */ jsx260(IconButton20, {
                     size: "2xsmall",
-                    children: /* @__PURE__ */ jsx259(EllipsisVertical2, {})
+                    children: /* @__PURE__ */ jsx260(EllipsisVertical2, {})
                   })
                 }), /* @__PURE__ */ jsxs163(DropdownMenu9.Content, { children: [
                   /* @__PURE__ */ jsxs163(DropdownMenu9.Item, {
                     className: "gap-x-2",
                     onClick: () => insertRow(index, "above"),
-                    children: [/* @__PURE__ */ jsx259(ArrowUpMini2, { className: "text-ui-fg-subtle" }), "Insert row above"]
+                    children: [/* @__PURE__ */ jsx260(ArrowUpMini2, { className: "text-ui-fg-subtle" }), "Insert row above"]
                   }),
                   /* @__PURE__ */ jsxs163(DropdownMenu9.Item, {
                     className: "gap-x-2",
                     onClick: () => insertRow(index, "below"),
-                    children: [/* @__PURE__ */ jsx259(ArrowDownMini2, { className: "text-ui-fg-subtle" }), "Insert row below"]
+                    children: [/* @__PURE__ */ jsx260(ArrowDownMini2, { className: "text-ui-fg-subtle" }), "Insert row below"]
                   }),
-                  /* @__PURE__ */ jsx259(DropdownMenu9.Separator, {}),
+                  /* @__PURE__ */ jsx260(DropdownMenu9.Separator, {}),
                   /* @__PURE__ */ jsxs163(DropdownMenu9.Item, {
                     className: "gap-x-2",
                     onClick: () => deleteRow(index),
-                    children: [/* @__PURE__ */ jsx259(Trash12, { className: "text-ui-fg-subtle" }), "Delete row"]
+                    children: [/* @__PURE__ */ jsx260(Trash12, { className: "text-ui-fg-subtle" }), "Delete row"]
                   })
                 ] })] })]
               })
             }, field.id);
           })]
-        }), hasUneditableRows && /* @__PURE__ */ jsx259(InlineTip2, {
+        }), hasUneditableRows && /* @__PURE__ */ jsx260(InlineTip2, {
           variant: "warning",
           label: "Some rows are disabled",
           children: "This object contains non-primitive metadata, such as arrays or objects, that can't be edited here. To edit the disabled rows, use the API directly."
         })]
-      }), /* @__PURE__ */ jsx259(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx259(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -49831,7 +50005,7 @@ var MetadataForm2 = ({ orderId, metadata }) => {
   });
 };
 var GridInput2 = forwardRef10(({ className, ...props }, ref) => {
-  return /* @__PURE__ */ jsx259("input", {
+  return /* @__PURE__ */ jsx260("input", {
     ref,
     ...props,
     autoComplete: "off",
@@ -49842,9 +50016,9 @@ GridInput2.displayName = "MetadataForm.GridInput";
 var PlaceholderInner2 = () => {
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex flex-1 flex-col overflow-hidden",
-    children: [/* @__PURE__ */ jsx259(RouteDrawer2.Body, { children: /* @__PURE__ */ jsx259(Skeleton2, { className: "h-[148ox] w-full rounded-lg" }) }), /* @__PURE__ */ jsx259(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, { children: /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[148ox] w-full rounded-lg" }) }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
       className: "flex items-center justify-end gap-x-2",
-      children: [/* @__PURE__ */ jsx259(Skeleton2, { className: "h-7 w-12 rounded-md" }), /* @__PURE__ */ jsx259(Skeleton2, { className: "h-7 w-12 rounded-md" })]
+      children: [/* @__PURE__ */ jsx260(Skeleton2, { className: "h-7 w-12 rounded-md" }), /* @__PURE__ */ jsx260(Skeleton2, { className: "h-7 w-12 rounded-md" })]
     }) })]
   });
 };
@@ -49909,10 +50083,10 @@ var Promotions = () => {
   const isReady = !!preview;
   return /* @__PURE__ */ jsxs163(RouteDrawer2, {
     onClose: onCancel,
-    children: [/* @__PURE__ */ jsx259(RouteDrawer2.Header, { children: /* @__PURE__ */ jsx259(RouteDrawer2.Title, {
+    children: [/* @__PURE__ */ jsx260(RouteDrawer2.Header, { children: /* @__PURE__ */ jsx260(RouteDrawer2.Title, {
       asChild: true,
-      children: /* @__PURE__ */ jsx259(Heading67, { children: "Edit Promotions" })
-    }) }), isReady && /* @__PURE__ */ jsx259(PromotionForm, { preview })]
+      children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Promotions" })
+    }) }), isReady && /* @__PURE__ */ jsx260(PromotionForm, { preview })]
   });
 };
 var PromotionForm = ({ preview }) => {
@@ -49990,23 +50164,23 @@ var PromotionForm = ({ preview }) => {
   return /* @__PURE__ */ jsxs163(KeyboundForm2, {
     className: "flex flex-1 flex-col",
     onSubmit,
-    children: [/* @__PURE__ */ jsx259(RouteDrawer2.Body, { children: /* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, { children: /* @__PURE__ */ jsxs163("div", {
       className: "flex flex-col gap-4",
       children: [
         /* @__PURE__ */ jsxs163("div", {
           className: "flex flex-col gap-3",
           children: [/* @__PURE__ */ jsxs163("div", {
             className: "flex flex-col",
-            children: [/* @__PURE__ */ jsx259(Label9, {
+            children: [/* @__PURE__ */ jsx260(Label9, {
               size: "small",
               weight: "plus",
               htmlFor: "promotion-combobox",
               children: "Apply promotions"
-            }), /* @__PURE__ */ jsx259(Hint3, {
+            }), /* @__PURE__ */ jsx260(Hint3, {
               id: "promotion-combobox-hint",
               children: "Manage promotions that should be applied to the order."
             })]
-          }), /* @__PURE__ */ jsx259(Combobox$1, {
+          }), /* @__PURE__ */ jsx260(Combobox$1, {
             id: "promotion-combobox",
             "aria-describedby": "promotion-combobox-hint",
             isFetchingNextPage: comboboxData.isFetchingNextPage,
@@ -50019,26 +50193,26 @@ var PromotionForm = ({ preview }) => {
             value: comboboxValue
           })]
         }),
-        /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-        /* @__PURE__ */ jsx259("div", {
+        /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+        /* @__PURE__ */ jsx260("div", {
           className: "flex flex-col gap-2",
-          children: promotions?.map((promotion) => /* @__PURE__ */ jsx259(PromotionItem, {
+          children: promotions?.map((promotion) => /* @__PURE__ */ jsx260(PromotionItem, {
             promotion,
             orderId: preview.id,
             isLoading: isPending
           }, promotion.id))
         })
       ]
-    }) }), /* @__PURE__ */ jsx259(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+    }) }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
       className: "flex justify-end gap-2",
-      children: [/* @__PURE__ */ jsx259(RouteDrawer2.Close, {
+      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
         asChild: true,
-        children: /* @__PURE__ */ jsx259(Button64, {
+        children: /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           variant: "secondary",
           children: "Cancel"
         })
-      }), /* @__PURE__ */ jsx259(Button64, {
+      }), /* @__PURE__ */ jsx260(Button64, {
         size: "small",
         type: "submit",
         isLoading: isSubmitting || isAddingPromotions,
@@ -50057,7 +50231,7 @@ var PromotionItem = ({ promotion, orderId, isLoading }) => {
   const displayValue = getDisplayValue2(promotion);
   return /* @__PURE__ */ jsxs163("div", {
     className: clx51("bg-ui-bg-component shadow-elevation-card-rest flex items-center justify-between rounded-lg px-3 py-2", { "animate-pulse": isLoading }),
-    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Text63, {
+    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Text63, {
       size: "small",
       weight: "plus",
       leading: "compact",
@@ -50066,28 +50240,28 @@ var PromotionItem = ({ promotion, orderId, isLoading }) => {
       className: "text-ui-fg-subtle flex items-center gap-1.5",
       children: [displayValue && /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center gap-1.5",
-        children: [/* @__PURE__ */ jsx259(Text63, {
+        children: [/* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           children: displayValue
-        }), /* @__PURE__ */ jsx259(Text63, {
+        }), /* @__PURE__ */ jsx260(Text63, {
           size: "small",
           leading: "compact",
           children: "\xB7"
         })]
-      }), /* @__PURE__ */ jsx259(Text63, {
+      }), /* @__PURE__ */ jsx260(Text63, {
         size: "small",
         leading: "compact",
         className: "capitalize",
         children: promotion.application_method?.allocation
       })]
-    })] }), /* @__PURE__ */ jsx259(IconButton20, {
+    })] }), /* @__PURE__ */ jsx260(IconButton20, {
       size: "small",
       type: "button",
       variant: "transparent",
       onClick: onRemove,
       isLoading: isPending || isLoading,
-      children: /* @__PURE__ */ jsx259(XMark7, {})
+      children: /* @__PURE__ */ jsx260(XMark7, {})
     })]
   }, promotion.id);
 };
@@ -50126,16 +50300,16 @@ var SalesChannel = () => {
   const { draft_order, isPending, isError, error } = useDraftOrder(id2, { fields: "+sales_channel_id" }, { enabled: !!id2 });
   if (isError) throw error;
   const ISrEADY = !!draft_order && !isPending;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx259(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259(Heading67, { children: "Edit Sales Channel" })
-  }), /* @__PURE__ */ jsx259(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Sales Channel" })
+  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259("span", {
+    children: /* @__PURE__ */ jsx260("span", {
       className: "sr-only",
       children: "Update which sales channel the draft order is associated with"
     })
-  })] }), ISrEADY && /* @__PURE__ */ jsx259(SalesChannelForm, { order: draft_order })] });
+  })] }), ISrEADY && /* @__PURE__ */ jsx260(SalesChannelForm, { order: draft_order })] });
 };
 var SalesChannelForm = ({ order }) => {
   const form = useForm32({
@@ -50155,27 +50329,27 @@ var SalesChannelForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx259(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
     form,
     children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit,
-      children: [/* @__PURE__ */ jsx259(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
-        children: /* @__PURE__ */ jsx259(SalesChannelField, {
+        children: /* @__PURE__ */ jsx260(SalesChannelField, {
           control: form.control,
           order
         })
-      }), /* @__PURE__ */ jsx259(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx259(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -50200,13 +50374,13 @@ var SalesChannelField = ({ control, order }) => {
     },
     defaultValue: order.sales_channel_id || void 0
   });
-  return /* @__PURE__ */ jsx259(Form$2.Field, {
+  return /* @__PURE__ */ jsx260(Form$2.Field, {
     control,
     name: "sales_channel_id",
     render: ({ field }) => {
       return /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-        /* @__PURE__ */ jsx259(Form$2.Label, { children: "Sales Channel" }),
-        /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Combobox$1, {
+        /* @__PURE__ */ jsx260(Form$2.Label, { children: "Sales Channel" }),
+        /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
           options: salesChannels.options,
           fetchNextPage: salesChannels.fetchNextPage,
           isFetchingNextPage: salesChannels.isFetchingNextPage,
@@ -50215,7 +50389,7 @@ var SalesChannelField = ({ control, order }) => {
           placeholder: "Select sales channel",
           ...field
         }) }),
-        /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+        /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
       ] });
     }
   });
@@ -50232,24 +50406,24 @@ var Shipping = () => {
   if (isError) throw error;
   if (isPreviewError) throw previewError;
   const orderHasItems = (order?.items?.length || 0) > 0;
-  return /* @__PURE__ */ jsx259(RouteFocusModal2, {
+  return /* @__PURE__ */ jsx260(RouteFocusModal2, {
     onClose: onCancel,
     children: !orderHasItems ? /* @__PURE__ */ jsxs163("div", {
       className: "flex h-full flex-col overflow-hidden ",
       children: [
-        /* @__PURE__ */ jsx259(RouteFocusModal2.Header, {}),
-        /* @__PURE__ */ jsx259(RouteFocusModal2.Body, {
+        /* @__PURE__ */ jsx260(RouteFocusModal2.Header, {}),
+        /* @__PURE__ */ jsx260(RouteFocusModal2.Body, {
           className: "flex flex-1 flex-col overflow-hidden",
-          children: /* @__PURE__ */ jsx259("div", {
+          children: /* @__PURE__ */ jsx260("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
             children: /* @__PURE__ */ jsxs163("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-6 py-16",
-              children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Title, {
+              children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
                 asChild: true,
-                children: /* @__PURE__ */ jsx259(Heading67, { children: "Shipping" })
-              }), /* @__PURE__ */ jsx259(RouteFocusModal2.Description, {
+                children: /* @__PURE__ */ jsx260(Heading67, { children: "Shipping" })
+              }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
                 asChild: true,
-                children: /* @__PURE__ */ jsx259(Text63, {
+                children: /* @__PURE__ */ jsx260(Text63, {
                   size: "small",
                   className: "text-ui-fg-subtle",
                   children: "This draft order currently has no items. Add items to the order before adding shipping."
@@ -50258,9 +50432,9 @@ var Shipping = () => {
             })
           })
         }),
-        /* @__PURE__ */ jsx259(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsx259(RouteFocusModal2.Close, {
+        /* @__PURE__ */ jsx260(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsx260(RouteFocusModal2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
@@ -50268,18 +50442,18 @@ var Shipping = () => {
           })
         }) })
       ]
-    }) : preview && !isPreviewPending && order && !isPending ? /* @__PURE__ */ jsx259(ShippingForm, {
+    }) : preview && !isPreviewPending && order && !isPending ? /* @__PURE__ */ jsx260(ShippingForm, {
       preview,
       order
-    }) : /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Title, {
+    }) : /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
       asChild: true,
-      children: /* @__PURE__ */ jsx259("span", {
+      children: /* @__PURE__ */ jsx260("span", {
         className: "sr-only",
         children: "Edit Shipping"
       })
-    }), /* @__PURE__ */ jsx259(RouteFocusModal2.Description, {
+    }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
       asChild: true,
-      children: /* @__PURE__ */ jsx259("span", {
+      children: /* @__PURE__ */ jsx260("span", {
         className: "sr-only",
         children: "Loading data for the draft order, please wait..."
       })
@@ -50295,7 +50469,7 @@ var ShippingForm = ({ preview, order }) => {
     id: appliedShippingOptionIds,
     fields: "+service_zone.*,+service_zone.fulfillment_set.*,+service_zone.fulfillment_set.location.*"
   }, { enabled: appliedShippingOptionIds.length > 0 });
-  const uniqueShippingProfiles = useMemo75(() => {
+  const uniqueShippingProfiles = useMemo76(() => {
     const profiles = /* @__PURE__ */ new Map();
     getUniqueShippingProfiles(order.items).forEach((profile) => {
       profiles.set(profile.id, profile);
@@ -50347,7 +50521,7 @@ var ShippingForm = ({ preview, order }) => {
     isSubmitting,
     onSubmit
   ]);
-  useEffect59(() => {
+  useEffect60(() => {
     document.addEventListener("keydown", onKeydown);
     return () => {
       document.removeEventListener("keydown", onKeydown);
@@ -50356,44 +50530,44 @@ var ShippingForm = ({ preview, order }) => {
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex h-full flex-col overflow-hidden",
     children: [
-      /* @__PURE__ */ jsx259(RouteFocusModal2.Header, {}),
+      /* @__PURE__ */ jsx260(RouteFocusModal2.Header, {}),
       /* @__PURE__ */ jsxs163(RouteFocusModal2.Body, {
         className: "flex flex-1 flex-col overflow-hidden",
-        children: [/* @__PURE__ */ jsx259("div", {
+        children: [/* @__PURE__ */ jsx260("div", {
           className: "flex flex-1 flex-col items-center overflow-y-auto",
           children: /* @__PURE__ */ jsxs163("div", {
             className: "flex w-full max-w-[720px] flex-col gap-y-6 px-6 py-16",
             children: [
-              /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Title, {
+              /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
                 asChild: true,
-                children: /* @__PURE__ */ jsx259(Heading67, { children: "Shipping" })
-              }), /* @__PURE__ */ jsx259(RouteFocusModal2.Description, {
+                children: /* @__PURE__ */ jsx260(Heading67, { children: "Shipping" })
+              }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
                 asChild: true,
-                children: /* @__PURE__ */ jsx259(Text63, {
+                children: /* @__PURE__ */ jsx260(Text63, {
                   size: "small",
                   className: "text-ui-fg-subtle",
                   children: "Choose which shipping method(s) to use for the items in the order."
                 })
               })] }),
-              /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-              /* @__PURE__ */ jsx259(Accordion.Root, {
+              /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+              /* @__PURE__ */ jsx260(Accordion.Root, {
                 type: "multiple",
                 children: /* @__PURE__ */ jsxs163("div", {
                   className: "bg-ui-bg-subtle shadow-elevation-card-rest rounded-xl",
                   children: [/* @__PURE__ */ jsxs163("div", {
                     className: "flex items-center justify-between px-4 py-2",
-                    children: [/* @__PURE__ */ jsx259(Text63, {
+                    children: [/* @__PURE__ */ jsx260(Text63, {
                       size: "xsmall",
                       weight: "plus",
                       className: "text-ui-fg-muted",
                       children: "Shipping profile"
-                    }), /* @__PURE__ */ jsx259(Text63, {
+                    }), /* @__PURE__ */ jsx260(Text63, {
                       size: "xsmall",
                       weight: "plus",
                       className: "text-ui-fg-muted",
                       children: "Action"
                     })]
-                  }), /* @__PURE__ */ jsx259("div", {
+                  }), /* @__PURE__ */ jsx260("div", {
                     className: "px-[5px] pb-[5px]",
                     children: uniqueShippingProfiles.map((profile) => {
                       const items = getItemsWithShippingProfile(profile.id, order.items);
@@ -50408,26 +50582,26 @@ var ShippingForm = ({ preview, order }) => {
                           className: "flex items-center justify-between gap-3 px-3 py-2",
                           children: [/* @__PURE__ */ jsxs163("div", {
                             className: "flex w-full items-center gap-x-3 overflow-hidden",
-                            children: [/* @__PURE__ */ jsx259(Accordion.Trigger, {
+                            children: [/* @__PURE__ */ jsx260(Accordion.Trigger, {
                               asChild: true,
-                              children: /* @__PURE__ */ jsx259(IconButton20, {
+                              children: /* @__PURE__ */ jsx260(IconButton20, {
                                 size: "2xsmall",
                                 variant: "transparent",
                                 className: "group/trigger",
                                 disabled: !hasItems,
-                                children: /* @__PURE__ */ jsx259(TriangleRightMini, { className: "transition-transform group-data-[state=open]/trigger:rotate-90" })
+                                children: /* @__PURE__ */ jsx260(TriangleRightMini, { className: "transition-transform group-data-[state=open]/trigger:rotate-90" })
                               })
                             }), !shippingOption ? /* @__PURE__ */ jsxs163("div", {
                               className: "flex items-center gap-x-3",
-                              children: [/* @__PURE__ */ jsx259("div", {
+                              children: [/* @__PURE__ */ jsx260("div", {
                                 className: "shadow-borders-base flex size-7 items-center justify-center rounded-md",
-                                children: /* @__PURE__ */ jsx259("div", {
+                                children: /* @__PURE__ */ jsx260("div", {
                                   className: "bg-ui-bg-component-hover flex size-6 items-center justify-center rounded-sm",
-                                  children: /* @__PURE__ */ jsx259(Shopping, { className: "text-ui-fg-subtle" })
+                                  children: /* @__PURE__ */ jsx260(Shopping, { className: "text-ui-fg-subtle" })
                                 })
                               }), /* @__PURE__ */ jsxs163("div", {
                                 className: "flex flex-1 flex-col",
-                                children: [/* @__PURE__ */ jsx259(Text63, {
+                                children: [/* @__PURE__ */ jsx260(Text63, {
                                   size: "small",
                                   weight: "plus",
                                   leading: "compact",
@@ -50446,12 +50620,12 @@ var ShippingForm = ({ preview, order }) => {
                             }) : /* @__PURE__ */ jsxs163("div", {
                               className: "flex w-full flex-1 items-center gap-[5px] overflow-hidden max-sm:flex-col max-sm:items-start",
                               children: [
-                                /* @__PURE__ */ jsx259(Tooltip32, {
-                                  content: /* @__PURE__ */ jsx259("ul", { children: items.map((item) => /* @__PURE__ */ jsx259("li", { children: `${item.quantity}x ${item.variant?.product?.title} (${item.variant?.title})` }, item.id)) }),
+                                /* @__PURE__ */ jsx260(Tooltip32, {
+                                  content: /* @__PURE__ */ jsx260("ul", { children: items.map((item) => /* @__PURE__ */ jsx260("li", { children: `${item.quantity}x ${item.variant?.product?.title} (${item.variant?.title})` }, item.id)) }),
                                   children: /* @__PURE__ */ jsxs163(Badge21, {
                                     className: "flex cursor-default items-center gap-x-[3px] overflow-hidden",
                                     size: "xsmall",
-                                    children: [/* @__PURE__ */ jsx259(Shopping, { className: "shrink-0" }), /* @__PURE__ */ jsxs163("span", {
+                                    children: [/* @__PURE__ */ jsx260(Shopping, { className: "shrink-0" }), /* @__PURE__ */ jsxs163("span", {
                                       className: "truncate",
                                       children: [
                                         items.reduce((acc, item) => acc + item.quantity, 0),
@@ -50462,23 +50636,23 @@ var ShippingForm = ({ preview, order }) => {
                                     })]
                                   })
                                 }),
-                                /* @__PURE__ */ jsx259(Tooltip32, {
+                                /* @__PURE__ */ jsx260(Tooltip32, {
                                   content: shippingOption.service_zone?.fulfillment_set?.location?.name,
                                   children: /* @__PURE__ */ jsxs163(Badge21, {
                                     className: "flex cursor-default items-center gap-x-[3px] overflow-hidden",
                                     size: "xsmall",
-                                    children: [/* @__PURE__ */ jsx259(Buildings2, { className: "shrink-0" }), /* @__PURE__ */ jsx259("span", {
+                                    children: [/* @__PURE__ */ jsx260(Buildings2, { className: "shrink-0" }), /* @__PURE__ */ jsx260("span", {
                                       className: "truncate",
                                       children: shippingOption.service_zone?.fulfillment_set?.location?.name
                                     })]
                                   })
                                 }),
-                                /* @__PURE__ */ jsx259(Tooltip32, {
+                                /* @__PURE__ */ jsx260(Tooltip32, {
                                   content: shippingOption.name,
                                   children: /* @__PURE__ */ jsxs163(Badge21, {
                                     className: "flex cursor-default items-center gap-x-[3px] overflow-hidden",
                                     size: "xsmall",
-                                    children: [/* @__PURE__ */ jsx259(TruckFast, { className: "shrink-0" }), /* @__PURE__ */ jsx259("span", {
+                                    children: [/* @__PURE__ */ jsx260(TruckFast, { className: "shrink-0" }), /* @__PURE__ */ jsx260("span", {
                                       className: "truncate",
                                       children: shippingOption.name
                                     })]
@@ -50486,9 +50660,9 @@ var ShippingForm = ({ preview, order }) => {
                                 })
                               ]
                             })]
-                          }), shippingOption ? /* @__PURE__ */ jsx259(ActionMenu2, { groups: [{ actions: [hasItems ? {
+                          }), shippingOption ? /* @__PURE__ */ jsx260(ActionMenu2, { groups: [{ actions: [hasItems ? {
                             label: "Edit shipping option",
-                            icon: /* @__PURE__ */ jsx259(Channels, {}),
+                            icon: /* @__PURE__ */ jsx260(Channels, {}),
                             onClick: () => {
                               setIsOpen(STACKED_FOCUS_MODAL_ID, true);
                               setData({
@@ -50499,33 +50673,33 @@ var ShippingForm = ({ preview, order }) => {
                             }
                           } : void 0, {
                             label: "Remove shipping option",
-                            icon: /* @__PURE__ */ jsx259(Trash12, {}),
+                            icon: /* @__PURE__ */ jsx260(Trash12, {}),
                             onClick: () => {
                               if (shippingMethod) {
                                 if (addShippingMethodAction) removeActionShippingMethod(addShippingMethodAction.id);
                                 else removeShippingMethod(shippingMethod.id);
                               }
                             }
-                          }].filter(Boolean) }] }) : /* @__PURE__ */ jsx259(StackedModalTrigger, {
+                          }].filter(Boolean) }] }) : /* @__PURE__ */ jsx260(StackedModalTrigger, {
                             shippingProfileId: profile.id,
                             shippingOption,
                             shippingMethod,
                             setData,
                             children: "Add shipping option"
                           })]
-                        }), /* @__PURE__ */ jsxs163(Accordion.Content, { children: [/* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }), items.map((item, idx) => {
+                        }), /* @__PURE__ */ jsxs163(Accordion.Content, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), items.map((item, idx) => {
                           return /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163("div", {
                             className: "flex items-center gap-x-3 px-3",
-                            children: [/* @__PURE__ */ jsx259("div", {
+                            children: [/* @__PURE__ */ jsx260("div", {
                               className: "flex h-[56px] w-5 flex-col items-center justify-center",
-                              children: /* @__PURE__ */ jsx259(Divider7, {
+                              children: /* @__PURE__ */ jsx260(Divider7, {
                                 variant: "dashed",
                                 orientation: "vertical"
                               })
                             }), /* @__PURE__ */ jsxs163("div", {
                               className: "flex items-center gap-x-3 py-2",
                               children: [
-                                /* @__PURE__ */ jsx259("div", {
+                                /* @__PURE__ */ jsx260("div", {
                                   className: "flex size-7 items-center justify-center tabular-nums",
                                   children: /* @__PURE__ */ jsxs163(Text63, {
                                     size: "small",
@@ -50534,7 +50708,7 @@ var ShippingForm = ({ preview, order }) => {
                                     children: [item.quantity, "x"]
                                   })
                                 }),
-                                /* @__PURE__ */ jsx259(Thumbnail2, { thumbnail: item.thumbnail }),
+                                /* @__PURE__ */ jsx260(Thumbnail2, { thumbnail: item.thumbnail }),
                                 /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163(Text63, {
                                   size: "small",
                                   leading: "compact",
@@ -50545,7 +50719,7 @@ var ShippingForm = ({ preview, order }) => {
                                     item.variant?.title,
                                     ")"
                                   ]
-                                }), /* @__PURE__ */ jsx259(Text63, {
+                                }), /* @__PURE__ */ jsx260(Text63, {
                                   size: "small",
                                   leading: "compact",
                                   className: "text-ui-fg-subtle",
@@ -50553,7 +50727,7 @@ var ShippingForm = ({ preview, order }) => {
                                 })] })
                               ]
                             })]
-                          }, item.id), idx !== items.length - 1 && /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" })] }, item.id);
+                          }, item.id), idx !== items.length - 1 && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] }, item.id);
                         })] })]
                       }, profile.id);
                     })
@@ -50562,30 +50736,30 @@ var ShippingForm = ({ preview, order }) => {
               })
             ]
           })
-        }), /* @__PURE__ */ jsx259(StackedFocusModal2, {
+        }), /* @__PURE__ */ jsx260(StackedFocusModal2, {
           id: STACKED_FOCUS_MODAL_ID,
           onOpenChangeCallback: (open) => {
             if (!open) setData(null);
             return open;
           },
-          children: data && /* @__PURE__ */ jsx259(ShippingProfileForm, {
+          children: data && /* @__PURE__ */ jsx260(ShippingProfileForm, {
             data,
             order,
             preview
           })
         })]
       }),
-      /* @__PURE__ */ jsx259(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      /* @__PURE__ */ jsx260(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Close, {
+        children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "button",
           isLoading: isSubmitting,
@@ -50612,7 +50786,7 @@ var StackedModalTrigger = ({ shippingProfileId, shippingOption, shippingMethod, 
       });
     }
   };
-  return /* @__PURE__ */ jsx259(Button64, {
+  return /* @__PURE__ */ jsx260(Button64, {
     size: "small",
     variant: "secondary",
     onClick: onToggle,
@@ -50664,49 +50838,49 @@ var ShippingProfileForm = ({ data, order, preview }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx259(StackedFocusModal2.Content, { children: /* @__PURE__ */ jsx259(Form$2, {
+  return /* @__PURE__ */ jsx260(StackedFocusModal2.Content, { children: /* @__PURE__ */ jsx260(Form$2, {
     ...form,
     children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
       className: "flex h-full flex-col overflow-hidden",
       onSubmit,
       children: [
-        /* @__PURE__ */ jsx259(StackedFocusModal2.Header, {}),
-        /* @__PURE__ */ jsx259(StackedFocusModal2.Body, {
+        /* @__PURE__ */ jsx260(StackedFocusModal2.Header, {}),
+        /* @__PURE__ */ jsx260(StackedFocusModal2.Body, {
           className: "flex flex-1 flex-col overflow-hidden",
-          children: /* @__PURE__ */ jsx259("div", {
+          children: /* @__PURE__ */ jsx260("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
             children: /* @__PURE__ */ jsxs163("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-6 py-16",
               children: [
-                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(RouteFocusModal2.Title, {
+                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx259(Heading67, { children: "Shipping" })
-                }), /* @__PURE__ */ jsx259(RouteFocusModal2.Description, {
+                  children: /* @__PURE__ */ jsx260(Heading67, { children: "Shipping" })
+                }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx259(Text63, {
+                  children: /* @__PURE__ */ jsx260(Text63, {
                     size: "small",
                     className: "text-ui-fg-subtle",
                     children: "Add a shipping method for the selected shipping profile. You can see the items that will be shipped using this method in the preview below."
                   })
                 })] }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259(LocationField, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(LocationField, {
                   control: form.control,
                   setValue: form.setValue
                 }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259(ShippingOptionField, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(ShippingOptionField, {
                   shippingProfileId: data.shippingProfileId,
                   preview,
                   control: form.control
                 }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259(CustomAmountField, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(CustomAmountField, {
                   control: form.control,
                   currencyCode: order.currency_code
                 }),
-                /* @__PURE__ */ jsx259(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx259(ItemsPreview, {
+                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx260(ItemsPreview, {
                   order,
                   shippingProfileId: data.shippingProfileId
                 })
@@ -50714,17 +50888,17 @@ var ShippingProfileForm = ({ data, order, preview }) => {
             })
           })
         }),
-        /* @__PURE__ */ jsx259(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsx260(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
           className: "flex justify-end gap-x-2",
-          children: [/* @__PURE__ */ jsx259(StackedFocusModal2.Close, {
+          children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Close, {
             asChild: true,
-            children: /* @__PURE__ */ jsx259(Button64, {
+            children: /* @__PURE__ */ jsx260(Button64, {
               size: "small",
               variant: "secondary",
               type: "button",
               children: "Cancel"
             })
-          }), /* @__PURE__ */ jsx259(Button64, {
+          }), /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             type: "submit",
             isLoading: isPending || isUpdatingShippingMethod,
@@ -50744,16 +50918,16 @@ var ItemsPreview = ({ order, shippingProfileId }) => {
   const matches = order.items.filter((item) => item.variant?.product?.shipping_profile?.id === shippingProfileId);
   return /* @__PURE__ */ jsxs163("div", {
     className: "flex flex-col gap-y-6",
-    children: [/* @__PURE__ */ jsx259("div", {
+    children: [/* @__PURE__ */ jsx260("div", {
       className: "grid grid-cols-2 items-center gap-3",
       children: /* @__PURE__ */ jsxs163("div", {
         className: "flex flex-col",
-        children: [/* @__PURE__ */ jsx259(Text63, {
+        children: [/* @__PURE__ */ jsx260(Text63, {
           size: "small",
           weight: "plus",
           leading: "compact",
           children: "Items to ship"
-        }), /* @__PURE__ */ jsx259(Text63, {
+        }), /* @__PURE__ */ jsx260(Text63, {
           size: "small",
           className: "text-ui-fg-subtle",
           children: "Items with the selected shipping profile."
@@ -50763,29 +50937,29 @@ var ItemsPreview = ({ order, shippingProfileId }) => {
       className: "bg-ui-bg-subtle shadow-elevation-card-rest rounded-xl",
       children: [/* @__PURE__ */ jsxs163("div", {
         className: "text-ui-fg-muted grid grid-cols-2 gap-3 px-4 py-2",
-        children: [/* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Text63, {
+        children: [/* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
           size: "small",
           weight: "plus",
           children: "Item"
-        }) }), /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Text63, {
+        }) }), /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
           size: "small",
           weight: "plus",
           children: "Quantity"
         }) })]
-      }), /* @__PURE__ */ jsx259("div", {
+      }), /* @__PURE__ */ jsx260("div", {
         className: "flex flex-col gap-y-1.5 px-[5px] pb-[5px]",
         children: matches.length > 0 ? matches?.map((item) => /* @__PURE__ */ jsxs163("div", {
           className: "bg-ui-bg-base shadow-elevation-card-rest grid grid-cols-2 items-center gap-3 rounded-lg px-4 py-2",
           children: [/* @__PURE__ */ jsxs163("div", {
             className: "flex items-center gap-x-3",
-            children: [/* @__PURE__ */ jsx259(Thumbnail2, {
+            children: [/* @__PURE__ */ jsx260(Thumbnail2, {
               thumbnail: item.thumbnail,
               alt: item.product_title ?? void 0
             }), /* @__PURE__ */ jsxs163("div", {
               className: "flex flex-col",
               children: [/* @__PURE__ */ jsxs163("div", {
                 className: "flex items-center gap-x-1",
-                children: [/* @__PURE__ */ jsx259(Text63, {
+                children: [/* @__PURE__ */ jsx260(Text63, {
                   size: "small",
                   weight: "plus",
                   leading: "compact",
@@ -50800,7 +50974,7 @@ var ItemsPreview = ({ order, shippingProfileId }) => {
                     ")"
                   ]
                 })]
-              }), /* @__PURE__ */ jsx259(Text63, {
+              }), /* @__PURE__ */ jsx260(Text63, {
                 size: "small",
                 leading: "compact",
                 className: "text-ui-fg-subtle",
@@ -50815,7 +50989,7 @@ var ItemsPreview = ({ order, shippingProfileId }) => {
           })]
         }, item.id)) : /* @__PURE__ */ jsxs163("div", {
           className: "bg-ui-bg-base shadow-elevation-card-rest flex flex-col items-center justify-center gap-1 gap-x-3 rounded-lg p-4",
-          children: [/* @__PURE__ */ jsx259(Text63, {
+          children: [/* @__PURE__ */ jsx260(Text63, {
             size: "small",
             weight: "plus",
             leading: "compact",
@@ -50848,13 +51022,13 @@ var LocationField = ({ control, setValue: setValue2 }) => {
       }));
     }
   });
-  return /* @__PURE__ */ jsx259(Form$2.Field, {
+  return /* @__PURE__ */ jsx260(Form$2.Field, {
     control,
     name: "location_id",
     render: ({ field: { onChange, ...field } }) => {
-      return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
         className: "grid grid-cols-2 gap-x-3",
-        children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "Location" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Choose where you want to ship the items from." })] }), /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Combobox$1, {
+        children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Location" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose where you want to ship the items from." })] }), /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
           options: locations.options,
           fetchNextPage: locations.fetchNextPage,
           isFetchingNextPage: locations.isFetchingNextPage,
@@ -50906,19 +51080,19 @@ var ShippingOptionField = ({ shippingProfileId, preview, control }) => {
     defaultValue: preview.shipping_methods[0]?.shipping_option_id || void 0
   });
   const tooltipContent = !locationId && !shippingProfileId ? "Choose a location and shipping profile first." : !locationId ? "Choose a location first." : "Choose a shipping profile first.";
-  return /* @__PURE__ */ jsx259(Form$2.Field, {
+  return /* @__PURE__ */ jsx260(Form$2.Field, {
     control,
     name: "shipping_option_id",
     render: ({ field }) => {
-      return /* @__PURE__ */ jsx259(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
         className: "grid grid-cols-2 gap-x-3",
         children: [/* @__PURE__ */ jsxs163("div", {
           className: "flex flex-col",
-          children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "Shipping option" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Choose the shipping option to use." })]
-        }), /* @__PURE__ */ jsx259(ConditionalTooltip2, {
+          children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Shipping option" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose the shipping option to use." })]
+        }), /* @__PURE__ */ jsx260(ConditionalTooltip2, {
           content: tooltipContent,
           showTooltip: !locationId || !shippingProfileId,
-          children: /* @__PURE__ */ jsx259("div", { children: /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Combobox$1, {
+          children: /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
             options: shippingOptions.options,
             fetchNextPage: shippingOptions.fetchNextPage,
             isFetchingNextPage: shippingOptions.isFetchingNextPage,
@@ -50934,7 +51108,7 @@ var ShippingOptionField = ({ shippingProfileId, preview, control }) => {
   });
 };
 var CustomAmountField = ({ control, currencyCode }) => {
-  return /* @__PURE__ */ jsx259(Form$2.Field, {
+  return /* @__PURE__ */ jsx260(Form$2.Field, {
     control,
     name: "custom_amount",
     render: ({ field: { onChange, ...field } }) => {
@@ -50942,11 +51116,11 @@ var CustomAmountField = ({ control, currencyCode }) => {
         className: "grid grid-cols-2 gap-x-3",
         children: [/* @__PURE__ */ jsxs163("div", {
           className: "flex flex-col",
-          children: [/* @__PURE__ */ jsx259(Form$2.Label, {
+          children: [/* @__PURE__ */ jsx260(Form$2.Label, {
             optional: true,
             children: "Custom amount"
-          }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "Set a custom amount for the shipping option." })]
-        }), /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(CurrencyInput13, {
+          }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Set a custom amount for the shipping option." })]
+        }), /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CurrencyInput13, {
           ...field,
           onValueChange: (value2) => onChange(value2),
           symbol: getNativeSymbol2(currencyCode),
@@ -50962,16 +51136,16 @@ var ShippingAddress = () => {
   const { order, isPending, isError, error } = useOrder2(id2, { fields: "+shipping_address" });
   if (isError) throw error;
   const isReady = !isPending && !!order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx259(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259(Heading67, { children: "Edit Shipping Address" })
-  }), /* @__PURE__ */ jsx259(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Shipping Address" })
+  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259("span", {
+    children: /* @__PURE__ */ jsx260("span", {
       className: "sr-only",
       children: "Edit the shipping address for the draft order"
     })
-  })] }), isReady && /* @__PURE__ */ jsx259(ShippingAddressForm, { order })] });
+  })] }), isReady && /* @__PURE__ */ jsx260(ShippingAddressForm, { order })] });
 };
 var ShippingAddressForm = ({ order }) => {
   const form = useForm32({
@@ -51012,134 +51186,134 @@ var ShippingAddressForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx259(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
     form,
     children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit,
-      children: [/* @__PURE__ */ jsx259(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
         children: /* @__PURE__ */ jsxs163("div", {
           className: "flex flex-col gap-y-4",
           children: [
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "country_code",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, { children: "Country" }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(CountrySelect2, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Label, { children: "Country" }),
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CountrySelect2, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
             /* @__PURE__ */ jsxs163("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx259(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
                 control: form.control,
                 name: "first_name",
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, { children: "First name" }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "First name" }),
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx259(Form$2.Field, {
+              }), /* @__PURE__ */ jsx260(Form$2.Field, {
                 control: form.control,
                 name: "last_name",
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, { children: "Last name" }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "Last name" }),
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "company",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   children: "Company"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "address_1",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, { children: "Address" }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Label, { children: "Address" }),
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "address_2",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   children: "Apartment, suite, etc."
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
             /* @__PURE__ */ jsxs163("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx259(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
                 control: form.control,
                 name: "postal_code",
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, { children: "Postal code" }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "Postal code" }),
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx259(Form$2.Field, {
+              }), /* @__PURE__ */ jsx260(Form$2.Field, {
                 control: form.control,
                 name: "city",
                 render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx259(Form$2.Label, { children: "City" }),
-                  /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "City" }),
+                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "province",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   children: "Province / State"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx259(Form$2.Field, {
+            /* @__PURE__ */ jsx260(Form$2.Field, {
               control: form.control,
               name: "phone",
               render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx259(Form$2.Label, {
+                /* @__PURE__ */ jsx260(Form$2.Label, {
                   optional: true,
                   children: "Phone"
                 }),
-                /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
               ] })
             })
           ]
         })
-      }), /* @__PURE__ */ jsx259(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx259(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -51156,16 +51330,16 @@ var TransferOwnership = () => {
   const { draft_order, isPending, isError, error } = useDraftOrder(id2, { fields: "id,customer_id,customer.*" });
   if (isError) throw error;
   const isReady = !isPending && !!draft_order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx259(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259(Heading67, { children: "Transfer Ownership" })
-  }), /* @__PURE__ */ jsx259(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx260(Heading67, { children: "Transfer Ownership" })
+  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx259("span", {
+    children: /* @__PURE__ */ jsx260("span", {
       className: "sr-only",
       children: "Transfer the ownership of this draft order to a new customer"
     })
-  })] }), isReady && /* @__PURE__ */ jsx259(TransferOwnershipForm, { order: draft_order })] });
+  })] }), isReady && /* @__PURE__ */ jsx260(TransferOwnershipForm, { order: draft_order })] });
 };
 var TransferOwnershipForm = ({ order }) => {
   const form = useForm32({
@@ -51190,7 +51364,7 @@ var TransferOwnershipForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx259(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
     form,
     children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
@@ -51198,47 +51372,47 @@ var TransferOwnershipForm = ({ order }) => {
       children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
         children: [
-          /* @__PURE__ */ jsx259("div", {
+          /* @__PURE__ */ jsx260("div", {
             className: "flex items-center justify-center bg-ui-bg-component rounded-md border",
-            children: /* @__PURE__ */ jsx259(Illustration, {})
+            children: /* @__PURE__ */ jsx260(Illustration, {})
           }),
           currentCustomer && /* @__PURE__ */ jsxs163("div", {
             className: "flex flex-col gap-y-3",
             children: [/* @__PURE__ */ jsxs163("div", {
               className: "flex flex-col",
-              children: [/* @__PURE__ */ jsx259(Label9, {
+              children: [/* @__PURE__ */ jsx260(Label9, {
                 size: "small",
                 weight: "plus",
                 htmlFor: "current-customer",
                 children: "Current owner"
-              }), /* @__PURE__ */ jsx259(Hint3, { children: "The customer that is currently associated with this draft order." })]
+              }), /* @__PURE__ */ jsx260(Hint3, { children: "The customer that is currently associated with this draft order." })]
             }), /* @__PURE__ */ jsxs163(Select8, {
               disabled: true,
               value: currentCustomer.value,
-              children: [/* @__PURE__ */ jsx259(Select8.Trigger, {
+              children: [/* @__PURE__ */ jsx260(Select8.Trigger, {
                 id: "current-customer",
-                children: /* @__PURE__ */ jsx259(Select8.Value, {})
-              }), /* @__PURE__ */ jsx259(Select8.Content, { children: /* @__PURE__ */ jsx259(Select8.Item, {
+                children: /* @__PURE__ */ jsx260(Select8.Value, {})
+              }), /* @__PURE__ */ jsx260(Select8.Content, { children: /* @__PURE__ */ jsx260(Select8.Item, {
                 value: currentCustomer.value,
                 children: currentCustomer.label
               }) })]
             })]
           }),
-          /* @__PURE__ */ jsx259(CustomerField, {
+          /* @__PURE__ */ jsx260(CustomerField, {
             control: form.control,
             currentCustomerId: order.customer_id
           })
         ]
-      }), /* @__PURE__ */ jsx259(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
         className: "flex items-center justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx259(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx259(Button64, {
+          children: /* @__PURE__ */ jsx260(Button64, {
             variant: "secondary",
             size: "small",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx259(Button64, {
+        }), /* @__PURE__ */ jsx260(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -51268,7 +51442,7 @@ var CustomerField = ({ control, currentCustomerId }) => {
       });
     }
   });
-  return /* @__PURE__ */ jsx259(Form$2.Field, {
+  return /* @__PURE__ */ jsx260(Form$2.Field, {
     name: "customer_id",
     control,
     render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, {
@@ -51276,9 +51450,9 @@ var CustomerField = ({ control, currentCustomerId }) => {
       children: [
         /* @__PURE__ */ jsxs163("div", {
           className: "flex flex-col",
-          children: [/* @__PURE__ */ jsx259(Form$2.Label, { children: "New customer" }), /* @__PURE__ */ jsx259(Form$2.Hint, { children: "The customer to transfer this draft order to." })]
+          children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "New customer" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "The customer to transfer this draft order to." })]
         }),
-        /* @__PURE__ */ jsx259(Form$2.Control, { children: /* @__PURE__ */ jsx259(Combobox$1, {
+        /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
           options: customers.options,
           fetchNextPage: customers.fetchNextPage,
           isFetchingNextPage: customers.isFetchingNextPage,
@@ -51287,7 +51461,7 @@ var CustomerField = ({ control, currentCustomerId }) => {
           placeholder: "Select customer",
           ...field
         }) }),
-        /* @__PURE__ */ jsx259(Form$2.ErrorMessage, {})
+        /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
       ]
     })
   });
@@ -51300,7 +51474,7 @@ var Illustration = () => {
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg",
     children: [
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         x: "0.00428286",
         y: "-0.742904",
         width: "33.5",
@@ -51311,7 +51485,7 @@ var Illustration = () => {
         stroke: "#52525B",
         strokeWidth: "1.5"
       }),
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         x: "0.00428286",
         y: "-0.742904",
         width: "33.5",
@@ -51322,14 +51496,14 @@ var Illustration = () => {
         stroke: "#52525B",
         strokeWidth: "1.5"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         d: "M180.579 107.142L179.126 107.959",
         stroke: "#52525B",
         strokeWidth: "1.5",
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         opacity: "0.88",
         d: "M182.305 109.546L180.257 109.534",
         stroke: "#52525B",
@@ -51337,7 +51511,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         opacity: "0.75",
         d: "M180.551 111.93L179.108 111.096",
         stroke: "#52525B",
@@ -51345,7 +51519,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         opacity: "0.63",
         d: "M176.347 112.897L176.354 111.73",
         stroke: "#52525B",
@@ -51353,7 +51527,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         opacity: "0.5",
         d: "M172.153 111.881L173.606 111.064",
         stroke: "#52525B",
@@ -51361,7 +51535,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         opacity: "0.38",
         d: "M170.428 109.478L172.476 109.489",
         stroke: "#52525B",
@@ -51369,7 +51543,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         opacity: "0.25",
         d: "M172.181 107.094L173.624 107.928",
         stroke: "#52525B",
@@ -51377,7 +51551,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         opacity: "0.13",
         d: "M176.386 106.126L176.379 107.294",
         stroke: "#52525B",
@@ -51385,14 +51559,14 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         width: "12",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 196.447 92.2925)",
         fill: "#D4D4D8"
       }),
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         x: "0.00428286",
         y: "-0.742904",
         width: "33.5",
@@ -51403,7 +51577,7 @@ var Illustration = () => {
         stroke: "#52525B",
         strokeWidth: "1.5"
       }),
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         x: "0.00428286",
         y: "-0.742904",
         width: "33.5",
@@ -51414,52 +51588,52 @@ var Illustration = () => {
         stroke: "#52525B",
         strokeWidth: "1.5"
       }),
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         width: "12",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 123.714 50.2691)",
         fill: "#D4D4D8"
       }),
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         width: "17",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 97.5557 66.958)",
         fill: "#D4D4D8"
       }),
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         width: "12",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 93.1978 69.4093)",
         fill: "#D4D4D8"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         d: "M92.3603 63.9563C90.9277 63.1286 88.59 63.1152 87.148 63.9263C85.7059 64.7374 85.6983 66.0702 87.1308 66.8979C88.5634 67.7256 90.9011 67.7391 92.3432 66.928C93.7852 66.1168 93.7929 64.784 92.3603 63.9563ZM88.4382 66.1625C87.7221 65.7488 87.726 65.0822 88.4468 64.6767C89.1676 64.2713 90.3369 64.278 91.0529 64.6917C91.769 65.1055 91.7652 65.7721 91.0444 66.1775C90.3236 66.583 89.1543 66.5762 88.4382 66.1625Z",
         fill: "#A1A1AA"
       }),
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         width: "17",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 109.758 60.0944)",
         fill: "#A1A1AA"
       }),
-      /* @__PURE__ */ jsx259("rect", {
+      /* @__PURE__ */ jsx260("rect", {
         width: "12",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 105.4 62.5457)",
         fill: "#A1A1AA"
       }),
-      /* @__PURE__ */ jsx259("path", {
+      /* @__PURE__ */ jsx260("path", {
         d: "M104.562 57.0927C103.13 56.265 100.792 56.2515 99.3501 57.0626C97.9081 57.8738 97.9004 59.2065 99.333 60.0343C100.766 60.862 103.103 60.8754 104.545 60.0643C105.987 59.2532 105.995 57.9204 104.562 57.0927ZM103.858 58.8972L100.815 59.1265C100.683 59.1367 100.55 59.1134 100.449 59.063C100.44 59.0585 100.432 59.0545 100.425 59.05C100.339 59.0005 100.29 58.9336 100.291 58.8637L100.294 58.1201C100.294 57.9752 100.501 57.8585 100.756 57.86C101.01 57.8615 101.217 57.98 101.216 58.1256L101.214 58.5669L103.732 58.3769C103.984 58.3578 104.217 58.4584 104.251 58.603C104.286 58.7468 104.11 58.8788 103.858 58.8977L103.858 58.8972Z",
         fill: "#52525B"
       }),
-      /* @__PURE__ */ jsx259("g", {
+      /* @__PURE__ */ jsx260("g", {
         clipPath: "url(#clip0_20915_38670)",
-        children: /* @__PURE__ */ jsx259("path", {
+        children: /* @__PURE__ */ jsx260("path", {
           d: "M133.106 81.8022L140.49 81.8447L140.515 77.6349",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51467,9 +51641,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx259("g", {
+      /* @__PURE__ */ jsx260("g", {
         clipPath: "url(#clip1_20915_38670)",
-        children: /* @__PURE__ */ jsx259("path", {
+        children: /* @__PURE__ */ jsx260("path", {
           d: "M143.496 87.8055L150.881 87.8481L150.905 83.6383",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51477,9 +51651,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx259("g", {
+      /* @__PURE__ */ jsx260("g", {
         clipPath: "url(#clip2_20915_38670)",
-        children: /* @__PURE__ */ jsx259("path", {
+        children: /* @__PURE__ */ jsx260("path", {
           d: "M153.887 93.8088L161.271 93.8514L161.295 89.6416",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51487,9 +51661,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx259("g", {
+      /* @__PURE__ */ jsx260("g", {
         clipPath: "url(#clip3_20915_38670)",
-        children: /* @__PURE__ */ jsx259("path", {
+        children: /* @__PURE__ */ jsx260("path", {
           d: "M126.114 89.1912L118.729 89.1486L118.705 93.3584",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51497,9 +51671,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx259("g", {
+      /* @__PURE__ */ jsx260("g", {
         clipPath: "url(#clip4_20915_38670)",
-        children: /* @__PURE__ */ jsx259("path", {
+        children: /* @__PURE__ */ jsx260("path", {
           d: "M136.504 95.1945L129.12 95.1519L129.095 99.3617",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51507,9 +51681,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx259("g", {
+      /* @__PURE__ */ jsx260("g", {
         clipPath: "url(#clip5_20915_38670)",
-        children: /* @__PURE__ */ jsx259("path", {
+        children: /* @__PURE__ */ jsx260("path", {
           d: "M146.894 101.198L139.51 101.155L139.486 105.365",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51518,54 +51692,54 @@ var Illustration = () => {
         })
       }),
       /* @__PURE__ */ jsxs163("defs", { children: [
-        /* @__PURE__ */ jsx259("clipPath", {
+        /* @__PURE__ */ jsx260("clipPath", {
           id: "clip0_20915_38670",
-          children: /* @__PURE__ */ jsx259("rect", {
+          children: /* @__PURE__ */ jsx260("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 138.36 74.6508)"
           })
         }),
-        /* @__PURE__ */ jsx259("clipPath", {
+        /* @__PURE__ */ jsx260("clipPath", {
           id: "clip1_20915_38670",
-          children: /* @__PURE__ */ jsx259("rect", {
+          children: /* @__PURE__ */ jsx260("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 148.75 80.6541)"
           })
         }),
-        /* @__PURE__ */ jsx259("clipPath", {
+        /* @__PURE__ */ jsx260("clipPath", {
           id: "clip2_20915_38670",
-          children: /* @__PURE__ */ jsx259("rect", {
+          children: /* @__PURE__ */ jsx260("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 159.141 86.6575)"
           })
         }),
-        /* @__PURE__ */ jsx259("clipPath", {
+        /* @__PURE__ */ jsx260("clipPath", {
           id: "clip3_20915_38670",
-          children: /* @__PURE__ */ jsx259("rect", {
+          children: /* @__PURE__ */ jsx260("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 120.928 84.4561)"
           })
         }),
-        /* @__PURE__ */ jsx259("clipPath", {
+        /* @__PURE__ */ jsx260("clipPath", {
           id: "clip4_20915_38670",
-          children: /* @__PURE__ */ jsx259("rect", {
+          children: /* @__PURE__ */ jsx260("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 131.318 90.4594)"
           })
         }),
-        /* @__PURE__ */ jsx259("clipPath", {
+        /* @__PURE__ */ jsx260("clipPath", {
           id: "clip5_20915_38670",
-          children: /* @__PURE__ */ jsx259("rect", {
+          children: /* @__PURE__ */ jsx260("rect", {
             width: "12",
             height: "12",
             fill: "white",

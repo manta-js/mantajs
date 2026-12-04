@@ -29,5 +29,6 @@
     "Dependencies": 86400,
     "Secrets": 86400,
     "Source code security": 86400
-  }
+  },
+  "reviewed_deviations": "upstream-deviations.json"
 }

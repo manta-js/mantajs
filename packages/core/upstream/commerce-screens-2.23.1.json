@@ -80,6 +80,8 @@
   "inputs": {
     "packages/core/src/admin/commerce/company-draft-create-form.tsx.source": "b10a579d888020cd5c425cf902a3dce0fb57ac4e8e843b59da136c61575024a6",
     "packages/core/src/admin/commerce/company-draft.ts": "c5cbe7c9105615092e36b3f5d86f159e2ecd56bd2db5eae1dc2af4fcb591df7a",
+    "packages/core/src/admin/commerce/draft-item-editor-context.tsx": "e6e9f50d282864ff7b97cd8626c09f432998de2ac76a8c49d57d9cbb9195d5a7",
+    "packages/core/src/admin/commerce/draft-item-editors.ts": "9f8317dab3a46d38da4c7f52a29767b0373f9a65f3fc49fe6ac80340266b79b4",
     "packages/core/src/admin/commerce/draft-source.mjs": "2caa91bee780663885ac4ebc987cf51cdac68b9651e6af99d27239aad451261d",
     "packages/core/src/admin/commerce/use-offer-targeting.tsx": "f4f77140143fe9016aeb0ed8120c71f94ce0c5a82f83bfcb57ebd1ed11118f61",
     "packages/core/src/admin/commerce/use-space-draft-columns.tsx.source": "8d41beecec9f0b4ff5793f9fa02970b54582948b41773a29e8b3351da0b03c0b",
@@ -745,9 +747,13 @@
     "dashboard/src/routes/promotions/promotion-metadata/index.ts": "49ab98dec45e4be521a03279d8c7a037e2563126a760a11e81c4476f5f681120",
     "dashboard/src/routes/promotions/promotion-metadata/promotion-metadata.tsx": "74738e2e7336689642b3c6b23e137f28f751fc42065e520fa53a37f0e7931ed0"
   },
+  "draft_items_save_adapter": {
+    "tool": "scripts/native-draft-items-save.mjs",
+    "sha256": "0ad8169318b55cff8442411fb19fa58107da5eb0e4ebdb6dc81403997d6dd312"
+  },
   "output": {
     "path": "src/admin/commerce/screens.js",
-    "sha256": "f66ea8bde2b90dd0485b9da54cc56606d51f68acedfe17921aa1a081b00048d3"
+    "sha256": "238b9e0d49c75151e250bb26d2d7e0b559ad3cd0810ed7e35a8fcbc5d597d880"
   },
   "tool": "scripts/build-core-commerce.mjs",
   "scope": "MIT native screens with Company space, host permissions/context, auth/cache/storefront and lifetime adapters; not byte-identical upstream"
