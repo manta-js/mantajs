@@ -367,6 +367,12 @@ export async function runCommercialJourneys({ page, base, admin, fixture, check,
     await dateGroup.waitFor();
     const dates = dateGroup.getByRole("spinbutton");
     for (const segment of await dates.all()) await segment.press("ArrowDown");
+    // Initial arrows fill the empty native date with today's placeholders;
+    // the AM/PM segment can select noon. Move the populated year back once
+    // so the campaign is already active regardless of the run's time of day.
+    const year = dateGroup.getByRole("spinbutton", { name: /^year(?:,|$)/i });
+    assert.equal(await year.count(), 1, "Start date must expose exactly one year segment");
+    await year.press("ArrowDown");
     await save();
     await goto(`campaigns/${campaignId}/edit-budget`);
     await page.locator('input[name="limit"]').fill("81");
@@ -377,6 +383,8 @@ export async function runCommercialJourneys({ page, base, admin, fixture, check,
     assert.equal(campaign.name, `Reviewed campaign ${suffix}`);
     assert.equal(Number(campaign.budget.limit), 81);
     assert.ok(campaign.starts_at, "Merchant entered a campaign start date");
+    assert.ok(new Date(campaign.starts_at).getTime() <= Date.now() - 24 * 60 * 60 * 1000,
+      "Persisted campaign start date must be at least one full day in the past");
     // Use a dedicated UI-created envelope so exhaustion cannot disable the
     // campaign and promotion used by the remaining merchant journeys.
     const budgetName = `Single-use budget ${suffix}`;
