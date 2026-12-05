@@ -18,6 +18,7 @@ import {
 import { storeHistory, storePropositionBase } from "./cart-transfer-policy";
 import { holdsPropositionLease, withPropositionLease } from "./lease";
 import { paymentCapability } from "./payment-capability";
+import { linkedOrderPayment } from "./payment-status";
 export const service = (scope: MedusaContainer) =>
   scope.resolve<PropositionService>("b2b_proposition_management");
 export const b2b = (scope: MedusaContainer) => scope.resolve<any>("b2b_core");
@@ -156,6 +157,7 @@ export async function project(
     payment_options,
     payment_policy_version: policy?.version ?? null,
     payment_schedule,
+    payment: await linkedOrderPayment(scope, p),
     // Store learns only who is expected to act; assignee, due date and journal stay Admin.
     followup: (store ? storeFollowup : adminFollowupView)(p, {
       payment_due: schedulePaymentDue(payment_schedule),
