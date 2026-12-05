@@ -3,7 +3,7 @@
   "package": "@mantajs/quotation",
   "version": "1.0.0",
   "docsRevision": 1,
-  "runtimeSource": "490786683344db3ecf5e4b48f7c192089421f381",
+  "runtimeSource": "d4bdfeecd5775365994a84599d648baa240c268d",
   "medusaVersion": "2.23.1",
   "docsUrl": null,
   "distribution": "Release candidate; registry publication is not asserted",
@@ -23,7 +23,7 @@
     "docs/manifest.json": "4154e79e186b970028b4e709d50f1966c742bbc9149de3fcf16355df370e5f5e",
     "docs/operations.md": "f5c3624a4a6a1c9509d17ba22176a3b0d91cd1e9875ba4f1bfe311d03b69052e",
     "docs/overview.md": "611c8a4f93756557d5acaf52e16ba2aa3f7ab0b46616030fcca08fc29fb09c27",
-    "docs/release.md": "a6ff7fbe7f407d693631f4abc279f2cad8afc8e88a62d736abc84545c4569320",
+    "docs/release.md": "57105d609f5dbd0a2f823e6e9b1683f2032bd3887da844e872211adef441696d",
     "docs/security.md": "51a8e202b5d572dd20d803a476278f501f9941dc70b0750543ab58231bd26580",
     "docs/use-cases.md": "78fca55beb01739d8b361e83075c9b790a122cfbb943845db22791f4f7ef5736",
     "llms.txt": "08ac882ba8ba5ff2dedafd7266dcb17071352af2583f25301ed9ff2bc8c0b1e5"
