@@ -1,9 +1,9 @@
-# Start with Core 1.0.3
+# Start with Core 1.0.4
 
 Core installs into a working Medusa application; Medusa 2.23.1 is supported. Core adds Company purchasing accounts while preserving personal Customer shopping. Active Buyers in the same Company share its carts, addresses and order history.
 
 1. Decide whether this sharing model fits in [adoption](../../adoption.md).
-2. Install `@mantajs/core@1.0.3`, register it in Medusa, migrate a test database and build the native Admin using [installation](../../installation.md).
+2. Install `@mantajs/core@1.0.4`, register it in Medusa, migrate a test database and build the native Admin using [installation](../../installation.md).
 3. Prepare the region/currency, catalogue/prices/stock, shipping/payment, then create a Company and link an existing Customer. Follow the [README first journey](../../../README.md#place-the-first-company-order) to place an order from the Admin; then connect the storefront using the [Store recipe](../../use-cases.md).
 4. Check isolation between personal purchases, Company A and Company B, then colleague access and revocation, persistent order attribution and the current placement actor.
 

@@ -1,21 +1,31 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils";
+import {
+  ContainerRegistrationKeys,
+  MedusaError,
+} from "@medusajs/framework/utils";
 import { assertPropositionLease } from "./lease";
 
-const recovery = () => new MedusaError(
-  MedusaError.Types.CONFLICT,
-  "This draft may have an interrupted confirmation. Review the native order and payments before changing the commercial offer",
-  "commercial_draft_recovery_required",
-);
+const recovery = () =>
+  new MedusaError(
+    MedusaError.Types.CONFLICT,
+    "This draft may have an interrupted confirmation. Review the native order and payments before changing the commercial offer",
+    "commercial_draft_recovery_required",
+  );
 const fields = [
-  "id", "is_draft_order",
-  "payment_collections.id", "payment_collections.status",
-  "payment_collections.authorized_amount", "payment_collections.captured_amount",
+  "id",
+  "is_draft_order",
+  "payment_collections.id",
+  "payment_collections.status",
+  "payment_collections.authorized_amount",
+  "payment_collections.captured_amount",
   "payment_collections.refunded_amount",
-  "payment_collections.payment_sessions.id", "payment_collections.payment_sessions.status",
-  "payment_collections.payments.id", "payment_collections.payments.canceled_at",
+  "payment_collections.payment_sessions.id",
+  "payment_collections.payment_sessions.status",
+  "payment_collections.payments.id",
+  "payment_collections.payments.canceled_at",
   "payment_collections.payments.captured_at",
-  "payment_collections.payments.captures.amount", "payment_collections.payments.refunds.amount",
+  "payment_collections.payments.captures.amount",
+  "payment_collections.payments.refunds.amount",
 ];
 function rows(value: unknown): any[] {
   if (!Array.isArray(value)) throw recovery();
@@ -29,11 +39,17 @@ function amount(value: any): number {
 function assertNoNativeCommitment(collection: any) {
   // Empty/unpaid collections are not attempts. Canceled attempts may retain their
   // historical authorization amount after native cancellation has cleared them.
-  if (collection.status && !["not_paid", "canceled"].includes(collection.status))
+  if (
+    collection.status &&
+    !["not_paid", "canceled"].includes(collection.status)
+  )
     throw recovery();
   const authorized = amount(collection.authorized_amount);
   if (authorized > 0 && collection.status !== "canceled") throw recovery();
-  if (amount(collection.captured_amount) > 0 || amount(collection.refunded_amount) > 0)
+  if (
+    amount(collection.captured_amount) > 0 ||
+    amount(collection.refunded_amount) > 0
+  )
     throw recovery();
   for (const session of rows(collection.payment_sessions))
     if (session?.status !== "canceled") throw recovery();
@@ -41,15 +57,25 @@ function assertNoNativeCommitment(collection: any) {
     if (!payment?.canceled_at || payment.captured_at) throw recovery();
     // Do not infer settlement from a net-zero arithmetic comparison. Retained
     // captures/refunds still require review through native financial recovery.
-    for (const movement of [...rows(payment.captures), ...rows(payment.refunds)])
+    for (const movement of [
+      ...rows(payment.captures),
+      ...rows(payment.refunds),
+    ])
       if (amount(movement?.amount) > 0) throw recovery();
   }
 }
 function registered(scope: MedusaContainer, key: string): any | null {
-  if (typeof scope.hasRegistration === "function" && !scope.hasRegistration(key))
+  if (
+    typeof scope.hasRegistration === "function" &&
+    !scope.hasRegistration(key)
+  )
     return null;
   const module = scope.resolve<any>(key, { allowUnregistered: true });
-  if (!module && typeof scope.hasRegistration === "function" && scope.hasRegistration(key))
+  if (
+    !module &&
+    typeof scope.hasRegistration === "function" &&
+    scope.hasRegistration(key)
+  )
     throw recovery();
   return module ?? null;
 }
@@ -59,14 +85,28 @@ function registered(scope: MedusaContainer, key: string): any | null {
  * reads those authoritative boundaries before commercial terms or decisions change.
  * Call after Company/revision/transition checks, after any no-op terminal replay.
  */
-export async function assertCommercialDraftMutable(scope: MedusaContainer, p: any) {
+export async function assertCommercialDraftMutable(
+  scope: MedusaContainer,
+  p: any,
+) {
   try {
     await assertPropositionLease(p.id);
-    const { data } = await scope.resolve<any>(ContainerRegistrationKeys.QUERY).graph({
-      entity: "order", fields, filters: { id: p.draft_order_id },
-    }, { throwIfKeyNotFound: true });
+    const { data } = await scope
+      .resolve<any>(ContainerRegistrationKeys.QUERY)
+      .graph(
+        {
+          entity: "order",
+          fields,
+          filters: { id: p.draft_order_id },
+        },
+        { throwIfKeyNotFound: true },
+      );
     const native = data?.[0];
-    if (!native || native.id !== p.draft_order_id || native.is_draft_order !== true)
+    if (
+      !native ||
+      native.id !== p.draft_order_id ||
+      native.is_draft_order !== true
+    )
       throw recovery();
     // The explicit requested relationship must be readable, not silently absent.
     if (!Array.isArray(native.payment_collections)) throw recovery();
@@ -86,13 +126,19 @@ export async function assertCommercialDraftMutable(scope: MedusaContainer, p: an
       ]);
       // SQL existence queries select unresolved states before applying take.
       // Any returned row blocks, even if an adapter ignored the status filter.
-      if (!Array.isArray(schedules) || !Array.isArray(requests) ||
-        schedules.length || requests.length) throw recovery();
+      if (
+        !Array.isArray(schedules) ||
+        !Array.isArray(requests) ||
+        schedules.length ||
+        requests.length
+      )
+        throw recovery();
     }
     const bank = registered(scope, "bank_transfer");
     if (bank) {
       const submissions = await bank.listBankTransferSubmissions(
-        { order_id: p.draft_order_id }, { take: 1, select: ["id"] },
+        { order_id: p.draft_order_id },
+        { take: 1, select: ["id"] },
       );
       if (!Array.isArray(submissions) || submissions.length) throw recovery();
     }

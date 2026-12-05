@@ -4,7 +4,13 @@
 
 This candidate updates Company, Buyer and native commerce Admin journeys while retaining the public `@mantajs/core` scope and `/admin/b2b` and `/store/b2b` APIs. Core provides its pages with or without Manta Dashboard. The source layout and embedded notices use `upstream/`; applications continue to install the public npm package.
 
-## Changes from 1.0.2
+## Changes from 1.0.3
+
+- Core now owns the shared backend negotiation engine. Quotation 1.0.0 and Sales Proposals 1.0.0 activate their business capabilities and Admin screens directly on Core ^1.0.4, without a separate engine plugin.
+- Buyer quote requests can be cancelled from requested, prepared, published or changes-requested states, including after expiry. Client refusal uses the same terminal cancellation. The record, native draft, links and history remain available. Acceptance and native payment status are distinct.
+- Native pending edits preserve the published offer until committed; confirmation refuses pending changes before payment preparation. Commercial mutations also refuse a converted native order or unresolved financial commitments after an interrupted confirmation, preserving the original state for explicit operational recovery. See [operations](operations.md).
+
+## Inherited changes from 1.0.2
 
 - Company detail supports creating a guest Buyer contact and explicitly attaching an existing Customer. Guest creation does not create authentication credentials or transfer membership on later Store registration. Native address defaults survive editing. Membership is managed from Company Buyers rather than a separate Customer widget.
 - Company/group offer targeting is available during native price-list and promotion creation. Campaign context remains persisted when a campaign is empty; campaign budget/dates remain native, while targeting belongs to each promotion. Cross-context associations and foreign/shared rule mutations are refused.
