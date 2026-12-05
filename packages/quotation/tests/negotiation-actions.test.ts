@@ -208,19 +208,23 @@ test("email identities differ between revisions and dossiers", async (t) => {
     3,
   );
 });
-test("RFQ rejection is unavailable for draft or expired offers", () => {
-  for (const p of [
-    proposal(),
-    proposal("published", { expires_at: "2000-01-01T00:00:00Z" }),
-  ]) {
-    const button = mount(p).button("Reject request");
-    assert.ok(!button || button.props.disabled);
+test("RFQ cancellation closes private, requested, shared and expired requests through its dedicated route", async (t) => {
+  const calls = capture(t);
+  for (const p of [proposal(), proposal("requested"), proposal("published"), proposal("changes_requested"), proposal("published", { expires_at: "2000-01-01T00:00:00Z" })]) {
+    const button = mount(p).button("Cancel request");
+    assert.ok(button && !button.props.disabled);
+    await button.props.onClick();
   }
-  assert.equal(
-    mount(proposal("requested")).button("Reject request").props.disabled ??
-      false,
-    false,
-  );
+  assert.equal(calls.length, 5);
+  for (const call of calls) {
+    assert.match(call.path, /\/propositions\/proposal_a\/cancel$/);
+    assert.equal(call.body.revision, 3);
+  }
+  for (const status of ["confirmed", "cancelled"])
+    assert.equal(mount(proposal(status)).button("Cancel request"), undefined);
+  const closed = mount(proposal("cancelled"));
+  assert.equal(closed.button("Make available"), undefined);
+  assert.ok(!closed.nodes().some(n => n.type === "Link" && closed.text(n) === "Edit offer"));
 });
 test("backend-permitted rejected revisions remain editable and confirmed messages remain writable", () => {
   for (const status of ["customer_rejected", "merchant_rejected"]) {
@@ -228,7 +232,7 @@ test("backend-permitted rejected revisions remain editable and confirmed message
     assert.ok(
       ui
         .nodes()
-        .some((n) => n.type === "Link" && ui.text(n) === "Edit native draft"),
+        .some((n) => n.type === "Link" && ui.text(n) === "Edit offer"),
     );
   }
   const ui = mount(proposal("confirmed"));

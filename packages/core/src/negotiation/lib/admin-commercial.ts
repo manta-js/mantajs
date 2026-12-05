@@ -30,6 +30,7 @@ const listSchema = z
         "changes_requested",
         "confirmed",
         "withdrawn",
+        "cancelled",
         "customer_rejected",
         "merchant_rejected",
       ])

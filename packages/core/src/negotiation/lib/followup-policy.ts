@@ -8,6 +8,7 @@ export const propositionStatuses = [
   "changes_requested",
   "confirmed",
   "withdrawn",
+  "cancelled",
   "customer_rejected",
   "merchant_rejected",
 ] as const;
@@ -77,6 +78,7 @@ export type CommercialFact =
   | "revision_changed"
   | "changes_requested"
   | "confirmed"
+  | "cancelled"
   | "withdrawn"
   | "rejected"
   | "expired";
@@ -91,6 +93,7 @@ const byStatus: Record<PropositionStatus, FollowupAction[]> = {
   published: ["await_customer_response", "follow_up_customer"],
   changes_requested: ["prepare_offer", "review_customer_changes"],
   confirmed: [],
+  cancelled: [],
   withdrawn: [],
   customer_rejected: [],
   merchant_rejected: [],
@@ -112,7 +115,7 @@ export function isPropositionExpired(ctx: FollowupContext) {
 }
 export function allowedFollowupActions(ctx: FollowupContext): FollowupAction[] {
   readContext(ctx);
-  if (ctx.stage === "preparation") return [];
+  if (ctx.stage === "preparation" || ctx.status === "cancelled") return [];
   const base: FollowupAction[] = isPropositionExpired(ctx)
     ? []
     : ctx.status === "confirmed" && ctx.payment_due === true
@@ -234,6 +237,7 @@ const factStatuses: Partial<Record<CommercialFact, PropositionStatus[]>> = {
   revision_changed: ["draft"],
   changes_requested: ["changes_requested"],
   confirmed: ["confirmed"],
+  cancelled: ["cancelled"],
   withdrawn: ["withdrawn"],
   rejected: ["customer_rejected", "merchant_rejected"],
 };

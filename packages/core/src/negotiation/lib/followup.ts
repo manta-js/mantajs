@@ -24,6 +24,7 @@ export const FOLLOWUP_VERSION_CONFLICT = "follow_up_version_conflict";
 const closedStatuses = [
   "confirmed",
   "withdrawn",
+  "cancelled",
   "customer_rejected",
   "merchant_rejected",
 ];
@@ -324,6 +325,7 @@ const initialFacts: Partial<Record<PropositionStatus, CommercialFact>> = {
   published: "published",
   changes_requested: "changes_requested",
   withdrawn: "withdrawn",
+  "cancelled",
   customer_rejected: "rejected",
   merchant_rejected: "rejected",
 };

@@ -35,6 +35,7 @@ export function nativeEditTransition(
   p: any,
   revision: number,
   actor: string,
+  native?: { operation: string; method: string },
 ): any | null {
   if (p.revision !== revision)
     throw new MedusaError(
@@ -44,7 +45,11 @@ export function nativeEditTransition(
     );
   assertRevision(p, revision);
   assertTransition(p.status, "edit");
-  if (p.status === "draft") return null;
+  // Native sessions stage reversible changes. Only direct writes and the commit
+  // invalidate the published commercial revision; acceptance checks pending edits.
+  const session = native?.operation.startsWith("draft-orders/edit") &&
+    native.operation !== "draft-orders/edit/confirm";
+  if (session || p.status === "draft") return null;
   return {
     status: "draft",
     revision: p.revision + 1,

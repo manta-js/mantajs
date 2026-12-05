@@ -19,6 +19,7 @@ export const adminDetail = canonical(api.adminDetail);
 export const storeCollection = canonical(api.storeCollection);
 export const storeDetail = canonical(api.storeDetail);
 export const publish = canonical(api.publish);
+export const cancel = canonical(api.cancel);
 export const withdraw = canonical(api.withdraw);
 export const requestChange = canonical(api.requestChange);
 export const confirm = canonical(api.confirm);

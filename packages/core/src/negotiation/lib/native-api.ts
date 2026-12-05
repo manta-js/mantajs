@@ -113,6 +113,7 @@ export function nativeNegotiationOperation(operation: string): Handler {
           p,
           nativeEditRevision(req),
           (req as any).auth_context.actor_id,
+          { operation, method: req.method },
         );
         if (update) {
           const result = await service(req.scope).applyCommercialFact({

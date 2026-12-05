@@ -110,6 +110,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
               "changes_requested",
               "confirmed",
               "withdrawn",
+              "cancelled",
               "customer_rejected",
               "merchant_rejected",
             ].map((value) => ({ value, label: label(value) })),

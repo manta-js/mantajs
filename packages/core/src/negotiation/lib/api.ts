@@ -47,6 +47,7 @@ import {
   assertPropositionTransferComplete,
   withCartLocks,
 } from "./cart-transfer";
+import { assertNoPendingNativeEdit } from "./pending-edit";
 import { confirmProposition } from "../workflows/confirm";
 import { createLinkedProposition } from "./creation";
 import { isStoreVisible } from "./lifecycle";
@@ -315,6 +316,29 @@ async function publishOffer(req: MedusaRequest, res: MedusaResponse) {
     return res.json({ proposition: await project(req.scope, updated) });
   });
 }
+export async function cancel(req: MedusaRequest, res: MedusaResponse) {
+  const store = /^\/store\//i.test(normalizeStorePath(req.originalUrl));
+  const input = body(req, revisionBody.extend({
+    message: z.string().trim().min(1).max(4000).optional(),
+  }));
+  return locked(req.scope, propositionId(req), async () => {
+    const p = await getProposition(req.scope, companyId(req), propositionId(req),
+      store ? actor(req) : undefined, store);
+    if (p.origin !== "customer") conflict("Only quote requests can be cancelled");
+    assertRevision(p, input.revision);
+    // Idempotent network retry: preserve the first actor, date and journal entry.
+    if (p.status === "cancelled")
+      return res.json({ proposition: await project(req.scope, p, store) });
+    assertTransition(p.status, "cancel");
+    const { proposition: updated } = await service(req.scope).applyCommercialFact({
+      id: p.id, company_id: p.company_id,
+      expect: { revision: p.revision, status: p.status },
+      update: { status: "cancelled", history: appendHistory(p, "cancelled", actor(req), { message: input.message }) },
+      fact: "cancelled", actor: { type: store ? "customer" : "user", id: actor(req) },
+    });
+    return res.json({ proposition: await project(req.scope, updated, store) });
+  });
+}
 export async function withdraw(req: MedusaRequest, res: MedusaResponse) {
   const input = body(req, revisionBody);
   return locked(req.scope, propositionId(req), async () => {
@@ -333,10 +357,13 @@ export async function withdraw(req: MedusaRequest, res: MedusaResponse) {
       company_id: p.company_id,
       update: {
         status: "withdrawn",
-        history: appendHistory(p, "withdrawn", actor(req)),
+        "cancelled",
+        history: appendHistory(p, "withdrawn",
+        "cancelled", actor(req)),
       },
       expect: { revision: p.revision, status: p.status },
       fact: "withdrawn",
+        "cancelled",
       actor: { type: "user", id: actor(req) },
     });
     return res.json({ proposition: await project(req.scope, updated) });
@@ -360,6 +387,7 @@ export async function storeCollection(req: MedusaRequest, res: MedusaResponse) {
         "changes_requested",
         "confirmed",
         "withdrawn",
+        "cancelled",
         "customer_rejected",
         "merchant_rejected",
       ],
@@ -570,7 +598,8 @@ export async function quoteMessage(req: MedusaRequest, res: MedusaResponse) {
       );
       assertRevision(p, input.revision);
       if (
-        ["withdrawn", "customer_rejected", "merchant_rejected"].includes(
+        ["withdrawn",
+        "cancelled", "customer_rejected", "merchant_rejected"].includes(
           p.status,
         )
       )
@@ -843,6 +872,7 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
     }
     await assertPropositionTransferComplete(req.scope, p);
     assertTransition(p.status, "confirm");
+    await assertNoPendingNativeEdit(req.scope, p);
     await updateOrderTaxLinesWorkflow(req.scope).run({
       input: { order_id: p.draft_order_id },
     });

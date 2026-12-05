@@ -12,6 +12,7 @@ export const Proposition = model.define("b2b_proposition", {
       "changes_requested",
       "confirmed",
       "withdrawn",
+      "cancelled",
       "customer_rejected",
       "merchant_rejected",
     ])

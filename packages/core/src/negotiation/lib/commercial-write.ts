@@ -27,6 +27,7 @@ const SOURCES: Record<string, string[]> = {
     "merchant_rejected",
   ],
   published: ["draft"],
+  cancelled: ["draft", "requested", "published", "changes_requested"],
   withdrawn: ["draft", "requested", "published", "changes_requested"],
   customer_rejected: ["requested", "published", "changes_requested"],
   merchant_rejected: ["requested", "published", "changes_requested"],

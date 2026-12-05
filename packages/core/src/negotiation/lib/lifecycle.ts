@@ -3,7 +3,7 @@
 export type PropositionStage =
   "preparation" | "negotiation" | "ordered" | "closed";
 type Row = Record<string, any>;
-const terminal = ["withdrawn", "customer_rejected", "merchant_rejected"];
+const terminal = ["cancelled", "withdrawn", "customer_rejected", "merchant_rejected"];
 const engagementActions = [
   "published",
   "requested",

@@ -16,7 +16,8 @@ import { requireCompany } from "../../lib/context";
 import { schedulePaymentDue } from "../lib/followup";
 import { Modules } from "@medusajs/framework/utils";
 import { order, service, appendHistory, b2b } from "../lib/context";
-import { commercialSignature, conflict } from "../lib/policy";
+import { assertNoPendingNativeEdit } from "../lib/pending-edit";
+import { commercialSignature, conflict, assertRevision, assertTransition } from "../lib/policy";
 import { assertQuoteOpen } from "../lib/quote-policy";
 import {
   ifUncommitted,
@@ -314,6 +315,9 @@ export async function confirmProposition(
     if (proposition.draft_order_id !== input.order_id)
       conflict("This draft belongs to another negotiation");
     if (proposition.status !== "confirmed") {
+      assertRevision(proposition, input.revision);
+      assertTransition(proposition.status, "confirm");
+      await assertNoPendingNativeEdit(scope, proposition);
       const native = await order(scope, proposition.draft_order_id);
       await prepareSalesOrder(
         scope,

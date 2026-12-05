@@ -379,7 +379,6 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
             .toISOString()
             .slice(0, 16)
         : "";
-  const expired = !!p.expires_at && Date.parse(p.expires_at) <= Date.now();
   const canEdit = [
     "draft",
     "requested",
@@ -390,12 +389,10 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
   ].includes(p.status);
   const canMessage = ![
     "withdrawn",
+    "cancelled",
     "customer_rejected",
     "merchant_rejected",
   ].includes(p.status);
-  const canReject =
-    ["requested", "published", "changes_requested"].includes(p.status) &&
-    !expired;
   const scoped = `/admin/b2b/companies/${encodeURIComponent(p.company_id)}/propositions/${encodeURIComponent(p.id)}`;
   const base = `/b2b/${kind}/${p.id}`;
   const emailEnabled =
@@ -404,19 +401,23 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
   const closed = [
     "confirmed",
     "withdrawn",
+    "cancelled",
     "customer_rejected",
     "merchant_rejected",
   ].includes(p.status);
   async function act(action: string, body?: Record<string, unknown>) {
     if (
-      ["withdraw", "reject"].includes(action) &&
+      ["withdraw", "reject", "cancel"].includes(action) &&
       !(await prompt({
         title:
-          action === "reject"
+          action === "cancel"
+            ? "Cancel this request?"
+            : action === "reject"
             ? "Reject this request?"
             : "Withdraw this proposal?",
-        description:
-          "This closes the current offer. The native draft and its history remain available.",
+        description: action === "cancel"
+          ? "This permanently closes the request. The native draft and its history remain available."
+          : "This closes the current offer. The native draft and its history remain available.",
         variant: "confirmation",
       }))
     )
@@ -474,7 +475,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                 >
                   {p.status === "requested"
                     ? "Prepare offer"
-                    : "Edit native draft"}
+                    : "Edit offer"}
                 </Link>
               </Button>
             )}
@@ -556,12 +557,11 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                     size="small"
                     variant="secondary"
                     isLoading={busy}
-                    disabled={kind === "quote-requests" && !canReject}
                     onClick={() =>
-                      act(kind === "quote-requests" ? "reject" : "withdraw")
+                      act(kind === "quote-requests" ? "cancel" : "withdraw")
                     }
                   >
-                    {kind === "quote-requests" ? "Reject request" : "Withdraw"}
+                    {kind === "quote-requests" ? "Cancel request" : "Withdraw"}
                   </Button>
                 </>
               )}
@@ -586,13 +586,6 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                 </Link>
               </Button>
             </div>
-            {kind === "quote-requests" && !closed && !canReject && (
-              <Text size="small" className="mt-4 text-ui-fg-subtle">
-                {expired
-                  ? "This offer has expired. Prepare and publish a new revision before rejecting it."
-                  : "A request cannot be rejected while its offer is a private draft."}
-              </Text>
-            )}
             {!emailEnabled && (
               <Text size="small" className="mt-4 text-ui-fg-subtle">
                 Email delivery is not configured. Published revisions remain
