@@ -357,13 +357,10 @@ export async function withdraw(req: MedusaRequest, res: MedusaResponse) {
       company_id: p.company_id,
       update: {
         status: "withdrawn",
-        "cancelled",
-        history: appendHistory(p, "withdrawn",
-        "cancelled", actor(req)),
+        history: appendHistory(p, "withdrawn", actor(req)),
       },
       expect: { revision: p.revision, status: p.status },
       fact: "withdrawn",
-        "cancelled",
       actor: { type: "user", id: actor(req) },
     });
     return res.json({ proposition: await project(req.scope, updated) });
@@ -598,8 +595,7 @@ export async function quoteMessage(req: MedusaRequest, res: MedusaResponse) {
       );
       assertRevision(p, input.revision);
       if (
-        ["withdrawn",
-        "cancelled", "customer_rejected", "merchant_rejected"].includes(
+        ["withdrawn", "cancelled", "customer_rejected", "merchant_rejected"].includes(
           p.status,
         )
       )

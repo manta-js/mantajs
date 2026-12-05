@@ -325,7 +325,7 @@ const initialFacts: Partial<Record<PropositionStatus, CommercialFact>> = {
   published: "published",
   changes_requested: "changes_requested",
   withdrawn: "withdrawn",
-  "cancelled",
+  cancelled: "cancelled",
   customer_rejected: "rejected",
   merchant_rejected: "rejected",
 };
