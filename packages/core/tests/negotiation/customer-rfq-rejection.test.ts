@@ -69,7 +69,9 @@ function fixture(origin = "customer", status = "published") {
     b2b_proposition_management: engine,
     query: {
       graph: async () => ({
-        data: [{ id: "draft", items: [], total: 100, currency_code: "eur" }],
+        data: [{ id: "draft",
+            is_draft_order: true,
+            payment_collections: [], items: [], total: 100, currency_code: "eur" }],
       }),
     },
   };
