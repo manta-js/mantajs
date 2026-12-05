@@ -24,11 +24,11 @@
     "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.ts"
   },
   "dependencies": {
-    "@mantajs/core": "1.0.3",
+    "@mantajs/core": "^1.0.4",
     "@tanstack/react-query": "5.107.1"
   },
   "peerDependencies": {
-    "@mantajs/core": "1.0.3",
+    "@mantajs/core": "^1.0.4",
     "@medusajs/framework": "2.23.1",
     "@medusajs/medusa": "2.23.1",
     "@medusajs/admin-sdk": "2.23.1",
