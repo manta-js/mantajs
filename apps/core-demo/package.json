@@ -1,0 +1,24 @@
+{
+  "name": "@mantajs/core-demo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "medusa build",
+    "migrate": "medusa db:migrate",
+    "seed": "medusa exec ../demo-backend/src/scripts/seed.ts"
+  },
+  "dependencies": {
+    "@mantajs/core": "1.0.3",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/cli": "2.23.1",
+    "@medusajs/dashboard": "2.23.1",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/draft-order": "2.23.1"
+  },
+  "devDependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "7.3.7"
+  }
+}

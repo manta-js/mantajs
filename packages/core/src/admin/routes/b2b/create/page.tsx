@@ -1,3 +1,4 @@
+import { useSalesPortfolio } from "../../../lib/sales-portfolio";
 import {
   FocusModal,
   Button,
@@ -19,6 +20,7 @@ import { CurrencySelect } from "../../../components/currency-select";
 
 const CreateCompany = () => {
   const navigate = useNavigate();
+  const portfolio = useSalesPortfolio();
   const [name, setName] = useState(""),
     [slug, setSlug] = useState(""),
     [slugEdited, setSlugEdited] = useState(false),
@@ -93,6 +95,11 @@ const CreateCompany = () => {
                   shipping addresses can be added afterwards.
                 </Text>
               </div>
+              {portfolio.context?.profile?.active && (
+                <Text size="small" className="text-ui-fg-subtle">
+                  This company will be added to your portfolio.
+                </Text>
+              )}
               {error && (
                 <Text role="alert" size="small" className="text-ui-fg-error">
                   {error}

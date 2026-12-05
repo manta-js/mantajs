@@ -1,0 +1,14 @@
+# Manta Sales Representative
+
+- [Reference](docs/index.md)
+- [Installation](docs/installation.md)
+- [API and integration](docs/api.md)
+- [Operations](docs/operations.md)
+- [Data](docs/data.md)
+- [Extensions](docs/extensions.md)
+- [Use-Cases](docs/use-cases.md)
+- [Security](docs/security.md)
+- [Compatibility](docs/compatibility.md)
+- [Release](docs/release.md)
+
+Local candidate; no published web edition or registry availability is asserted.

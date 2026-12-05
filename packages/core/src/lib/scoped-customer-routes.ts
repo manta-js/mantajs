@@ -1,3 +1,4 @@
+import { withSalesFilter } from "../sales-scope";
 import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
@@ -45,7 +46,12 @@ const noStore = (res: MedusaResponse) =>
   res.setHeader("Cache-Control", "private, no-store");
 
 async function refetch(req: Req, segment: CustomerSegment, id: string) {
-  return refetchScopedCustomer(req.scope, id, req.queryConfig.fields, segment.attribution);
+  return refetchScopedCustomer(
+    req.scope,
+    id,
+    req.queryConfig.fields,
+    segment.attribution,
+  );
 }
 
 export function listCustomers(segment: CustomerSegment) {
@@ -58,7 +64,11 @@ export function listCustomers(segment: CustomerSegment) {
       remoteQueryObjectFromString({
         entryPoint: "customers",
         variables: {
-          filters: { ...(req.filterableFields ?? {}), ...(segment.filter?.() ?? {}) },
+          filters: withSalesFilter(
+            req.scope,
+            { ...(req.filterableFields ?? {}), ...(segment.filter?.() ?? {}) },
+            "customer",
+          ),
           ...req.queryConfig.pagination,
         },
         fields: split.customer,
@@ -71,7 +81,9 @@ export function listCustomers(segment: CustomerSegment) {
       segment.attribution,
     );
     return res.json({
-      customers: segment.decorate ? await segment.decorate(req.scope, customers) : customers,
+      customers: segment.decorate
+        ? await segment.decorate(req.scope, customers)
+        : customers,
       count: metadata.count,
       offset: metadata.skip,
       limit: metadata.take,
@@ -84,7 +96,10 @@ export function retrieveCustomer(segment: CustomerSegment) {
     noStore(res);
     const customer = await refetch(req, segment, req.params.id);
     if (!customer)
-      throw new MedusaError(MedusaError.Types.NOT_FOUND, segment.notFound(req.params.id));
+      throw new MedusaError(
+        MedusaError.Types.NOT_FOUND,
+        segment.notFound(req.params.id),
+      );
     const [result] = segment.decorate
       ? await segment.decorate(req.scope, [customer])
       : [customer];
@@ -104,7 +119,9 @@ export function updateCustomer(segment: CustomerSegment) {
     await updateCustomersWorkflow(req.scope).run({
       input: { selector: { id: req.params.id }, update: rest, additional_data },
     });
-    return res.status(200).json({ customer: await refetch(req, segment, req.params.id) });
+    return res
+      .status(200)
+      .json({ customer: await refetch(req, segment, req.params.id) });
   };
 }
 
@@ -113,9 +130,14 @@ export function createCustomerAddress(segment: CustomerSegment) {
     noStore(res);
     const { additional_data, ...rest } = body(req);
     await createCustomerAddressesWorkflow(req.scope).run({
-      input: { addresses: [{ ...rest, customer_id: req.params.id }], additional_data },
+      input: {
+        addresses: [{ ...rest, customer_id: req.params.id }],
+        additional_data,
+      },
     });
-    return res.status(200).json({ customer: await refetch(req, segment, req.params.id) });
+    return res
+      .status(200)
+      .json({ customer: await refetch(req, segment, req.params.id) });
   };
 }
 
@@ -130,7 +152,9 @@ export function updateCustomerAddress(segment: CustomerSegment) {
         additional_data,
       },
     });
-    return res.status(200).json({ customer: await refetch(req, segment, req.params.id) });
+    return res
+      .status(200)
+      .json({ customer: await refetch(req, segment, req.params.id) });
   };
 }
 
@@ -138,7 +162,9 @@ export function deleteCustomerAddress(segment: CustomerSegment) {
   return async (req: Req, res: MedusaResponse) => {
     noStore(res);
     const id = req.params.address_id;
-    await deleteCustomerAddressesWorkflow(req.scope).run({ input: { ids: [id] } });
+    await deleteCustomerAddressesWorkflow(req.scope).run({
+      input: { ids: [id] },
+    });
     return res.status(200).json({
       id,
       object: "customer_address",
@@ -155,7 +181,9 @@ export function linkCustomerGroups(segment: CustomerSegment) {
     await linkCustomerGroupsToCustomerWorkflow(req.scope).run({
       input: { id: req.params.id, add, remove },
     });
-    return res.status(200).json({ customer: await refetch(req, segment, req.params.id) });
+    return res
+      .status(200)
+      .json({ customer: await refetch(req, segment, req.params.id) });
   };
 }
 

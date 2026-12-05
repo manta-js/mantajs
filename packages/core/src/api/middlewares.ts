@@ -2,6 +2,7 @@ import { AdminGetB2BCampaignsParams } from "./admin/b2b/campaigns/validators";
 import { listTransformQueryConfig as campaignListQueryConfig } from "@medusajs/medusa/api/admin/campaigns/query-config";
 import { adminCampaignRoutesMiddlewares } from "@medusajs/medusa/api/admin/campaigns/middlewares";
 import { campaignList, campaignResource, campaignResponse, promotionResponse, commercialIdentityFields, promotionCampaign, campaignPromotions } from "../lib/campaign-segmentation";
+import { negotiationMiddlewares } from "../negotiation/middlewares";
 import { authorizeAdmin as authorize } from "../lib/authorize-admin";
 import {
   defineMiddlewares,
@@ -538,5 +539,8 @@ export default defineMiddlewares({
         },
       ],
     },
+    // Preserve the former Core -> engine middleware order. Core authorization
+    // and Company segmentation run before negotiation-specific checks.
+    ...(negotiationMiddlewares.routes ?? []),
   ],
 });

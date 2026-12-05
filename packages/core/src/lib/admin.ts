@@ -1,3 +1,9 @@
+import {
+  enrichSalesContext,
+  hasSalesSelection,
+  salesCompanySql,
+  withSalesFilter,
+} from "../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -138,6 +144,65 @@ export async function companies(req: MedusaRequest, res: MedusaResponse) {
       ].includes(field)
     )
       invalid("Unsupported company sort field");
+    if (hasSalesSelection(req.scope)) {
+      const database = req.scope.resolve(
+        ContainerRegistrationKeys.PG_CONNECTION,
+      );
+      const selection = salesCompanySql(req.scope, "c.id")!;
+      const selectionQuery = database("b2b_company as c")
+        .leftJoin("b2b_company_address as a", function (this: any) {
+          this.on("a.company_id", "=", "c.id")
+            .andOnVal("a.kind", "billing")
+            .andOnNull("a.deleted_at");
+        })
+        .whereNull("c.deleted_at")
+        .whereRaw(selection.sql, selection.bindings as any[]);
+      for (const key of ["status", "currency_code"])
+        if (filters[key]) selectionQuery.where(`c.${key}`, filters[key]);
+      for (const key of ["country_code", "city"])
+        if (filters[key]) selectionQuery.where(`a.${key}`, filters[key]);
+      const searchable = `lower(unaccent(concat_ws(' ', c.name, c.slug, a.city, a.company, a.first_name, a.last_name,
+        (select string_agg(concat_ws(' ', cust.first_name,cust.last_name,cust.email), ' ')
+         from b2b_buyer b join customer cust on cust.id=b.customer_id and cust.deleted_at is null
+         where b.company_id=c.id and b.deleted_at is null and b.active=true))))`;
+      let selected = selectionQuery.clone();
+      const terms = String(filters.q || "")
+        .split(/\s+/)
+        .filter(Boolean);
+      for (const term of terms)
+        selected.whereRaw(`${searchable} like ?`, [`%${term}%`]);
+      let [{ count }] = await selected.clone().countDistinct("c.id as count");
+      // Match the exact-first / typo fallback directory contract, still under the
+      // same relational portfolio predicate. Contact identifiers never become fuzzy.
+      if (
+        !Number(count) &&
+        terms.length &&
+        /\p{L}/u.test(String(filters.q)) &&
+        !String(filters.q).includes("@")
+      ) {
+        selected = selectionQuery.clone();
+        for (const term of terms)
+          selected.whereRaw(`word_similarity(?, ${searchable}) >= 0.3`, [term]);
+        [{ count }] = await selected.clone().countDistinct("c.id as count");
+      }
+      const rows = await selected
+        .clone()
+        .select("c.*", "a.country_code", "a.city")
+        .orderBy(`c.${field}`, direction.toLowerCase())
+        .orderBy("c.id", "asc")
+        .limit(limit)
+        .offset(offset);
+      return res.json({
+        companies: await enrichSalesContext(
+          req.scope,
+          await enrichCompanyCounts(database, rows),
+          "company",
+        ),
+        count: Number(count),
+        limit,
+        offset,
+      });
+    }
     const directory = req.scope.resolve(
       ContainerRegistrationKeys.QUERY,
     ) as DirectoryQuery;
@@ -174,23 +239,29 @@ export async function companies(req: MedusaRequest, res: MedusaResponse) {
       req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION),
       result.data,
     );
-    return res.json({ companies, count, offset, limit });
+    return res.json({
+      companies: await enrichSalesContext(req.scope, companies, "company"),
+      count,
+      offset,
+      limit,
+    });
   }
   const data = body(
     companySchema.extend({ billing_address: billingSchema.optional() }),
     req,
   );
-  return res
-    .status(201)
-    .json({
-      company: await svc.createCompanyWithBilling(data, adminAudit(req)),
-    });
+  return res.status(201).json({
+    company: await svc.createCompanyWithBilling(data, adminAudit(req)),
+  });
 }
 export async function company(req: MedusaRequest, res: MedusaResponse) {
   const svc = core(req.scope),
     id = req.params.company_id;
   const company = await svc.retrieveCompany(id);
-  if (req.method === "GET") return res.json({ company });
+  if (req.method === "GET")
+    return res.json({
+      company: (await enrichSalesContext(req.scope, [company], "company"))[0],
+    });
   return res.json({
     company: await svc.updateCompany(
       id,

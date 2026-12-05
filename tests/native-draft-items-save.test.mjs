@@ -332,6 +332,25 @@ if (adapter) {
             ];
       const fieldset = walk(tree).find((node) => node.type === "fieldset");
       assert.equal(fieldset?.props.disabled, true);
+      if (component === "CustomItem") {
+        const titleField = walk(tree).find(
+          (node) => node.props?.name === "title",
+        );
+        const titleTree = titleField.props.render({
+          field: { value: "Original" },
+        });
+        assert.ok(
+          walk(titleTree).some((node) => node.props?.readOnly === true),
+          "Existing custom item title cannot be edited by native update APIs",
+        );
+        assert.ok(
+          walk(titleTree).some(
+            (node) =>
+              node.props?.children === "Replace the item to change its title.",
+          ),
+          "Explain how to change the title without silently discarding edits",
+        );
+      }
       assert.equal(registered.draft, "draft_a");
       assert.equal(registered.line, "line_a");
       assert.equal(registered.editing, true);
@@ -451,6 +470,8 @@ if (adapter)
 if (!process.env.OPEN_LINE_BASELINE) {
   for (const bundle of [
     "packages/core/src/admin/commerce/screens.js",
+    "packages/quotation/src/admin/shared/commerce/screens.js",
+    "packages/sales-proposals/src/admin/shared/commerce/screens.js",
   ]) {
     test(`generated ${bundle}: Save and keyboard await row writes; invalid stays open`, async () => {
       const generatedSource = readFileSync(

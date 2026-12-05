@@ -1,3 +1,4 @@
+import { withSalesFilter } from "../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
@@ -147,7 +148,9 @@ export function companyDraftOperation(
       await requireCompanyDraft(
         req.scope,
         req.params.id,
-        typeof req.query.company_id === "string" ? req.query.company_id : undefined,
+        typeof req.query.company_id === "string"
+          ? req.query.company_id
+          : undefined,
       );
       return handler(req, res);
     });
@@ -193,7 +196,7 @@ export function companyDraftListInput(req: MedusaRequest) {
     fields: fields.includes("id") ? fields : ["id", ...fields],
     variables: {
       filters: scopedOrderFilters(
-        filters,
+        withSalesFilter(req.scope, filters, "order"),
         { is_draft_order: true },
         orderAttributionFilter({
           type: "company",

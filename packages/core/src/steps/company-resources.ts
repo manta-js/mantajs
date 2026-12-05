@@ -1,3 +1,4 @@
+import { enrichSalesContext, withSalesFilter } from "../sales-scope";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
   ContainerRegistrationKeys,
@@ -56,11 +57,16 @@ export async function selectCompanyOrders(
   const { filters, limit, offset, order } = orderSelection(query);
   const { orders, count } = await listCompanyOrders(
     scope,
-    companyOrderListInput(companyId, fields, [filters, nativeFilters], {
-      skip: offset,
-      take: limit,
-      order,
-    }),
+    companyOrderListInput(
+      companyId,
+      fields,
+      [withSalesFilter(scope, filters, "order"), nativeFilters],
+      {
+        skip: offset,
+        take: limit,
+        order,
+      },
+    ),
   );
   return { orders, count, limit, offset };
 }
@@ -90,7 +96,10 @@ export function companyOrderListInput(
   };
 }
 /** Rows and count of a native order list result, whichever shape it has. */
-export function nativeOrderPage(result: unknown): { rows: any[]; count: number } {
+export function nativeOrderPage(result: unknown): {
+  rows: any[];
+  count: number;
+} {
   const data = result as any;
   return Array.isArray(data)
     ? { rows: data, count: data.length }
@@ -127,16 +136,20 @@ export async function withCompanyAttribution(
       )
     : [];
   const byCompany = new Map(companies.map((company) => [company.id, company]));
-  return rows.map((row) => {
-    const context = byOrder.get(row.id);
-    return {
-      ...row,
-      b2b_context: context,
-      company: context
-        ? attributedCompany(context, byCompany.get(context.company_id))
-        : null,
-    };
-  });
+  return enrichSalesContext(
+    scope,
+    rows.map((row) => {
+      const context = byOrder.get(row.id);
+      return {
+        ...row,
+        b2b_context: context,
+        company: context
+          ? attributedCompany(context, byCompany.get(context.company_id))
+          : null,
+      };
+    }),
+    "order",
+  );
 }
 /** Company orders with their attribution and Company, whatever fields were asked. */
 export async function listCompanyOrders(
@@ -210,7 +223,10 @@ export function attributedCompany(binding: OrderBinding, live?: object) {
     id: binding.company_id,
   };
 }
-export async function orderContextCompany(scope: MedusaContainer, binding: OrderBinding) {
+export async function orderContextCompany(
+  scope: MedusaContainer,
+  binding: OrderBinding,
+) {
   const named = (binding.snapshot as any)?.company?.name;
   return attributedCompany(
     binding,
@@ -236,7 +252,10 @@ export async function selectCompanyCarts(
       entity: "cart",
       fields: cartFields,
       filters: {
-        $and: [nativeFilters, companyCartFilter(companyId)],
+        $and: [
+          withSalesFilter(scope, nativeFilters, "cart"),
+          companyCartFilter(companyId),
+        ],
         ...(completed === "false"
           ? { completed_at: null }
           : completed === "true"

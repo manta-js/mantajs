@@ -1,3 +1,4 @@
+import { salesCompanySql } from "../sales-scope";
 import type { Knex } from "@medusajs/framework/mikro-orm/knex";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 
@@ -168,6 +169,7 @@ export async function companyFilterOptions(req: any, res: any) {
   const database = req.scope.resolve(
     ContainerRegistrationKeys.PG_CONNECTION,
   ) as Knex;
+  const selection = salesCompanySql(req.scope, "c.id");
   const {
     rows: [options],
   } = await database.raw<{
@@ -176,15 +178,18 @@ export async function companyFilterOptions(req: any, res: any) {
       cities: string[] | null;
       currencies: string[] | null;
     }[];
-  }>(`
+  }>(
+    `
     select array_agg(distinct a.country_code) filter (where a.country_code <> '') as countries,
       array_agg(distinct a.city) filter (where a.city <> '') as cities,
       array_agg(distinct c.currency_code) filter (where c.currency_code <> '') as currencies
     from b2b_company c
     left join b2b_company_address a on a.company_id = c.id
       and a.kind = 'billing' and a.deleted_at is null
-    where c.deleted_at is null
-  `);
+    where c.deleted_at is null ${selection ? `and (${selection.sql})` : ""}
+  `,
+    (selection?.bindings as any[]) ?? [],
+  );
   const sorted = (values: string[] | null) =>
     (values || []).sort((a, b) => a.localeCompare(b));
   return res.json({

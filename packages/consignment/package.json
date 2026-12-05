@@ -1,0 +1,66 @@
+{
+  "name": "@b2b/consignment",
+  "version": "0.7.1-medusa.2.23.1.0",
+  "description": "Consignment stores for Medusa 2.23.1",
+  "files": [
+    ".medusa/server",
+    "README.md",
+    "docs",
+    "AGENTS.md",
+    "llms.txt",
+    "LICENSE"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./workflows": "./.medusa/server/src/workflows/index.js",
+    "./*": "./.medusa/server/src/*.js",
+    "./admin": {
+      "import": "./.medusa/server/src/admin/index.mjs",
+      "require": "./.medusa/server/src/admin/index.js",
+      "default": "./.medusa/server/src/admin/index.js"
+    },
+    "./modules/consignment": "./.medusa/server/src/modules/consignment/index.js",
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
+  },
+  "scripts": {
+    "build": "medusa plugin:build",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.admin.json",
+    "test:http": "node tests/integration.mjs",
+    "test:unit": "tsx --test tests/*.test.ts"
+  },
+  "peerDependencies": {
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "7.18.5",
+    "@mantajs/core": "1.0.3",
+    "@medusajs/js-sdk": "2.23.1",
+    "@tanstack/react-query": "5.107.1"
+  },
+  "devDependencies": {
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/cli": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "@swc/core": "^1.7.28",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.5",
+    "ts-node": "^10.9.2",
+    "vite": "7.3.7"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "displayName": "Consignment",
+  "license": "MIT"
+}

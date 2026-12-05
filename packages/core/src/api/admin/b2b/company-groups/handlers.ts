@@ -1,3 +1,4 @@
+import { enrichSalesContext, withSalesFilter } from "../../../../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError } from "@medusajs/framework/utils";
 import { raw } from "@medusajs/framework/mikro-orm/core";
@@ -26,7 +27,11 @@ export async function listGroups(req: MedusaRequest, res: MedusaResponse) {
   const [company_groups, count] = await core(
     req.scope,
   ).listAndCountCompanyGroups(
-    search ? { name: { $ilike: `%${search}%` } } : {},
+    withSalesFilter(
+      req.scope,
+      search ? { name: { $ilike: `%${search}%` } } : {},
+      "group",
+    ),
     {
       skip: offset,
       take: limit,
@@ -84,10 +89,15 @@ export async function listGroupCompanies(
     [req.params.group_id],
   );
   const [companies, count] = await svc.listAndCountCompanies(
-    { [membership.toString()]: [] },
+    withSalesFilter(req.scope, { [membership.toString()]: [] }, "company"),
     { take: limit, skip: offset, order: { name: "ASC", id: "ASC" } },
   );
-  return res.json({ companies, count, limit, offset });
+  return res.json({
+    companies: await enrichSalesContext(req.scope, companies, "company"),
+    count,
+    limit,
+    offset,
+  });
 }
 export async function addGroupCompanies(
   req: MedusaRequest,

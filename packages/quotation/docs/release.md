@@ -1,0 +1,9 @@
+# Release candidate — @mantajs/quotation 1.0.0
+
+This edition installs directly on Manta Core **1.0.3**. Core includes the negotiation backend; the facade owns its Admin screens and activates the customer origin. The former standalone shared-engine dependency is removed. Historical storage identities, native draft bindings and negotiation histories are preserved by Core's migration path.
+
+Package license: MIT. Native Medusa 2.23.1 editor assets retain their MIT notices and embedded provenance. Preserve these files when redistributing the archive.
+
+The final release receipt must identify candidate SHA, exact archive checksums and executed qualification. This source is not an assertion of npm availability. Public distribution is npm after a separate publication mandate and registry verification; local archives are qualification inputs only. No publication or deployment follows from this document.
+
+Report issues at [Manta JS GitHub](https://github.com/manta-js/medusa-b2b/issues) with exact versions and a sanitized reproducible scenario. Do not include bearer tokens or private customer data. Historical campaigns are available under history/ and do not qualify this release.

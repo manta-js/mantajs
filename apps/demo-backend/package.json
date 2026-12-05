@@ -1,0 +1,44 @@
+{
+  "name": "@b2b/demo-backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "medusa build",
+    "dev": "medusa develop --port 9101 --host 127.0.0.1",
+    "start": "node ../../scripts/start-backend.mjs",
+    "migrate": "medusa db:migrate",
+    "seed": "medusa exec ./src/scripts/seed.ts",
+    "seed:propositions": "medusa exec ./src/scripts/seed-propositions.ts",
+    "seed:shipping": "medusa exec ./src/scripts/seed-shipping.ts",
+    "seed:schedules": "medusa exec ./src/scripts/seed-payment-schedules.ts"
+  },
+  "dependencies": {
+    "@mantajs/core": "1.0.3",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/cli": "2.23.1",
+    "@medusajs/dashboard": "2.23.1",
+    "@medusajs/draft-order": "2.23.1",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@b2b/company-payment-options": "0.2.1-medusa.2.23.1.0",
+    "@b2b/weight-shipping": "0.2.1-medusa.2.23.1.0",
+    "@b2b/bank-transfer": "0.2.1-medusa.2.23.1.0",
+    "@mantajs/quotation": "1.0.0",
+    "@mantajs/sales-proposals": "1.0.0"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.7.28",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ts-node": "^10.9.2",
+    "typescript": "6.0.3",
+    "vite": "7.3.7"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  }
+}

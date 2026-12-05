@@ -1,0 +1,48 @@
+# Manta consignment
+
+> Local unpublished PALAS candidate: @b2b/consignment 0.7.1-medusa.2.23.1.0, Medusa2.23.1. Feature-specific acceptance remains required.
+
+- [Package reference](docs/index.md)
+- [Release manifest](docs/release-manifest.json)
+- [Historical web edition (prior version)](https://37.agency/manta/releases/consignment/0.7.0/r1/llms.txt)
+
+## Contract reference
+
+- [overview](docs/overview.md)
+- [installation](docs/installation.md)
+- [data](docs/data.md)
+- [api](docs/api.md)
+- [extensions](docs/extensions.md)
+- [use-cases](docs/use-cases.md)
+- [security](docs/security.md)
+- [operations](docs/operations.md)
+- [compatibility](docs/compatibility.md)
+- [release](docs/release.md)
+
+## English guides
+
+- [Consignment — Scope and responsibilities — en](docs/overview.md)
+- [Consignment — Installation and configuration — en](docs/installation.md)
+- [Consignment — Data and invariants — en](docs/data.md)
+- [Consignment — HTTP API and effects — en](docs/api.md)
+- [Consignment — Public extensions — en](docs/extensions.md)
+- [Consignment — Integration recipes — en](docs/use-cases.md)
+- [Consignment — Security and authorization — en](docs/security.md)
+- [Consignment — Operations and recovery — en](docs/operations.md)
+- [Consignment — Compatibility and qualification — en](docs/compatibility.md)
+- [Consignment — Release and support — en](docs/release.md)
+- [Consignment — Documentation entry point — en](docs/index.md)
+
+## Guides en français
+
+- [Consignment — Périmètre et responsabilités — en](docs/overview.md)
+- [Consignment — Installation et configuration — en](docs/installation.md)
+- [Consignment — Données et invariants — en](docs/data.md)
+- [Consignment — API HTTP et effets — en](docs/api.md)
+- [Consignment — Extensions publiques — en](docs/extensions.md)
+- [Consignment — Recettes d’intégration — en](docs/use-cases.md)
+- [Consignment — Sécurité et autorisations — en](docs/security.md)
+- [Consignment — Exploitation et reprise — en](docs/operations.md)
+- [Consignment — Compatibilité et qualification — en](docs/compatibility.md)
+- [Consignment — Version et support — en](docs/release.md)
+- [Consignment — Point d’entrée documentaire — en](docs/index.md)

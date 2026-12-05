@@ -1,0 +1,321 @@
+import { enrichSalesContext, withSalesFilter } from "../../sales-scope";
+import { assertNegotiationOrigin } from "./features";
+import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { MedusaError, Modules } from "@medusajs/framework/utils";
+import { raw } from "@medusajs/framework/mikro-orm/core";
+import { z } from "@medusajs/framework/zod";
+import { readCompanyDraft } from "../../lib/drafts";
+import { scopedOrderFilters } from "../../lib/order-segmentation";
+import { b2b, service, query, project, order, appendHistory } from "./context";
+import { withPropositionLease } from "./lease";
+import { publish } from "./api";
+import { assertQuoteInitiation } from "./quote-policy";
+import { getQuoteSettings } from "./quote-settings";
+import { lifecycleView } from "./lifecycle";
+import { deliveryCapabilities } from "./delivery";
+const key = z.string().min(1).max(120);
+const listSchema = z
+  .object({
+    offset: z.coerce.number().int().min(0).default(0),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    q: z.string().trim().max(200).optional(),
+    company_id: key.optional(),
+    order: z.enum(["created_at", "-created_at"]).default("-created_at"),
+    expected_actor: z.enum(["merchant", "customer"]).optional(),
+    status: z
+      .enum([
+        "draft",
+        "requested",
+        "published",
+        "changes_requested",
+        "confirmed",
+        "withdrawn",
+        "customer_rejected",
+        "merchant_rejected",
+      ])
+      .optional(),
+    stage: z.enum(["negotiation", "ordered", "closed"]).optional(),
+  })
+  .strict();
+function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+  const p = schema.safeParse(input);
+  if (!p.success)
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+    );
+  return p.data;
+}
+function notFound(): never {
+  throw new MedusaError(
+    MedusaError.Types.NOT_FOUND,
+    "Commercial record not found",
+  );
+}
+const actor = (req: MedusaRequest) =>
+  (req as any).auth_context?.actor_id as string;
+function kind(req: MedusaRequest) {
+  return req.originalUrl.split("?")[0].toLowerCase().includes("/quote-requests")
+    ? "customer"
+    : "merchant";
+}
+export async function globalProposition(req: MedusaRequest) {
+  const p = await service(req.scope)
+    .retrieveProposition(req.params.id)
+    .catch(() => null);
+  if (!p || p.origin !== kind(req) || p.stage === "preparation") notFound();
+  assertNegotiationOrigin(req.scope, p.origin);
+  await b2b(req.scope).retrieveCompany(p.company_id);
+  return p;
+}
+async function enrich(req: MedusaRequest, p: any) {
+  const projection = await project(req.scope, p);
+  const company = await b2b(req.scope).retrieveCompany(p.company_id);
+  return {
+    ...projection,
+    ...lifecycleView(p),
+    delivery: await deliveryCapabilities(req.scope),
+    company,
+    display_id: projection.draft_order?.display_id,
+    contact: projection.draft_order?.email ?? null,
+  };
+}
+function searchFilter(q?: string) {
+  if (!q) return {};
+  const term = `%${q.replace(/^#/, "")}%`;
+  const predicate = raw(
+    (alias) =>
+      `(${alias}.id ilike ? or ${alias}.draft_order_id ilike ? or exists (select 1 from b2b_company c where c.id = ${alias}.company_id and c.deleted_at is null and c.name ilike ?) or exists (select 1 from "order" o where o.id = ${alias}.draft_order_id and o.deleted_at is null and (o.email ilike ? or cast(o.display_id as text) ilike ?)))`,
+    [term, term, term, term, term],
+  );
+  return { [predicate.toString()]: [] };
+}
+export async function commercialCollection(
+  req: MedusaRequest,
+  res: MedusaResponse,
+) {
+  const input = parse(listSchema, req.query);
+  const origin = kind(req);
+  assertNegotiationOrigin(req.scope, origin);
+  const filters: any = {
+    origin,
+    stage: input.stage ?? { $ne: "preparation" },
+    ...(input.company_id ? { company_id: input.company_id } : {}),
+    ...(input.status ? { status: input.status } : {}),
+    ...searchFilter(input.q),
+  };
+  if (input.expected_actor) {
+    const actions =
+      input.expected_actor === "merchant"
+        ? [
+            "prepare_offer",
+            "review_request",
+            "review_customer_changes",
+            "review_customer_message",
+            "follow_up_customer",
+          ]
+        : ["await_customer_response", "await_payment"];
+    const predicate = raw(
+      (alias) =>
+        `${alias}.follow_up_state = 'open' and ${alias}.follow_up_revision = ${alias}.revision and (${alias}.follow_up_action = 'review_customer_message' or ${alias}.status not in ('requested', 'published', 'changes_requested') or ${alias}.expires_at is null or ${alias}.expires_at > now())`,
+    );
+    filters[predicate.toString()] = [];
+    filters.follow_up_action = actions;
+  }
+  const [rows, count] = await service(req.scope).listAndCountPropositions(
+    withSalesFilter(req.scope, filters, "owned"),
+    {
+      skip: input.offset,
+      take: input.limit,
+      order: {
+        created_at: input.order === "created_at" ? "ASC" : "DESC",
+        id: "ASC",
+      },
+    },
+  );
+  const propositions = await enrichSalesContext(
+    req.scope,
+    await Promise.all(rows.map((p) => enrich(req, p))),
+  );
+  return res.json({
+    propositions,
+    [origin === "customer" ? "quote_requests" : "sales_proposals"]:
+      propositions,
+    count,
+    offset: input.offset,
+    limit: input.limit,
+  });
+}
+export async function commercialDetail(
+  req: MedusaRequest,
+  res: MedusaResponse,
+) {
+  const p = await globalProposition(req);
+  return res.json({ proposition: await enrich(req, p) });
+}
+export async function printPublishedOffer(
+  req: MedusaRequest,
+  res: MedusaResponse,
+) {
+  const p = await globalProposition(req);
+  if (!p.published_snapshot) notFound();
+  const last = (p.history ?? [])
+    .filter((h: any) => h.action === "published")
+    .at(-1);
+  return res.json({
+    proposition: {
+      id: p.id,
+      origin: p.origin,
+      company_id: p.company_id,
+      status: p.status,
+      revision:
+        last?.revision ?? (p.status === "published" ? p.revision : null),
+      expires_at: p.expires_at,
+      published_snapshot: p.published_snapshot,
+      company: await b2b(req.scope).retrieveCompany(p.company_id),
+    },
+  });
+}
+/** Apply before Core's native Order pagination/count, never after slicing rows. */
+export function excludeNegotiatingDrafts(
+  req: MedusaRequest,
+  _res: MedusaResponse,
+  next: () => void,
+) {
+  const predicate = raw(
+    (alias) =>
+      `not exists (select 1 from b2b_proposition p where p.draft_order_id = ${alias}.id and p.deleted_at is null and p.stage <> 'preparation') and not exists (select 1 from b2b_cart_transfer t where t.draft_order_id = ${alias}.id and t.deleted_at is null and t.state <> 'failed' and (t.state <> 'committed' or t.hold_committed_at is null))`,
+  );
+  req.filterableFields = scopedOrderFilters(req.filterableFields ?? {}, {
+    [predicate.toString()]: [],
+  });
+  next();
+}
+/** Adopt a native Company draft. Never creates/deletes/replaces the native Order. */
+export async function shareCompanyDraft(
+  req: MedusaRequest,
+  res: MedusaResponse,
+) {
+  const input = parse(
+    z
+      .object({
+        revision: z.number().int().min(1).optional(),
+        draft_version: z.number().int().min(1).optional(),
+        expires_at: z.string().datetime().nullable().optional(),
+      })
+      .strict(),
+    req.body ?? {},
+  );
+  const draftId = req.params.id;
+  assertQuoteInitiation(await getQuoteSettings(req.scope), "merchant");
+  return withPropositionLease(req.scope, `draft:${draftId}`, async () => {
+    const draft = (await readCompanyDraft(req.scope, draftId)) as any;
+    const companyId = draft.b2b_context.company_id;
+    if (
+      input.draft_version !== undefined &&
+      input.draft_version !== draft.version
+    )
+      throw new MedusaError(
+        MedusaError.Types.CONFLICT,
+        "This draft changed; reload before making it available",
+        "commercial_revision_conflict",
+      );
+    const pending = await req.scope
+      .resolve<any>(Modules.ORDER)
+      .listOrderChanges(
+        { order_id: draftId, status: ["pending", "requested"] },
+        { take: 1 },
+      );
+    if (pending.length)
+      throw new MedusaError(
+        MedusaError.Types.CONFLICT,
+        "Save or cancel the native draft edit before making the offer available",
+        "draft_edit_pending",
+      );
+    let [p] = await service(req.scope).listPropositions(
+      { draft_order_id: draftId },
+      { take: 1 },
+    );
+    if (p && p.company_id !== companyId) notFound();
+    const existed = !!p;
+    if (!p) {
+      p = await service(req.scope).createPropositionWithFollowup({
+        proposition: {
+          company_id: companyId,
+          customer_id: draft.customer_id ?? null,
+          draft_order_id: draftId,
+          status: "draft",
+          origin: "merchant",
+          intent: "prepared_order",
+          entry_mode: "direct",
+          revision: 1,
+          history: [
+            {
+              action: "created",
+              revision: 1,
+              actor_id: actor(req),
+              created_at: new Date().toISOString(),
+            },
+          ],
+        },
+        actor: { type: "user", id: actor(req) },
+      });
+    }
+    if (existed && p.status !== "published" && input.revision === undefined)
+      throw new MedusaError(
+        MedusaError.Types.CONFLICT,
+        "Reload this offer and supply its expected revision",
+        "commercial_revision_conflict",
+      );
+    if (input.revision !== undefined && input.revision !== p.revision)
+      throw new MedusaError(
+        MedusaError.Types.CONFLICT,
+        "This offer changed; reload before continuing",
+        "commercial_revision_conflict",
+      );
+    if (p.status === "published") {
+      if (
+        input.expires_at !== undefined &&
+        String(input.expires_at) !==
+          String(p.expires_at ? new Date(p.expires_at).toISOString() : null)
+      )
+        throw new MedusaError(
+          MedusaError.Types.CONFLICT,
+          "Prepare a new revision to change an available offer",
+        );
+      return res.json({ proposition: await enrich(req, p) });
+    }
+    const scoped = Object.assign(Object.create(req), {
+      params: {
+        ...req.params,
+        company_id: companyId,
+        proposition_id: p.id,
+      },
+      body: {
+        revision: p.revision,
+        ...(input.expires_at !== undefined
+          ? { expires_at: input.expires_at }
+          : {}),
+      },
+    }) as MedusaRequest;
+    return publish(scoped, res);
+  });
+}
+/** Resolve the exact revision displayed by the native draft publication action. */
+export async function companyDraftProposal(
+  req: MedusaRequest,
+  res: MedusaResponse,
+) {
+  const draft = (await readCompanyDraft(req.scope, req.params.id)) as any;
+  const [p] = await service(req.scope).listPropositions(
+    { draft_order_id: draft.id },
+    { take: 1 },
+  );
+  if (p && p.company_id !== draft.b2b_context.company_id) notFound();
+  return res.json({
+    proposition: p
+      ? { id: p.id, revision: p.revision, status: p.status }
+      : null,
+    draft_version: draft.version,
+  });
+}

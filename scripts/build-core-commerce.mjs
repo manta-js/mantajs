@@ -1,5 +1,7 @@
 import { adaptNativeDraftItemsSave } from "./native-draft-items-save.mjs"
 import { readCommercePermissions } from "./core-commerce-permissions.mjs"
+import { adaptNativeDraftPromotions } from "./native-draft-promotions.mjs"
+import { adaptNativeActivityActorDisclosure } from "./native-activity-actor-disclosure.mjs"
 import { rewriteCoreDraftHooks, assertCoreDashboardHooks } from "./adapt-core-draft-order.mjs"
 import { adaptReportedDraftMutationErrors } from "./adapt-reported-mutation-errors.mjs"
 import { adaptCoreDraftPromotionRequest } from "./adapt-core-draft-promotion-request.mjs"
@@ -159,7 +161,7 @@ const result = await build({
         resolveDir: path.join(native, "providers/commerce-space-provider"),
       }))
       builder.onLoad({ filter: /\/draft-source\.mjs$/ }, async ({path: source}) => ({
-        contents: adaptNativeDraftItemsSave(rewriteCoreDraftHooks(adaptNativeDraftEditInitiation(adaptReportedDraftMutationErrors(adaptCoreDraftPromotionRequest(adaptCoreDraftCustomerActions(await readFile(source, "utf8"))))), native, core), path.join(core, "draft-item-editor-context.tsx")),
+        contents: adaptNativeDraftItemsSave(adaptNativeDraftPromotions(rewriteCoreDraftHooks(adaptNativeDraftEditInitiation(adaptReportedDraftMutationErrors(adaptCoreDraftPromotionRequest(adaptCoreDraftCustomerActions(adaptNativeActivityActorDisclosure(await readFile(source, "utf8")))))), native, core)), path.join(core, "draft-item-editor-context.tsx")),
         loader: "js",
         resolveDir: path.dirname(source),
       }))
@@ -222,8 +224,14 @@ if (process.argv.includes("--write")) {
   await writeFile(path.join(core, "../../../upstream/commerce-screens-2.23.1.json"), JSON.stringify({
     upstream, entries, draftScreens, inputs,
     draft_items_save_adapter: { tool: "scripts/native-draft-items-save.mjs", sha256: createHash("sha256").update(await readFile(path.join(root, "scripts/native-draft-items-save.mjs"))).digest("hex") },
+    draft_promotions_adapter: { tool: "scripts/native-draft-promotions.mjs", sha256: createHash("sha256").update(await readFile(path.join(root, "scripts/native-draft-promotions.mjs"))).digest("hex") },
     output: { path: "src/admin/commerce/screens.js", sha256: createHash("sha256").update(generated).digest("hex") },
     tool: "scripts/build-core-commerce.mjs",
+    actor_disclosure_adapter: {
+      tool: "scripts/native-activity-actor-disclosure.mjs",
+      sha256: createHash("sha256").update(await readFile(path.join(root, "scripts/native-activity-actor-disclosure.mjs"))).digest("hex"),
+      behavior: "A forbidden optional activity actor is omitted; event content/timestamp and all other native errors/permissions remain",
+    },
     scope: "MIT native screens with Company space, host permissions/context, auth/cache/storefront and lifetime adapters; not byte-identical upstream",
   }, null, 2) + "\n")
 }

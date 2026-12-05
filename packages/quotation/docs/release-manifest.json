@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "package": "@mantajs/quotation",
+  "version": "1.0.0",
+  "docsRevision": 1,
+  "runtimeSource": "ea3427548a2a544d60f6ab80d93b8fabf8ae5aaf",
+  "medusaVersion": "2.23.1",
+  "docsUrl": null,
+  "distribution": "Release candidate; registry publication is not asserted",
+  "qualification": "Consult the delivery receipt for the exact archive and tested composition",
+  "files": {
+    "AGENTS.md": "7a0f593d892f95070e697febbdae9606be02e7a9dc84b06eee5f40f0a32e0f44",
+    "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
+    "README.md": "dca9e9858c7a565632865bbf842b60e32f1f188bfd27a52f25b512e9cf7748a2",
+    "docs/api.md": "1976241555b5c6ed20cdc062dc443c1e952dae233ed18d32bd2fd0ae5005c21d",
+    "docs/compatibility.md": "fbaa7660cf8bca2d45e56d039532121687806265ae351293b2079f26ea1b3b53",
+    "docs/data.md": "d81b1ff1f5a4e98fc99cf0f3e763e9a27ddd35917aa9eec4e4d209466d69f7bd",
+    "docs/extensions.md": "1b9ed8b3fcae2622ae71d98ace621ae02ee8b286cbbb53b1f98be446b069607c",
+    "docs/history/release-manifest.medusa-2.23.0.json": "cce726831d608455ec393c11b04913fc7537dc15c8351780f8cf8abc5fab0a84",
+    "docs/images/admin.png": "08169151ee1af4f8125a86f9f4ccb2f8b9d58517e8c1493a5930f1b22167542d",
+    "docs/index.md": "2f911c4776c7eedd20ad3060d8e95781f233265c75121972ac8aa24e62396882",
+    "docs/installation.md": "f7b5b7e60c6f3a7ae60e9cace1d2535c27506aa817120b21e7f0f059b356a4bb",
+    "docs/manifest.json": "4154e79e186b970028b4e709d50f1966c742bbc9149de3fcf16355df370e5f5e",
+    "docs/operations.md": "4eb13147278b5838d56ee06b338d7c60fd676dcf667bd007d540769f6ee66ccc",
+    "docs/overview.md": "5f2d54b6fdbf58129463891a81c0f6e8b6b1746301043f79460917c078734e1a",
+    "docs/release.md": "58726d63a8fbf5a126aa80ff1a54d0a2ee3c6fa50247ff64885ad0b78a98ae99",
+    "docs/security.md": "51a8e202b5d572dd20d803a476278f501f9941dc70b0750543ab58231bd26580",
+    "docs/use-cases.md": "dc6a3daef3d02ebdd77a911fdc446ea4f57ff0285acc58192d16c98ce2192f07",
+    "llms.txt": "d899598c44b89d89aa770da1e3e47e5d36b59ff988bc496189cad8e4f1f10c61"
+  }
+}

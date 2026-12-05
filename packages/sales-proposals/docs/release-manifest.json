@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "package": "@mantajs/sales-proposals",
+  "version": "1.0.0",
+  "docsRevision": 1,
+  "runtimeSource": "ea3427548a2a544d60f6ab80d93b8fabf8ae5aaf",
+  "medusaVersion": "2.23.1",
+  "docsUrl": null,
+  "distribution": "Release candidate; registry publication is not asserted",
+  "qualification": "Consult the delivery receipt for the exact archive and tested composition",
+  "files": {
+    "AGENTS.md": "6eeafab6ca1bda11d5a3bdf6ed44a77f12d859a801594f1482a7af8faffdfb78",
+    "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
+    "README.md": "bfa6413ed40dacdd4075e8e56e5805b9ef849376b5237e0ec0605ea314966351",
+    "docs/api.md": "1a33e9b59e5895355e9c3dddc8110ae2f21c39ac5ea378dcb086f1639eb62384",
+    "docs/compatibility.md": "91e6435947f63c1ddb45e8d3d63ecb2177689a5fcc24ead2af61143ca534e6cd",
+    "docs/data.md": "d81b1ff1f5a4e98fc99cf0f3e763e9a27ddd35917aa9eec4e4d209466d69f7bd",
+    "docs/extensions.md": "83753fa88d4961e53c3468f32c25572440e9a2c74cd0eb4e626000a1bea00f6f",
+    "docs/history/release-manifest.medusa-2.23.0.json": "73c4ed939520f30fcfca17d6154d2d412516e6f1bf7e4efdfd9a0b78fa74309c",
+    "docs/images/admin.png": "3c41eebd80755489b5c81c152ee3e451f826428411c9a4c42d9d19f4de7183d0",
+    "docs/index.md": "55e33dffbb398bb9dae2e4e87518cc6af42a7c9442ff5f411045b15d9bb1c9f7",
+    "docs/installation.md": "0fa3f6bde2a5bbce4f3e0c97573d3908bd2cb41b2c72ade39bd41d89bde05aa4",
+    "docs/manifest.json": "4154e79e186b970028b4e709d50f1966c742bbc9149de3fcf16355df370e5f5e",
+    "docs/operations.md": "4eb13147278b5838d56ee06b338d7c60fd676dcf667bd007d540769f6ee66ccc",
+    "docs/overview.md": "e8e7ffae5b5d96d5d08efbd3806aeee51a3bd01628269d6cafbd66143cadc650",
+    "docs/release.md": "4f59fd75416435444862d2dc337c9434211e6f8dc7096769692c586d7bc2faaf",
+    "docs/security.md": "51a8e202b5d572dd20d803a476278f501f9941dc70b0750543ab58231bd26580",
+    "docs/use-cases.md": "57503bdd7684928cc0cdf15c209c7856f719adfb2c6e3d2c6c4b7ae5b0f7fe97",
+    "llms.txt": "8bfaed70883fa30b5f9dc9967d5831c7547c93f0afa03cfb3f9c61d15929d8dc"
+  }
+}

@@ -1,3 +1,4 @@
+import { withSalesFilter } from "../../../../../../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -25,7 +26,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     { take: null, select: ["customer_id"] },
   );
   const split = customerRelationFields(req.queryConfig.fields);
-  const filters = (req.filterableFields ?? {}) as Record<string, any>;
+  const filters = withSalesFilter(
+    req.scope,
+    req.filterableFields ?? {},
+    "customer",
+  ) as Record<string, any>;
   const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY);
   const { rows, metadata } = await remoteQuery(
     remoteQueryObjectFromString({

@@ -1,0 +1,63 @@
+{
+  "name": "@mantajs/sales-representative",
+  "version": "0.1.0",
+  "description": "Company portfolios, restricted B2B visibility and historical commercial attribution for Manta",
+  "license": "MIT",
+  "files": [
+    ".medusa/server",
+    "README.md",
+    "AGENTS.md",
+    "llms.txt",
+    "docs",
+    "LICENSE"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./portfolio": "./.medusa/server/src/portfolio.js",
+    "./admin": {
+      "import": "./.medusa/server/src/admin/index.mjs",
+      "require": "./.medusa/server/src/admin/index.js",
+      "default": "./.medusa/server/src/admin/index.js"
+    },
+    "./docs/*": "./docs/*",
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
+  },
+  "scripts": {
+    "build": "medusa plugin:build && tsc -p tsconfig.types.json && node ../../scripts/copy-module-snapshots.mjs",
+    "test:unit": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.admin.json && tsc -p tsconfig.tests.json"
+  },
+  "peerDependencies": {
+    "@mantajs/core": "1.0.3",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "7.18.5"
+  },
+  "devDependencies": {
+    "@mantajs/core": "1.0.3",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/cli": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "@swc/core": "^1.7.28",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.5",
+    "ts-node": "^10.9.2",
+    "vite": "7.3.7"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  }
+}

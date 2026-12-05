@@ -1,5 +1,15 @@
+import {
+  SalesAssignmentSection,
+  useSalesPortfolio,
+} from "../../../../lib/sales-portfolio";
 import { useState } from "react";
-import { Link, useNavigate, useParams, type LoaderFunctionArgs, type UIMatch } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  type LoaderFunctionArgs,
+  type UIMatch,
+} from "react-router-dom";
 import {
   Button,
   Container,
@@ -18,6 +28,8 @@ import { api, date, Row, useResource } from "../../../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
 const CompanyGroupDetail = () => {
   const { id } = useParams();
+  const portfolio = useSalesPortfolio();
+  const restricted = Boolean(portfolio.context?.restricted);
   const base = `/admin/b2b/company-groups/${id}`;
   const resource = useResource(base);
   const navigate = useNavigate();
@@ -70,15 +82,16 @@ const CompanyGroupDetail = () => {
     helper.display({
       id: "actions",
       header: "",
-      cell: ({ row }) => (
-        <Button
-          size="small"
-          variant="transparent"
-          onClick={() => remove(row.original)}
-        >
-          Remove
-        </Button>
-      ),
+      cell: ({ row }) =>
+        restricted ? null : (
+          <Button
+            size="small"
+            variant="transparent"
+            onClick={() => remove(row.original)}
+          >
+            Remove
+          </Button>
+        ),
     }),
   ];
   if (resource.error)
@@ -100,46 +113,49 @@ const CompanyGroupDetail = () => {
             Back to company groups
           </Link>
         </div>
-        <div className="flex gap-2">
-          <Button
-            size="small"
-            variant="secondary"
-            onClick={() => setEditing(true)}
-          >
-            Edit
-          </Button>
-          <Button
-            size="small"
-            variant="danger"
-            onClick={async () => {
-              if (
-                !(await prompt({
-                  title: "Delete company group",
-                  description:
-                    "Remove this group from future price and promotion calculations? Companies and existing orders are preserved.",
-                  confirmText: "Delete",
-                  cancelText: "Cancel",
-                }))
-              )
-                return;
-              try {
-                await api(base, "DELETE");
-                toast.success("Company group deleted");
-                navigate("/b2b/company-groups");
-              } catch (reason) {
-                setError((reason as Error).message);
-              }
-            }}
-          >
-            Delete
-          </Button>
-        </div>
+        {!restricted && (
+          <div className="flex gap-2">
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </Button>
+            <Button
+              size="small"
+              variant="danger"
+              onClick={async () => {
+                if (
+                  !(await prompt({
+                    title: "Delete company group",
+                    description:
+                      "Remove this group from future price and promotion calculations? Companies and existing orders are preserved.",
+                    confirmText: "Delete",
+                    cancelText: "Cancel",
+                  }))
+                )
+                  return;
+                try {
+                  await api(base, "DELETE");
+                  toast.success("Company group deleted");
+                  navigate("/b2b/company-groups");
+                } catch (reason) {
+                  setError((reason as Error).message);
+                }
+              }}
+            >
+              Delete
+            </Button>
+          </div>
+        )}
       </Container>
       {error && (
         <Text role="alert" className="text-ui-fg-error" size="small">
           {error}
         </Text>
       )}
+      <SalesAssignmentSection kind="company-groups" id={id || ""} />
       <RemoteTable
         path={`${base}/companies`}
         collection="companies"
@@ -148,16 +164,18 @@ const CompanyGroupDetail = () => {
         refreshKey={revision}
         enableSearch={false}
         actions={
-          <Button
-            size="small"
-            variant="secondary"
-            onClick={() => {
-              setSelected([]);
-              setAdding(true);
-            }}
-          >
-            Add companies
-          </Button>
+          restricted ? undefined : (
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => {
+                setSelected([]);
+                setAdding(true);
+              }}
+            >
+              Add companies
+            </Button>
+          )
         }
       />
       {editing && (

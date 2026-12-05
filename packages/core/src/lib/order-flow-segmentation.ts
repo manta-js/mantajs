@@ -1,3 +1,4 @@
+import { salesCompanySql } from "../sales-scope";
 import type {
   MedusaRequest,
   MedusaResponse,
@@ -57,7 +58,8 @@ export const orderFlows = {
   "order-changes": { table: "order_change", orders: direct },
   payments: {
     table: "payment",
-    orders: (alias: string) => paymentCollectionOrders(`${alias}.payment_collection_id`),
+    orders: (alias: string) =>
+      paymentCollectionOrders(`${alias}.payment_collection_id`),
   },
   "payment-collections": {
     table: "payment_collection",
@@ -123,7 +125,10 @@ const segmentPredicate = (
  * Raw list filter for a flow. Create at the database call boundary; never
  * persist the raw key in workflow input.
  */
-export function orderFlowFilter(flow: OrderFlow, segment: "personal" | "company") {
+export function orderFlowFilter(
+  flow: OrderFlow,
+  segment: "personal" | "company",
+) {
   const predicate = raw((alias) => segmentPredicate(flow, segment, alias));
   return { [predicate.toString()]: [] };
 }
@@ -136,14 +141,18 @@ async function matchesRecord(
 ) {
   const { rows } = await scope
     .resolve(ContainerRegistrationKeys.PG_CONNECTION)
-    .raw(`select r.id from ${orderFlows[flow].table} r where r.id = ? and ${predicate}`, [
-      id,
-    ]);
+    .raw(
+      `select r.id from ${orderFlows[flow].table} r where r.id = ? and ${predicate}`,
+      [id],
+    );
   return rows.length > 0;
 }
 
 /** SQL lookup: attributed Company order that is not a Draft. */
-async function confirmedCompanyOrderId(scope: MedusaContainer, orderId: string) {
+async function confirmedCompanyOrderId(
+  scope: MedusaContainer,
+  orderId: string,
+) {
   const { rows } = await scope
     .resolve(ContainerRegistrationKeys.PG_CONNECTION)
     .raw(
@@ -210,14 +219,30 @@ export async function guardB2BOrderFlowResource(
   const target = flowOf(req.originalUrl, b2bFlowPrefix);
   if (!target) return next();
   const confirmedOnly = !readMethods.has(req.method?.toUpperCase());
-  const predicate = companyFlowPredicate(target.flow, "r", confirmedOnly);
-  if (!(await matchesRecord(req.scope, target.flow, target.id, predicate)))
-    throw notFound("B2B record not found");
+  const base = companyFlowPredicate(target.flow, "r", confirmedOnly);
+  const selection = salesCompanySql(req.scope, "sales_ctx.company_id");
+  const predicate = selection
+    ? `${base} and exists (select 1 from b2b_order_context sales_ctx where sales_ctx.deleted_at is null and sales_ctx.order_id in (${orderFlows[target.flow].orders("r")}) and (${selection.sql}))`
+    : base;
+  const matches = selection
+    ? (
+        await req.scope
+          .resolve(ContainerRegistrationKeys.PG_CONNECTION)
+          .raw(
+            `select r.id from ${orderFlows[target.flow].table} r where r.id=? and ${predicate}`,
+            [target.id, ...selection.bindings] as any[],
+          )
+      ).rows.length > 0
+    : await matchesRecord(req.scope, target.flow, target.id, predicate);
+  if (!matches) throw notFound("B2B record not found");
   return next();
 }
 
 /** Route middleware after native list validation. */
-export function restrictOrderFlowList(flow: OrderFlow, segment: "personal" | "company") {
+export function restrictOrderFlowList(
+  flow: OrderFlow,
+  segment: "personal" | "company",
+) {
   return async function restrictOrderFlowListMiddleware(
     req: MedusaRequest,
     res: MedusaResponse,
@@ -228,6 +253,17 @@ export function restrictOrderFlowList(flow: OrderFlow, segment: "personal" | "co
       ...(req.filterableFields ?? {}),
       ...orderFlowFilter(flow, segment),
     };
+    if (segment === "company") {
+      const selection = salesCompanySql(req.scope, "sales_ctx.company_id");
+      if (selection) {
+        const predicate = raw(
+          (alias) =>
+            `exists (select 1 from b2b_order_context sales_ctx where sales_ctx.deleted_at is null and sales_ctx.order_id in (${orderFlows[flow].orders(alias)}) and (${selection.sql}))`,
+          selection.bindings as any[],
+        );
+        req.filterableFields[predicate.toString()] = [];
+      }
+    }
     return next();
   };
 }
@@ -243,7 +279,8 @@ export function guardFlowOrder(segment: "personal" | "company") {
     _res: MedusaResponse,
     next: MedusaNextFunction,
   ) {
-    const orderId = (req.validatedBody as { order_id?: string } | undefined)?.order_id;
+    const orderId = (req.validatedBody as { order_id?: string } | undefined)
+      ?.order_id;
     if (segment === "personal") {
       // A Company order pending its attribution is not personal either.
       if (orderId && (await companyOriginOrderId(req.scope, orderId)))
@@ -252,6 +289,16 @@ export function guardFlowOrder(segment: "personal" | "company") {
     }
     if (!orderId || !(await confirmedCompanyOrderId(req.scope, orderId)))
       throw notFound("B2B order not found");
+    const selection = salesCompanySql(req.scope, "ctx.company_id");
+    if (selection) {
+      const { rows } = await req.scope
+        .resolve(ContainerRegistrationKeys.PG_CONNECTION)
+        .raw(
+          `select ctx.id from b2b_order_context ctx where ctx.order_id=? and ctx.deleted_at is null and (${selection.sql})`,
+          [orderId, ...selection.bindings] as any[],
+        );
+      if (!rows.length) throw notFound("B2B order not found");
+    }
     return next();
   };
 }

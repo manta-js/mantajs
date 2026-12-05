@@ -1,0 +1,32 @@
+{
+  "upstream": {
+    "package": "@medusajs/draft-order",
+    "version": "2.23.1",
+    "license": "MIT",
+    "artifact_sha256": "433e03f88a5c1dade45d904f5317e073e8c2498bf8f8f5042d843964853e2001"
+  },
+  "source_sha256": "2b74940fe038400119979d2b32aac03943a4a3d0d779e17c2a53605c22562b63",
+  "output_sha256": "7a81aeca6c9e276a48b15c7e7ea464c4830daa8b2521f4b80531f55a22108be3",
+  "actor_disclosure_adapter": {
+    "tool": "scripts/native-activity-actor-disclosure.mjs",
+    "sha256": "4663102542a73d8acf187d6e04d21e9a588d1f226776ea9f4d3f74248e7f864c"
+  },
+  "draft_items_save_adapter": {
+    "tool": "scripts/native-draft-items-save.mjs",
+    "sha256": "4a76ab6fee32dd5a2f07bd1f133cc1ecb7ac52dcd12f375cdcedf1320371efed"
+  },
+  "draft_promotions_adapter": {
+    "tool": "scripts/native-draft-promotions.mjs",
+    "sha256": "fac9879e58229c7f6a762e6f975e8ab48a00eaefc0006412236d603d9156e334"
+  },
+  "adaptations": [
+    "Scoped negotiation runtime and cache",
+    "Native permission hooks and PermissionGuard reused from host Dashboard",
+    "Bound draft deletion, sales-channel mutation and direct conversion unavailable",
+    "Company billing identity and buyer ownership actions omitted where no negotiation route exists",
+    "One native edit initiation per mounted draft",
+    "Global Save validates and awaits all open item forms in its draft before native request/confirm",
+    "Promotion changes finish before draft request/confirm; errors unlock Save without confirming failed edits",
+    "Forbidden optional activity actor omitted without hiding its event or changing native permissions"
+  ]
+}

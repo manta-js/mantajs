@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "package": "@b2b/quotation",
+  "version": "0.1.1",
+  "docsRevision": 1,
+  "runtimeSource": "5ee134e066ee035ac7dcb601746868c8d02979b3",
+  "medusaVersion": "2.23.0",
+  "docsUrl": "https://37.agency/manta/releases/quotation/0.1.1/r1/llms.txt",
+  "files": {
+    "AGENTS.md": "75b5ee497e48df910474a85bdde5946ceef54718d71b3ff636e09074dd966e93",
+    "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
+    "README.md": "6f18ca28a5df6fa6f97cd2a44b8946653a6212bd461ecef757a034fa23b0dc4d",
+    "docs/api.md": "8770c0c274a34d7b3b0608359bfd478026c05b8892c9f5f60d485e67cda102fc",
+    "docs/compatibility.md": "8f323bf3e10965afe08449c79b0f8247092f311b63a95bd1b6f4922fb7e28453",
+    "docs/data.md": "e898c40c68dbe12d96318b90996b46bc3f3f45df7d971e7f502bfb810b674183",
+    "docs/extensions.md": "b476877a8f95815af9ba5eceae73c60d364c711a85d29f42da1ce66f34817d27",
+    "docs/images/admin.png": "08169151ee1af4f8125a86f9f4ccb2f8b9d58517e8c1493a5930f1b22167542d",
+    "docs/index.md": "ea5a0e757d96ee557ac55f701f52368c168a26e57706b7b0531c963bffedf9ce",
+    "docs/installation.md": "e3d219ddd26944e8b5019b742b5c063d8c150a8444e57bb4a64b86878c968719",
+    "docs/manifest.json": "4154e79e186b970028b4e709d50f1966c742bbc9149de3fcf16355df370e5f5e",
+    "docs/operations.md": "340d6945b901cbd2637ec0ec81ee1ebac5e3d20bbfa9d79524f732813a332c8a",
+    "docs/overview.md": "670b004f71c1a999859f8489a076102e04fdcbf2afde43395df313c99d06e7e2",
+    "docs/release.md": "3701c59a47e0af84e2ddc81f97e8e97977e17f64ca2b064177171d92ac6466ac",
+    "docs/security.md": "51a8e202b5d572dd20d803a476278f501f9941dc70b0750543ab58231bd26580",
+    "docs/use-cases.md": "a79126e9dba90ed16920b722357b4a5662155879b16383374c4265793de735fe",
+    "llms.txt": "1df1eacddacbf833f3697412261ceac56fb2ee23258912811e53897a22bd6544"
+  }
+}

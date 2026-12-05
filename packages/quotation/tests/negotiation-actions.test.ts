@@ -1,0 +1,247 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+import * as actualApi from "../src/admin/shared/lib/api";
+
+// Exercise the real component's event handlers and HTTP helper. A small hook
+// host supplies server observations; integrated browser coverage remains E2E.
+function mount(initial: Record<string, any>, kind = "quote-requests") {
+  let p = initial;
+  const state: any[] = [];
+  let cursor = 0;
+  const file = new URL(
+    "../src/admin/shared/components/negotiation-detail.tsx",
+    import.meta.url,
+  );
+  const nativeRequire = createRequire(file);
+  const jsx = (type: any, props: any, key?: string) => ({ type, props, key });
+  const components = new Proxy(
+    {},
+    {
+      get: (_, name) =>
+        name === "usePrompt" ? () => async () => true : String(name),
+    },
+  );
+  const react = {
+    useState(value: any) {
+      const slot = cursor++;
+      if (!(slot in state))
+        state[slot] = typeof value === "function" ? value() : value;
+      return [
+        state[slot],
+        (value: any) => {
+          state[slot] =
+            typeof value === "function" ? value(state[slot]) : value;
+        },
+      ];
+    },
+    useRef(value: any) {
+      const slot = cursor++;
+      return (state[slot] ||= { current: value });
+    },
+  };
+  const exports: any = {};
+  const context = vm.createContext({
+    exports,
+    console,
+    Date,
+    setTimeout,
+    require(name: string) {
+      if (name === "react") return react;
+      if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
+      if (name === "@medusajs/ui") return components;
+      if (name === "react-router-dom")
+        return {
+          Link: "Link",
+          Outlet: "Outlet",
+          useParams: () => ({ negotiation_id: p.id }),
+        };
+      if (name === "@mantajs/core/admin-sales")
+        return { representativeName: () => "Owner" };
+      if (name === "../lib/api")
+        return {
+          ...actualApi,
+          useResource: () => ({
+            data: { proposition: p, delivery: { email_enabled: true } },
+            refresh() {},
+          }),
+        };
+      if (name.startsWith("./"))
+        return new Proxy({}, { get: (_, prop) => String(prop) });
+      return nativeRequire(name);
+    },
+  });
+  vm.runInContext(
+    ts.transpileModule(readFileSync(file, "utf8"), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    }).outputText,
+    context,
+  );
+  function render() {
+    cursor = 0;
+    return exports.NegotiationDetail({ kind });
+  }
+  function nodes(tree?: any): any[] {
+    if (!arguments.length) tree = render();
+    if (!tree || typeof tree !== "object") return [];
+    const children = Object.values(tree.props || {}).flatMap((v: any) =>
+      Array.isArray(v) ? v : [v],
+    );
+    return [tree, ...children.flatMap((v: any) => nodes(v))];
+  }
+  const text = (node: any): string =>
+    typeof node === "string"
+      ? node
+      : Array.isArray(node)
+        ? node.map(text).join("")
+        : node?.props
+          ? text(node.props.children)
+          : "";
+  return {
+    render,
+    nodes,
+    text,
+    observe(next: any) {
+      p = next;
+    },
+    button(name: string) {
+      return nodes().find((n) => n.type === "Button" && text(n) === name);
+    },
+    expiry() {
+      return nodes().find((n) => n.props?.id === "publication-expiry");
+    },
+  };
+}
+const proposal = (status = "draft", patch = {}) => ({
+  id: "proposal_a",
+  company_id: "company_a",
+  revision: 3,
+  status,
+  expires_at: "2099-12-10T12:34:56.789Z",
+  history: [],
+  ...patch,
+});
+function capture(t: any) {
+  const calls: { path: string; body: any; headers: Headers }[] = [];
+  t.mock.method(globalThis, "fetch", async (path: any, init: RequestInit) => {
+    calls.push({
+      path: String(path),
+      body: JSON.parse(String(init.body)),
+      headers: new Headers(init.headers),
+    });
+    return new Response("{}", {
+      headers: { "content-type": "application/json" },
+    });
+  });
+  return calls;
+}
+test("untouched publication preserves exact expiry seconds and milliseconds", async (t) => {
+  const calls = capture(t);
+  const ui = mount(proposal());
+  assert.ok(ui.expiry().props.value, "Existing expiry is visible");
+  await ui.button("Make available").props.onClick();
+  assert.equal(calls[0].body.expires_at, "2099-12-10T12:34:56.789Z");
+});
+test("clearing expiry is explicit and scoped to the observed dossier/revision", async (t) => {
+  const calls = capture(t);
+  const ui = mount(proposal());
+  ui.expiry().props.onChange({ target: { value: "" } });
+  await ui.button("Make available").props.onClick();
+  assert.equal(calls[0].body.expires_at, null);
+  ui.observe(
+    proposal("draft", { revision: 4, expires_at: "2099-12-11T00:00:00.123Z" }),
+  );
+  await ui.button("Make available").props.onClick();
+  assert.equal(calls[1].body.expires_at, "2099-12-11T00:00:00.123Z");
+  ui.observe(
+    proposal("draft", {
+      id: "proposal_b",
+      expires_at: "2099-12-12T00:00:00.456Z",
+    }),
+  );
+  await ui.button("Make available").props.onClick();
+  assert.equal(calls[2].body.expires_at, "2099-12-12T00:00:00.456Z");
+});
+test("email retry after an ambiguous response reuses its key, including remount", async (t) => {
+  const calls: Headers[] = [];
+  let fail = true;
+  t.mock.method(globalThis, "fetch", async (_path: any, init: RequestInit) => {
+    calls.push(new Headers(init.headers));
+    if (fail) throw new TypeError("Connection lost after request");
+    return new Response("{}", {
+      headers: { "content-type": "application/json" },
+    });
+  });
+  await mount(proposal("published"))
+    .button("Request email delivery")
+    .props.onClick();
+  const key = calls[0].get("idempotency-key");
+  assert.match(key || "", /^[\x21-\x7e]{16,128}$/);
+  fail = false;
+  await mount(proposal("published"))
+    .button("Request email delivery")
+    .props.onClick();
+  assert.equal(calls[1].get("idempotency-key"), key);
+  await mount(proposal("published"))
+    .button("Request email delivery")
+    .props.onClick();
+  assert.notEqual(
+    calls[2].get("idempotency-key"),
+    key,
+    "A confirmed request ends the ambiguous attempt",
+  );
+});
+test("email identities differ between revisions and dossiers", async (t) => {
+  const calls = capture(t);
+  for (const patch of [{}, { revision: 4 }, { id: "proposal_b" }])
+    await mount(proposal("published", patch))
+      .button("Request email delivery")
+      .props.onClick();
+  assert.equal(
+    new Set(calls.map((c) => c.headers.get("idempotency-key"))).size,
+    3,
+  );
+});
+test("RFQ rejection is unavailable for draft or expired offers", () => {
+  for (const p of [
+    proposal(),
+    proposal("published", { expires_at: "2000-01-01T00:00:00Z" }),
+  ]) {
+    const button = mount(p).button("Reject request");
+    assert.ok(!button || button.props.disabled);
+  }
+  assert.equal(
+    mount(proposal("requested")).button("Reject request").props.disabled ??
+      false,
+    false,
+  );
+});
+test("backend-permitted rejected revisions remain editable and confirmed messages remain writable", () => {
+  for (const status of ["customer_rejected", "merchant_rejected"]) {
+    const ui = mount(proposal(status));
+    assert.ok(
+      ui
+        .nodes()
+        .some((n) => n.type === "Link" && ui.text(n) === "Edit native draft"),
+    );
+  }
+  const ui = mount(proposal("confirmed"));
+  const messages = ui.nodes().find((n) => n.props?.path?.endsWith("/messages"));
+  assert.equal(messages?.props.readOnly, false);
+});
+test("existing print route remains available during a private revision", () => {
+  const revision = mount(
+    proposal("draft", { history: [{ action: "published" }] }),
+  );
+  assert.ok(
+    revision
+      .nodes()
+      .some((n) => n.type === "Link" && n.props.to.endsWith("/print")),
+  );
+});

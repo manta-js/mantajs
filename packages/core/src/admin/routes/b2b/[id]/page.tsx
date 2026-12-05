@@ -1,3 +1,4 @@
+import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
 import { useMemo, useState } from "react";
 import {
   Link,
@@ -409,6 +410,7 @@ const CompanyDetail = () => {
   const modalTitle = modal ? modalTitles[modal.kind] : "Company";
   return (
     <div className="flex flex-col gap-y-4">
+      <SalesAssignmentSection kind="companies" id={id || ""} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-y-4">
           <Container className="divide-y p-0">

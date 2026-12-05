@@ -1,3 +1,4 @@
+import { withSalesFilter } from "../sales-scope";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { adminCustomerRoutesMiddlewares } from "@medusajs/medusa/api/admin/customers/middlewares";
 import { core } from "./context";
@@ -20,7 +21,7 @@ export async function buyerCompanyLinks(
   );
   if (!customerIds.length) return links;
   const buyers = await core(scope).listBuyers(
-    { customer_id: customerIds },
+    withSalesFilter(scope, { customer_id: customerIds }, "owned"),
     { take: null },
   );
   const companies = buyers.length
@@ -74,7 +75,10 @@ export const buyerRouteMiddlewares = adminCustomerRoutesMiddlewares
   })
   .map((route) => ({
     ...route,
-    matcher: String(route.matcher).replace("/admin/customers", "/admin/b2b/buyers"),
+    matcher: String(route.matcher).replace(
+      "/admin/customers",
+      "/admin/b2b/buyers",
+    ),
   }));
 
 /** Native customer list validation on the Buyer picker of a Company. */

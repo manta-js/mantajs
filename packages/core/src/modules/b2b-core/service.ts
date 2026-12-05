@@ -1,3 +1,4 @@
+import { SALES_PORTFOLIO_LOCK, type SalesCoreAdapter } from "../../sales-scope";
 import { randomUUID } from "node:crypto";
 import type { Context } from "@medusajs/framework/types";
 import {
@@ -195,6 +196,24 @@ export default class B2BCoreService extends MedusaService({
 
   /** Extensions of this module instance only (no global registry). */
   readonly extensions: B2BExtensionRegistry;
+  private salesPortfolioAdapter?: SalesCoreAdapter;
+  registerSalesPortfolioAdapter(adapter: SalesCoreAdapter): Promise<void> {
+    if (this.salesPortfolioAdapter)
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "A sales portfolio adapter is already registered",
+      );
+    this.salesPortfolioAdapter = adapter;
+    return Promise.resolve();
+  }
+  @InjectTransactionManager()
+  private async lockSalesPortfolio(@MedusaContext() context: Context) {
+    if (this.salesPortfolioAdapter)
+      await (context.transactionManager as any).execute(
+        "select pg_advisory_xact_lock(hashtextextended(?, 0))",
+        [SALES_PORTFOLIO_LOCK],
+      );
+  }
 
   constructor(...args: any[]) {
     // Native module arguments: (container, moduleOptions, moduleDeclaration).
@@ -241,6 +260,16 @@ export default class B2BCoreService extends MedusaService({
         ],
         context,
       );
+    if (this.salesPortfolioAdapter) {
+      // Native create only persists into the UnitOfWork. The adapter uses raw SQL,
+      // which must see Company and billing before commit in this same transaction.
+      await (context.transactionManager as any).flush();
+      await this.salesPortfolioAdapter.companyCreated(
+        company.id,
+        audit,
+        context,
+      );
+    }
     const serialized = await this.baseRepository_.serialize(company);
     recordBusinessEvent(
       context,
@@ -649,6 +678,7 @@ export default class B2BCoreService extends MedusaService({
     @MedusaContext() context: B2BAuditedContext = {},
   ) {
     const audit = auditOf(context);
+    await this.lockSalesPortfolio(context);
     await (context.transactionManager as any).execute(
       "select id from b2b_company_group where id = ? and deleted_at is null for update",
       [groupId],
@@ -703,6 +733,11 @@ export default class B2BCoreService extends MedusaService({
           { company_group_id: groupId },
         );
     }
+    if (this.salesPortfolioAdapter) {
+      // Raw SQL exclusivity checks must include memberships just persisted above.
+      await (context.transactionManager as any).flush();
+      await this.salesPortfolioAdapter.assertSingle(context);
+    }
     return await this.baseRepository_.serialize(group);
   }
 
@@ -715,6 +750,7 @@ export default class B2BCoreService extends MedusaService({
     @MedusaContext() context: B2BAuditedContext = {},
   ): Promise<void> {
     const audit = auditOf(context);
+    await this.lockSalesPortfolio(context);
     await (context.transactionManager as any).execute(
       "select id from b2b_company_group where id = ? and deleted_at is null for update",
       [groupId],

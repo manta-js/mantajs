@@ -1,7 +1,7 @@
 {
   "name": "@mantajs/core",
   "version": "1.0.3",
-  "description": "Shared company commerce alongside personal commerce for Medusa 2.23.1",
+  "description": "Company commerce and backend negotiation for Medusa 2.23.1",
   "files": [
     ".medusa/server",
     "README.md",
@@ -10,7 +10,10 @@
     "src/admin/commerce/LICENSE",
     "AGENTS.md",
     "llms.txt",
-    "LICENSE"
+    "LICENSE",
+    "src/admin/lib/sales-portfolio.tsx",
+    "src/admin/lib/sales-selection.ts",
+    "src/admin/lib/api.ts"
   ],
   "exports": {
     "./package.json": "./package.json",
@@ -26,11 +29,20 @@
     },
     "./steps": "./.medusa/server/src/steps/index.js",
     "./docs/*": "./docs/*",
-    "./llms.txt": "./llms.txt"
+    "./llms.txt": "./llms.txt",
+    "./admin-sales": "./src/admin/lib/sales-portfolio.tsx",
+    "./negotiation": {
+      "types": "./.medusa/server/src/negotiation/index.d.ts",
+      "default": "./.medusa/server/src/negotiation/index.js"
+    },
+    "./negotiation/*": {
+      "types": "./.medusa/server/src/negotiation/*.d.ts",
+      "default": "./.medusa/server/src/negotiation/*.js"
+    }
   },
   "scripts": {
     "build": "node ../../scripts/build-core-commerce.mjs --write && medusa plugin:build && tsc -p tsconfig.types.json && node ../../scripts/copy-module-snapshots.mjs",
-    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mjs",
+    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mjs tests/negotiation/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.admin.json && tsc -p tsconfig.tests.json"
   },
   "peerDependencies": {
@@ -43,7 +55,8 @@
     "react-dom": "^19.3.1",
     "react-router-dom": "7.18.5",
     "@medusajs/dashboard": "2.23.1",
-    "@medusajs/draft-order": "2.23.1"
+    "@medusajs/draft-order": "2.23.1",
+    "@b2b/company-payment-options": "0.2.1-medusa.2.23.1.0"
   },
   "devDependencies": {
     "@medusajs/framework": "2.23.1",
@@ -108,5 +121,10 @@
   "homepage": "https://mantajs.com/docs/core/",
   "bugs": {
     "url": "https://github.com/manta-js/mantajs/issues"
+  },
+  "peerDependenciesMeta": {
+    "@b2b/company-payment-options": {
+      "optional": true
+    }
   }
 }

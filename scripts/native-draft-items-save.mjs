@@ -95,6 +95,14 @@ ${nativeBody}
         "disabled: isPending,",
         "disabled: isPending || globalSubmitting,",
       );
+      if (index === 2) {
+        // Native item update/action APIs cannot rename an existing custom item.
+        // Keep the registered title for validation, without offering a no-op edit.
+        adapted = adapted.replace(
+          "jsx(Form$2.Item, { children: /* @__PURE__ */ jsx(Form$2.Control, { children: /* @__PURE__ */ jsx(Input, { ...field }) }) })",
+          'jsxs(Form$2.Item, { children: [jsx(Form$2.Control, { children: jsx(Input, { ...field, readOnly: true, "aria-label": "Custom item title" }) }), jsx(Form$2.Hint, { children: "Replace the item to change its title." })] })',
+        );
+      }
     }
     return { start, end, adapted };
   });

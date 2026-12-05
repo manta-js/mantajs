@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "mode": "directory-hotspot-v1",
+  "synthetic_companies": 100000,
+  "complete_native_orders": 10000,
+  "visible_page": {
+    "limit": 20,
+    "hotspot_orders": 9981,
+    "other_companies": 19,
+    "orders_per_other_company": 1
+  },
+  "search": "Real native provider and complete100kCompany index; no q/text-search SLA claimed",
+  "approval": "Explicit Root adoption on2026-11-24 as a separate surface protocol. Larger active-page aggregate history replaces the earlier one-order-per-company fixture for this surface only.",
+  "legacy_uniform_100k_companies_100k_orders": "Unmeasured; never implicitly qualified by this profile",
+  "orders_100k": "Independent complete Native Order scaling proof remains mandatory",
+  "p95_limit_ms": 500
+}

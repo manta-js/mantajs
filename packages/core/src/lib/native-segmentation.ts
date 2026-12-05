@@ -1,3 +1,4 @@
+import { currentSalesScope, withSalesFilter } from "../sales-scope";
 import type {
   MedusaRequest,
   MedusaResponse,
@@ -54,7 +55,10 @@ export function segmentedResourceId(
 export const notFound = (message: string) =>
   new MedusaError(MedusaError.Types.NOT_FOUND, message);
 
-export async function companyAttribution(scope: MedusaContainer, orderId: string) {
+export async function companyAttribution(
+  scope: MedusaContainer,
+  orderId: string,
+) {
   const [context] = await core(scope).listOrderContexts(
     { order_id: orderId },
     { take: 1 },
@@ -63,7 +67,10 @@ export async function companyAttribution(scope: MedusaContainer, orderId: string
 }
 
 /** Company order, attributed or pending attribution: hidden from native routes. */
-export async function companyOriginOrderId(scope: MedusaContainer, orderId: string) {
+export async function companyOriginOrderId(
+  scope: MedusaContainer,
+  orderId: string,
+) {
   const { rows } = await scope
     .resolve(ContainerRegistrationKeys.PG_CONNECTION)
     .raw(
@@ -173,7 +180,10 @@ export async function restrictNativeCustomerList(
   next: MedusaNextFunction,
 ) {
   res.setHeader("Cache-Control", "private, no-store");
-  req.filterableFields = { ...(req.filterableFields ?? {}), ...b2bCustomerFilter() };
+  req.filterableFields = {
+    ...(req.filterableFields ?? {}),
+    ...b2bCustomerFilter(),
+  };
   return next();
 }
 
@@ -192,7 +202,11 @@ export async function restrictNativeCustomerExport(
   next: MedusaNextFunction,
 ) {
   res.setHeader("Cache-Control", "private, no-store");
-  const ids = await b2cCustomerIds(req.scope, req.filterableFields, exportPageSize);
+  const ids = await b2cCustomerIds(
+    req.scope,
+    req.filterableFields,
+    exportPageSize,
+  );
   req.filterableFields = { id: ids.length ? ids : [noCustomer] };
   return next();
 }
@@ -296,7 +310,9 @@ export async function guardBuyerResource(
 ) {
   const id = segmentedResourceId(req.originalUrl, buyerPrefix);
   if (!id) return next();
-  if (!(await matchingCustomerIds(req.scope, id, buyerCustomerFilter())).has(id))
+  if (
+    !(await matchingCustomerIds(req.scope, id, buyerCustomerFilter())).has(id)
+  )
     throw notFound("Buyer not found");
   const addressId = customerAddressId(req.originalUrl, buyerPrefix);
   if (addressId && !(await customerOwnsAddress(req.scope, id, addressId)))
@@ -357,17 +373,27 @@ export async function withB2CMembers<T extends { id: string }>(
         filters: { id: ids, ...b2bCustomerFilter() },
       })
     : { data: [] };
-  const customers = await withScopedCustomerRelations(scope, found, memberFields, {
-    type: "personal",
-  });
-  const byId = new Map(customers.map((customer: any) => [customer.id, customer]));
+  const customers = await withScopedCustomerRelations(
+    scope,
+    found,
+    memberFields,
+    {
+      type: "personal",
+    },
+  );
+  const byId = new Map(
+    customers.map((customer: any) => [customer.id, customer]),
+  );
   const membersOf = new Map(
     links.map((group: any) => [
       group.id,
       (group.customers ?? []).map((c: any) => byId.get(c?.id)).filter(Boolean),
     ]),
   );
-  return groups.map((group) => ({ ...group, customers: membersOf.get(group.id) ?? [] }));
+  return groups.map((group) => ({
+    ...group,
+    customers: membersOf.get(group.id) ?? [],
+  }));
 }
 
 const orderField = /^(\*?)orders(?:\.(.*))?$/;
@@ -396,7 +422,9 @@ export function customerRelationFields(fields: string[] = []) {
     (field) => !orderField.test(field) && !groupMemberField.test(field),
   );
   return {
-    customer: [...new Set(["id", ...customer, ...(hasMembers ? ["groups.id"] : [])])],
+    customer: [
+      ...new Set(["id", ...customer, ...(hasMembers ? ["groups.id"] : [])]),
+    ],
     orders: hasOrders
       ? [...new Set(["id", ...subFields(fields, orderField)])]
       : undefined,
@@ -419,19 +447,32 @@ export async function withScopedCustomerRelations<T extends { id: string }>(
   fields: CustomerRelationFields,
   attribution: OrderAttribution,
 ): Promise<T[]> {
-  if (!customers.length || (!fields.orders && !fields.members)) return customers;
+  if (currentSalesScope(scope)?.restricted && fields.members)
+    throw new MedusaError(
+      MedusaError.Types.FORBIDDEN,
+      "Customer group member expansions are unavailable in restricted portfolio mode",
+    );
+  if (!customers.length || (!fields.orders && !fields.members))
+    return customers;
   let scoped: any[] = customers;
   if (fields.orders) {
     const requested = fields.orders;
-    const { data } = await scope.resolve(ContainerRegistrationKeys.QUERY).graph({
-      entity: "order",
-      fields: [...new Set([...requested, "customer_id"])],
-      filters: {
-        customer_id: customers.map((customer) => customer.id),
-        ...orderAttributionFilter(attribution),
-      },
-    });
-    const keepCustomerId = requested.includes("customer_id") || requested.includes("*");
+    const { data } = await scope
+      .resolve(ContainerRegistrationKeys.QUERY)
+      .graph({
+        entity: "order",
+        fields: [...new Set([...requested, "customer_id"])],
+        filters: withSalesFilter(
+          scope,
+          {
+            customer_id: customers.map((customer) => customer.id),
+            ...orderAttributionFilter(attribution),
+          },
+          "order",
+        ),
+      });
+    const keepCustomerId =
+      requested.includes("customer_id") || requested.includes("*");
     const ordersOf = new Map<string, any[]>();
     for (const order of data as any[]) {
       const { customer_id, ...rest } = order;
@@ -454,17 +495,18 @@ export async function withScopedCustomerRelations<T extends { id: string }>(
       ).values(),
     ];
     const membersOf = new Map(
-      (await withB2CMembers(scope, groups, fields.members)).map((group: any) => [
-        group.id,
-        group.customers,
-      ]),
+      (await withB2CMembers(scope, groups, fields.members)).map(
+        (group: any) => [group.id, group.customers],
+      ),
     );
     scoped = scoped.map((customer) =>
       Array.isArray(customer.groups)
         ? {
             ...customer,
             groups: customer.groups.map((group: any) =>
-              group?.id ? { ...group, customers: membersOf.get(group.id) ?? [] } : group,
+              group?.id
+                ? { ...group, customers: membersOf.get(group.id) ?? [] }
+                : group,
             ),
           }
         : customer,
@@ -483,7 +525,9 @@ export async function refetchScopedCustomer(
   const split = customerRelationFields(fields);
   const customer = await refetchCustomer(id, scope, split.customer);
   if (!customer) return customer;
-  return (await withScopedCustomerRelations(scope, [customer], split, attribution))[0];
+  return (
+    await withScopedCustomerRelations(scope, [customer], split, attribution)
+  )[0];
 }
 
 /** Native refetch of one group, with B2C members only. */
@@ -507,7 +551,11 @@ export async function guardB2CCustomerGroupMembers(
   const body = (req.validatedBody ?? req.body ?? {}) as { add?: string[] };
   const add = [...new Set(body.add ?? [])];
   if (!add.length) return next();
-  const allowed = await matchingCustomerIds(req.scope, add, b2bCustomerFilter());
+  const allowed = await matchingCustomerIds(
+    req.scope,
+    add,
+    b2bCustomerFilter(),
+  );
   if (add.some((id) => !allowed.has(id)))
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,

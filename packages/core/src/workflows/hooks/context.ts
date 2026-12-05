@@ -1,3 +1,5 @@
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { prepareSalesOrder, salesCapability } from "../../sales-scope";
 import { checkoutActor } from "../../lib/checkout-actor";
 import { StepResponse } from "@medusajs/framework/workflows-sdk";
 import {
@@ -123,6 +125,16 @@ completeCartWorkflow.hooks.validate(
         contact_email: cart.email,
       },
     });
+    try {
+      await prepareSalesOrder(container, order_id, ctx.company_id, cart, {
+        type: actor ? "customer" : "system",
+        id: actor?.customer_id,
+      });
+    } catch (error) {
+      if (attached.created)
+        await core(container).deleteOrderContexts(attached.context.id);
+      throw error;
+    }
     return new StepResponse(
       undefined,
       attached.created ? attached.context.id : undefined,
@@ -163,6 +175,26 @@ createOrderWorkflow.hooks.orderCreated(
         contact_email: contactEmail,
       },
     });
+    try {
+      if (salesCapability(container)) {
+        const {
+          data: [nativeKind],
+        } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+          entity: "order",
+          fields: ["id", "is_draft_order"],
+          filters: { id: order.id },
+        });
+        if (nativeKind?.is_draft_order === false)
+          await prepareSalesOrder(container, order.id, company.id, order, {
+            type: ctx.actor_type || "system",
+            id: ctx.actor_id,
+          });
+      }
+    } catch (error) {
+      if (attached.created)
+        await core(container).deleteOrderContexts(attached.context.id);
+      throw error;
+    }
     return new StepResponse(
       undefined,
       attached.created ? attached.context.id : undefined,

@@ -1,0 +1,48 @@
+# Manta bank-transfer
+
+> Local unpublished PALAS candidate: @b2b/bank-transfer 0.2.1-medusa.2.23.1.0, Medusa2.23.1. Feature-specific acceptance remains required.
+
+- [Package reference](docs/index.md)
+- [Release manifest](docs/release-manifest.json)
+- [Historical web edition (prior version)](https://37.agency/manta/releases/bank-transfer/0.2.0/r1/llms.txt)
+
+## Contract reference
+
+- [overview](docs/overview.md)
+- [installation](docs/installation.md)
+- [data](docs/data.md)
+- [api](docs/api.md)
+- [extensions](docs/extensions.md)
+- [use-cases](docs/use-cases.md)
+- [security](docs/security.md)
+- [operations](docs/operations.md)
+- [compatibility](docs/compatibility.md)
+- [release](docs/release.md)
+
+## English guides
+
+- [Bank Transfer — Scope and responsibilities — en](docs/overview.md)
+- [Bank Transfer — Installation and configuration — en](docs/installation.md)
+- [Bank Transfer — Data and invariants — en](docs/data.md)
+- [Bank Transfer — HTTP API and effects — en](docs/api.md)
+- [Bank Transfer — Public extensions — en](docs/extensions.md)
+- [Bank Transfer — Integration recipes — en](docs/use-cases.md)
+- [Bank Transfer — Security and authorization — en](docs/security.md)
+- [Bank Transfer — Operations and recovery — en](docs/operations.md)
+- [Bank Transfer — Compatibility and qualification — en](docs/compatibility.md)
+- [Bank Transfer — Release and support — en](docs/release.md)
+- [Bank Transfer — Documentation entry point — en](docs/index.md)
+
+## Guides en français
+
+- [Bank Transfer — Périmètre et responsabilités — en](docs/overview.md)
+- [Bank Transfer — Installation et configuration — en](docs/installation.md)
+- [Bank Transfer — Données et invariants — en](docs/data.md)
+- [Bank Transfer — API HTTP et effets — en](docs/api.md)
+- [Bank Transfer — Extensions publiques — en](docs/extensions.md)
+- [Bank Transfer — Recettes d’intégration — en](docs/use-cases.md)
+- [Bank Transfer — Sécurité et autorisations — en](docs/security.md)
+- [Bank Transfer — Exploitation et reprise — en](docs/operations.md)
+- [Bank Transfer — Compatibilité et qualification — en](docs/compatibility.md)
+- [Bank Transfer — Version et support — en](docs/release.md)
+- [Bank Transfer — Point d’entrée documentaire — en](docs/index.md)

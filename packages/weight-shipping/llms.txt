@@ -1,0 +1,48 @@
+# Manta weight-shipping
+
+> Local unpublished PALAS candidate: @b2b/weight-shipping 0.2.1-medusa.2.23.1.0, Medusa2.23.1. Feature-specific acceptance remains required.
+
+- [Package reference](docs/index.md)
+- [Release manifest](docs/release-manifest.json)
+- [Historical web edition (prior version)](https://37.agency/manta/releases/weight-shipping/0.2.0/r1/llms.txt)
+
+## Contract reference
+
+- [overview](docs/overview.md)
+- [installation](docs/installation.md)
+- [data](docs/data.md)
+- [api](docs/api.md)
+- [extensions](docs/extensions.md)
+- [use-cases](docs/use-cases.md)
+- [security](docs/security.md)
+- [operations](docs/operations.md)
+- [compatibility](docs/compatibility.md)
+- [release](docs/release.md)
+
+## English guides
+
+- [Weight Shipping — Scope and responsibilities — en](docs/overview.md)
+- [Weight Shipping — Installation and configuration — en](docs/installation.md)
+- [Weight Shipping — Data and invariants — en](docs/data.md)
+- [Weight Shipping — HTTP API and effects — en](docs/api.md)
+- [Weight Shipping — Public extensions — en](docs/extensions.md)
+- [Weight Shipping — Integration recipes — en](docs/use-cases.md)
+- [Weight Shipping — Security and authorization — en](docs/security.md)
+- [Weight Shipping — Operations and recovery — en](docs/operations.md)
+- [Weight Shipping — Compatibility and qualification — en](docs/compatibility.md)
+- [Weight Shipping — Release and support — en](docs/release.md)
+- [Weight Shipping — Documentation entry point — en](docs/index.md)
+
+## Guides en français
+
+- [Weight Shipping — Périmètre et responsabilités — en](docs/overview.md)
+- [Weight Shipping — Installation et configuration — en](docs/installation.md)
+- [Weight Shipping — Données et invariants — en](docs/data.md)
+- [Weight Shipping — API HTTP et effets — en](docs/api.md)
+- [Weight Shipping — Extensions publiques — en](docs/extensions.md)
+- [Weight Shipping — Recettes d’intégration — en](docs/use-cases.md)
+- [Weight Shipping — Sécurité et autorisations — en](docs/security.md)
+- [Weight Shipping — Exploitation et reprise — en](docs/operations.md)
+- [Weight Shipping — Compatibilité et qualification — en](docs/compatibility.md)
+- [Weight Shipping — Version et support — en](docs/release.md)
+- [Weight Shipping — Point d’entrée documentaire — en](docs/index.md)

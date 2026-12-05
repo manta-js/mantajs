@@ -1,3 +1,4 @@
+import { enrichSalesContext, withSalesFilter } from "../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -91,7 +92,7 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
     filters[predicate.toString()] = [];
   }
   const [contexts, count] = await core(req.scope).listAndCountCartContexts(
-    filters,
+    withSalesFilter(req.scope, filters, "owned"),
     {
       skip: input.offset,
       take: input.limit,

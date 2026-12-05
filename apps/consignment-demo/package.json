@@ -1,0 +1,12 @@
+{
+  "name": "@b2b/consignment-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Source fixtures for the isolated installed-plugin consumer",
+  "dependencies": {
+    "@mantajs/core": "1.0.3",
+    "@b2b/consignment": "0.7.1-medusa.2.23.1.0",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1"
+  }
+}

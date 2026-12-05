@@ -1,0 +1,48 @@
+# Manta company-payment-options
+
+> Local unpublished PALAS candidate: @b2b/company-payment-options 0.2.1-medusa.2.23.1.0, Medusa2.23.1. Feature-specific acceptance remains required.
+
+- [Package reference](docs/index.md)
+- [Release manifest](docs/release-manifest.json)
+- [Historical web edition (prior version)](https://37.agency/manta/releases/company-payment-options/0.2.0/r1/llms.txt)
+
+## Contract reference
+
+- [overview](docs/overview.md)
+- [installation](docs/installation.md)
+- [data](docs/data.md)
+- [api](docs/api.md)
+- [extensions](docs/extensions.md)
+- [use-cases](docs/use-cases.md)
+- [security](docs/security.md)
+- [operations](docs/operations.md)
+- [compatibility](docs/compatibility.md)
+- [release](docs/release.md)
+
+## English guides
+
+- [Company Payment Options — Scope and responsibilities — en](docs/overview.md)
+- [Company Payment Options — Installation and configuration — en](docs/installation.md)
+- [Company Payment Options — Data and invariants — en](docs/data.md)
+- [Company Payment Options — HTTP API and effects — en](docs/api.md)
+- [Company Payment Options — Public extensions — en](docs/extensions.md)
+- [Company Payment Options — Integration recipes — en](docs/use-cases.md)
+- [Company Payment Options — Security and authorization — en](docs/security.md)
+- [Company Payment Options — Operations and recovery — en](docs/operations.md)
+- [Company Payment Options — Compatibility and qualification — en](docs/compatibility.md)
+- [Company Payment Options — Release and support — en](docs/release.md)
+- [Company Payment Options — Documentation entry point — en](docs/index.md)
+
+## Guides en français
+
+- [Company Payment Options — Périmètre et responsabilités — en](docs/overview.md)
+- [Company Payment Options — Installation et configuration — en](docs/installation.md)
+- [Company Payment Options — Données et invariants — en](docs/data.md)
+- [Company Payment Options — API HTTP et effets — en](docs/api.md)
+- [Company Payment Options — Extensions publiques — en](docs/extensions.md)
+- [Company Payment Options — Recettes d’intégration — en](docs/use-cases.md)
+- [Company Payment Options — Sécurité et autorisations — en](docs/security.md)
+- [Company Payment Options — Exploitation et reprise — en](docs/operations.md)
+- [Company Payment Options — Compatibilité et qualification — en](docs/compatibility.md)
+- [Company Payment Options — Version et support — en](docs/release.md)
+- [Company Payment Options — Point d’entrée documentaire — en](docs/index.md)

@@ -1,3 +1,4 @@
+import { withSalesFilter } from "../sales-scope";
 import {
   validateAndTransformQuery,
   type MedusaNextFunction,
@@ -24,7 +25,8 @@ const legacyFilters = z.object({
   email: z.union([z.string(), z.array(z.string())]).optional(),
   display_id: z.union([z.string(), z.array(z.string())]).optional(),
 });
-export const AdminGetCompanyOrdersParams = AdminGetOrdersParams.and(legacyFilters);
+export const AdminGetCompanyOrdersParams =
+  AdminGetOrdersParams.and(legacyFilters);
 export const AdminGetB2BOrdersParams = AdminGetOrdersParams.and(
   legacyFilters.extend({ company_id: z.string().min(1).optional() }),
 );
@@ -65,7 +67,10 @@ export const companyOrderListMiddlewares = [
     matcher: "/admin/b2b/orders",
     method: ["GET" as const],
     middlewares: [
-      validateAndTransformQuery(AdminGetB2BOrdersParams, listTransformQueryConfig),
+      validateAndTransformQuery(
+        AdminGetB2BOrdersParams,
+        listTransformQueryConfig,
+      ),
       companyOrderPageBounds,
     ],
   },
@@ -73,7 +78,10 @@ export const companyOrderListMiddlewares = [
     matcher: "/admin/b2b/companies/:company_id/orders",
     method: ["GET" as const],
     middlewares: [
-      validateAndTransformQuery(AdminGetCompanyOrdersParams, listTransformQueryConfig),
+      validateAndTransformQuery(
+        AdminGetCompanyOrdersParams,
+        listTransformQueryConfig,
+      ),
       companyOrderPageBounds,
     ],
   },
@@ -103,6 +111,11 @@ async function respondCompanyOrders(
   companyId?: string,
 ) {
   const input = companyOrderListQuery(req, companyId);
+  input.variables.filters = withSalesFilter(
+    req.scope,
+    input.variables.filters,
+    "order",
+  );
   const { orders, count } = await listCompanyOrders(req.scope, input);
   return res.json({
     orders,

@@ -412,13 +412,13 @@ test("encoded Core workflow IDs cannot bypass the generic mutation boundary", as
     "/admin/workflows-executions/%62%32%62-create-company-order/steps/success/";
   const routes = matchingGenericGuards(url);
   assert.ok(routes.length);
-  for (const route of routes)
-    for (const guard of route.middlewares ?? [])
-      await assert.rejects(
-        async () =>
-          (guard as any)({ originalUrl: url }, response, () => undefined),
-        /dedicated/,
-      );
+  // The merged Core also carries guards for other plugin-owned workflows.
+  // The complete chain must refuse this Core ID; every guard need not own it.
+  await assert.rejects(async () => {
+    for (const route of routes)
+      for (const guard of route.middlewares ?? [])
+        await (guard as any)({ originalUrl: url }, response, () => undefined);
+  }, /dedicated/);
 });
 
 function storeOrderRequest(orderId: string, companyRows: unknown[]) {

@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import {
   Button,
   Container,
@@ -12,6 +12,12 @@ import {
   type DataTableSortingState,
 } from "@medusajs/ui";
 import { query, Row, useResource } from "../lib/api";
+import {
+  hasPortfolioList,
+  SalesPortfolioFilter,
+  salesPortfolioColumns,
+  useSalesPortfolio,
+} from "../lib/sales-portfolio";
 
 export function ErrorState({
   message,
@@ -63,6 +69,8 @@ export function RemoteTable({
   enableColumnVisibility?: boolean;
   pageSize?: number;
 }) {
+  const portfolioEnabled = hasPortfolioList(path);
+  const portfolio = useSalesPortfolio(portfolioEnabled);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize });
   const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState<DataTableSortingState | null>(null);
@@ -72,6 +80,7 @@ export function RemoteTable({
   const [filtering, setFiltering] = useState<DataTableFilteringState>({});
   const activeParams = {
     q: search,
+    ...(portfolioEnabled ? portfolio.query : {}),
     ...(enableSorting && sorting?.id
       ? { order: `${sorting.desc ? "-" : ""}${sorting.id}` }
       : {}),
@@ -87,17 +96,37 @@ export function RemoteTable({
     offset: pagination.pageIndex * pagination.pageSize,
     ...activeParams,
   });
+  useEffect(() => {
+    if (collection !== "orders" || !portfolio.context) return;
+    const values = new URLSearchParams(path.split("?")[1] || "");
+    new URLSearchParams(suffix).forEach((value, key) => values.set(key, value));
+    values.delete("limit");
+    values.delete("offset");
+    try {
+      sessionStorage.setItem(
+        `manta:order-export:${portfolio.context.user_id}`,
+        values.toString(),
+      );
+    } catch {
+      /* Export also works with URL parameters when storage is disabled. */
+    }
+  }, [collection, path, suffix, portfolio.context]);
   const resource = useResource(
-    path + (path.includes("?") ? "&" : "?") + suffix,
+    portfolio.loading || portfolio.error
+      ? null
+      : path + (path.includes("?") ? "&" : "?") + suffix,
     refreshKey,
   );
   const rows = (resource.data?.[collection] || []) as Row[];
   const instance = useDataTable<Row>({
     data: rows,
-    columns,
+    columns:
+      portfolio.context && ["companies", "orders"].includes(collection)
+        ? [...columns, ...salesPortfolioColumns(collection === "orders")]
+        : columns,
     getRowId: (row) => row.id,
     rowCount: resource.data?.count ?? rows.length,
-    isLoading: resource.loading,
+    isLoading: resource.loading || portfolio.loading,
     pagination: { state: pagination, onPaginationChange: setPagination },
     ...(enableSearch
       ? {
@@ -163,9 +192,22 @@ export function RemoteTable({
             </Text>
           )}
         </div>
-        {typeof actions === "function" ? actions(activeParams) : actions}
+        <div className="flex flex-wrap items-center gap-3">
+          <SalesPortfolioFilter
+            state={{
+              ...portfolio,
+              select: (value) => {
+                portfolio.select(value);
+                setPagination((p) => ({ ...p, pageIndex: 0 }));
+              },
+            }}
+          />
+          {typeof actions === "function" ? actions(activeParams) : actions}
+        </div>
       </div>
-      {resource.error ? (
+      {portfolio.error ? (
+        <ErrorState message={portfolio.error} retry={portfolio.refresh} />
+      ) : resource.error ? (
         <ErrorState message={resource.error} retry={resource.refresh} />
       ) : (
         <DataTable instance={instance}>

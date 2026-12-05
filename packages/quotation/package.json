@@ -1,0 +1,64 @@
+{
+  "name": "@mantajs/quotation",
+  "version": "1.0.0",
+  "description": "Buyer quote requests for Manta Core 1.0.3 and Medusa 2.23.1",
+  "files": [
+    ".medusa/server",
+    "README.md",
+    "docs",
+    "AGENTS.md",
+    "llms.txt",
+    "LICENSE",
+    "src/admin/shared/commerce/LICENSE"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./admin": {
+      "import": "./.medusa/server/src/admin/index.mjs",
+      "require": "./.medusa/server/src/admin/index.js",
+      "default": "./.medusa/server/src/admin/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-commercial-commerce.mjs --package quotation --write && medusa plugin:build",
+    "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@mantajs/core": "1.0.3",
+    "@tanstack/react-query": "5.107.1"
+  },
+  "peerDependencies": {
+    "@mantajs/core": "1.0.3",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/dashboard": "2.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "7.18.5",
+    "@medusajs/icons": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1"
+  },
+  "devDependencies": {
+    "@medusajs/cli": "2.23.1"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/medusa-b2b.git",
+    "directory": "packages/quotation"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "tag": "latest"
+  },
+  "homepage": "https://mantajs.com/docs/",
+  "bugs": {
+    "url": "https://github.com/manta-js/medusa-b2b/issues"
+  }
+}

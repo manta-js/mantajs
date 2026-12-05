@@ -1,0 +1,48 @@
+> Unpublished release candidate: `@mantajs/sales-proposals@1.0.0` with `@mantajs/core@1.0.3`. Check the final distribution receipt for executed qualification and archive identities. Registry availability is not asserted.
+
+# Manta sales-proposals
+
+
+- [Package reference](docs/index.md)
+- [Historical web edition (prior version)](https://37.agency/manta/releases/sales-proposals/0.1.1/r1/llms.txt)
+
+## Contract reference
+
+- [overview](docs/overview.md)
+- [installation](docs/installation.md)
+- [data](docs/data.md)
+- [api](docs/api.md)
+- [extensions](docs/extensions.md)
+- [use-cases](docs/use-cases.md)
+- [security](docs/security.md)
+- [operations](docs/operations.md)
+- [compatibility](docs/compatibility.md)
+- [release](docs/release.md)
+
+## English guides
+
+- [Sales Proposals — Scope and responsibilities — en](docs/overview.md)
+- [Sales Proposals — Installation and configuration — en](docs/installation.md)
+- [Sales Proposals — Data and invariants — en](docs/data.md)
+- [Sales Proposals — HTTP API and effects — en](docs/api.md)
+- [Sales Proposals — Public extensions — en](docs/extensions.md)
+- [Sales Proposals — Integration recipes — en](docs/use-cases.md)
+- [Sales Proposals — Security and authorization — en](docs/security.md)
+- [Sales Proposals — Operations and recovery — en](docs/operations.md)
+- [Sales Proposals — Compatibility and qualification — en](docs/compatibility.md)
+- [Sales Proposals — Release and support — en](docs/release.md)
+- [Sales Proposals — Documentation entry point — en](docs/index.md)
+
+## Guides en français
+
+- [Sales Proposals — Périmètre et responsabilités — en](docs/overview.md)
+- [Sales Proposals — Installation et configuration — en](docs/installation.md)
+- [Sales Proposals — Données et invariants — en](docs/data.md)
+- [Sales Proposals — API HTTP et effets — en](docs/api.md)
+- [Sales Proposals — Extensions publiques — en](docs/extensions.md)
+- [Sales Proposals — Recettes d’intégration — en](docs/use-cases.md)
+- [Sales Proposals — Sécurité et autorisations — en](docs/security.md)
+- [Sales Proposals — Exploitation et reprise — en](docs/operations.md)
+- [Sales Proposals — Compatibilité et qualification — en](docs/compatibility.md)
+- [Sales Proposals — Version et support — en](docs/release.md)
+- [Sales Proposals — Point d’entrée documentaire — en](docs/index.md)

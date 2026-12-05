@@ -32,7 +32,7 @@ export async function api<T = Record<string, any>>(
   return data as T;
 }
 export function useResource<T = Record<string, any>>(
-  path: string,
+  path: string | null,
   refreshKey = 0,
 ) {
   const [result, setResult] = useState<{ path: string; value: T } | null>(null);
@@ -42,6 +42,10 @@ export function useResource<T = Record<string, any>>(
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
   useEffect(() => {
     let current = true;
+    if (!path) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
     api<T>(path)

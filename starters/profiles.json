@@ -1,0 +1,7 @@
+[
+ {"id":"company-shop","title":"Atelier Cadeaux","description":"Boutique publique et achats pour vos entreprises","private":false,"automatic":false,"professional":false,"mixed":false,"self_registration":true,"quotes":false,"commerce_mode":"mixed"},
+ {"id":"reseller-portal","title":"Maison Alba Professionnels","description":"Portail privé pour les boutiques revendeuses agréées","private":true,"automatic":false,"professional":true,"mixed":false,"self_registration":false,"quotes":false,"commerce_mode":"b2b_only"},
+ {"id":"retail-reseller","title":"Maison Alba","description":"Boutique publique et collections pour revendeurs","private":false,"automatic":false,"professional":true,"mixed":true,"self_registration":false,"quotes":false,"commerce_mode":"mixed"},
+ {"id":"professional-supplier","title":"Comptoir des Artisans","description":"Fournitures et conditions négociées pour les professionnels","private":false,"automatic":true,"professional":true,"mixed":false,"self_registration":false,"quotes":true,"commerce_mode":"b2b_only"},
+ {"id":"complete-commerce","title":"Maison Alba Collection","description":"Achats personnels, cadeaux d’entreprise et revente","private":false,"automatic":false,"professional":true,"mixed":true,"self_registration":true,"quotes":false,"commerce_mode":"mixed"}
+]

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "package": "@b2b/bank-transfer",
+  "version": "0.2.1-medusa.2.23.1.0",
+  "docsRevision": 2,
+  "runtimeSource": "4b232bd5580dc7bcf483f2ee974128dd1d163621",
+  "medusaVersion": "2.23.1",
+  "docsUrl": null,
+  "historicalDocsUrl": "https://37.agency/manta/releases/bank-transfer/0.2.0/r1/llms.txt",
+  "distribution": "local unpublished PALAS port candidate",
+  "qualification": "feature-specific acceptance required before activation",
+  "files": {
+    "AGENTS.md": "c13f9c90ed8f4092146bcf6132be4878b2846816ac70f70ecf406f2175c2f040",
+    "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
+    "README.md": "022ebba198ae94b34f1bf75359b72dc39aefe64354617d5f9ac6ceb4c27f95ed",
+    "docs/api.md": "6da9d8c8c94f8e5c498d02e2eb6fbd4c3e2441dfd3ac9b831ada0f338d83f1cb",
+    "docs/compatibility.md": "5ac68cd0e1539007fcb3b5289abc6b4571372e701826065da273722aace22441",
+    "docs/data.md": "10dee1c65dc47a0e9d6f2fce9e01a7a0a3846741389cee1e404dcb8802256dd9",
+    "docs/extensions.md": "e81f6e6aad0b5336da6033ed6c22ad47dfb655b95067fc3888172c6c0ed52fa9",
+    "docs/history/release-manifest.medusa-2.23.0.json": "2befab8d3e54759e960bbfc72c325ea555752c143ef9590e87eb16cc59275ab0",
+    "docs/images/admin.png": "26932b72a34834400b0e79aa66715991febeb071c881a060442eb983ddd555d6",
+    "docs/index.md": "1fa95ffe97425b9d51e3da698b2245896a2d6c1178f8ea193cdb8db8bf4a0e47",
+    "docs/installation.md": "aa321731c98572207d5d07184e6a4954315770989997f5b5d5d4d61b01f70e83",
+    "docs/manifest.json": "4154e79e186b970028b4e709d50f1966c742bbc9149de3fcf16355df370e5f5e",
+    "docs/operations.md": "6c4adc3172c3f568f2379e8b0f900936805a37828490c97dbc580faebe288abd",
+    "docs/overview.md": "0ae3ff431b7b7be6bad5d21b956d4f8a9f79f19f9d80f3bab57f7be6c3a2d774",
+    "docs/release.md": "08c461d42a18b2ae1def448434a135e005e016cf8478157ffd3a09af73c262e5",
+    "docs/security.md": "14ba5c65e6e9243315ee4dec5a21371a1b766e2875793127a57664e77fdb0c53",
+    "docs/use-cases.md": "f77ca975de589350aefbba89064b549a1bc103cbc5ffd2fb0c833126a6c559a0",
+    "llms.txt": "f841490fe28809053f4a42a7c68d09b50a752ebc571b6a5e6deed186e502c5ce"
+  }
+}

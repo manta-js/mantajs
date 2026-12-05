@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useState } from "react";
+import { fetchAdminResponse } from "./client";
+export type Row = Record<string, any> & { id: string };
+export async function api<T = Record<string, any>>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  headers?: Record<string, string>,
+): Promise<T> {
+  const response = await fetchAdminResponse(path, {
+    method,
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...headers },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  let data: any = {};
+  if (response.status !== 204) {
+    try {
+      data = await response.json();
+    } catch {
+      // A missing optional route can return Express HTML. Keep its HTTP status
+      // so callers can distinguish absence from authentication/server failures.
+      throw Object.assign(
+        new Error(
+          response.ok
+            ? `Expected JSON response (${response.status})`
+            : `Request failed (${response.status})`,
+        ),
+        { status: response.status },
+      );
+    }
+  }
+  if (!response.ok)
+    throw Object.assign(
+      new Error(
+        typeof data?.message === "string" && data.message.trim()
+          ? data.message
+          : `Request failed (${response.status})`,
+      ),
+      { status: response.status },
+    );
+  return data;
+}
+export function useResource(path: string | null, refreshKey = 0) {
+  const [result, setResult] = useState<{
+    path: string;
+    value: Record<string, any>;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState<number>();
+  const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  useEffect(() => {
+    let current = true;
+    if (!path) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError("");
+    setStatus(undefined);
+    api(path)
+      .then((value) => {
+        if (current) setResult({ path, value });
+      })
+      .catch((e) => {
+        if (current) {
+          setError(e.message);
+          setStatus(e.status);
+        }
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [path, refreshKey, version]);
+  return {
+    data: result?.path === path ? result.value : null,
+    error,
+    status,
+    loading,
+    refresh,
+  };
+}
+export function query(params: Record<string, unknown>) {
+  return new URLSearchParams(
+    Object.entries(params)
+      .filter(
+        ([, value]) => value !== undefined && value !== null && value !== "",
+      )
+      .map(([key, value]) => [key, String(value)]),
+  ).toString();
+}
+export const date = (value?: string) =>
+  value ? new Date(value).toLocaleString() : "—";
+export const money = (value: unknown, currency = "eur") =>
+  typeof value === "number"
+    ? new Intl.NumberFormat("en", { style: "currency", currency }).format(value)
+    : "—";
+export const label = (value: unknown) =>
+  String(value || "—").replaceAll("_", " ");
