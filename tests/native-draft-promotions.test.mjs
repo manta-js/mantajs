@@ -1,3 +1,4 @@
+import { adaptCoreDraftRuntime } from "../scripts/adapt-core-draft-runtime.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -288,3 +289,26 @@ if (adapter) {
     });
   }
 }
+
+// Exercise the exact pipeline used by the standalone Core generator, including
+// the public customer, request-error, lifecycle and row-saving adaptations.
+test("public Core adaptations compose with the guarded promotion finalizer", async () => {
+  const source = adaptCoreDraftRuntime(raw, "/native", "/core");
+  const f = mount({ generated: source });
+  await f.save();
+  assert.deepEqual(f.events, ["draft-request", "draft-confirm", "close"]);
+  assert.equal(f.closed, true);
+  assert.ok(source.includes("mutationErrorReported = true;"));
+  assert.ok(source.includes("useBoundDraftItemEditors(preview.id)"));
+  assert.ok(source.includes('"aria-label": "Custom item title"'));
+  const header = source.slice(source.indexOf("var Header = () => {"), source.indexOf("var ID$1 ="));
+  assert.ok(!header.includes("Transfer ownership"));
+  assert.ok(!header.includes("Edit billing address"));
+});
+test("Core composition preserves the native section/version drift guards", () => {
+  for (const changed of [
+    raw.replace("@medusajs/draft-order 2.23.1", "@medusajs/draft-order 2.24.0"),
+    raw.replace("var PromotionForm =", "var PromotionFormChanged ="),
+    raw.replace("var PromotionItem =", "var PromotionItemChanged ="),
+  ]) assert.throws(() => adaptCoreDraftRuntime(changed, "/native", "/core"), /changed|version/i);
+});
