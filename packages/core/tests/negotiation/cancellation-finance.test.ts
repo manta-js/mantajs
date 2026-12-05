@@ -72,7 +72,7 @@ for (const [moduleKey, data] of [
 
 
 for (const collection of [
-  {},
+  { payment_sessions:[], payments:[] },
   { status:"not_paid", authorized_amount:0, captured_amount:0, refunded_amount:0, payment_sessions:[], payments:[] },
   { status:"canceled", authorized_amount:100, captured_amount:0, refunded_amount:0,
     payment_sessions:[{status:"canceled"}],payments:[{canceled_at:"2026-01-01",captures:[],refunds:[]}] },
@@ -92,7 +92,10 @@ test("refunded but uncleared native financial artifacts still require recovery, 
 test("configured canceled CPO history and a Bank proof without submission are not a live commitment",async()=>{
   const f=splitState({nativeDraft:true});const resolve=f.req.scope.resolve;
   const modules:any={
-    b2b_company_payment_options:{listOrderPaymentSchedules:async()=>[{status:"canceled"}],listPaymentRequests:async()=>[{status:"canceled"}]},
+    b2b_company_payment_options:{
+      listOrderPaymentSchedules:async(filter:any,config:any)=>[{id:"old_schedule",status:"canceled"}].filter(row=>row.status!==filter.status.$ne).slice(0,config.take),
+      listPaymentRequests:async(filter:any,config:any)=>[{id:"old_request",status:"canceled"}].filter(row=>row.status!==filter.status.$ne).slice(0,config.take),
+    },
     bank_transfer:{listBankTransferSubmissions:async()=>[],listBankTransferProofs:async()=>{throw new Error("Proof is not a financial commitment");}},
   };
   f.req.scope.hasRegistration=(key:string)=>key in modules;
@@ -152,6 +155,16 @@ for(const missing of ["payment_sessions","payments","captures","refunds"]) test(
   if(missing==="payment_sessions"||missing==="payments")delete collection[missing];
   else delete payment[missing];
   (f.native.payment_collections as any[]).push(collection);
+  await assert.rejects(cancel(f.req,f.res),(e:any)=>e.code === "commercial_draft_recovery_required");
+  assert.equal(f.p.status,"published");assert.equal(f.facts.length,0);
+});
+
+
+test("a configured adapter ignoring the unresolved-state filter fails closed",async()=>{
+  const f=splitState({nativeDraft:true});const resolve=f.req.scope.resolve;
+  const cpo={listOrderPaymentSchedules:async()=>[],listPaymentRequests:async()=>[{id:"ignored_filter",status:"canceled"}]};
+  f.req.scope.hasRegistration=(key:string)=>key==="b2b_company_payment_options";
+  f.req.scope.resolve=(key:string)=>key==="b2b_company_payment_options"?cpo:resolve(key);
   await assert.rejects(cancel(f.req,f.res),(e:any)=>e.code === "commercial_draft_recovery_required");
   assert.equal(f.p.status,"published");assert.equal(f.facts.length,0);
 });

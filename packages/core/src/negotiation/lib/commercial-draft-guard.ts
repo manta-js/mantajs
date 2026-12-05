@@ -18,7 +18,6 @@ const fields = [
   "payment_collections.payments.captures.amount", "payment_collections.payments.refunds.amount",
 ];
 function rows(value: unknown): any[] {
-  if (value == null) return [];
   if (!Array.isArray(value)) throw recovery();
   return value;
 }
@@ -76,16 +75,25 @@ export async function assertCommercialDraftMutable(scope: MedusaContainer, p: an
     const companyPayments = registered(scope, "b2b_company_payment_options");
     if (companyPayments) {
       const [schedules, requests] = await Promise.all([
-        companyPayments.listOrderPaymentSchedules({ order_id: p.draft_order_id }),
-        companyPayments.listPaymentRequests({ order_id: p.draft_order_id }),
+        companyPayments.listOrderPaymentSchedules(
+          { order_id: p.draft_order_id, status: { $ne: "canceled" } },
+          { take: 1, select: ["id", "status"] },
+        ),
+        companyPayments.listPaymentRequests(
+          { order_id: p.draft_order_id, status: { $ne: "canceled" } },
+          { take: 1, select: ["id", "status"] },
+        ),
       ]);
+      // SQL existence queries select unresolved states before applying take.
+      // Any returned row blocks, even if an adapter ignored the status filter.
       if (!Array.isArray(schedules) || !Array.isArray(requests) ||
-        schedules.some((row: any) => row?.status !== "canceled") ||
-        requests.some((row: any) => row?.status !== "canceled")) throw recovery();
+        schedules.length || requests.length) throw recovery();
     }
     const bank = registered(scope, "bank_transfer");
     if (bank) {
-      const submissions = await bank.listBankTransferSubmissions({ order_id: p.draft_order_id });
+      const submissions = await bank.listBankTransferSubmissions(
+        { order_id: p.draft_order_id }, { take: 1, select: ["id"] },
+      );
       if (!Array.isArray(submissions) || submissions.length) throw recovery();
     }
     // No OrderChange read: pending commercial editing alone is cancellable.
