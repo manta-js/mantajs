@@ -1,6 +1,6 @@
 # Operations and upgrades
 
-Core 1.0.3 owns the negotiation storage, historical module identities, migrations and shared recovery jobs. Register Core once and each installed facade once. Do not register the former proposition-management plugin alongside Core; preserve the database and private-file backups before upgrade. No duplicate ORM module or historical row import is required.
+Core 1.0.4 owns the negotiation storage, historical module identities, migrations and shared recovery jobs. Register Core once and each installed facade once. Do not register the former proposition-management plugin alongside Core; preserve the database and private-file backups before upgrade. No duplicate ORM module or historical row import is required.
 
 The facade itself owns no database migration or recovery job. Its workflow bootstrap activates its origin before requests. A missing/incompatible Core or duplicate capability registration fails startup. Removing a facade disables its origin without deleting negotiations; Core retains their history. Removing data is a separate retention decision.
 

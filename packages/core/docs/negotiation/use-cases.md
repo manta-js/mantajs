@@ -1,23 +1,30 @@
-# Recettes synthétiques
+# Synthetic integration recipes
 
-Préparer une application de test avec les plugins et providers décrits dans [installation](installation.md), une Company active, un Customer Buyer actif, ses adresses, un User marchand et un panier avec produits disponibles. Conserver les IDs réellement retournés ; remplacer toutes les variables des exemples. Utiliser des providers de paiement de test.
+Prepare an isolated [configured application](installation.md), active Company/Buyer, Company addresses, merchant User and purchasable products. Use returned IDs and test providers. These are verification requirements, not a current-edition qualification claim.
 
-## Demande depuis panier transféré
+<a id="demande-depuis-panier-transféré"></a>
+## Request from a transferred Cart
 
-Activer `customer_initiated` via l'Admin. Lire le preview avec une session Customer et conserver `fingerprint`. Envoyer le transfert avec une clé idempotente persistée avant le POST. Vérifier un seul dossier et le message initial ; rejouer avec même clé et corps, vérifier le même résultat. Pendant 202, garder le pointeur panier et reprendre le statut ; après succès, détacher le seul pointeur correspondant à la source. Vérifier que le panier source n'est plus commandable et qu'un nouveau panier reste éditable. Voir [API](api.md).
+Enable customer initiation. Read transfer preview with a Customer session and retain fingerprint. Persist an idempotency key before POST; verify one record/message and an identical replay. During 202 retain the Cart pointer and resume status; after success clear only the matching source pointer. Verify the source is unpurchasable and a distinct new Cart remains editable. The legacy RFQ copy API leaves its source independent; see [API](api.md).
 
-## Proposition marchande
+<a id="proposition-marchande"></a>
+## Merchant offer and pending editor
 
-Créer une préparation depuis Draft orders avec la Company et les composants natifs. Vérifier son absence en liste/détail Store. Compléter contact et livraison, puis utiliser Make available / share pour adopter le même draft. Si Payment Options est installé, configurer aussi les conditions Company avant publication. Le client voit le snapshot, envoie un message ou demande un changement ; le marchand édite et republie. Pendant une révision, le dossier reste dans Sales proposals et le Store conserve le dernier snapshot publié, sans possibilité d’accepter la révision de travail. L'accord confirme une seule fois et conserve le même ID natif devenu Order. Vérifier paiement différé séparément d'un paiement reçu.
+Create a Company preparation in Draft orders and verify it is absent from Store. Complete contact/shipping and use Make available/share to publish that same draft. If Payment Options is installed, configure Company terms. Discuss/request changes, save a new revision and republish; Store must retain the previous public snapshot without seeing private terms.
 
-## Refus et protections
+Open Items on a published offer without entering data, cancel and reload both Admin/Store: status, revision, expiry and snapshot must be unchanged and the observed revision remains acceptable. Repeat with pending item, promotion and shipping changes followed by Cancel. While pending/requested changes exist, confirmation must refuse before financial effects. After committing an edit, the resulting private revision requires publication; reopening/cancelling must not republish it.
 
-Refuser une offre côté client, puis vérifier qu'aucune conversion n'a lieu. Rejouer les lectures/écritures avec un Buyer d'une autre Company et avec un Buyer révoqué ; vérifier les refus. Essayer la conversion native directe d'un draft lié, une révision périmée et un second transfert source : ils doivent être refusés. Ne pas rendre un panier transféré achetable après refus.
+<a id="refus-et-protections"></a>
+## Rejection, retained cancellation and payment
 
-Nettoyage : arrêter seulement les processus et bases créés pour la recette, exporter les preuves expurgées, puis supprimer les données synthétiques via les APIs/services adaptés. Ne pas réutiliser les IDs d'une installation réelle.
+Reject as Buyer and verify no conversion. Separately cancel RFQs in requested, prepared draft, published and changes_requested states, including expired requests; verify terminal cancelled status, closed follow-up and preserved source Cart, draft, history and public document. Attempt edit/publish/confirm and stale revisions; they must fail. Reload and filter cancelled records in both Admins.
+
+Accept a published offer once; the same native draft ID becomes Order. Check the separate Payment badge against native Order: Authorized is not Paid; native captured means Paid, partial/refunded states remain distinct and an unreadable status is Unavailable. This uses native test collections, not a claim about real PSP settlement. Replay confirmation without a second Order.
+
+Retry reads/writes as a different Company's Buyer and a revoked Buyer. Try direct native conversion/deletion of a bound draft. Do not reopen a transferred Cart after refusal/cancellation. Stop only recipe-owned resources and retain sanitized evidence.
 
 ## Shared negotiation panels
 
 ![Shared negotiation panels in the integrated Medusa Admin](images/admin.png)
 
-This native Sales Proposal is the same draft created, edited and published through the real Admin UI in the creation/share scenario: revision 1, quantity 2 and EUR 160. The screenshot re-reads that published record; it was not published by an API fixture. The shared engine supplies its revision and document behavior through the Sales Proposals facade and adds no separate menu. Captured on Medusa 2.23.0 with synthetic data.
+Historical illustration captured on Medusa 2.23.0 with synthetic data: the same native draft was created, edited and published through the Admin, revision 1, quantity 2, EUR 160. It illustrates the facade/engine separation and does not qualify Core 1.0.4 or show its new cancellation/payment controls.

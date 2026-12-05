@@ -8,7 +8,7 @@ test("the facade installs directly on Core without the legacy engine package", a
   const manifest = JSON.parse(await readFile(resolve(__dirname, "../package.json"), "utf8"));
   assert.equal(manifest.name, "@mantajs/sales-proposals");
   assert.equal(manifest.version, "1.0.0");
-  assert.equal(manifest.peerDependencies["@mantajs/core"], "1.0.3");
+  assert.equal(manifest.peerDependencies["@mantajs/core"], "^1.0.4");
   assert.equal(manifest.dependencies?.["@b2b/proposition-management"], undefined);
 });
 

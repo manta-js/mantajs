@@ -1,13 +1,11 @@
-# Négociation intégrée — Core 1.0.3
+# Integrated negotiation — Core 1.0.4 candidate
 
-[Référence](index.md) · [Installation](installation.md) · [Migration](operations.md#passer-du-moteur-séparé-au-core-103)
+[Reference](index.md) · [Installation](installation.md) · [Migration](operations.md#upgrade-from-the-separate-engine)
 
-Le backend auparavant distribué dans `@b2b/proposition-management` est fourni directement par Core. Quotation et Sales Proposals utilisent le Core sans installer un troisième plugin technique. Leurs interfaces sont livrées par `@mantajs/quotation@1.0.0` et `@mantajs/sales-proposals@1.0.0`. Aucun menu ni widget de négociation n'est ajouté au Core.
+Core contains the backend formerly distributed as `@b2b/proposition-management`. Quotation 1.0.0 and Sales Proposals 1.0.0 candidates depend on Core `^1.0.4` and own the business UI; Core adds no negotiation menu/widget. Persistent module identities `b2b_proposition_management` and `b2b_offer_delivery`, migration history and record/draft IDs remain unchanged. Never register the old engine alongside Core.
 
-Les identités persistantes `b2b_proposition_management` et `b2b_offer_delivery`, les tables, les migrations et les IDs de dossiers/drafts restent conservés. Le changement de propriétaire du code n'autorise ni suppression des tables, ni réinitialisation des migrations. L'ancien plugin ne doit plus être déclaré parallèlement à Core 1.0.3.
+This edition adds terminal retained RFQ cancellation, reversible pending editor sessions and a native linked-order payment projection. It also retains the engine's existing payment compensation and Cart transfer protocols. Backend integrations use `@mantajs/core/negotiation`; old package imports are not compatibility aliases. Technical `negotiation/lib/*` exports are not stable general primitives or authorization boundaries.
 
-Le point d'entrée backend documenté devient `@mantajs/core/negotiation`. Les imports de l'ancien package ne sont pas des alias de compatibilité ; mettre à jour les appelants. Les imports techniques `@mantajs/core/negotiation/lib/*` ne sont pas des primitives stables ni des routes authentifiées. Le contrat commercial actuel et son raccord Draft/Order sont conservés ; ce déplacement ne crée pas un moteur universel de workflows.
+Qualification and publication of the current exact archive remain pending. Historical 1.0.3 receipts and source hashes are not relabelled as 1.0.4. The existing JSON release manifest is historical until a new receipt/manifest is generated from the final candidate. Publishing requires its own mandate and registry/archive verification. Licence [MIT](../../LICENSE); preserve native notices in the packages owning their UI.
 
-Le candidat et ses archives demandent une qualification propre, y compris upgrade depuis le moteur séparé et refus des accès natifs de contournement. Cette référence ne revendique ni publication npm ni qualification production achevée. La diffusion publique passe par npm après autorisation et vérification du registre. Licence [MIT](../../LICENSE), notices natives conservées dans les packages propriétaires de leurs interfaces.
-
-Signaler un défaut avec versions, empreintes et scénario expurgé via le support de l'application ou du distributeur. Ne pas joindre de jetons, secrets ou données client privées.
+Report sanitized scenarios with exact versions and hashes through the application/distributor support. Exclude credentials, private customer data and bank proofs.

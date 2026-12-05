@@ -1,8 +1,12 @@
 # Manta Core
 
+> Current local candidate: Core **1.0.4**, with Quotation/Sales Proposals **1.0.0** requiring Core **^1.0.4**. Exact-archive qualification is pending; no npm publication is announced. The published 1.0.3 installation example below remains a public-version example. Use the matched candidate archive for 1.0.4 qualification. Public Dashboard 1.0.3 is unchanged.
+
 `@mantajs/core` adds company purchasing accounts to Medusa. Customers keep their personal accounts and can also buy for several companies. Active buyers in a company share its carts, addresses and order history. Pricing, promotions, orders, payments, taxes and inventory continue to use native Medusa modules.
 
 Core is useful when purchasing accounts must outlive individual employees: a colleague can finish a shared cart, and the company keeps its order history when a buyer leaves. The storefront selects the personal or company context explicitly for each request.
+
+The [shared negotiation engine](docs/negotiation/index.md) and server-owned Company promotion context live in Core. Optional Quotation/Sales Proposals supply their own business UI and enable their origins; neither owns a second engine.
 
 Start with [installation and configuration](docs/installation.md), then check [compatibility](docs/compatibility.md). The reference documentation is included in the installed package.
 

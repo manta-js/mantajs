@@ -22,7 +22,7 @@ Company has one billing address and several shipping addresses. The phone number
 
 Pricing and promotions receive current `company_id`, `company_group_ids`, `commerce_type` and the effective channel. Personal CustomerGroups are excluded from B2B calculations without changing persisted identity. Global native rules still apply; Core introduces no “company > group > public” priority. Company membership alone implies neither a discount nor professional approval.
 
-The Admin provides Companies, CompanyGroups, B2B orders and audiences. Details, payments, shipments, returns and refunds remain native. Company Draft Orders use the native Draft engine; bilateral negotiation with publication/revision/expiration belongs to another plugin.
+The Admin provides Companies, CompanyGroups, B2B orders and audiences. Details, payments, shipments, returns and refunds remain native. Company Draft Orders use the native Draft engine; the shared bilateral negotiation engine with publication/revision/expiration is included in Core. [Quotation and Sales Proposals](negotiation/index.md) supply their respective business UI and origin activation; Core alone adds no negotiation screen.
 
 ## Boundaries
 
@@ -31,3 +31,8 @@ Core provides no holding/subsidiary structure, inherited permissions, Company pu
 Invitations, PDF invoices, credit, payment schedules and real PSPs are not provided by Core alone. A tax identifier in metadata creates no exemption. A channel distributes products; knowing it does not authorize Company access. A private portal adds its server policy to native and Company paths.
 
 The [five use cases and adoption decision](adoption.md) distinguish Core, application policy and add-ons. Compositions requiring qualification and historical evidence are distinguished in [compatibility](compatibility.md). A native capability or hook does not certify every provider or journey variant.
+
+
+## Negotiation and promotions
+
+Core owns the shared negotiation backend, native Draft/Order guards, Company promotion audience context and shipping promotion refresh. Quotation and Sales Proposals reuse that engine; native Medusa calculates discounts, taxes and totals. A personal CustomerGroup or client-supplied group cannot grant a Company discount. Current Core 1.0.4 adds retained cancelled RFQs, reversible pending native editing and a separate native payment display; see [negotiation](negotiation/index.md). Current exact-archive qualification is pending, independently of historical Core 1.0.3 receipts.

@@ -1,6 +1,6 @@
 # HTTP route inventory
 
-This inventory identifies source route exports and their owning package; it does not prove middleware execution, schema coverage, archive installation or HTTP success. Authentication, inputs, errors and native guards remain in [API](api.md). Core 1.0.3 provides the shared backend. Dedicated business collection routes are supplied by their installed facade. A capability never grants actor permissions.
+This inventory identifies source route exports and their owning package; it does not prove middleware execution, schema coverage, archive installation or HTTP success. Authentication, inputs, errors and native guards remain in [API](api.md). Core 1.0.4 candidate provides the shared backend. Dedicated business collection routes are supplied by their installed facade. A capability never grants actor permissions.
 
 | Methods | Path | Owner |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ This inventory identifies source route exports and their owning package; it does
 | GET | `/admin/b2b/companies/:company_id/carts/:cart_id/transfer-preview` | Core |
 | GET, POST | `/admin/b2b/companies/:company_id/propositions` | Core |
 | GET, POST | `/admin/b2b/companies/:company_id/propositions/:proposition_id` | Core |
+| POST | `/admin/b2b/companies/:company_id/propositions/:proposition_id/cancel` | Core |
 | GET, POST | `/admin/b2b/companies/:company_id/propositions/:proposition_id/delivery-requests` | Core |
 | GET, POST | `/admin/b2b/companies/:company_id/propositions/:proposition_id/documents` | Core |
 | GET | `/admin/b2b/companies/:company_id/propositions/:proposition_id/documents/:document_id/download` | Core |
@@ -21,6 +22,7 @@ This inventory identifies source route exports and their owning package; it does
 | POST | `/admin/b2b/companies/:company_id/propositions/:proposition_id/withdraw` | Core |
 | GET, POST | `/admin/b2b/companies/:company_id/quotes` | Core |
 | GET, POST | `/admin/b2b/companies/:company_id/quotes/:quote_id` | Core |
+| POST | `/admin/b2b/companies/:company_id/quotes/:quote_id/cancel` | Core |
 | GET, POST | `/admin/b2b/companies/:company_id/quotes/:quote_id/delivery-requests` | Core |
 | GET, POST | `/admin/b2b/companies/:company_id/quotes/:quote_id/follow-up` | Core |
 | GET | `/admin/b2b/companies/:company_id/quotes/:quote_id/follow-up/journal` | Core |
@@ -57,12 +59,14 @@ This inventory identifies source route exports and their owning package; it does
 | GET | `/store/b2b/companies/:company_id/carts/:cart_id/transfer-preview` | Core |
 | GET | `/store/b2b/companies/:company_id/propositions` | Core |
 | GET | `/store/b2b/companies/:company_id/propositions/:proposition_id` | Core |
+| POST | `/store/b2b/companies/:company_id/propositions/:proposition_id/cancel` | Core |
 | POST | `/store/b2b/companies/:company_id/propositions/:proposition_id/confirm` | Core |
 | GET | `/store/b2b/companies/:company_id/propositions/:proposition_id/documents` | Core |
 | GET | `/store/b2b/companies/:company_id/propositions/:proposition_id/documents/:document_id/download` | Core |
 | POST | `/store/b2b/companies/:company_id/propositions/:proposition_id/request-change` | Core |
 | GET, POST | `/store/b2b/companies/:company_id/quotes` | Core |
 | GET | `/store/b2b/companies/:company_id/quotes/:quote_id` | Core |
+| POST | `/store/b2b/companies/:company_id/quotes/:quote_id/cancel` | Core |
 | POST | `/store/b2b/companies/:company_id/quotes/:quote_id/confirm` | Core |
 | GET, POST | `/store/b2b/companies/:company_id/quotes/:quote_id/messages` | Core |
 | POST | `/store/b2b/companies/:company_id/quotes/:quote_id/reject` | Core |

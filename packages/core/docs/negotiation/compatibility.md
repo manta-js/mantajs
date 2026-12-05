@@ -1,23 +1,21 @@
-# Compatibilité — négociation de Core 1.0.3
+# Compatibility — Core 1.0.4 negotiation candidate
 
-[Référence](index.md) · [Installation](installation.md) · [Compatibilité Core](../compatibility.md)
+[Reference](index.md) · [Installation](installation.md) · [Core compatibility](../compatibility.md)
 
-| Élément | Cible de cette édition |
+| Component | Candidate target |
 | --- | --- |
-| Moteur backend | Fourni par `@mantajs/core@1.0.3` |
-| Plugins métier | `@mantajs/quotation@1.0.0`, `@mantajs/sales-proposals@1.0.0`, seuls ou ensemble |
-| Medusa/framework/Admin SDK et paquets natifs déclarés | 2.23.1 |
+| Backend engine | `@mantajs/core@1.0.4` |
+| Business facades | Quotation 1.0.0 and/or Sales Proposals 1.0.0, Core dependency/peer `^1.0.4` |
+| Medusa/framework/Admin SDK and declared native packages | 2.23.1 |
 | UI | 4.3.1 |
-| React / React DOM | 19.3.1 dans les parcours cibles |
+| React / React DOM | 19.3.1 target journeys |
 | React Router | 7.18.5 |
-| Outils de qualification cibles | Node 24.14.1, npm 11.21.3, TypeScript 6.0.3 |
-| Persistance | PostgreSQL, modules natifs et Core colocalisés |
-| Dashboard | Manta Dashboard 1.0.2 facultatif, composition à vérifier séparément |
+| Qualification toolchain target | Node 24.14.1, npm 11.21.3, TypeScript 6.0.3 |
+| Persistence | PostgreSQL, native modules and Core colocated |
+| Optional navigation | Public Manta Dashboard 1.0.3, unchanged; qualify this composition separately |
 
-Le minimum Node déclaré n'est pas une qualification de toutes les versions admises. Conserver les peers natifs alignés et une seule identité React/ExtensionContext. Aucun fichier natif Medusa ni paquet installé n'est à patcher ou réécrire après installation.
+Align native peers and keep one React/ExtensionContext identity. No installed/native file patch is required. Core supplies the engine without negotiation screens/origins; facades or a custom backend capability enable each origin. This edition adds cancelled status, pending-edit guards and native payment display; it does not supply arbitrary workflows, multiple approvals or an extra ACL engine.
 
-Core seul embarque les modules et protections backend sans ajouter d'écran de négociation ni activer une origine métier. Chaque plugin actif apporte ses interfaces ; un plugin tiers peut enregistrer une capacité backend avec le contrat public. Cette édition conserve les statuts, DTO et règles commerciales historiques. Elle ne promet pas un workflow arbitraire, des approbations multiples ou un moteur ACL supplémentaire.
+Documents, Company Payment Options, Bank Transfer and Sales Representative have independent versions/receipts. Without Sales Representative there is no portfolio filter. Installing a package qualifies no external provider. Synthetic system payment does not certify a real PSP; Linux OSS tests do not certify Enterprise/RBAC, SMTP, S3, Medusa Cloud Search or an SLA. The Node minimum is not qualification of every admitted version.
 
-Documents, Company Payment Options, Bank Transfer et Sales Representative sont des intégrations facultatives avec leurs propres versions et reçus. L'absence de Sales Representative n'active ni profil commercial ni filtrage de portefeuille. La présence d'un package ne qualifie pas ses providers externes. Le paiement système synthétique ne constitue pas une preuve PSP réel ; Linux/OSS ne qualifie pas Enterprise/RBAC, SMTP, S3, Medusa Cloud Search ou un SLA.
-
-Le reçu final doit lier SHA, archives et empreintes aux installations Core seul, chaque plugin seul et les deux ensemble, aux migrations neuve/upgrade/rejeu, aux refus d'accès, à la concurrence/reprise et aux interfaces intégrées. Les preuves des anciennes éditions du moteur séparé restent historiques. Aucun ancien compteur ou capture ne remplace la qualification de cette composition. La disponibilité npm doit être vérifiée après une publication distinctement autorisée.
+**Current-edition qualification is pending.** The final receipt must bind exact SHA/archive hashes to Core-only, each facade alone and both together, fresh/upgrade/replayed migrations, access refusals, concurrency/recovery and both Admins. Historical 1.0.3/earlier receipts, counts and screenshots retain their original scope and cannot qualify 1.0.4. No registry publication is asserted here.

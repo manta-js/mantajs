@@ -1,4 +1,4 @@
-> Unpublished release candidate: `@mantajs/sales-proposals@1.0.0` with `@mantajs/core@1.0.3`. Check the final distribution receipt for executed qualification and archive identities. Registry availability is not asserted.
+> Unpublished release candidate: `@mantajs/sales-proposals@1.0.0` with `@mantajs/core@1.0.4`. Check the final distribution receipt for executed qualification and archive identities. Registry availability is not asserted.
 
 # Sales Proposals: scope and lifecycle
 

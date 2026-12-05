@@ -1,11 +1,11 @@
-# Négociation backend — Core 1.0.3
+# Backend negotiation — Core 1.0.4 candidate
 
-[Référence Core](../index.md) · [Compatibilité](compatibility.md)
+[Core reference](../index.md) · [Compatibility](compatibility.md)
 
-Le moteur de négociation est fourni par `@mantajs/core@1.0.3`. Il conserve les dossiers commerciaux, leurs révisions, la photographie publiée, les décisions et les protections de concurrence/reprise. Il s'appuie sur les Draft Orders natifs Medusa. Il n'ajoute aucun menu, page ni widget de négociation au Core.
+`@mantajs/core@1.0.4` contains the shared negotiation engine: commercial records, revisions, published snapshots, decisions and concurrency/recovery guards backed by native Medusa Draft Orders. Core adds no negotiation menu, page or widget.
 
-`@mantajs/quotation@1.0.0` apporte les demandes de devis initiées par l'acheteur ; `@mantajs/sales-proposals@1.0.0` apporte les propositions initiées par le marchand. Chaque plugin livre son interface et active son origine ; les deux utilisent une seule instance du moteur. Une application peut aussi activer une origine depuis un plugin backend propre avec le [contrat d'extension](extensions.md).
+`@mantajs/quotation@1.0.0` enables customer requests; `@mantajs/sales-proposals@1.0.0` enables merchant proposals. These candidates require Core `^1.0.4`. Each facade owns its UI and enables its origin; both use one engine. A custom backend plugin can enable an origin through the [extension contract](extensions.md).
 
-Pour intégrer : [domaine](overview.md), [installation](installation.md), [API](api.md), [recettes](use-cases.md). Pour étendre : [données](data.md), [exports et frontières](extensions.md), [sécurité](security.md). Pour exploiter : [reprise](operations.md), [compatibilité](compatibility.md), [version](release.md). La [référence détaillée](reference.md) décrit transfert, suivi et confirmation. [Documents](documents.md) et [notification](delivery.md) sont des intégrations facultatives.
+Integrate through [domain](overview.md), [installation](installation.md), [API](api.md) and [use cases](use-cases.md). Extend through [data](data.md), [exports](extensions.md) and [security](security.md). Operate through [recovery](operations.md), [compatibility](compatibility.md) and [release](release.md). The [detailed reference](reference.md) covers transfer, follow-up and confirmation. [Documents](documents.md) and [transactional delivery](delivery.md) are optional.
 
-Cette édition conserve le workflow commercial existant, ses statuts et son raccord Draft/Order. Elle ne constitue pas un moteur universel de workflows, de validations multiples ou de signature. Les recettes décrivent les vérifications attendues ; seul le reçu de livraison du candidat exact atteste celles réellement exécutées. Aucune disponibilité npm n'est affirmée par cette documentation candidate.
+This edition adds terminal retained RFQ cancellation, reversible pending native editing and a separate native payment display. It does not provide arbitrary workflows, multiple approvals or signatures. Current-edition qualification is pending the exact candidate/archive receipt. Earlier 1.0.3 receipts and screenshots remain historical; these pages announce no npm publication.

@@ -1,22 +1,23 @@
-# Installer la négociation du Core 1.0.3
+# Install negotiation in Core 1.0.4
 
-[Référence](index.md) · [Installation Core](../installation.md) · [Exploitation](operations.md)
+[Reference](index.md) · [Core installation](../installation.md) · [Operations](operations.md)
 
-Le moteur fait partie de Core. Ne pas installer ni déclarer séparément `@b2b/proposition-management` avec Core 1.0.3 : cela enregistrerait deux fois les mêmes modules, protections et workflows.
+The engine is included in Core. Do not separately install/register `@b2b/proposition-management`: that would duplicate shared modules, guards and workflows.
 
-## Préparer l'application
+<a id="préparer-lapplication"></a>
+## Prepare the application
 
-Utiliser une application Medusa 2.23.1 fonctionnelle avec PostgreSQL, son provider de verrouillage et ses configurations région/devise, catalogue, stock, taxe, livraison et paiement. Versions natives exactes : [compatibilité](compatibility.md). Préserver sa configuration File, Redis, CORS et authentification. Node 24.14.1 et npm 11.21.3 sont les outils cibles de la qualification ; le minimum Node déclaré n'atteste pas l'exécution de toutes ses versions.
+Use a working Medusa 2.23.1 application with PostgreSQL, native locking and its configured region/currency, catalogue, stock, tax, shipping and payment providers. Preserve File, Redis, CORS and authentication settings. See [exact peers](compatibility.md). Node 24.14.1/npm 11.21.3 are qualification targets; the declared Node minimum is not a tested version matrix.
 
-Les archives ci-dessous sont les fichiers locaux exacts identifiés par le reçu du candidat. Elles servent à la qualification avant publication npm ; aucun accès au monorepo n'est nécessaire.
+Qualification of this candidate is pending. Before npm publication, use the exact local archives identified by the final receipt, without requiring the source monorepo.
 
-## Core seul
+## Core alone
 
 ```sh
-npm install --strict-peer-deps "${CORE_ARCHIVE:?Set CORE_ARCHIVE to Core 1.0.3 archive}"
+npm install --strict-peer-deps "${CORE_ARCHIVE:?Set CORE_ARCHIVE to the Core 1.0.4 candidate archive}"
 ```
 
-Ajouter uniquement Core aux plugins existants :
+Add only Core to the existing plugins array:
 
 ```ts
 plugins: [
@@ -24,17 +25,16 @@ plugins: [
 ]
 ```
 
-Le service est disponible sans origine d'initiation active ni interface de négociation. Core conserve ses interfaces Company habituelles. Pour un plugin backend propre, consulter [extensions](extensions.md).
+The backend is present without negotiation UI or active initiation origins. Existing Company interfaces remain available. A backend plugin can use the [extension contract](extensions.md).
 
-## Quotation et/ou Sales Proposals
+<a id="quotation-etou-sales-proposals"></a>
+## Quotation and/or Sales Proposals
 
-Pour Quotation seul, installer son archive 1.0.0 et celle de Core ensemble :
+Install compatible facade 1.0.0 archives together with Core 1.0.4 (`^1.0.4` dependency/peer):
 
 ```sh
 npm install --strict-peer-deps "${CORE_ARCHIVE:?Set CORE_ARCHIVE}" "${QUOTATION_ARCHIVE:?Set QUOTATION_ARCHIVE}"
 ```
-
-Puis déclarer Core et le plugin installé :
 
 ```ts
 plugins: [
@@ -43,7 +43,7 @@ plugins: [
 ]
 ```
 
-Pour Sales Proposals seul, remplacer Quotation par `@mantajs/sales-proposals` et utiliser son archive 1.0.0. Pour les deux, installer les trois archives dans la même commande stricte et déclarer les deux plugins une seule fois après Core. Il n'existe aucune entrée de moteur supplémentaire.
+For Sales Proposals alone, substitute its archive and `@mantajs/sales-proposals` entry. For both, install all three archives together and declare each once after Core. There is no separate engine entry.
 
 ```sh
 npx medusa db:migrate
@@ -51,10 +51,11 @@ npx medusa build
 npx medusa start
 ```
 
-Les menus métier et éditeurs viennent des plugins installés. Chaque origine est refusée si sa capacité manque. Sans réglage persisté, les origines installées autorisent leur initiation ; un réglage `false` explicite reste respecté. Un réglage d'initiation désactivé ne clôt pas les dossiers existants.
+Each facade supplies its menus/editors and enables its origin. Missing capabilities refuse their origins. Without persisted settings, installed origins permit initiation; an explicit false remains respected. Disabling initiation does not close existing records.
 
-## Intégrations facultatives
+<a id="intégrations-facultatives"></a>
+## Optional integrations
 
-Company Payment Options et Bank Transfer ajoutent leurs conditions étendues ; ils ne sont pas requis pour une négociation native. Sans eux, la confirmation convertit le draft natif et ne configure aucun PSP. Documents, ses providers et templates applicatifs se configurent séparément selon [Documents](documents.md). La livraison d'une offre par email exige l'activation du module et un provider Notification natif selon [notification](delivery.md). Installer chaque intégration dans une version compatible identifiée par son reçu, sans `--force` ni `--legacy-peer-deps`.
+Company Payment Options and Bank Transfer provide extended terms; negotiation also works without them. Core-only confirmation converts the native draft without configuring a PSP or an extended schedule. The payment display still reads the native linked Order. Configure Documents/providers/templates through [Documents](documents.md), and explicit email delivery through [Notification](delivery.md). Use separately matched and qualified integration versions, never `--force` or `--legacy-peer-deps`. Optional Manta Dashboard 1.0.3 is unchanged and needs its own composition check.
 
-Pour une mise à jour depuis l'ancien moteur, suivre [la procédure de migration](operations.md#passer-du-moteur-séparé-au-core-103). Ne pas appliquer une recette de qualification sur des données de production.
+For migration from the separate engine, see [operations](operations.md#upgrade-from-the-separate-engine). Rehearse upgrades on synthetic/copied data, never qualify on production data.

@@ -8,9 +8,9 @@ Company-scoped compatibility API roots are `/admin/b2b/companies/:company_id/quo
 
 Publish an existing Company draft with POST /admin/b2b/draft-orders/:id/proposal. Send the observed draft_version and, when available, revision; expires_at is optional. It adopts the same native Order ID. A stale version returns conflict rather than publishing an unobserved revision.
 
-The shared detail actions include publish, withdraw, request-change, confirm, reject, messages, followup, followup-journal and notes on their existing company-scoped routes. Input revision/version is required where the action mutates a concurrent commercial revision; do not guess it. The installed shared engine API reference supplies the complete route/body inventory.
+The shared detail actions include publish, withdraw, cancel (customer-origin RFQ only), request-change, confirm, reject, messages, followup, followup-journal and notes on their existing company-scoped routes. Input revision/version is required where the action mutates a concurrent commercial revision; do not guess it. The installed shared engine API reference supplies the complete route/body inventory.
 
-Errors: 401 missing authentication; 403 missing Company rights or disabled initiation; 404 missing/wrong Company/uninstalled feature record; 409 stale revision, busy cart, expired offer or transfer conflict; 400 invalid fields. Native editor routes are restricted to the bound negotiation/draft and expected revision. Confirmation is the supported conversion path.
+Errors: 401 missing authentication; 403 missing Company rights or disabled initiation; 404 missing/wrong Company/uninstalled feature record; 409 stale revision, busy cart, pending native edit or transfer conflict; 400 invalid fields and inherited business validations, including some expired-offer refusals. Native editor routes are restricted to the bound negotiation/draft and expected revision. Confirmation is the supported conversion path.
 
 
 ## Shared contract, identity and versions
@@ -23,7 +23,7 @@ The Admin collection defaults limit=20 and offset=0. q<=200; limit1..100; order 
 
 For a mutation keep the returned commercial revision; native editor writes send x-b2b-proposition-revision as a positive integer and receive proposition_revision plus X-B2B-Proposition-Revision. Follow-up expected_version is a separate counter. Cart transfer Idempotency-Key is a separate16–128character key. Draft publication also checks native draft_version. These values cannot substitute for each other.
 
-Publication returns the same proposal/Order binding; editing invalidates acceptance before changing native data. A stale action must be refused without silently fetching and accepting a newer revision. An already confirmed identical retry returns the same native Order, while a competing financial operation is refused. This does not promise exactly-once external email/payment delivery. Use the engine's supported confirmation facade rather than native draft conversion or generic workflow execution.
+Publication returns the same proposal/Order binding; opening/staging/cancelling a pending native editor preserves the commercial revision; a direct write or confirmed edit creates a private revision. Pending/requested changes block acceptance and publication under the financial lease, including the authoritative confirmation wrapper before effects. A stale action must be refused without silently fetching and accepting a newer revision. An already confirmed identical retry returns the same native Order, while a competing financial operation is refused. This does not promise exactly-once external email/payment delivery. Use the engine's supported confirmation facade rather than native draft conversion or generic workflow execution.
 
 ## Complete synthetic read/refusal examples
 
@@ -40,3 +40,12 @@ curl -i "$BACKEND_URL/store/b2b/companies/$COMPANY_ID/quotes/$PROPOSITION_ID" \
 ```
 
 Successful detail uses proposition plus the quote alias on quotes endpoints. The historical Medusa 2.23.0 campaign observed that Medusa normalized HTTP409 CONFLICT responses to `code:"invalid_state_error"` and a generic native message; business identifiers documented by the shared engine are internal diagnostics, not guaranteed HTTP JSON codes. Re-read the record/revision after a conflict. Other native error envelopes retain type/message and an optional code; legacy transition failures can be400 invalid_data rather than409. A denied cross-Company ID can be403 or404 according to the guard. Inspect absence of stock/payment/order mutations as well as HTTP status. These examples are a reproducible contract, not runtime evidence for a particular host.
+
+
+## Retained RFQ cancellation and native payment display
+
+Core 1.0.4 supplies POST `/admin/b2b/companies/:company_id/propositions/:proposition_id/cancel` and its Store counterpart, with `quotes/:quote_id/cancel` aliases. Body is `{revision,message?}` (optional trimmed message 1..4000). Only customer-origin requests in requested, draft, published or changes_requested can be cancelled, including expired ones. Admin requires native Order update rights; Store rechecks current active Buyer membership and visibility. Cancellation is terminal cancelled, closes follow-up, and retains the native draft, source Cart, snapshots and audit history. Replays return the first decision. Edit/publish/confirm are refused afterward. This is separate from rejection/withdrawal and native Order cancellation/refunds.
+
+Opening/cancelling an unchanged published native Items editor preserves its status/revision/expiry/snapshot; while native pending/requested changes exist, acceptance is explicitly refused. A saved private revision still needs publication after a later Cancel. No Cancel action implicitly republishes it.
+
+Confirmed means accepted/converted, not paid. The read-only `payment` projection is null before confirmation, otherwise `{order_id,status}` from native Medusa Order aggregation. Captured displays Paid; Authorized, partial capture/refunds and Unavailable stay distinct. Unknown/failed native reads give status:null. No payment/provider payload is copied into negotiation history/storage. The existing View order action opens the linked native Order.

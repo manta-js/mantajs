@@ -1,14 +1,20 @@
-# Exploitation et reprise
+# Operations and recovery
 
-Le job `b2b-recover-cart-transfers` tourne chaque minute et examine au plus 25 transferts interrompus par passage. Il réutilise locks, lease et fencing. `needs_recovery` et `conflict_detected` nécessitent une revue humaine ; ils ne sont pas repris automatiquement. Les logs du worker exposent comptes, IDs et codes, sans snapshots client. Surveiller ces files, transferts durablement non stabilisés et échecs de reprise.
+The `b2b-recover-cart-transfers` job runs each minute and examines at most 25 interrupted transfers per pass through the same locks, lease and fencing. `needs_recovery` and `conflict_detected` require human review and are not automatically resumed. Logs expose counts, IDs and error codes, never customer snapshots. Monitor unsettled transfers and recovery failures.
 
-La confirmation tient une exclusion PostgreSQL pendant l'opération ; Redis seul ne fournit pas cette garantie. Une connexion SQL perdue ne clôt pas une opération déjà envoyée à un PSP. Une compensation différée peut nécessiter une intervention humaine ; aucun worker ne la reprend. Voir les limites détaillées dans la [référence](reference.md#commercial-writes-and-confirmation-commit).
+Confirmation holds PostgreSQL exclusion through its effects; Redis alone cannot supply that guarantee. Losing the SQL connection does not undo a request already sent to a PSP. Deferred compensation may require human action; no compensation-retry worker exists. See [confirmation limits](reference.md#commercial-writes-and-confirmation-commit).
 
-Avant upgrade : suspendre les écritures, sauvegarder PostgreSQL/configuration, installer ensemble les archives compatibles, migrer une copie synthétique représentative, comparer dossiers/messages/liens natifs, rejouer les parcours, puis appliquer la procédure de livraison de l'application. Vérifier migration neuve et upgrade séparément. Conserver le reçu et les empreintes des archives.
+Before upgrade, pause writes, back up database/configuration/lockfile/archives and prove restoration. Install compatible archives together, migrate a representative isolated copy, compare records/messages/native bindings and exercise positive/negative journeys before reopening writes. Check fresh migration and upgrade separately; retain exact receipts/hashes.
 
-Pour retirer un plugin métier : traiter les transferts ouverts et gels, exporter les dossiers et désactiver ses appelants. Le moteur, ses jobs et les protections des drafts liés restent dans Core ; ne pas retirer ces protections. Les dossiers d’une origine absente deviennent indisponibles par les API ; réinstaller son plugin compatible doit permettre de les retrouver. Ne pas supprimer les tables ni libérer un panier transféré par CRUD. Une Order native conserve son identité. Retirer Core lui-même exige un plan de migration des données et de remplacement des protections ; le rollback SQL des tables métier peut détruire les négociations.
+Before facade removal, settle open transfers/holds, export records and disable callers. Core retains the engine/jobs/bound-draft guards; never remove those protections or delete tables to disable a facade. Missing-origin records become unavailable through APIs and can be found after compatible reinstallation. Do not release transferred carts or remove bound drafts through CRUD. Removing Core itself requires a data/guard migration plan.
 
-Aucun budget de volume/latence ni exploitation multi-instance complet n'est qualifié par cette reprise. Les mesures doivent comparer même dataset, même composition et même environnement.
+No latency/volume/SLA or full multi-instance operating qualification is implied. Compare measurements on identical datasets, composition and environment.
+
+## Cancelled requests and pending native sessions
+
+Cancellation is a retained terminal decision, not a deletion job. Migration20261205120000 adds the enum value and refuses rollback if any cancelled record exists. Do not rewrite cancelled to withdrawn/rejected to bypass that refusal. Keep source Cart, native draft, public snapshots and audit history. Confirmed records use native Order cancellation/refund processes instead.
+
+A published editor can be opened and cancelled without a new commercial revision. If its pending/requested native change cannot be cancelled, acceptance remains blocked. Inspect the bound native change under the normal merchant workflow; never force publication or clear commercial history. A saved private revision remains private after a later Cancel. An unavailable Payment badge means the native status read failed/is unrecognized, not that funds were received or missing; inspect the linked native Order/provider.
 
 ## RFQ Customer actor and native edit history
 
@@ -44,15 +50,16 @@ PostgreSQL data. It does not constitute an automatic production repair command o
 qualify a bulk backfill. Each deployment needs a reviewed, explicitly scoped
 operator procedure before reopening affected historical offers.
 
-## Passer du moteur séparé au Core 1.0.3
+<a id="passer-du-moteur-séparé-au-core-103"></a>
+## Upgrade from the separate engine
 
-1. Suspendre les écritures et les workers de l'ancienne application. Sauvegarder la base, la configuration, le lockfile et les archives actuellement installées ; vérifier leur restauration sur une copie isolée.
-2. Installer ensemble Core 1.0.3 et les versions compatibles des plugins utilisés. Remplacer les anciens noms des deux plugins par `@mantajs/quotation` et `@mantajs/sales-proposals` dans la configuration. Retirer la déclaration `@b2b/proposition-management` : Core enregistre désormais lui-même ces modules, hooks, jobs et protections.
-3. Conserver les identités `b2b_proposition_management` et `b2b_offer_delivery`, les tables et le journal des migrations. Ne pas exécuter de désinstallation destructive de l'ancien module ; ne pas renommer les IDs de dossiers, drafts ou commandes.
-4. Exécuter `npx medusa db:migrate`, puis un rejeu. Comparer les dossiers, révisions, messages, gels, demandes d'envoi et liens natifs avant/après. Construire l'Admin et rejouer les parcours positifs/négatifs avant de reprendre les écritures.
-5. Vérifier qu'un seul moteur et une seule instance de chaque job/policy sont enregistrés. Les anciens imports de l'application doivent pointer vers les nouveaux exports Core documentés.
+1. Pause the old application's writes/workers. Back up database, configuration, lockfile and installed archives; prove restoration in isolation.
+2. Install Core 1.0.4 candidate and matched facades/add-ons. Replace old facade names with `@mantajs/quotation` and `@mantajs/sales-proposals`; remove the standalone `@b2b/proposition-management` plugin declaration. Core now registers those modules/hooks/jobs/guards once.
+3. Retain `b2b_proposition_management` and `b2b_offer_delivery` identities, tables and migration journal. Never destructively uninstall the old module, rename records/drafts/orders or reset migration history.
+4. Run `npx medusa db:migrate` and replay. Compare revisions, messages, holds, delivery requests and native links. Build Admin and execute allowed/denied journeys before reopening writes. Upgrading from integrated Core 1.0.3 also applies the additive cancellation migration without rewriting earlier decisions.
+5. Verify a single engine and instance of each job/policy. Update application imports to the documented Core exports.
 
-En cas de rollback, arrêter les écritures et restaurer ensemble le code, la configuration et la sauvegarde validée avant de rouvrir l'application. Un retour de version du package seul ne restaure pas des données modifiées entre-temps. Ne pas lancer deux applications anciennes/nouvelles contre la même base pendant cette opération. La recette d'upgrade doit être exécutée sur le candidat exact ; cette procédure ne prétend pas qu'elle l'a déjà été.
+Rollback restores code, configuration and the validated backup together with writes stopped. A package downgrade alone does not restore changed data. Never run old/new apps concurrently against the same database during this operation. These instructions are a rehearsal contract, not evidence that the current exact candidate has passed it.
 
 ## Shipping promotion context
 

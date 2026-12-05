@@ -1,12 +1,13 @@
-# Étendre la négociation backend du Core
+# Extend Core backend negotiation
 
-[Référence](index.md) · [Sécurité](security.md) · [Confirmation](reference.md#commercial-writes-and-confirmation-commit)
+[Reference](index.md) · [Security](security.md) · [Confirmation](reference.md#commercial-writes-and-confirmation-commit)
 
-Le point d'entrée public est `@mantajs/core/negotiation`. Il est utilisable par un plugin backend sans installer Quotation ou Sales Proposals. Son import ne crée aucun écran ni rôle. Les services CRUD et helpers techniques restent réservés au backend de confiance ; une capacité enregistrée ne donne jamais des droits à l'acteur.
+The public backend entry is `@mantajs/core/negotiation`, usable without either facade. Importing it creates no UI/role. CRUD services and technical helpers assume trusted backend code; enabling a capability never authorizes an actor.
 
-## Activer son propre usage
+<a id="activer-son-propre-usage"></a>
+## Enable a custom usage
 
-Dans un loader backend exécuté après l'enregistrement des modules, enregistrer une seule fois la capacité :
+In a backend loader after module registration, register the capability once:
 
 ```ts
 import { registerNegotiationFeature } from "@mantajs/core/negotiation"
@@ -17,46 +18,44 @@ registerNegotiationFeature(container, {
 })
 ```
 
-Les IDs commencent par une lettre minuscule, puis acceptent lettres minuscules, chiffres et tirets, pour une longueur maximale de 64. `origins` est non vide et ne contient que `customer` ou `merchant`. Les objets utilisant les IDs réservés `quotation` ou `sales-proposals`, les configurations invalides et les doublons échouent au démarrage. La configuration est copiée et figée sur la même instance de service. Les deux chaînes `"quotation"` et `"sales-proposals"` restent le contrat d'activation des plugins officiels. `negotiationFeatures(container)` indique les origines actives ; `assertNegotiationOrigin(container, origin)` refuse une origine indisponible.
+IDs start with a lowercase letter, then lowercase letters/digits/hyphens, at most 64 characters. Origins is nonempty and contains only customer/merchant. Invalid or duplicate registrations and objects using reserved quotation/sales-proposals IDs fail startup. Configuration is copied/frozen on that service instance. The two official string registrations remain their activation contract. `negotiationFeatures(container)` reports enabled origins; `assertNegotiationOrigin` refuses absent ones.
 
-Cette activation réutilise le modèle commercial et ses statuts existants ; elle ne permet pas de définir une machine à états arbitraire. Le plugin appelant possède ses routes, son workflow et son interface. Il doit authentifier l'acteur, vérifier ses permissions et son contexte Company avant chaque opération. Pour un Customer :
+This activates the existing commercial model, not an arbitrary state machine. The caller owns its routes/workflow/UI and must authenticate the actor, authorize permissions and validate Company context before each operation. For Customer access:
 
 ```ts
 import { requireCompany } from "@mantajs/core/workflows"
 
-// authenticatedCustomerId provient de la session native vérifiée, jamais du corps HTTP.
+// Derive authenticatedCustomerId from the verified native session, never the body.
 await requireCompany(container, companyId, authenticatedCustomerId)
 ```
 
-Un User marchand ou un système doit aussi avoir été autorisé par l'application ; omettre le Customer n'est pas un raccourci d'autorisation.
+Merchant/system callers also need application authorization; omitting Customer is no authorization shortcut.
 
-## Surface publique
+<a id="surface-publique"></a>
+## Public surface
 
-| Export | Contrat |
+| Export | Contract |
 | --- | --- |
-| `registerNegotiationFeature`, `negotiationFeatures`, `assertNegotiationOrigin` | Activation backend et refus d'une origine absente ; aucune ACL. |
-| `NegotiationFeature`, `NegotiationOrigin` | Types d'enregistrement et des origines, définis par les déclarations livrées. |
-| `confirmProposition`, `ConfirmPropositionInput` | Façade de confirmation sécurisée ; préparer les paiements selon le contrat financier, sous `withPropositionLease`. |
-| `withPropositionLease` | Exclusion backend pour une mutation négociée ; ne remplace pas l'autorisation Company. |
-| `generatePublishedOfferDocumentWorkflow` | Génération d'un document à partir d'une offre publiée, si Documents/profils sont configurés. |
-| `projectPublishedOfferDocument`, `generatePublishedOfferDocument` | Projection immuable et génération backend ; autoriser le demandeur avant appel. |
-| `assertRevision`, `assertTransition` | Contrôles de révision et transitions du modèle commercial actuel. |
-| `lifecycleOf`, `lifecycleView`, `isStoreVisible` | Dérivations/projections du cycle de vie ; pas un contrôle d'appartenance. |
-| `NegotiationService` | Type du service de module ; ses opérations supposent un backend de confiance. |
+| registerNegotiationFeature, negotiationFeatures, assertNegotiationOrigin | Enable backend origins/refuse absent ones; no ACL |
+| NegotiationFeature, NegotiationOrigin | Registration/origin types in shipped declarations |
+| confirmProposition, ConfirmPropositionInput | Secure confirmation wrapper; prepare payments inside withPropositionLease |
+| withPropositionLease | Negotiation write exclusion, never Company authorization |
+| generatePublishedOfferDocumentWorkflow | Published-offer generation with configured optional Documents/profiles |
+| projectPublishedOfferDocument, generatePublishedOfferDocument | Immutable projection/backend generation; authorize caller first |
+| assertRevision, assertTransition | Existing commercial revision/transition validation |
+| lifecycleOf, lifecycleView, isStoreVisible | Lifecycle derivation/projection, not membership authorization |
+| NegotiationService | Module service type for trusted backend callers |
 
-Lire les champs des déclarations distribuées et la [référence de confirmation](reference.md#commercial-writes-and-confirmation-commit). Un appel de confirmation ne peut pas sérialiser rétroactivement des paiements préparés hors du lease. Le workflow brut `b2b-confirm-proposition` reste interne. Ne pas supprimer directement un draft lié, convertir une commande par une route parallèle ou modifier des gels Core par CRUD.
+Use the distributed declarations and [confirmation reference](reference.md#commercial-writes-and-confirmation-commit). The confirmation wrapper cannot retroactively serialize payments prepared outside its lease. It also refuses native pending/requested edits before effects; cancelled is terminal. Raw b2b-confirm-proposition remains internal. Never bypass it through bound-draft deletion/conversion or purchase-hold CRUD.
 
-Les chemins `@mantajs/core/negotiation/lib/*` sont des exports techniques pour les intégrations livrées, sans garantie de stabilité générale ni sécurité pour un appel non authentifié. Les handlers HTTP qui s'y trouvent sont des adaptateurs, pas des primitives dispensant de vérifier l'acteur. Les événements commerciaux sont des lignes d'outbox durables sans dispatcher universel ; aucun subscriber ne doit supposer une livraison exactement une fois.
+Technical `@mantajs/core/negotiation/lib/*` exports support shipped integrations without general stability or unauthenticated security guarantees. HTTP handlers are adapters, not authorization-free primitives. Commercial events are durable outbox rows without a universal dispatcher or exactly-once subscriber guarantee.
 
-## Interfaces et intégrations facultatives
+<a id="interfaces-et-intégrations-facultatives"></a>
+## Interfaces and optional integrations
 
-Core n'exporte pas de `negotiation/admin-ui`. Les composants et l'éditeur natif sont dans chaque plugin métier ; ils utilisent les peers natifs de l'application. Les templates, bibliothèques et providers Documents appartiennent à l'application : [contrat Documents](documents.md). La Notification native et ses garanties sont décrites dans [livraison](delivery.md).
+Core exports no negotiation/admin-ui. Facades own components/native editors and use host peers. Documents templates/libraries/providers belong to the application ([Documents](documents.md)); native Notification transport has its [own contract](delivery.md). Sales attribution is separate: without Sales plugin no attribution callbacks/portfolio filtering are installed. Existing sales facts/document requester checks retain their scope/revocation rules.
 
-Le contrat optionnel d'attribution Sales reste distinct. Sans plugin Sales, aucun callback d'attribution ni filtrage de portefeuille n'est installé. Les faits commerciaux existants et l'identité du demandeur de document conservent leurs contrôles de portée et de révocation.
+<a id="portée-des-capacités-personnalisées"></a>
+## Custom capability scope
 
-
-## Portée des capacités personnalisées
-
-L’enregistrement d’une capacité active ses origines pour toute l’application, y compris les API HTTP communes du Core. Son `id` identifie uniquement cet enregistrement : il ne partitionne pas les dossiers, les droits ou les workflows. Les dossiers d’une même origine utilisent les mêmes statuts et restent accessibles aux acteurs autorisés par les règles communes.
-
-Les règles supplémentaires d’un plugin personnalisé ne sont pas automatiquement appliquées aux API Core. Une validation ajoutée uniquement dans sa propre route peut être contournée par une API commune autorisée. Un usage exigeant de telles restrictions doit les faire respecter sur toutes les entrées concernées, ou ne pas utiliser cette activation commune tant que cette intégration n’est pas assurée. Cette version ne fournit pas de workflows personnalisés isolés.
+Registration enables origins application-wide, including shared HTTP APIs. Its ID identifies registration only; it partitions neither records, permissions nor workflows. Custom restrictions applied only to a plugin's own route do not protect shared Core entry points. Enforce them on all relevant entry points or avoid shared activation until that integration is implemented. No isolated custom workflow model is supplied.

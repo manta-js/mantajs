@@ -1,14 +1,15 @@
-# API HTTP
+# HTTP API
 
-Toutes les routes ci-dessous sont livrées par ce candidat. `company_id` est un ID Company réel ; `quote_id`/`proposition_id` désignent le même dossier. Authentification et refus : [sécurité](security.md). Le corps, les contraintes et réponses détaillés de transfert, suivi et confirmation sont dans la [référence](reference.md).
+Core 1.0.4 candidate supplies the shared routes; facades supply their business collections. `company_id` is an actual Company ID; `quote_id` and `proposition_id` identify the same negotiation. See [security](security.md), [detailed transfer/confirmation contracts](reference.md) and the [complete source route inventory](api-route-inventory.md). A listed route is not runtime qualification.
 
-Les collections historiques sous une Company renvoient au plus100dossiers, triés par création décroissante. Les nouvelles tables globales documentées ci-dessous fournissent filtres, tri et pagination avant calcul du compteur. Les messages disposent de leur pagination spécifique. Une route `quotes` ajoute des clés `quote`/`quotes` aux clés historiques. Les réponses d'erreur utilisent MedusaError ; ne pas supposer que tous les conflits métier historiques répondent HTTP 409 : certaines validations héritées utilisent INVALID_DATA.
+Company collections return up to 100 records in descending creation order. Global collections filter/count before pagination; messages have separate pagination. Quotes aliases add `quote`/`quotes` to historical `proposition`/`propositions` response keys. Business validation may use INVALID_DATA/400; do not assume every conflict returns 409.
 
-Sur Medusa 2.23.1, une erreur `CONFLICT` passe par le gestionnaire HTTP natif : statut409, `type:"conflict"`, `code:"invalid_state_error"` et message générique natif. Les noms métier tels que `commercial_revision_conflict`, `draft_edit_pending` et `proposition_busy` cités dans cette documentation identifient les diagnostics internes ; ne pas brancher un client HTTP sur leur présence dans le JSON. Relire le dossier, sa révision et l’état du draft après conflit. Les codes des autres types d’erreur restent soumis à leur gestionnaire natif ; par exemple le refus400 `NOT_ALLOWED` du minimum d’achat conserve `purchase_minimum_not_met`.
+On Medusa 2.23.1, the native HTTP handler normalizes CONFLICT to 409, `type:"conflict"`, `code:"invalid_state_error"` and its generic message. Names such as `commercial_revision_conflict`, `draft_edit_pending` and `proposition_busy` are internal diagnostics, not guaranteed HTTP JSON codes. Reload the record/revision/native state after a conflict. Other errors retain their own native envelope, e.g. NOT_ALLOWED/400 for `purchase_minimum_not_met`.
 
-## Transfert recommandé pour le parcours panier
+<a id="transfert-recommandé-pour-le-parcours-panier"></a>
+## Recommended Cart transfer
 
-Variables : `BASE_URL`, `COMPANY_ID`, `CART_ID`, `CUSTOMER_TOKEN`, `PUBLISHABLE_KEY` sont fournies par votre application de test. Ne pas transmettre un token dans l'URL. D'abord lire :
+Set BASE_URL, COMPANY_ID, CART_ID, CUSTOMER_TOKEN and PUBLISHABLE_KEY from an isolated application. Never put tokens in URLs. First read preview:
 
 ```sh
 curl "$BASE_URL/store/b2b/companies/$COMPANY_ID/carts/$CART_ID/transfer-preview" \
@@ -16,10 +17,10 @@ curl "$BASE_URL/store/b2b/companies/$COMPANY_ID/carts/$CART_ID/transfer-preview"
   -H "x-publishable-api-key: $PUBLISHABLE_KEY"
 ```
 
-Ensuite substituer les IDs et le fingerprint effectivement retourné dans `transfer.json` :
+Substitute actual returned IDs/fingerprint in transfer.json:
 
 ```json
-{"cart_id":"cart_example","intent":"quote","expected_fingerprint":"fingerprint_from_preview","message":"Proposez vous un tarif pour cette quantité ?"}
+{"cart_id":"cart_example","intent":"quote","expected_fingerprint":"fingerprint_from_preview","message":"Can you quote this quantity?"}
 ```
 
 ```sh
@@ -31,124 +32,113 @@ curl -X POST "$BASE_URL/store/b2b/companies/$COMPANY_ID/cart-transfers" \
   --data-binary @transfer.json
 ```
 
-Persister une nouvelle clé 16–128 caractères par intention, puis réutiliser exactement clé et corps après interruption. Avec un autre corps, le même identifiant est refusé `idempotency_key_reused`. `201` est le premier succès, `200` un replay, `202` une reprise en cours avec Retry-After. Les erreurs de transfert ont les diagnostics internes décrits dans la référence et l’enveloppe HTTP ci-dessus ; un tiers reçoit un refus et aucun dossier public. La route historique `POST .../quotes {cart_id,message?}` fait une copie indépendante : elle ne remplace pas ce protocole.
+Persist one 16–128-character key per intent; retry exactly the same key/body after interruption. Another body with that key is refused (`idempotency_key_reused`). First success is 201, replay 200, recovery in progress 202 with Retry-After. A third party gets no public record. The legacy `POST .../quotes {cart_id,message?}` is an independent copy, not this hold/transfer protocol.
 
-## Inventaire des méthodes et chemins
+<a id="inventaire-des-méthodes-et-chemins"></a>
+## Methods and route families
 
-Cet inventaire identifie les méthodes et alias ; les schémas et validations se lisent avec les corps d’actions ci-dessous, la [référence des transferts et du suivi](reference.md), les [documents](documents.md) et la [notification transactionnelle](delivery.md). La façade d’édition délègue les schémas natifs épinglés à Medusa 2.23.1 et ajoute ses contrôles de Company/révision. L’inventaire seul ne prouve ni le comportement ni l’intégration : leurs résultats et limites figurent dans la [matrice de qualification](compatibility.md).
+The [source inventory](api-route-inventory.md) enumerates every export/alias. Bodies below and [reference](reference.md), [Documents](documents.md), [delivery](delivery.md) define validations. Paths here use `propositions/:proposition_id`; `quotes/:quote_id` aliases are listed in the inventory.
 
-| Méthodes | Chemin |
+| Method | Path or action |
 | --- | --- |
-| GET | /admin/b2b/companies/:company_id/cart-transfers/:transfer_id |
-| POST | /admin/b2b/companies/:company_id/cart-transfers |
-| GET | /admin/b2b/companies/:company_id/carts/:cart_id/transfer-preview |
-| GET | /admin/b2b/companies/:company_id/propositions/:proposition_id/follow-up/journal |
-| GET | /admin/b2b/companies/:company_id/propositions/:proposition_id/follow-up |
-| GET | /admin/b2b/companies/:company_id/propositions/:proposition_id/notes |
-| POST | /admin/b2b/companies/:company_id/propositions/:proposition_id/publish |
-| GET | /admin/b2b/companies/:company_id/propositions/:proposition_id |
-| POST | /admin/b2b/companies/:company_id/propositions/:proposition_id/withdraw |
-| GET | /admin/b2b/companies/:company_id/propositions |
-| GET | /admin/b2b/companies/:company_id/quotes/:quote_id/follow-up/journal |
-| GET | /admin/b2b/companies/:company_id/quotes/:quote_id/follow-up |
-| GET | /admin/b2b/companies/:company_id/quotes/:quote_id/messages |
-| GET | /admin/b2b/companies/:company_id/quotes/:quote_id/notes |
-| POST | /admin/b2b/companies/:company_id/quotes/:quote_id/publish |
-| POST | /admin/b2b/companies/:company_id/quotes/:quote_id/reject |
-| GET | /admin/b2b/companies/:company_id/quotes/:quote_id |
-| POST | /admin/b2b/companies/:company_id/quotes/:quote_id/withdraw |
-| GET | /admin/b2b/companies/:company_id/quotes |
-| GET | /admin/b2b/quote-settings |
-| GET | /store/b2b/companies/:company_id/cart-transfers/:transfer_id |
-| POST | /store/b2b/companies/:company_id/cart-transfers |
-| GET | /store/b2b/companies/:company_id/carts/:cart_id/transfer-preview |
-| POST | /store/b2b/companies/:company_id/propositions/:proposition_id/confirm |
-| POST | /store/b2b/companies/:company_id/propositions/:proposition_id/request-change |
-| GET | /store/b2b/companies/:company_id/propositions/:proposition_id |
-| GET | /store/b2b/companies/:company_id/propositions |
-| POST | /store/b2b/companies/:company_id/quotes/:quote_id/confirm |
-| GET | /store/b2b/companies/:company_id/quotes/:quote_id/messages |
-| POST | /store/b2b/companies/:company_id/quotes/:quote_id/reject |
-| POST | /store/b2b/companies/:company_id/quotes/:quote_id/request-change |
-| GET | /store/b2b/companies/:company_id/quotes/:quote_id |
-| GET | /store/b2b/companies/:company_id/quotes |
-| GET | /store/b2b/quote-settings |
+| GET/POST Admin | `/admin/b2b/companies/:company_id/propositions` and its quotes alias |
+| GET Store | `/store/b2b/companies/:company_id/propositions` |
+| GET/POST Store | `/store/b2b/companies/:company_id/quotes`; POST creates a legacy RFQ copy |
+| GET/POST Admin, GET Store | `.../propositions/:proposition_id` (Store has no detail POST) |
+| POST Admin | `.../publish`, `.../withdraw`, `.../reject` |
+| POST Store | `.../request-change`, `.../confirm`; rejection is under `quotes/:quote_id/reject` |
+| POST Admin/Store | `.../cancel` for customer-origin RFQs, under both propositions and quotes aliases |
+| GET/POST Admin | `.../propositions/:proposition_id/messages` and quotes alias |
+| GET/POST Store | `.../quotes/:quote_id/messages` |
+| GET/POST Admin | `.../notes`, `.../follow-up`; GET `.../follow-up/journal` |
+| GET/POST Admin, GET Store | `.../cart-transfers`; POST Store also starts its transfer |
+| GET Admin/Store | `.../cart-transfers/:transfer_id`, `.../carts/:cart_id/transfer-preview` |
+| GET/POST Admin, GET Store | `/admin/b2b/quote-settings`, `/store/b2b/quote-settings` (Store GET only) |
 
+<a id="tables-commerciales-et-drafts-natifs"></a>
+## Business collections and native drafts
 
-## Tables commerciales et drafts natifs
-
-Ces routes Admin nécessitent une session User Medusa. Aucun Company ID reçu du navigateur ne remplace le lien serveur du draft. Les routes Store gardent leur contrôle Buyer/Company. L’API native B2C ne donne pas accès aux drafts Company.
-
-| Méthode et chemin | Contrat |
+| Method and path | Contract |
 | --- | --- |
-| GET `/admin/b2b/sales-proposals` | Origine merchant, stage différent de preparation ; `{propositions,sales_proposals,count,offset,limit}` |
-| GET `/admin/b2b/quote-requests` | Même moteur, origine customer ; `{propositions,quote_requests,count,offset,limit}` |
-| GET sur une collection `/:id` | `{proposition}` avec company, stage, engaged_at, revision_in_progress, contact, delivery.email_enabled |
-| GET sur une collection `/:id/print` | Seulement snapshot publié, révision publiée et Company ; aucune note privée ni révision de travail |
-| Core — GET `/admin/b2b/carts` | `{carts,count,offset,limit}` ; Company et purchase_state calculés côté serveur |
-| Core — GET `/admin/b2b/carts/:id` | `{cart}` avec Company et état du transfert |
-| GET `/admin/b2b/draft-orders/:id/proposal` | `{proposition:null ou {id,revision,status},draft_version}` ; observation pour l’action de partage |
-| POST sur ce même chemin | `{draft_version?,revision?,expires_at?}` ; adopte le draft Company existant puis publie, sans créer/remplacer l’Order |
+| GET `/admin/b2b/sales-proposals` | Merchant origin, stage != preparation; `{propositions,sales_proposals,count,offset,limit}` |
+| GET `/admin/b2b/quote-requests` | Customer origin; `{propositions,quote_requests,count,offset,limit}` |
+| GET either collection `/:id` | `{proposition}` with Company, stage, engaged_at, revision_in_progress, contact, delivery.email_enabled and separate payment projection |
+| GET either collection `/:id/print` | Public snapshot and actual publication provenance/revision; initial RFQ prints as an initial request rather than an invented publication |
+| GET `/admin/b2b/carts` | Core `{carts,count,offset,limit}`, server-derived Company/purchase_state |
+| GET `/admin/b2b/carts/:id` | Core `{cart}` and transfer state |
+| GET `/admin/b2b/draft-orders/:id/proposal` | `{proposition:null or {id,revision,status},draft_version}` observed for sharing |
+| POST that same path | `{draft_version?,revision?,expires_at?}`, adopts/publishes the same Company draft, never creates a replacement Order |
 
-Collections commerciales : `offset>=0`, `limit=1..100` (20 par défaut), `q` (200 caractères), `company_id`, `status`, `stage=negotiation|ordered|closed`, `order=created_at|-created_at`, `expected_actor=merchant|customer`. Le filtre et le compteur précèdent la pagination ; recherche Company/native ID/contact sans plafond arbitraire de1000 entreprises. Carts accepte offset, limit, q, company_id. Les préparations restent dans la table native Draft orders ; les dossiers engagés en sont exclus avant le calcul du compteur, même lorsqu’une révision est en draft.
+Global collection query: `offset>=0`, `limit=1..100` (default 20), `q` up to 200 characters, `company_id`, `status` including cancelled, `stage=negotiation|ordered|closed`, `order=created_at|-created_at`, `expected_actor=merchant|customer`. Filter/count precede pagination. Search covers Company/native ID/contact without an arbitrary 1000-Company cap. Carts supports offset/limit/q/company_id. Preparations stay in Draft orders; engaged records are excluded before its count, including private revisions.
 
-`draft_version` reste facultatif dans le schéma HTTP pour les intégrations existantes. Les interfaces fournies et toute intégration qui publie une version observée doivent envoyer la valeur retournée par GET : si elle diffère de la version native courante, le serveur refuse la publication. Omettre ce champ ne fournit pas cette protection contre une modification native depuis l’observation.
+`draft_version` is optional in the compatibility schema. Supplied UI/observed-publication integrations send the GET value; a mismatch refuses sharing. Omitting it supplies no observed-native-version protection. Existing unpublished records require revision to publish again. First adoption may omit revision. Replaying a published share returns it without changing expiry; changing expiry requires a revision. Pending/requested native changes block publication; save or cancel them first.
 
-La révision attendue est obligatoire pour republier une proposition existante non publiée. Une révision ou version native différente retourne409 `commercial_revision_conflict`. Le premier partage d’un draft non encore adopté peut omettre revision. Une proposition déjà publiée peut être relue par le même POST sans nouvel effet ; changer son expiration demande une révision. Une édition native pending/requested empêche la publication409 `draft_edit_pending` : sauvegarder ou annuler l’édition native d’abord.
+<a id="façade-des-éditeurs-medusa"></a>
+### Native editor facade
 
-### Façade des éditeurs Medusa
-
-Préfixe : `/admin/b2b/negotiations/:negotiation_id/native`. Les schémas de requêtes et handlers natifs de l’hôte Medusa2.23.1 sont réutilisés ; la provenance historique de certains assets Admin2.22 ne change pas la version de l’API hôte. Les identifiants proposition, native Order et Company sont recoupés à chaque appel.
+Prefix `/admin/b2b/negotiations/:negotiation_id/native`. Native Medusa 2.23.1 schemas/handlers apply; every call crosschecks negotiation, native Order and Company. Assets' historical provenance does not change host API version.
 
 - GET `/orders/:id`, `/orders/:id/preview`, `/orders/:id/changes`, `/orders/:id/shipping-options`.
-- GET/POST `/draft-orders/:id` ; changement d’adresse exclusivement par une adresse Company, contact transactionnel et metadata autorisées.
-- POST/DELETE `/draft-orders/:id/edit`, POST `/edit/request`, POST `/edit/confirm`.
-- POST `/edit/items`, POST `/edit/items/item/:item_id`, POST/DELETE `/edit/items/:action_id`.
-- POST/DELETE `/edit/promotions`, POST `/edit/shipping-methods`, POST/DELETE `/edit/shipping-methods/method/:method_id` et `/edit/shipping-methods/:action_id` (tous sous le chemin draft précédent).
+- GET/POST `/draft-orders/:id`, using Company addresses, permitted contact and metadata.
+- POST/DELETE `/draft-orders/:id/edit`; POST `/edit/request`, `/edit/confirm`.
+- POST `/edit/items`, `/edit/items/item/:item_id`; POST/DELETE `/edit/items/:action_id`.
+- POST/DELETE `/edit/promotions`; POST `/edit/shipping-methods`; POST/DELETE `/edit/shipping-methods/method/:method_id` and `/edit/shipping-methods/:action_id` (under that draft path).
 
-Toute écriture exige `x-b2b-proposition-revision` entier positif ; réponse `proposition_revision` et en-tête `X-B2B-Proposition-Revision`. Le client conserve la révision observée, sans récupérer puis republier silencieusement une révision nouvelle après conflit. La première mutation d’une version publiée invalide son acceptation et commence une révision de travail. Même si l’édition native échoue ensuite, cette invalidation reste persistée : vérifier/sauvegarder la version de travail avant republication. Les requêtes concurrentes financières sont refusées409 `proposition_busy`.
+Every write requires positive-integer `x-b2b-proposition-revision`; response includes `proposition_revision` and `X-B2B-Proposition-Revision`. Preserve the observed revision; never silently refresh and retry a stale commercial action. Opening, staging, requesting or cancelling a native session preserves commercial status/revision/history. A direct draft write or `/edit/confirm` invalidates publication into a private draft revision. A late commit/write failure may leave that private revision; inspect/save before republishing.
 
-Aucune conversion ni suppression d’Order n’est exposée dans cette façade. La conversion passe exclusivement par l’acceptation commerciale de la révision publiée ; `is_draft_order` reste vrai pendant la négociation. Les protections de provenance Core s’appliquent aussi aux metadata de la façade. Les messages publics et notes privées gardent leurs routes et droits séparés.
+Acceptance and publication explicitly refuse any native pending/requested OrderChange under the financial lease. The authoritative `confirmProposition` wrapper checks pending state before sales/payment effects as well. Cancel of an unchanged published editor restores acceptability once native changes are cancelled; it never republishes a previously saved private revision. Concurrent financial operations are refused.
 
+There is no root Order deletion/conversion in this facade. Confirmation alone converts the bound draft. Native Core provenance protection applies. Public messages/private notes retain distinct routes and permissions.
 
-## Corps des actions historiques de négociation
+<a id="corps-des-actions-historiques-de-négociation"></a>
+## Action bodies
 
-Les identifiants ont1à120caractères ; revision est un entier>=1. Les objets d’actions sont stricts : les champs supplémentaires sont refusés, sauf les paramètres GET historiques non stricts explicitement décrits. Ne jamais envoyer de stage, engaged_at, author_id ou Company calculée dans le corps.
+IDs are 1–120 characters; revision is an integer >=1. Action objects are strict except explicitly documented historical GET queries. Never supply stage, engaged_at, author_id or a computed Company in request bodies.
 
-| Action | Corps |
+| Action | Body and restrictions |
 | --- | --- |
-| Admin création historique | region_id, sales_channel_id, customer_id et items requis. items : maximum200objets stricts `{variant_id,quantity,unit_price?}`, quantity entier1..100000, unit_price fini>=0. Facultatifs : email valide, shipping_phone1..100, shipping_address_id, billing_address_id, promo_codes(max50codes de1..100caractères), shipping_option_id(nullable), custom_shipping_amount fini>=0. Crée toujours un draft natif privé avant le dossier. Préférer le wizard Core pour les nouveaux parcours. |
-| Admin édition historique | Tous les champs commerciaux précédents facultatifs, sans customer_id ; revision requise. Invalide la publication avant mutation native. Cet ancien éditeur conserve ses restrictions de variantes/profil de livraison ; la façade native est le parcours actuel. |
-| Admin publish | `{revision,expires_at?}` ; expires_at ISO datetime futur ou null |
+| Admin legacy create | region_id, sales_channel_id, customer_id, items required. At most 200 strict `{variant_id,quantity,unit_price?}`; quantity 1..100000 integer, finite unit_price >=0. Optional valid email, shipping_phone 1..100, shipping_address_id, billing_address_id, promo_codes (max 50 strings 1..100), nullable shipping_option_id, finite custom_shipping_amount >=0. Creates a private native draft first; prefer the Core wizard for new journeys. |
+| Admin legacy edit | Same optional commercial fields except customer_id; revision required. Invalidates publication before native mutation. Legacy variant/shipping-profile restrictions remain; use native editor facade for current journeys. |
+| Admin publish | `{revision,expires_at?}`; future ISO datetime or null |
 | Admin withdraw | `{revision}` |
-| Store request-change | `{revision,message}` ; message trim1..4000caractères |
-| Reject (routes quotes) | `{revision,message?}` ; message trim1..4000 |
-| POST messages | `{revision,text}` ; text trim1..4000, auteur déduit de la session |
-| POST notes Admin | `{text}` trim1..4000 ; session User requise, jamais exposé au Store |
-| POST followup Admin | `{expected_version,action?,assignee_user_id?,due_at?,intent?}` ; expected_version entier>=1, identifiantUser ou null, date ISO avec offset ou null ; action/intention validées selon le statut et les droits. Ce versionnement est distinct de revision. |
-| Store confirm | `{revision,payment_code?,payment_policy_version?,payment_data?}` ; code1..100, version entier>=0, payment_data objet provider. Avec Payment Options, utiliser les conditions retournées par la projection courante. Sans ce module, envoyer revision seule ; aucune session ou échéancier étendu n’est inventé. |
-| POST quote-settings Admin | `{merchant_initiated:boolean,customer_initiated:boolean}` tous deux requis ; réponse `{quote_settings}` |
+| Admin/Store cancel | `{revision,message?}`; trimmed optional message 1..4000, customer-origin RFQs only; R/D/P/C allowed even expired; cancelled replay returns first record unchanged, confirmed refused |
+| Store request-change | `{revision,message}`; trimmed message 1..4000 |
+| Reject | `{revision,message?}`; trimmed optional message 1..4000, requested/published/changes_requested and not expired; distinct from terminal cancellation |
+| POST messages | `{revision,text}`, trimmed 1..4000; session author; closed cancelled records refuse new public messages |
+| Admin notes | `{text}` trimmed 1..4000; native User author, never Store-visible |
+| Admin follow-up | `{expected_version,action?,assignee_user_id?,due_at?,intent?}`; version >=1, User ID or null, future ISO date with offset or null; intent/action validated against state |
+| Store confirm | `{revision,payment_code?,payment_policy_version?,payment_data?}`; code 1..100, policy version >=0, provider object. Use projected terms if Payment Options exists; otherwise send revision alone, no fabricated session/schedule |
+| Admin quote settings | `{merchant_initiated:boolean,customer_initiated:boolean}`, both required; `{quote_settings}` response |
 
-Messages : GEToffset>=0, limit1..100(default50), `{messages,count,offset,limit}`. Notes et journal : offset0..100000, limit1..100(default50), réponses `{notes,count,offset,limit}` ou `{entries,count,offset,limit}`. Les actions commerciales répondent `{proposition}` ; les routes quotes ajoutent leur alias quote. Les requêtes Store nécessitent la session Customer et la clé publishable configurée sur le canal de vente, sans token dans l’URL.
+Messages GET accepts offset>=0/limit1..100 (default50), returns `{messages,count,offset,limit}`. Notes/journal use offset0..100000/limit1..100 (default50), return notes/entries plus count/offset/limit. Actions return `{proposition}`, quotes aliases also `{quote}`. Store requires Customer session and the host's publishable key where configured; no URL tokens.
 
-Erreurs nouvelles stables :400body/headerinvalide ;401authentification absente ;403opération/provenance interdite ;404dossier, Company ou draft non accessible ;409révision obsolète, édition native non sauvegardée, transfert incomplet ou opération financière en cours. Les transitions/validations historiques peuvent conserver400INVALID_DATA ; lire code/type/message renvoyés et ne jamais déduire un succès de l’absence de409. Une réponse perdue après confirmation se rejoue sur la même révision/acteur ; le même Order est retourné. Les reprises panier et email suivent leurs clés d’idempotence propres.
+Cancellation retains Company, draft, source Cart, snapshots and history, closes follow-up, and cannot edit/publish/confirm afterward. It is not physical deletion or native Order cancellation. Buyer cancellation revalidates current Company membership and visibility. Refusal/withdrawal keep their existing separate contracts.
+
+### Native payment display
+
+For confirmed records, `payment` is `{order_id,status}` derived by native `getOrderDetailWorkflow` from the linked Order; before confirmation it is null. Native states include not_paid, awaiting, authorized, partially_authorized, captured, partially_captured, refunded, partially_refunded, canceled and requires_action. UI maps captured to Paid and preserves authorization/partial/refund distinctions. A failed/unrecognized read gives null status, displayed Unavailable. No provider data/collection payload or payment state is persisted in the negotiation. Acceptance alone never means paid.
+
+| HTTP | Meaning and client response |
+| --- | --- |
+| 400 | Invalid body/header or inherited INVALID_DATA/NOT_ALLOWED business validation; do not assume success because no 409 occurred |
+| 401 | Missing authentication |
+| 403 | Forbidden permission/Company access/provenance; some guards conceal inaccessible IDs as 404 |
+| 404 | Missing/inaccessible record, Company or draft; unavailable origin |
+| 409 | Stale revision/native version, pending native edit, incomplete transfer or busy financial operation; re-read state, native error envelope applies |
+
+A lost response after compatible confirmation can replay the same revision/actor and return the same Order. Transfer and email have independent idempotency keys; no exactly-once external delivery is promised.
 
 ## Business facades and route ownership
 
-Quotation and Sales Proposals activate their origins on the one shared engine. The engine's HTTP routes remain registered once; requesting an origin with no registered facade or custom backend capability is refused. Initiation settings cannot enable an origin with no registered capability. Removing a facade never rewrites existing statuses. Collections exposed by the shared company-scoped compatibility API can include both enabled origins; dedicated Admin collections select one origin explicitly, including when the HTTP path uses uppercase characters.
+Facades/custom capabilities enable origins in one engine. Settings cannot enable an absent capability. Removing a facade never rewrites origins/statuses. Company-scoped compatibility collections can include both enabled origins; dedicated global facade collections filter one origin, including mixed-case HTTP paths. Generic Core cart preparation (`POST /admin/b2b/carts/:id/draft`) creates no negotiation; commercial transfer has its separate durable protocol.
 
-The cart collection/detail paths above are now supplied by Core, not this engine. Generic private preparation (`POST /admin/b2b/carts/:id/draft`) creates no negotiation and its contract belongs to Core. Engine cart-transfer routes remain the business quotation/legacy transfer protocol with their existing persistent IDs and recovery states.
-
-Admin commercial reads require native Order read policies; mutation requires Order update, with Order create additionally required on compatibility collection creation/transfers. Quote settings require Store read/update. Core Company-scoped policies still apply in addition. These checks rely on the application's actual Medusa RBAC configuration; an authentication session alone is not the complete permission contract.
+Native Order read is required for Admin reads, update for mutations, and create additionally for compatibility creation/transfers. Quote settings use Store read/update. These add to Company/source guards and actual host RBAC; authentication alone is insufficient.
 
 ## Generated offer documents
 
-See [Published offer documents](documents.md) for the optional Documents add-on, immutable snapshot projection, scoped generation/download APIs, public workflow and template setup. See [Transactional delivery](delivery.md) for native Notification transport and shared-brand French/English templates.
+See [Documents](documents.md) for immutable publication projection, authorized generation/download, workflows and application-owned templates. See [transactional delivery](delivery.md) for native Notification and shared-brand English/French templates.
 
+<a id="identité-marchande-dans-la-chaîne-complète"></a>
+## Merchant identity throughout the chain
 
-The [source-reconciled route inventory](api-route-inventory.md) enumerates exported methods and alias delegation. Counts are structural evidence only.
-
-
-## Identité marchande dans la chaîne complète
-
-Les routes commerciales Admin exigent un User natif par session/bearer et les policies natives appropriées. La mention api-key dans authenticate ne garantit pas son acceptation : le helper d’autorisation source Core exige actor_type=user et refuse les clés secrètes. Les façades Documents commerciales partagent cette chaîne ; elles diffèrent de la bibliothèque Documents standalone et de Purchase Rules, qui disposent de leur adaptation explicite des clés natives Basic. Les helpers globaux Core exigent un contexte RBAC non scoped ; aucune délégation Company marchande n’est fournie par User.metadata.
+Commercial Admin routes require a native User session/bearer and applicable policies. An authentication middleware mentioning api-key does not override Core's User-only authorization. Commercial Documents facades share this chain; standalone Documents and Purchase Rules have their own explicit Basic native-key adaptation. Global Core helpers require unscoped RBAC; User.metadata grants no delegated Company merchant access.

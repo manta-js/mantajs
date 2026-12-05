@@ -6,7 +6,7 @@ Buyer A adds products to a Company A cart, reads the quote/transfer preview, sup
 
 Also test client rejection, merchant rejection, expired revision, lost response/retry and concurrent edits. A failed stale confirmation must create no second order. Enabling or disabling initiation must not rewrite existing negotiation statuses.
 
-Composition checks: Core only has carts/drafts; Core 1.0.3 + this facade has only this business menu; add the other facade and both menus share one service/tables. Final release evidence must exercise real archives and APIs, not just mocked service objects. Tear down synthetic data only in the isolated test database.
+Composition checks: Core only has carts/drafts; Core 1.0.4 + this facade has only this business menu; add the other facade and both menus share one service/tables. Final release evidence must exercise real archives and APIs, not just mocked service objects. Tear down synthetic data only in the isolated test database.
 
 
 Record the original native Order ID before publication. After first publication, request a change, edit through the supported native facade with the observed revision, save native edits and publish again. The new publication revision must differ; a customer accepting the old revision must fail. Accept the latest revision once, retry the same confirmation after simulating a lost response and assert the native Order ID remains the original ID, is no longer a draft and has only one effective conversion/reservation set. A rejected proposal remains a commercial dossier; rejection does not create another Order.
@@ -25,3 +25,8 @@ For explicit RFQ hold, read the Company cart transfer preview, use its current f
 A customer submitted this request from a Company cart. The merchant edited the native draft to quantity 2, preserved the customer’s shipping selection and published revision 2 at EUR 160 through the real Admin UI. The same browser scenario then accepted it as the customer and verified the same native Order ID. Captured on Medusa 2.23.0 with synthetic data; local payment providers do not qualify a real PSP.
 
 The Admin has no quote-request creation form: a buyer initiates the request through the Company cart API. The initial request snapshot can already be printed, with request labels; this does not assert a merchant publication. After publication, printing uses the last published snapshot, including while a private revision is being prepared.
+
+
+## Cancellation, Cancel and payment checks
+
+Cancel a customer request from requested, prepared draft, published and changes_requested, including expiry; reload and filter cancelled. Its draft/source/history remain, while edit/publish/confirm are refused. Repeat as authorized Buyer and after Company revocation. Open Items on a published offer, cancel without changes and verify its original revision remains acceptable after native pending state ends. Save a private revision, reopen/Cancel and verify it stays private. Compare the Payment badge with the linked native Order through authorization, capture, partial capture/refund and unavailable reads. These are current-candidate checks, not inherited historical evidence.
