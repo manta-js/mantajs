@@ -34,7 +34,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "7.18.5",
-    "@mantajs/core": "1.0.3",
+    "@mantajs/core": "1.0.3 || 1.0.4",
     "@b2b/bank-transfer": "0.2.1-medusa.2.23.1.0"
   },
   "devDependencies": {
