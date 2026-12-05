@@ -46,6 +46,17 @@ test("confirming permanent deletion deletes the selected draft once and navigate
   await f.action.onClick();
   assert.deepEqual(f.events, [["prompt"], ["delete", "draft_a"], ["navigate", "/company/draft-orders"]]);
 });
+test("the native handler waits for the confirmation before any HTTP mutation", async () => {
+  let answer;
+  const decision = new Promise((resolve) => { answer = resolve; });
+  const f = mount({ confirm: decision });
+  const pending = f.action.onClick();
+  await Promise.resolve();
+  assert.deepEqual(f.events, [["prompt"]]);
+  answer(true);
+  await pending;
+  assert.deepEqual(f.events, [["prompt"], ["delete", "draft_a"], ["navigate", "/company/draft-orders"]]);
+});
 test("native delete permission still controls the action", () => {
   assert.equal(mount({ permission: false }).action, undefined);
 });

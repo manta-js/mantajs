@@ -1,3 +1,4 @@
+import { adaptNativeDraftDeletion } from "./native-draft-deletion.mjs";
 import { adaptNativeDraftItemsSave } from "./native-draft-items-save.mjs";
 import { adaptNativeDraftPromotions } from "./native-draft-promotions.mjs";
 import { adaptNativeActivityActorDisclosure } from "./native-activity-actor-disclosure.mjs";
@@ -83,6 +84,7 @@ const result = await build({
             `from ${JSON.stringify(path.join(product, "runtime.tsx"))};`,
           );
           contents = adaptBoundNegotiationDraft(contents);
+          contents = adaptNativeDraftDeletion(contents);
           contents = adaptCompanyContactMenu(contents);
           contents = adaptNativeActivityActorDisclosure(contents);
           contents = adaptNativeDraftEditInitiation(contents);
@@ -110,6 +112,7 @@ const provenance =
         tool: "scripts/native-activity-actor-disclosure.mjs",
         sha256: createHash("sha256").update(await readFile(path.join(root, "scripts/native-activity-actor-disclosure.mjs"))).digest("hex"),
       },
+      draft_deletion_adapter: { tool: "scripts/native-draft-deletion.mjs", sha256: createHash("sha256").update(await readFile(path.join(root, "scripts/native-draft-deletion.mjs"))).digest("hex") },
       draft_items_save_adapter: { tool: "scripts/native-draft-items-save.mjs", sha256: createHash("sha256").update(await readFile(path.join(root, "scripts/native-draft-items-save.mjs"))).digest("hex") },
       draft_promotions_adapter: { tool: "scripts/native-draft-promotions.mjs", sha256: createHash("sha256").update(await readFile(path.join(root, "scripts/native-draft-promotions.mjs"))).digest("hex") },
       adaptations: [

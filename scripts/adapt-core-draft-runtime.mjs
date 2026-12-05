@@ -1,3 +1,4 @@
+import { adaptNativeDraftDeletion } from "./native-draft-deletion.mjs";
 import path from "node:path";
 import { adaptNativeDraftPromotions } from "./native-draft-promotions.mjs";
 import { adaptNativeActivityActorDisclosure } from "./native-activity-actor-disclosure.mjs";
@@ -14,6 +15,7 @@ import { adaptNativeDraftItemsSave } from "./native-draft-items-save.mjs";
  */
 export function adaptCoreDraftRuntime(source, native, core) {
   let adapted = adaptNativeDraftPromotions(source);
+  adapted = adaptNativeDraftDeletion(adapted);
   adapted = adaptNativeActivityActorDisclosure(adapted);
   adapted = adaptCoreDraftCustomerActions(adapted);
   adapted = adaptReportedDraftMutationErrors(adapted);
