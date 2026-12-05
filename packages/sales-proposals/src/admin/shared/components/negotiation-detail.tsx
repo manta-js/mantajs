@@ -19,6 +19,7 @@ import { api, date, label, loadAssignees, useResource, type Row } from "../lib/a
 import { requestEmailDelivery } from "../lib/delivery-request";
 import { OfferDocuments } from "./offer-documents";
 import { CommercialSnapshot } from "./snapshot";
+import { PaymentStatus } from "./payment-status";
 import type { NegotiationKind } from "./negotiation-list";
 
 function Card({
@@ -467,6 +468,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
             <div className="mt-2 flex gap-2">
               <Badge>{label(p.status)}</Badge>
               <Badge>Revision {p.revision}</Badge>
+              <PaymentStatus payment={p.payment} />
               {p.revision_in_progress && <Badge>Revision in progress</Badge>}
             </div>
           </div>
