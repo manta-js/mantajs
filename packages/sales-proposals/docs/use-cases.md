@@ -28,3 +28,8 @@ This native Sales Proposal is the same draft created, edited and published throu
 ## Cancellation, Cancel and payment checks
 
 Cancel a customer request from requested, prepared draft, published and changes_requested, including expiry; reload and filter cancelled. Its draft/source/history remain, while edit/publish/confirm are refused. Repeat as authorized Buyer and after Company revocation. Open Items on a published offer, cancel without changes and verify its original revision remains acceptable after native pending state ends. Save a private revision, reopen/Cancel and verify it stays private. Compare the Payment badge with the linked native Order through authorization, capture, partial capture/refund and unavailable reads. These are current-candidate checks, not inherited historical evidence.
+
+
+## Read customer change requests before editing
+
+When the buyer requests changes to a published offer, open its Admin detail before editing. The Customer requested changes card displays the recorded message above Publication, including line breaks as plain escaped text. This applies to Quote requests and Sales proposals. Verify the message is readable, then select Edit offer, save the private revision and publish the revised terms. An empty or malformed non-string value creates no feedback card; no HTML from a buyer message is interpreted. The recorded request belongs to the existing negotiation, not a new order or private merchant note.

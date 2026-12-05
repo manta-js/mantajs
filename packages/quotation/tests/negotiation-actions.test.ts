@@ -256,7 +256,7 @@ test("merchant can read the customer's requested changes before editing either o
   for (const kind of ["quote-requests", "sales-proposals"]) {
     const ui = mount(proposal("changes_requested", { change_request: message }), kind);
     assert.ok(ui.text(ui.render()).includes(message), "Customer feedback must be visible before opening the native editor");
-    assert.ok(ui.text(ui.render()).includes("Customer requested changes"));
+    assert.ok(ui.nodes().some((node) => node.props?.title === "Customer requested changes"));
     const feedback = ui.nodes().find((node) => node.type === "Text" && node.props.children === message);
     assert.ok(feedback, "Feedback is a plain React text child");
     assert.equal(feedback.props.dangerouslySetInnerHTML, undefined);
