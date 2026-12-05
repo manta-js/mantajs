@@ -67,3 +67,19 @@ test("first native edit invalidates acceptance and increments once, subsequent a
     /Cannot edit/,
   );
 });
+
+
+test("opening, staging and cancelling a published native session preserves its commercial revision", () => {
+  for (const [operation, method] of [
+    ["draft-orders/edit", "POST"], ["draft-orders/edit", "DELETE"],
+    ["draft-orders/edit/items", "POST"], ["draft-orders/edit/request", "POST"],
+    ["draft-orders/edit/promotions", "DELETE"],
+    ["draft-orders/edit/shipping-methods", "POST"],
+  ]) {
+    assert.equal(nativeEditTransition(row, 2, "user_a", { operation, method }), null);
+    assert.throws(() => nativeEditTransition(row, 1, "user_a", { operation, method }), /changed/);
+    assert.throws(() => nativeEditTransition({ ...row, status: "cancelled" }, 2, "user_a", { operation, method }), /Cannot edit/);
+  }
+  assert.equal(nativeEditTransition(row, 2, "user_a", { operation: "draft-orders/edit/confirm", method: "POST" })?.status, "draft");
+  assert.equal(nativeEditTransition(row, 2, "user_a", { operation: "draft-orders", method: "POST" })?.revision, 3);
+});

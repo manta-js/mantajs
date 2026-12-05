@@ -64,3 +64,15 @@ test("creating an already available revision records publication once with safe 
   const publications=tables.b2bCommercialEventService.filter(e=>e.name==="b2b.proposition.published");
   assert.equal(publications.length,1); assert.equal(JSON.stringify(publications[0]).includes("private_working_title"),false);
 });
+
+
+test("public commercial service retains RFQ evidence and closes follow-up on cancellation", async () => {
+  const {svc,ctx,tables}=harness();
+  // An existing authenticated RFQ, including the initial public request snapshot.
+  tables.b2bPropositionService.push({ ...initial, id:"rfq", origin:"customer", customer_id:"buyer", status:"draft", stage:"negotiation", engaged_at:new Date("2026-01-01"), published_snapshot:{total:42}, history:[{action:"requested"}], follow_up_version:1, follow_up_revision:1, follow_up_state:"open", follow_up_action:"prepare_offer" });
+  const p=(await svc.applyCommercialFact({id:"rfq",company_id:"c",expect:{revision:1,status:"draft"},update:{status:"cancelled",history:[{action:"requested"},{action:"cancelled",actor_id:"u"}]},fact:"cancelled",actor},ctx)).proposition;
+  assert.equal(p.status,"cancelled"); assert.equal(p.stage,"closed"); assert.equal(p.follow_up_state,"closed");
+  assert.equal(p.draft_order_id,"o"); assert.deepEqual(p.published_snapshot,{total:42});
+  assert.equal(p.history[0].action,"requested");
+  await assert.rejects(svc.applyCommercialFact({id:"rfq",company_id:"c",expect:{revision:1,status:"cancelled"},update:{status:"draft",revision:2},fact:"revision_changed",actor},ctx),/Cannot write/);
+});

@@ -98,3 +98,12 @@ test("commercial signature matches native BigNumber totals and their published J
   const published = JSON.parse(JSON.stringify(publicSnapshot(native)));
   assert.equal(commercialSignature(native), commercialSignature(published));
 });
+
+
+test("RFQ cancellation closes requested, private and shared revisions irreversibly", () => {
+  for (const status of ["requested", "draft", "published", "changes_requested"])
+    assert.doesNotThrow(() => assertTransition(status, "cancel"));
+  assert.throws(() => assertTransition("confirmed", "cancel"));
+  for (const action of ["edit", "publish", "confirm", "withdraw", "reject", "cancel"] as const)
+    assert.throws(() => assertTransition("cancelled", action));
+});
