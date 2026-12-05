@@ -49,3 +49,10 @@ Core 1.0.4 supplies POST `/admin/b2b/companies/:company_id/propositions/:proposi
 Opening/cancelling an unchanged published native Items editor preserves its status/revision/expiry/snapshot; while native pending/requested changes exist, acceptance is explicitly refused. A saved private revision still needs publication after a later Cancel. No Cancel action implicitly republishes it.
 
 Confirmed means accepted/converted, not paid. The read-only `payment` projection is null before confirmation, otherwise `{order_id,status}` from native Medusa Order aggregation. Captured displays Paid; Authorized, partial capture/refunds and Unavailable stay distinct. Unknown/failed native reads give status:null. No payment/provider payload is copied into negotiation history/storage. The existing View order action opens the linked native Order.
+
+
+## Existing customer RFQ refusal compatibility
+
+On the existing Store `POST /store/b2b/companies/:company_id/quotes/:quote_id/reject` route, a customer-origin RFQ refusal now records terminal `cancelled`, just like explicit cancellation. The body remains `{revision,message?}`. It accepts requested, draft, published and changes_requested RFQs, including expiry; it keeps the source Cart, native draft, public snapshot and history. The history action is cancelled with internal reason customer_rejected, not a reopenable customer_rejected status. An authorized same-revision retry returns the first decision unchanged; current Company membership and visibility are rechecked before retry, so revoked Buyers cannot retrieve the result through this write.
+
+This mapping is conditional on Store actor and customer origin. Store refusal of a merchant-origin Sales Proposal still records customer_rejected; Admin refusal still records merchant_rejected, preserving their existing revision/rejection rules. There is no Store propositions/:proposition_id/reject route in this edition: use the existing quotes route or the explicit cancel aliases. No new refusal alias is installed. Shared backend handlers apply the same conditional policy; they do not supply authorization to an untrusted caller.

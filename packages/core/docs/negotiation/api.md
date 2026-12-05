@@ -103,7 +103,7 @@ IDs are 1–120 characters; revision is an integer >=1. Action objects are stric
 | Admin withdraw | `{revision}` |
 | Admin/Store cancel | `{revision,message?}`; trimmed optional message 1..4000, customer-origin RFQs only; R/D/P/C allowed even expired; cancelled replay returns first record unchanged, confirmed refused |
 | Store request-change | `{revision,message}`; trimmed message 1..4000 |
-| Reject | `{revision,message?}`; trimmed optional message 1..4000, requested/published/changes_requested and not expired; distinct from terminal cancellation |
+| Reject | `{revision,message?}`; trimmed optional message 1..4000. Store customer-origin RFQ maps to terminal cancellation, including prepared/expired RFQs. Store merchant-origin and Admin keep requested/published/changes_requested, non-expired rejection rules |
 | POST messages | `{revision,text}`, trimmed 1..4000; session author; closed cancelled records refuse new public messages |
 | Admin notes | `{text}` trimmed 1..4000; native User author, never Store-visible |
 | Admin follow-up | `{expected_version,action?,assignee_user_id?,due_at?,intent?}`; version >=1, User ID or null, future ISO date with offset or null; intent/action validated against state |
@@ -142,3 +142,10 @@ See [Documents](documents.md) for immutable publication projection, authorized g
 ## Merchant identity throughout the chain
 
 Commercial Admin routes require a native User session/bearer and applicable policies. An authentication middleware mentioning api-key does not override Core's User-only authorization. Commercial Documents facades share this chain; standalone Documents and Purchase Rules have their own explicit Basic native-key adaptation. Global Core helpers require unscoped RBAC; User.metadata grants no delegated Company merchant access.
+
+
+## Existing customer RFQ refusal compatibility
+
+On the existing Store `POST /store/b2b/companies/:company_id/quotes/:quote_id/reject` route, a customer-origin RFQ refusal now records terminal `cancelled`, just like explicit cancellation. The body remains `{revision,message?}`. It accepts requested, draft, published and changes_requested RFQs, including expiry; it keeps the source Cart, native draft, public snapshot and history. The history action is cancelled with internal reason customer_rejected, not a reopenable customer_rejected status. An authorized same-revision retry returns the first decision unchanged; current Company membership and visibility are rechecked before retry, so revoked Buyers cannot retrieve the result through this write.
+
+This mapping is conditional on Store actor and customer origin. Store refusal of a merchant-origin Sales Proposal still records customer_rejected; Admin refusal still records merchant_rejected, preserving their existing revision/rejection rules. There is no Store propositions/:proposition_id/reject route in this edition: use the existing quotes route or the explicit cancel aliases. No new refusal alias is installed. Shared backend handlers apply the same conditional policy; they do not supply authorization to an untrusted caller.

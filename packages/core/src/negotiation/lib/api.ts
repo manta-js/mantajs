@@ -316,6 +316,37 @@ async function publishOffer(req: MedusaRequest, res: MedusaResponse) {
     return res.json({ proposition: await project(req.scope, updated) });
   });
 }
+/** Shared retained RFQ decision; callers already hold the proposition lease and
+ * have loaded/authorized the current Company-bound record. No nested HTTP dispatch. */
+async function cancelRequest(
+  req: MedusaRequest,
+  p: any,
+  input: { revision: number; message?: string },
+  store: boolean,
+  reason?: "customer_rejected",
+) {
+  if (p.origin !== "customer")
+    conflict("Only quote requests can be cancelled");
+  assertRevision(p, input.revision);
+  // Recheck identity/access before this helper; retry preserves the first decision.
+  if (p.status === "cancelled") return p;
+  assertTransition(p.status, "cancel");
+  const { proposition } = await service(req.scope).applyCommercialFact({
+    id: p.id,
+    company_id: p.company_id,
+    expect: { revision: p.revision, status: p.status },
+    update: {
+      status: "cancelled",
+      history: appendHistory(p, "cancelled", actor(req), {
+        message: input.message,
+        ...(reason ? { reason } : {}),
+      }),
+    },
+    fact: "cancelled",
+    actor: { type: store ? "customer" : "user", id: actor(req) },
+  });
+  return proposition;
+}
 export async function cancel(req: MedusaRequest, res: MedusaResponse) {
   const store = /^\/store\//i.test(normalizeStorePath(req.originalUrl));
   const input = body(
@@ -332,28 +363,7 @@ export async function cancel(req: MedusaRequest, res: MedusaResponse) {
       store ? actor(req) : undefined,
       store,
     );
-    if (p.origin !== "customer")
-      conflict("Only quote requests can be cancelled");
-    assertRevision(p, input.revision);
-    // Idempotent network retry: preserve the first actor, date and journal entry.
-    if (p.status === "cancelled")
-      return res.json({ proposition: await project(req.scope, p, store) });
-    assertTransition(p.status, "cancel");
-    const { proposition: updated } = await service(
-      req.scope,
-    ).applyCommercialFact({
-      id: p.id,
-      company_id: p.company_id,
-      expect: { revision: p.revision, status: p.status },
-      update: {
-        status: "cancelled",
-        history: appendHistory(p, "cancelled", actor(req), {
-          message: input.message,
-        }),
-      },
-      fact: "cancelled",
-      actor: { type: store ? "customer" : "user", id: actor(req) },
-    });
+    const updated = await cancelRequest(req, p, input, store);
     return res.json({ proposition: await project(req.scope, updated, store) });
   });
 }
@@ -787,6 +797,13 @@ export async function reject(req: MedusaRequest, res: MedusaResponse) {
       store ? actor(req) : undefined,
       store,
     );
+    // Existing storefronts refuse RFQs through /reject. Preserve that entry
+    // point while recording the same terminal cancellation as explicit /cancel.
+    // Merchant-origin Sales Proposals and Admin refusals retain their contract.
+    if (store && p.origin === "customer") {
+      const updated = await cancelRequest(req, p, input, true, "customer_rejected");
+      return res.json({ proposition: await project(req.scope, updated, true) });
+    }
     assertRevision(p, input.revision);
     assertQuoteOpen(p);
     assertTransition(p.status, "reject");

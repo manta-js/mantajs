@@ -6,7 +6,7 @@ A private merchant preparation is invisible to Store. Publishing exposes its sna
 
 Opening or cancelling a pending native editor does not itself create a commercial revision. Native pending/requested changes block acceptance and publication until committed or cancelled. A direct commercial write or confirmed native edit starts the private revision. Cancelling an editor never implicitly republishes an already saved private revision.
 
-A customer RFQ can be cancelled from `requested`, `draft`, `published` or `changes_requested`, including after expiry. `cancelled` is terminal and retained, with its draft, source cart, snapshots and history. Rejection remains a separate existing decision and can be reopened by a permitted merchant revision. A confirmed negotiation requires the native Order's separate cancellation/refund procedures.
+A customer RFQ can be cancelled from `requested`, `draft`, `published` or `changes_requested`, including after expiry. `cancelled` is terminal and retained, with its draft, source cart, snapshots and history. Legacy Store RFQ rejection also records terminal cancelled. Store merchant-origin rejection and Admin rejection keep their existing separate, revision-reopenable decisions. A confirmed negotiation requires the native Order's separate cancellation/refund procedures.
 
 Publication sends no implicit email. Optional delivery is a [separate action](delivery.md); follow-up/outbox entries have no automatic reminder dispatcher. Acceptance is not payment receipt. The separate `payment` projection reports the linked native Order's current payment status; only captured funds display as Paid. Authorized, partially paid, refunded and unavailable states stay distinct.
 
