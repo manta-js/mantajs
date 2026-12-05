@@ -3,7 +3,7 @@
   "package": "@mantajs/sales-proposals",
   "version": "1.0.0",
   "docsRevision": 1,
-  "runtimeSource": "b7b48859e9ceec9fa55f9129f4e020d50a8ff227",
+  "runtimeSource": "490786683344db3ecf5e4b48f7c192089421f381",
   "medusaVersion": "2.23.1",
   "docsUrl": null,
   "distribution": "Release candidate; registry publication is not asserted",
@@ -12,7 +12,7 @@
     "AGENTS.md": "203c83271f55ba40ea914060add0e7eb9d4bdc366ff4252995e3bb972a7f17d4",
     "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
     "README.md": "fa7ebbb25f4c502d82e2ac98f615896fcdf38701ee488a22d9b02e8a4405be35",
-    "docs/api.md": "3169340480f3b138e00bb1b40b4725a6735263da137227b527cbac952a50a1de",
+    "docs/api.md": "289dbaac0b67a3269f39913f451f8dc47afc400af77b2961eb0d9bc088c0fa8a",
     "docs/compatibility.md": "8cbbea5ab23529540fc83cb4c49eddd5d9fbb583354060860f267c6b1d735652",
     "docs/data.md": "25fc8671ac755388a4949613c0f5cef002d634040637f2f72a74b7de7bebaf3d",
     "docs/extensions.md": "83753fa88d4961e53c3468f32c25572440e9a2c74cd0eb4e626000a1bea00f6f",
@@ -25,7 +25,7 @@
     "docs/overview.md": "49997f1ae361ea2c195395cc53cacfe0d2ffd2e52a0e2e78da50b19806795827",
     "docs/release.md": "d513472da176558670e17b7342c650cc445990a18c13fedca4d64197d9733fd7",
     "docs/security.md": "51a8e202b5d572dd20d803a476278f501f9941dc70b0750543ab58231bd26580",
-    "docs/use-cases.md": "446ba31cb69d5c631001550a501c2998ad40021cad216b2df15419f4d97cf0fc",
+    "docs/use-cases.md": "97b2a66413e36b72baf602639463403076295e0c4e33aaf4982d203d30dc3edc",
     "llms.txt": "4a82cdc1e55bde99cb9c48bba50034d2450995c596b1a27bee6e3986c040686c"
   }
 }
