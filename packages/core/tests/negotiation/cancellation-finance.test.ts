@@ -126,3 +126,32 @@ test("Admin cancellation also refuses a converted native Order before changing t
   await assert.rejects(cancel(f.req,f.res),(e:any)=>e.code === "commercial_draft_recovery_required");
   assert.equal(f.p.status,"published");assert.equal(f.facts.length,0);
 });
+
+
+test("public cancellation cannot miss the 101st active CPO request behind canceled history",async()=>{
+  const f=splitState({nativeDraft:true});const resolve=f.req.scope.resolve;
+  const requests=Array.from({length:100},(_,i)=>({id:`old_${i}`,status:"canceled"}));
+  requests.push({id:"live_101",status:"creating"});
+  const cpo={
+    listOrderPaymentSchedules:async()=>[],
+    listPaymentRequests:async(filter:any,config:any={take:100,skip:0})=>{
+      const matching=filter.status?.$ne ? requests.filter(row=>row.status!==filter.status.$ne) : requests;
+      return matching.slice(config.skip??0,(config.skip??0)+(config.take??100));
+    },
+  };
+  f.req.scope.hasRegistration=(key:string)=>key==="b2b_company_payment_options";
+  f.req.scope.resolve=(key:string)=>key==="b2b_company_payment_options"?cpo:resolve(key);
+  await assert.rejects(cancel(f.req,f.res),(e:any)=>e.code === "commercial_draft_recovery_required");
+  assert.equal(f.p.status,"published");assert.equal(f.facts.length,0);
+});
+
+for(const missing of ["payment_sessions","payments","captures","refunds"]) test(`an omitted requested native ${missing} relationship is not an empty financial history`,async()=>{
+  const f=splitState({nativeDraft:true});
+  const payment:any={canceled_at:"2026-01-01",captures:[],refunds:[]};
+  const collection:any={status:"canceled",authorized_amount:0,captured_amount:0,refunded_amount:0,payment_sessions:[],payments:[payment]};
+  if(missing==="payment_sessions"||missing==="payments")delete collection[missing];
+  else delete payment[missing];
+  (f.native.payment_collections as any[]).push(collection);
+  await assert.rejects(cancel(f.req,f.res),(e:any)=>e.code === "commercial_draft_recovery_required");
+  assert.equal(f.p.status,"published");assert.equal(f.facts.length,0);
+});
