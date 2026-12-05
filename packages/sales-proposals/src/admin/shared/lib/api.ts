@@ -55,7 +55,7 @@ export async function loadAssignees(path: string): Promise<Record<string, any>> 
   }
   return { users, count: users.length };
 }
-export function useResource(path: string | null, refreshKey = 0, loader = api) {
+export function useResource(path: string | null, refreshKey = 0, loader: (path: string) => Promise<Record<string, any>> = api) {
   const [result, setResult] = useState<{
     path: string;
     value: Record<string, any>;

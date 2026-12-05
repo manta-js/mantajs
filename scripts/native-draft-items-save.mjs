@@ -56,6 +56,9 @@ ${nativeBody}
   };
 ` +
         body.slice(submitEnd);
+      // The preview is authoritative; open inputs are applied by the global Save.
+      // Explain the displayed amount rather than inventing client-side totals.
+      adapted = adapted.replace('children: "Subtotal"', 'children: "Subtotal (updates when changes are applied)"');
       adapted = adapted.replace(
         startToken,
         "var NativeItemsForm = ({ preview, currencyCode }) => {\n  const editors = useBoundDraftItemEditors(preview.id);",
