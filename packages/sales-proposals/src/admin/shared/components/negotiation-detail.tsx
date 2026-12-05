@@ -522,11 +522,12 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
         <div className="flex flex-col gap-4 xl:col-span-2">
           <CommercialSnapshot snapshot={p.draft_order || {}} />
-          {typeof p.change_request === "string" && p.change_request.trim().length > 0 && (
-            <Card title="Customer requested changes">
-              <Text className="whitespace-pre-wrap">{p.change_request}</Text>
-            </Card>
-          )}
+          {typeof p.change_request === "string" &&
+            p.change_request.trim().length > 0 && (
+              <Card title="Customer requested changes">
+                <Text className="whitespace-pre-wrap">{p.change_request}</Text>
+              </Card>
+            )}
           <Card title="Publication">
             <Text size="small" className="mb-4">
               Publishing makes this revision available. Delivery by email is a
@@ -771,7 +772,9 @@ function Journal({ path }: { path: string }) {
             <Button
               size="small"
               variant="secondary"
-              disabled={page === null || (page + 1) * 10 >= (result.data?.count || 0)}
+              disabled={
+                page === null || (page + 1) * 10 >= (result.data?.count || 0)
+              }
               onClick={() => setPage((page ?? 0) + 1)}
             >
               Next

@@ -325,8 +325,7 @@ async function cancelRequest(
   store: boolean,
   reason?: "customer_rejected",
 ) {
-  if (p.origin !== "customer")
-    conflict("Only quote requests can be cancelled");
+  if (p.origin !== "customer") conflict("Only quote requests can be cancelled");
   assertRevision(p, input.revision);
   // Recheck identity/access before this helper; retry preserves the first decision.
   if (p.status === "cancelled") return p;
@@ -801,7 +800,13 @@ export async function reject(req: MedusaRequest, res: MedusaResponse) {
     // point while recording the same terminal cancellation as explicit /cancel.
     // Merchant-origin Sales Proposals and Admin refusals retain their contract.
     if (store && p.origin === "customer") {
-      const updated = await cancelRequest(req, p, input, true, "customer_rejected");
+      const updated = await cancelRequest(
+        req,
+        p,
+        input,
+        true,
+        "customer_rejected",
+      );
       return res.json({ proposition: await project(req.scope, updated, true) });
     }
     assertRevision(p, input.revision);

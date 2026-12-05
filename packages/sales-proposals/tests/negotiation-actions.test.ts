@@ -210,7 +210,13 @@ test("email identities differ between revisions and dossiers", async (t) => {
 });
 test("RFQ cancellation closes private, requested, shared and expired requests through its dedicated route", async (t) => {
   const calls = capture(t);
-  for (const p of [proposal(), proposal("requested"), proposal("published"), proposal("changes_requested"), proposal("published", { expires_at: "2000-01-01T00:00:00Z" })]) {
+  for (const p of [
+    proposal(),
+    proposal("requested"),
+    proposal("published"),
+    proposal("changes_requested"),
+    proposal("published", { expires_at: "2000-01-01T00:00:00Z" }),
+  ]) {
     const button = mount(p).button("Cancel request");
     assert.ok(button && !button.props.disabled);
     await button.props.onClick();
@@ -224,15 +230,17 @@ test("RFQ cancellation closes private, requested, shared and expired requests th
     assert.equal(mount(proposal(status)).button("Cancel request"), undefined);
   const closed = mount(proposal("cancelled"));
   assert.equal(closed.button("Make available"), undefined);
-  assert.ok(!closed.nodes().some(n => n.type === "Link" && closed.text(n) === "Edit offer"));
+  assert.ok(
+    !closed
+      .nodes()
+      .some((n) => n.type === "Link" && closed.text(n) === "Edit offer"),
+  );
 });
 test("backend-permitted rejected revisions remain editable and confirmed messages remain writable", () => {
   for (const status of ["customer_rejected", "merchant_rejected"]) {
     const ui = mount(proposal(status));
     assert.ok(
-      ui
-        .nodes()
-        .some((n) => n.type === "Link" && ui.text(n) === "Edit offer"),
+      ui.nodes().some((n) => n.type === "Link" && ui.text(n) === "Edit offer"),
     );
   }
   const ui = mount(proposal("confirmed"));
@@ -250,14 +258,26 @@ test("existing print route remains available during a private revision", () => {
   );
 });
 
-
 test("merchant can read the customer's requested changes before editing either offer facade", () => {
-  const message = "Please adjust quantity\nKeep <strong>this text</strong> literal";
+  const message =
+    "Please adjust quantity\nKeep <strong>this text</strong> literal";
   for (const kind of ["quote-requests", "sales-proposals"]) {
-    const ui = mount(proposal("changes_requested", { change_request: message }), kind);
-    assert.ok(ui.text(ui.render()).includes(message), "Customer feedback must be visible before opening the native editor");
-    assert.ok(ui.nodes().some((node) => node.props?.title === "Customer requested changes"));
-    const feedback = ui.nodes().find((node) => node.type === "Text" && node.props.children === message);
+    const ui = mount(
+      proposal("changes_requested", { change_request: message }),
+      kind,
+    );
+    assert.ok(
+      ui.text(ui.render()).includes(message),
+      "Customer feedback must be visible before opening the native editor",
+    );
+    assert.ok(
+      ui
+        .nodes()
+        .some((node) => node.props?.title === "Customer requested changes"),
+    );
+    const feedback = ui
+      .nodes()
+      .find((node) => node.type === "Text" && node.props.children === message);
     assert.ok(feedback, "Feedback is a plain React text child");
     assert.equal(feedback.props.dangerouslySetInnerHTML, undefined);
   }

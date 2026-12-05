@@ -4,10 +4,15 @@ import { RemoteTable } from "./table";
 import { date, label, money, useResource, type Row } from "../lib/api";
 
 function AssigneeName({ id }: { id?: string | null }) {
-  const result = useResource(id ? `/admin/users/${encodeURIComponent(id)}?fields=id,first_name,last_name,email` : null);
+  const result = useResource(
+    id
+      ? `/admin/users/${encodeURIComponent(id)}?fields=id,first_name,last_name,email`
+      : null,
+  );
   if (!id) return <>Unassigned</>;
   const user = result.data?.user;
-  const name = user && [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+  const name =
+    user && [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
   // A role that cannot read native users still gets a useful label, never a raw ID.
   return <>{name || user?.email || "Assigned teammate"}</>;
 }
@@ -69,7 +74,14 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
     }),
     helper.accessor("assignee_user_id", {
       header: "Follow up owner",
-      cell: ({ row }) => <AssigneeName id={row.original.followup?.assignee_user_id || row.original.assignee_user_id} />,
+      cell: ({ row }) => (
+        <AssigneeName
+          id={
+            row.original.followup?.assignee_user_id ||
+            row.original.assignee_user_id
+          }
+        />
+      ),
     }),
     helper.accessor("follow_up_action", {
       header: "Next action",
