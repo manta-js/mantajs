@@ -1,5 +1,5 @@
 import { representativeName } from "@mantajs/core/admin-sales";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Badge,
   Button,
@@ -723,13 +723,20 @@ function DeliveryRequests({
   );
 }
 function Journal({ path }: { path: string }) {
-  const [page, setPage] = useState(0);
-  const result = useResource(`${path}?limit=10&offset=${page * 10}`);
+  const [page, setPage] = useState<number | null>(null);
+  const result = useResource(`${path}?limit=10&offset=${(page ?? 0) * 10}`);
+  // The API is chronological. Start on its latest page, including after an
+  // activity refresh, while preserving access to earlier history.
+  useEffect(() => {
+    if (page === null && result.data) {
+      setPage(Math.max(0, Math.ceil((result.data.count || 0) / 10) - 1));
+    }
+  }, [page, result.data]);
   return (
     <Card title="Follow-up history">
       {result.error ? (
         <Text role="alert">{result.error}</Text>
-      ) : result.loading ? (
+      ) : result.loading || page === null || !result.data ? (
         <Skeleton className="h-24 w-full" />
       ) : (
         <>
@@ -751,16 +758,16 @@ function Journal({ path }: { path: string }) {
             <Button
               size="small"
               variant="secondary"
-              disabled={!page}
-              onClick={() => setPage(page - 1)}
+              disabled={page === null || page === 0}
+              onClick={() => setPage((page ?? 0) - 1)}
             >
               Previous
             </Button>
             <Button
               size="small"
               variant="secondary"
-              disabled={(page + 1) * 10 >= (result.data?.count || 0)}
-              onClick={() => setPage(page + 1)}
+              disabled={page === null || (page + 1) * 10 >= (result.data?.count || 0)}
+              onClick={() => setPage((page ?? 0) + 1)}
             >
               Next
             </Button>
