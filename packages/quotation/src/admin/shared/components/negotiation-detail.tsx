@@ -15,7 +15,7 @@ import {
   usePrompt,
 } from "@medusajs/ui";
 import { Link, Outlet, useParams } from "react-router-dom";
-import { api, date, label, useResource, type Row } from "../lib/api";
+import { api, date, label, loadAssignees, useResource, type Row } from "../lib/api";
 import { requestEmailDelivery } from "../lib/delivery-request";
 import { OfferDocuments } from "./offer-documents";
 import { CommercialSnapshot } from "./snapshot";
@@ -45,11 +45,13 @@ function Activity({
   revision,
   privateNote,
   readOnly,
+  onChanged,
 }: {
   path: string;
   revision: number;
   privateNote?: boolean;
   readOnly?: boolean;
+  onChanged?: () => void;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -116,6 +118,7 @@ function Activity({
             });
             setText("");
             activity.refresh();
+            onChanged?.();
           } catch (e) {
             setError((e as Error).message);
           } finally {
@@ -155,7 +158,7 @@ function Activity({
   );
 }
 
-function Followup({ path, companyId }: { path: string; companyId: string }) {
+function Followup({ path, companyId, onChanged }: { path: string; companyId: string; onChanged: () => void }) {
   const result = useResource(path);
   const sales = useResource("/admin/b2b/sales-representative-context");
   const known = Boolean(sales.data) || sales.status === 404;
@@ -165,6 +168,8 @@ function Followup({ path, companyId }: { path: string; companyId: string }) {
         ? `/admin/b2b/companies/${encodeURIComponent(companyId)}/sales-representatives`
         : "/admin/users?limit=100"
       : null,
+    0,
+    loadAssignees,
   );
   const candidates: Row[] = sales.data?.restricted
     ? (users.data?.sales_representatives || []).map((person: Row) => ({
@@ -255,6 +260,7 @@ function Followup({ path, companyId }: { path: string; companyId: string }) {
                 });
                 result.refresh();
                 setOpen(false);
+                onChanged();
               } catch (e) {
                 setError((e as Error).message);
               } finally {
@@ -612,11 +618,13 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
             path={`${scoped}/messages`}
             revision={p.revision}
             readOnly={!canMessage}
+            onChanged={() => { result.refresh(); setRefreshVersion((v) => v + 1); }}
           />
           <Activity
             path={`${scoped}/notes`}
             revision={p.revision}
             privateNote
+            onChanged={() => { result.refresh(); setRefreshVersion((v) => v + 1); }}
           />
         </div>
         <div className="flex flex-col gap-4">
@@ -631,11 +639,12 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
               {p.draft_order?.email || p.customer?.email || "No contact email"}
             </Text>
             <Text size="small" className="mt-2 text-ui-fg-subtle">
-              Native draft: {p.draft_order_id}
+              {p.order_id ? "Order" : "Draft order"}{p.draft_order?.display_id ? ` #${p.draft_order.display_id}` : " linked to this negotiation"}
             </Text>
           </Card>
           <Followup
             companyId={p.company_id}
+            onChanged={() => { result.refresh(); setRefreshVersion((v) => v + 1); }}
             key={`followup-${p.id}-${p.revision}-${refreshVersion}`}
             path={`${scoped}/follow-up`}
           />

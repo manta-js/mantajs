@@ -129,7 +129,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
         actions={
           kind === "sales-proposals" ? (
             <Button size="small" variant="secondary" asChild>
-              <Link to="/b2b/draft-orders">Go to draft orders</Link>
+              <Link to="/b2b/draft-orders/create">Create proposal</Link>
             </Button>
           ) : undefined
         }

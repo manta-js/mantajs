@@ -41,7 +41,21 @@ export async function api<T = Record<string, any>>(
     );
   return data;
 }
-export function useResource(path: string | null, refreshKey = 0) {
+/** Native users are paginated; a follow-up must not silently hide later assignees. */
+export async function loadAssignees(path: string): Promise<Record<string, any>> {
+  if (!path.startsWith("/admin/users?")) return api(path);
+  const users: Row[] = [];
+  const seen = new Set<string>();
+  for (let offset = 0; ; offset += 100) {
+    const page = await api(`/admin/users?limit=100&offset=${offset}`);
+    const rows: Row[] = page.users || [];
+    for (const row of rows) if (!seen.has(row.id)) { seen.add(row.id); users.push(row); }
+    if (rows.length < 100 || (typeof page.count === "number" && offset + rows.length >= page.count)) break;
+    if (users.length <= offset) throw new Error("The user list changed. Reload the follow-up and try again.");
+  }
+  return { users, count: users.length };
+}
+export function useResource(path: string | null, refreshKey = 0, loader = api) {
   const [result, setResult] = useState<{
     path: string;
     value: Record<string, any>;
@@ -60,7 +74,7 @@ export function useResource(path: string | null, refreshKey = 0) {
     setLoading(true);
     setError("");
     setStatus(undefined);
-    api(path)
+    loader(path)
       .then((value) => {
         if (current) setResult({ path, value });
       })
@@ -76,7 +90,7 @@ export function useResource(path: string | null, refreshKey = 0) {
     return () => {
       current = false;
     };
-  }, [path, refreshKey, version]);
+  }, [path, refreshKey, version, loader]);
   return {
     data: result?.path === path ? result.value : null,
     error,
