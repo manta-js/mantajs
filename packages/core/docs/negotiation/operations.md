@@ -74,3 +74,16 @@ private revision and the published snapshot. Include an eligible Company and a
 Company outside the required group. A private edit keeps the previously published
 snapshot until a new publication. These are verification requirements, not a
 claim that a particular deployment or provider has been tested.
+
+
+## Cancellation refused after an interrupted confirmation
+
+A live financial lease excludes simultaneous confirmation/cancellation, but a process crash can release the lease after native conversion or payment preparation and before the commercial confirmed commit. New RFQ cancellation (including legacy Store RFQ reject) therefore checks the current native Order and financial modules under the same lease before writing cancelled.
+
+The native Order must still be a draft. Native pending/authorized sessions, uncancelled payments, captures/refunds requiring review, an active Company Payment Options schedule/request, or any Bank Transfer submission (prepared or committed) refuse cancellation with CONFLICT/409. Missing/unreadable native state or a configured financial module read failure also refuses. The internal diagnostic is rfq_cancellation_recovery_required; native HTTP conflict normalization still applies. No cancellation fact, journal or terminal status is written by a refusal, and the guard cancels/refunds/deletes no financial artifact.
+
+An empty/unpaid native collection without financial attempts remains safe. Fully canceled attempt history without captures/refunds may retain a historical authorization amount; it is not an active payment. Canceled Company Payment Options requests/schedules do not block by themselves. A Bank proof without a submission is not an engagement. A native pending OrderChange alone is not financial commitment and does not prevent RFQ cancellation. Conversely a refund or a net-zero total alone is not proof that all sessions/authorization/commitments are cleared; ambiguous financial history requires review rather than automatic closure.
+
+Keep the original published/private negotiation and native Order/payment IDs for recovery. Inspect the native conversion, sessions, payments/captures/refunds, optional schedules/requests and bank submission with authorized application procedures. Reconcile or compensate through their native reviewed recovery mechanisms before attempting closure again; never force proposition.status=cancelled to hide an incomplete confirmation, and never fabricate a paid/canceled payment state. A package downgrade or a blanket SQL reset does not perform that recovery. No automatic crash-recovery or PSP fencing guarantee is added here.
+
+An already-cancelled retry remains a no-op: current Company access and revision are rechecked first, and then the original decision is returned without new native/financial checks or writes. This preserves the first cancellation even if unrelated native state later changes. This guard covers the new cancellation paths only; historical Admin withdraw/legacy merchant rejection retain their pre-existing separate contracts and need independent interrupted-confirmation review.

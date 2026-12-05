@@ -48,6 +48,7 @@ import {
   withCartLocks,
 } from "./cart-transfer";
 import { assertNoPendingNativeEdit } from "./pending-edit";
+import { assertRfqCancellationSafe } from "./cancel-guard";
 import { confirmProposition } from "../workflows/confirm";
 import { createLinkedProposition } from "./creation";
 import { isStoreVisible } from "./lifecycle";
@@ -330,6 +331,7 @@ async function cancelRequest(
   // Recheck identity/access before this helper; retry preserves the first decision.
   if (p.status === "cancelled") return p;
   assertTransition(p.status, "cancel");
+  await assertRfqCancellationSafe(req.scope, p);
   const { proposition } = await service(req.scope).applyCommercialFact({
     id: p.id,
     company_id: p.company_id,

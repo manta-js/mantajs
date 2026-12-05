@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { cancel, reject } from "../../src/negotiation/lib/api";
 import { assertCommercialWrite } from "../../src/negotiation/lib/commercial-write";
+import { assertRfqCancellationSafe } from "../../src/negotiation/lib/cancel-guard";
+import { withPropositionLease } from "../../src/negotiation/lib/lease";
 import { holdsPropositionLease } from "../../src/negotiation/lib/lease";
 import { fakePg } from "./fake-pg";
 
@@ -65,5 +67,62 @@ for (const [moduleKey, data] of [
   f.req.scope.hasRegistration=(key:string)=>key===moduleKey;
   f.req.scope.resolve=(key:string)=>key===moduleKey?data:resolve(key);
   await assert.rejects(reject(f.req,f.res),(e:any)=>e.code === "rfq_cancellation_recovery_required");
+  assert.equal(f.p.status,"published");assert.equal(f.facts.length,0);
+});
+
+
+for (const collection of [
+  {},
+  { status:"not_paid", authorized_amount:0, captured_amount:0, refunded_amount:0, payment_sessions:[], payments:[] },
+  { status:"canceled", authorized_amount:100, captured_amount:0, refunded_amount:0,
+    payment_sessions:[{status:"canceled"}],payments:[{canceled_at:"2026-01-01",captures:[],refunds:[]}] },
+]) test("a blank unpaid collection or fully canceled authorization history does not block ordinary RFQ cancellation",async()=>{
+  const f=splitState({nativeDraft:true});(f.native.payment_collections as any[]).push(collection);
+  await cancel(f.req,f.res);assert.equal(f.p.status,"cancelled");assert.equal(f.facts.length,1);
+});
+
+test("refunded but uncleared native financial artifacts still require recovery, not terminal closure",async()=>{
+  const f=splitState({nativeDraft:true});
+  (f.native.payment_collections as any[]).push({status:"completed",authorized_amount:100,captured_amount:100,refunded_amount:100,
+    payment_sessions:[{status:"authorized"}],payments:[{captured_at:"2026-01-01",captures:[{amount:100}],refunds:[{amount:100}]}]});
+  await assert.rejects(cancel(f.req,f.res),(e:any)=>e.code === "rfq_cancellation_recovery_required");
+  assert.equal(f.p.status,"published");assert.equal(f.facts.length,0);
+});
+
+test("configured canceled CPO history and a Bank proof without submission are not a live commitment",async()=>{
+  const f=splitState({nativeDraft:true});const resolve=f.req.scope.resolve;
+  const modules:any={
+    b2b_company_payment_options:{listOrderPaymentSchedules:async()=>[{status:"canceled"}],listPaymentRequests:async()=>[{status:"canceled"}]},
+    bank_transfer:{listBankTransferSubmissions:async()=>[],listBankTransferProofs:async()=>{throw new Error("Proof is not a financial commitment");}},
+  };
+  f.req.scope.hasRegistration=(key:string)=>key in modules;
+  f.req.scope.resolve=(key:string)=>modules[key]??resolve(key);
+  await withPropositionLease(f.req.scope,"rfq",()=>assertRfqCancellationSafe(f.req.scope,f.p));
+  assert.equal(f.p.status,"published");assert.equal(f.facts.length,0,"guard is read-only");
+});
+
+test("configured financial read errors and missing native draft flag fail closed",async()=>{
+  for(const moduleKey of ["b2b_company_payment_options","bank_transfer"]){
+    const f=splitState({nativeDraft:true});const resolve=f.req.scope.resolve;
+    f.req.scope.hasRegistration=(key:string)=>key===moduleKey;
+    f.req.scope.resolve=(key:string)=>{if(key===moduleKey)throw new Error("configured module unavailable");return resolve(key);};
+    await assert.rejects(cancel(f.req,f.res),(e:any)=>e.code === "rfq_cancellation_recovery_required");
+    assert.equal(f.facts.length,0);
+  }
+  const f=splitState({nativeDraft:true});delete (f.native as any).is_draft_order;
+  await assert.rejects(cancel(f.req,f.res),(e:any)=>e.code === "rfq_cancellation_recovery_required");
+  assert.equal(f.facts.length,0);
+});
+
+test("cancelled replay performs no new financial read after access and revision validation",async()=>{
+  const f=splitState({status:"cancelled"});
+  f.req.scope.resolve("query").graph=async()=>{throw new Error("No native read on no-op replay");};
+  await cancel(f.req,f.res);assert.equal(f.facts.length,0);
+});
+
+test("Admin cancellation also refuses a converted native Order before changing the RFQ",async()=>{
+  const f=splitState();f.req.originalUrl="/admin/b2b/companies/company/quotes/rfq/cancel";
+  f.req.auth_context={actor_type:"user",actor_id:"merchant"};
+  await assert.rejects(cancel(f.req,f.res),(e:any)=>e.code === "rfq_cancellation_recovery_required");
   assert.equal(f.p.status,"published");assert.equal(f.facts.length,0);
 });
