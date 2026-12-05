@@ -30,6 +30,7 @@ import { service, b2b, query } from "./context";
 import { protectProvenance } from "../../lib/provenance";
 import { withPropositionLease, assertPropositionLease } from "./lease";
 import { assertPropositionTransferComplete } from "./cart-transfer";
+import { assertCommercialDraftMutable } from "./commercial-draft-guard";
 import {
   assertNativeDraftIdentity,
   nativeEditRevision,
@@ -115,6 +116,7 @@ export function nativeNegotiationOperation(operation: string): Handler {
           (req as any).auth_context.actor_id,
           { operation, method: req.method },
         );
+        await assertCommercialDraftMutable(req.scope, p);
         if (update) {
           const result = await service(req.scope).applyCommercialFact({
             id: p.id,

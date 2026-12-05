@@ -48,7 +48,7 @@ import {
   withCartLocks,
 } from "./cart-transfer";
 import { assertNoPendingNativeEdit } from "./pending-edit";
-import { assertRfqCancellationSafe } from "./cancel-guard";
+import { assertCommercialDraftMutable } from "./commercial-draft-guard";
 import { confirmProposition } from "../workflows/confirm";
 import { createLinkedProposition } from "./creation";
 import { isStoreVisible } from "./lifecycle";
@@ -201,6 +201,7 @@ export async function adminDetail(req: MedusaRequest, res: MedusaResponse) {
       );
       assertRevision(p, input.revision);
       assertTransition(p.status, "edit");
+      await assertCommercialDraftMutable(req.scope, p);
       const native = await order(req.scope, p.draft_order_id);
       const commercialInput = resolveShippingEdit(native, input);
       const { proposition: next } = await service(
@@ -253,6 +254,7 @@ async function publishOffer(req: MedusaRequest, res: MedusaResponse) {
     assertRevision(p, input.revision);
     await assertPropositionTransferComplete(req.scope, p);
     assertTransition(p.status, "publish");
+    await assertCommercialDraftMutable(req.scope, p);
     const pendingEdits = await req.scope
       .resolve<any>(Modules.ORDER)
       .listOrderChanges(
@@ -331,7 +333,7 @@ async function cancelRequest(
   // Recheck identity/access before this helper; retry preserves the first decision.
   if (p.status === "cancelled") return p;
   assertTransition(p.status, "cancel");
-  await assertRfqCancellationSafe(req.scope, p);
+  await assertCommercialDraftMutable(req.scope, p);
   const { proposition } = await service(req.scope).applyCommercialFact({
     id: p.id,
     company_id: p.company_id,
@@ -378,6 +380,7 @@ export async function withdraw(req: MedusaRequest, res: MedusaResponse) {
     );
     assertRevision(p, input.revision);
     assertTransition(p.status, "withdraw");
+    await assertCommercialDraftMutable(req.scope, p);
     // Terminal for the offer only: the source Cart is never touched here.
     const { proposition: updated } = await service(
       req.scope,
@@ -814,6 +817,7 @@ export async function reject(req: MedusaRequest, res: MedusaResponse) {
     assertRevision(p, input.revision);
     assertQuoteOpen(p);
     assertTransition(p.status, "reject");
+    await assertCommercialDraftMutable(req.scope, p);
     const status = store ? "customer_rejected" : "merchant_rejected";
     // Terminal for the offer only: the source Cart is never touched here.
     const { proposition: updated } = await service(
@@ -855,6 +859,7 @@ export async function requestChange(req: MedusaRequest, res: MedusaResponse) {
     assertRevision(p, input.revision);
     assertQuoteOpen(p);
     assertTransition(p.status, "request-change");
+    await assertCommercialDraftMutable(req.scope, p);
     const { proposition: updated } = await service(
       req.scope,
     ).applyCommercialFact({

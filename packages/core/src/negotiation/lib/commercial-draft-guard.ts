@@ -4,8 +4,8 @@ import { assertPropositionLease } from "./lease";
 
 const recovery = () => new MedusaError(
   MedusaError.Types.CONFLICT,
-  "This request may have an interrupted confirmation. Review the native order and payments before cancellation",
-  "rfq_cancellation_recovery_required",
+  "This draft may have an interrupted confirmation. Review the native order and payments before changing the commercial offer",
+  "commercial_draft_recovery_required",
 );
 const fields = [
   "id", "is_draft_order",
@@ -57,10 +57,10 @@ function registered(scope: MedusaContainer, key: string): any | null {
 
 /** A lease serializes live calls, but a killed confirmation can leave native
  * financial effects committed before proposition.status=confirmed. This guard
- * reads those authoritative boundaries before a NEW terminal cancellation.
- * Call after Company/revision checks and after a no-op cancelled replay.
+ * reads those authoritative boundaries before commercial terms or decisions change.
+ * Call after Company/revision/transition checks, after any no-op terminal replay.
  */
-export async function assertRfqCancellationSafe(scope: MedusaContainer, p: any) {
+export async function assertCommercialDraftMutable(scope: MedusaContainer, p: any) {
   try {
     await assertPropositionLease(p.id);
     const { data } = await scope.resolve<any>(ContainerRegistrationKeys.QUERY).graph({
