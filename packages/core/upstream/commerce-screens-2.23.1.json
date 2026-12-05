@@ -88,8 +88,10 @@
     "packages/core/src/admin/components/native-combobox.tsx": "fc2dc7dfef85930221e269325849bf81983d6fa4308cddaaa331c1f5e1ed9041",
     "packages/core/src/admin/components/native-forward-ref.tsx": "3aae1b596e48fbd0d2941d36baa2ef921dc42d321b61f6b6ded234907b846d33",
     "packages/core/src/admin/components/resource-picker.tsx": "eb3815865a74383377acbb7aaafb54605fb6b2f7280a4657711577cb96f98c05",
-    "packages/core/src/admin/components/table.tsx": "64754e1ff6e1411509f2a46a373d131c255fae3d72bccccec688036bdc0afcb0",
-    "packages/core/src/admin/lib/api.ts": "8ac1bc52d152183ecab0c43caf319d7ace343a08038951a35048ec7de1e681ba",
+    "packages/core/src/admin/components/table.tsx": "2519480fea603c8b134bb20ab2fa1305dfe4491ba5cc4db39ee113a722a78241",
+    "packages/core/src/admin/lib/api.ts": "3b69efe0e76c7799b8951e51ffd108fa96237bcef735279bde58fb8f41cba577",
+    "packages/core/src/admin/lib/sales-portfolio.tsx": "055f556ec3c22904a972071e541863af590889374b60093cb6efb96bfe424708",
+    "packages/core/src/admin/lib/sales-selection.ts": "7daf38b354b9172922ddc9f855e98c6c63e8304b61f825fa9600f8dd66295a4d",
     "dashboard/src/common/components/tiered-price-form/amount-display.tsx": "e43fe5dffe628f6cd9f2fca1e4350c6af8d039adf96dd12ec9bf536714cbbaff",
     "dashboard/src/common/components/tiered-price-form/tiered-price-form.tsx": "1f2aa1b7199194e183706abface0f62380a04621ccb7c51b8dc9f5e4e4e721ed",
     "dashboard/src/common/components/tiered-price-form/tiered-price-input.tsx": "b5c2a856dd95c23c3002443cc212bf3f30c9273721b552a2c397812f035f81a3",
@@ -747,14 +749,27 @@
     "dashboard/src/routes/promotions/promotion-metadata/index.ts": "49ab98dec45e4be521a03279d8c7a037e2563126a760a11e81c4476f5f681120",
     "dashboard/src/routes/promotions/promotion-metadata/promotion-metadata.tsx": "74738e2e7336689642b3c6b23e137f28f751fc42065e520fa53a37f0e7931ed0"
   },
+  "draft_runtime_adapter": {
+    "tool": "scripts/adapt-core-draft-runtime.mjs",
+    "sha256": "23b2ce09418042b9dfc578d6b6aa746f2604bf7e01b3459d8c26813e98a40e18"
+  },
   "draft_items_save_adapter": {
     "tool": "scripts/native-draft-items-save.mjs",
-    "sha256": "0ad8169318b55cff8442411fb19fa58107da5eb0e4ebdb6dc81403997d6dd312"
+    "sha256": "8aa25c5e57e5b7d6d4f7e8273ee6d67803ededaf847643c7513abfb588ec6be7"
+  },
+  "draft_promotions_adapter": {
+    "tool": "scripts/native-draft-promotions.mjs",
+    "sha256": "fac9879e58229c7f6a762e6f975e8ab48a00eaefc0006412236d603d9156e334"
   },
   "output": {
     "path": "src/admin/commerce/screens.js",
-    "sha256": "238b9e0d49c75151e250bb26d2d7e0b559ad3cd0810ed7e35a8fcbc5d597d880"
+    "sha256": "7909c0953f8d3a46f3b276a8d099cd1f576df9dacd5543ec93b6652104847de2"
   },
   "tool": "scripts/build-core-commerce.mjs",
+  "actor_disclosure_adapter": {
+    "tool": "scripts/native-activity-actor-disclosure.mjs",
+    "sha256": "4663102542a73d8acf187d6e04d21e9a588d1f226776ea9f4d3f74248e7f864c",
+    "behavior": "A forbidden optional activity actor is omitted; event content/timestamp and all other native errors/permissions remain"
+  },
   "scope": "MIT native screens with Company space, host permissions/context, auth/cache/storefront and lifetime adapters; not byte-identical upstream"
 }

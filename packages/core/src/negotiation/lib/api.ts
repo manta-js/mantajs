@@ -318,23 +318,41 @@ async function publishOffer(req: MedusaRequest, res: MedusaResponse) {
 }
 export async function cancel(req: MedusaRequest, res: MedusaResponse) {
   const store = /^\/store\//i.test(normalizeStorePath(req.originalUrl));
-  const input = body(req, revisionBody.extend({
-    message: z.string().trim().min(1).max(4000).optional(),
-  }));
+  const input = body(
+    req,
+    revisionBody.extend({
+      message: z.string().trim().min(1).max(4000).optional(),
+    }),
+  );
   return locked(req.scope, propositionId(req), async () => {
-    const p = await getProposition(req.scope, companyId(req), propositionId(req),
-      store ? actor(req) : undefined, store);
-    if (p.origin !== "customer") conflict("Only quote requests can be cancelled");
+    const p = await getProposition(
+      req.scope,
+      companyId(req),
+      propositionId(req),
+      store ? actor(req) : undefined,
+      store,
+    );
+    if (p.origin !== "customer")
+      conflict("Only quote requests can be cancelled");
     assertRevision(p, input.revision);
     // Idempotent network retry: preserve the first actor, date and journal entry.
     if (p.status === "cancelled")
       return res.json({ proposition: await project(req.scope, p, store) });
     assertTransition(p.status, "cancel");
-    const { proposition: updated } = await service(req.scope).applyCommercialFact({
-      id: p.id, company_id: p.company_id,
+    const { proposition: updated } = await service(
+      req.scope,
+    ).applyCommercialFact({
+      id: p.id,
+      company_id: p.company_id,
       expect: { revision: p.revision, status: p.status },
-      update: { status: "cancelled", history: appendHistory(p, "cancelled", actor(req), { message: input.message }) },
-      fact: "cancelled", actor: { type: store ? "customer" : "user", id: actor(req) },
+      update: {
+        status: "cancelled",
+        history: appendHistory(p, "cancelled", actor(req), {
+          message: input.message,
+        }),
+      },
+      fact: "cancelled",
+      actor: { type: store ? "customer" : "user", id: actor(req) },
     });
     return res.json({ proposition: await project(req.scope, updated, store) });
   });
@@ -595,9 +613,12 @@ export async function quoteMessage(req: MedusaRequest, res: MedusaResponse) {
       );
       assertRevision(p, input.revision);
       if (
-        ["withdrawn", "cancelled", "customer_rejected", "merchant_rejected"].includes(
-          p.status,
-        )
+        [
+          "withdrawn",
+          "cancelled",
+          "customer_rejected",
+          "merchant_rejected",
+        ].includes(p.status)
       )
         conflict("This quote is closed");
       // A customer message hands the next action to the merchant; a merchant message is

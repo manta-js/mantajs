@@ -3,15 +3,26 @@ import { getOrderDetailWorkflow } from "@medusajs/medusa/core-flows";
 
 // Native Medusa order payment states. These remain independent of the commercial decision.
 const statuses = [
-  "not_paid", "awaiting", "captured", "partially_captured", "partially_refunded",
-  "refunded", "canceled", "requires_action", "authorized", "partially_authorized",
+  "not_paid",
+  "awaiting",
+  "captured",
+  "partially_captured",
+  "partially_refunded",
+  "refunded",
+  "canceled",
+  "requires_action",
+  "authorized",
+  "partially_authorized",
 ] as const;
 export type NativePaymentStatus = (typeof statuses)[number];
 export type LinkedOrderPayment = {
   order_id: string;
   status: NativePaymentStatus | null;
 };
-type NativeOrderReader = (scope: MedusaContainer, id: string) => Promise<{
+type NativeOrderReader = (
+  scope: MedusaContainer,
+  id: string,
+) => Promise<{
   id?: string;
   payment_status?: unknown;
 }>;
@@ -35,12 +46,17 @@ export async function linkedOrderPayment(
   read: NativeOrderReader = readNativeOrder,
 ): Promise<LinkedOrderPayment | null> {
   if (proposition.status !== "confirmed" || !proposition.order_id) return null;
-  const payment: LinkedOrderPayment = { order_id: proposition.order_id, status: null };
+  const payment: LinkedOrderPayment = {
+    order_id: proposition.order_id,
+    status: null,
+  };
   try {
     const native = await read(scope, proposition.order_id);
-    if (native.id === proposition.order_id &&
+    if (
+      native.id === proposition.order_id &&
       typeof native.payment_status === "string" &&
-      (statuses as readonly string[]).includes(native.payment_status))
+      (statuses as readonly string[]).includes(native.payment_status)
+    )
       payment.status = native.payment_status as NativePaymentStatus;
   } catch {
     // An informational read failure is explicitly unavailable, never "paid" or "not paid".

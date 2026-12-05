@@ -10,18 +10,33 @@ export function adaptNativeDraftDeletion(source) {
   if (!source.startsWith("// Adapted from @medusajs/draft-order 2.23.1 (MIT),"))
     throw Error("Native draft version changed; review permanent deletion");
   const start = source.indexOf("var GeneralSection = ({ order }) => {");
-  const end = source.indexOf("// src/admin/components/draft-orders/json-view-section.tsx", start);
+  const end = source.indexOf(
+    "// src/admin/components/draft-orders/json-view-section.tsx",
+    start,
+  );
   const section = source.slice(start, end);
-  if (start < 0 || end < start || !reviewed.has(createHash("sha256").update(section).digest("hex")))
-    throw Error("Native draft GeneralSection changed; review permanent deletion");
+  if (
+    start < 0 ||
+    end < start ||
+    !reviewed.has(createHash("sha256").update(section).digest("hex"))
+  )
+    throw Error(
+      "Native draft GeneralSection changed; review permanent deletion",
+    );
   const adapted = section
-    .replace("var GeneralSection = ({ order }) => {", "var GeneralSection = ({ order }) => {\n  const prompt = usePrompt();")
-    .replace("\t\t\tonClick: async () => {\n\t\t\t\ttry {", `\t\t\tonClick: async () => {
+    .replace(
+      "var GeneralSection = ({ order }) => {",
+      "var GeneralSection = ({ order }) => {\n  const prompt = usePrompt();",
+    )
+    .replace(
+      "\t\t\tonClick: async () => {\n\t\t\t\ttry {",
+      `\t\t\tonClick: async () => {
         if (!await prompt({
           title: "Delete draft order?",
           description: "This permanently deletes the draft order from the database. This action cannot be undone.",
           variant: "confirmation"
         })) return;
-\t\t\t\ttry {`);
+\t\t\t\ttry {`,
+    );
   return source.slice(0, start) + adapted + source.slice(end);
 }

@@ -17,7 +17,12 @@ import { schedulePaymentDue } from "../lib/followup";
 import { Modules } from "@medusajs/framework/utils";
 import { order, service, appendHistory, b2b } from "../lib/context";
 import { assertNoPendingNativeEdit } from "../lib/pending-edit";
-import { commercialSignature, conflict, assertRevision, assertTransition } from "../lib/policy";
+import {
+  commercialSignature,
+  conflict,
+  assertRevision,
+  assertTransition,
+} from "../lib/policy";
 import { assertQuoteOpen } from "../lib/quote-policy";
 import {
   ifUncommitted,

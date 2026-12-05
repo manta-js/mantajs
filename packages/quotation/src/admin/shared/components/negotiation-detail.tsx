@@ -15,7 +15,14 @@ import {
   usePrompt,
 } from "@medusajs/ui";
 import { Link, Outlet, useParams } from "react-router-dom";
-import { api, date, label, loadAssignees, useResource, type Row } from "../lib/api";
+import {
+  api,
+  date,
+  label,
+  loadAssignees,
+  useResource,
+  type Row,
+} from "../lib/api";
 import { requestEmailDelivery } from "../lib/delivery-request";
 import { OfferDocuments } from "./offer-documents";
 import { CommercialSnapshot } from "./snapshot";
@@ -159,7 +166,15 @@ function Activity({
   );
 }
 
-function Followup({ path, companyId, onChanged }: { path: string; companyId: string; onChanged: () => void }) {
+function Followup({
+  path,
+  companyId,
+  onChanged,
+}: {
+  path: string;
+  companyId: string;
+  onChanged: () => void;
+}) {
   const result = useResource(path);
   const sales = useResource("/admin/b2b/sales-representative-context");
   const known = Boolean(sales.data) || sales.status === 404;
@@ -420,11 +435,12 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
           action === "cancel"
             ? "Cancel this request?"
             : action === "reject"
-            ? "Reject this request?"
-            : "Withdraw this proposal?",
-        description: action === "cancel"
-          ? "This permanently closes the request. The native draft and its history remain available."
-          : "This closes the current offer. The native draft and its history remain available.",
+              ? "Reject this request?"
+              : "Withdraw this proposal?",
+        description:
+          action === "cancel"
+            ? "This permanently closes the request. The native draft and its history remain available."
+            : "This closes the current offer. The native draft and its history remain available.",
         variant: "confirmation",
       }))
     )
@@ -481,9 +497,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                 <Link
                   to={`${base}/draft/${p.draft_order_id}${p.status === "draft" ? "" : "/items"}`}
                 >
-                  {p.status === "requested"
-                    ? "Prepare offer"
-                    : "Edit offer"}
+                  {p.status === "requested" ? "Prepare offer" : "Edit offer"}
                 </Link>
               </Button>
             )}
@@ -620,13 +634,19 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
             path={`${scoped}/messages`}
             revision={p.revision}
             readOnly={!canMessage}
-            onChanged={() => { result.refresh(); setRefreshVersion((v) => v + 1); }}
+            onChanged={() => {
+              result.refresh();
+              setRefreshVersion((v) => v + 1);
+            }}
           />
           <Activity
             path={`${scoped}/notes`}
             revision={p.revision}
             privateNote
-            onChanged={() => { result.refresh(); setRefreshVersion((v) => v + 1); }}
+            onChanged={() => {
+              result.refresh();
+              setRefreshVersion((v) => v + 1);
+            }}
           />
         </div>
         <div className="flex flex-col gap-4">
@@ -641,12 +661,18 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
               {p.draft_order?.email || p.customer?.email || "No contact email"}
             </Text>
             <Text size="small" className="mt-2 text-ui-fg-subtle">
-              {p.order_id ? "Order" : "Draft order"}{p.draft_order?.display_id ? ` #${p.draft_order.display_id}` : " linked to this negotiation"}
+              {p.order_id ? "Order" : "Draft order"}
+              {p.draft_order?.display_id
+                ? ` #${p.draft_order.display_id}`
+                : " linked to this negotiation"}
             </Text>
           </Card>
           <Followup
             companyId={p.company_id}
-            onChanged={() => { result.refresh(); setRefreshVersion((v) => v + 1); }}
+            onChanged={() => {
+              result.refresh();
+              setRefreshVersion((v) => v + 1);
+            }}
             key={`followup-${p.id}-${p.revision}-${refreshVersion}`}
             path={`${scoped}/follow-up`}
           />

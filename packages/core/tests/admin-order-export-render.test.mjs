@@ -16,7 +16,7 @@ const reactURL = pathToFileURL(require.resolve('react')).href
 const ui = `
 import { jsx } from 'react/jsx-runtime';
 const Box = ({children}) => jsx('div', {children});
-export const Container=Box, Heading=Box, Text=Box, StatusBadge=Box, Badge=Box, Label=Box, Skeleton=Box, Input=Box;
+export const Container=Box, Heading=Box, Text=Box, StatusBadge=Box, Badge=Box, Label=Box, Skeleton=Box, Input=Box, Select=Box;
 export const Button=({children,asChild}) => asChild ? children : jsx('button', {children});
 export const createDataTableColumnHelper=()=>({accessor:()=>({})});
 export const DataTable=Object.assign(Box, {Toolbar:Box, FilterMenu:()=>null, SortingMenu:()=>null, Search:()=>null, ColumnVisibilityMenu:()=>null, Table:()=>null, Pagination:()=>null});

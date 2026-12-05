@@ -17,5 +17,12 @@ const labels: Record<string, string> = {
 /** The badge reports native payment state separately from offer acceptance. */
 export function PaymentStatus({ payment }: { payment: Payment }) {
   if (!payment) return null;
-  return <Badge>Payment: {payment.status ? (labels[payment.status] ?? "Unavailable") : "Unavailable"}</Badge>;
+  return (
+    <Badge>
+      Payment:{" "}
+      {payment.status
+        ? (labels[payment.status] ?? "Unavailable")
+        : "Unavailable"}
+    </Badge>
+  );
 }

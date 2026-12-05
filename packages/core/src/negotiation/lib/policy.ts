@@ -10,7 +10,13 @@ export function assertRevision(p: { revision: number }, revision: number) {
 export function assertTransition(
   status: string,
   action:
-    "edit" | "publish" | "withdraw" | "request-change" | "confirm" | "reject" | "cancel",
+    | "edit"
+    | "publish"
+    | "withdraw"
+    | "request-change"
+    | "confirm"
+    | "reject"
+    | "cancel",
 ) {
   const permitted: Record<string, string[]> = {
     edit: [

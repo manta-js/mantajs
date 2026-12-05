@@ -27251,12 +27251,12 @@ var usePriceListCurrencyData = () => {
 };
 
 // packages/core/src/admin/commerce/use-offer-targeting.tsx
-import { useState as useState60 } from "react";
+import { useState as useState61 } from "react";
 import { Heading as Heading36 } from "@medusajs/ui";
 
 // packages/core/src/admin/components/resource-picker.tsx
-import { useEffect as useEffect37, useId as useId2, useMemo as useMemo49, useState as useState59 } from "react";
-import { Label as Label8, Text as Text41 } from "@medusajs/ui";
+import { useEffect as useEffect39, useId as useId2, useMemo as useMemo49, useState as useState60 } from "react";
+import { Label as Label8, Text as Text42 } from "@medusajs/ui";
 
 // packages/core/src/admin/components/native-combobox.tsx
 import {
@@ -27749,13 +27749,13 @@ var ComboboxImpl2 = ({
 var Combobox2 = genericForwardRef2(ComboboxImpl2);
 
 // packages/core/src/admin/components/table.tsx
-import { useState as useState58 } from "react";
+import { useEffect as useEffect38, useState as useState59 } from "react";
 import {
   Button as Button39,
   Container as Container16,
   DataTable as DataTable2,
   Heading as Heading35,
-  Text as Text40,
+  Text as Text41,
   useDataTable as useDataTable3
 } from "@medusajs/ui";
 
@@ -27795,6 +27795,10 @@ function useResource(path, refreshKey = 0) {
   const refresh = useCallback13(() => setRevision((value2) => value2 + 1), []);
   useEffect36(() => {
     let current = true;
+    if (!path) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
     api(path).then((value2) => {
@@ -27823,27 +27827,33 @@ function query2(params2) {
   return values.toString();
 }
 
-// packages/core/src/admin/components/table.tsx
+// packages/core/src/admin/lib/sales-portfolio.tsx
+import { useEffect as useEffect37, useState as useState58 } from "react";
+import { Badge as Badge12, Select as Select4, Text as Text40, createDataTableColumnHelper as createDataTableColumnHelper2 } from "@medusajs/ui";
+import { useSearchParams as useSearchParams11 } from "react-router-dom";
 import { jsx as jsx141, jsxs as jsxs91 } from "react/jsx-runtime";
+
+// packages/core/src/admin/components/table.tsx
+import { jsx as jsx142, jsxs as jsxs92 } from "react/jsx-runtime";
 function ErrorState({
   message,
   retry
 }) {
-  return /* @__PURE__ */ jsxs91(
+  return /* @__PURE__ */ jsxs92(
     "div",
     {
       role: "alert",
       className: "flex items-center justify-between gap-4 px-6 py-4",
       children: [
-        /* @__PURE__ */ jsx141(Text40, { size: "small", className: "text-ui-fg-error", children: message }),
-        /* @__PURE__ */ jsx141(Button39, { size: "small", variant: "secondary", onClick: retry, children: "Retry" })
+        /* @__PURE__ */ jsx142(Text41, { size: "small", className: "text-ui-fg-error", children: message }),
+        /* @__PURE__ */ jsx142(Button39, { size: "small", variant: "secondary", onClick: retry, children: "Retry" })
       ]
     }
   );
 }
 
 // packages/core/src/admin/components/resource-picker.tsx
-import { jsx as jsx142, jsxs as jsxs92 } from "react/jsx-runtime";
+import { jsx as jsx143, jsxs as jsxs93 } from "react/jsx-runtime";
 function ResourcePicker({
   path,
   collection,
@@ -27856,12 +27866,12 @@ function ResourcePicker({
   display = (row) => row.name || row.title || row.email || row.id
 }) {
   const id2 = useId2();
-  const [search, setSearch] = useState59("");
-  const [term, setTerm] = useState59("");
-  const [page, setPage] = useState59(0);
+  const [search, setSearch] = useState60("");
+  const [term, setTerm] = useState60("");
+  const [page, setPage] = useState60(0);
   const lookup = `${path}:${collection}:${term}`;
-  const [loaded, setLoaded] = useState59({ lookup: "", rows: [] });
-  useEffect37(() => {
+  const [loaded, setLoaded] = useState60({ lookup: "", rows: [] });
+  useEffect39(() => {
     const timer = setTimeout(() => {
       setTerm(search);
       setPage(0);
@@ -27871,7 +27881,7 @@ function ResourcePicker({
   const resource = useResource(
     `${path}${path.includes("?") ? "&" : "?"}${query2({ limit: 10, offset: page * 10, q: term })}`
   );
-  useEffect37(() => {
+  useEffect39(() => {
     if (!resource.data) return;
     const rows2 = resource.data[collection] || [];
     setLoaded((previous) => ({
@@ -27888,9 +27898,9 @@ function ResourcePicker({
   ].map((row) => [row.id, row])), [loaded, lookup, selected]);
   const count = Number(resource.data?.count || 0);
   const searching = search !== term;
-  return /* @__PURE__ */ jsxs92("div", { className: "flex min-w-0 flex-col gap-y-2", children: [
-    /* @__PURE__ */ jsx142(Label8, { htmlFor: id2, children: label }),
-    /* @__PURE__ */ jsx142(
+  return /* @__PURE__ */ jsxs93("div", { className: "flex min-w-0 flex-col gap-y-2", children: [
+    /* @__PURE__ */ jsx143(Label8, { htmlFor: id2, children: label }),
+    /* @__PURE__ */ jsx143(
       Combobox2,
       {
         id: id2,
@@ -27914,8 +27924,8 @@ function ResourcePicker({
         noResultsPlaceholder: searching || resource.loading ? "Loading\u2026" : `No ${label.toLowerCase()} found.`
       }
     ),
-    resource.error && /* @__PURE__ */ jsx142(ErrorState, { message: resource.error, retry: resource.refresh }),
-    resource.loading && /* @__PURE__ */ jsxs92(Text41, { size: "small", role: "status", children: [
+    resource.error && /* @__PURE__ */ jsx143(ErrorState, { message: resource.error, retry: resource.refresh }),
+    resource.loading && /* @__PURE__ */ jsxs93(Text42, { size: "small", role: "status", children: [
       "Loading ",
       label.toLowerCase(),
       "\u2026"
@@ -27924,14 +27934,14 @@ function ResourcePicker({
 }
 
 // packages/core/src/admin/commerce/use-offer-targeting.tsx
-import { jsx as jsx143, jsxs as jsxs93 } from "react/jsx-runtime";
+import { jsx as jsx144, jsxs as jsxs94 } from "react/jsx-runtime";
 function useOfferTargeting() {
-  const [companies, setCompanies] = useState60([]);
-  const [groups, setGroups] = useState60([]);
+  const [companies, setCompanies] = useState61([]);
+  const [groups, setGroups] = useState61([]);
   return {
-    fields: /* @__PURE__ */ jsxs93("div", { className: "flex flex-col gap-y-4", children: [
-      /* @__PURE__ */ jsx143(Heading36, { level: "h2", children: "Company availability" }),
-      /* @__PURE__ */ jsx143(
+    fields: /* @__PURE__ */ jsxs94("div", { className: "flex flex-col gap-y-4", children: [
+      /* @__PURE__ */ jsx144(Heading36, { level: "h2", children: "Company availability" }),
+      /* @__PURE__ */ jsx144(
         ResourcePicker,
         {
           path: "/admin/b2b/companies",
@@ -27942,7 +27952,7 @@ function useOfferTargeting() {
           multiple: true
         }
       ),
-      /* @__PURE__ */ jsx143(
+      /* @__PURE__ */ jsx144(
         ResourcePicker,
         {
           path: "/admin/b2b/company-groups",
@@ -27970,7 +27980,7 @@ import { zodResolver as zodResolver16 } from "@hookform/resolvers/zod";
 import { Button as Button45, ProgressTabs, toast as toast39 } from "@medusajs/ui";
 import { useForm as useForm17 } from "react-hook-form";
 import { useTranslation as useTranslation136 } from "react-i18next";
-import { useState as useState78 } from "react";
+import { useState as useState79 } from "react";
 
 // packages/dashboard/src/routes/price-lists/price-list-create/components/price-list-create-form/price-list-details-form.tsx
 import { MagnifyingGlass as MagnifyingGlass2, XMarkMini as XMarkMini7 } from "@medusajs/icons";
@@ -27982,8 +27992,8 @@ import {
   IconButton as IconButton14,
   Input as Input22,
   RadioGroup as RadioGroup2,
-  Select as Select4,
-  Text as Text42,
+  Select as Select5,
+  Text as Text43,
   Textarea as Textarea3,
   clx as clx34
 } from "@medusajs/ui";
@@ -27996,28 +28006,28 @@ import { keepPreviousData as keepPreviousData4 } from "@tanstack/react-query";
 import {
   createColumnHelper as createColumnHelper9
 } from "@tanstack/react-table";
-import { useEffect as useEffect38, useMemo as useMemo51, useState as useState61 } from "react";
+import { useEffect as useEffect40, useMemo as useMemo51, useState as useState62 } from "react";
 import { useTranslation as useTranslation124 } from "react-i18next";
 
 // packages/dashboard/src/hooks/table/columns/use-customer-group-table-columns.tsx
 import { createColumnHelper as createColumnHelper8 } from "@tanstack/react-table";
 import { useMemo as useMemo50 } from "react";
 import { useTranslation as useTranslation123 } from "react-i18next";
-import { jsx as jsx144 } from "react/jsx-runtime";
+import { jsx as jsx145 } from "react/jsx-runtime";
 var columnHelper8 = createColumnHelper8();
 var useCustomerGroupTableColumns = () => {
   const { t: t2 } = useTranslation123();
   return useMemo50(
     () => [
       columnHelper8.accessor("name", {
-        header: () => /* @__PURE__ */ jsx144(TextHeader, { text: t2("fields.name") }),
-        cell: ({ getValue: getValue2 }) => /* @__PURE__ */ jsx144(TextCell, { text: getValue2() || "-" })
+        header: () => /* @__PURE__ */ jsx145(TextHeader, { text: t2("fields.name") }),
+        cell: ({ getValue: getValue2 }) => /* @__PURE__ */ jsx145(TextCell, { text: getValue2() || "-" })
       }),
       columnHelper8.accessor("customers", {
-        header: () => /* @__PURE__ */ jsx144(TextHeader, { text: t2("customers.domain") }),
+        header: () => /* @__PURE__ */ jsx145(TextHeader, { text: t2("customers.domain") }),
         cell: ({ getValue: getValue2 }) => {
           const count = getValue2()?.length ?? 0;
-          return /* @__PURE__ */ jsx144(TextCell, { text: count });
+          return /* @__PURE__ */ jsx145(TextCell, { text: count });
         }
       })
     ],
@@ -28026,7 +28036,7 @@ var useCustomerGroupTableColumns = () => {
 };
 
 // packages/dashboard/src/routes/price-lists/common/components/price-list-customer-group-rule-form/price-list-customer-group-rule-form.tsx
-import { jsx as jsx145, jsxs as jsxs94 } from "react/jsx-runtime";
+import { jsx as jsx146, jsxs as jsxs95 } from "react/jsx-runtime";
 var PAGE_SIZE8 = 50;
 var PREFIX7 = "cg";
 var initRowSelection = (state) => {
@@ -28041,11 +28051,11 @@ var PriceListCustomerGroupRuleForm = ({
   type
 }) => {
   const { t: t2 } = useTranslation124();
-  const [rowSelection, setRowSelection] = useState61(
+  const [rowSelection, setRowSelection] = useState62(
     initRowSelection(state)
   );
-  const [intermediate, setIntermediate] = useState61(state);
-  useEffect38(() => {
+  const [intermediate, setIntermediate] = useState62(state);
+  useEffect40(() => {
     setRowSelection(initRowSelection(state));
     setIntermediate(state);
   }, [state]);
@@ -28095,8 +28105,8 @@ var PriceListCustomerGroupRuleForm = ({
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs94("div", { className: "flex size-full flex-col overflow-hidden", children: [
-    /* @__PURE__ */ jsx145(Component4.Body, { className: "min-h-0 p-0", children: /* @__PURE__ */ jsx145(
+  return /* @__PURE__ */ jsxs95("div", { className: "flex size-full flex-col overflow-hidden", children: [
+    /* @__PURE__ */ jsx146(Component4.Body, { className: "min-h-0 p-0", children: /* @__PURE__ */ jsx146(
       _DataTable,
       {
         table,
@@ -28117,9 +28127,9 @@ var PriceListCustomerGroupRuleForm = ({
         queryObject: raw
       }
     ) }),
-    /* @__PURE__ */ jsxs94(Component4.Footer, { children: [
-      /* @__PURE__ */ jsx145(Component4.Close, { asChild: true, children: /* @__PURE__ */ jsx145(Button40, { variant: "secondary", size: "small", type: "button", children: t2("actions.cancel") }) }),
-      /* @__PURE__ */ jsx145(Button40, { type: "button", size: "small", onClick: handleSave, children: t2("actions.save") })
+    /* @__PURE__ */ jsxs95(Component4.Footer, { children: [
+      /* @__PURE__ */ jsx146(Component4.Close, { asChild: true, children: /* @__PURE__ */ jsx146(Button40, { variant: "secondary", size: "small", type: "button", children: t2("actions.cancel") }) }),
+      /* @__PURE__ */ jsx146(Button40, { type: "button", size: "small", onClick: handleSave, children: t2("actions.save") })
     ] })
   ] });
 };
@@ -28131,7 +28141,7 @@ var useColumns = () => {
       columnHelper9.display({
         id: "select",
         header: ({ table }) => {
-          return /* @__PURE__ */ jsx145(
+          return /* @__PURE__ */ jsx146(
             Checkbox7,
             {
               checked: !table.getIsAllPageRowsSelected() && table.getIsSomePageRowsSelected() ? "indeterminate" : table.getIsAllPageRowsSelected(),
@@ -28140,7 +28150,7 @@ var useColumns = () => {
           );
         },
         cell: ({ row }) => {
-          return /* @__PURE__ */ jsx145(
+          return /* @__PURE__ */ jsx146(
             Checkbox7,
             {
               checked: row.getIsSelected(),
@@ -28159,7 +28169,7 @@ var useColumns = () => {
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-create/components/price-list-create-form/price-list-details-form.tsx
-import { jsx as jsx146, jsxs as jsxs95 } from "react/jsx-runtime";
+import { jsx as jsx147, jsxs as jsxs96 } from "react/jsx-runtime";
 var PriceListDetailsForm = ({ form, targeting }) => {
   const { t: t2 } = useTranslation125();
   const { space } = useCommerceSpace();
@@ -28183,24 +28193,24 @@ var PriceListDetailsForm = ({ form, targeting }) => {
     append(fieldsToAdd);
     setIsOpen("cg", false);
   };
-  return /* @__PURE__ */ jsx146("div", { className: "flex flex-1 flex-col items-center overflow-y-auto", children: /* @__PURE__ */ jsxs95("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8 px-8 py-16", children: [
-    /* @__PURE__ */ jsxs95("div", { children: [
-      /* @__PURE__ */ jsx146(Heading37, { children: t2("priceLists.create.header") }),
-      /* @__PURE__ */ jsx146(Text42, { size: "small", className: "text-ui-fg-subtle", children: t2("priceLists.create.subheader") })
+  return /* @__PURE__ */ jsx147("div", { className: "flex flex-1 flex-col items-center overflow-y-auto", children: /* @__PURE__ */ jsxs96("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8 px-8 py-16", children: [
+    /* @__PURE__ */ jsxs96("div", { children: [
+      /* @__PURE__ */ jsx147(Heading37, { children: t2("priceLists.create.header") }),
+      /* @__PURE__ */ jsx147(Text43, { size: "small", className: "text-ui-fg-subtle", children: t2("priceLists.create.subheader") })
     ] }),
-    /* @__PURE__ */ jsx146(
+    /* @__PURE__ */ jsx147(
       Form.Field,
       {
         control: form.control,
         name: "type",
         render: ({ field: { onChange, ...rest } }) => {
-          return /* @__PURE__ */ jsxs95(Form.Item, { children: [
-            /* @__PURE__ */ jsxs95("div", { className: "flex flex-col gap-y-4", children: [
-              /* @__PURE__ */ jsxs95("div", { children: [
-                /* @__PURE__ */ jsx146(Form.Label, { children: t2("priceLists.fields.type.label") }),
-                /* @__PURE__ */ jsx146(Form.Hint, { children: t2("priceLists.fields.type.hint") })
+          return /* @__PURE__ */ jsxs96(Form.Item, { children: [
+            /* @__PURE__ */ jsxs96("div", { className: "flex flex-col gap-y-4", children: [
+              /* @__PURE__ */ jsxs96("div", { children: [
+                /* @__PURE__ */ jsx147(Form.Label, { children: t2("priceLists.fields.type.label") }),
+                /* @__PURE__ */ jsx147(Form.Hint, { children: t2("priceLists.fields.type.hint") })
               ] }),
-              /* @__PURE__ */ jsx146(Form.Control, { children: /* @__PURE__ */ jsxs95(
+              /* @__PURE__ */ jsx147(Form.Control, { children: /* @__PURE__ */ jsxs96(
                 RadioGroup2,
                 {
                   dir: direction,
@@ -28208,7 +28218,7 @@ var PriceListDetailsForm = ({ form, targeting }) => {
                   ...rest,
                   className: "grid grid-cols-1 gap-4 md:grid-cols-2",
                   children: [
-                    /* @__PURE__ */ jsx146(
+                    /* @__PURE__ */ jsx147(
                       RadioGroup2.ChoiceBox,
                       {
                         value: "sale",
@@ -28218,7 +28228,7 @@ var PriceListDetailsForm = ({ form, targeting }) => {
                         )
                       }
                     ),
-                    /* @__PURE__ */ jsx146(
+                    /* @__PURE__ */ jsx147(
                       RadioGroup2.ChoiceBox,
                       {
                         value: "override",
@@ -28234,85 +28244,85 @@ var PriceListDetailsForm = ({ form, targeting }) => {
                 }
               ) })
             ] }),
-            /* @__PURE__ */ jsx146(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx147(Form.ErrorMessage, {})
           ] });
         }
       }
     ),
-    /* @__PURE__ */ jsxs95("div", { className: "flex flex-col gap-y-4", children: [
-      /* @__PURE__ */ jsxs95("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
-        /* @__PURE__ */ jsx146(
+    /* @__PURE__ */ jsxs96("div", { className: "flex flex-col gap-y-4", children: [
+      /* @__PURE__ */ jsxs96("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
+        /* @__PURE__ */ jsx147(
           Form.Field,
           {
             control: form.control,
             name: "title",
             render: ({ field }) => {
-              return /* @__PURE__ */ jsxs95(Form.Item, { children: [
-                /* @__PURE__ */ jsx146(Form.Label, { children: t2("fields.title") }),
-                /* @__PURE__ */ jsx146(Form.Control, { children: /* @__PURE__ */ jsx146(Input22, { ...field }) }),
-                /* @__PURE__ */ jsx146(Form.ErrorMessage, {})
+              return /* @__PURE__ */ jsxs96(Form.Item, { children: [
+                /* @__PURE__ */ jsx147(Form.Label, { children: t2("fields.title") }),
+                /* @__PURE__ */ jsx147(Form.Control, { children: /* @__PURE__ */ jsx147(Input22, { ...field }) }),
+                /* @__PURE__ */ jsx147(Form.ErrorMessage, {})
               ] });
             }
           }
         ),
-        /* @__PURE__ */ jsx146(
+        /* @__PURE__ */ jsx147(
           Form.Field,
           {
             control: form.control,
             name: "status",
             render: ({ field: { onChange, ref, ...field } }) => {
-              return /* @__PURE__ */ jsxs95(Form.Item, { children: [
-                /* @__PURE__ */ jsx146(Form.Label, { children: t2("priceLists.fields.status.label") }),
-                /* @__PURE__ */ jsx146(Form.Control, { children: /* @__PURE__ */ jsxs95(
-                  Select4,
+              return /* @__PURE__ */ jsxs96(Form.Item, { children: [
+                /* @__PURE__ */ jsx147(Form.Label, { children: t2("priceLists.fields.status.label") }),
+                /* @__PURE__ */ jsx147(Form.Control, { children: /* @__PURE__ */ jsxs96(
+                  Select5,
                   {
                     dir: direction,
                     ...field,
                     onValueChange: onChange,
                     children: [
-                      /* @__PURE__ */ jsx146(Select4.Trigger, { ref, children: /* @__PURE__ */ jsx146(Select4.Value, {}) }),
-                      /* @__PURE__ */ jsxs95(Select4.Content, { children: [
-                        /* @__PURE__ */ jsx146(Select4.Item, { value: "active", children: t2("priceLists.fields.status.options.active") }),
-                        /* @__PURE__ */ jsx146(Select4.Item, { value: "draft", children: t2("priceLists.fields.status.options.draft") })
+                      /* @__PURE__ */ jsx147(Select5.Trigger, { ref, children: /* @__PURE__ */ jsx147(Select5.Value, {}) }),
+                      /* @__PURE__ */ jsxs96(Select5.Content, { children: [
+                        /* @__PURE__ */ jsx147(Select5.Item, { value: "active", children: t2("priceLists.fields.status.options.active") }),
+                        /* @__PURE__ */ jsx147(Select5.Item, { value: "draft", children: t2("priceLists.fields.status.options.draft") })
                       ] })
                     ]
                   }
                 ) }),
-                /* @__PURE__ */ jsx146(Form.ErrorMessage, {})
+                /* @__PURE__ */ jsx147(Form.ErrorMessage, {})
               ] });
             }
           }
         )
       ] }),
-      /* @__PURE__ */ jsx146(
+      /* @__PURE__ */ jsx147(
         Form.Field,
         {
           control: form.control,
           name: "description",
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs95(Form.Item, { children: [
-              /* @__PURE__ */ jsx146(Form.Label, { children: t2("fields.description") }),
-              /* @__PURE__ */ jsx146(Form.Control, { children: /* @__PURE__ */ jsx146(Textarea3, { ...field }) }),
-              /* @__PURE__ */ jsx146(Form.ErrorMessage, {})
+            return /* @__PURE__ */ jsxs96(Form.Item, { children: [
+              /* @__PURE__ */ jsx147(Form.Label, { children: t2("fields.description") }),
+              /* @__PURE__ */ jsx147(Form.Control, { children: /* @__PURE__ */ jsx147(Textarea3, { ...field }) }),
+              /* @__PURE__ */ jsx147(Form.ErrorMessage, {})
             ] });
           }
         }
       )
     ] }),
-    /* @__PURE__ */ jsx146(Divider2, {}),
-    /* @__PURE__ */ jsx146(
+    /* @__PURE__ */ jsx147(Divider2, {}),
+    /* @__PURE__ */ jsx147(
       Form.Field,
       {
         control: form.control,
         name: "starts_at",
         render: ({ field }) => {
-          return /* @__PURE__ */ jsxs95(Form.Item, { children: [
-            /* @__PURE__ */ jsxs95("div", { className: "grid grid-cols-1 gap-3 md:grid-cols-2", children: [
-              /* @__PURE__ */ jsxs95("div", { className: "flex flex-col", children: [
-                /* @__PURE__ */ jsx146(Form.Label, { optional: true, children: t2("priceLists.fields.startsAt.label") }),
-                /* @__PURE__ */ jsx146(Form.Hint, { children: t2("priceLists.fields.startsAt.hint") })
+          return /* @__PURE__ */ jsxs96(Form.Item, { children: [
+            /* @__PURE__ */ jsxs96("div", { className: "grid grid-cols-1 gap-3 md:grid-cols-2", children: [
+              /* @__PURE__ */ jsxs96("div", { className: "flex flex-col", children: [
+                /* @__PURE__ */ jsx147(Form.Label, { optional: true, children: t2("priceLists.fields.startsAt.label") }),
+                /* @__PURE__ */ jsx147(Form.Hint, { children: t2("priceLists.fields.startsAt.hint") })
               ] }),
-              /* @__PURE__ */ jsx146(Form.Control, { children: /* @__PURE__ */ jsx146(
+              /* @__PURE__ */ jsx147(Form.Control, { children: /* @__PURE__ */ jsx147(
                 DatePicker2,
                 {
                   granularity: "minute",
@@ -28321,25 +28331,25 @@ var PriceListDetailsForm = ({ form, targeting }) => {
                 }
               ) })
             ] }),
-            /* @__PURE__ */ jsx146(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx147(Form.ErrorMessage, {})
           ] });
         }
       }
     ),
-    /* @__PURE__ */ jsx146(Divider2, {}),
-    /* @__PURE__ */ jsx146(
+    /* @__PURE__ */ jsx147(Divider2, {}),
+    /* @__PURE__ */ jsx147(
       Form.Field,
       {
         control: form.control,
         name: "ends_at",
         render: ({ field }) => {
-          return /* @__PURE__ */ jsxs95(Form.Item, { children: [
-            /* @__PURE__ */ jsxs95("div", { className: "grid grid-cols-1 gap-3 md:grid-cols-2", children: [
-              /* @__PURE__ */ jsxs95("div", { className: "flex flex-col", children: [
-                /* @__PURE__ */ jsx146(Form.Label, { optional: true, children: t2("priceLists.fields.endsAt.label") }),
-                /* @__PURE__ */ jsx146(Form.Hint, { children: t2("priceLists.fields.endsAt.hint") })
+          return /* @__PURE__ */ jsxs96(Form.Item, { children: [
+            /* @__PURE__ */ jsxs96("div", { className: "grid grid-cols-1 gap-3 md:grid-cols-2", children: [
+              /* @__PURE__ */ jsxs96("div", { className: "flex flex-col", children: [
+                /* @__PURE__ */ jsx147(Form.Label, { optional: true, children: t2("priceLists.fields.endsAt.label") }),
+                /* @__PURE__ */ jsx147(Form.Hint, { children: t2("priceLists.fields.endsAt.hint") })
               ] }),
-              /* @__PURE__ */ jsx146(Form.Control, { children: /* @__PURE__ */ jsx146(
+              /* @__PURE__ */ jsx147(Form.Control, { children: /* @__PURE__ */ jsx147(
                 DatePicker2,
                 {
                   granularity: "minute",
@@ -28348,24 +28358,24 @@ var PriceListDetailsForm = ({ form, targeting }) => {
                 }
               ) })
             ] }),
-            /* @__PURE__ */ jsx146(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx147(Form.ErrorMessage, {})
           ] });
         }
       }
     ),
-    /* @__PURE__ */ jsx146(Divider2, {}),
-    space === "b2b" ? targeting : /* @__PURE__ */ jsx146(
+    /* @__PURE__ */ jsx147(Divider2, {}),
+    space === "b2b" ? targeting : /* @__PURE__ */ jsx147(
       Form.Field,
       {
         control: form.control,
         name: "rules.customer_group_id",
         render: ({ field }) => {
-          return /* @__PURE__ */ jsxs95(Form.Item, { children: [
-            /* @__PURE__ */ jsxs95("div", { children: [
-              /* @__PURE__ */ jsx146(Form.Label, { optional: true, children: t2("priceLists.fields.customerAvailability.label") }),
-              /* @__PURE__ */ jsx146(Form.Hint, { children: t2("priceLists.fields.customerAvailability.hint") })
+          return /* @__PURE__ */ jsxs96(Form.Item, { children: [
+            /* @__PURE__ */ jsxs96("div", { children: [
+              /* @__PURE__ */ jsx147(Form.Label, { optional: true, children: t2("priceLists.fields.customerAvailability.label") }),
+              /* @__PURE__ */ jsx147(Form.Hint, { children: t2("priceLists.fields.customerAvailability.hint") })
             ] }),
-            /* @__PURE__ */ jsx146(Form.Control, { children: /* @__PURE__ */ jsxs95(
+            /* @__PURE__ */ jsx147(Form.Control, { children: /* @__PURE__ */ jsxs96(
               "div",
               {
                 className: clx34(
@@ -28375,28 +28385,28 @@ var PriceListDetailsForm = ({ form, targeting }) => {
                 role: "application",
                 ref: field.ref,
                 children: [
-                  /* @__PURE__ */ jsxs95("div", { className: "grid gap-1.5 px-1.5 text-ui-fg-subtle md:grid-cols-2", children: [
-                    /* @__PURE__ */ jsx146("div", { className: "txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base", children: t2("priceLists.fields.customerAvailability.attribute") }),
-                    /* @__PURE__ */ jsx146("div", { className: "txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base", children: t2("operators.in") })
+                  /* @__PURE__ */ jsxs96("div", { className: "grid gap-1.5 px-1.5 text-ui-fg-subtle md:grid-cols-2", children: [
+                    /* @__PURE__ */ jsx147("div", { className: "txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base", children: t2("priceLists.fields.customerAvailability.attribute") }),
+                    /* @__PURE__ */ jsx147("div", { className: "txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base", children: t2("operators.in") })
                   ] }),
-                  /* @__PURE__ */ jsx146("div", { className: "flex items-center gap-1.5 px-1.5", children: /* @__PURE__ */ jsxs95(StackedFocusModal, { id: "cg", children: [
-                    /* @__PURE__ */ jsx146(StackedFocusModal.Trigger, { asChild: true, children: /* @__PURE__ */ jsxs95(
+                  /* @__PURE__ */ jsx147("div", { className: "flex items-center gap-1.5 px-1.5", children: /* @__PURE__ */ jsxs96(StackedFocusModal, { id: "cg", children: [
+                    /* @__PURE__ */ jsx147(StackedFocusModal.Trigger, { asChild: true, children: /* @__PURE__ */ jsxs96(
                       "button",
                       {
                         type: "button",
                         className: "txt-compact-small flex flex-1 items-center gap-x-2 rounded-md bg-ui-bg-field-component px-2 py-1.5 text-ui-fg-muted shadow-borders-base outline-hidden transition-fg hover:bg-ui-bg-field-component-hover focus-visible:shadow-borders-interactive-with-active",
                         children: [
-                          /* @__PURE__ */ jsx146(MagnifyingGlass2, {}),
+                          /* @__PURE__ */ jsx147(MagnifyingGlass2, {}),
                           t2(
                             "priceLists.fields.customerAvailability.placeholder"
                           )
                         ]
                       }
                     ) }),
-                    /* @__PURE__ */ jsx146(StackedFocusModal.Trigger, { asChild: true, children: /* @__PURE__ */ jsx146(Button41, { variant: "secondary", children: t2("actions.browse") }) }),
-                    /* @__PURE__ */ jsxs95(StackedFocusModal.Content, { children: [
-                      /* @__PURE__ */ jsx146(StackedFocusModal.Header, {}),
-                      /* @__PURE__ */ jsx146(
+                    /* @__PURE__ */ jsx147(StackedFocusModal.Trigger, { asChild: true, children: /* @__PURE__ */ jsx147(Button41, { variant: "secondary", children: t2("actions.browse") }) }),
+                    /* @__PURE__ */ jsxs96(StackedFocusModal.Content, { children: [
+                      /* @__PURE__ */ jsx147(StackedFocusModal.Header, {}),
+                      /* @__PURE__ */ jsx147(
                         PriceListCustomerGroupRuleForm,
                         {
                           state: fields,
@@ -28406,23 +28416,23 @@ var PriceListDetailsForm = ({ form, targeting }) => {
                       )
                     ] })
                   ] }) }),
-                  fields.length > 0 ? /* @__PURE__ */ jsxs95("div", { className: "flex flex-col gap-y-1.5", children: [
-                    /* @__PURE__ */ jsx146(Divider2, { variant: "dashed" }),
-                    /* @__PURE__ */ jsx146("div", { className: "flex flex-col gap-y-1.5 px-1.5", children: fields.map((field2, index) => {
-                      return /* @__PURE__ */ jsxs95(
+                  fields.length > 0 ? /* @__PURE__ */ jsxs96("div", { className: "flex flex-col gap-y-1.5", children: [
+                    /* @__PURE__ */ jsx147(Divider2, { variant: "dashed" }),
+                    /* @__PURE__ */ jsx147("div", { className: "flex flex-col gap-y-1.5 px-1.5", children: fields.map((field2, index) => {
+                      return /* @__PURE__ */ jsxs96(
                         "div",
                         {
                           className: "flex items-center justify-between gap-2 rounded-md bg-ui-bg-field-component px-2 py-0.5 shadow-borders-base",
                           children: [
-                            /* @__PURE__ */ jsx146(Text42, { size: "small", leading: "compact", children: field2.name }),
-                            /* @__PURE__ */ jsx146(
+                            /* @__PURE__ */ jsx147(Text43, { size: "small", leading: "compact", children: field2.name }),
+                            /* @__PURE__ */ jsx147(
                               IconButton14,
                               {
                                 size: "small",
                                 variant: "transparent",
                                 type: "button",
                                 onClick: () => remove(index),
-                                children: /* @__PURE__ */ jsx146(XMarkMini7, {})
+                                children: /* @__PURE__ */ jsx147(XMarkMini7, {})
                               }
                             )
                           ]
@@ -28434,7 +28444,7 @@ var PriceListDetailsForm = ({ form, targeting }) => {
                 ]
               }
             ) }),
-            /* @__PURE__ */ jsx146(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx147(Form.ErrorMessage, {})
           ] });
         }
       }
@@ -28443,7 +28453,7 @@ var PriceListDetailsForm = ({ form, targeting }) => {
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-create/components/price-list-create-form/price-list-prices-form.tsx
-import { useEffect as useEffect50, useMemo as useMemo58 } from "react";
+import { useEffect as useEffect52, useMemo as useMemo58 } from "react";
 import { useWatch as useWatch8 } from "react-hook-form";
 
 // packages/dashboard/src/components/data-grid/components/data-grid-boolean-cell.tsx
@@ -28466,7 +28476,7 @@ var useCombinedRefs = (...refs) => {
 };
 
 // packages/dashboard/src/components/data-grid/hooks/use-data-grid-cell.tsx
-import { useCallback as useCallback14, useEffect as useEffect39, useMemo as useMemo52, useRef as useRef11, useState as useState62 } from "react";
+import { useCallback as useCallback14, useEffect as useEffect41, useMemo as useMemo52, useRef as useRef11, useState as useState63 } from "react";
 
 // packages/dashboard/src/components/data-grid/context/data-grid-context.tsx
 import { createContext as createContext7 } from "react";
@@ -28530,7 +28540,7 @@ var useDataGridCell = ({
   const { id: id2, field, type, innerAttributes, inputAttributes } = useMemo52(() => {
     return getCellMetadata(coords);
   }, [coords, getCellMetadata]);
-  const [showOverlay, setShowOverlay] = useState62(true);
+  const [showOverlay, setShowOverlay] = useState63(true);
   const containerRef = useRef11(null);
   const inputRef = useRef11(null);
   const handleOverlayMouseDown = useCallback14(
@@ -28653,7 +28663,7 @@ var useDataGridCell = ({
   const fieldWithoutOverlay = useMemo52(() => {
     return type === "boolean";
   }, [type]);
-  useEffect39(() => {
+  useEffect41(() => {
     if (isAnchor && !containerRef.current?.contains(document.activeElement)) {
       containerRef.current?.focus({ preventScroll: true });
     }
@@ -29300,12 +29310,12 @@ var useDataGridCellMetadata = ({
 };
 
 // packages/dashboard/src/components/data-grid/hooks/use-data-grid-cell-snapshot.tsx
-import { useCallback as useCallback17, useState as useState63 } from "react";
+import { useCallback as useCallback17, useState as useState64 } from "react";
 var useDataGridCellSnapshot = ({
   matrix,
   form
 }) => {
-  const [snapshot, setSnapshot] = useState63(null);
+  const [snapshot, setSnapshot] = useState64(null);
   const { getValues: getValues2, setValue: setValue2 } = form;
   const createSnapshot = useCallback17(
     (cell) => {
@@ -29477,10 +29487,10 @@ function getColumnName(column) {
 import { useWatch as useWatch4 } from "react-hook-form";
 
 // packages/dashboard/src/components/data-grid/hooks/use-data-grid-error-highlighting.tsx
-import { useCallback as useCallback20, useMemo as useMemo54, useState as useState64 } from "react";
+import { useCallback as useCallback20, useMemo as useMemo54, useState as useState65 } from "react";
 var useDataGridErrorHighlighting = (matrix, grid, errors) => {
-  const [isHighlighted, setIsHighlighted] = useState64(false);
-  const [visibilitySnapshot, setVisibilitySnapshot] = useState64(null);
+  const [isHighlighted, setIsHighlighted] = useState65(false);
+  const [visibilitySnapshot, setVisibilitySnapshot] = useState65(null);
   const { flatRows } = grid.getRowModel();
   const flatColumns = grid.getAllFlatColumns();
   const errorPaths = findErrorPaths(errors);
@@ -30388,10 +30398,10 @@ var useDataGridNavigation = ({
 };
 
 // packages/dashboard/src/components/data-grid/hooks/use-data-grid-query-tool.tsx
-import { useEffect as useEffect40, useRef as useRef12 } from "react";
+import { useEffect as useEffect42, useRef as useRef12 } from "react";
 var useDataGridQueryTool = (containerRef) => {
   const queryToolRef = useRef12(null);
-  useEffect40(() => {
+  useEffect42(() => {
     if (containerRef.current) {
       queryToolRef.current = new DataGridQueryTool(containerRef.current);
     }
@@ -30406,9 +30416,9 @@ import { Tooltip as Tooltip24, clx as clx35 } from "@medusajs/ui";
 import { get as get2 } from "react-hook-form";
 
 // packages/dashboard/src/components/data-grid/components/data-grid-row-error-indicator.tsx
-import { Badge as Badge12, Tooltip as Tooltip23 } from "@medusajs/ui";
+import { Badge as Badge13, Tooltip as Tooltip23 } from "@medusajs/ui";
 import { useTranslation as useTranslation126 } from "react-i18next";
-import { jsx as jsx147, jsxs as jsxs96 } from "react/jsx-runtime";
+import { jsx as jsx148, jsxs as jsxs97 } from "react/jsx-runtime";
 var DataGridRowErrorIndicator = ({
   rowErrors
 }) => {
@@ -30416,12 +30426,12 @@ var DataGridRowErrorIndicator = ({
   if (!rowErrors || rowErrorCount <= 0) {
     return null;
   }
-  return /* @__PURE__ */ jsx147(
+  return /* @__PURE__ */ jsx148(
     Tooltip23,
     {
-      content: /* @__PURE__ */ jsx147("ul", { className: "flex flex-col gap-y-3", children: rowErrors.map((error, index) => /* @__PURE__ */ jsx147(DataGridRowErrorLine, { error }, index)) }),
+      content: /* @__PURE__ */ jsx148("ul", { className: "flex flex-col gap-y-3", children: rowErrors.map((error, index) => /* @__PURE__ */ jsx148(DataGridRowErrorLine, { error }, index)) }),
       delayDuration: 0,
-      children: /* @__PURE__ */ jsx147(Badge12, { color: "red", size: "2xsmall", className: "cursor-default", children: rowErrorCount })
+      children: /* @__PURE__ */ jsx148(Badge13, { color: "red", size: "2xsmall", className: "cursor-default", children: rowErrorCount })
     }
   );
 };
@@ -30429,9 +30439,9 @@ var DataGridRowErrorLine = ({
   error
 }) => {
   const { t: t2 } = useTranslation126();
-  return /* @__PURE__ */ jsxs96("li", { className: "txt-compact-small flex flex-col items-start", children: [
+  return /* @__PURE__ */ jsxs97("li", { className: "txt-compact-small flex flex-col items-start", children: [
     error.message,
-    /* @__PURE__ */ jsx147(
+    /* @__PURE__ */ jsx148(
       "button",
       {
         type: "button",
@@ -30444,7 +30454,7 @@ var DataGridRowErrorLine = ({
 };
 
 // packages/dashboard/src/components/data-grid/components/data-grid-cell-container.tsx
-import { jsx as jsx148, jsxs as jsxs97 } from "react/jsx-runtime";
+import { jsx as jsx149, jsxs as jsxs98 } from "react/jsx-runtime";
 var DataGridCellContainer = ({
   isAnchor,
   isSelected,
@@ -30462,8 +30472,8 @@ var DataGridCellContainer = ({
 }) => {
   const error = get2(errors, field);
   const hasError = !!error;
-  return /* @__PURE__ */ jsxs97("div", { className: clx35("group/container relative h-full w-full"), children: [
-    /* @__PURE__ */ jsxs97(
+  return /* @__PURE__ */ jsxs98("div", { className: clx35("group/container relative h-full w-full"), children: [
+    /* @__PURE__ */ jsxs98(
       "div",
       {
         className: clx35(
@@ -30480,28 +30490,28 @@ var DataGridCellContainer = ({
         tabIndex: -1,
         ...innerProps,
         children: [
-          /* @__PURE__ */ jsx148(
+          /* @__PURE__ */ jsx149(
             ErrorMessage2,
             {
               name: field,
               errors,
               render: ({ message }) => {
-                return /* @__PURE__ */ jsx148("div", { className: "flex items-center justify-center", children: /* @__PURE__ */ jsx148(Tooltip24, { content: message, delayDuration: 0, children: /* @__PURE__ */ jsx148(ExclamationCircle4, { className: "z-3 text-ui-tag-red-icon" }) }) });
+                return /* @__PURE__ */ jsx149("div", { className: "flex items-center justify-center", children: /* @__PURE__ */ jsx149(Tooltip24, { content: message, delayDuration: 0, children: /* @__PURE__ */ jsx149(ExclamationCircle4, { className: "z-3 text-ui-tag-red-icon" }) }) });
               }
             }
           ),
-          /* @__PURE__ */ jsx148(
+          /* @__PURE__ */ jsx149(
             "div",
             {
               className: clx35("relative z-1 flex h-full w-full", {
                 "items-center justify-center": !isMultiLine,
                 "items-start": isMultiLine
               }),
-              children: /* @__PURE__ */ jsx148(RenderChildren, { isAnchor, placeholder, children })
+              children: /* @__PURE__ */ jsx149(RenderChildren, { isAnchor, placeholder, children })
             }
           ),
-          /* @__PURE__ */ jsx148(DataGridRowErrorIndicator, { rowErrors }),
-          showOverlay && /* @__PURE__ */ jsx148(
+          /* @__PURE__ */ jsx149(DataGridRowErrorIndicator, { rowErrors }),
+          showOverlay && /* @__PURE__ */ jsx149(
             "div",
             {
               ...overlayProps,
@@ -30527,7 +30537,7 @@ var RenderChildren = ({
 };
 
 // packages/dashboard/src/components/data-grid/components/data-grid-boolean-cell.tsx
-import { jsx as jsx149 } from "react/jsx-runtime";
+import { jsx as jsx150 } from "react/jsx-runtime";
 var DataGridBooleanCell = ({
   context,
   disabled
@@ -30537,13 +30547,13 @@ var DataGridBooleanCell = ({
   });
   const errorProps = useDataGridCellError({ context });
   const { container, input } = renderProps;
-  return /* @__PURE__ */ jsx149(
+  return /* @__PURE__ */ jsx150(
     Controller2,
     {
       control,
       name: field,
       render: ({ field: field2 }) => {
-        return /* @__PURE__ */ jsx149(DataGridCellContainer, { ...container, ...errorProps, children: /* @__PURE__ */ jsx149(Inner, { field: field2, inputProps: input, disabled }) });
+        return /* @__PURE__ */ jsx150(DataGridCellContainer, { ...container, ...errorProps, children: /* @__PURE__ */ jsx150(Inner, { field: field2, inputProps: input, disabled }) });
       }
     }
   );
@@ -30562,7 +30572,7 @@ var Inner = ({
     ...attributes
   } = inputProps;
   const combinedRefs = useCombinedRefs(ref, inputRef);
-  return /* @__PURE__ */ jsx149(
+  return /* @__PURE__ */ jsx150(
     Checkbox8,
     {
       disabled: disabled || fieldDisabled,
@@ -30586,8 +30596,8 @@ import CurrencyInput6, {
   formatValue as formatValue3
 } from "react-currency-input-field";
 import { Controller as Controller3 } from "react-hook-form";
-import { useCallback as useCallback25, useEffect as useEffect41, useState as useState65 } from "react";
-import { jsx as jsx150, jsxs as jsxs98 } from "react/jsx-runtime";
+import { useCallback as useCallback25, useEffect as useEffect43, useState as useState66 } from "react";
+import { jsx as jsx151, jsxs as jsxs99 } from "react/jsx-runtime";
 var DataGridCurrencyCell = ({
   context,
   code
@@ -30598,13 +30608,13 @@ var DataGridCurrencyCell = ({
   const errorProps = useDataGridCellError({ context });
   const { container, input } = renderProps;
   const currency = currencies[code.toUpperCase()];
-  return /* @__PURE__ */ jsx150(
+  return /* @__PURE__ */ jsx151(
     Controller3,
     {
       control,
       name: field,
       render: ({ field: field2 }) => {
-        return /* @__PURE__ */ jsx150(DataGridCellContainer, { ...container, ...errorProps, children: /* @__PURE__ */ jsx150(Inner2, { field: field2, inputProps: input, currencyInfo: currency }) });
+        return /* @__PURE__ */ jsx151(DataGridCellContainer, { ...container, ...errorProps, children: /* @__PURE__ */ jsx151(Inner2, { field: field2, inputProps: input, currencyInfo: currency }) });
       }
     }
   );
@@ -30634,7 +30644,7 @@ var Inner2 = ({
     },
     [currencyInfo]
   );
-  const [localValue, setLocalValue] = useState65(value2 || "");
+  const [localValue, setLocalValue] = useState66(value2 || "");
   const handleValueChange = (value3, _name, _values) => {
     if (!value3) {
       setLocalValue("");
@@ -30642,7 +30652,7 @@ var Inner2 = ({
     }
     setLocalValue(value3);
   };
-  useEffect41(() => {
+  useEffect43(() => {
     let update = value2;
     if (!isNaN(Number(value2))) {
       update = formatter3(update);
@@ -30650,8 +30660,8 @@ var Inner2 = ({
     setLocalValue(update);
   }, [value2, formatter3]);
   const combinedRed = useCombinedRefs(inputRef, ref);
-  return /* @__PURE__ */ jsxs98("div", { className: "relative flex size-full items-center", children: [
-    /* @__PURE__ */ jsx150(
+  return /* @__PURE__ */ jsxs99("div", { className: "relative flex size-full items-center", children: [
+    /* @__PURE__ */ jsx151(
       "span",
       {
         className: "txt-compact-small pointer-events-none absolute left-0 w-fit min-w-4 text-ui-fg-muted",
@@ -30659,7 +30669,7 @@ var Inner2 = ({
         children: currencyInfo.symbol_native
       }
     ),
-    /* @__PURE__ */ jsx150(
+    /* @__PURE__ */ jsx151(
       CurrencyInput6,
       {
         ...rest,
@@ -30686,9 +30696,9 @@ var Inner2 = ({
 
 // packages/dashboard/src/components/data-grid/components/data-grid-multiline-cell.tsx
 import { clx as clx36 } from "@medusajs/ui";
-import { useCallback as useCallback26, useEffect as useEffect42, useRef as useRef13, useState as useState66 } from "react";
+import { useCallback as useCallback26, useEffect as useEffect44, useRef as useRef13, useState as useState67 } from "react";
 import { Controller as Controller4 } from "react-hook-form";
-import { jsx as jsx151 } from "react/jsx-runtime";
+import { jsx as jsx152 } from "react/jsx-runtime";
 var DataGridMultilineCell = ({
   context
 }) => {
@@ -30697,13 +30707,13 @@ var DataGridMultilineCell = ({
   });
   const errorProps = useDataGridCellError({ context });
   const { container, input } = renderProps;
-  return /* @__PURE__ */ jsx151(
+  return /* @__PURE__ */ jsx152(
     Controller4,
     {
       control,
       name: field,
       render: ({ field: field2 }) => {
-        return /* @__PURE__ */ jsx151(DataGridCellContainer, { ...container, ...errorProps, isMultiLine: true, children: /* @__PURE__ */ jsx151(Inner3, { field: field2, inputProps: input }) });
+        return /* @__PURE__ */ jsx152(DataGridCellContainer, { ...container, ...errorProps, isMultiLine: true, children: /* @__PURE__ */ jsx152(Inner3, { field: field2, inputProps: input }) });
       }
     }
   );
@@ -30714,9 +30724,9 @@ var Inner3 = ({
 }) => {
   const { onChange: _, onBlur, ref, value: value2, ...rest } = field;
   const { ref: inputRef, onBlur: onInputBlur, onChange, ...input } = inputProps;
-  const [localValue, setLocalValue] = useState66(value2);
+  const [localValue, setLocalValue] = useState67(value2);
   const textareaRef = useRef13(null);
-  useEffect42(() => {
+  useEffect44(() => {
     setLocalValue(value2);
   }, [value2]);
   const combinedRefs = useCombinedRefs(inputRef, ref, textareaRef);
@@ -30728,15 +30738,15 @@ var Inner3 = ({
       textarea.style.height = `${newHeight}px`;
     }
   }, []);
-  useEffect42(() => {
+  useEffect44(() => {
     adjustTextareaHeight();
   }, [localValue, adjustTextareaHeight]);
-  useEffect42(() => {
+  useEffect44(() => {
     adjustTextareaHeight();
     const timeoutId = setTimeout(adjustTextareaHeight, 50);
     return () => clearTimeout(timeoutId);
   }, [adjustTextareaHeight]);
-  return /* @__PURE__ */ jsx151(
+  return /* @__PURE__ */ jsx152(
     "textarea",
     {
       className: clx36(
@@ -30765,9 +30775,9 @@ var Inner3 = ({
 
 // packages/dashboard/src/components/data-grid/components/data-grid-number-cell.tsx
 import { clx as clx37 } from "@medusajs/ui";
-import { useEffect as useEffect43, useState as useState67 } from "react";
+import { useEffect as useEffect45, useState as useState68 } from "react";
 import { Controller as Controller5 } from "react-hook-form";
-import { jsx as jsx152 } from "react/jsx-runtime";
+import { jsx as jsx153 } from "react/jsx-runtime";
 var DataGridNumberCell = ({
   context,
   ...rest
@@ -30777,13 +30787,13 @@ var DataGridNumberCell = ({
   });
   const errorProps = useDataGridCellError({ context });
   const { container, input } = renderProps;
-  return /* @__PURE__ */ jsx152(
+  return /* @__PURE__ */ jsx153(
     Controller5,
     {
       control,
       name: field,
       render: ({ field: field2 }) => {
-        return /* @__PURE__ */ jsx152(DataGridCellContainer, { ...container, ...errorProps, children: /* @__PURE__ */ jsx152(Inner4, { field: field2, inputProps: input, ...rest }) });
+        return /* @__PURE__ */ jsx153(DataGridCellContainer, { ...container, ...errorProps, children: /* @__PURE__ */ jsx153(Inner4, { field: field2, inputProps: input, ...rest }) });
       }
     }
   );
@@ -30801,12 +30811,12 @@ var Inner4 = ({
     onFocus,
     ...attributes
   } = inputProps;
-  const [localValue, setLocalValue] = useState67(value2);
-  useEffect43(() => {
+  const [localValue, setLocalValue] = useState68(value2);
+  useEffect45(() => {
     setLocalValue(value2);
   }, [value2]);
   const combinedRefs = useCombinedRefs(inputRef, ref);
-  return /* @__PURE__ */ jsx152("div", { className: "size-full", children: /* @__PURE__ */ jsx152(
+  return /* @__PURE__ */ jsx153("div", { className: "size-full", children: /* @__PURE__ */ jsx153(
     "input",
     {
       ref: combinedRefs,
@@ -30835,7 +30845,7 @@ var Inner4 = ({
 
 // packages/dashboard/src/components/data-grid/components/data-grid-readonly-cell.tsx
 import { clx as clx38 } from "@medusajs/ui";
-import { jsx as jsx153, jsxs as jsxs99 } from "react/jsx-runtime";
+import { jsx as jsx154, jsxs as jsxs100 } from "react/jsx-runtime";
 var DataGridReadonlyCell = ({
   context,
   color = "muted",
@@ -30843,7 +30853,7 @@ var DataGridReadonlyCell = ({
   isMultiLine = false
 }) => {
   const { rowErrors } = useDataGridCellError({ context });
-  return /* @__PURE__ */ jsxs99(
+  return /* @__PURE__ */ jsxs100(
     "div",
     {
       className: clx38(
@@ -30853,7 +30863,7 @@ var DataGridReadonlyCell = ({
         "h-full items-center"
       ),
       children: [
-        /* @__PURE__ */ jsx153(
+        /* @__PURE__ */ jsx154(
           "div",
           {
             className: clx38("flex-1", {
@@ -30863,7 +30873,7 @@ var DataGridReadonlyCell = ({
             children
           }
         ),
-        /* @__PURE__ */ jsx153(DataGridRowErrorIndicator, { rowErrors })
+        /* @__PURE__ */ jsx154(DataGridRowErrorIndicator, { rowErrors })
       ]
     }
   );
@@ -30902,18 +30912,18 @@ import {
 } from "@tanstack/react-virtual";
 import {
   useCallback as useCallback28,
-  useEffect as useEffect44,
+  useEffect as useEffect46,
   useMemo as useMemo56,
   useRef as useRef14,
-  useState as useState70
+  useState as useState71
 } from "react";
 import { useTranslation as useTranslation128 } from "react-i18next";
 
 // packages/dashboard/src/hooks/use-command-history.tsx
-import { useCallback as useCallback27, useState as useState68 } from "react";
+import { useCallback as useCallback27, useState as useState69 } from "react";
 var useCommandHistory = (maxHistory = 20) => {
-  const [past, setPast] = useState68([]);
-  const [future, setFuture] = useState68([]);
+  const [past, setPast] = useState69([]);
+  const [future, setFuture] = useState69([]);
   const canUndo = past.length > 0;
   const canRedo = future.length > 0;
   const undo = useCallback27(() => {
@@ -30962,12 +30972,12 @@ import {
   IconButton as IconButton15,
   Input as Input23,
   Kbd as Kbd2,
-  Text as Text43
+  Text as Text44
 } from "@medusajs/ui";
 import { Dialog as RadixDialog } from "radix-ui";
-import { useMemo as useMemo55, useState as useState69 } from "react";
+import { useMemo as useMemo55, useState as useState70 } from "react";
 import { useTranslation as useTranslation127 } from "react-i18next";
-import { jsx as jsx154, jsxs as jsxs100 } from "react/jsx-runtime";
+import { jsx as jsx155, jsxs as jsxs101 } from "react/jsx-runtime";
 var useDataGridShortcuts = () => {
   const { t: t2 } = useTranslation127();
   const shortcuts = useMemo55(
@@ -31115,17 +31125,17 @@ var DataGridKeyboardShortcutModal = ({
   onOpenChange
 }) => {
   const { t: t2 } = useTranslation127();
-  const [searchValue, onSearchValueChange] = useState69("");
+  const [searchValue, onSearchValueChange] = useState70("");
   const shortcuts = useDataGridShortcuts();
   const searchResults = useMemo55(() => {
     return shortcuts.filter(
       (shortcut) => shortcut.label.toLowerCase().includes(searchValue.toLowerCase())
     );
   }, [searchValue, shortcuts]);
-  return /* @__PURE__ */ jsxs100(RadixDialog.Root, { open, onOpenChange, children: [
-    /* @__PURE__ */ jsx154(RadixDialog.Trigger, { asChild: true, children: /* @__PURE__ */ jsx154(Button42, { size: "small", variant: "secondary", children: t2("dataGrid.shortcuts.label") }) }),
-    /* @__PURE__ */ jsxs100(RadixDialog.Portal, { children: [
-      /* @__PURE__ */ jsx154(
+  return /* @__PURE__ */ jsxs101(RadixDialog.Root, { open, onOpenChange, children: [
+    /* @__PURE__ */ jsx155(RadixDialog.Trigger, { asChild: true, children: /* @__PURE__ */ jsx155(Button42, { size: "small", variant: "secondary", children: t2("dataGrid.shortcuts.label") }) }),
+    /* @__PURE__ */ jsxs101(RadixDialog.Portal, { children: [
+      /* @__PURE__ */ jsx155(
         RadixDialog.Overlay,
         {
           className: clx39(
@@ -31134,19 +31144,19 @@ var DataGridKeyboardShortcutModal = ({
           )
         }
       ),
-      /* @__PURE__ */ jsxs100(RadixDialog.Content, { className: "fixed left-[50%] top-[50%] flex h-full max-h-[612px] w-full max-w-[560px] translate-x-[-50%] translate-y-[-50%] flex-col divide-y overflow-hidden rounded-lg bg-ui-bg-subtle shadow-elevation-modal outline-hidden", children: [
-        /* @__PURE__ */ jsxs100("div", { className: "flex flex-col gap-y-3 px-6 py-4", children: [
-          /* @__PURE__ */ jsxs100("div", { className: "flex items-center justify-between", children: [
-            /* @__PURE__ */ jsxs100("div", { children: [
-              /* @__PURE__ */ jsx154(RadixDialog.Title, { asChild: true, children: /* @__PURE__ */ jsx154(Heading38, { children: t2("app.menus.user.shortcuts") }) }),
-              /* @__PURE__ */ jsx154(RadixDialog.Description, { className: "sr-only" })
+      /* @__PURE__ */ jsxs101(RadixDialog.Content, { className: "fixed left-[50%] top-[50%] flex h-full max-h-[612px] w-full max-w-[560px] translate-x-[-50%] translate-y-[-50%] flex-col divide-y overflow-hidden rounded-lg bg-ui-bg-subtle shadow-elevation-modal outline-hidden", children: [
+        /* @__PURE__ */ jsxs101("div", { className: "flex flex-col gap-y-3 px-6 py-4", children: [
+          /* @__PURE__ */ jsxs101("div", { className: "flex items-center justify-between", children: [
+            /* @__PURE__ */ jsxs101("div", { children: [
+              /* @__PURE__ */ jsx155(RadixDialog.Title, { asChild: true, children: /* @__PURE__ */ jsx155(Heading38, { children: t2("app.menus.user.shortcuts") }) }),
+              /* @__PURE__ */ jsx155(RadixDialog.Description, { className: "sr-only" })
             ] }),
-            /* @__PURE__ */ jsxs100("div", { className: "flex items-center gap-x-2", children: [
-              /* @__PURE__ */ jsx154(Kbd2, { children: "esc" }),
-              /* @__PURE__ */ jsx154(RadixDialog.Close, { asChild: true, children: /* @__PURE__ */ jsx154(IconButton15, { variant: "transparent", size: "small", children: /* @__PURE__ */ jsx154(XMark4, {}) }) })
+            /* @__PURE__ */ jsxs101("div", { className: "flex items-center gap-x-2", children: [
+              /* @__PURE__ */ jsx155(Kbd2, { children: "esc" }),
+              /* @__PURE__ */ jsx155(RadixDialog.Close, { asChild: true, children: /* @__PURE__ */ jsx155(IconButton15, { variant: "transparent", size: "small", children: /* @__PURE__ */ jsx155(XMark4, {}) }) })
             ] })
           ] }),
-          /* @__PURE__ */ jsx154("div", { children: /* @__PURE__ */ jsx154(
+          /* @__PURE__ */ jsx155("div", { children: /* @__PURE__ */ jsx155(
             Input23,
             {
               type: "search",
@@ -31156,15 +31166,15 @@ var DataGridKeyboardShortcutModal = ({
             }
           ) })
         ] }),
-        /* @__PURE__ */ jsx154("div", { className: "flex flex-col divide-y overflow-y-auto", children: searchResults.map((shortcut, index) => {
-          return /* @__PURE__ */ jsxs100(
+        /* @__PURE__ */ jsx155("div", { className: "flex flex-col divide-y overflow-y-auto", children: searchResults.map((shortcut, index) => {
+          return /* @__PURE__ */ jsxs101(
             "div",
             {
               className: "flex items-center justify-between px-6 py-3 text-ui-fg-subtle",
               children: [
-                /* @__PURE__ */ jsx154(Text43, { size: "small", children: shortcut.label }),
-                /* @__PURE__ */ jsx154("div", { className: "flex items-center gap-x-1", children: shortcut.keys.Mac?.map((key, index2) => {
-                  return /* @__PURE__ */ jsx154("div", { className: "flex items-center gap-x-1", children: /* @__PURE__ */ jsx154(Kbd2, { children: key }) }, index2);
+                /* @__PURE__ */ jsx155(Text44, { size: "small", children: shortcut.label }),
+                /* @__PURE__ */ jsx155("div", { className: "flex items-center gap-x-1", children: shortcut.keys.Mac?.map((key, index2) => {
+                  return /* @__PURE__ */ jsx155("div", { className: "flex items-center gap-x-1", children: /* @__PURE__ */ jsx155(Kbd2, { children: key }) }, index2);
                 }) })
               ]
             },
@@ -31177,7 +31187,7 @@ var DataGridKeyboardShortcutModal = ({
 };
 
 // packages/dashboard/src/components/data-grid/components/data-grid-root.tsx
-import { jsx as jsx155, jsxs as jsxs101 } from "react/jsx-runtime";
+import { jsx as jsx156, jsxs as jsxs102 } from "react/jsx-runtime";
 var ROW_HEIGHT = 40;
 var getCommonPinningStyles = (column) => {
   const isPinned = column.getIsPinned();
@@ -31218,16 +31228,16 @@ var DataGridRoot = ({
     setValue: setValue2,
     formState: { errors }
   } = state;
-  const [internalTrapActive, setTrapActive] = useState70(true);
+  const [internalTrapActive, setTrapActive] = useState71(true);
   const trapActive = !disableInteractions && internalTrapActive;
-  const [anchor, setAnchor] = useState70(null);
-  const [rangeEnd, setRangeEnd] = useState70(null);
-  const [dragEnd, setDragEnd] = useState70(null);
-  const [isSelecting, setIsSelecting] = useState70(false);
-  const [isDragging, setIsDragging] = useState70(false);
-  const [isEditing, setIsEditing] = useState70(false);
-  const [columnVisibility, setColumnVisibility] = useState70({});
-  const [rowVisibility, setRowVisibility] = useState70({});
+  const [anchor, setAnchor] = useState71(null);
+  const [rangeEnd, setRangeEnd] = useState71(null);
+  const [dragEnd, setDragEnd] = useState71(null);
+  const [isSelecting, setIsSelecting] = useState71(false);
+  const [isDragging, setIsDragging] = useState71(false);
+  const [isEditing, setIsEditing] = useState71(false);
+  const [columnVisibility, setColumnVisibility] = useState71({});
+  const [rowVisibility, setRowVisibility] = useState71({});
   const grid = useTable2({
     features: dataGridFeatures,
     data,
@@ -31287,7 +31297,7 @@ var DataGridRoot = ({
     isFetchingMore,
     loadedRowCount: visibleRows.length
   });
-  useEffect44(() => {
+  useEffect46(() => {
     lazyLoadingRefs.current = {
       onFetchMore,
       hasNextPage,
@@ -31310,7 +31320,7 @@ var DataGridRoot = ({
       onFetchMore2();
     }
   }, [lazyLoadingRefs, containerRef]);
-  useEffect44(() => {
+  useEffect46(() => {
     if (!isLazyMode || !hasData) {
       return;
     }
@@ -31358,7 +31368,7 @@ var DataGridRoot = ({
   });
   const virtualColumns = columnVirtualizer.getVirtualItems();
   const columnSizing = grid.state.columnSizing;
-  useEffect44(() => {
+  useEffect46(() => {
     columnVirtualizer.measure();
   }, [columnSizing, columnVirtualizer]);
   let virtualPaddingLeft;
@@ -31509,7 +31519,7 @@ var DataGridRoot = ({
   const { getCellErrorMetadata, getCellMetadata } = useDataGridCellMetadata({
     matrix
   });
-  useEffect44(() => {
+  useEffect46(() => {
     if (!trapActive) {
       return;
     }
@@ -31530,7 +31540,7 @@ var DataGridRoot = ({
     handleCopyEvent,
     handlePasteEvent
   ]);
-  useEffect44(() => {
+  useEffect46(() => {
     const specialFocusHandler = (e) => {
       if (isSpecialFocusKey(e)) {
         handleSpecialFocusKeys(e);
@@ -31547,7 +31557,7 @@ var DataGridRoot = ({
       setTrapActive(false);
     }
   }, []);
-  useEffect44(() => {
+  useEffect46(() => {
     if (!anchor) {
       return;
     }
@@ -31556,7 +31566,7 @@ var DataGridRoot = ({
     }
     setRangeEnd(anchor);
   }, [anchor, rangeEnd]);
-  useEffect44(() => {
+  useEffect46(() => {
     if (!anchor && matrix) {
       const coords = matrix.getFirstNavigableCell();
       if (coords) {
@@ -31618,8 +31628,8 @@ var DataGridRoot = ({
       });
     }
   }, [anchor, trapActive, setSingleRange, scrollToCoordinates, queryTool]);
-  return /* @__PURE__ */ jsx155(DataGridContext.Provider, { value: values, children: /* @__PURE__ */ jsxs101("div", { className: "flex size-full flex-col bg-ui-bg-subtle", children: [
-    /* @__PURE__ */ jsx155(
+  return /* @__PURE__ */ jsx156(DataGridContext.Provider, { value: values, children: /* @__PURE__ */ jsxs102("div", { className: "flex size-full flex-col bg-ui-bg-subtle", children: [
+    /* @__PURE__ */ jsx156(
       DataGridHeader,
       {
         showColumnsDropdown,
@@ -31635,7 +31645,7 @@ var DataGridRoot = ({
         showShortcuts: !disableInteractions
       }
     ),
-    /* @__PURE__ */ jsx155("div", { className: "size-full overflow-hidden", children: /* @__PURE__ */ jsx155(
+    /* @__PURE__ */ jsx156("div", { className: "size-full overflow-hidden", children: /* @__PURE__ */ jsx156(
       "div",
       {
         ref: containerRef,
@@ -31646,19 +31656,19 @@ var DataGridRoot = ({
         onClick: handleRestoreGridFocus,
         "data-container": true,
         role: "application",
-        children: /* @__PURE__ */ jsxs101("div", { role: "grid", className: "grid text-ui-fg-subtle", children: [
-          /* @__PURE__ */ jsx155(
+        children: /* @__PURE__ */ jsxs102("div", { role: "grid", className: "grid text-ui-fg-subtle", children: [
+          /* @__PURE__ */ jsx156(
             "div",
             {
               role: "rowgroup",
               className: "txt-compact-small-plus sticky top-0 z-1 grid bg-ui-bg-subtle",
-              children: grid.getHeaderGroups().map((headerGroup) => /* @__PURE__ */ jsxs101(
+              children: grid.getHeaderGroups().map((headerGroup) => /* @__PURE__ */ jsxs102(
                 "div",
                 {
                   role: "row",
                   className: "flex h-10 w-full",
                   children: [
-                    virtualPaddingLeft ? /* @__PURE__ */ jsx155(
+                    virtualPaddingLeft ? /* @__PURE__ */ jsx156(
                       "div",
                       {
                         role: "presentation",
@@ -31670,7 +31680,7 @@ var DataGridRoot = ({
                       const previousVC = array2[index - 1];
                       if (previousVC && vc.index !== previousVC.index + 1) {
                         acc.push(
-                          /* @__PURE__ */ jsx155(
+                          /* @__PURE__ */ jsx156(
                             "div",
                             {
                               role: "presentation",
@@ -31684,7 +31694,7 @@ var DataGridRoot = ({
                         );
                       }
                       acc.push(
-                        /* @__PURE__ */ jsxs101(
+                        /* @__PURE__ */ jsxs102(
                           "div",
                           {
                             role: "columnheader",
@@ -31699,7 +31709,7 @@ var DataGridRoot = ({
                                 header.column.columnDef.header,
                                 header.getContext()
                               ),
-                              header.column.getCanResize() && /* @__PURE__ */ jsx155(
+                              header.column.getCanResize() && /* @__PURE__ */ jsx156(
                                 "div",
                                 {
                                   onMouseDown: header.getResizeHandler(),
@@ -31720,7 +31730,7 @@ var DataGridRoot = ({
                       );
                       return acc;
                     }, []),
-                    virtualPaddingRight ? /* @__PURE__ */ jsx155(
+                    virtualPaddingRight ? /* @__PURE__ */ jsx156(
                       "div",
                       {
                         role: "presentation",
@@ -31736,7 +31746,7 @@ var DataGridRoot = ({
               ))
             }
           ),
-          /* @__PURE__ */ jsx155(
+          /* @__PURE__ */ jsx156(
             "div",
             {
               role: "rowgroup",
@@ -31747,7 +31757,7 @@ var DataGridRoot = ({
               children: virtualRows.map((virtualRow) => {
                 const row = visibleRows[virtualRow.index];
                 if (!row) {
-                  return /* @__PURE__ */ jsx155(
+                  return /* @__PURE__ */ jsx156(
                     DataGridRowSkeleton,
                     {
                       virtualRow,
@@ -31759,7 +31769,7 @@ var DataGridRoot = ({
                   );
                 }
                 const rowIndex = flatRows.findIndex((r) => r.id === row.id);
-                return /* @__PURE__ */ jsx155(
+                return /* @__PURE__ */ jsx156(
                   DataGridRow,
                   {
                     row,
@@ -31797,8 +31807,8 @@ var DataGridHeader = ({
   headerContent,
   showShortcuts = true
 }) => {
-  const [shortcutsOpen, setShortcutsOpen] = useState70(false);
-  const [columnsOpen, setColumnsOpen] = useState70(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState71(false);
+  const [columnsOpen, setColumnsOpen] = useState71(false);
   const { t: t2 } = useTranslation128();
   const direction = useDocumentDirection();
   const hasChanged = columnOptions.some((column) => !column.checked);
@@ -31810,32 +31820,32 @@ var DataGridHeader = ({
     onHeaderInteractionChange(value2);
     setColumnsOpen(value2);
   };
-  return /* @__PURE__ */ jsxs101("div", { className: "flex items-center justify-between border-b bg-ui-bg-base p-4", children: [
-    showColumnsDropdown && /* @__PURE__ */ jsxs101("div", { className: "flex items-center gap-x-2", children: [
-      /* @__PURE__ */ jsxs101(
+  return /* @__PURE__ */ jsxs102("div", { className: "flex items-center justify-between border-b bg-ui-bg-base p-4", children: [
+    showColumnsDropdown && /* @__PURE__ */ jsxs102("div", { className: "flex items-center gap-x-2", children: [
+      /* @__PURE__ */ jsxs102(
         DropdownMenu8,
         {
           dir: direction,
           open: columnsOpen,
           onOpenChange: handleColumnsOpenChange,
           children: [
-            /* @__PURE__ */ jsx155(
+            /* @__PURE__ */ jsx156(
               ConditionalTooltip,
               {
                 showTooltip: isDisabled,
                 content: t2("dataGrid.columns.disabled"),
-                children: /* @__PURE__ */ jsx155(DropdownMenu8.Trigger, { asChild: true, disabled: isDisabled, children: /* @__PURE__ */ jsxs101(Button43, { size: "small", variant: "secondary", children: [
-                  hasChanged ? /* @__PURE__ */ jsx155(AdjustmentsDone2, {}) : /* @__PURE__ */ jsx155(Adjustments2, {}),
+                children: /* @__PURE__ */ jsx156(DropdownMenu8.Trigger, { asChild: true, disabled: isDisabled, children: /* @__PURE__ */ jsxs102(Button43, { size: "small", variant: "secondary", children: [
+                  hasChanged ? /* @__PURE__ */ jsx156(AdjustmentsDone2, {}) : /* @__PURE__ */ jsx156(Adjustments2, {}),
                   t2("dataGrid.columns.view")
                 ] }) })
               }
             ),
-            /* @__PURE__ */ jsx155(DropdownMenu8.Content, { children: columnOptions.map((column, index) => {
+            /* @__PURE__ */ jsx156(DropdownMenu8.Content, { children: columnOptions.map((column, index) => {
               const { checked, disabled, id: id2, name } = column;
               if (disabled) {
                 return null;
               }
-              return /* @__PURE__ */ jsx155(
+              return /* @__PURE__ */ jsx156(
                 DropdownMenu8.CheckboxItem,
                 {
                   checked,
@@ -31849,7 +31859,7 @@ var DataGridHeader = ({
           ]
         }
       ),
-      hasChanged && /* @__PURE__ */ jsx155(
+      hasChanged && /* @__PURE__ */ jsx156(
         Button43,
         {
           size: "small",
@@ -31863,8 +31873,8 @@ var DataGridHeader = ({
       )
     ] }),
     headerContent,
-    /* @__PURE__ */ jsxs101("div", { className: "ml-auto flex items-center gap-x-2", children: [
-      errorCount > 0 && /* @__PURE__ */ jsxs101(
+    /* @__PURE__ */ jsxs102("div", { className: "ml-auto flex items-center gap-x-2", children: [
+      errorCount > 0 && /* @__PURE__ */ jsxs102(
         Button43,
         {
           size: "small",
@@ -31875,14 +31885,14 @@ var DataGridHeader = ({
             "bg-ui-button-neutral-pressed": isHighlighted
           }),
           children: [
-            /* @__PURE__ */ jsx155(ExclamationCircle5, { className: "text-ui-fg-subtle" }),
-            /* @__PURE__ */ jsx155("span", { children: t2("dataGrid.errors.count", {
+            /* @__PURE__ */ jsx156(ExclamationCircle5, { className: "text-ui-fg-subtle" }),
+            /* @__PURE__ */ jsx156("span", { children: t2("dataGrid.errors.count", {
               count: errorCount
             }) })
           ]
         }
       ),
-      showShortcuts && /* @__PURE__ */ jsx155(
+      showShortcuts && /* @__PURE__ */ jsx156(
         DataGridKeyboardShortcutModal,
         {
           open: shortcutsOpen,
@@ -31905,7 +31915,7 @@ var DataGridCell = ({
     col: columnIndex
   };
   const isAnchor = isCellMatch(coords, anchor);
-  return /* @__PURE__ */ jsx155(
+  return /* @__PURE__ */ jsx156(
     "div",
     {
       role: "gridcell",
@@ -31921,13 +31931,13 @@ var DataGridCell = ({
         "relative flex items-stretch border-b border-r p-0 outline-hidden"
       ),
       tabIndex: -1,
-      children: /* @__PURE__ */ jsxs101("div", { className: "relative w-full", children: [
+      children: /* @__PURE__ */ jsxs102("div", { className: "relative w-full", children: [
         flexRender2(cell.column.columnDef.cell, {
           ...cell.getContext(),
           columnIndex,
           rowIndex
         }),
-        isAnchor && /* @__PURE__ */ jsx155(
+        isAnchor && /* @__PURE__ */ jsx156(
           "div",
           {
             onMouseDown: onDragToFillStart,
@@ -31957,7 +31967,7 @@ var DataGridRow = ({
   multiColumnSelection
 }) => {
   const visibleCells = row.getVisibleCells();
-  return /* @__PURE__ */ jsxs101(
+  return /* @__PURE__ */ jsxs102(
     "div",
     {
       role: "row",
@@ -31969,7 +31979,7 @@ var DataGridRow = ({
       },
       className: "txt-compact-small absolute flex min-h-10 w-full bg-ui-bg-subtle",
       children: [
-        virtualPaddingLeft ? /* @__PURE__ */ jsx155(
+        virtualPaddingLeft ? /* @__PURE__ */ jsx156(
           "div",
           {
             role: "presentation",
@@ -31983,7 +31993,7 @@ var DataGridRow = ({
           const previousVC = array2[index - 1];
           if (previousVC && vc.index !== previousVC.index + 1) {
             acc.push(
-              /* @__PURE__ */ jsx155(
+              /* @__PURE__ */ jsx156(
                 "div",
                 {
                   role: "presentation",
@@ -31997,7 +32007,7 @@ var DataGridRow = ({
             );
           }
           acc.push(
-            /* @__PURE__ */ jsx155(
+            /* @__PURE__ */ jsx156(
               DataGridCell,
               {
                 cell,
@@ -32012,7 +32022,7 @@ var DataGridRow = ({
           );
           return acc;
         }, []),
-        virtualPaddingRight ? /* @__PURE__ */ jsx155(
+        virtualPaddingRight ? /* @__PURE__ */ jsx156(
           "div",
           {
             role: "presentation",
@@ -32029,7 +32039,7 @@ var DataGridRowSkeleton = ({
   virtualPaddingRight,
   virtualColumns
 }) => {
-  return /* @__PURE__ */ jsxs101(
+  return /* @__PURE__ */ jsxs102(
     "div",
     {
       role: "row",
@@ -32039,7 +32049,7 @@ var DataGridRowSkeleton = ({
       },
       className: "txt-compact-small absolute flex h-10 w-full bg-ui-bg-subtle",
       children: [
-        virtualPaddingLeft ? /* @__PURE__ */ jsx155(
+        virtualPaddingLeft ? /* @__PURE__ */ jsx156(
           "div",
           {
             role: "presentation",
@@ -32051,7 +32061,7 @@ var DataGridRowSkeleton = ({
           const elements = [];
           if (previousVC && vc.index !== previousVC.index + 1) {
             elements.push(
-              /* @__PURE__ */ jsx155(
+              /* @__PURE__ */ jsx156(
                 "div",
                 {
                   role: "presentation",
@@ -32065,20 +32075,20 @@ var DataGridRowSkeleton = ({
             );
           }
           elements.push(
-            /* @__PURE__ */ jsx155(
+            /* @__PURE__ */ jsx156(
               "div",
               {
                 role: "gridcell",
                 style: { width: vc.size },
                 className: "relative flex items-center border-b border-r p-0 outline-hidden",
-                children: /* @__PURE__ */ jsx155("div", { className: "flex h-full w-full items-center px-4", children: /* @__PURE__ */ jsx155("div", { className: "h-4 w-3/4 animate-pulse rounded-sm bg-ui-bg-component" }) })
+                children: /* @__PURE__ */ jsx156("div", { className: "flex h-full w-full items-center px-4", children: /* @__PURE__ */ jsx156("div", { className: "h-4 w-3/4 animate-pulse rounded-sm bg-ui-bg-component" }) })
               },
               `skeleton-cell-${vc.index}`
             )
           );
           return elements;
         }),
-        virtualPaddingRight ? /* @__PURE__ */ jsx155(
+        virtualPaddingRight ? /* @__PURE__ */ jsx156(
           "div",
           {
             role: "presentation",
@@ -32091,17 +32101,17 @@ var DataGridRowSkeleton = ({
 };
 
 // packages/dashboard/src/components/data-grid/components/data-grid-skeleton.tsx
-import { jsx as jsx156, jsxs as jsxs102 } from "react/jsx-runtime";
+import { jsx as jsx157, jsxs as jsxs103 } from "react/jsx-runtime";
 var DataGridSkeleton = ({
   columns,
   rows: rowCount = 10
 }) => {
   const rows = Array.from({ length: rowCount }, (_, i) => i);
   const colCount = columns.length;
-  return /* @__PURE__ */ jsxs102("div", { className: "size-full bg-ui-bg-subtle", children: [
-    /* @__PURE__ */ jsx156("div", { className: "border-b bg-ui-bg-base p-4", children: /* @__PURE__ */ jsx156("div", { className: "h-7 w-[116px] animate-pulse rounded-md bg-ui-button-neutral" }) }),
-    /* @__PURE__ */ jsxs102("div", { className: "size-full overflow-auto bg-ui-bg-subtle", children: [
-      /* @__PURE__ */ jsx156(
+  return /* @__PURE__ */ jsxs103("div", { className: "size-full bg-ui-bg-subtle", children: [
+    /* @__PURE__ */ jsx157("div", { className: "border-b bg-ui-bg-base p-4", children: /* @__PURE__ */ jsx157("div", { className: "h-7 w-[116px] animate-pulse rounded-md bg-ui-button-neutral" }) }),
+    /* @__PURE__ */ jsxs103("div", { className: "size-full overflow-auto bg-ui-bg-subtle", children: [
+      /* @__PURE__ */ jsx157(
         "div",
         {
           className: "grid",
@@ -32109,28 +32119,28 @@ var DataGridSkeleton = ({
             gridTemplateColumns: `repeat(${colCount}, 1fr)`
           },
           children: columns.map((_col, i) => {
-            return /* @__PURE__ */ jsx156(
+            return /* @__PURE__ */ jsx157(
               "div",
               {
                 className: "flex h-10 w-[200px] items-center border-b border-r bg-ui-bg-base px-4 py-2.5 last:border-r-0",
-                children: /* @__PURE__ */ jsx156(Skeleton, { className: "h-[14px] w-[164px]" })
+                children: /* @__PURE__ */ jsx157(Skeleton, { className: "h-[14px] w-[164px]" })
               },
               i
             );
           })
         }
       ),
-      /* @__PURE__ */ jsx156("div", { children: rows.map((_, j) => /* @__PURE__ */ jsx156(
+      /* @__PURE__ */ jsx157("div", { children: rows.map((_, j) => /* @__PURE__ */ jsx157(
         "div",
         {
           className: "grid",
           style: { gridTemplateColumns: `repeat(${colCount}, 1fr)` },
           children: columns.map((_col, k) => {
-            return /* @__PURE__ */ jsx156(
+            return /* @__PURE__ */ jsx157(
               "div",
               {
                 className: "flex h-10 w-[200px] items-center border-b border-r bg-ui-bg-base px-4 py-2.5 last:border-r-0",
-                children: /* @__PURE__ */ jsx156(Skeleton, { className: "h-[14px] w-[164px]" })
+                children: /* @__PURE__ */ jsx157(Skeleton, { className: "h-[14px] w-[164px]" })
               },
               k
             );
@@ -32144,9 +32154,9 @@ var DataGridSkeleton = ({
 
 // packages/dashboard/src/components/data-grid/components/data-grid-text-cell.tsx
 import { clx as clx41 } from "@medusajs/ui";
-import { useEffect as useEffect45, useRef as useRef15, useState as useState71 } from "react";
+import { useEffect as useEffect47, useRef as useRef15, useState as useState72 } from "react";
 import { Controller as Controller6 } from "react-hook-form";
-import { jsx as jsx157 } from "react/jsx-runtime";
+import { jsx as jsx158 } from "react/jsx-runtime";
 var DataGridTextCell = ({
   context
 }) => {
@@ -32155,13 +32165,13 @@ var DataGridTextCell = ({
   });
   const errorProps = useDataGridCellError({ context });
   const { container, input } = renderProps;
-  return /* @__PURE__ */ jsx157(
+  return /* @__PURE__ */ jsx158(
     Controller6,
     {
       control,
       name: field,
       render: ({ field: field2 }) => {
-        return /* @__PURE__ */ jsx157(DataGridCellContainer, { ...container, ...errorProps, children: /* @__PURE__ */ jsx157(Inner5, { field: field2, inputProps: input }) });
+        return /* @__PURE__ */ jsx158(DataGridCellContainer, { ...container, ...errorProps, children: /* @__PURE__ */ jsx158(Inner5, { field: field2, inputProps: input }) });
       }
     }
   );
@@ -32172,13 +32182,13 @@ var Inner5 = ({
 }) => {
   const { onChange: _, onBlur, ref, value: value2, ...rest } = field;
   const { ref: inputRef, onBlur: onInputBlur, onChange, ...input } = inputProps;
-  const [localValue, setLocalValue] = useState71(value2);
+  const [localValue, setLocalValue] = useState72(value2);
   const inputElRef = useRef15(null);
-  useEffect45(() => {
+  useEffect47(() => {
     setLocalValue(value2);
   }, [value2]);
   const combinedRefs = useCombinedRefs(inputRef, ref, inputElRef);
-  return /* @__PURE__ */ jsx157(
+  return /* @__PURE__ */ jsx158(
     "input",
     {
       className: clx41(
@@ -32205,9 +32215,9 @@ var Inner5 = ({
 // packages/dashboard/src/components/data-grid/components/data-grid-textarea-modal-cell.tsx
 import { clx as clx42, Textarea as Textarea4 } from "@medusajs/ui";
 import { Popover as RadixPopover7 } from "radix-ui";
-import { useCallback as useCallback29, useEffect as useEffect46, useRef as useRef16, useState as useState72 } from "react";
+import { useCallback as useCallback29, useEffect as useEffect48, useRef as useRef16, useState as useState73 } from "react";
 import { Controller as Controller7 } from "react-hook-form";
-import { jsx as jsx158, jsxs as jsxs103 } from "react/jsx-runtime";
+import { jsx as jsx159, jsxs as jsxs104 } from "react/jsx-runtime";
 var DataGridExpandableTextCell = ({
   context,
   fieldLabel
@@ -32217,13 +32227,13 @@ var DataGridExpandableTextCell = ({
   });
   const errorProps = useDataGridCellError({ context });
   const { container, input } = renderProps;
-  return /* @__PURE__ */ jsx158(
+  return /* @__PURE__ */ jsx159(
     Controller7,
     {
       control,
       name: field,
       render: ({ field: field2 }) => {
-        return /* @__PURE__ */ jsx158(
+        return /* @__PURE__ */ jsx159(
           Inner6,
           {
             field: field2,
@@ -32248,19 +32258,19 @@ var Inner6 = ({
   const { ref: inputRef, onBlur: onInputBlur, onChange, ...input } = inputProps;
   const { setSingleRange, anchor } = useDataGridContext();
   const { row, col } = anchor || { row: 0, col: 0 };
-  const [localValue, setLocalValue] = useState72(value2 || "");
-  const [isPopoverOpen, setIsPopoverOpen] = useState72(false);
-  const [popoverValue, setPopoverValue] = useState72(value2 || "");
+  const [localValue, setLocalValue] = useState73(value2 || "");
+  const [isPopoverOpen, setIsPopoverOpen] = useState73(false);
+  const [popoverValue, setPopoverValue] = useState73(value2 || "");
   const popoverContentRef = useRef16(null);
-  useEffect46(() => {
+  useEffect48(() => {
     setLocalValue(value2 || "");
   }, [value2]);
-  useEffect46(() => {
+  useEffect48(() => {
     if (isPopoverOpen) {
       setPopoverValue(value2 || "");
     }
   }, [isPopoverOpen, value2]);
-  useEffect46(() => {
+  useEffect48(() => {
     if (!isPopoverOpen || !popoverContentRef.current) {
       return;
     }
@@ -32325,7 +32335,7 @@ var Inner6 = ({
   }, []);
   const displayValue = localValue || "";
   const truncatedValue = displayValue.length > 50 ? `${displayValue.substring(0, 50)}...` : displayValue;
-  return /* @__PURE__ */ jsxs103(
+  return /* @__PURE__ */ jsxs104(
     RadixPopover7.Root,
     {
       open: isPopoverOpen,
@@ -32337,18 +32347,18 @@ var Inner6 = ({
         }
       },
       children: [
-        /* @__PURE__ */ jsxs103(DataGridCellContainer, { ...customContainer, ...errorProps, children: [
-          /* @__PURE__ */ jsx158(RadixPopover7.Anchor, { asChild: true, children: /* @__PURE__ */ jsx158(
+        /* @__PURE__ */ jsxs104(DataGridCellContainer, { ...customContainer, ...errorProps, children: [
+          /* @__PURE__ */ jsx159(RadixPopover7.Anchor, { asChild: true, children: /* @__PURE__ */ jsx159(
             "div",
             {
               className: clx42(
                 "txt-compact-small flex size-full cursor-pointer items-center justify-center bg-transparent text-ui-fg-subtle outline-hidden",
                 "focus:cursor-text"
               ),
-              children: /* @__PURE__ */ jsx158("span", { className: "w-full truncate text-center", children: truncatedValue })
+              children: /* @__PURE__ */ jsx159("span", { className: "w-full truncate text-center", children: truncatedValue })
             }
           ) }),
-          /* @__PURE__ */ jsx158(
+          /* @__PURE__ */ jsx159(
             "input",
             {
               className: "sr-only",
@@ -32367,7 +32377,7 @@ var Inner6 = ({
             }
           )
         ] }),
-        /* @__PURE__ */ jsx158(RadixPopover7.Portal, { children: /* @__PURE__ */ jsx158(
+        /* @__PURE__ */ jsx159(RadixPopover7.Portal, { children: /* @__PURE__ */ jsx159(
           RadixPopover7.Content,
           {
             className: clx42(
@@ -32380,7 +32390,7 @@ var Inner6 = ({
             collisionPadding: 24,
             onEscapeKeyDown: handlePopoverSave,
             onKeyDown: handlePopoverKeyDown,
-            children: /* @__PURE__ */ jsx158("div", { ref: popoverContentRef, className: "h-full w-full", children: /* @__PURE__ */ jsx158(
+            children: /* @__PURE__ */ jsx159("div", { ref: popoverContentRef, className: "h-full w-full", children: /* @__PURE__ */ jsx159(
               Textarea4,
               {
                 value: popoverValue,
@@ -32399,7 +32409,7 @@ var Inner6 = ({
 };
 
 // packages/dashboard/src/components/data-grid/data-grid.tsx
-import { jsx as jsx159 } from "react/jsx-runtime";
+import { jsx as jsx160 } from "react/jsx-runtime";
 var _DataGrid = ({
   isLoading,
   // Lazy loading props - passed through to DataGridRoot
@@ -32409,13 +32419,13 @@ var _DataGrid = ({
   hasNextPage,
   ...props
 }) => {
-  return isLoading ? /* @__PURE__ */ jsx159(
+  return isLoading ? /* @__PURE__ */ jsx160(
     DataGridSkeleton,
     {
       columns: props.columns,
       rows: props.data?.length && props.data.length > 0 ? props.data.length : 10
     }
-  ) : /* @__PURE__ */ jsx159(
+  ) : /* @__PURE__ */ jsx160(
     DataGridRoot,
     {
       ...props,
@@ -32475,23 +32485,23 @@ function createDataGridHelper() {
 import { TaxExclusive, TaxInclusive } from "@medusajs/icons";
 import { Tooltip as Tooltip25 } from "@medusajs/ui";
 import { useTranslation as useTranslation129 } from "react-i18next";
-import { jsx as jsx160 } from "react/jsx-runtime";
+import { jsx as jsx161 } from "react/jsx-runtime";
 var IncludesTaxTooltip = ({
   includesTax
 }) => {
   const { t: t2 } = useTranslation129();
-  return /* @__PURE__ */ jsx160(
+  return /* @__PURE__ */ jsx161(
     Tooltip25,
     {
       maxWidth: 999,
       content: includesTax ? t2("general.includesTaxTooltip") : t2("general.excludesTaxTooltip"),
-      children: includesTax ? /* @__PURE__ */ jsx160(TaxInclusive, { className: "shrink-0 text-ui-fg-muted" }) : /* @__PURE__ */ jsx160(TaxExclusive, { className: "shrink-0 text-ui-fg-muted" })
+      children: includesTax ? /* @__PURE__ */ jsx161(TaxInclusive, { className: "shrink-0 text-ui-fg-muted" }) : /* @__PURE__ */ jsx161(TaxExclusive, { className: "shrink-0 text-ui-fg-muted" })
     }
   );
 };
 
 // packages/dashboard/src/components/data-grid/helpers/create-data-grid-price-columns.tsx
-import { jsx as jsx161, jsxs as jsxs104 } from "react/jsx-runtime";
+import { jsx as jsx162, jsxs as jsxs105 } from "react/jsx-runtime";
 var createDataGridPriceColumns = ({
   currencies: currencies2,
   regions,
@@ -32523,15 +32533,15 @@ var createDataGridPriceColumns = ({
           return getFieldName(context, currency);
         },
         type: "number",
-        header: () => /* @__PURE__ */ jsxs104("div", { className: "flex w-full items-center justify-between gap-3", children: [
-          /* @__PURE__ */ jsx161("span", { className: "truncate", title: translatedCurrencyName, children: translatedCurrencyName }),
-          /* @__PURE__ */ jsx161(IncludesTaxTooltip, { includesTax: preference?.is_tax_inclusive })
+        header: () => /* @__PURE__ */ jsxs105("div", { className: "flex w-full items-center justify-between gap-3", children: [
+          /* @__PURE__ */ jsx162("span", { className: "truncate", title: translatedCurrencyName, children: translatedCurrencyName }),
+          /* @__PURE__ */ jsx162(IncludesTaxTooltip, { includesTax: preference?.is_tax_inclusive })
         ] }),
         cell: (context) => {
           if (isReadyOnly?.(context)) {
-            return /* @__PURE__ */ jsx161(DataGridReadonlyCell, { context });
+            return /* @__PURE__ */ jsx162(DataGridReadonlyCell, { context });
           }
-          return renderPriceCell ? renderPriceCell(currency, context) : /* @__PURE__ */ jsx161(DataGridCurrencyCell, { code: currency, context });
+          return renderPriceCell ? renderPriceCell(currency, context) : /* @__PURE__ */ jsx162(DataGridCurrencyCell, { code: currency, context });
         }
       });
     }) ?? [],
@@ -32555,19 +32565,19 @@ var createDataGridPriceColumns = ({
           return getFieldName(context, region.id);
         },
         type: "number",
-        header: () => /* @__PURE__ */ jsxs104("div", { className: "flex w-full items-center justify-between gap-3", children: [
-          /* @__PURE__ */ jsx161("span", { className: "truncate", title: translatedRegionName, children: translatedRegionName }),
-          /* @__PURE__ */ jsx161(IncludesTaxTooltip, { includesTax: preference?.is_tax_inclusive })
+        header: () => /* @__PURE__ */ jsxs105("div", { className: "flex w-full items-center justify-between gap-3", children: [
+          /* @__PURE__ */ jsx162("span", { className: "truncate", title: translatedRegionName, children: translatedRegionName }),
+          /* @__PURE__ */ jsx162(IncludesTaxTooltip, { includesTax: preference?.is_tax_inclusive })
         ] }),
         cell: (context) => {
           if (isReadyOnly?.(context)) {
-            return /* @__PURE__ */ jsx161(DataGridReadonlyCell, { context });
+            return /* @__PURE__ */ jsx162(DataGridReadonlyCell, { context });
           }
           const currency = currencies2?.find((c) => c === region.currency_code);
           if (!currency) {
             return null;
           }
-          return renderPriceCell ? renderPriceCell(region.currency_code, context) : /* @__PURE__ */ jsx161(
+          return renderPriceCell ? renderPriceCell(region.currency_code, context) : /* @__PURE__ */ jsx162(
             DataGridCurrencyCell,
             {
               code: region.currency_code,
@@ -32607,7 +32617,7 @@ var useQuantityPrice = () => {
 };
 
 // packages/dashboard/src/components/table/table-cells/common/tiered-price-cell/tiered-price-cell.tsx
-import { useCallback as useCallback30, useEffect as useEffect48, useState as useState73 } from "react";
+import { useCallback as useCallback30, useEffect as useEffect50, useState as useState74 } from "react";
 import {
   Controller as Controller8,
   useWatch as useWatch5
@@ -32619,8 +32629,8 @@ import CurrencyInput7, {
 // packages/dashboard/src/components/table/table-cells/common/tiered-price-cell/tiered-price-controls.tsx
 import { ArrowsPointingOut, CircleSliders } from "@medusajs/icons";
 import { clx as clx43 } from "@medusajs/ui";
-import { useEffect as useEffect47, useRef as useRef17 } from "react";
-import { jsx as jsx162, jsxs as jsxs105 } from "react/jsx-runtime";
+import { useEffect as useEffect49, useRef as useRef17 } from "react";
+import { jsx as jsx163, jsxs as jsxs106 } from "react/jsx-runtime";
 var TieredPriceControls = ({
   isTiered,
   isAnchor,
@@ -32628,7 +32638,7 @@ var TieredPriceControls = ({
   symbolWidth
 }) => {
   const buttonRef = useRef17(null);
-  useEffect47(() => {
+  useEffect49(() => {
     const handleKeyDown = (e) => {
       if (isAnchor && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
@@ -32638,7 +32648,7 @@ var TieredPriceControls = ({
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isAnchor]);
-  return /* @__PURE__ */ jsxs105(
+  return /* @__PURE__ */ jsxs106(
     "div",
     {
       className: "absolute inset-y-0 z-3 flex w-fit items-center justify-center",
@@ -32646,8 +32656,8 @@ var TieredPriceControls = ({
         left: symbolWidth ? `${symbolWidth + 16 + 4}px` : void 0
       },
       children: [
-        isTiered && !isAnchor && /* @__PURE__ */ jsx162("div", { className: "flex size-[15px] items-center justify-center group-hover/container:hidden", children: /* @__PURE__ */ jsx162(CircleSliders, { className: "text-ui-fg-interactive" }) }),
-        /* @__PURE__ */ jsx162(
+        isTiered && !isAnchor && /* @__PURE__ */ jsx163("div", { className: "flex size-[15px] items-center justify-center group-hover/container:hidden", children: /* @__PURE__ */ jsx163(CircleSliders, { className: "text-ui-fg-interactive" }) }),
+        /* @__PURE__ */ jsx163(
           "button",
           {
             ref: buttonRef,
@@ -32657,7 +32667,7 @@ var TieredPriceControls = ({
               { flex: isAnchor }
             ),
             onClick: onOpenModal,
-            children: /* @__PURE__ */ jsx162(ArrowsPointingOut, {})
+            children: /* @__PURE__ */ jsx163(ArrowsPointingOut, {})
           }
         )
       ]
@@ -32666,14 +32676,14 @@ var TieredPriceControls = ({
 };
 
 // packages/dashboard/src/components/table/table-cells/common/tiered-price-cell/tiered-price-cell.tsx
-import { jsx as jsx163, jsxs as jsxs106 } from "react/jsx-runtime";
+import { jsx as jsx164, jsxs as jsxs107 } from "react/jsx-runtime";
 var TieredPriceCell = ({
   context,
   code,
   onOpenModal,
   getTieredFieldName
 }) => {
-  const [symbolWidth, setSymbolWidth] = useState73(0);
+  const [symbolWidth, setSymbolWidth] = useState74(0);
   const measuredRef = useCallback30((node) => {
     if (node) {
       const width = node.offsetWidth;
@@ -32687,18 +32697,18 @@ var TieredPriceCell = ({
   const { container, input } = renderProps;
   const { isAnchor } = container;
   const currency = currencies[code.toUpperCase()];
-  return /* @__PURE__ */ jsx163(
+  return /* @__PURE__ */ jsx164(
     Controller8,
     {
       control,
       name: field,
       render: ({ field: props }) => {
-        return /* @__PURE__ */ jsx163(
+        return /* @__PURE__ */ jsx164(
           DataGridCellContainer,
           {
             ...container,
             ...errorProps,
-            outerComponent: /* @__PURE__ */ jsx163(
+            outerComponent: /* @__PURE__ */ jsx164(
               OuterComponent,
               {
                 isAnchor,
@@ -32710,7 +32720,7 @@ var TieredPriceCell = ({
                 getTieredFieldName
               }
             ),
-            children: /* @__PURE__ */ jsx163(
+            children: /* @__PURE__ */ jsx164(
               Inner7,
               {
                 field: props,
@@ -32736,7 +32746,7 @@ var OuterComponent = ({
 }) => {
   const tieredFieldName = getTieredFieldName(field);
   const tiers = useWatch5({ control, name: tieredFieldName });
-  return /* @__PURE__ */ jsx163(
+  return /* @__PURE__ */ jsx164(
     TieredPriceControls,
     {
       isTiered: Array.isArray(tiers) && tiers.length > 0,
@@ -32772,7 +32782,7 @@ var Inner7 = ({
     },
     [currencyInfo]
   );
-  const [localValue, setLocalValue] = useState73(value2 || "");
+  const [localValue, setLocalValue] = useState74(value2 || "");
   const handleValueChange = (value3, _name, _values) => {
     if (!value3) {
       setLocalValue("");
@@ -32780,7 +32790,7 @@ var Inner7 = ({
     }
     setLocalValue(value3);
   };
-  useEffect48(() => {
+  useEffect50(() => {
     let update = value2;
     if (!isNaN(Number(value2))) {
       update = formatter3(update);
@@ -32788,8 +32798,8 @@ var Inner7 = ({
     setLocalValue(update);
   }, [value2, formatter3]);
   const combinedRef = useCombinedRefs(inputRef, ref);
-  return /* @__PURE__ */ jsxs106("div", { className: "relative flex size-full items-center", children: [
-    /* @__PURE__ */ jsx163(
+  return /* @__PURE__ */ jsxs107("div", { className: "relative flex size-full items-center", children: [
+    /* @__PURE__ */ jsx164(
       "span",
       {
         className: "txt-compact-small pointer-events-none absolute left-0 w-fit min-w-4 text-ui-fg-muted",
@@ -32798,7 +32808,7 @@ var Inner7 = ({
         children: currencyInfo.symbol_native
       }
     ),
-    /* @__PURE__ */ jsx163(
+    /* @__PURE__ */ jsx164(
       CurrencyInput7,
       {
         ...rest,
@@ -32824,7 +32834,7 @@ var Inner7 = ({
 };
 
 // packages/dashboard/src/components/data-grid/components/data-grid-quantity-price-cell.tsx
-import { jsx as jsx164 } from "react/jsx-runtime";
+import { jsx as jsx165 } from "react/jsx-runtime";
 var DataGridQuantityPriceCell = ({
   context,
   code,
@@ -32837,7 +32847,7 @@ var DataGridQuantityPriceCell = ({
     name: t2("general.quantityPrice"),
     currency
   });
-  return /* @__PURE__ */ jsx164(
+  return /* @__PURE__ */ jsx165(
     TieredPriceCell,
     {
       context,
@@ -32849,7 +32859,7 @@ var DataGridQuantityPriceCell = ({
 };
 
 // packages/dashboard/src/routes/price-lists/common/hooks/use-price-list-grid-columns.tsx
-import { jsx as jsx165, jsxs as jsxs107 } from "react/jsx-runtime";
+import { jsx as jsx166, jsxs as jsxs108 } from "react/jsx-runtime";
 var columnHelper10 = createDataGridHelper();
 var usePriceListGridColumns = ({
   currencies: currencies2 = [],
@@ -32865,12 +32875,12 @@ var usePriceListGridColumns = ({
         cell: (context) => {
           const entity = context.row.original;
           if (isProductRow(entity)) {
-            return /* @__PURE__ */ jsx165(DataGrid.ReadonlyCell, { context, children: /* @__PURE__ */ jsxs107("div", { className: "flex h-full w-full items-center gap-x-2 overflow-hidden", children: [
-              /* @__PURE__ */ jsx165(Thumbnail, { src: entity.thumbnail, size: "small" }),
-              /* @__PURE__ */ jsx165(Tooltip26, { content: entity.title, children: /* @__PURE__ */ jsx165("span", { className: "truncate", children: entity.title }) })
+            return /* @__PURE__ */ jsx166(DataGrid.ReadonlyCell, { context, children: /* @__PURE__ */ jsxs108("div", { className: "flex h-full w-full items-center gap-x-2 overflow-hidden", children: [
+              /* @__PURE__ */ jsx166(Thumbnail, { src: entity.thumbnail, size: "small" }),
+              /* @__PURE__ */ jsx166(Tooltip26, { content: entity.title, children: /* @__PURE__ */ jsx166("span", { className: "truncate", children: entity.title }) })
             ] }) });
           }
-          return /* @__PURE__ */ jsx165(DataGrid.ReadonlyCell, { context, color: "normal", children: /* @__PURE__ */ jsx165("div", { className: "flex h-full w-full items-center gap-x-2 overflow-hidden", children: /* @__PURE__ */ jsx165(Tooltip26, { content: entity.title, children: /* @__PURE__ */ jsx165("span", { className: "truncate", children: entity.title }) }) }) });
+          return /* @__PURE__ */ jsx166(DataGrid.ReadonlyCell, { context, color: "normal", children: /* @__PURE__ */ jsx166("div", { className: "flex h-full w-full items-center gap-x-2 overflow-hidden", children: /* @__PURE__ */ jsx166(Tooltip26, { content: entity.title, children: /* @__PURE__ */ jsx166("span", { className: "truncate", children: entity.title }) }) }) });
         },
         disableHiding: true
       }),
@@ -32878,7 +32888,7 @@ var usePriceListGridColumns = ({
         currencies: currencies2.map((c) => c.currency_code),
         regions,
         pricePreferences,
-        renderPriceCell: (code, context) => /* @__PURE__ */ jsx165(
+        renderPriceCell: (code, context) => /* @__PURE__ */ jsx166(
           DataGridQuantityPriceCell,
           {
             code,
@@ -32908,13 +32918,13 @@ var usePriceListGridColumns = ({
 };
 
 // packages/dashboard/src/routes/price-lists/common/components/quantity-price-modal/quantity-price-modal.tsx
-import { useState as useState76 } from "react";
+import { useState as useState77 } from "react";
 
 // packages/dashboard/src/routes/price-lists/common/components/quantity-price-form/quantity-price-form.tsx
 import { useWatch as useWatch7 } from "react-hook-form";
 import { Trans as Trans4, useTranslation as useTranslation133 } from "react-i18next";
 import { z as z10 } from "zod";
-import { Badge as Badge13, CurrencyInput as CurrencyInput8, Divider as Divider3, Text as Text46 } from "@medusajs/ui";
+import { Badge as Badge14, CurrencyInput as CurrencyInput8, Divider as Divider3, Text as Text47 } from "@medusajs/ui";
 import { CubeSolid } from "@medusajs/icons";
 
 // packages/dashboard/src/components/utilities/i18n/i18n.tsx
@@ -32927,7 +32937,7 @@ import { createContext as createContext9 } from "react";
 var ExtensionContext = createContext9(null);
 
 // packages/dashboard/src/providers/extension-provider/extension-provider.tsx
-import { jsx as jsx166 } from "react/jsx-runtime";
+import { jsx as jsx167 } from "react/jsx-runtime";
 
 // packages/dashboard/src/providers/extension-provider/use-extension.tsx
 import { useContext as useContext9 } from "react";
@@ -32936,10 +32946,10 @@ import { useContext as useContext9 } from "react";
 import { formatValue as formatValue5 } from "react-currency-input-field";
 
 // packages/dashboard/src/common/components/tiered-price-form/tiered-price-input.tsx
-import { useRef as useRef18, useState as useState74, useEffect as useEffect49 } from "react";
+import { useRef as useRef18, useState as useState75, useEffect as useEffect51 } from "react";
 import { IconButton as IconButton16 } from "@medusajs/ui";
 import { Plus as Plus2, XMark as XMark5 } from "@medusajs/icons";
-import { jsx as jsx167, jsxs as jsxs108 } from "react/jsx-runtime";
+import { jsx as jsx168, jsxs as jsxs109 } from "react/jsx-runtime";
 var TieredPriceInput = ({
   field,
   label,
@@ -32947,10 +32957,10 @@ var TieredPriceInput = ({
   renderInput
 }) => {
   const innerRef = useRef18(null);
-  const [isActive, setIsActive] = useState74(false);
+  const [isActive, setIsActive] = useState75(false);
   const { value: value2, onChange, ref } = field;
   const refs = useCombinedRefs(innerRef, ref);
-  useEffect49(() => {
+  useEffect51(() => {
     setIsActive(value2 !== toggleValues.inactive);
   }, [value2, toggleValues.inactive]);
   const action = () => {
@@ -32965,28 +32975,28 @@ var TieredPriceInput = ({
       setIsActive(false);
     }
   };
-  return /* @__PURE__ */ jsx167(Form.Item, { children: /* @__PURE__ */ jsxs108("div", { className: "grid grid-cols-2 items-start gap-x-2 p-3", children: [
-    /* @__PURE__ */ jsxs108("div", { className: "flex h-8 items-center gap-x-1", children: [
-      /* @__PURE__ */ jsx167(IconButton16, { size: "2xsmall", variant: "transparent", onClick: action, children: !isActive ? /* @__PURE__ */ jsx167(Plus2, {}) : /* @__PURE__ */ jsx167(XMark5, {}) }),
-      /* @__PURE__ */ jsx167(Form.Label, { children: label })
+  return /* @__PURE__ */ jsx168(Form.Item, { children: /* @__PURE__ */ jsxs109("div", { className: "grid grid-cols-2 items-start gap-x-2 p-3", children: [
+    /* @__PURE__ */ jsxs109("div", { className: "flex h-8 items-center gap-x-1", children: [
+      /* @__PURE__ */ jsx168(IconButton16, { size: "2xsmall", variant: "transparent", onClick: action, children: !isActive ? /* @__PURE__ */ jsx168(Plus2, {}) : /* @__PURE__ */ jsx168(XMark5, {}) }),
+      /* @__PURE__ */ jsx168(Form.Label, { children: label })
     ] }),
-    isActive && /* @__PURE__ */ jsxs108("div", { className: "flex flex-col gap-y-1", children: [
-      /* @__PURE__ */ jsx167(Form.Control, { children: renderInput({ field: { ...field, ref: refs }, value: value2 }) }),
-      /* @__PURE__ */ jsx167(Form.ErrorMessage, {})
+    isActive && /* @__PURE__ */ jsxs109("div", { className: "flex flex-col gap-y-1", children: [
+      /* @__PURE__ */ jsx168(Form.Control, { children: renderInput({ field: { ...field, ref: refs }, value: value2 }) }),
+      /* @__PURE__ */ jsx168(Form.ErrorMessage, {})
     ] })
   ] }) });
 };
 
 // packages/dashboard/src/common/components/tiered-price-form/tiered-price-form.tsx
-import { useState as useState75 } from "react";
+import { useState as useState76 } from "react";
 import { zodResolver as zodResolver15 } from "@hookform/resolvers/zod";
-import { Button as Button44, Heading as Heading39, Text as Text45 } from "@medusajs/ui";
+import { Button as Button44, Heading as Heading39, Text as Text46 } from "@medusajs/ui";
 import { useFieldArray as useFieldArray9, useForm as useForm16 } from "react-hook-form";
 import { useTranslation as useTranslation132 } from "react-i18next";
 
 // packages/dashboard/src/common/components/tiered-price-form/tiered-price-list.tsx
 import { Accordion as RadixAccordion } from "radix-ui";
-import { jsx as jsx168 } from "react/jsx-runtime";
+import { jsx as jsx169 } from "react/jsx-runtime";
 var RULE_ITEM_PREFIX = "rule-item";
 var getRuleValue = (index) => `${RULE_ITEM_PREFIX}-${index}`;
 var TieredPriceList = ({
@@ -32994,7 +33004,7 @@ var TieredPriceList = ({
   value: value2,
   onValueChange
 }) => {
-  return /* @__PURE__ */ jsx168(
+  return /* @__PURE__ */ jsx169(
     RadixAccordion.Root,
     {
       type: "multiple",
@@ -33015,8 +33025,8 @@ import { clx as clx44 } from "@medusajs/ui";
 
 // packages/dashboard/src/common/components/tiered-price-form/amount-display.tsx
 import { useWatch as useWatch6 } from "react-hook-form";
-import { Text as Text44 } from "@medusajs/ui";
-import { jsx as jsx169 } from "react/jsx-runtime";
+import { Text as Text45 } from "@medusajs/ui";
+import { jsx as jsx170 } from "react/jsx-runtime";
 var AmountDisplay = ({
   index,
   control,
@@ -33026,11 +33036,11 @@ var AmountDisplay = ({
     control,
     name: `prices.${index}.amount`
   });
-  return /* @__PURE__ */ jsx169(Text44, { size: "small", weight: "plus", children: amount ? getLocaleAmount(Number(amount), currency.code) : "\u2014" });
+  return /* @__PURE__ */ jsx170(Text45, { size: "small", weight: "plus", children: amount ? getLocaleAmount(Number(amount), currency.code) : "\u2014" });
 };
 
 // packages/dashboard/src/common/components/tiered-price-form/tiered-price-item.tsx
-import { jsx as jsx170, jsxs as jsxs109 } from "react/jsx-runtime";
+import { jsx as jsx171, jsxs as jsxs110 } from "react/jsx-runtime";
 var TieredPriceItem = ({
   index,
   currency,
@@ -33043,7 +33053,7 @@ var TieredPriceItem = ({
     e.stopPropagation();
     onRemove(index);
   };
-  return /* @__PURE__ */ jsxs109(
+  return /* @__PURE__ */ jsxs110(
     RadixAccordion2.Item,
     {
       value: getRuleValue(index),
@@ -33051,9 +33061,9 @@ var TieredPriceItem = ({
         "rounded-lg bg-ui-bg-component shadow-elevation-card-rest"
       ),
       children: [
-        /* @__PURE__ */ jsx170(RadixAccordion2.Trigger, { asChild: true, children: /* @__PURE__ */ jsxs109("div", { className: "group/trigger flex w-full cursor-pointer items-start justify-between gap-x-2 p-3", children: [
-          /* @__PURE__ */ jsxs109("div", { className: "flex flex-1 flex-wrap items-center justify-between gap-2", children: [
-            /* @__PURE__ */ jsx170("div", { className: "flex h-7 items-center", children: /* @__PURE__ */ jsx170(
+        /* @__PURE__ */ jsx171(RadixAccordion2.Trigger, { asChild: true, children: /* @__PURE__ */ jsxs110("div", { className: "group/trigger flex w-full cursor-pointer items-start justify-between gap-x-2 p-3", children: [
+          /* @__PURE__ */ jsxs110("div", { className: "flex flex-1 flex-wrap items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsx171("div", { className: "flex h-7 items-center", children: /* @__PURE__ */ jsx171(
               AmountDisplay,
               {
                 index,
@@ -33061,38 +33071,38 @@ var TieredPriceItem = ({
                 control
               }
             ) }),
-            /* @__PURE__ */ jsx170("div", { className: "flex min-h-7 items-center", children: triggerContent })
+            /* @__PURE__ */ jsx171("div", { className: "flex min-h-7 items-center", children: triggerContent })
           ] }),
-          /* @__PURE__ */ jsxs109("div", { className: "flex items-center gap-x-2", children: [
-            /* @__PURE__ */ jsx170(
+          /* @__PURE__ */ jsxs110("div", { className: "flex items-center gap-x-2", children: [
+            /* @__PURE__ */ jsx171(
               IconButton17,
               {
                 size: "small",
                 variant: "transparent",
                 className: "text-ui-fg-muted hover:text-ui-fg-subtle focus-visible:text-ui-fg-subtle",
                 onClick: handleRemove,
-                children: /* @__PURE__ */ jsx170(XMarkMini8, {})
+                children: /* @__PURE__ */ jsx171(XMarkMini8, {})
               }
             ),
-            /* @__PURE__ */ jsx170(
+            /* @__PURE__ */ jsx171(
               IconButton17,
               {
                 size: "small",
                 variant: "transparent",
                 className: "text-ui-fg-muted hover:text-ui-fg-subtle focus-visible:text-ui-fg-subtle",
-                children: /* @__PURE__ */ jsx170(TriangleDownMini4, { className: "transition-transform group-data-[state=open]/trigger:rotate-180" })
+                children: /* @__PURE__ */ jsx171(TriangleDownMini4, { className: "transition-transform group-data-[state=open]/trigger:rotate-180" })
               }
             )
           ] })
         ] }) }),
-        /* @__PURE__ */ jsx170(RadixAccordion2.Content, { className: "text-ui-fg-subtle", children })
+        /* @__PURE__ */ jsx171(RadixAccordion2.Content, { className: "text-ui-fg-subtle", children })
       ]
     }
   );
 };
 
 // packages/dashboard/src/common/components/tiered-price-form/tiered-price-form.tsx
-import { jsx as jsx171, jsxs as jsxs110 } from "react/jsx-runtime";
+import { jsx as jsx172, jsxs as jsxs111 } from "react/jsx-runtime";
 var TieredPriceForm = ({
   schema: schema2,
   initialValues,
@@ -33108,7 +33118,7 @@ var TieredPriceForm = ({
   renderConditionTrigger
 }) => {
   const { t: t2 } = useTranslation132();
-  const [value2, setValue2] = useState75([getRuleValue(0)]);
+  const [value2, setValue2] = useState76([getRuleValue(0)]);
   const emptyRow = defaultRow ?? { amount: "", [fieldConfig.min]: "", [fieldConfig.max]: null };
   const form = useForm16({
     defaultValues: {
@@ -33158,20 +33168,20 @@ var TieredPriceForm = ({
       handleSubmit();
     }
   };
-  return /* @__PURE__ */ jsx171(Form, { ...form, children: /* @__PURE__ */ jsx171(
+  return /* @__PURE__ */ jsx172(Form, { ...form, children: /* @__PURE__ */ jsx172(
     KeyboundForm,
     {
       onSubmit: handleSubmit,
       onKeyDown: handleOnKeyDown,
       className: "flex h-full flex-col",
-      children: /* @__PURE__ */ jsxs110(StackedFocusModal.Content, { children: [
-        /* @__PURE__ */ jsx171(StackedFocusModal.Header, {}),
-        /* @__PURE__ */ jsx171(StackedFocusModal.Body, { className: "size-full overflow-hidden", children: /* @__PURE__ */ jsx171("div", { className: "flex size-full flex-1 flex-col items-center overflow-y-auto", children: /* @__PURE__ */ jsx171("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8 px-6 py-16", children: /* @__PURE__ */ jsxs110("div", { className: "flex w-full flex-col gap-y-6", children: [
-          /* @__PURE__ */ jsxs110("div", { children: [
-            /* @__PURE__ */ jsx171(StackedFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsx171(Heading39, { children: header }) }),
-            /* @__PURE__ */ jsx171(StackedFocusModal.Description, { asChild: true, children: /* @__PURE__ */ jsx171(Text45, { size: "small", className: "text-ui-fg-subtle", children: description }) })
+      children: /* @__PURE__ */ jsxs111(StackedFocusModal.Content, { children: [
+        /* @__PURE__ */ jsx172(StackedFocusModal.Header, {}),
+        /* @__PURE__ */ jsx172(StackedFocusModal.Body, { className: "size-full overflow-hidden", children: /* @__PURE__ */ jsx172("div", { className: "flex size-full flex-1 flex-col items-center overflow-y-auto", children: /* @__PURE__ */ jsx172("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8 px-6 py-16", children: /* @__PURE__ */ jsxs111("div", { className: "flex w-full flex-col gap-y-6", children: [
+          /* @__PURE__ */ jsxs111("div", { children: [
+            /* @__PURE__ */ jsx172(StackedFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsx172(Heading39, { children: header }) }),
+            /* @__PURE__ */ jsx172(StackedFocusModal.Description, { asChild: true, children: /* @__PURE__ */ jsx172(Text46, { size: "small", className: "text-ui-fg-subtle", children: description }) })
           ] }),
-          /* @__PURE__ */ jsx171(TieredPriceList, { value: value2, onValueChange: setValue2, children: fields.map((field, index) => /* @__PURE__ */ jsx171(
+          /* @__PURE__ */ jsx172(TieredPriceList, { value: value2, onValueChange: setValue2, children: fields.map((field, index) => /* @__PURE__ */ jsx172(
             TieredPriceItem,
             {
               index,
@@ -33191,7 +33201,7 @@ var TieredPriceForm = ({
             },
             field.id
           )) }),
-          /* @__PURE__ */ jsx171("div", { className: "flex items-center justify-end", children: /* @__PURE__ */ jsx171(
+          /* @__PURE__ */ jsx172("div", { className: "flex items-center justify-end", children: /* @__PURE__ */ jsx172(
             Button44,
             {
               variant: "secondary",
@@ -33202,9 +33212,9 @@ var TieredPriceForm = ({
             }
           ) })
         ] }) }) }) }),
-        /* @__PURE__ */ jsx171(StackedFocusModal.Footer, { children: /* @__PURE__ */ jsxs110("div", { className: "flex items-center justify-end gap-2", children: [
-          /* @__PURE__ */ jsx171(StackedFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx171(Button44, { variant: "secondary", size: "small", type: "button", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx171(Button44, { size: "small", type: "button", onClick: handleSubmit, children: t2("actions.save") })
+        /* @__PURE__ */ jsx172(StackedFocusModal.Footer, { children: /* @__PURE__ */ jsxs111("div", { className: "flex items-center justify-end gap-2", children: [
+          /* @__PURE__ */ jsx172(StackedFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx172(Button44, { variant: "secondary", size: "small", type: "button", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx172(Button44, { size: "small", type: "button", onClick: handleSubmit, children: t2("actions.save") })
         ] }) })
       ] })
     }
@@ -33212,7 +33222,7 @@ var TieredPriceForm = ({
 };
 
 // packages/dashboard/src/routes/price-lists/common/components/quantity-price-form/quantity-price-form.tsx
-import { Fragment as Fragment21, jsx as jsx172, jsxs as jsxs111 } from "react/jsx-runtime";
+import { Fragment as Fragment21, jsx as jsx173, jsxs as jsxs112 } from "react/jsx-runtime";
 var QuantityPriceRuleSchema = z10.object({
   amount: z10.string().optional(),
   min_quantity: z10.string().nullish(),
@@ -33232,7 +33242,7 @@ var QuantityPriceRuleSchema = z10.object({
 var QuantityPriceFormSchema = z10.object({
   prices: z10.array(QuantityPriceRuleSchema)
 });
-var ConditionContainer = ({ children }) => /* @__PURE__ */ jsx172("div", { className: "txt-small flex flex-wrap items-center gap-1.5 text-ui-fg-subtle", children });
+var ConditionContainer = ({ children }) => /* @__PURE__ */ jsx173("div", { className: "txt-small flex flex-wrap items-center gap-1.5 text-ui-fg-subtle", children });
 var QuantityConditionTrigger = ({
   index,
   control
@@ -33253,42 +33263,42 @@ var QuantityConditionTrigger = ({
   }
   const attribute = t2("priceLists.quantityPricing.attributes.quantity");
   if (min && !max) {
-    return /* @__PURE__ */ jsx172(ConditionContainer, { children: /* @__PURE__ */ jsx172(
+    return /* @__PURE__ */ jsx173(ConditionContainer, { children: /* @__PURE__ */ jsx173(
       Trans4,
       {
         i18n,
         i18nKey: "priceLists.quantityPricing.summaries.greaterThan",
         components: [
-          /* @__PURE__ */ jsx172(Badge13, { size: "2xsmall" }, "attribute"),
-          /* @__PURE__ */ jsx172(Badge13, { size: "2xsmall" }, "min")
+          /* @__PURE__ */ jsx173(Badge14, { size: "2xsmall" }, "attribute"),
+          /* @__PURE__ */ jsx173(Badge14, { size: "2xsmall" }, "min")
         ],
         values: { attribute, min }
       }
     ) });
   }
   if (!min && max) {
-    return /* @__PURE__ */ jsx172(ConditionContainer, { children: /* @__PURE__ */ jsx172(
+    return /* @__PURE__ */ jsx173(ConditionContainer, { children: /* @__PURE__ */ jsx173(
       Trans4,
       {
         i18n,
         i18nKey: "priceLists.quantityPricing.summaries.lessThan",
         components: [
-          /* @__PURE__ */ jsx172(Badge13, { size: "2xsmall" }, "attribute"),
-          /* @__PURE__ */ jsx172(Badge13, { size: "2xsmall" }, "max")
+          /* @__PURE__ */ jsx173(Badge14, { size: "2xsmall" }, "attribute"),
+          /* @__PURE__ */ jsx173(Badge14, { size: "2xsmall" }, "max")
         ],
         values: { attribute, max }
       }
     ) });
   }
-  return /* @__PURE__ */ jsx172(ConditionContainer, { children: /* @__PURE__ */ jsx172(
+  return /* @__PURE__ */ jsx173(ConditionContainer, { children: /* @__PURE__ */ jsx173(
     Trans4,
     {
       i18n,
       i18nKey: "priceLists.quantityPricing.summaries.range",
       components: [
-        /* @__PURE__ */ jsx172(Badge13, { size: "2xsmall" }, "attribute"),
-        /* @__PURE__ */ jsx172(Badge13, { size: "2xsmall" }, "min"),
-        /* @__PURE__ */ jsx172(Badge13, { size: "2xsmall" }, "max")
+        /* @__PURE__ */ jsx173(Badge14, { size: "2xsmall" }, "attribute"),
+        /* @__PURE__ */ jsx173(Badge14, { size: "2xsmall" }, "min"),
+        /* @__PURE__ */ jsx173(Badge14, { size: "2xsmall" }, "max")
       ],
       values: { attribute, min, max }
     }
@@ -33300,17 +33310,17 @@ var QuantityConditionItem = ({
   currency
 }) => {
   const { t: t2 } = useTranslation133();
-  return /* @__PURE__ */ jsxs111(Fragment21, { children: [
-    /* @__PURE__ */ jsx172(Divider3, { variant: "dashed" }),
-    /* @__PURE__ */ jsx172(
+  return /* @__PURE__ */ jsxs112(Fragment21, { children: [
+    /* @__PURE__ */ jsx173(Divider3, { variant: "dashed" }),
+    /* @__PURE__ */ jsx173(
       Form.Field,
       {
         control,
         name: `prices.${index}.amount`,
-        render: ({ field: { value: value2, onChange, ...props } }) => /* @__PURE__ */ jsx172(Form.Item, { children: /* @__PURE__ */ jsxs111("div", { className: "grid grid-cols-2 items-start gap-x-2 p-3", children: [
-          /* @__PURE__ */ jsx172("div", { className: "flex h-8 items-center", children: /* @__PURE__ */ jsx172(Form.Label, { children: t2("priceLists.quantityPricing.rules.amount") }) }),
-          /* @__PURE__ */ jsxs111("div", { className: "flex flex-col gap-y-1", children: [
-            /* @__PURE__ */ jsx172(Form.Control, { children: /* @__PURE__ */ jsx172(
+        render: ({ field: { value: value2, onChange, ...props } }) => /* @__PURE__ */ jsx173(Form.Item, { children: /* @__PURE__ */ jsxs112("div", { className: "grid grid-cols-2 items-start gap-x-2 p-3", children: [
+          /* @__PURE__ */ jsx173("div", { className: "flex h-8 items-center", children: /* @__PURE__ */ jsx173(Form.Label, { children: t2("priceLists.quantityPricing.rules.amount") }) }),
+          /* @__PURE__ */ jsxs112("div", { className: "flex flex-col gap-y-1", children: [
+            /* @__PURE__ */ jsx173(Form.Control, { children: /* @__PURE__ */ jsx173(
               CurrencyInput8,
               {
                 className: "bg-ui-bg-field-component hover:bg-ui-bg-field-component-hover focus-visible:bg-ui-bg-field-component-hover",
@@ -33327,26 +33337,26 @@ var QuantityConditionItem = ({
                 ...props
               }
             ) }),
-            /* @__PURE__ */ jsx172(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx173(Form.ErrorMessage, {})
           ] })
         ] }) })
       }
     ),
-    /* @__PURE__ */ jsx172(Divider3, { variant: "dashed" }),
-    /* @__PURE__ */ jsx172(
+    /* @__PURE__ */ jsx173(Divider3, { variant: "dashed" }),
+    /* @__PURE__ */ jsx173(
       Form.Field,
       {
         control,
         name: `prices.${index}.min_quantity`,
-        render: ({ field }) => /* @__PURE__ */ jsx172(
+        render: ({ field }) => /* @__PURE__ */ jsx173(
           TieredPriceInput,
           {
             field,
             label: t2("priceLists.quantityPricing.rules.minQuantity"),
             toggleValues: { active: "", inactive: null },
-            renderInput: ({ field: { onChange, ...fieldProps }, value: value2 }) => /* @__PURE__ */ jsxs111("div", { className: "relative flex h-8 w-full items-center gap-x-1 overflow-hidden rounded-md bg-ui-bg-field-component text-ui-fg-base placeholder-ui-fg-muted shadow-buttons-neutral transition-fg focus-within:bg-ui-bg-field-component-hover focus-within:shadow-borders-interactive-with-active hover:bg-ui-bg-field-component-hover", children: [
-              /* @__PURE__ */ jsx172("span", { className: "flex w-fit min-w-[48px] items-center gap-x-1 border-r px-2 py-[9px]", children: /* @__PURE__ */ jsx172(
-                Text46,
+            renderInput: ({ field: { onChange, ...fieldProps }, value: value2 }) => /* @__PURE__ */ jsxs112("div", { className: "relative flex h-8 w-full items-center gap-x-1 overflow-hidden rounded-md bg-ui-bg-field-component text-ui-fg-base placeholder-ui-fg-muted shadow-buttons-neutral transition-fg focus-within:bg-ui-bg-field-component-hover focus-within:shadow-borders-interactive-with-active hover:bg-ui-bg-field-component-hover", children: [
+              /* @__PURE__ */ jsx173("span", { className: "flex w-fit min-w-[48px] items-center gap-x-1 border-r px-2 py-[9px]", children: /* @__PURE__ */ jsx173(
+                Text47,
                 {
                   size: "small",
                   leading: "compact",
@@ -33354,7 +33364,7 @@ var QuantityConditionItem = ({
                   children: t2("priceLists.quantityPricing.rules.qty")
                 }
               ) }),
-              /* @__PURE__ */ jsx172(
+              /* @__PURE__ */ jsx173(
                 "input",
                 {
                   className: "h-full min-w-0 flex-1 appearance-none bg-transparent text-right text-sm outline-hidden disabled:cursor-not-allowed",
@@ -33373,27 +33383,27 @@ var QuantityConditionItem = ({
                   ...fieldProps
                 }
               ),
-              /* @__PURE__ */ jsx172("span", { className: "flex w-fit min-w-[32px] items-center justify-center border-l px-2 py-[9px] text-right", children: /* @__PURE__ */ jsx172(CubeSolid, { className: "text-ui-fg-muted" }) })
+              /* @__PURE__ */ jsx173("span", { className: "flex w-fit min-w-[32px] items-center justify-center border-l px-2 py-[9px] text-right", children: /* @__PURE__ */ jsx173(CubeSolid, { className: "text-ui-fg-muted" }) })
             ] })
           }
         )
       }
     ),
-    /* @__PURE__ */ jsx172(Divider3, { variant: "dashed" }),
-    /* @__PURE__ */ jsx172(
+    /* @__PURE__ */ jsx173(Divider3, { variant: "dashed" }),
+    /* @__PURE__ */ jsx173(
       Form.Field,
       {
         control,
         name: `prices.${index}.max_quantity`,
-        render: ({ field }) => /* @__PURE__ */ jsx172(
+        render: ({ field }) => /* @__PURE__ */ jsx173(
           TieredPriceInput,
           {
             field,
             label: t2("priceLists.quantityPricing.rules.maxQuantity"),
             toggleValues: { active: "", inactive: null },
-            renderInput: ({ field: { onChange, ...fieldProps }, value: value2 }) => /* @__PURE__ */ jsxs111("div", { className: "relative flex h-8 w-full items-center gap-x-1 overflow-hidden rounded-md bg-ui-bg-field-component text-ui-fg-base placeholder-ui-fg-muted shadow-buttons-neutral transition-fg focus-within:bg-ui-bg-field-component-hover focus-within:shadow-borders-interactive-with-active hover:bg-ui-bg-field-component-hover", children: [
-              /* @__PURE__ */ jsx172("span", { className: "flex w-fit min-w-[48px] items-center gap-x-1 border-r px-2 py-[9px]", children: /* @__PURE__ */ jsx172(
-                Text46,
+            renderInput: ({ field: { onChange, ...fieldProps }, value: value2 }) => /* @__PURE__ */ jsxs112("div", { className: "relative flex h-8 w-full items-center gap-x-1 overflow-hidden rounded-md bg-ui-bg-field-component text-ui-fg-base placeholder-ui-fg-muted shadow-buttons-neutral transition-fg focus-within:bg-ui-bg-field-component-hover focus-within:shadow-borders-interactive-with-active hover:bg-ui-bg-field-component-hover", children: [
+              /* @__PURE__ */ jsx173("span", { className: "flex w-fit min-w-[48px] items-center gap-x-1 border-r px-2 py-[9px]", children: /* @__PURE__ */ jsx173(
+                Text47,
                 {
                   size: "small",
                   leading: "compact",
@@ -33401,7 +33411,7 @@ var QuantityConditionItem = ({
                   children: t2("priceLists.quantityPricing.rules.qty")
                 }
               ) }),
-              /* @__PURE__ */ jsx172(
+              /* @__PURE__ */ jsx173(
                 "input",
                 {
                   className: "h-full min-w-0 flex-1 appearance-none bg-transparent text-right text-sm outline-hidden disabled:cursor-not-allowed",
@@ -33420,7 +33430,7 @@ var QuantityConditionItem = ({
                   ...fieldProps
                 }
               ),
-              /* @__PURE__ */ jsx172("span", { className: "flex w-fit min-w-[32px] items-center justify-center border-l px-2 py-[9px] text-right", children: /* @__PURE__ */ jsx172(CubeSolid, { className: "text-ui-fg-muted" }) })
+              /* @__PURE__ */ jsx173("span", { className: "flex w-fit min-w-[32px] items-center justify-center border-l px-2 py-[9px] text-right", children: /* @__PURE__ */ jsx173(CubeSolid, { className: "text-ui-fg-muted" }) })
             ] })
           }
         )
@@ -33435,7 +33445,7 @@ var QuantityPriceForm = ({
 }) => {
   const { t: t2 } = useTranslation133();
   const { currency, name, prices: initialPrices } = info;
-  return /* @__PURE__ */ jsx172(
+  return /* @__PURE__ */ jsx173(
     TieredPriceForm,
     {
       schema: QuantityPriceFormSchema,
@@ -33462,20 +33472,20 @@ var QuantityPriceForm = ({
         minLabel: t2("priceLists.quantityPricing.rules.minQuantity"),
         maxLabel: t2("priceLists.quantityPricing.rules.maxQuantity")
       },
-      renderConditionTrigger: (props) => /* @__PURE__ */ jsx172(QuantityConditionTrigger, { ...props }),
-      renderConditionItem: (props) => /* @__PURE__ */ jsx172(QuantityConditionItem, { ...props })
+      renderConditionTrigger: (props) => /* @__PURE__ */ jsx173(QuantityConditionTrigger, { ...props }),
+      renderConditionItem: (props) => /* @__PURE__ */ jsx173(QuantityConditionItem, { ...props })
     }
   );
 };
 
 // packages/dashboard/src/routes/price-lists/common/components/quantity-price-provider/quantity-price-provider.tsx
-import { jsx as jsx173 } from "react/jsx-runtime";
+import { jsx as jsx174 } from "react/jsx-runtime";
 var QuantityPriceProvider = ({
   children,
   onOpenQuantityPricesModal,
   onCloseQuantityPricesModal
 }) => {
-  return /* @__PURE__ */ jsx173(
+  return /* @__PURE__ */ jsx174(
     QuantityPriceContext.Provider,
     {
       value: { onOpenQuantityPricesModal, onCloseQuantityPricesModal },
@@ -33485,7 +33495,7 @@ var QuantityPriceProvider = ({
 };
 
 // packages/dashboard/src/routes/price-lists/common/components/quantity-price-modal/quantity-price-modal.tsx
-import { jsx as jsx174, jsxs as jsxs112 } from "react/jsx-runtime";
+import { jsx as jsx175, jsxs as jsxs113 } from "react/jsx-runtime";
 var QUANTITY_PRICE_MODAL_ID = "quantity-price-modal";
 var QuantityPriceModal = ({
   form,
@@ -33493,7 +33503,7 @@ var QuantityPriceModal = ({
   regions,
   children
 }) => {
-  const [editingCell, setEditingCell] = useState76(null);
+  const [editingCell, setEditingCell] = useState77(null);
   const { getIsOpen, setIsOpen } = useStackedModal();
   const isModalOpen = getIsOpen(QUANTITY_PRICE_MODAL_ID);
   const handleOpen = ({ field }) => {
@@ -33529,12 +33539,12 @@ var QuantityPriceModal = ({
   const columnLabel = editingCell ? editingCell.regionId ? regions.find((r) => r.id === editingCell.regionId)?.name ?? editingCell.regionId : editingCell.currencyCode.toUpperCase() : "";
   const entityLabel = [editingProduct?.title, editingVariant?.title].filter(Boolean).join(" - ") || "Product";
   const name = editingCell ? `${entityLabel} (${columnLabel})` : "Product";
-  return /* @__PURE__ */ jsx174(
+  return /* @__PURE__ */ jsx175(
     QuantityPriceProvider,
     {
       onOpenQuantityPricesModal: handleOpen,
       onCloseQuantityPricesModal: handleClose,
-      children: /* @__PURE__ */ jsxs112(
+      children: /* @__PURE__ */ jsxs113(
         StackedFocusModal,
         {
           id: QUANTITY_PRICE_MODAL_ID,
@@ -33545,7 +33555,7 @@ var QuantityPriceModal = ({
           },
           children: [
             children({ isModalOpen }),
-            editingCell && conditionalPath && /* @__PURE__ */ jsx174(
+            editingCell && conditionalPath && /* @__PURE__ */ jsx175(
               QuantityPriceForm,
               {
                 info: {
@@ -33577,7 +33587,7 @@ var QuantityPriceModal = ({
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-create/components/price-list-create-form/price-list-prices-form.tsx
-import { jsx as jsx175 } from "react/jsx-runtime";
+import { jsx as jsx176 } from "react/jsx-runtime";
 var PriceListPricesForm = ({
   form,
   currencies: currencies2,
@@ -33600,7 +33610,7 @@ var PriceListPricesForm = ({
   });
   const { setCloseOnEscape } = useRouteModal();
   const { setValue: setValue2 } = form;
-  useEffect50(() => {
+  useEffect52(() => {
     if (!isLoading && products) {
       products.forEach((product) => {
         if (existingProducts?.[product.id] || !product.variants) {
@@ -33626,7 +33636,7 @@ var PriceListPricesForm = ({
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx175(QuantityPriceModal, { form, products, regions, children: ({ isModalOpen }) => /* @__PURE__ */ jsx175("div", { className: "flex size-full flex-col divide-y overflow-hidden", children: /* @__PURE__ */ jsx175(
+  return /* @__PURE__ */ jsx176(QuantityPriceModal, { form, products, regions, children: ({ isModalOpen }) => /* @__PURE__ */ jsx176("div", { className: "flex size-full flex-col divide-y overflow-hidden", children: /* @__PURE__ */ jsx176(
     DataGrid,
     {
       isLoading,
@@ -33650,7 +33660,7 @@ import { keepPreviousData as keepPreviousData5 } from "@tanstack/react-query";
 import {
   createColumnHelper as createColumnHelper12
 } from "@tanstack/react-table";
-import { useMemo as useMemo60, useState as useState77 } from "react";
+import { useMemo as useMemo60, useState as useState78 } from "react";
 import { useWatch as useWatch9 } from "react-hook-form";
 import { useTranslation as useTranslation135 } from "react-i18next";
 
@@ -33661,7 +33671,7 @@ import { useMemo as useMemo59 } from "react";
 // packages/dashboard/src/components/table/table-cells/product/sales-channels-cell/sales-channels-cell.tsx
 import { Tooltip as Tooltip27 } from "@medusajs/ui";
 import { useTranslation as useTranslation134 } from "react-i18next";
-import { jsx as jsx176, jsxs as jsxs113 } from "react/jsx-runtime";
+import { jsx as jsx177, jsxs as jsxs114 } from "react/jsx-runtime";
 var SalesChannelsCell = ({
   salesChannels
 }) => {
@@ -33670,16 +33680,16 @@ var SalesChannelsCell = ({
     (sc) => sc != null
   );
   if (!validChannels || !validChannels.length) {
-    return /* @__PURE__ */ jsx176(PlaceholderCell, {});
+    return /* @__PURE__ */ jsx177(PlaceholderCell, {});
   }
   if (validChannels.length > 2) {
-    return /* @__PURE__ */ jsxs113("div", { className: "flex h-full w-full items-center gap-x-1 overflow-hidden", children: [
-      /* @__PURE__ */ jsx176("span", { className: "truncate", children: validChannels.slice(0, 2).map((sc) => sc.name).join(", ") }),
-      /* @__PURE__ */ jsx176(
+    return /* @__PURE__ */ jsxs114("div", { className: "flex h-full w-full items-center gap-x-1 overflow-hidden", children: [
+      /* @__PURE__ */ jsx177("span", { className: "truncate", children: validChannels.slice(0, 2).map((sc) => sc.name).join(", ") }),
+      /* @__PURE__ */ jsx177(
         Tooltip27,
         {
-          content: /* @__PURE__ */ jsx176("ul", { children: validChannels.slice(2).map((sc) => /* @__PURE__ */ jsx176("li", { children: sc.name }, sc.id)) }),
-          children: /* @__PURE__ */ jsx176("span", { className: "text-xs", children: t2("general.plusCountMore", {
+          content: /* @__PURE__ */ jsx177("ul", { children: validChannels.slice(2).map((sc) => /* @__PURE__ */ jsx177("li", { children: sc.name }, sc.id)) }),
+          children: /* @__PURE__ */ jsx177("span", { className: "text-xs", children: t2("general.plusCountMore", {
             count: validChannels.length - 2
           }) })
         }
@@ -33687,15 +33697,15 @@ var SalesChannelsCell = ({
     ] });
   }
   const channels = validChannels.map((sc) => sc.name).join(", ");
-  return /* @__PURE__ */ jsx176("div", { className: "flex h-full w-full max-w-[250px] items-center overflow-hidden", children: /* @__PURE__ */ jsx176("span", { title: channels, className: "truncate", children: channels }) });
+  return /* @__PURE__ */ jsx177("div", { className: "flex h-full w-full max-w-[250px] items-center overflow-hidden", children: /* @__PURE__ */ jsx177("span", { title: channels, className: "truncate", children: channels }) });
 };
 var SalesChannelHeader = () => {
   const { t: t2 } = useTranslation134();
-  return /* @__PURE__ */ jsx176("div", { className: "flex h-full w-full items-center", children: /* @__PURE__ */ jsx176("span", { children: t2("fields.salesChannels") }) });
+  return /* @__PURE__ */ jsx177("div", { className: "flex h-full w-full items-center", children: /* @__PURE__ */ jsx177("span", { children: t2("fields.salesChannels") }) });
 };
 
 // packages/dashboard/src/hooks/table/columns/use-product-table-columns.tsx
-import { jsx as jsx177 } from "react/jsx-runtime";
+import { jsx as jsx178 } from "react/jsx-runtime";
 var columnHelper11 = createColumnHelper11();
 var useProductTableColumnDefs = () => {
   const { canRead: canReadSalesChannels } = useSalesChannelPermissions();
@@ -33705,21 +33715,21 @@ var useProductTableColumnDefs = () => {
     () => [
       {
         id: "product",
-        header: () => /* @__PURE__ */ jsx177(ProductHeader, {}),
-        cell: ({ row }) => /* @__PURE__ */ jsx177(ProductCell, { product: row.original })
+        header: () => /* @__PURE__ */ jsx178(ProductHeader, {}),
+        cell: ({ row }) => /* @__PURE__ */ jsx178(ProductCell, { product: row.original })
       },
       ...canReadCollections ? [
         {
           id: "collection",
-          header: () => /* @__PURE__ */ jsx177(CollectionHeader, {}),
-          cell: ({ row }) => /* @__PURE__ */ jsx177(CollectionCell, { collection: row.original.collection })
+          header: () => /* @__PURE__ */ jsx178(CollectionHeader, {}),
+          cell: ({ row }) => /* @__PURE__ */ jsx178(CollectionCell, { collection: row.original.collection })
         }
       ] : [],
       ...canReadSalesChannels ? [
         {
           id: "sales_channels",
-          header: () => /* @__PURE__ */ jsx177(SalesChannelHeader, {}),
-          cell: ({ row }) => /* @__PURE__ */ jsx177(
+          header: () => /* @__PURE__ */ jsx178(SalesChannelHeader, {}),
+          cell: ({ row }) => /* @__PURE__ */ jsx178(
             SalesChannelsCell,
             {
               salesChannels: row.original.sales_channels
@@ -33730,14 +33740,14 @@ var useProductTableColumnDefs = () => {
       ...canReadVariants ? [
         {
           id: "variants",
-          header: () => /* @__PURE__ */ jsx177(VariantHeader, {}),
-          cell: ({ row }) => /* @__PURE__ */ jsx177(VariantCell, { variants: row.original.variants })
+          header: () => /* @__PURE__ */ jsx178(VariantHeader, {}),
+          cell: ({ row }) => /* @__PURE__ */ jsx178(VariantCell, { variants: row.original.variants })
         }
       ] : [],
       {
         id: "status",
-        header: () => /* @__PURE__ */ jsx177(ProductStatusHeader, {}),
-        cell: ({ row }) => /* @__PURE__ */ jsx177(ProductStatusCell, { status: row.original.status })
+        header: () => /* @__PURE__ */ jsx178(ProductStatusHeader, {}),
+        cell: ({ row }) => /* @__PURE__ */ jsx178(ProductStatusCell, { status: row.original.status })
       }
     ],
     [canReadCollections, canReadSalesChannels, canReadVariants]
@@ -33752,7 +33762,7 @@ var useProductTableColumns = () => {
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-create/components/price-list-create-form/price-list-products-form.tsx
-import { jsx as jsx178 } from "react/jsx-runtime";
+import { jsx as jsx179 } from "react/jsx-runtime";
 var PAGE_SIZE9 = 50;
 var PREFIX8 = "p";
 function getInitialSelection(products) {
@@ -33772,7 +33782,7 @@ var PriceListProductsForm = ({ form }) => {
     control,
     name: "products"
   });
-  const [rowSelection, setRowSelection] = useState77(
+  const [rowSelection, setRowSelection] = useState78(
     getInitialSelection(selectedIds)
   );
   const { searchParams, raw } = useProductTableQuery({
@@ -33824,7 +33834,7 @@ var PriceListProductsForm = ({ form }) => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx178("div", { className: "flex size-full flex-col", children: /* @__PURE__ */ jsx178(
+  return /* @__PURE__ */ jsx179("div", { className: "flex size-full flex-col", children: /* @__PURE__ */ jsx179(
     _DataTable,
     {
       table,
@@ -33858,7 +33868,7 @@ var useColumns2 = () => {
       columnHelper12.display({
         id: "select",
         header: ({ table }) => {
-          return /* @__PURE__ */ jsx178(
+          return /* @__PURE__ */ jsx179(
             Checkbox9,
             {
               checked: !table.getIsAllPageRowsSelected() && table.getIsSomePageRowsSelected() ? "indeterminate" : table.getIsAllPageRowsSelected(),
@@ -33867,7 +33877,7 @@ var useColumns2 = () => {
           );
         },
         cell: ({ row }) => {
-          return /* @__PURE__ */ jsx178(
+          return /* @__PURE__ */ jsx179(
             Checkbox9,
             {
               checked: row.getIsSelected(),
@@ -34010,7 +34020,7 @@ var PricingPricesFields = Object.keys(
 );
 
 // packages/dashboard/src/routes/price-lists/price-list-create/components/price-list-create-form/price-list-create-form.tsx
-import { jsx as jsx179, jsxs as jsxs114 } from "react/jsx-runtime";
+import { jsx as jsx180, jsxs as jsxs115 } from "react/jsx-runtime";
 var tabOrder = ["detail" /* DETAIL */, "product" /* PRODUCT */, "price" /* PRICE */];
 var initialTabState = {
   ["detail" /* DETAIL */]: "in-progress",
@@ -34023,8 +34033,8 @@ var PriceListCreateForm = ({
   pricePreferences
 }) => {
   const targeting = useOfferTargeting();
-  const [tab, setTab] = useState78("detail" /* DETAIL */);
-  const [tabState, setTabState] = useState78(initialTabState);
+  const [tab, setTab] = useState79("detail" /* DETAIL */);
+  const [tabState, setTabState] = useState79(initialTabState);
   const { t: t2 } = useTranslation136();
   const { handleSuccess } = useRouteModal();
   const direction = useDocumentDirection();
@@ -34177,16 +34187,16 @@ var PriceListCreateForm = ({
     const nextTab = tabOrder[tabOrder.indexOf(tab2) + 1];
     handleChangeTab(nextTab);
   };
-  return /* @__PURE__ */ jsx179(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsx179(
+  return /* @__PURE__ */ jsx180(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsx180(
     ProgressTabs,
     {
       dir: direction,
       value: tab,
       onValueChange: (tab2) => handleChangeTab(tab2),
       className: "flex h-full flex-col overflow-hidden",
-      children: /* @__PURE__ */ jsxs114(KeyboundForm, { onSubmit: handleSubmit, className: "flex h-full flex-col", children: [
-        /* @__PURE__ */ jsx179(RouteFocusModal.Header, { children: /* @__PURE__ */ jsx179("div", { className: "flex w-full items-center justify-between gap-x-4", children: /* @__PURE__ */ jsx179("div", { className: "-my-2 w-full max-w-[600px] border-l", children: /* @__PURE__ */ jsxs114(ProgressTabs.List, { className: "grid w-full grid-cols-3", children: [
-          /* @__PURE__ */ jsx179(
+      children: /* @__PURE__ */ jsxs115(KeyboundForm, { onSubmit: handleSubmit, className: "flex h-full flex-col", children: [
+        /* @__PURE__ */ jsx180(RouteFocusModal.Header, { children: /* @__PURE__ */ jsx180("div", { className: "flex w-full items-center justify-between gap-x-4", children: /* @__PURE__ */ jsx180("div", { className: "-my-2 w-full max-w-[600px] border-l", children: /* @__PURE__ */ jsxs115(ProgressTabs.List, { className: "grid w-full grid-cols-3", children: [
+          /* @__PURE__ */ jsx180(
             ProgressTabs.Trigger,
             {
               status: tabState.detail,
@@ -34194,7 +34204,7 @@ var PriceListCreateForm = ({
               children: t2("priceLists.create.tabs.details")
             }
           ),
-          /* @__PURE__ */ jsx179(
+          /* @__PURE__ */ jsx180(
             ProgressTabs.Trigger,
             {
               status: tabState.product,
@@ -34202,7 +34212,7 @@ var PriceListCreateForm = ({
               children: t2("priceLists.create.tabs.products")
             }
           ),
-          /* @__PURE__ */ jsx179(
+          /* @__PURE__ */ jsx180(
             ProgressTabs.Trigger,
             {
               status: tabState.price,
@@ -34211,29 +34221,29 @@ var PriceListCreateForm = ({
             }
           )
         ] }) }) }) }),
-        /* @__PURE__ */ jsxs114(RouteFocusModal.Body, { className: "size-full overflow-hidden", children: [
-          /* @__PURE__ */ jsx179(
+        /* @__PURE__ */ jsxs115(RouteFocusModal.Body, { className: "size-full overflow-hidden", children: [
+          /* @__PURE__ */ jsx180(
             ProgressTabs.Content,
             {
               className: "size-full overflow-y-auto",
               value: "detail" /* DETAIL */,
-              children: /* @__PURE__ */ jsx179(PriceListDetailsForm, { form, targeting: targeting.fields })
+              children: /* @__PURE__ */ jsx180(PriceListDetailsForm, { form, targeting: targeting.fields })
             }
           ),
-          /* @__PURE__ */ jsx179(
+          /* @__PURE__ */ jsx180(
             ProgressTabs.Content,
             {
               className: "size-full overflow-y-auto",
               value: "product" /* PRODUCT */,
-              children: /* @__PURE__ */ jsx179(PriceListProductsForm, { form })
+              children: /* @__PURE__ */ jsx180(PriceListProductsForm, { form })
             }
           ),
-          /* @__PURE__ */ jsx179(
+          /* @__PURE__ */ jsx180(
             ProgressTabs.Content,
             {
               className: "size-full overflow-hidden",
               value: "price" /* PRICE */,
-              children: /* @__PURE__ */ jsx179(
+              children: /* @__PURE__ */ jsx180(
                 PriceListPricesForm,
                 {
                   form,
@@ -34245,9 +34255,9 @@ var PriceListCreateForm = ({
             }
           )
         ] }),
-        /* @__PURE__ */ jsx179(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs114("div", { className: "flex items-center justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx179(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx179(Button45, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx179(
+        /* @__PURE__ */ jsx180(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs115("div", { className: "flex items-center justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx180(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx180(Button45, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx180(
             PrimaryButton,
             {
               tab,
@@ -34263,7 +34273,7 @@ var PriceListCreateForm = ({
 var PrimaryButton = ({ tab, next, isLoading }) => {
   const { t: t2 } = useTranslation136();
   if (tab === "price" /* PRICE */) {
-    return /* @__PURE__ */ jsx179(
+    return /* @__PURE__ */ jsx180(
       Button45,
       {
         type: "submit",
@@ -34275,7 +34285,7 @@ var PrimaryButton = ({ tab, next, isLoading }) => {
       "submit-button"
     );
   }
-  return /* @__PURE__ */ jsx179(
+  return /* @__PURE__ */ jsx180(
     Button45,
     {
       type: "button",
@@ -34289,10 +34299,10 @@ var PrimaryButton = ({ tab, next, isLoading }) => {
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-create/price-list-create.tsx
-import { jsx as jsx180 } from "react/jsx-runtime";
+import { jsx as jsx181 } from "react/jsx-runtime";
 var PriceListCreate = () => {
   const { isReady, regions, currencies: currencies2, pricePreferences } = usePriceListCurrencyData();
-  return /* @__PURE__ */ jsx180(RouteFocusModal, { children: isReady && /* @__PURE__ */ jsx180(
+  return /* @__PURE__ */ jsx181(RouteFocusModal, { children: isReady && /* @__PURE__ */ jsx181(
     PriceListCreateForm,
     {
       regions,
@@ -34312,7 +34322,7 @@ __export(price_list_detail_exports, {
 });
 
 // packages/dashboard/src/routes/price-lists/price-list-detail/breadcrumb.tsx
-import { jsx as jsx181 } from "react/jsx-runtime";
+import { jsx as jsx182 } from "react/jsx-runtime";
 var PriceListDetailBreadcrumb = (props) => {
   const { id: id2 } = props.params || {};
   const { price_list } = usePriceList(id2, void 0, {
@@ -34322,7 +34332,7 @@ var PriceListDetailBreadcrumb = (props) => {
   if (!price_list) {
     return null;
   }
-  return /* @__PURE__ */ jsx181("span", { children: price_list.title });
+  return /* @__PURE__ */ jsx182("span", { children: price_list.title });
 };
 var seo2 = (match) => ({
   title: match.loaderData?.price_list?.title
@@ -34349,9 +34359,9 @@ import { Container as Container17, Heading as Heading40 } from "@medusajs/ui";
 import { useTranslation as useTranslation139 } from "react-i18next";
 
 // packages/dashboard/src/components/common/date-range-display/date-range-display.tsx
-import { Text as Text47, clx as clx45 } from "@medusajs/ui";
+import { Text as Text48, clx as clx45 } from "@medusajs/ui";
 import { useTranslation as useTranslation137 } from "react-i18next";
-import { jsx as jsx182, jsxs as jsxs115 } from "react/jsx-runtime";
+import { jsx as jsx183, jsxs as jsxs116 } from "react/jsx-runtime";
 var DateRangeDisplay = ({
   startsAt,
   endsAt,
@@ -34361,22 +34371,22 @@ var DateRangeDisplay = ({
   const endDate = endsAt ? new Date(endsAt) : null;
   const { t: t2 } = useTranslation137();
   const { getFullDate: getFullDate2 } = useDate();
-  return /* @__PURE__ */ jsxs115("div", { className: "grid gap-3 md:grid-cols-2", children: [
-    /* @__PURE__ */ jsxs115("div", { className: "flex items-center gap-x-3 rounded-md bg-ui-bg-component px-3 py-1.5 text-ui-fg-subtle shadow-elevation-card-rest", children: [
-      /* @__PURE__ */ jsx182(Bar, { date: startDate }),
-      /* @__PURE__ */ jsxs115("div", { children: [
-        /* @__PURE__ */ jsx182(Text47, { weight: "plus", size: "small", children: t2("fields.startDate") }),
-        /* @__PURE__ */ jsx182(Text47, { size: "small", className: "tabular-nums", children: startDate ? getFullDate2({
+  return /* @__PURE__ */ jsxs116("div", { className: "grid gap-3 md:grid-cols-2", children: [
+    /* @__PURE__ */ jsxs116("div", { className: "flex items-center gap-x-3 rounded-md bg-ui-bg-component px-3 py-1.5 text-ui-fg-subtle shadow-elevation-card-rest", children: [
+      /* @__PURE__ */ jsx183(Bar, { date: startDate }),
+      /* @__PURE__ */ jsxs116("div", { children: [
+        /* @__PURE__ */ jsx183(Text48, { weight: "plus", size: "small", children: t2("fields.startDate") }),
+        /* @__PURE__ */ jsx183(Text48, { size: "small", className: "tabular-nums", children: startDate ? getFullDate2({
           date: startDate,
           includeTime: showTime
         }) : "-" })
       ] })
     ] }),
-    /* @__PURE__ */ jsxs115("div", { className: "flex items-center gap-x-3 rounded-md bg-ui-bg-component px-3 py-1.5 text-ui-fg-subtle shadow-elevation-card-rest", children: [
-      /* @__PURE__ */ jsx182(Bar, { date: endDate }),
-      /* @__PURE__ */ jsxs115("div", { children: [
-        /* @__PURE__ */ jsx182(Text47, { size: "small", weight: "plus", children: t2("fields.endDate") }),
-        /* @__PURE__ */ jsx182(Text47, { size: "small", className: "tabular-nums", children: endDate ? getFullDate2({
+    /* @__PURE__ */ jsxs116("div", { className: "flex items-center gap-x-3 rounded-md bg-ui-bg-component px-3 py-1.5 text-ui-fg-subtle shadow-elevation-card-rest", children: [
+      /* @__PURE__ */ jsx183(Bar, { date: endDate }),
+      /* @__PURE__ */ jsxs116("div", { children: [
+        /* @__PURE__ */ jsx183(Text48, { size: "small", weight: "plus", children: t2("fields.endDate") }),
+        /* @__PURE__ */ jsx183(Text48, { size: "small", className: "tabular-nums", children: endDate ? getFullDate2({
           date: endDate,
           includeTime: showTime
         }) : "-" })
@@ -34387,7 +34397,7 @@ var DateRangeDisplay = ({
 var Bar = ({ date: date3 }) => {
   const now = /* @__PURE__ */ new Date();
   const isDateInFuture = date3 && date3 > now;
-  return /* @__PURE__ */ jsx182(
+  return /* @__PURE__ */ jsx183(
     "div",
     {
       className: clx45("h-8 w-1 rounded-full bg-ui-tag-neutral-icon", {
@@ -34400,7 +34410,7 @@ var Bar = ({ date: date3 }) => {
 // packages/dashboard/src/components/common/list-summary/list-summary.tsx
 import { Tooltip as Tooltip28, clx as clx46 } from "@medusajs/ui";
 import { useTranslation as useTranslation138 } from "react-i18next";
-import { jsx as jsx183, jsxs as jsxs116 } from "react/jsx-runtime";
+import { jsx as jsx184, jsxs as jsxs117 } from "react/jsx-runtime";
 var ListSummary = ({
   list,
   className,
@@ -34412,7 +34422,7 @@ var ListSummary = ({
   const title = t2("general.plusCountMore", {
     count: list.length - n
   });
-  return /* @__PURE__ */ jsxs116(
+  return /* @__PURE__ */ jsxs117(
     "div",
     {
       className: clx46(
@@ -34426,12 +34436,12 @@ var ListSummary = ({
         className
       ),
       children: [
-        /* @__PURE__ */ jsx183(TruncatedText, { text: list.slice(0, n).join(", ") }),
-        list.length > n && /* @__PURE__ */ jsx183("div", { className: "whitespace-nowrap", children: /* @__PURE__ */ jsx183(
+        /* @__PURE__ */ jsx184(TruncatedText, { text: list.slice(0, n).join(", ") }),
+        list.length > n && /* @__PURE__ */ jsx184("div", { className: "whitespace-nowrap", children: /* @__PURE__ */ jsx184(
           Tooltip28,
           {
-            content: /* @__PURE__ */ jsx183("ul", { children: list.slice(n).map((c) => /* @__PURE__ */ jsx183("li", { children: c }, c)) }),
-            children: /* @__PURE__ */ jsx183("span", { className: "cursor-default whitespace-nowrap", children: title })
+            content: /* @__PURE__ */ jsx184("ul", { children: list.slice(n).map((c) => /* @__PURE__ */ jsx184("li", { children: c }, c)) }),
+            children: /* @__PURE__ */ jsx184("span", { className: "cursor-default whitespace-nowrap", children: title })
           }
         ) })
       ]
@@ -34440,20 +34450,20 @@ var ListSummary = ({
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-detail/components/price-list-configuration-section/price-list-configuration-section.tsx
-import { jsx as jsx184, jsxs as jsxs117 } from "react/jsx-runtime";
+import { jsx as jsx185, jsxs as jsxs118 } from "react/jsx-runtime";
 var PriceListConfigurationSection = ({
   priceList
 }) => {
   const { space } = useCommerceSpace();
   const { t: t2 } = useTranslation139();
   const { canUpdate } = usePriceListPermissions();
-  return /* @__PURE__ */ jsxs117(Container17, { className: "flex flex-col gap-y-4", children: [
-    /* @__PURE__ */ jsxs117("div", { className: "flex items-center justify-between", children: [
-      /* @__PURE__ */ jsxs117("div", { children: [
-        /* @__PURE__ */ jsx184(Heading40, { level: "h2", children: t2("priceLists.configuration.header") }),
-        /* @__PURE__ */ jsx184(PermissionGuard, { permission: "customer_group:read", children: space === "b2c" && /* @__PURE__ */ jsx184(CustomerGroupDisplay, { priceList }) })
+  return /* @__PURE__ */ jsxs118(Container17, { className: "flex flex-col gap-y-4", children: [
+    /* @__PURE__ */ jsxs118("div", { className: "flex items-center justify-between", children: [
+      /* @__PURE__ */ jsxs118("div", { children: [
+        /* @__PURE__ */ jsx185(Heading40, { level: "h2", children: t2("priceLists.configuration.header") }),
+        /* @__PURE__ */ jsx185(PermissionGuard, { permission: "customer_group:read", children: space === "b2c" && /* @__PURE__ */ jsx185(CustomerGroupDisplay, { priceList }) })
       ] }),
-      canUpdate && /* @__PURE__ */ jsx184(
+      canUpdate && /* @__PURE__ */ jsx185(
         ActionMenu,
         {
           groups: [
@@ -34462,7 +34472,7 @@ var PriceListConfigurationSection = ({
                 {
                   label: t2("actions.edit"),
                   to: "configuration",
-                  icon: /* @__PURE__ */ jsx184(PencilSquare8, {})
+                  icon: /* @__PURE__ */ jsx185(PencilSquare8, {})
                 }
               ]
             }
@@ -34470,7 +34480,7 @@ var PriceListConfigurationSection = ({
         }
       )
     ] }),
-    /* @__PURE__ */ jsx184(
+    /* @__PURE__ */ jsx185(
       DateRangeDisplay,
       {
         endsAt: priceList.ends_at,
@@ -34500,12 +34510,12 @@ var CustomerGroupDisplay = ({
     return null;
   }
   if (isPending || !customer_groups) {
-    return /* @__PURE__ */ jsx184(Skeleton, { className: "h-5 w-full max-w-48" });
+    return /* @__PURE__ */ jsx185(Skeleton, { className: "h-5 w-full max-w-48" });
   }
-  return /* @__PURE__ */ jsxs117("div", { className: "txt-small-plus flex items-center gap-x-1.5 text-ui-fg-muted", children: [
-    /* @__PURE__ */ jsx184("span", { className: "text-ui-fg-subtle", children: t2("priceLists.fields.customerAvailability.attribute") }),
-    /* @__PURE__ */ jsx184("span", { children: "\xB7" }),
-    /* @__PURE__ */ jsx184(
+  return /* @__PURE__ */ jsxs118("div", { className: "txt-small-plus flex items-center gap-x-1.5 text-ui-fg-muted", children: [
+    /* @__PURE__ */ jsx185("span", { className: "text-ui-fg-subtle", children: t2("priceLists.fields.customerAvailability.attribute") }),
+    /* @__PURE__ */ jsx185("span", { children: "\xB7" }),
+    /* @__PURE__ */ jsx185(
       ListSummary,
       {
         list: customer_groups.map((group) => group.name),
@@ -34518,9 +34528,9 @@ var CustomerGroupDisplay = ({
 
 // packages/dashboard/src/routes/price-lists/price-list-detail/components/price-list-general-section/price-list-general-section.tsx
 import { PencilSquare as PencilSquare9, Trash as Trash5 } from "@medusajs/icons";
-import { Container as Container18, Heading as Heading41, StatusBadge as StatusBadge5, Text as Text48 } from "@medusajs/ui";
+import { Container as Container18, Heading as Heading41, StatusBadge as StatusBadge5, Text as Text49 } from "@medusajs/ui";
 import { useTranslation as useTranslation140 } from "react-i18next";
-import { jsx as jsx185, jsxs as jsxs118 } from "react/jsx-runtime";
+import { jsx as jsx186, jsxs as jsxs119 } from "react/jsx-runtime";
 var PriceListGeneralSection = ({
   priceList
 }) => {
@@ -34541,11 +34551,11 @@ var PriceListGeneralSection = ({
   const { color, text } = getPriceListStatus(t2, priceList);
   const handleDelete = useDeletePriceListAction({ priceList });
   const type = priceList.type === "sale" ? t2("priceLists.fields.type.options.sale.label") : t2("priceLists.fields.type.options.override.label");
-  return /* @__PURE__ */ jsxs118(Container18, { className: "divide-y p-0", children: [
-    /* @__PURE__ */ jsxs118("div", { className: "flex items-center justify-between px-6 py-4", children: [
-      /* @__PURE__ */ jsx185(Heading41, { children: priceList.title }),
-      /* @__PURE__ */ jsxs118("div", { className: "flex items-center gap-x-4", children: [
-        /* @__PURE__ */ jsx185(StatusBadge5, { color, children: text }),
+  return /* @__PURE__ */ jsxs119(Container18, { className: "divide-y p-0", children: [
+    /* @__PURE__ */ jsxs119("div", { className: "flex items-center justify-between px-6 py-4", children: [
+      /* @__PURE__ */ jsx186(Heading41, { children: priceList.title }),
+      /* @__PURE__ */ jsxs119("div", { className: "flex items-center gap-x-4", children: [
+        /* @__PURE__ */ jsx186(StatusBadge5, { color, children: text }),
         (() => {
           const groups = [];
           if (canUpdate) {
@@ -34554,7 +34564,7 @@ var PriceListGeneralSection = ({
                 {
                   label: t2("actions.edit"),
                   to: "edit",
-                  icon: /* @__PURE__ */ jsx185(PencilSquare9, {})
+                  icon: /* @__PURE__ */ jsx186(PencilSquare9, {})
                 }
               ]
             });
@@ -34565,26 +34575,26 @@ var PriceListGeneralSection = ({
                 {
                   label: t2("actions.delete"),
                   onClick: handleDelete,
-                  icon: /* @__PURE__ */ jsx185(Trash5, {})
+                  icon: /* @__PURE__ */ jsx186(Trash5, {})
                 }
               ]
             });
           }
-          return groups.length > 0 ? /* @__PURE__ */ jsx185(ActionMenu, { groups }) : null;
+          return groups.length > 0 ? /* @__PURE__ */ jsx186(ActionMenu, { groups }) : null;
         })()
       ] })
     ] }),
-    /* @__PURE__ */ jsxs118("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx185(Text48, { leading: "compact", size: "small", weight: "plus", children: t2("fields.type") }),
-      /* @__PURE__ */ jsx185(Text48, { size: "small", className: "text-pretty", children: type })
+    /* @__PURE__ */ jsxs119("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx186(Text49, { leading: "compact", size: "small", weight: "plus", children: t2("fields.type") }),
+      /* @__PURE__ */ jsx186(Text49, { size: "small", className: "text-pretty", children: type })
     ] }),
-    /* @__PURE__ */ jsxs118("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx185(Text48, { leading: "compact", size: "small", weight: "plus", children: t2("fields.description") }),
-      /* @__PURE__ */ jsx185(Text48, { size: "small", className: "text-pretty", children: priceList.description })
+    /* @__PURE__ */ jsxs119("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx186(Text49, { leading: "compact", size: "small", weight: "plus", children: t2("fields.description") }),
+      /* @__PURE__ */ jsx186(Text49, { size: "small", className: "text-pretty", children: priceList.description })
     ] }),
-    /* @__PURE__ */ jsxs118("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx185(Text48, { leading: "compact", size: "small", weight: "plus", children: t2("priceLists.fields.priceOverrides.label") }),
-      canReadPrices && !isLoading && !error && /* @__PURE__ */ jsx185(Text48, { size: "small", className: "text-pretty", children: overrideCount || "-" })
+    /* @__PURE__ */ jsxs119("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx186(Text49, { leading: "compact", size: "small", weight: "plus", children: t2("priceLists.fields.priceOverrides.label") }),
+      canReadPrices && !isLoading && !error && /* @__PURE__ */ jsx186(Text49, { size: "small", className: "text-pretty", children: overrideCount || "-" })
     ] })
   ] });
 };
@@ -34594,10 +34604,10 @@ import { PencilSquare as PencilSquare10, Plus as Plus3, Trash as Trash6 } from "
 import { Checkbox as Checkbox10, Container as Container19, Heading as Heading42, toast as toast40, usePrompt as usePrompt14 } from "@medusajs/ui";
 import { keepPreviousData as keepPreviousData6 } from "@tanstack/react-query";
 import { createColumnHelper as createColumnHelper13 } from "@tanstack/react-table";
-import { useMemo as useMemo61, useState as useState79 } from "react";
+import { useMemo as useMemo61, useState as useState80 } from "react";
 import { useTranslation as useTranslation141 } from "react-i18next";
 import { useNavigate as useNavigate16 } from "react-router-dom";
-import { jsx as jsx186, jsxs as jsxs119 } from "react/jsx-runtime";
+import { jsx as jsx187, jsxs as jsxs120 } from "react/jsx-runtime";
 var PAGE_SIZE10 = 10;
 var PREFIX9 = "p";
 var PriceListProductSection = ({
@@ -34607,7 +34617,7 @@ var PriceListProductSection = ({
   const navigate = useNavigate16();
   const prompt = usePrompt14();
   const { canUpdate } = usePriceListPermissions();
-  const [rowSelection, setRowSelection] = useState79({});
+  const [rowSelection, setRowSelection] = useState80({});
   const { searchParams, raw } = useProductTableQuery({
     pageSize: PAGE_SIZE10,
     prefix: PREFIX9
@@ -34676,10 +34686,10 @@ var PriceListProductSection = ({
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs119(Container19, { className: "divide-y p-0", children: [
-    /* @__PURE__ */ jsxs119("div", { className: "flex items-center justify-between px-6 py-4", children: [
-      /* @__PURE__ */ jsx186(Heading42, { level: "h2", children: t2("priceLists.products.header") }),
-      canUpdate && /* @__PURE__ */ jsx186(
+  return /* @__PURE__ */ jsxs120(Container19, { className: "divide-y p-0", children: [
+    /* @__PURE__ */ jsxs120("div", { className: "flex items-center justify-between px-6 py-4", children: [
+      /* @__PURE__ */ jsx187(Heading42, { level: "h2", children: t2("priceLists.products.header") }),
+      canUpdate && /* @__PURE__ */ jsx187(
         ActionMenu,
         {
           groups: [
@@ -34688,12 +34698,12 @@ var PriceListProductSection = ({
                 {
                   label: t2("priceLists.products.actions.addProducts"),
                   to: "products/add",
-                  icon: /* @__PURE__ */ jsx186(Plus3, {})
+                  icon: /* @__PURE__ */ jsx187(Plus3, {})
                 },
                 {
                   label: t2("priceLists.products.actions.editPrices"),
                   to: "products/edit",
-                  icon: /* @__PURE__ */ jsx186(PencilSquare10, {})
+                  icon: /* @__PURE__ */ jsx187(PencilSquare10, {})
                 }
               ]
             }
@@ -34701,7 +34711,7 @@ var PriceListProductSection = ({
         }
       )
     ] }),
-    /* @__PURE__ */ jsx186(
+    /* @__PURE__ */ jsx187(
       _DataTable,
       {
         table,
@@ -34773,14 +34783,14 @@ var ProductRowAction = ({
       }
     );
   };
-  return /* @__PURE__ */ jsx186(
+  return /* @__PURE__ */ jsx187(
     ActionMenu,
     {
       groups: [
         {
           actions: [
             {
-              icon: /* @__PURE__ */ jsx186(PencilSquare10, {}),
+              icon: /* @__PURE__ */ jsx187(PencilSquare10, {}),
               label: t2("priceLists.products.actions.editPrices"),
               to: `products/edit?ids[]=${product.id}`
             }
@@ -34789,7 +34799,7 @@ var ProductRowAction = ({
         {
           actions: [
             {
-              icon: /* @__PURE__ */ jsx186(Trash6, {}),
+              icon: /* @__PURE__ */ jsx187(Trash6, {}),
               label: t2("actions.remove"),
               onClick: handleDelete
             }
@@ -34808,7 +34818,7 @@ var useColumns3 = (priceList, canUpdate) => {
         columnHelper13.display({
           id: "select",
           header: ({ table }) => {
-            return /* @__PURE__ */ jsx186(
+            return /* @__PURE__ */ jsx187(
               Checkbox10,
               {
                 checked: !table.getIsAllPageRowsSelected() && table.getIsSomePageRowsSelected() ? "indeterminate" : table.getIsAllPageRowsSelected(),
@@ -34817,7 +34827,7 @@ var useColumns3 = (priceList, canUpdate) => {
             );
           },
           cell: ({ row }) => {
-            return /* @__PURE__ */ jsx186(
+            return /* @__PURE__ */ jsx187(
               Checkbox10,
               {
                 checked: row.getIsSelected(),
@@ -34834,7 +34844,7 @@ var useColumns3 = (priceList, canUpdate) => {
       ...canUpdate ? [
         columnHelper13.display({
           id: "actions",
-          cell: ({ row }) => /* @__PURE__ */ jsx186(
+          cell: ({ row }) => /* @__PURE__ */ jsx187(
             ProductRowAction,
             {
               product: row.original,
@@ -34853,7 +34863,7 @@ import { toast as toast41, usePrompt as usePrompt15 } from "@medusajs/ui";
 import { useMemo as useMemo62 } from "react";
 import { useTranslation as useTranslation142 } from "react-i18next";
 import { useNavigate as useNavigate17 } from "react-router-dom";
-import { jsx as jsx187 } from "react/jsx-runtime";
+import { jsx as jsx188 } from "react/jsx-runtime";
 var ALLOWED_FILTERS = [
   "id",
   "title",
@@ -34943,7 +34953,7 @@ var ConfigurablePriceListProductSection = ({
         return { data: products, count, isLoading, isError, error };
       },
       getRowHref: (row) => `/products/${row.id}`,
-      renderRowActions: (row) => /* @__PURE__ */ jsx187(ProductRowAction, { product: row, priceList }),
+      renderRowActions: (row) => /* @__PURE__ */ jsx188(ProductRowAction, { product: row, priceList }),
       transformColumns: (columns) => columns.map((column) => ({
         ...column,
         filter: !ALLOWED_FILTERS.includes(column.field) ? { ...column.filter, enabled: false } : column.filter
@@ -34951,7 +34961,7 @@ var ConfigurablePriceListProductSection = ({
     }),
     [t2, priceList, commands]
   );
-  return /* @__PURE__ */ jsx187(
+  return /* @__PURE__ */ jsx188(
     ConfigurableDataTable,
     {
       adapter,
@@ -34971,13 +34981,13 @@ var ConfigurablePriceListProductSection = ({
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-detail/price-list-detail.tsx
-import { Fragment as Fragment22, jsx as jsx188, jsxs as jsxs120 } from "react/jsx-runtime";
+import { Fragment as Fragment22, jsx as jsx189, jsxs as jsxs121 } from "react/jsx-runtime";
 var PriceListDetails = () => {
   const { id: id2 } = useParams15();
   const isViewConfigEnabled = useFeatureFlag("view_configurations");
   const { price_list, isLoading, isError, error } = usePriceList(id2);
   if (isLoading || !price_list) {
-    return /* @__PURE__ */ jsx188(
+    return /* @__PURE__ */ jsx189(
       TwoColumnPageSkeleton,
       {
         mainSections: 2,
@@ -34990,19 +35000,19 @@ var PriceListDetails = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx188(
+  return /* @__PURE__ */ jsx189(
     LayoutComposer,
     {
       widgetsZonePrefix: "price_list.details",
       preferredLayoutId: CORE_LAYOUT_IDS3.TWO_COLUMN,
       data: price_list,
       sections: {
-        main: /* @__PURE__ */ jsxs120(Fragment22, { children: [
-          /* @__PURE__ */ jsx188(LayoutComposer.Entry, { id: "PriceListGeneralSection", children: /* @__PURE__ */ jsx188(PriceListGeneralSection, { priceList: price_list }) }),
-          /* @__PURE__ */ jsx188(LayoutComposer.Entry, { id: "PriceListProductSection", children: /* @__PURE__ */ jsx188(PermissionGuard, { permission: "product:read", children: isViewConfigEnabled ? /* @__PURE__ */ jsx188(ConfigurablePriceListProductSection, { priceList: price_list }) : /* @__PURE__ */ jsx188(PriceListProductSection, { priceList: price_list }) }) }),
+        main: /* @__PURE__ */ jsxs121(Fragment22, { children: [
+          /* @__PURE__ */ jsx189(LayoutComposer.Entry, { id: "PriceListGeneralSection", children: /* @__PURE__ */ jsx189(PriceListGeneralSection, { priceList: price_list }) }),
+          /* @__PURE__ */ jsx189(LayoutComposer.Entry, { id: "PriceListProductSection", children: /* @__PURE__ */ jsx189(PermissionGuard, { permission: "product:read", children: isViewConfigEnabled ? /* @__PURE__ */ jsx189(ConfigurablePriceListProductSection, { priceList: price_list }) : /* @__PURE__ */ jsx189(PriceListProductSection, { priceList: price_list }) }) }),
           detailPageDefaultEntries(price_list)
         ] }),
-        side: /* @__PURE__ */ jsx188(Fragment22, { children: /* @__PURE__ */ jsx188(LayoutComposer.Entry, { id: "PriceListConfigurationSection", children: /* @__PURE__ */ jsx188(PriceListConfigurationSection, { priceList: price_list }) }) })
+        side: /* @__PURE__ */ jsx189(Fragment22, { children: /* @__PURE__ */ jsx189(LayoutComposer.Entry, { id: "PriceListConfigurationSection", children: /* @__PURE__ */ jsx189(PriceListConfigurationSection, { priceList: price_list }) }) })
       }
     }
   );
@@ -35025,14 +35035,14 @@ import {
   Button as Button46,
   Input as Input24,
   RadioGroup as RadioGroup3,
-  Select as Select5,
+  Select as Select6,
   Textarea as Textarea5,
   toast as toast42
 } from "@medusajs/ui";
 import { useForm as useForm18 } from "react-hook-form";
 import { useTranslation as useTranslation143 } from "react-i18next";
 import { z as z13 } from "zod";
-import { jsx as jsx189, jsxs as jsxs121 } from "react/jsx-runtime";
+import { jsx as jsx190, jsxs as jsxs122 } from "react/jsx-runtime";
 var PriceListEditSchema = z13.object({
   status: z13.nativeEnum(PriceListStatus),
   type: z13.nativeEnum(PriceListType),
@@ -35068,32 +35078,32 @@ var PriceListEditForm = ({ priceList }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx189(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs121(
+  return /* @__PURE__ */ jsx190(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs122(
     KeyboundForm,
     {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit: handleSubmit,
       children: [
-        /* @__PURE__ */ jsxs121(RouteDrawer.Body, { className: "flex flex-1 flex-col gap-y-6 overflow-auto", children: [
-          /* @__PURE__ */ jsx189(
+        /* @__PURE__ */ jsxs122(RouteDrawer.Body, { className: "flex flex-1 flex-col gap-y-6 overflow-auto", children: [
+          /* @__PURE__ */ jsx190(
             Form.Field,
             {
               control: form.control,
               name: "type",
               render: ({ field: { onChange, ...field } }) => {
-                return /* @__PURE__ */ jsxs121(Form.Item, { children: [
-                  /* @__PURE__ */ jsxs121("div", { children: [
-                    /* @__PURE__ */ jsx189(Form.Label, { children: t2("priceLists.fields.type.label") }),
-                    /* @__PURE__ */ jsx189(Form.Hint, { children: t2("priceLists.fields.type.hint") })
+                return /* @__PURE__ */ jsxs122(Form.Item, { children: [
+                  /* @__PURE__ */ jsxs122("div", { children: [
+                    /* @__PURE__ */ jsx190(Form.Label, { children: t2("priceLists.fields.type.label") }),
+                    /* @__PURE__ */ jsx190(Form.Hint, { children: t2("priceLists.fields.type.hint") })
                   ] }),
-                  /* @__PURE__ */ jsx189(Form.Control, { children: /* @__PURE__ */ jsxs121(
+                  /* @__PURE__ */ jsx190(Form.Control, { children: /* @__PURE__ */ jsxs122(
                     RadioGroup3,
                     {
                       dir: direction,
                       ...field,
                       onValueChange: onChange,
                       children: [
-                        /* @__PURE__ */ jsx189(
+                        /* @__PURE__ */ jsx190(
                           RadioGroup3.ChoiceBox,
                           {
                             value: "sale" /* SALE */,
@@ -35103,7 +35113,7 @@ var PriceListEditForm = ({ priceList }) => {
                             )
                           }
                         ),
-                        /* @__PURE__ */ jsx189(
+                        /* @__PURE__ */ jsx190(
                           RadioGroup3.ChoiceBox,
                           {
                             value: "override" /* OVERRIDE */,
@@ -35118,73 +35128,73 @@ var PriceListEditForm = ({ priceList }) => {
                       ]
                     }
                   ) }),
-                  /* @__PURE__ */ jsx189(Form.ErrorMessage, {})
+                  /* @__PURE__ */ jsx190(Form.ErrorMessage, {})
                 ] });
               }
             }
           ),
-          /* @__PURE__ */ jsxs121("div", { className: "flex flex-col gap-y-4", children: [
-            /* @__PURE__ */ jsx189(
+          /* @__PURE__ */ jsxs122("div", { className: "flex flex-col gap-y-4", children: [
+            /* @__PURE__ */ jsx190(
               Form.Field,
               {
                 control: form.control,
                 name: "title",
                 render: ({ field }) => {
-                  return /* @__PURE__ */ jsxs121(Form.Item, { children: [
-                    /* @__PURE__ */ jsx189(Form.Label, { children: t2("fields.title") }),
-                    /* @__PURE__ */ jsx189(Form.Control, { children: /* @__PURE__ */ jsx189(Input24, { ...field }) }),
-                    /* @__PURE__ */ jsx189(Form.ErrorMessage, {})
+                  return /* @__PURE__ */ jsxs122(Form.Item, { children: [
+                    /* @__PURE__ */ jsx190(Form.Label, { children: t2("fields.title") }),
+                    /* @__PURE__ */ jsx190(Form.Control, { children: /* @__PURE__ */ jsx190(Input24, { ...field }) }),
+                    /* @__PURE__ */ jsx190(Form.ErrorMessage, {})
                   ] });
                 }
               }
             ),
-            /* @__PURE__ */ jsx189(
+            /* @__PURE__ */ jsx190(
               Form.Field,
               {
                 control: form.control,
                 name: "status",
                 render: ({ field: { onChange, ref, ...field } }) => {
-                  return /* @__PURE__ */ jsxs121(Form.Item, { children: [
-                    /* @__PURE__ */ jsx189(Form.Label, { children: t2("priceLists.fields.status.label") }),
-                    /* @__PURE__ */ jsx189(Form.Control, { children: /* @__PURE__ */ jsxs121(
-                      Select5,
+                  return /* @__PURE__ */ jsxs122(Form.Item, { children: [
+                    /* @__PURE__ */ jsx190(Form.Label, { children: t2("priceLists.fields.status.label") }),
+                    /* @__PURE__ */ jsx190(Form.Control, { children: /* @__PURE__ */ jsxs122(
+                      Select6,
                       {
                         dir: direction,
                         ...field,
                         onValueChange: onChange,
                         children: [
-                          /* @__PURE__ */ jsx189(Select5.Trigger, { ref, children: /* @__PURE__ */ jsx189(Select5.Value, {}) }),
-                          /* @__PURE__ */ jsxs121(Select5.Content, { children: [
-                            /* @__PURE__ */ jsx189(Select5.Item, { value: "active" /* ACTIVE */, children: t2("priceLists.fields.status.options.active") }),
-                            /* @__PURE__ */ jsx189(Select5.Item, { value: "draft" /* DRAFT */, children: t2("priceLists.fields.status.options.draft") })
+                          /* @__PURE__ */ jsx190(Select6.Trigger, { ref, children: /* @__PURE__ */ jsx190(Select6.Value, {}) }),
+                          /* @__PURE__ */ jsxs122(Select6.Content, { children: [
+                            /* @__PURE__ */ jsx190(Select6.Item, { value: "active" /* ACTIVE */, children: t2("priceLists.fields.status.options.active") }),
+                            /* @__PURE__ */ jsx190(Select6.Item, { value: "draft" /* DRAFT */, children: t2("priceLists.fields.status.options.draft") })
                           ] })
                         ]
                       }
                     ) }),
-                    /* @__PURE__ */ jsx189(Form.ErrorMessage, {})
+                    /* @__PURE__ */ jsx190(Form.ErrorMessage, {})
                   ] });
                 }
               }
             ),
-            /* @__PURE__ */ jsx189(
+            /* @__PURE__ */ jsx190(
               Form.Field,
               {
                 control: form.control,
                 name: "description",
                 render: ({ field }) => {
-                  return /* @__PURE__ */ jsxs121(Form.Item, { children: [
-                    /* @__PURE__ */ jsx189(Form.Label, { children: t2("fields.description") }),
-                    /* @__PURE__ */ jsx189(Form.Control, { children: /* @__PURE__ */ jsx189(Textarea5, { ...field }) }),
-                    /* @__PURE__ */ jsx189(Form.ErrorMessage, {})
+                  return /* @__PURE__ */ jsxs122(Form.Item, { children: [
+                    /* @__PURE__ */ jsx190(Form.Label, { children: t2("fields.description") }),
+                    /* @__PURE__ */ jsx190(Form.Control, { children: /* @__PURE__ */ jsx190(Textarea5, { ...field }) }),
+                    /* @__PURE__ */ jsx190(Form.ErrorMessage, {})
                   ] });
                 }
               }
             )
           ] })
         ] }),
-        /* @__PURE__ */ jsx189(RouteDrawer.Footer, { className: "shrink-0", children: /* @__PURE__ */ jsxs121("div", { className: "flex items-center justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx189(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx189(Button46, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx189(Button46, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
+        /* @__PURE__ */ jsx190(RouteDrawer.Footer, { className: "shrink-0", children: /* @__PURE__ */ jsxs122("div", { className: "flex items-center justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx190(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx190(Button46, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx190(Button46, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
         ] }) })
       ]
     }
@@ -35192,7 +35202,7 @@ var PriceListEditForm = ({ priceList }) => {
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-edit/price-list-edit.tsx
-import { jsx as jsx190, jsxs as jsxs122 } from "react/jsx-runtime";
+import { jsx as jsx191, jsxs as jsxs123 } from "react/jsx-runtime";
 var PriceListEdit = () => {
   const { t: t2 } = useTranslation144();
   const { id: id2 } = useParams16();
@@ -35201,9 +35211,9 @@ var PriceListEdit = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs122(RouteDrawer, { children: [
-    /* @__PURE__ */ jsx190(RouteDrawer.Header, { children: /* @__PURE__ */ jsx190(Heading43, { children: t2("priceLists.edit.header") }) }),
-    ready && /* @__PURE__ */ jsx190(PriceListEditForm, { priceList: price_list })
+  return /* @__PURE__ */ jsxs123(RouteDrawer, { children: [
+    /* @__PURE__ */ jsx191(RouteDrawer.Header, { children: /* @__PURE__ */ jsx191(Heading43, { children: t2("priceLists.edit.header") }) }),
+    ready && /* @__PURE__ */ jsx191(PriceListEditForm, { priceList: price_list })
   ] });
 };
 
@@ -35227,14 +35237,14 @@ import {
   Divider as Divider4,
   Heading as Heading44,
   IconButton as IconButton18,
-  Text as Text49,
+  Text as Text50,
   clx as clx47,
   toast as toast43
 } from "@medusajs/ui";
 import { useFieldArray as useFieldArray10, useForm as useForm19 } from "react-hook-form";
 import { useTranslation as useTranslation145 } from "react-i18next";
 import { z as z14 } from "zod";
-import { jsx as jsx191, jsxs as jsxs123 } from "react/jsx-runtime";
+import { jsx as jsx192, jsxs as jsxs124 } from "react/jsx-runtime";
 var PriceListConfigurationSchema = z14.object({
   ends_at: z14.date().nullable(),
   starts_at: z14.date().nullable(),
@@ -35312,28 +35322,28 @@ var PriceListConfigurationForm = ({
       }
     );
   });
-  return /* @__PURE__ */ jsxs123(RouteDrawer.Form, { form, children: [
-    /* @__PURE__ */ jsx191(RouteDrawer.Description, { className: "sr-only", children: t2("priceLists.configuration.edit.description") }),
-    /* @__PURE__ */ jsxs123(
+  return /* @__PURE__ */ jsxs124(RouteDrawer.Form, { form, children: [
+    /* @__PURE__ */ jsx192(RouteDrawer.Description, { className: "sr-only", children: t2("priceLists.configuration.edit.description") }),
+    /* @__PURE__ */ jsxs124(
       KeyboundForm,
       {
         className: "flex flex-1 flex-col overflow-hidden",
         onSubmit: handleSubmit,
         children: [
-          /* @__PURE__ */ jsxs123(RouteDrawer.Body, { className: "flex flex-1 flex-col gap-y-8 overflow-auto", children: [
-            /* @__PURE__ */ jsx191(
+          /* @__PURE__ */ jsxs124(RouteDrawer.Body, { className: "flex flex-1 flex-col gap-y-8 overflow-auto", children: [
+            /* @__PURE__ */ jsx192(
               Form.Field,
               {
                 control: form.control,
                 name: "starts_at",
                 render: ({ field }) => {
-                  return /* @__PURE__ */ jsxs123(Form.Item, { children: [
-                    /* @__PURE__ */ jsxs123("div", { className: "grid grid-cols-1 gap-3", children: [
-                      /* @__PURE__ */ jsxs123("div", { className: "flex flex-col", children: [
-                        /* @__PURE__ */ jsx191(Form.Label, { optional: true, children: t2("priceLists.fields.startsAt.label") }),
-                        /* @__PURE__ */ jsx191(Form.Hint, { children: t2("priceLists.fields.startsAt.hint") })
+                  return /* @__PURE__ */ jsxs124(Form.Item, { children: [
+                    /* @__PURE__ */ jsxs124("div", { className: "grid grid-cols-1 gap-3", children: [
+                      /* @__PURE__ */ jsxs124("div", { className: "flex flex-col", children: [
+                        /* @__PURE__ */ jsx192(Form.Label, { optional: true, children: t2("priceLists.fields.startsAt.label") }),
+                        /* @__PURE__ */ jsx192(Form.Hint, { children: t2("priceLists.fields.startsAt.hint") })
                       ] }),
-                      /* @__PURE__ */ jsx191(Form.Control, { children: /* @__PURE__ */ jsx191(
+                      /* @__PURE__ */ jsx192(Form.Control, { children: /* @__PURE__ */ jsx192(
                         DatePicker3,
                         {
                           granularity: "minute",
@@ -35342,25 +35352,25 @@ var PriceListConfigurationForm = ({
                         }
                       ) })
                     ] }),
-                    /* @__PURE__ */ jsx191(Form.ErrorMessage, {})
+                    /* @__PURE__ */ jsx192(Form.ErrorMessage, {})
                   ] });
                 }
               }
             ),
-            /* @__PURE__ */ jsx191(Divider4, {}),
-            /* @__PURE__ */ jsx191(
+            /* @__PURE__ */ jsx192(Divider4, {}),
+            /* @__PURE__ */ jsx192(
               Form.Field,
               {
                 control: form.control,
                 name: "ends_at",
                 render: ({ field }) => {
-                  return /* @__PURE__ */ jsxs123(Form.Item, { children: [
-                    /* @__PURE__ */ jsxs123("div", { className: "grid grid-cols-1 gap-3", children: [
-                      /* @__PURE__ */ jsxs123("div", { className: "flex flex-col", children: [
-                        /* @__PURE__ */ jsx191(Form.Label, { optional: true, children: t2("priceLists.fields.endsAt.label") }),
-                        /* @__PURE__ */ jsx191(Form.Hint, { children: t2("priceLists.fields.endsAt.hint") })
+                  return /* @__PURE__ */ jsxs124(Form.Item, { children: [
+                    /* @__PURE__ */ jsxs124("div", { className: "grid grid-cols-1 gap-3", children: [
+                      /* @__PURE__ */ jsxs124("div", { className: "flex flex-col", children: [
+                        /* @__PURE__ */ jsx192(Form.Label, { optional: true, children: t2("priceLists.fields.endsAt.label") }),
+                        /* @__PURE__ */ jsx192(Form.Hint, { children: t2("priceLists.fields.endsAt.hint") })
                       ] }),
-                      /* @__PURE__ */ jsx191(Form.Control, { children: /* @__PURE__ */ jsx191(
+                      /* @__PURE__ */ jsx192(Form.Control, { children: /* @__PURE__ */ jsx192(
                         DatePicker3,
                         {
                           granularity: "minute",
@@ -35369,24 +35379,24 @@ var PriceListConfigurationForm = ({
                         }
                       ) })
                     ] }),
-                    /* @__PURE__ */ jsx191(Form.ErrorMessage, {})
+                    /* @__PURE__ */ jsx192(Form.ErrorMessage, {})
                   ] });
                 }
               }
             ),
-            /* @__PURE__ */ jsx191(Divider4, {}),
-            space === "b2b" ? /* @__PURE__ */ jsx191(Text49, { size: "small", children: "Edit company availability in the Company audience section of this price list." }) : /* @__PURE__ */ jsx191(
+            /* @__PURE__ */ jsx192(Divider4, {}),
+            space === "b2b" ? /* @__PURE__ */ jsx192(Text50, { size: "small", children: "Edit company availability in the Company audience section of this price list." }) : /* @__PURE__ */ jsx192(
               Form.Field,
               {
                 control: form.control,
                 name: "customer_group_id",
                 render: ({ field }) => {
-                  return /* @__PURE__ */ jsxs123(Form.Item, { children: [
-                    /* @__PURE__ */ jsxs123("div", { children: [
-                      /* @__PURE__ */ jsx191(Form.Label, { optional: true, children: t2("priceLists.fields.customerAvailability.label") }),
-                      /* @__PURE__ */ jsx191(Form.Hint, { children: t2("priceLists.fields.customerAvailability.hint") })
+                  return /* @__PURE__ */ jsxs124(Form.Item, { children: [
+                    /* @__PURE__ */ jsxs124("div", { children: [
+                      /* @__PURE__ */ jsx192(Form.Label, { optional: true, children: t2("priceLists.fields.customerAvailability.label") }),
+                      /* @__PURE__ */ jsx192(Form.Hint, { children: t2("priceLists.fields.customerAvailability.hint") })
                     ] }),
-                    /* @__PURE__ */ jsx191(Form.Control, { children: /* @__PURE__ */ jsxs123(
+                    /* @__PURE__ */ jsx192(Form.Control, { children: /* @__PURE__ */ jsxs124(
                       "div",
                       {
                         className: clx47(
@@ -35396,37 +35406,37 @@ var PriceListConfigurationForm = ({
                         role: "application",
                         ref: field.ref,
                         children: [
-                          /* @__PURE__ */ jsxs123("div", { className: "grid gap-1.5 px-1.5 text-ui-fg-subtle md:grid-cols-2", children: [
-                            /* @__PURE__ */ jsx191("div", { className: "txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base", children: t2(
+                          /* @__PURE__ */ jsxs124("div", { className: "grid gap-1.5 px-1.5 text-ui-fg-subtle md:grid-cols-2", children: [
+                            /* @__PURE__ */ jsx192("div", { className: "txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base", children: t2(
                               "priceLists.fields.customerAvailability.attribute"
                             ) }),
-                            /* @__PURE__ */ jsx191("div", { className: "txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base", children: t2("operators.in") })
+                            /* @__PURE__ */ jsx192("div", { className: "txt-compact-small rounded-md bg-ui-bg-field px-2 py-1.5 shadow-borders-base", children: t2("operators.in") })
                           ] }),
-                          /* @__PURE__ */ jsx191("div", { className: "flex items-center gap-1.5 px-1.5", children: /* @__PURE__ */ jsxs123(StackedDrawer, { id: STACKED_MODAL_ID, children: [
-                            /* @__PURE__ */ jsx191(StackedDrawer.Trigger, { asChild: true, children: /* @__PURE__ */ jsxs123(
+                          /* @__PURE__ */ jsx192("div", { className: "flex items-center gap-1.5 px-1.5", children: /* @__PURE__ */ jsxs124(StackedDrawer, { id: STACKED_MODAL_ID, children: [
+                            /* @__PURE__ */ jsx192(StackedDrawer.Trigger, { asChild: true, children: /* @__PURE__ */ jsxs124(
                               "button",
                               {
                                 type: "button",
                                 className: "txt-compact-small flex flex-1 items-center gap-x-2 rounded-md bg-ui-bg-field px-2 py-1.5 text-ui-fg-muted shadow-borders-base",
                                 children: [
-                                  /* @__PURE__ */ jsx191(MagnifyingGlass3, {}),
+                                  /* @__PURE__ */ jsx192(MagnifyingGlass3, {}),
                                   t2(
                                     "priceLists.fields.customerAvailability.placeholder"
                                   )
                                 ]
                               }
                             ) }),
-                            /* @__PURE__ */ jsx191(StackedDrawer.Trigger, { asChild: true, children: /* @__PURE__ */ jsx191(Button47, { variant: "secondary", children: t2("actions.browse") }) }),
-                            /* @__PURE__ */ jsxs123(StackedDrawer.Content, { children: [
-                              /* @__PURE__ */ jsxs123(StackedDrawer.Header, { children: [
-                                /* @__PURE__ */ jsx191(StackedDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx191(Heading44, { children: t2(
+                            /* @__PURE__ */ jsx192(StackedDrawer.Trigger, { asChild: true, children: /* @__PURE__ */ jsx192(Button47, { variant: "secondary", children: t2("actions.browse") }) }),
+                            /* @__PURE__ */ jsxs124(StackedDrawer.Content, { children: [
+                              /* @__PURE__ */ jsxs124(StackedDrawer.Header, { children: [
+                                /* @__PURE__ */ jsx192(StackedDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx192(Heading44, { children: t2(
                                   "priceLists.fields.customerAvailability.header"
                                 ) }) }),
-                                /* @__PURE__ */ jsx191(StackedDrawer.Description, { className: "sr-only", children: t2(
+                                /* @__PURE__ */ jsx192(StackedDrawer.Description, { className: "sr-only", children: t2(
                                   "priceLists.fields.customerAvailability.hint"
                                 ) })
                               ] }),
-                              /* @__PURE__ */ jsx191(
+                              /* @__PURE__ */ jsx192(
                                 PriceListCustomerGroupRuleForm,
                                 {
                                   type: "drawer",
@@ -35436,23 +35446,23 @@ var PriceListConfigurationForm = ({
                               )
                             ] })
                           ] }) }),
-                          fields.length > 0 ? /* @__PURE__ */ jsxs123("div", { className: "flex flex-col gap-y-1.5", children: [
-                            /* @__PURE__ */ jsx191(Divider4, { variant: "dashed" }),
-                            /* @__PURE__ */ jsx191("div", { className: "flex flex-col gap-y-1.5 px-1.5", children: fields.map((field2, index) => {
-                              return /* @__PURE__ */ jsxs123(
+                          fields.length > 0 ? /* @__PURE__ */ jsxs124("div", { className: "flex flex-col gap-y-1.5", children: [
+                            /* @__PURE__ */ jsx192(Divider4, { variant: "dashed" }),
+                            /* @__PURE__ */ jsx192("div", { className: "flex flex-col gap-y-1.5 px-1.5", children: fields.map((field2, index) => {
+                              return /* @__PURE__ */ jsxs124(
                                 "div",
                                 {
                                   className: "flex items-center justify-between gap-2 rounded-md bg-ui-bg-field-component px-2 py-0.5 shadow-borders-base",
                                   children: [
-                                    /* @__PURE__ */ jsx191(Text49, { size: "small", leading: "compact", children: field2.name }),
-                                    /* @__PURE__ */ jsx191(
+                                    /* @__PURE__ */ jsx192(Text50, { size: "small", leading: "compact", children: field2.name }),
+                                    /* @__PURE__ */ jsx192(
                                       IconButton18,
                                       {
                                         size: "small",
                                         variant: "transparent",
                                         type: "button",
                                         onClick: () => remove(index),
-                                        children: /* @__PURE__ */ jsx191(XMark6, {})
+                                        children: /* @__PURE__ */ jsx192(XMark6, {})
                                       }
                                     )
                                   ]
@@ -35464,15 +35474,15 @@ var PriceListConfigurationForm = ({
                         ]
                       }
                     ) }),
-                    /* @__PURE__ */ jsx191(Form.ErrorMessage, {})
+                    /* @__PURE__ */ jsx192(Form.ErrorMessage, {})
                   ] });
                 }
               }
             )
           ] }),
-          /* @__PURE__ */ jsx191(RouteDrawer.Footer, { className: "shrink-0", children: /* @__PURE__ */ jsxs123("div", { className: "flex items-center justify-end gap-x-2", children: [
-            /* @__PURE__ */ jsx191(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx191(Button47, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
-            /* @__PURE__ */ jsx191(Button47, { size: "small", type: "submit", children: t2("actions.save") })
+          /* @__PURE__ */ jsx192(RouteDrawer.Footer, { className: "shrink-0", children: /* @__PURE__ */ jsxs124("div", { className: "flex items-center justify-end gap-x-2", children: [
+            /* @__PURE__ */ jsx192(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx192(Button47, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
+            /* @__PURE__ */ jsx192(Button47, { size: "small", type: "submit", children: t2("actions.save") })
           ] }) })
         ]
       }
@@ -35481,7 +35491,7 @@ var PriceListConfigurationForm = ({
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-configuration/price-list-configuration.tsx
-import { jsx as jsx192, jsxs as jsxs124 } from "react/jsx-runtime";
+import { jsx as jsx193, jsxs as jsxs125 } from "react/jsx-runtime";
 var PriceListConfiguration = () => {
   const { space } = useCommerceSpace();
   const { t: t2 } = useTranslation146();
@@ -35511,9 +35521,9 @@ var PriceListConfiguration = () => {
   if (isCustomerGroupsError) {
     throw customerGroupsError;
   }
-  return /* @__PURE__ */ jsxs124(RouteDrawer, { children: [
-    /* @__PURE__ */ jsx192(RouteDrawer.Header, { children: /* @__PURE__ */ jsx192(RouteDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx192(Heading45, { children: t2("priceLists.configuration.edit.header") }) }) }),
-    ready && /* @__PURE__ */ jsx192(
+  return /* @__PURE__ */ jsxs125(RouteDrawer, { children: [
+    /* @__PURE__ */ jsx193(RouteDrawer.Header, { children: /* @__PURE__ */ jsx193(RouteDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx193(Heading45, { children: t2("priceLists.configuration.edit.header") }) }) }),
+    ready && /* @__PURE__ */ jsx193(
       PriceListConfigurationForm,
       {
         priceList: price_list,
@@ -35535,14 +35545,14 @@ import { useParams as useParams18 } from "react-router-dom";
 // packages/dashboard/src/routes/price-lists/price-list-prices-add/components/price-list-prices-add-form/price-list-prices-add-form.tsx
 import { zodResolver as zodResolver19 } from "@hookform/resolvers/zod";
 import { Button as Button48, ProgressTabs as ProgressTabs2, toast as toast44 } from "@medusajs/ui";
-import { useState as useState81 } from "react";
+import { useState as useState82 } from "react";
 import { useForm as useForm20 } from "react-hook-form";
 import { useTranslation as useTranslation148 } from "react-i18next";
 
 // packages/dashboard/src/routes/price-lists/price-list-prices-add/components/price-list-prices-add-form/price-list-prices-add-prices-form.tsx
-import { useEffect as useEffect51 } from "react";
+import { useEffect as useEffect53 } from "react";
 import { useWatch as useWatch10 } from "react-hook-form";
-import { jsx as jsx193 } from "react/jsx-runtime";
+import { jsx as jsx194 } from "react/jsx-runtime";
 var PriceListPricesAddPricesForm = ({
   form,
   currencies: currencies2,
@@ -35565,7 +35575,7 @@ var PriceListPricesAddPricesForm = ({
   });
   const { setValue: setValue2 } = form;
   const { setCloseOnEscape } = useRouteModal();
-  useEffect51(() => {
+  useEffect53(() => {
     if (!isLoading && products) {
       products.forEach((product) => {
         if (existingProducts?.[product.id] || !product.variants) {
@@ -35591,7 +35601,7 @@ var PriceListPricesAddPricesForm = ({
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx193(QuantityPriceModal, { form, products, regions, children: ({ isModalOpen }) => /* @__PURE__ */ jsx193("div", { className: "flex size-full flex-col divide-y overflow-hidden", children: /* @__PURE__ */ jsx193(
+  return /* @__PURE__ */ jsx194(QuantityPriceModal, { form, products, regions, children: ({ isModalOpen }) => /* @__PURE__ */ jsx194("div", { className: "flex size-full flex-col divide-y overflow-hidden", children: /* @__PURE__ */ jsx194(
     DataGrid,
     {
       isLoading,
@@ -35615,10 +35625,10 @@ import { keepPreviousData as keepPreviousData7 } from "@tanstack/react-query";
 import {
   createColumnHelper as createColumnHelper14
 } from "@tanstack/react-table";
-import { useMemo as useMemo63, useState as useState80 } from "react";
+import { useMemo as useMemo63, useState as useState81 } from "react";
 import { useWatch as useWatch11 } from "react-hook-form";
 import { useTranslation as useTranslation147 } from "react-i18next";
-import { jsx as jsx194 } from "react/jsx-runtime";
+import { jsx as jsx195 } from "react/jsx-runtime";
 var PAGE_SIZE11 = 50;
 var PREFIX10 = "ap";
 function getInitialSelection2(products) {
@@ -35650,7 +35660,7 @@ var PriceListPricesAddProductIdsForm = ({
     control,
     name: "products"
   });
-  const [rowSelection, setRowSelection] = useState80(
+  const [rowSelection, setRowSelection] = useState81(
     getInitialSelection2(selectedIds)
   );
   const { searchParams, raw } = useProductTableQuery({
@@ -35705,7 +35715,7 @@ var PriceListPricesAddProductIdsForm = ({
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx194("div", { className: "flex size-full flex-col", children: /* @__PURE__ */ jsx194(
+  return /* @__PURE__ */ jsx195("div", { className: "flex size-full flex-col", children: /* @__PURE__ */ jsx195(
     _DataTable,
     {
       table,
@@ -35736,7 +35746,7 @@ var useColumns4 = () => {
       columnHelper14.display({
         id: "select",
         header: ({ table }) => {
-          return /* @__PURE__ */ jsx194(
+          return /* @__PURE__ */ jsx195(
             Checkbox11,
             {
               checked: !table.getIsAllPageRowsSelected() && table.getIsSomePageRowsSelected() ? "indeterminate" : table.getIsAllPageRowsSelected(),
@@ -35751,7 +35761,7 @@ var useColumns4 = () => {
           );
           const isDisabled = !row.getCanSelect() || isPreselected;
           const isChecked = row.getIsSelected() || isPreselected;
-          const Component4 = /* @__PURE__ */ jsx194(
+          const Component4 = /* @__PURE__ */ jsx195(
             Checkbox11,
             {
               checked: isChecked,
@@ -35763,10 +35773,10 @@ var useColumns4 = () => {
             }
           );
           if (isPreselected) {
-            return /* @__PURE__ */ jsx194(Tooltip29, { content: "This product is already in the price list", children: Component4 });
+            return /* @__PURE__ */ jsx195(Tooltip29, { content: "This product is already in the price list", children: Component4 });
           }
           if (isDisabled) {
-            return /* @__PURE__ */ jsx194(Tooltip29, { content: "This product has no variants", children: Component4 });
+            return /* @__PURE__ */ jsx195(Tooltip29, { content: "This product has no variants", children: Component4 });
           }
           return Component4;
         }
@@ -35799,7 +35809,7 @@ var PriceListPricesAddProductsFields = Object.keys(
 );
 
 // packages/dashboard/src/routes/price-lists/price-list-prices-add/components/price-list-prices-add-form/price-list-prices-add-form.tsx
-import { jsx as jsx195, jsxs as jsxs125 } from "react/jsx-runtime";
+import { jsx as jsx196, jsxs as jsxs126 } from "react/jsx-runtime";
 var tabOrder2 = ["product" /* PRODUCT */, "price" /* PRICE */];
 var initialTabState2 = {
   ["product" /* PRODUCT */]: "in-progress",
@@ -35811,8 +35821,8 @@ var PriceListPricesAddForm = ({
   currencies: currencies2,
   pricePreferences
 }) => {
-  const [tab, setTab] = useState81("product" /* PRODUCT */);
-  const [tabState, setTabState] = useState81(initialTabState2);
+  const [tab, setTab] = useState82("product" /* PRODUCT */);
+  const [tabState, setTabState] = useState82(initialTabState2);
   const { t: t2 } = useTranslation148();
   const { handleSuccess } = useRouteModal();
   const direction = useDocumentDirection();
@@ -35925,16 +35935,16 @@ var PriceListPricesAddForm = ({
     const nextTab = tabOrder2[tabOrder2.indexOf(tab2) + 1];
     handleChangeTab(nextTab);
   };
-  return /* @__PURE__ */ jsx195(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsx195(
+  return /* @__PURE__ */ jsx196(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsx196(
     ProgressTabs2,
     {
       dir: direction,
       value: tab,
       onValueChange: (tab2) => handleChangeTab(tab2),
       className: "flex h-full flex-col overflow-hidden",
-      children: /* @__PURE__ */ jsxs125(KeyboundForm, { onSubmit: handleSubmit, className: "flex h-full flex-col", children: [
-        /* @__PURE__ */ jsx195(RouteFocusModal.Header, { children: /* @__PURE__ */ jsx195("div", { className: "flex w-full items-center justify-between gap-x-4", children: /* @__PURE__ */ jsx195("div", { className: "-my-2 w-full max-w-[600px] border-l", children: /* @__PURE__ */ jsxs125(ProgressTabs2.List, { className: "grid w-full grid-cols-3", children: [
-          /* @__PURE__ */ jsx195(
+      children: /* @__PURE__ */ jsxs126(KeyboundForm, { onSubmit: handleSubmit, className: "flex h-full flex-col", children: [
+        /* @__PURE__ */ jsx196(RouteFocusModal.Header, { children: /* @__PURE__ */ jsx196("div", { className: "flex w-full items-center justify-between gap-x-4", children: /* @__PURE__ */ jsx196("div", { className: "-my-2 w-full max-w-[600px] border-l", children: /* @__PURE__ */ jsxs126(ProgressTabs2.List, { className: "grid w-full grid-cols-3", children: [
+          /* @__PURE__ */ jsx196(
             ProgressTabs2.Trigger,
             {
               status: tabState.product,
@@ -35942,7 +35952,7 @@ var PriceListPricesAddForm = ({
               children: t2("priceLists.create.tabs.products")
             }
           ),
-          /* @__PURE__ */ jsx195(
+          /* @__PURE__ */ jsx196(
             ProgressTabs2.Trigger,
             {
               status: tabState.price,
@@ -35951,13 +35961,13 @@ var PriceListPricesAddForm = ({
             }
           )
         ] }) }) }) }),
-        /* @__PURE__ */ jsxs125(RouteFocusModal.Body, { className: "size-full overflow-hidden", children: [
-          /* @__PURE__ */ jsx195(
+        /* @__PURE__ */ jsxs126(RouteFocusModal.Body, { className: "size-full overflow-hidden", children: [
+          /* @__PURE__ */ jsx196(
             ProgressTabs2.Content,
             {
               className: "size-full overflow-y-auto",
               value: "product" /* PRODUCT */,
-              children: /* @__PURE__ */ jsx195(
+              children: /* @__PURE__ */ jsx196(
                 PriceListPricesAddProductIdsForm,
                 {
                   form,
@@ -35966,12 +35976,12 @@ var PriceListPricesAddForm = ({
               )
             }
           ),
-          /* @__PURE__ */ jsx195(
+          /* @__PURE__ */ jsx196(
             ProgressTabs2.Content,
             {
               className: "size-full overflow-hidden",
               value: "price" /* PRICE */,
-              children: /* @__PURE__ */ jsx195(
+              children: /* @__PURE__ */ jsx196(
                 PriceListPricesAddPricesForm,
                 {
                   form,
@@ -35983,9 +35993,9 @@ var PriceListPricesAddForm = ({
             }
           )
         ] }),
-        /* @__PURE__ */ jsx195(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs125("div", { className: "flex items-center justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx195(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx195(Button48, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx195(
+        /* @__PURE__ */ jsx196(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs126("div", { className: "flex items-center justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx196(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx196(Button48, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx196(
             PrimaryButton2,
             {
               tab,
@@ -36001,7 +36011,7 @@ var PriceListPricesAddForm = ({
 var PrimaryButton2 = ({ tab, next, isLoading }) => {
   const { t: t2 } = useTranslation148();
   if (tab === "price" /* PRICE */) {
-    return /* @__PURE__ */ jsx195(
+    return /* @__PURE__ */ jsx196(
       Button48,
       {
         type: "submit",
@@ -36013,7 +36023,7 @@ var PrimaryButton2 = ({ tab, next, isLoading }) => {
       "submit-button"
     );
   }
-  return /* @__PURE__ */ jsx195(
+  return /* @__PURE__ */ jsx196(
     Button48,
     {
       type: "button",
@@ -36027,7 +36037,7 @@ var PrimaryButton2 = ({ tab, next, isLoading }) => {
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-prices-add/price-list-prices-add.tsx
-import { jsx as jsx196 } from "react/jsx-runtime";
+import { jsx as jsx197 } from "react/jsx-runtime";
 var PriceListProductsAdd = () => {
   const { id: id2 } = useParams18();
   const { price_list, isPending, isError, error } = usePriceList(id2, {
@@ -36038,7 +36048,7 @@ var PriceListProductsAdd = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx196(RouteFocusModal, { children: ready && /* @__PURE__ */ jsx196(
+  return /* @__PURE__ */ jsx197(RouteFocusModal, { children: ready && /* @__PURE__ */ jsx197(
     PriceListPricesAddForm,
     {
       priceList: price_list,
@@ -36056,7 +36066,7 @@ __export(price_list_prices_edit_exports, {
 });
 
 // packages/dashboard/src/routes/price-lists/price-list-prices-edit/price-list-prices-edit.tsx
-import { useParams as useParams19, useSearchParams as useSearchParams11 } from "react-router-dom";
+import { useParams as useParams19, useSearchParams as useSearchParams12 } from "react-router-dom";
 
 // packages/dashboard/src/routes/price-lists/price-list-prices-edit/components/price-list-prices-edit-form/price-list-prices-edit-form.tsx
 import { zodResolver as zodResolver20 } from "@hookform/resolvers/zod";
@@ -36065,7 +36075,7 @@ import { useRef as useRef19 } from "react";
 import { useForm as useForm21 } from "react-hook-form";
 import { useTranslation as useTranslation149 } from "react-i18next";
 import { z as z16 } from "zod";
-import { jsx as jsx197, jsxs as jsxs126 } from "react/jsx-runtime";
+import { jsx as jsx198, jsxs as jsxs127 } from "react/jsx-runtime";
 var PricingProductPricesSchema = z16.object({
   products: PriceListUpdateProductsSchema
 });
@@ -36115,9 +36125,9 @@ var PriceListPricesEditForm = ({
     regions,
     pricePreferences
   });
-  return /* @__PURE__ */ jsx197(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs126(KeyboundForm, { onSubmit: handleSubmit, className: "flex size-full flex-col", children: [
-    /* @__PURE__ */ jsx197(RouteFocusModal.Header, {}),
-    /* @__PURE__ */ jsx197(RouteFocusModal.Body, { className: "flex flex-col overflow-hidden", children: /* @__PURE__ */ jsx197(QuantityPriceModal, { form, products, regions, children: ({ isModalOpen }) => /* @__PURE__ */ jsx197(
+  return /* @__PURE__ */ jsx198(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs127(KeyboundForm, { onSubmit: handleSubmit, className: "flex size-full flex-col", children: [
+    /* @__PURE__ */ jsx198(RouteFocusModal.Header, {}),
+    /* @__PURE__ */ jsx198(RouteFocusModal.Body, { className: "flex flex-col overflow-hidden", children: /* @__PURE__ */ jsx198(QuantityPriceModal, { form, products, regions, children: ({ isModalOpen }) => /* @__PURE__ */ jsx198(
       DataGrid,
       {
         columns,
@@ -36132,18 +36142,18 @@ var PriceListPricesEditForm = ({
         disableInteractions: isModalOpen
       }
     ) }) }),
-    /* @__PURE__ */ jsx197(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs126("div", { className: "flex items-center justify-end gap-x-2", children: [
-      /* @__PURE__ */ jsx197(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx197(Button49, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
-      /* @__PURE__ */ jsx197(Button49, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
+    /* @__PURE__ */ jsx198(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs127("div", { className: "flex items-center justify-end gap-x-2", children: [
+      /* @__PURE__ */ jsx198(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx198(Button49, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
+      /* @__PURE__ */ jsx198(Button49, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
     ] }) })
   ] }) });
 };
 
 // packages/dashboard/src/routes/price-lists/price-list-prices-edit/price-list-prices-edit.tsx
-import { jsx as jsx198, jsxs as jsxs127 } from "react/jsx-runtime";
+import { jsx as jsx199, jsxs as jsxs128 } from "react/jsx-runtime";
 var PriceListPricesEdit = () => {
   const { id: id2 } = useParams19();
-  const [searchParams] = useSearchParams11();
+  const [searchParams] = useSearchParams12();
   const ids = searchParams.get("ids[]");
   const { price_list, isLoading, isError, error } = usePriceList(id2, {
     fields: "*prices,prices.price_set.variant.id,prices.price_rules.attribute,prices.price_rules.value"
@@ -36170,13 +36180,13 @@ var PriceListPricesEdit = () => {
   if (isProductsError) {
     throw productError;
   }
-  return /* @__PURE__ */ jsxs127(RouteFocusModal, { children: [
-    /* @__PURE__ */ jsx198(RouteFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsxs127("span", { className: "sr-only", children: [
+  return /* @__PURE__ */ jsxs128(RouteFocusModal, { children: [
+    /* @__PURE__ */ jsx199(RouteFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsxs128("span", { className: "sr-only", children: [
       "Edit Prices for ",
       price_list?.title
     ] }) }),
-    /* @__PURE__ */ jsx198(RouteFocusModal.Description, { className: "sr-only", children: "Update prices for products in the price list" }),
-    ready && /* @__PURE__ */ jsx198(
+    /* @__PURE__ */ jsx199(RouteFocusModal.Description, { className: "sr-only", children: "Update prices for products in the price list" }),
+    ready && /* @__PURE__ */ jsx199(
       PriceListPricesEditForm,
       {
         priceList: price_list,
@@ -36197,7 +36207,7 @@ __export(price_list_metadata_exports, {
 
 // packages/dashboard/src/routes/price-lists/price-list-metadata/price-list-metadata.tsx
 import { useParams as useParams20 } from "react-router-dom";
-import { jsx as jsx199 } from "react/jsx-runtime";
+import { jsx as jsx200 } from "react/jsx-runtime";
 var PriceListMetadata = () => {
   const { id: id2 } = useParams20();
   const { price_list, isPending, isError, error } = usePriceList(id2);
@@ -36205,7 +36215,7 @@ var PriceListMetadata = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx199(
+  return /* @__PURE__ */ jsx200(
     MetadataForm,
     {
       metadata: price_list?.metadata,
@@ -36258,13 +36268,13 @@ import { useMemo as useMemo64 } from "react";
 import { useTranslation as useTranslation150 } from "react-i18next";
 
 // packages/dashboard/src/components/table/table-cells/common/code-cell/code-cell.tsx
-import { Badge as Badge14 } from "@medusajs/ui";
-import { jsx as jsx200 } from "react/jsx-runtime";
+import { Badge as Badge15 } from "@medusajs/ui";
+import { jsx as jsx201 } from "react/jsx-runtime";
 var CodeCell = ({ code }) => {
-  return /* @__PURE__ */ jsx200("div", { className: "flex h-full w-full items-center gap-x-3 overflow-hidden", children: /* @__PURE__ */ jsx200(Badge14, { size: "2xsmall", className: "truncate", children: code }) });
+  return /* @__PURE__ */ jsx201("div", { className: "flex h-full w-full items-center gap-x-3 overflow-hidden", children: /* @__PURE__ */ jsx201(Badge15, { size: "2xsmall", className: "truncate", children: code }) });
 };
 var CodeHeader = ({ text }) => {
-  return /* @__PURE__ */ jsx200("div", { className: "flex h-full w-full items-center", children: /* @__PURE__ */ jsx200("span", { children: text }) });
+  return /* @__PURE__ */ jsx201("div", { className: "flex h-full w-full items-center", children: /* @__PURE__ */ jsx201("span", { children: text }) });
 };
 
 // packages/dashboard/src/lib/promotions.ts
@@ -36300,14 +36310,14 @@ var getPromotionStatus = (promotion) => {
 };
 
 // packages/dashboard/src/components/table/table-cells/promotion/status-cell/status-cell.tsx
-import { jsx as jsx201 } from "react/jsx-runtime";
+import { jsx as jsx202 } from "react/jsx-runtime";
 var StatusCell2 = ({ promotion }) => {
   const [color, text] = getPromotionStatus(promotion);
-  return /* @__PURE__ */ jsx201(StatusCell, { color, children: text });
+  return /* @__PURE__ */ jsx202(StatusCell, { color, children: text });
 };
 
 // packages/dashboard/src/hooks/table/columns/use-promotion-table-columns.tsx
-import { jsx as jsx202 } from "react/jsx-runtime";
+import { jsx as jsx203 } from "react/jsx-runtime";
 var columnHelper15 = createColumnHelper15();
 var usePromotionTableColumns = () => {
   const { t: t2 } = useTranslation150();
@@ -36315,21 +36325,21 @@ var usePromotionTableColumns = () => {
     () => [
       columnHelper15.display({
         id: "code",
-        header: () => /* @__PURE__ */ jsx202(CodeHeader, { text: t2("fields.code") }),
-        cell: ({ row }) => /* @__PURE__ */ jsx202(CodeCell, { code: row.original.code })
+        header: () => /* @__PURE__ */ jsx203(CodeHeader, { text: t2("fields.code") }),
+        cell: ({ row }) => /* @__PURE__ */ jsx203(CodeCell, { code: row.original.code })
       }),
       columnHelper15.display({
         id: "method",
-        header: () => /* @__PURE__ */ jsx202(TextHeader, { text: t2("promotions.fields.method") }),
+        header: () => /* @__PURE__ */ jsx203(TextHeader, { text: t2("promotions.fields.method") }),
         cell: ({ row }) => {
           const text = row.original.is_automatic ? t2("promotions.form.method.automatic.title") : t2("promotions.form.method.code.title");
-          return /* @__PURE__ */ jsx202(TextCell, { text });
+          return /* @__PURE__ */ jsx203(TextCell, { text });
         }
       }),
       columnHelper15.display({
         id: "status",
-        header: () => /* @__PURE__ */ jsx202(TextHeader, { text: t2("fields.status") }),
-        cell: ({ row }) => /* @__PURE__ */ jsx202(StatusCell2, { promotion: row.original })
+        header: () => /* @__PURE__ */ jsx203(TextHeader, { text: t2("fields.status") }),
+        cell: ({ row }) => /* @__PURE__ */ jsx203(StatusCell2, { promotion: row.original })
       })
     ],
     [t2]
@@ -36365,7 +36375,7 @@ import { PencilSquare as PencilSquare11, Trash as Trash7 } from "@medusajs/icons
 import { usePrompt as usePrompt16 } from "@medusajs/ui";
 import { useTranslation as useTranslation151 } from "react-i18next";
 import { useNavigate as useNavigate18 } from "react-router-dom";
-import { jsx as jsx203 } from "react/jsx-runtime";
+import { jsx as jsx204 } from "react/jsx-runtime";
 var PromotionListTableActions = ({
   promotion
 }) => {
@@ -36404,7 +36414,7 @@ var PromotionListTableActions = ({
     groups.push({
       actions: [
         {
-          icon: /* @__PURE__ */ jsx203(PencilSquare11, {}),
+          icon: /* @__PURE__ */ jsx204(PencilSquare11, {}),
           label: t2("actions.edit"),
           to: spacePath2(`/promotions/${promotion.id}/edit`)
         }
@@ -36415,7 +36425,7 @@ var PromotionListTableActions = ({
     groups.push({
       actions: [
         {
-          icon: /* @__PURE__ */ jsx203(Trash7, {}),
+          icon: /* @__PURE__ */ jsx204(Trash7, {}),
           label: t2("actions.delete"),
           onClick: handleDelete
         }
@@ -36425,11 +36435,11 @@ var PromotionListTableActions = ({
   if (!groups.length) {
     return null;
   }
-  return /* @__PURE__ */ jsx203(ActionMenu, { groups });
+  return /* @__PURE__ */ jsx204(ActionMenu, { groups });
 };
 
 // packages/dashboard/src/routes/promotions/promotion-list/components/promotion-list-table/promotion-list-table.tsx
-import { jsx as jsx204, jsxs as jsxs128 } from "react/jsx-runtime";
+import { jsx as jsx205, jsxs as jsxs129 } from "react/jsx-runtime";
 var PAGE_SIZE12 = 20;
 var PromotionListTable = () => {
   const { t: t2 } = useTranslation152();
@@ -36456,12 +36466,12 @@ var PromotionListTable = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs128(Container20, { className: "divide-y p-0", children: [
-    /* @__PURE__ */ jsxs128("div", { className: "flex items-center justify-between px-6 py-4", children: [
-      /* @__PURE__ */ jsx204(Heading46, { level: "h1", children: t2("promotions.domain") }),
-      canCreate && /* @__PURE__ */ jsx204(Button50, { size: "small", variant: "secondary", asChild: true, children: /* @__PURE__ */ jsx204(Link12, { to: "create", children: t2("actions.create") }) })
+  return /* @__PURE__ */ jsxs129(Container20, { className: "divide-y p-0", children: [
+    /* @__PURE__ */ jsxs129("div", { className: "flex items-center justify-between px-6 py-4", children: [
+      /* @__PURE__ */ jsx205(Heading46, { level: "h1", children: t2("promotions.domain") }),
+      canCreate && /* @__PURE__ */ jsx205(Button50, { size: "small", variant: "secondary", asChild: true, children: /* @__PURE__ */ jsx205(Link12, { to: "create", children: t2("actions.create") }) })
     ] }),
-    /* @__PURE__ */ jsx204(
+    /* @__PURE__ */ jsx205(
       _DataTable,
       {
         table,
@@ -36491,7 +36501,7 @@ var useColumns5 = () => {
       columnHelper16.display({
         id: "actions",
         cell: ({ row }) => {
-          return /* @__PURE__ */ jsx204(PromotionListTableActions, { promotion: row.original });
+          return /* @__PURE__ */ jsx205(PromotionListTableActions, { promotion: row.original });
         }
       })
     ],
@@ -36507,11 +36517,11 @@ import { useMemo as useMemo66 } from "react";
 import { useTranslation as useTranslation153 } from "react-i18next";
 
 // packages/dashboard/src/routes/promotions/promotion-list/components/promotion-list-table/promotion-list-table-renderers.tsx
-import { jsx as jsx205 } from "react/jsx-runtime";
+import { jsx as jsx206 } from "react/jsx-runtime";
 defineCellRenderer("promotion_method", {
   render: (_value, row, _column, t2) => {
     const isAutomatic = row.is_automatic;
-    return /* @__PURE__ */ jsx205(
+    return /* @__PURE__ */ jsx206(
       TextCell,
       {
         text: isAutomatic ? t2("promotions.form.method.automatic.title") : t2("promotions.form.method.code.title")
@@ -36519,10 +36529,10 @@ defineCellRenderer("promotion_method", {
     );
   }
 });
-registerCellResolver("promotion_status", (_value, row) => /* @__PURE__ */ jsx205(StatusCell2, { promotion: row }));
+registerCellResolver("promotion_status", (_value, row) => /* @__PURE__ */ jsx206(StatusCell2, { promotion: row }));
 
 // packages/dashboard/src/routes/promotions/promotion-list/components/promotion-list-table/promotion-table-adapter.tsx
-import { jsx as jsx206 } from "react/jsx-runtime";
+import { jsx as jsx207 } from "react/jsx-runtime";
 function createPromotionTableAdapter({
   t: t2,
   spacePath: spacePath2
@@ -36566,7 +36576,7 @@ function createPromotionTableAdapter({
       };
     },
     getRowHref: (row) => spacePath2(`/promotions/${row.id}`),
-    renderRowActions: (row) => /* @__PURE__ */ jsx206(PromotionListTableActions, { promotion: row }),
+    renderRowActions: (row) => /* @__PURE__ */ jsx207(PromotionListTableActions, { promotion: row }),
     transformColumns: (columns) => {
       const ALLOWED_FILTERS3 = [
         "id",
@@ -36597,11 +36607,11 @@ function usePromotionTableAdapter() {
 }
 
 // packages/dashboard/src/routes/promotions/promotion-list/components/promotion-list-table/configurable-promotion-list-table.tsx
-import { jsx as jsx207 } from "react/jsx-runtime";
+import { jsx as jsx208 } from "react/jsx-runtime";
 var ConfigurablePromotionListTable = () => {
   const { t: t2 } = useTranslation154();
   const adapter = usePromotionTableAdapter();
-  return /* @__PURE__ */ jsx207(
+  return /* @__PURE__ */ jsx208(
     ConfigurableDataTable,
     {
       adapter,
@@ -36612,16 +36622,16 @@ var ConfigurablePromotionListTable = () => {
 };
 
 // packages/dashboard/src/routes/promotions/promotion-list/promotions-list.tsx
-import { jsx as jsx208 } from "react/jsx-runtime";
+import { jsx as jsx209 } from "react/jsx-runtime";
 var PromotionsList = () => {
   const isViewConfigEnabled = useFeatureFlag("view_configurations");
-  return /* @__PURE__ */ jsx208(
+  return /* @__PURE__ */ jsx209(
     LayoutComposer,
     {
       widgetsZonePrefix: "promotion.list",
       preferredLayoutId: CORE_LAYOUT_IDS4.SINGLE_COLUMN,
       sections: {
-        main: /* @__PURE__ */ jsx208(LayoutComposer.Entry, { id: "PromotionListTable", children: isViewConfigEnabled ? /* @__PURE__ */ jsx208(ConfigurablePromotionListTable, {}) : /* @__PURE__ */ jsx208(PromotionListTable, {}) })
+        main: /* @__PURE__ */ jsx209(LayoutComposer.Entry, { id: "PromotionListTable", children: isViewConfigEnabled ? /* @__PURE__ */ jsx209(ConfigurablePromotionListTable, {}) : /* @__PURE__ */ jsx209(PromotionListTable, {}) })
       }
     }
   );
@@ -36637,7 +36647,7 @@ __export(promotion_create_exports, {
 import { zodResolver as zodResolver23 } from "@hookform/resolvers/zod";
 import {
   Alert as Alert9,
-  Badge as Badge16,
+  Badge as Badge17,
   Button as Button54,
   clx as clx49,
   CurrencyInput as CurrencyInput10,
@@ -36647,18 +36657,18 @@ import {
   ProgressTabs as ProgressTabs3,
   RadioGroup as RadioGroup6,
   Switch as Switch9,
-  Text as Text55,
+  Text as Text56,
   toast as toast48
 } from "@medusajs/ui";
-import { useEffect as useEffect56, useMemo as useMemo67, useState as useState82 } from "react";
+import { useEffect as useEffect58, useMemo as useMemo67, useState as useState83 } from "react";
 import { useForm as useForm24, useWatch as useWatch16 } from "react-hook-form";
 import { Trans as Trans5, useTranslation as useTranslation161 } from "react-i18next";
 
 // packages/dashboard/src/components/inputs/percentage-input/percentage-input.tsx
-import { clx as clx48, Input as Input25, Text as Text50 } from "@medusajs/ui";
+import { clx as clx48, Input as Input25, Text as Text51 } from "@medusajs/ui";
 import { forwardRef as forwardRef8 } from "react";
 import Primitive2 from "react-currency-input-field";
-import { jsx as jsx209, jsxs as jsxs129 } from "react/jsx-runtime";
+import { jsx as jsx210, jsxs as jsxs130 } from "react/jsx-runtime";
 var MIN_DECIMAL_SCALE = 2;
 function resolveDecimalScale(value2) {
   if (value2 == null || Array.isArray(value2)) {
@@ -36670,9 +36680,9 @@ function resolveDecimalScale(value2) {
   );
 }
 var DeprecatedPercentageInput = forwardRef8(({ min = 0, max = 100, step = 1e-4, ...props }, ref) => {
-  return /* @__PURE__ */ jsxs129("div", { className: "relative", children: [
-    /* @__PURE__ */ jsx209("div", { className: "absolute inset-y-0 left-0 z-10 flex w-8 items-center justify-center border-r", children: /* @__PURE__ */ jsx209(
-      Text50,
+  return /* @__PURE__ */ jsxs130("div", { className: "relative", children: [
+    /* @__PURE__ */ jsx210("div", { className: "absolute inset-y-0 left-0 z-10 flex w-8 items-center justify-center border-r", children: /* @__PURE__ */ jsx210(
+      Text51,
       {
         className: "text-ui-fg-muted",
         size: "small",
@@ -36681,7 +36691,7 @@ var DeprecatedPercentageInput = forwardRef8(({ min = 0, max = 100, step = 1e-4, 
         children: "%"
       }
     ) }),
-    /* @__PURE__ */ jsx209(
+    /* @__PURE__ */ jsx210(
       Input25,
       {
         ref,
@@ -36708,8 +36718,8 @@ var PercentageInput = forwardRef8(
   }, ref) => {
     const resolvedDecimalScale = decimalScale ?? resolveDecimalScale(value2);
     const resolvedDecimalsLimit = decimalsLimit ?? resolvedDecimalScale;
-    return /* @__PURE__ */ jsxs129("div", { className: "relative", children: [
-      /* @__PURE__ */ jsx209(
+    return /* @__PURE__ */ jsxs130("div", { className: "relative", children: [
+      /* @__PURE__ */ jsx210(
         Primitive2,
         {
           ref,
@@ -36732,8 +36742,8 @@ var PercentageInput = forwardRef8(
           )
         }
       ),
-      /* @__PURE__ */ jsx209("div", { className: "absolute inset-y-0 left-0 z-10 flex w-8 items-center justify-center border-r", children: /* @__PURE__ */ jsx209(
-        Text50,
+      /* @__PURE__ */ jsx210("div", { className: "absolute inset-y-0 left-0 z-10 flex w-8 items-center justify-center border-r", children: /* @__PURE__ */ jsx210(
+        Text51,
         {
           className: "text-ui-fg-muted",
           size: "small",
@@ -36764,8 +36774,8 @@ var DEFAULT_CAMPAIGN_VALUES = {
 
 // packages/dashboard/src/routes/promotions/common/edit-rules/components/rules-form-field/rules-form-field.tsx
 import { XMarkMini as XMarkMini9 } from "@medusajs/icons";
-import { Badge as Badge15, Button as Button51, Heading as Heading47, IconButton as IconButton19, Select as Select6, Text as Text51 } from "@medusajs/ui";
-import { forwardRef as forwardRef9, Fragment as Fragment23, useEffect as useEffect53, useRef as useRef20 } from "react";
+import { Badge as Badge16, Button as Button51, Heading as Heading47, IconButton as IconButton19, Select as Select7, Text as Text52 } from "@medusajs/ui";
+import { forwardRef as forwardRef9, Fragment as Fragment23, useEffect as useEffect55, useRef as useRef20 } from "react";
 import {
   useFieldArray as useFieldArray11,
   useWatch as useWatch13
@@ -36787,7 +36797,7 @@ var generateRuleAttributes = (rules) => (rules || []).map((rule) => ({
 import { Input as Input26 } from "@medusajs/ui";
 import { useWatch as useWatch12 } from "react-hook-form";
 import { useTranslation as useTranslation155 } from "react-i18next";
-import { useEffect as useEffect52 } from "react";
+import { useEffect as useEffect54 } from "react";
 
 // packages/dashboard/src/lib/commerce-space/rule-value-query.ts
 function ruleValueQuery(params2, attribute, supportedCurrencies) {
@@ -36806,7 +36816,7 @@ function ruleValueQuery(params2, attribute, supportedCurrencies) {
 }
 
 // packages/dashboard/src/routes/promotions/common/edit-rules/components/rule-value-form-field/rule-value-form-field.tsx
-import { jsx as jsx210, jsxs as jsxs130 } from "react/jsx-runtime";
+import { jsx as jsx211, jsxs as jsxs131 } from "react/jsx-runtime";
 var RuleValueFormField = ({
   form,
   identifier,
@@ -36845,7 +36855,7 @@ var RuleValueFormField = ({
     control: form.control,
     name: operator
   });
-  useEffect52(() => {
+  useEffect54(() => {
     const hasDirtyRules = Object.keys(form.formState.dirtyFields).length > 0;
     if (!hasDirtyRules) {
       return;
@@ -36856,14 +36866,14 @@ var RuleValueFormField = ({
       form.setValue(name, []);
     }
   }, [watchOperator]);
-  return /* @__PURE__ */ jsx210(
+  return /* @__PURE__ */ jsx211(
     Form.Field,
     {
       name,
       render: ({ field: { onChange, ref, ...field } }) => {
         if (attribute?.field_type === "number") {
-          return /* @__PURE__ */ jsxs130(Form.Item, { className: "basis-1/2", children: [
-            /* @__PURE__ */ jsx210(Form.Control, { children: /* @__PURE__ */ jsx210(
+          return /* @__PURE__ */ jsxs131(Form.Item, { className: "basis-1/2", children: [
+            /* @__PURE__ */ jsx211(Form.Control, { children: /* @__PURE__ */ jsx211(
               Input26,
               {
                 ...field,
@@ -36875,11 +36885,11 @@ var RuleValueFormField = ({
                 disabled: !fieldRule.attribute
               }
             ) }),
-            /* @__PURE__ */ jsx210(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx211(Form.ErrorMessage, {})
           ] });
         } else if (attribute?.field_type === "text") {
-          return /* @__PURE__ */ jsxs130(Form.Item, { className: "basis-1/2", children: [
-            /* @__PURE__ */ jsx210(Form.Control, { children: /* @__PURE__ */ jsx210(
+          return /* @__PURE__ */ jsxs131(Form.Item, { className: "basis-1/2", children: [
+            /* @__PURE__ */ jsx211(Form.Control, { children: /* @__PURE__ */ jsx211(
               Input26,
               {
                 ...field,
@@ -36889,11 +36899,11 @@ var RuleValueFormField = ({
                 disabled: !fieldRule.attribute
               }
             ) }),
-            /* @__PURE__ */ jsx210(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx211(Form.ErrorMessage, {})
           ] });
         } else {
-          return /* @__PURE__ */ jsxs130(Form.Item, { className: "basis-1/2", children: [
-            /* @__PURE__ */ jsx210(Form.Control, { children: /* @__PURE__ */ jsx210(
+          return /* @__PURE__ */ jsxs131(Form.Item, { className: "basis-1/2", children: [
+            /* @__PURE__ */ jsx211(Form.Control, { children: /* @__PURE__ */ jsx211(
               Combobox,
               {
                 ...field,
@@ -36904,7 +36914,7 @@ var RuleValueFormField = ({
                 onChange
               }
             ) }),
-            /* @__PURE__ */ jsx210(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx211(Form.ErrorMessage, {})
           ] });
         }
       }
@@ -36927,7 +36937,7 @@ var requiredProductRule = {
 };
 
 // packages/dashboard/src/routes/promotions/common/edit-rules/components/rules-form-field/rules-form-field.tsx
-import { jsx as jsx211, jsxs as jsxs131 } from "react/jsx-runtime";
+import { jsx as jsx212, jsxs as jsxs132 } from "react/jsx-runtime";
 var RulesFormField = ({
   form,
   ruleType,
@@ -36979,7 +36989,7 @@ var RulesFormField = ({
       enabled: !!promotion?.id || !!promotionType && !!applicationMethodType
     }
   );
-  useEffect53(() => {
+  useEffect55(() => {
     if (isLoading) {
       return;
     }
@@ -37014,19 +37024,19 @@ var RulesFormField = ({
     rules,
     promotion?.id
   ]);
-  return /* @__PURE__ */ jsxs131("div", { className: "flex flex-col", children: [
-    /* @__PURE__ */ jsx211(Heading47, { level: "h2", className: "mb-2", children: t2(
+  return /* @__PURE__ */ jsxs132("div", { className: "flex flex-col", children: [
+    /* @__PURE__ */ jsx212(Heading47, { level: "h2", className: "mb-2", children: t2(
       ruleType === "target-rules" ? `promotions.fields.conditions.${ruleType}.${applicationMethodTargetType}.title` : `promotions.fields.conditions.${ruleType}.title`
     ) }),
-    /* @__PURE__ */ jsx211(Text51, { className: "txt-small mb-6 text-ui-fg-subtle", children: t2(
+    /* @__PURE__ */ jsx212(Text52, { className: "txt-small mb-6 text-ui-fg-subtle", children: t2(
       ruleType === "target-rules" ? `promotions.fields.conditions.${ruleType}.${applicationMethodTargetType}.description` : `promotions.fields.conditions.${ruleType}.description`
     ) }),
     fields.map((fieldRule, index) => {
       const identifier = fieldRule.id;
-      return /* @__PURE__ */ jsxs131(Fragment23, { children: [
-        /* @__PURE__ */ jsxs131("div", { className: "flex flex-row gap-2 rounded-xl border border-ui-border-base bg-ui-bg-subtle px-2 py-2", children: [
-          /* @__PURE__ */ jsxs131("div", { className: "grow", children: [
-            /* @__PURE__ */ jsx211(
+      return /* @__PURE__ */ jsxs132(Fragment23, { children: [
+        /* @__PURE__ */ jsxs132("div", { className: "flex flex-row gap-2 rounded-xl border border-ui-border-base bg-ui-bg-subtle px-2 py-2", children: [
+          /* @__PURE__ */ jsxs132("div", { className: "grow", children: [
+            /* @__PURE__ */ jsx212(
               Form.Field,
               {
                 name: `${scope}.${index}.attribute`,
@@ -37059,23 +37069,23 @@ var RulesFormField = ({
                     update(index, fieldRuleOverrides);
                     onChange(e);
                   };
-                  return /* @__PURE__ */ jsxs131(Form.Item, { className: "mb-2", children: [
-                    fieldRule.required && /* @__PURE__ */ jsx211("div", { className: "flex items-center px-2", children: /* @__PURE__ */ jsx211("p", { className: "text txt-small text-ui-fg-muted", children: t2("promotions.form.required") }) }),
-                    /* @__PURE__ */ jsx211(Form.Control, { children: !disabled ? /* @__PURE__ */ jsxs131(
-                      Select6,
+                  return /* @__PURE__ */ jsxs132(Form.Item, { className: "mb-2", children: [
+                    fieldRule.required && /* @__PURE__ */ jsx212("div", { className: "flex items-center px-2", children: /* @__PURE__ */ jsx212("p", { className: "text txt-small text-ui-fg-muted", children: t2("promotions.form.required") }) }),
+                    /* @__PURE__ */ jsx212(Form.Control, { children: !disabled ? /* @__PURE__ */ jsxs132(
+                      Select7,
                       {
                         dir: direction,
                         ...fieldProps,
                         onValueChange,
                         disabled: fieldRule.required,
                         children: [
-                          /* @__PURE__ */ jsx211(
-                            Select6.Trigger,
+                          /* @__PURE__ */ jsx212(
+                            Select7.Trigger,
                             {
                               ref,
                               className: "bg-ui-bg-base",
-                              children: /* @__PURE__ */ jsx211(
-                                Select6.Value,
+                              children: /* @__PURE__ */ jsx212(
+                                Select7.Value,
                                 {
                                   placeholder: t2(
                                     "promotions.form.selectAttribute"
@@ -37084,17 +37094,17 @@ var RulesFormField = ({
                               )
                             }
                           ),
-                          /* @__PURE__ */ jsx211(Select6.Content, { children: attributeOptions?.map((c, i) => /* @__PURE__ */ jsx211(
-                            Select6.Item,
+                          /* @__PURE__ */ jsx212(Select7.Content, { children: attributeOptions?.map((c, i) => /* @__PURE__ */ jsx212(
+                            Select7.Item,
                             {
                               value: c.value,
-                              children: /* @__PURE__ */ jsx211("span", { className: "text-ui-fg-subtle", children: c.label })
+                              children: /* @__PURE__ */ jsx212("span", { className: "text-ui-fg-subtle", children: c.label })
                             },
                             `${identifier}-attribute-option-${i}`
                           )) })
                         ]
                       }
-                    ) : /* @__PURE__ */ jsx211(
+                    ) : /* @__PURE__ */ jsx212(
                       DisabledField,
                       {
                         label: attributeOptions?.find(
@@ -37103,13 +37113,13 @@ var RulesFormField = ({
                         field
                       }
                     ) }),
-                    /* @__PURE__ */ jsx211(Form.ErrorMessage, {})
+                    /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
                   ] });
                 }
               }
             ),
-            /* @__PURE__ */ jsxs131("div", { className: "flex gap-2", children: [
-              /* @__PURE__ */ jsx211(
+            /* @__PURE__ */ jsxs132("div", { className: "flex gap-2", children: [
+              /* @__PURE__ */ jsx212(
                 Form.Field,
                 {
                   name: `${scope}.${index}.operator`,
@@ -37124,27 +37134,27 @@ var RulesFormField = ({
                       key: `${identifier}-operator-option-${idx}`
                     })) || [];
                     const disabled = !!fieldRule.attribute && options?.length <= 1;
-                    return /* @__PURE__ */ jsxs131(Form.Item, { className: "basis-1/2", children: [
-                      /* @__PURE__ */ jsx211(Form.Control, { children: !disabled ? /* @__PURE__ */ jsxs131(
-                        Select6,
+                    return /* @__PURE__ */ jsxs132(Form.Item, { className: "basis-1/2", children: [
+                      /* @__PURE__ */ jsx212(Form.Control, { children: !disabled ? /* @__PURE__ */ jsxs132(
+                        Select7,
                         {
                           dir: direction,
                           ...fieldProps,
                           disabled: !fieldRule.attribute,
                           onValueChange: onChange,
                           children: [
-                            /* @__PURE__ */ jsx211(
-                              Select6.Trigger,
+                            /* @__PURE__ */ jsx212(
+                              Select7.Trigger,
                               {
                                 ref,
                                 className: "bg-ui-bg-base",
-                                children: /* @__PURE__ */ jsx211(Select6.Value, { placeholder: "Select Operator" })
+                                children: /* @__PURE__ */ jsx212(Select7.Value, { placeholder: "Select Operator" })
                               }
                             ),
-                            /* @__PURE__ */ jsx211(Select6.Content, { children: options?.map((c) => /* @__PURE__ */ jsx211(Select6.Item, { value: c.value, children: /* @__PURE__ */ jsx211("span", { className: "text-ui-fg-subtle", children: c.label }) }, c.key)) })
+                            /* @__PURE__ */ jsx212(Select7.Content, { children: options?.map((c) => /* @__PURE__ */ jsx212(Select7.Item, { value: c.value, children: /* @__PURE__ */ jsx212("span", { className: "text-ui-fg-subtle", children: c.label }) }, c.key)) })
                           ]
                         }
-                      ) : /* @__PURE__ */ jsx211(
+                      ) : /* @__PURE__ */ jsx212(
                         DisabledField,
                         {
                           label: options.find(
@@ -37153,12 +37163,12 @@ var RulesFormField = ({
                           field
                         }
                       ) }),
-                      /* @__PURE__ */ jsx211(Form.ErrorMessage, {})
+                      /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
                     ] });
                   }
                 }
               ),
-              /* @__PURE__ */ jsx211(
+              /* @__PURE__ */ jsx212(
                 RuleValueFormField,
                 {
                   form,
@@ -37174,7 +37184,7 @@ var RulesFormField = ({
               )
             ] })
           ] }),
-          /* @__PURE__ */ jsx211("div", { className: "size-7 flex-none self-center", children: !fieldRule.required && /* @__PURE__ */ jsx211(
+          /* @__PURE__ */ jsx212("div", { className: "size-7 flex-none self-center", children: !fieldRule.required && /* @__PURE__ */ jsx212(
             IconButton19,
             {
               size: "small",
@@ -37187,18 +37197,18 @@ var RulesFormField = ({
                   remove(index);
                 }
               },
-              children: /* @__PURE__ */ jsx211(XMarkMini9, {})
+              children: /* @__PURE__ */ jsx212(XMarkMini9, {})
             }
           ) })
         ] }),
-        index < fields.length - 1 && /* @__PURE__ */ jsxs131("div", { className: "relative px-6 py-3", children: [
-          /* @__PURE__ */ jsx211("div", { className: "absolute bottom-0 left-[40px] top-0 z-[-1] w-px border-ui-border-strong bg-[linear-gradient(var(--border-strong)_33%,rgba(255,255,255,0)_0%)] bg-size-[1px_3px] bg-repeat-y" }),
-          /* @__PURE__ */ jsx211(Badge15, { size: "2xsmall", className: "text-xs", children: t2("promotions.form.and") })
+        index < fields.length - 1 && /* @__PURE__ */ jsxs132("div", { className: "relative px-6 py-3", children: [
+          /* @__PURE__ */ jsx212("div", { className: "absolute bottom-0 left-[40px] top-0 z-[-1] w-px border-ui-border-strong bg-[linear-gradient(var(--border-strong)_33%,rgba(255,255,255,0)_0%)] bg-size-[1px_3px] bg-repeat-y" }),
+          /* @__PURE__ */ jsx212(Badge16, { size: "2xsmall", className: "text-xs", children: t2("promotions.form.and") })
         ] })
       ] }, `${fieldRule.id}.${index}.${fieldRule.attribute}`);
     }),
-    /* @__PURE__ */ jsxs131("div", { className: fields.length ? "mt-6" : "", children: [
-      /* @__PURE__ */ jsx211(
+    /* @__PURE__ */ jsxs132("div", { className: fields.length ? "mt-6" : "", children: [
+      /* @__PURE__ */ jsx212(
         Button51,
         {
           type: "button",
@@ -37215,7 +37225,7 @@ var RulesFormField = ({
           children: t2("promotions.fields.addCondition")
         }
       ),
-      !!fields.length && /* @__PURE__ */ jsx211(
+      !!fields.length && /* @__PURE__ */ jsx212(
         Button51,
         {
           type: "button",
@@ -37236,9 +37246,9 @@ var RulesFormField = ({
 };
 var DisabledField = forwardRef9(
   ({ label, field }, ref) => {
-    return /* @__PURE__ */ jsxs131("div", { children: [
-      /* @__PURE__ */ jsx211("div", { className: "txt-compact-small h-8 rounded-md bg-ui-bg-component px-2 py-1.5 text-ui-fg-base shadow-borders-base", children: label }),
-      /* @__PURE__ */ jsx211("input", { ...field, ref, disabled: true, hidden: true })
+    return /* @__PURE__ */ jsxs132("div", { children: [
+      /* @__PURE__ */ jsx212("div", { className: "txt-compact-small h-8 rounded-md bg-ui-bg-component px-2 py-1.5 text-ui-fg-base shadow-borders-base", children: label }),
+      /* @__PURE__ */ jsx212("input", { ...field, ref, disabled: true, hidden: true })
     ] });
   }
 );
@@ -37254,8 +37264,8 @@ function isBusinessOnlyPromotion(promotion) {
 
 // packages/dashboard/src/routes/promotions/promotion-add-campaign/components/add-campaign-promotion-form/add-campaign-promotion-form.tsx
 import { zodResolver as zodResolver21 } from "@hookform/resolvers/zod";
-import { Button as Button52, RadioGroup as RadioGroup5, Text as Text54, toast as toast46 } from "@medusajs/ui";
-import { useEffect as useEffect55 } from "react";
+import { Button as Button52, RadioGroup as RadioGroup5, Text as Text55, toast as toast46 } from "@medusajs/ui";
+import { useEffect as useEffect57 } from "react";
 import { useForm as useForm22, useWatch as useWatch15 } from "react-hook-form";
 import { useTranslation as useTranslation159 } from "react-i18next";
 import * as zod6 from "zod";
@@ -37267,14 +37277,14 @@ import {
   Heading as Heading48,
   Input as Input27,
   RadioGroup as RadioGroup4,
-  Select as Select7,
-  Text as Text52,
+  Select as Select8,
+  Text as Text53,
   Textarea as Textarea6
 } from "@medusajs/ui";
-import { useEffect as useEffect54 } from "react";
+import { useEffect as useEffect56 } from "react";
 import { useWatch as useWatch14 } from "react-hook-form";
 import { useTranslation as useTranslation157 } from "react-i18next";
-import { jsx as jsx212, jsxs as jsxs132 } from "react/jsx-runtime";
+import { jsx as jsx213, jsxs as jsxs133 } from "react/jsx-runtime";
 var CreateCampaignFormFields = ({
   form,
   fieldScope = ""
@@ -37296,7 +37306,7 @@ var CreateCampaignFormFields = ({
     name: `application_method.currency_code`
   });
   const currency = currencyValue || promotionCurrencyValue;
-  useEffect54(() => {
+  useEffect56(() => {
     form.setValue(`${fieldScope}budget.limit`, null);
     if (isTypeSpend) {
       form.setValue(`campaign.budget.currency_code`, promotionCurrencyValue);
@@ -37311,67 +37321,67 @@ var CreateCampaignFormFields = ({
       form.setValue("campaign.budget.currency_code", promotionCurrencyValue);
     }
   }
-  return /* @__PURE__ */ jsxs132("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8", children: [
-    /* @__PURE__ */ jsxs132("div", { children: [
-      /* @__PURE__ */ jsx212(Heading48, { children: t2("campaigns.create.header") }),
-      /* @__PURE__ */ jsx212(Text52, { size: "small", className: "text-ui-fg-subtle", children: t2("campaigns.create.hint") })
+  return /* @__PURE__ */ jsxs133("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8", children: [
+    /* @__PURE__ */ jsxs133("div", { children: [
+      /* @__PURE__ */ jsx213(Heading48, { children: t2("campaigns.create.header") }),
+      /* @__PURE__ */ jsx213(Text53, { size: "small", className: "text-ui-fg-subtle", children: t2("campaigns.create.hint") })
     ] }),
-    /* @__PURE__ */ jsxs132("div", { className: "flex flex-col gap-y-4", children: [
-      /* @__PURE__ */ jsxs132("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
-        /* @__PURE__ */ jsx212(
+    /* @__PURE__ */ jsxs133("div", { className: "flex flex-col gap-y-4", children: [
+      /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
+        /* @__PURE__ */ jsx213(
           Form.Field,
           {
             control: form.control,
             name: `${fieldScope}name`,
             render: ({ field }) => {
-              return /* @__PURE__ */ jsxs132(Form.Item, { children: [
-                /* @__PURE__ */ jsx212(Form.Label, { children: t2("fields.name") }),
-                /* @__PURE__ */ jsx212(Form.Control, { children: /* @__PURE__ */ jsx212(Input27, { ...field }) }),
-                /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
+              return /* @__PURE__ */ jsxs133(Form.Item, { children: [
+                /* @__PURE__ */ jsx213(Form.Label, { children: t2("fields.name") }),
+                /* @__PURE__ */ jsx213(Form.Control, { children: /* @__PURE__ */ jsx213(Input27, { ...field }) }),
+                /* @__PURE__ */ jsx213(Form.ErrorMessage, {})
               ] });
             }
           }
         ),
-        /* @__PURE__ */ jsx212(
+        /* @__PURE__ */ jsx213(
           Form.Field,
           {
             control: form.control,
             name: `${fieldScope}campaign_identifier`,
             render: ({ field }) => {
-              return /* @__PURE__ */ jsxs132(Form.Item, { children: [
-                /* @__PURE__ */ jsx212(Form.Label, { children: t2("campaigns.fields.identifier") }),
-                /* @__PURE__ */ jsx212(Form.Control, { children: /* @__PURE__ */ jsx212(Input27, { ...field }) }),
-                /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
+              return /* @__PURE__ */ jsxs133(Form.Item, { children: [
+                /* @__PURE__ */ jsx213(Form.Label, { children: t2("campaigns.fields.identifier") }),
+                /* @__PURE__ */ jsx213(Form.Control, { children: /* @__PURE__ */ jsx213(Input27, { ...field }) }),
+                /* @__PURE__ */ jsx213(Form.ErrorMessage, {})
               ] });
             }
           }
         )
       ] }),
-      /* @__PURE__ */ jsx212(
+      /* @__PURE__ */ jsx213(
         Form.Field,
         {
           control: form.control,
           name: `${fieldScope}description`,
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs132(Form.Item, { children: [
-              /* @__PURE__ */ jsx212(Form.Label, { optional: true, children: t2("fields.description") }),
-              /* @__PURE__ */ jsx212(Form.Control, { children: /* @__PURE__ */ jsx212(Textarea6, { ...field }) }),
-              /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
+            return /* @__PURE__ */ jsxs133(Form.Item, { children: [
+              /* @__PURE__ */ jsx213(Form.Label, { optional: true, children: t2("fields.description") }),
+              /* @__PURE__ */ jsx213(Form.Control, { children: /* @__PURE__ */ jsx213(Textarea6, { ...field }) }),
+              /* @__PURE__ */ jsx213(Form.ErrorMessage, {})
             ] });
           }
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs132("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
-      /* @__PURE__ */ jsx212(
+    /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
+      /* @__PURE__ */ jsx213(
         Form.Field,
         {
           control: form.control,
           name: `${fieldScope}starts_at`,
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs132(Form.Item, { children: [
-              /* @__PURE__ */ jsx212(Form.Label, { optional: true, children: t2("campaigns.fields.start_date") }),
-              /* @__PURE__ */ jsx212(Form.Control, { children: /* @__PURE__ */ jsx212(
+            return /* @__PURE__ */ jsxs133(Form.Item, { children: [
+              /* @__PURE__ */ jsx213(Form.Label, { optional: true, children: t2("campaigns.fields.start_date") }),
+              /* @__PURE__ */ jsx213(Form.Control, { children: /* @__PURE__ */ jsx213(
                 DatePicker4,
                 {
                   granularity: "minute",
@@ -37379,20 +37389,20 @@ var CreateCampaignFormFields = ({
                   ...field
                 }
               ) }),
-              /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
+              /* @__PURE__ */ jsx213(Form.ErrorMessage, {})
             ] });
           }
         }
       ),
-      /* @__PURE__ */ jsx212(
+      /* @__PURE__ */ jsx213(
         Form.Field,
         {
           control: form.control,
           name: `${fieldScope}ends_at`,
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs132(Form.Item, { children: [
-              /* @__PURE__ */ jsx212(Form.Label, { optional: true, children: t2("campaigns.fields.end_date") }),
-              /* @__PURE__ */ jsx212(Form.Control, { children: /* @__PURE__ */ jsx212(
+            return /* @__PURE__ */ jsxs133(Form.Item, { children: [
+              /* @__PURE__ */ jsx213(Form.Label, { optional: true, children: t2("campaigns.fields.end_date") }),
+              /* @__PURE__ */ jsx213(Form.Control, { children: /* @__PURE__ */ jsx213(
                 DatePicker4,
                 {
                   granularity: "minute",
@@ -37400,31 +37410,31 @@ var CreateCampaignFormFields = ({
                   ...field
                 }
               ) }),
-              /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
+              /* @__PURE__ */ jsx213(Form.ErrorMessage, {})
             ] });
           }
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs132("div", { children: [
-      /* @__PURE__ */ jsx212(Heading48, { children: t2("campaigns.budget.create.header") }),
-      /* @__PURE__ */ jsx212(Text52, { size: "small", className: "text-ui-fg-subtle", children: t2("campaigns.budget.create.hint") })
+    /* @__PURE__ */ jsxs133("div", { children: [
+      /* @__PURE__ */ jsx213(Heading48, { children: t2("campaigns.budget.create.header") }),
+      /* @__PURE__ */ jsx213(Text53, { size: "small", className: "text-ui-fg-subtle", children: t2("campaigns.budget.create.hint") })
     ] }),
-    /* @__PURE__ */ jsx212(
+    /* @__PURE__ */ jsx213(
       Form.Field,
       {
         control: form.control,
         name: `${fieldScope}budget.type`,
         render: ({ field }) => {
-          return /* @__PURE__ */ jsxs132(Form.Item, { children: [
-            /* @__PURE__ */ jsx212(
+          return /* @__PURE__ */ jsxs133(Form.Item, { children: [
+            /* @__PURE__ */ jsx213(
               Form.Label,
               {
                 tooltip: fieldScope?.length && !currency ? t2("promotions.tooltips.campaignType") : void 0,
                 children: t2("campaigns.budget.fields.type")
               }
             ),
-            /* @__PURE__ */ jsx212(Form.Control, { children: /* @__PURE__ */ jsxs132(
+            /* @__PURE__ */ jsx213(Form.Control, { children: /* @__PURE__ */ jsxs133(
               RadioGroup4,
               {
                 dir: direction,
@@ -37432,7 +37442,7 @@ var CreateCampaignFormFields = ({
                 ...field,
                 onValueChange: field.onChange,
                 children: [
-                  /* @__PURE__ */ jsx212(
+                  /* @__PURE__ */ jsx213(
                     RadioGroup4.ChoiceBox,
                     {
                       className: "flex-1",
@@ -37441,7 +37451,7 @@ var CreateCampaignFormFields = ({
                       description: t2("campaigns.budget.type.usage.description")
                     }
                   ),
-                  /* @__PURE__ */ jsx212(
+                  /* @__PURE__ */ jsx213(
                     RadioGroup4.ChoiceBox,
                     {
                       className: "flex-1",
@@ -37454,41 +37464,41 @@ var CreateCampaignFormFields = ({
                 ]
               }
             ) }),
-            /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx213(Form.ErrorMessage, {})
           ] });
         }
       }
     ),
-    /* @__PURE__ */ jsxs132("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
-      isTypeSpend && /* @__PURE__ */ jsx212(
+    /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
+      isTypeSpend && /* @__PURE__ */ jsx213(
         Form.Field,
         {
           control: form.control,
           name: `${fieldScope}budget.currency_code`,
           render: ({ field: { onChange, ref, ...field } }) => {
-            return /* @__PURE__ */ jsxs132(Form.Item, { children: [
-              /* @__PURE__ */ jsx212(
+            return /* @__PURE__ */ jsxs133(Form.Item, { children: [
+              /* @__PURE__ */ jsx213(
                 Form.Label,
                 {
                   tooltip: fieldScope?.length && !currency ? t2("promotions.campaign_currency.tooltip") : void 0,
                   children: t2("fields.currency")
                 }
               ),
-              /* @__PURE__ */ jsx212(Form.Control, { children: /* @__PURE__ */ jsxs132(
-                Select7,
+              /* @__PURE__ */ jsx213(Form.Control, { children: /* @__PURE__ */ jsxs133(
+                Select8,
                 {
                   dir: direction,
                   ...field,
                   onValueChange: onChange,
                   disabled: !!fieldScope.length,
                   children: [
-                    /* @__PURE__ */ jsx212(Select7.Trigger, { ref, children: /* @__PURE__ */ jsx212(Select7.Value, {}) }),
-                    /* @__PURE__ */ jsx212(Select7.Content, { children: Object.values(currencies).filter(
+                    /* @__PURE__ */ jsx213(Select8.Trigger, { ref, children: /* @__PURE__ */ jsx213(Select8.Value, {}) }),
+                    /* @__PURE__ */ jsx213(Select8.Content, { children: Object.values(currencies).filter(
                       (currency2) => !!store?.supported_currencies?.find(
                         (c) => c.currency_code === currency2.code.toLocaleLowerCase()
                       )
-                    ).map((currency2) => /* @__PURE__ */ jsx212(
-                      Select7.Item,
+                    ).map((currency2) => /* @__PURE__ */ jsx213(
+                      Select8.Item,
                       {
                         value: currency2.code.toLowerCase(),
                         children: currency2.name
@@ -37498,26 +37508,26 @@ var CreateCampaignFormFields = ({
                   ]
                 }
               ) }),
-              /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
+              /* @__PURE__ */ jsx213(Form.ErrorMessage, {})
             ] });
           }
         }
       ),
-      /* @__PURE__ */ jsx212(
+      /* @__PURE__ */ jsx213(
         Form.Field,
         {
           control: form.control,
           name: `${fieldScope}budget.limit`,
           render: ({ field: { onChange, value: value2, ...field } }) => {
-            return /* @__PURE__ */ jsxs132(Form.Item, { className: "basis-1/2", children: [
-              /* @__PURE__ */ jsx212(
+            return /* @__PURE__ */ jsxs133(Form.Item, { className: "basis-1/2", children: [
+              /* @__PURE__ */ jsx213(
                 Form.Label,
                 {
                   tooltip: !currency && isTypeSpend ? t2("promotions.fields.amount.tooltip") : void 0,
                   children: t2("campaigns.budget.fields.limit")
                 }
               ),
-              /* @__PURE__ */ jsx212(Form.Control, { children: isTypeSpend ? /* @__PURE__ */ jsx212(
+              /* @__PURE__ */ jsx213(Form.Control, { children: isTypeSpend ? /* @__PURE__ */ jsx213(
                 CurrencyInput9,
                 {
                   min: 0,
@@ -37528,7 +37538,7 @@ var CreateCampaignFormFields = ({
                   value: value2,
                   disabled: !currency && isTypeSpend
                 }
-              ) : /* @__PURE__ */ jsx212(
+              ) : /* @__PURE__ */ jsx213(
                 Input27,
                 {
                   type: "number",
@@ -37543,19 +37553,19 @@ var CreateCampaignFormFields = ({
                 },
                 "usage"
               ) }),
-              /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
+              /* @__PURE__ */ jsx213(Form.ErrorMessage, {})
             ] });
           }
         }
       ),
-      !isTypeSpend && /* @__PURE__ */ jsx212(
+      !isTypeSpend && /* @__PURE__ */ jsx213(
         Form.Field,
         {
           control: form.control,
           name: `${fieldScope}budget.attribute`,
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs132(Form.Item, { className: "basis-1/2", children: [
-              /* @__PURE__ */ jsx212(
+            return /* @__PURE__ */ jsxs133(Form.Item, { className: "basis-1/2", children: [
+              /* @__PURE__ */ jsx213(
                 Form.Label,
                 {
                   tooltip: t2(
@@ -37564,7 +37574,7 @@ var CreateCampaignFormFields = ({
                   children: t2("campaigns.budget.fields.budgetAttribute")
                 }
               ),
-              /* @__PURE__ */ jsx212(Form.Control, { children: /* @__PURE__ */ jsx212(
+              /* @__PURE__ */ jsx213(Form.Control, { children: /* @__PURE__ */ jsx213(
                 Combobox,
                 {
                   ...field,
@@ -37594,7 +37604,7 @@ var CreateCampaignFormFields = ({
                 },
                 "attribute"
               ) }),
-              /* @__PURE__ */ jsx212(Form.ErrorMessage, {})
+              /* @__PURE__ */ jsx213(Form.ErrorMessage, {})
             ] });
           }
         }
@@ -37604,10 +37614,10 @@ var CreateCampaignFormFields = ({
 };
 
 // packages/dashboard/src/routes/promotions/promotion-add-campaign/components/add-campaign-promotion-form/campaign-details.tsx
-import { Heading as Heading49, Text as Text53 } from "@medusajs/ui";
+import { Heading as Heading49, Text as Text54 } from "@medusajs/ui";
 import { Fragment as Fragment24 } from "react";
 import { useTranslation as useTranslation158 } from "react-i18next";
-import { jsx as jsx213, jsxs as jsxs133 } from "react/jsx-runtime";
+import { jsx as jsx214, jsxs as jsxs134 } from "react/jsx-runtime";
 var translationKeyMap = {
   spend: "spend",
   usage: "usage",
@@ -37630,52 +37640,52 @@ var CampaignDetails = ({ campaign }) => {
   if (!campaign) {
     return;
   }
-  return /* @__PURE__ */ jsxs133(Fragment24, { children: [
-    /* @__PURE__ */ jsxs133("div", { children: [
-      /* @__PURE__ */ jsx213(Heading49, { level: "h2", className: "mb-4", children: t2("campaigns.details") }),
-      /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
-        /* @__PURE__ */ jsx213(Text53, { className: "font- txt-small-plus", children: t2("campaigns.fields.identifier") }),
-        /* @__PURE__ */ jsx213("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx213(Text53, { className: "txt-small", children: campaign.campaign_identifier || "-" }) })
+  return /* @__PURE__ */ jsxs134(Fragment24, { children: [
+    /* @__PURE__ */ jsxs134("div", { children: [
+      /* @__PURE__ */ jsx214(Heading49, { level: "h2", className: "mb-4", children: t2("campaigns.details") }),
+      /* @__PURE__ */ jsxs134("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
+        /* @__PURE__ */ jsx214(Text54, { className: "font- txt-small-plus", children: t2("campaigns.fields.identifier") }),
+        /* @__PURE__ */ jsx214("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx214(Text54, { className: "txt-small", children: campaign.campaign_identifier || "-" }) })
       ] }),
-      /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
-        /* @__PURE__ */ jsx213(Text53, { className: "txt-small-plus", children: t2("fields.description") }),
-        /* @__PURE__ */ jsx213("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx213(Text53, { className: "txt-small", children: campaign.description || "-" }) })
+      /* @__PURE__ */ jsxs134("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
+        /* @__PURE__ */ jsx214(Text54, { className: "txt-small-plus", children: t2("fields.description") }),
+        /* @__PURE__ */ jsx214("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx214(Text54, { className: "txt-small", children: campaign.description || "-" }) })
       ] }),
-      /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
-        /* @__PURE__ */ jsx213(Text53, { className: "txt-small-plus", children: t2("campaigns.fields.start_date") }),
-        /* @__PURE__ */ jsx213("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx213(Text53, { className: "txt-small", children: campaign.starts_at?.toString() || "-" }) })
+      /* @__PURE__ */ jsxs134("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
+        /* @__PURE__ */ jsx214(Text54, { className: "txt-small-plus", children: t2("campaigns.fields.start_date") }),
+        /* @__PURE__ */ jsx214("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx214(Text54, { className: "txt-small", children: campaign.starts_at?.toString() || "-" }) })
       ] }),
-      /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
-        /* @__PURE__ */ jsx213(Text53, { className: "txt-small-plus", children: t2("campaigns.fields.end_date") }),
-        /* @__PURE__ */ jsx213("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx213(Text53, { className: "txt-small", children: campaign.ends_at?.toString() || "-" }) })
+      /* @__PURE__ */ jsxs134("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
+        /* @__PURE__ */ jsx214(Text54, { className: "txt-small-plus", children: t2("campaigns.fields.end_date") }),
+        /* @__PURE__ */ jsx214("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx214(Text54, { className: "txt-small", children: campaign.ends_at?.toString() || "-" }) })
       ] })
     ] }),
-    /* @__PURE__ */ jsxs133("div", { children: [
-      /* @__PURE__ */ jsx213(Heading49, { level: "h2", className: "mb-4", children: t2("campaigns.budget.details") }),
-      /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
-        /* @__PURE__ */ jsx213(Text53, { className: "font- txt-small-plus", children: t2("campaigns.budget.fields.type") }),
-        /* @__PURE__ */ jsx213("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx213(Text53, { className: "txt-small truncate", children: t2(getTranslationKey(campaign.budget), {
+    /* @__PURE__ */ jsxs134("div", { children: [
+      /* @__PURE__ */ jsx214(Heading49, { level: "h2", className: "mb-4", children: t2("campaigns.budget.details") }),
+      /* @__PURE__ */ jsxs134("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
+        /* @__PURE__ */ jsx214(Text54, { className: "font- txt-small-plus", children: t2("campaigns.budget.fields.type") }),
+        /* @__PURE__ */ jsx214("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx214(Text54, { className: "txt-small truncate", children: t2(getTranslationKey(campaign.budget), {
           defaultValue: "-"
         }) }) })
       ] }),
-      /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
-        /* @__PURE__ */ jsx213(Text53, { className: "txt-small-plus", children: t2("campaigns.budget.fields.currency") }),
-        /* @__PURE__ */ jsx213("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx213(Text53, { className: "txt-small", children: campaign?.budget?.currency_code || "-" }) })
+      /* @__PURE__ */ jsxs134("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
+        /* @__PURE__ */ jsx214(Text54, { className: "txt-small-plus", children: t2("campaigns.budget.fields.currency") }),
+        /* @__PURE__ */ jsx214("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx214(Text54, { className: "txt-small", children: campaign?.budget?.currency_code || "-" }) })
       ] }),
-      /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
-        /* @__PURE__ */ jsx213(Text53, { className: "txt-small-plus", children: t2("campaigns.budget.fields.limit") }),
-        /* @__PURE__ */ jsx213("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx213(Text53, { className: "txt-small", children: campaign.budget?.limit || "-" }) })
+      /* @__PURE__ */ jsxs134("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
+        /* @__PURE__ */ jsx214(Text54, { className: "txt-small-plus", children: t2("campaigns.budget.fields.limit") }),
+        /* @__PURE__ */ jsx214("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx214(Text54, { className: "txt-small", children: campaign.budget?.limit || "-" }) })
       ] }),
-      /* @__PURE__ */ jsxs133("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
-        /* @__PURE__ */ jsx213(Text53, { className: "txt-small-plus", children: campaign.budget?.type === "use_by_attribute" ? t2("campaigns.fields.totalUsedByAttribute") : t2("campaigns.budget.fields.used") }),
-        /* @__PURE__ */ jsx213("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx213(Text53, { className: "txt-small", children: campaign.budget?.used || "-" }) })
+      /* @__PURE__ */ jsxs134("div", { className: "grid grid-cols-2 items-center py-1 text-ui-fg-subtle", children: [
+        /* @__PURE__ */ jsx214(Text54, { className: "txt-small-plus", children: campaign.budget?.type === "use_by_attribute" ? t2("campaigns.fields.totalUsedByAttribute") : t2("campaigns.budget.fields.used") }),
+        /* @__PURE__ */ jsx214("div", { className: "flex items-center gap-1", children: /* @__PURE__ */ jsx214(Text54, { className: "txt-small", children: campaign.budget?.used || "-" }) })
       ] })
     ] })
   ] });
 };
 
 // packages/dashboard/src/routes/promotions/promotion-add-campaign/components/add-campaign-promotion-form/add-campaign-promotion-form.tsx
-import { jsx as jsx214, jsxs as jsxs134 } from "react/jsx-runtime";
+import { jsx as jsx215, jsxs as jsxs135 } from "react/jsx-runtime";
 var EditPromotionSchema = zod6.object({
   campaign_id: zod6.string().optional().nullable(),
   campaign_choice: zod6.enum(["none", "existing"]).optional()
@@ -37720,18 +37730,18 @@ var AddCampaignPromotionFields = ({
       enabled: !!watchCampaignId && watchCampaignId !== unavailableCampaignId && !blockedContext
     }
   );
-  return /* @__PURE__ */ jsxs134("div", { className: "flex flex-col gap-y-8", children: [
-    unavailableCampaignId && /* @__PURE__ */ jsx214(Text54, { size: "small", role: "status", children: "The current campaign is unavailable in this purchase context. Choose an available campaign or proceed without one." }),
-    blockedContext && /* @__PURE__ */ jsx214(Text54, { size: "small", children: "Set business-only company availability on this promotion before choosing a business campaign." }),
-    /* @__PURE__ */ jsx214(
+  return /* @__PURE__ */ jsxs135("div", { className: "flex flex-col gap-y-8", children: [
+    unavailableCampaignId && /* @__PURE__ */ jsx215(Text55, { size: "small", role: "status", children: "The current campaign is unavailable in this purchase context. Choose an available campaign or proceed without one." }),
+    blockedContext && /* @__PURE__ */ jsx215(Text55, { size: "small", children: "Set business-only company availability on this promotion before choosing a business campaign." }),
+    /* @__PURE__ */ jsx215(
       Form.Field,
       {
         control: form.control,
         name: "campaign_choice",
         render: ({ field }) => {
-          return /* @__PURE__ */ jsxs134(Form.Item, { children: [
-            /* @__PURE__ */ jsx214(Form.Label, { children: t2("promotions.fields.campaign") }),
-            /* @__PURE__ */ jsx214(Form.Control, { children: /* @__PURE__ */ jsxs134(
+          return /* @__PURE__ */ jsxs135(Form.Item, { children: [
+            /* @__PURE__ */ jsx215(Form.Label, { children: t2("promotions.fields.campaign") }),
+            /* @__PURE__ */ jsx215(Form.Control, { children: /* @__PURE__ */ jsxs135(
               RadioGroup5,
               {
                 dir: direction,
@@ -37740,7 +37750,7 @@ var AddCampaignPromotionFields = ({
                 value: field.value,
                 onValueChange: field.onChange,
                 children: [
-                  /* @__PURE__ */ jsx214(
+                  /* @__PURE__ */ jsx215(
                     RadioGroup5.ChoiceBox,
                     {
                       value: "none",
@@ -37748,7 +37758,7 @@ var AddCampaignPromotionFields = ({
                       description: t2("promotions.form.campaign.none.description")
                     }
                   ),
-                  /* @__PURE__ */ jsx214(
+                  /* @__PURE__ */ jsx215(
                     RadioGroup5.ChoiceBox,
                     {
                       value: "existing",
@@ -37759,7 +37769,7 @@ var AddCampaignPromotionFields = ({
                       )
                     }
                   ),
-                  withNewCampaign && /* @__PURE__ */ jsx214(
+                  withNewCampaign && /* @__PURE__ */ jsx215(
                     RadioGroup5.ChoiceBox,
                     {
                       value: "new",
@@ -37772,20 +37782,20 @@ var AddCampaignPromotionFields = ({
                 ]
               }
             ) }),
-            /* @__PURE__ */ jsx214(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx215(Form.ErrorMessage, {})
           ] });
         }
       }
     ),
-    watchCampaignChoice === "existing" && /* @__PURE__ */ jsx214(
+    watchCampaignChoice === "existing" && /* @__PURE__ */ jsx215(
       Form.Field,
       {
         control: form.control,
         name: "campaign_id",
         render: ({ field: { onChange, ...field } }) => {
-          return /* @__PURE__ */ jsxs134(Form.Item, { children: [
-            /* @__PURE__ */ jsx214(Form.Label, { tooltip: t2("campaigns.fields.campaign_id.hint"), children: t2("promotions.form.campaign.existing.title") }),
-            /* @__PURE__ */ jsx214(Form.Control, { children: /* @__PURE__ */ jsx214(
+          return /* @__PURE__ */ jsxs135(Form.Item, { children: [
+            /* @__PURE__ */ jsx215(Form.Label, { tooltip: t2("campaigns.fields.campaign_id.hint"), children: t2("promotions.form.campaign.existing.title") }),
+            /* @__PURE__ */ jsx215(Form.Control, { children: /* @__PURE__ */ jsx215(
               Combobox,
               {
                 dir: direction,
@@ -37796,13 +37806,13 @@ var AddCampaignPromotionFields = ({
                 ...field
               }
             ) }),
-            /* @__PURE__ */ jsx214(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx215(Form.ErrorMessage, {})
           ] });
         }
       }
     ),
-    watchCampaignChoice === "new" && /* @__PURE__ */ jsx214(CreateCampaignFormFields, { form, fieldScope: "campaign." }),
-    /* @__PURE__ */ jsx214(CampaignDetails, { campaign: selectedCampaign })
+    watchCampaignChoice === "new" && /* @__PURE__ */ jsx215(CreateCampaignFormFields, { form, fieldScope: "campaign." }),
+    /* @__PURE__ */ jsx215(CampaignDetails, { campaign: selectedCampaign })
   ] });
 };
 var AddCampaignPromotionForm = ({
@@ -37839,7 +37849,7 @@ var AddCampaignPromotionForm = ({
     control: form.control,
     name: "campaign_choice"
   });
-  useEffect55(() => {
+  useEffect57(() => {
     if (watchCampaignChoice === "none") {
       setValue2("campaign_id", null);
     }
@@ -37847,13 +37857,13 @@ var AddCampaignPromotionForm = ({
       setValue2("campaign_id", originalId);
     }
   }, [watchCampaignChoice, setValue2, originalId]);
-  return /* @__PURE__ */ jsx214(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs134(
+  return /* @__PURE__ */ jsx215(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs135(
     KeyboundForm,
     {
       onSubmit: handleSubmit,
       className: "flex size-full flex-col overflow-hidden",
       children: [
-        /* @__PURE__ */ jsx214(RouteDrawer.Body, { className: "size-full overflow-auto", children: /* @__PURE__ */ jsx214(
+        /* @__PURE__ */ jsx215(RouteDrawer.Body, { className: "size-full overflow-auto", children: /* @__PURE__ */ jsx215(
           AddCampaignPromotionFields,
           {
             form,
@@ -37863,9 +37873,9 @@ var AddCampaignPromotionForm = ({
             promotionCurrencyCode: promotion.application_method?.currency_code
           }
         ) }),
-        /* @__PURE__ */ jsx214(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs134("div", { className: "flex items-center justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx214(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx214(Button52, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx214(Button52, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
+        /* @__PURE__ */ jsx215(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs135("div", { className: "flex items-center justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx215(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx215(Button52, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx215(Button52, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
         ] }) })
       ]
     }
@@ -37883,13 +37893,13 @@ import { useTranslation as useTranslation160 } from "react-i18next";
 import * as zod7 from "zod";
 
 // packages/dashboard/src/components/utilities/visually-hidden/visually-hidden.tsx
-import { jsx as jsx215 } from "react/jsx-runtime";
+import { jsx as jsx216 } from "react/jsx-runtime";
 var VisuallyHidden = ({ children }) => {
-  return /* @__PURE__ */ jsx215("span", { className: "sr-only", children });
+  return /* @__PURE__ */ jsx216("span", { className: "sr-only", children });
 };
 
 // packages/dashboard/src/routes/campaigns/campaign-create/components/create-campaign-form/create-campaign-form.tsx
-import { jsx as jsx216, jsxs as jsxs135 } from "react/jsx-runtime";
+import { jsx as jsx217, jsxs as jsxs136 } from "react/jsx-runtime";
 var CreateCampaignSchema = zod7.object({
   name: zod7.string().min(1),
   description: zod7.string().optional(),
@@ -37949,20 +37959,20 @@ var CreateCampaignForm = () => {
       }
     );
   });
-  return /* @__PURE__ */ jsx216(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs135(
+  return /* @__PURE__ */ jsx217(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs136(
     KeyboundForm,
     {
       onSubmit: handleSubmit,
       className: "flex size-full flex-col overflow-hidden",
       children: [
-        /* @__PURE__ */ jsxs135(RouteFocusModal.Header, { children: [
-          /* @__PURE__ */ jsx216(RouteFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsx216(VisuallyHidden, { children: t2("campaigns.create.title") }) }),
-          /* @__PURE__ */ jsx216(RouteFocusModal.Description, { asChild: true, children: /* @__PURE__ */ jsx216(VisuallyHidden, { children: t2("campaigns.create.description") }) })
+        /* @__PURE__ */ jsxs136(RouteFocusModal.Header, { children: [
+          /* @__PURE__ */ jsx217(RouteFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsx217(VisuallyHidden, { children: t2("campaigns.create.title") }) }),
+          /* @__PURE__ */ jsx217(RouteFocusModal.Description, { asChild: true, children: /* @__PURE__ */ jsx217(VisuallyHidden, { children: t2("campaigns.create.description") }) })
         ] }),
-        /* @__PURE__ */ jsx216(RouteFocusModal.Body, { className: "flex size-full flex-col items-center overflow-auto py-16", children: /* @__PURE__ */ jsx216(CreateCampaignFormFields, { form }) }),
-        /* @__PURE__ */ jsx216(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs135("div", { className: "flex items-center justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx216(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx216(Button53, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx216(
+        /* @__PURE__ */ jsx217(RouteFocusModal.Body, { className: "flex size-full flex-col items-center overflow-auto py-16", children: /* @__PURE__ */ jsx217(CreateCampaignFormFields, { form }) }),
+        /* @__PURE__ */ jsx217(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs136("div", { className: "flex items-center justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx217(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx217(Button53, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx217(
             Button53,
             {
               size: "small",
@@ -38164,7 +38174,7 @@ var templates = [
 ];
 
 // packages/dashboard/src/routes/promotions/promotion-create/components/create-promotion-form/create-promotion-form.tsx
-import { Fragment as Fragment25, jsx as jsx217, jsxs as jsxs136 } from "react/jsx-runtime";
+import { Fragment as Fragment25, jsx as jsx218, jsxs as jsxs137 } from "react/jsx-runtime";
 var defaultValues = {
   campaign_id: void 0,
   template_id: templates[0].id,
@@ -38190,8 +38200,8 @@ var defaultValues = {
 var CreatePromotionForm = () => {
   const targeting = useOfferTargeting();
   const spacePath2 = useSpacePath();
-  const [tab, setTab] = useState82("type" /* TYPE */);
-  const [tabState, setTabState] = useState82({
+  const [tab, setTab] = useState83("type" /* TYPE */);
+  const [tabState, setTabState] = useState83({
     ["type" /* TYPE */]: "in-progress",
     ["promotion" /* PROMOTION */]: "not-started",
     ["campaign" /* CAMPAIGN */]: "not-started"
@@ -38372,7 +38382,7 @@ var CreatePromotionForm = () => {
     control: form.control,
     name: "application_method.allocation"
   });
-  useEffect56(() => {
+  useEffect58(() => {
     if (watchAllocation === "across") {
       setValue2("application_method.max_quantity", null);
     }
@@ -38392,7 +38402,7 @@ var CreatePromotionForm = () => {
     control: form.control,
     name: "campaign_choice"
   });
-  useEffect56(() => {
+  useEffect58(() => {
     const formData = getValues2();
     if (watchCampaignChoice !== "existing") {
       setValue2("campaign_id", void 0);
@@ -38427,8 +38437,8 @@ var CreatePromotionForm = () => {
       form.setValue("application_method.currency_code", ruleValue);
     }
   }
-  return /* @__PURE__ */ jsx217(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs136(KeyboundForm, { className: "flex h-full flex-col", onSubmit: handleSubmit, children: [
-    /* @__PURE__ */ jsxs136(
+  return /* @__PURE__ */ jsx218(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs137(KeyboundForm, { className: "flex h-full flex-col", onSubmit: handleSubmit, children: [
+    /* @__PURE__ */ jsxs137(
       ProgressTabs3,
       {
         dir: direction,
@@ -38436,8 +38446,8 @@ var CreatePromotionForm = () => {
         onValueChange: (tab2) => handleTabChange(tab2),
         className: "flex h-full flex-col overflow-hidden",
         children: [
-          /* @__PURE__ */ jsx217(RouteFocusModal.Header, { children: /* @__PURE__ */ jsx217("div", { className: "flex w-full items-center justify-between gap-x-4", children: /* @__PURE__ */ jsx217("div", { className: "-my-2 w-full max-w-[600px] border-l", children: /* @__PURE__ */ jsxs136(ProgressTabs3.List, { className: "grid w-full grid-cols-3", children: [
-            /* @__PURE__ */ jsx217(
+          /* @__PURE__ */ jsx218(RouteFocusModal.Header, { children: /* @__PURE__ */ jsx218("div", { className: "flex w-full items-center justify-between gap-x-4", children: /* @__PURE__ */ jsx218("div", { className: "-my-2 w-full max-w-[600px] border-l", children: /* @__PURE__ */ jsxs137(ProgressTabs3.List, { className: "grid w-full grid-cols-3", children: [
+            /* @__PURE__ */ jsx218(
               ProgressTabs3.Trigger,
               {
                 className: "w-full",
@@ -38446,7 +38456,7 @@ var CreatePromotionForm = () => {
                 children: t2("promotions.tabs.template")
               }
             ),
-            /* @__PURE__ */ jsx217(
+            /* @__PURE__ */ jsx218(
               ProgressTabs3.Trigger,
               {
                 className: "w-full",
@@ -38455,7 +38465,7 @@ var CreatePromotionForm = () => {
                 children: t2("promotions.tabs.details")
               }
             ),
-            /* @__PURE__ */ jsx217(
+            /* @__PURE__ */ jsx218(
               ProgressTabs3.Trigger,
               {
                 className: "w-full",
@@ -38465,21 +38475,21 @@ var CreatePromotionForm = () => {
               }
             )
           ] }) }) }) }),
-          /* @__PURE__ */ jsxs136(RouteFocusModal.Body, { className: "size-full overflow-hidden", children: [
-            /* @__PURE__ */ jsx217(
+          /* @__PURE__ */ jsxs137(RouteFocusModal.Body, { className: "size-full overflow-hidden", children: [
+            /* @__PURE__ */ jsx218(
               ProgressTabs3.Content,
               {
                 value: "type" /* TYPE */,
                 className: "size-full overflow-y-auto",
-                children: /* @__PURE__ */ jsx217("div", { className: "flex size-full flex-col items-center", children: /* @__PURE__ */ jsx217("div", { className: "w-full max-w-[720px] py-16", children: /* @__PURE__ */ jsx217(
+                children: /* @__PURE__ */ jsx218("div", { className: "flex size-full flex-col items-center", children: /* @__PURE__ */ jsx218("div", { className: "w-full max-w-[720px] py-16", children: /* @__PURE__ */ jsx218(
                   Form.Field,
                   {
                     control: form.control,
                     name: "template_id",
                     render: ({ field }) => {
-                      return /* @__PURE__ */ jsxs136(Form.Item, { children: [
-                        /* @__PURE__ */ jsx217(Form.Label, { children: t2("promotions.fields.type") }),
-                        /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsx217(
+                      return /* @__PURE__ */ jsxs137(Form.Item, { children: [
+                        /* @__PURE__ */ jsx218(Form.Label, { children: t2("promotions.fields.type") }),
+                        /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsx218(
                           RadioGroup6,
                           {
                             dir: direction,
@@ -38487,7 +38497,7 @@ var CreatePromotionForm = () => {
                             ...field,
                             onValueChange: field.onChange,
                             children: templates.map((template) => {
-                              return /* @__PURE__ */ jsx217(
+                              return /* @__PURE__ */ jsx218(
                                 RadioGroup6.ChoiceBox,
                                 {
                                   value: template.id,
@@ -38500,23 +38510,23 @@ var CreatePromotionForm = () => {
                           },
                           "template_id"
                         ) }),
-                        /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                        /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                       ] });
                     }
                   }
                 ) }) })
               }
             ),
-            /* @__PURE__ */ jsx217(
+            /* @__PURE__ */ jsx218(
               ProgressTabs3.Content,
               {
                 value: "promotion" /* PROMOTION */,
                 className: "size-full overflow-y-auto",
-                children: /* @__PURE__ */ jsx217("div", { className: "flex size-full flex-col items-center", children: /* @__PURE__ */ jsxs136("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8 py-16", children: [
-                  /* @__PURE__ */ jsxs136(Heading50, { level: "h1", className: "text-fg-base", children: [
+                children: /* @__PURE__ */ jsx218("div", { className: "flex size-full flex-col items-center", children: /* @__PURE__ */ jsxs137("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8 py-16", children: [
+                  /* @__PURE__ */ jsxs137(Heading50, { level: "h1", className: "text-fg-base", children: [
                     t2(`promotions.sections.details`),
-                    currentTemplate?.title && /* @__PURE__ */ jsx217(
-                      Badge16,
+                    currentTemplate?.title && /* @__PURE__ */ jsx218(
+                      Badge17,
                       {
                         className: "ml-2 align-middle",
                         color: "grey",
@@ -38526,7 +38536,7 @@ var CreatePromotionForm = () => {
                       }
                     )
                   ] }),
-                  form.formState.errors.root && /* @__PURE__ */ jsx217(
+                  form.formState.errors.root && /* @__PURE__ */ jsx218(
                     Alert9,
                     {
                       variant: "error",
@@ -38535,15 +38545,15 @@ var CreatePromotionForm = () => {
                       children: form.formState.errors.root.message
                     }
                   ),
-                  /* @__PURE__ */ jsx217(
+                  /* @__PURE__ */ jsx218(
                     Form.Field,
                     {
                       control: form.control,
                       name: "is_automatic",
                       render: ({ field }) => {
-                        return /* @__PURE__ */ jsxs136(Form.Item, { children: [
-                          /* @__PURE__ */ jsx217(Form.Label, { children: t2("promotions.form.method.label") }),
-                          /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsxs136(
+                        return /* @__PURE__ */ jsxs137(Form.Item, { children: [
+                          /* @__PURE__ */ jsx218(Form.Label, { children: t2("promotions.form.method.label") }),
+                          /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsxs137(
                             RadioGroup6,
                             {
                               dir: direction,
@@ -38552,7 +38562,7 @@ var CreatePromotionForm = () => {
                               value: field.value,
                               onValueChange: field.onChange,
                               children: [
-                                /* @__PURE__ */ jsx217(
+                                /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "false",
@@ -38563,7 +38573,7 @@ var CreatePromotionForm = () => {
                                     className: clx49("basis-1/2")
                                   }
                                 ),
-                                /* @__PURE__ */ jsx217(
+                                /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "true",
@@ -38579,20 +38589,20 @@ var CreatePromotionForm = () => {
                               ]
                             }
                           ) }),
-                          /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                          /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                         ] });
                       }
                     }
                   ),
-                  /* @__PURE__ */ jsx217(
+                  /* @__PURE__ */ jsx218(
                     Form.Field,
                     {
                       control: form.control,
                       name: "status",
                       render: ({ field }) => {
-                        return /* @__PURE__ */ jsxs136(Form.Item, { children: [
-                          /* @__PURE__ */ jsx217(Form.Label, { children: t2("promotions.form.status.label") }),
-                          /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsxs136(
+                        return /* @__PURE__ */ jsxs137(Form.Item, { children: [
+                          /* @__PURE__ */ jsx218(Form.Label, { children: t2("promotions.form.status.label") }),
+                          /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsxs137(
                             RadioGroup6,
                             {
                               dir: direction,
@@ -38601,7 +38611,7 @@ var CreatePromotionForm = () => {
                               value: field.value,
                               onValueChange: field.onChange,
                               children: [
-                                /* @__PURE__ */ jsx217(
+                                /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "draft",
@@ -38612,7 +38622,7 @@ var CreatePromotionForm = () => {
                                     className: clx49("basis-1/2")
                                   }
                                 ),
-                                /* @__PURE__ */ jsx217(
+                                /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "active",
@@ -38626,32 +38636,32 @@ var CreatePromotionForm = () => {
                               ]
                             }
                           ) }),
-                          /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                          /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                         ] });
                       }
                     }
                   ),
-                  /* @__PURE__ */ jsx217("div", { className: "flex gap-y-4", children: /* @__PURE__ */ jsx217(
+                  /* @__PURE__ */ jsx218("div", { className: "flex gap-y-4", children: /* @__PURE__ */ jsx218(
                     Form.Field,
                     {
                       control: form.control,
                       name: "code",
                       render: ({ field }) => {
-                        return /* @__PURE__ */ jsxs136(Form.Item, { className: "basis-1/2", children: [
-                          /* @__PURE__ */ jsx217(Form.Label, { children: t2("promotions.form.code.title") }),
-                          /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsx217(Input28, { ...field, placeholder: "SUMMER15" }) }),
-                          /* @__PURE__ */ jsx217(
-                            Text55,
+                        return /* @__PURE__ */ jsxs137(Form.Item, { className: "basis-1/2", children: [
+                          /* @__PURE__ */ jsx218(Form.Label, { children: t2("promotions.form.code.title") }),
+                          /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsx218(Input28, { ...field, placeholder: "SUMMER15" }) }),
+                          /* @__PURE__ */ jsx218(
+                            Text56,
                             {
                               size: "small",
                               leading: "compact",
                               className: "text-ui-fg-subtle",
-                              children: /* @__PURE__ */ jsx217(
+                              children: /* @__PURE__ */ jsx218(
                                 Trans5,
                                 {
                                   t: t2,
                                   i18nKey: "promotions.form.code.description",
-                                  components: [/* @__PURE__ */ jsx217("br", {}, "break")]
+                                  components: [/* @__PURE__ */ jsx218("br", {}, "break")]
                                 }
                               )
                             }
@@ -38662,9 +38672,9 @@ var CreatePromotionForm = () => {
                   ) }),
                   !currentTemplate?.hiddenFields?.includes(
                     "is_tax_inclusive"
-                  ) && /* @__PURE__ */ jsxs136(Fragment25, { children: [
-                    /* @__PURE__ */ jsx217(Divider5, {}),
-                    /* @__PURE__ */ jsx217("div", { className: "flex gap-x-2 gap-y-4", children: /* @__PURE__ */ jsx217(
+                  ) && /* @__PURE__ */ jsxs137(Fragment25, { children: [
+                    /* @__PURE__ */ jsx218(Divider5, {}),
+                    /* @__PURE__ */ jsx218("div", { className: "flex gap-x-2 gap-y-4", children: /* @__PURE__ */ jsx218(
                       Form.Field,
                       {
                         control: form.control,
@@ -38672,15 +38682,15 @@ var CreatePromotionForm = () => {
                         render: ({
                           field: { onChange, value: value2, ...field }
                         }) => {
-                          return /* @__PURE__ */ jsxs136(Form.Item, { className: "basis-full", children: [
-                            /* @__PURE__ */ jsxs136("div", { className: "flex items-center justify-between", children: [
-                              /* @__PURE__ */ jsxs136("div", { className: "block", children: [
-                                /* @__PURE__ */ jsx217(Form.Label, { children: t2("promotions.form.taxInclusive.title") }),
-                                /* @__PURE__ */ jsx217(Form.Hint, { className: "mt-1!", children: t2(
+                          return /* @__PURE__ */ jsxs137(Form.Item, { className: "basis-full", children: [
+                            /* @__PURE__ */ jsxs137("div", { className: "flex items-center justify-between", children: [
+                              /* @__PURE__ */ jsxs137("div", { className: "block", children: [
+                                /* @__PURE__ */ jsx218(Form.Label, { children: t2("promotions.form.taxInclusive.title") }),
+                                /* @__PURE__ */ jsx218(Form.Hint, { className: "mt-1!", children: t2(
                                   "promotions.form.taxInclusive.description"
                                 ) })
                               ] }),
-                              /* @__PURE__ */ jsx217(Form.Control, { className: "mr-2 self-center", children: /* @__PURE__ */ jsx217(
+                              /* @__PURE__ */ jsx218(Form.Control, { className: "mr-2 self-center", children: /* @__PURE__ */ jsx218(
                                 Switch9,
                                 {
                                   dir: "ltr",
@@ -38691,21 +38701,21 @@ var CreatePromotionForm = () => {
                                 }
                               ) })
                             ] }),
-                            /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                            /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                           ] });
                         }
                       }
                     ) })
                   ] }),
-                  !currentTemplate?.hiddenFields?.includes("type") && /* @__PURE__ */ jsx217(
+                  !currentTemplate?.hiddenFields?.includes("type") && /* @__PURE__ */ jsx218(
                     Form.Field,
                     {
                       control: form.control,
                       name: "type",
                       render: ({ field }) => {
-                        return /* @__PURE__ */ jsxs136(Form.Item, { children: [
-                          /* @__PURE__ */ jsx217(Form.Label, { children: t2("promotions.fields.type") }),
-                          /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsxs136(
+                        return /* @__PURE__ */ jsxs137(Form.Item, { children: [
+                          /* @__PURE__ */ jsx218(Form.Label, { children: t2("promotions.fields.type") }),
+                          /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsxs137(
                             RadioGroup6,
                             {
                               dir: direction,
@@ -38713,7 +38723,7 @@ var CreatePromotionForm = () => {
                               ...field,
                               onValueChange: field.onChange,
                               children: [
-                                /* @__PURE__ */ jsx217(
+                                /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "standard",
@@ -38726,7 +38736,7 @@ var CreatePromotionForm = () => {
                                     className: clx49("basis-1/2")
                                   }
                                 ),
-                                /* @__PURE__ */ jsx217(
+                                /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "buyget",
@@ -38740,27 +38750,27 @@ var CreatePromotionForm = () => {
                               ]
                             }
                           ) }),
-                          /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                          /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                         ] });
                       }
                     }
                   ),
-                  /* @__PURE__ */ jsx217(Divider5, {}),
+                  /* @__PURE__ */ jsx218(Divider5, {}),
                   targeting.fields,
-                  /* @__PURE__ */ jsx217(RulesFormField, { form, ruleType: "rules" }),
+                  /* @__PURE__ */ jsx218(RulesFormField, { form, ruleType: "rules" }),
                   !currentTemplate?.hiddenFields?.includes(
                     "application_method.type"
-                  ) && /* @__PURE__ */ jsxs136(Fragment25, { children: [
-                    /* @__PURE__ */ jsx217(Divider5, {}),
-                    /* @__PURE__ */ jsx217(
+                  ) && /* @__PURE__ */ jsxs137(Fragment25, { children: [
+                    /* @__PURE__ */ jsx218(Divider5, {}),
+                    /* @__PURE__ */ jsx218(
                       Form.Field,
                       {
                         control: form.control,
                         name: "application_method.type",
                         render: ({ field }) => {
-                          return /* @__PURE__ */ jsxs136(Form.Item, { children: [
-                            /* @__PURE__ */ jsx217(Form.Label, { children: t2("promotions.fields.value_type") }),
-                            /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsxs136(
+                          return /* @__PURE__ */ jsxs137(Form.Item, { children: [
+                            /* @__PURE__ */ jsx218(Form.Label, { children: t2("promotions.fields.value_type") }),
+                            /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsxs137(
                               RadioGroup6,
                               {
                                 dir: direction,
@@ -38768,7 +38778,7 @@ var CreatePromotionForm = () => {
                                 ...field,
                                 onValueChange: field.onChange,
                                 children: [
-                                  /* @__PURE__ */ jsx217(
+                                  /* @__PURE__ */ jsx218(
                                     RadioGroup6.ChoiceBox,
                                     {
                                       value: "fixed",
@@ -38781,7 +38791,7 @@ var CreatePromotionForm = () => {
                                       className: clx49("basis-1/2")
                                     }
                                   ),
-                                  /* @__PURE__ */ jsx217(
+                                  /* @__PURE__ */ jsx218(
                                     RadioGroup6.ChoiceBox,
                                     {
                                       value: "percentage",
@@ -38797,7 +38807,7 @@ var CreatePromotionForm = () => {
                                 ]
                               }
                             ) }),
-                            /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                            /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                           ] });
                         }
                       }
@@ -38805,9 +38815,9 @@ var CreatePromotionForm = () => {
                   ] }),
                   !currentTemplate?.hiddenFields?.includes(
                     "application_method.value"
-                  ) && /* @__PURE__ */ jsxs136(Fragment25, { children: [
-                    /* @__PURE__ */ jsx217(Divider5, {}),
-                    /* @__PURE__ */ jsx217(
+                  ) && /* @__PURE__ */ jsxs137(Fragment25, { children: [
+                    /* @__PURE__ */ jsx218(Divider5, {}),
+                    /* @__PURE__ */ jsx218(
                       Form.Field,
                       {
                         control: form.control,
@@ -38815,15 +38825,15 @@ var CreatePromotionForm = () => {
                         render: ({ field: { onChange, value: value2, ...field } }) => {
                           const currencyCode = form.getValues().application_method.currency_code;
                           const currencyInfo = currencies[currencyCode?.toUpperCase() || "USD"];
-                          return /* @__PURE__ */ jsxs136(Form.Item, { className: "basis-1/2", children: [
-                            /* @__PURE__ */ jsx217(
+                          return /* @__PURE__ */ jsxs137(Form.Item, { className: "basis-1/2", children: [
+                            /* @__PURE__ */ jsx218(
                               Form.Label,
                               {
                                 tooltip: currencyCode || !isFixedValueType ? void 0 : t2("promotions.fields.amount.tooltip"),
                                 children: t2("promotions.form.value.title")
                               }
                             ),
-                            /* @__PURE__ */ jsx217(Form.Control, { children: isFixedValueType ? /* @__PURE__ */ jsx217(
+                            /* @__PURE__ */ jsx218(Form.Control, { children: isFixedValueType ? /* @__PURE__ */ jsx218(
                               CurrencyInput10,
                               {
                                 ...field,
@@ -38836,7 +38846,7 @@ var CreatePromotionForm = () => {
                                 value: value2,
                                 disabled: !currencyCode
                               }
-                            ) : /* @__PURE__ */ jsx217(
+                            ) : /* @__PURE__ */ jsx218(
                               DeprecatedPercentageInput,
                               {
                                 className: "text-right",
@@ -38852,39 +38862,39 @@ var CreatePromotionForm = () => {
                               },
                               "amount"
                             ) }),
-                            /* @__PURE__ */ jsx217(
-                              Text55,
+                            /* @__PURE__ */ jsx218(
+                              Text56,
                               {
                                 size: "small",
                                 leading: "compact",
                                 className: "text-ui-fg-subtle",
-                                children: /* @__PURE__ */ jsx217(
+                                children: /* @__PURE__ */ jsx218(
                                   Trans5,
                                   {
                                     t: t2,
                                     i18nKey: isFixedValueType ? "promotions.form.value_type.fixed.description" : "promotions.form.value_type.percentage.description",
-                                    components: [/* @__PURE__ */ jsx217("br", {}, "break")]
+                                    components: [/* @__PURE__ */ jsx218("br", {}, "break")]
                                   }
                                 )
                               }
                             ),
-                            /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                            /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                           ] });
                         }
                       }
                     )
                   ] }),
-                  (isTypeStandard && (watchAllocation === "each" || watchAllocation === "once") || isTypeBuyGet) && /* @__PURE__ */ jsxs136(Fragment25, { children: [
-                    isTypeBuyGet && /* @__PURE__ */ jsx217(Fragment25, { children: /* @__PURE__ */ jsx217(Divider5, {}) }),
-                    /* @__PURE__ */ jsx217(
+                  (isTypeStandard && (watchAllocation === "each" || watchAllocation === "once") || isTypeBuyGet) && /* @__PURE__ */ jsxs137(Fragment25, { children: [
+                    isTypeBuyGet && /* @__PURE__ */ jsx218(Fragment25, { children: /* @__PURE__ */ jsx218(Divider5, {}) }),
+                    /* @__PURE__ */ jsx218(
                       Form.Field,
                       {
                         control: form.control,
                         name: "application_method.max_quantity",
                         render: () => {
-                          return /* @__PURE__ */ jsxs136(Form.Item, { className: "basis-1/2", children: [
-                            /* @__PURE__ */ jsx217(Form.Label, { children: t2("promotions.form.max_quantity.title") }),
-                            /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsx217(
+                          return /* @__PURE__ */ jsxs137(Form.Item, { className: "basis-1/2", children: [
+                            /* @__PURE__ */ jsx218(Form.Label, { children: t2("promotions.form.max_quantity.title") }),
+                            /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsx218(
                               Input28,
                               {
                                 ...form.register(
@@ -38896,18 +38906,18 @@ var CreatePromotionForm = () => {
                                 placeholder: "3"
                               }
                             ) }),
-                            /* @__PURE__ */ jsx217(
-                              Text55,
+                            /* @__PURE__ */ jsx218(
+                              Text56,
                               {
                                 size: "small",
                                 leading: "compact",
                                 className: "text-ui-fg-subtle",
-                                children: /* @__PURE__ */ jsx217(
+                                children: /* @__PURE__ */ jsx218(
                                   Trans5,
                                   {
                                     t: t2,
                                     i18nKey: "promotions.form.max_quantity.description",
-                                    components: [/* @__PURE__ */ jsx217("br", {}, "break")]
+                                    components: [/* @__PURE__ */ jsx218("br", {}, "break")]
                                   }
                                 )
                               }
@@ -38917,14 +38927,14 @@ var CreatePromotionForm = () => {
                       }
                     )
                   ] }),
-                  isTypeBuyGet && /* @__PURE__ */ jsx217(
+                  isTypeBuyGet && /* @__PURE__ */ jsx218(
                     Form.Field,
                     {
                       control: form.control,
                       name: "application_method.target_selection_strategy",
                       render: ({ field }) => {
-                        return /* @__PURE__ */ jsxs136(Form.Item, { children: [
-                          /* @__PURE__ */ jsx217(
+                        return /* @__PURE__ */ jsxs137(Form.Item, { children: [
+                          /* @__PURE__ */ jsx218(
                             Form.Label,
                             {
                               tooltip: t2(
@@ -38933,7 +38943,7 @@ var CreatePromotionForm = () => {
                               children: t2("promotions.fields.targetSelectionStrategy")
                             }
                           ),
-                          /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsxs136(
+                          /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsxs137(
                             RadioGroup6,
                             {
                               dir: direction,
@@ -38941,7 +38951,7 @@ var CreatePromotionForm = () => {
                               ...field,
                               onValueChange: field.onChange,
                               children: [
-                                /* @__PURE__ */ jsx217(
+                                /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "most_expensive_first",
@@ -38954,7 +38964,7 @@ var CreatePromotionForm = () => {
                                     className: clx49("basis-1/2")
                                   }
                                 ),
-                                /* @__PURE__ */ jsx217(
+                                /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "cheapest_first",
@@ -38970,21 +38980,21 @@ var CreatePromotionForm = () => {
                               ]
                             }
                           ) }),
-                          /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                          /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                         ] });
                       }
                     }
                   ),
                   isTypeStandard && !currentTemplate?.hiddenFields?.includes(
                     "application_method.allocation"
-                  ) && /* @__PURE__ */ jsx217(
+                  ) && /* @__PURE__ */ jsx218(
                     Form.Field,
                     {
                       control: form.control,
                       name: "application_method.allocation",
                       render: ({ field }) => {
-                        return /* @__PURE__ */ jsxs136(Form.Item, { children: [
-                          /* @__PURE__ */ jsx217(
+                        return /* @__PURE__ */ jsxs137(Form.Item, { children: [
+                          /* @__PURE__ */ jsx218(
                             Form.Label,
                             {
                               tooltip: t2(
@@ -38993,7 +39003,7 @@ var CreatePromotionForm = () => {
                               children: t2("promotions.fields.allocation")
                             }
                           ),
-                          /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsxs136(
+                          /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsxs137(
                             RadioGroup6,
                             {
                               dir: direction,
@@ -39003,7 +39013,7 @@ var CreatePromotionForm = () => {
                               children: [
                                 !currentTemplate?.hiddenFields?.includes(
                                   "application_method.allocation.each"
-                                ) && /* @__PURE__ */ jsx217(
+                                ) && /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "each",
@@ -39018,7 +39028,7 @@ var CreatePromotionForm = () => {
                                 ),
                                 !currentTemplate?.hiddenFields?.includes(
                                   "application_method.allocation.across"
-                                ) && /* @__PURE__ */ jsx217(
+                                ) && /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "across",
@@ -39033,7 +39043,7 @@ var CreatePromotionForm = () => {
                                 ),
                                 !currentTemplate?.hiddenFields?.includes(
                                   "application_method.allocation.once"
-                                ) && /* @__PURE__ */ jsx217(
+                                ) && /* @__PURE__ */ jsx218(
                                   RadioGroup6.ChoiceBox,
                                   {
                                     value: "once",
@@ -39049,14 +39059,14 @@ var CreatePromotionForm = () => {
                               ]
                             }
                           ) }),
-                          /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                          /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                         ] });
                       }
                     }
                   ),
-                  !isTypeStandard && /* @__PURE__ */ jsxs136(Fragment25, { children: [
-                    /* @__PURE__ */ jsx217(Divider5, {}),
-                    /* @__PURE__ */ jsx217(
+                  !isTypeStandard && /* @__PURE__ */ jsxs137(Fragment25, { children: [
+                    /* @__PURE__ */ jsx218(Divider5, {}),
+                    /* @__PURE__ */ jsx218(
                       RulesFormField,
                       {
                         form,
@@ -39065,9 +39075,9 @@ var CreatePromotionForm = () => {
                       }
                     )
                   ] }),
-                  !isTargetTypeOrder && /* @__PURE__ */ jsxs136(Fragment25, { children: [
-                    /* @__PURE__ */ jsx217(Divider5, {}),
-                    /* @__PURE__ */ jsx217(
+                  !isTargetTypeOrder && /* @__PURE__ */ jsxs137(Fragment25, { children: [
+                    /* @__PURE__ */ jsx218(Divider5, {}),
+                    /* @__PURE__ */ jsx218(
                       RulesFormField,
                       {
                         form,
@@ -39076,16 +39086,16 @@ var CreatePromotionForm = () => {
                       }
                     )
                   ] }),
-                  /* @__PURE__ */ jsx217(Divider5, {}),
-                  /* @__PURE__ */ jsx217(
+                  /* @__PURE__ */ jsx218(Divider5, {}),
+                  /* @__PURE__ */ jsx218(
                     Form.Field,
                     {
                       control: form.control,
                       name: "limit",
                       render: ({ field: { onChange, value: value2, ...field } }) => {
-                        return /* @__PURE__ */ jsxs136(Form.Item, { className: "basis-1/2", children: [
-                          /* @__PURE__ */ jsx217(Form.Label, { children: t2("promotions.form.limit.title") }),
-                          /* @__PURE__ */ jsx217(Form.Control, { children: /* @__PURE__ */ jsx217(
+                        return /* @__PURE__ */ jsxs137(Form.Item, { className: "basis-1/2", children: [
+                          /* @__PURE__ */ jsx218(Form.Label, { children: t2("promotions.form.limit.title") }),
+                          /* @__PURE__ */ jsx218(Form.Control, { children: /* @__PURE__ */ jsx218(
                             Input28,
                             {
                               ...field,
@@ -39099,8 +39109,8 @@ var CreatePromotionForm = () => {
                               placeholder: "100"
                             }
                           ) }),
-                          /* @__PURE__ */ jsx217(
-                            Text55,
+                          /* @__PURE__ */ jsx218(
+                            Text56,
                             {
                               size: "small",
                               leading: "compact",
@@ -39108,7 +39118,7 @@ var CreatePromotionForm = () => {
                               children: t2("promotions.form.limit.description")
                             }
                           ),
-                          /* @__PURE__ */ jsx217(Form.ErrorMessage, {})
+                          /* @__PURE__ */ jsx218(Form.ErrorMessage, {})
                         ] });
                       }
                     }
@@ -39116,21 +39126,21 @@ var CreatePromotionForm = () => {
                 ] }) })
               }
             ),
-            /* @__PURE__ */ jsx217(
+            /* @__PURE__ */ jsx218(
               ProgressTabs3.Content,
               {
                 value: "campaign" /* CAMPAIGN */,
                 className: "size-full overflow-auto",
-                children: /* @__PURE__ */ jsx217("div", { className: "flex flex-col items-center", children: /* @__PURE__ */ jsx217("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8 py-16", children: /* @__PURE__ */ jsx217(AddCampaignPromotionFields, { form }) }) })
+                children: /* @__PURE__ */ jsx218("div", { className: "flex flex-col items-center", children: /* @__PURE__ */ jsx218("div", { className: "flex w-full max-w-[720px] flex-col gap-y-8 py-16", children: /* @__PURE__ */ jsx218(AddCampaignPromotionFields, { form }) }) })
               }
             )
           ] })
         ]
       }
     ),
-    /* @__PURE__ */ jsx217(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs136("div", { className: "flex items-center justify-end gap-x-2", children: [
-      /* @__PURE__ */ jsx217(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx217(Button54, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
-      tab === "campaign" /* CAMPAIGN */ ? /* @__PURE__ */ jsx217(
+    /* @__PURE__ */ jsx218(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs137("div", { className: "flex items-center justify-end gap-x-2", children: [
+      /* @__PURE__ */ jsx218(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx218(Button54, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
+      tab === "campaign" /* CAMPAIGN */ ? /* @__PURE__ */ jsx218(
         Button54,
         {
           type: "submit",
@@ -39139,7 +39149,7 @@ var CreatePromotionForm = () => {
           children: t2("actions.save")
         },
         "save-btn"
-      ) : /* @__PURE__ */ jsx217(
+      ) : /* @__PURE__ */ jsx218(
         Button54,
         {
           type: "button",
@@ -39154,9 +39164,9 @@ var CreatePromotionForm = () => {
 };
 
 // packages/dashboard/src/routes/promotions/promotion-create/promotion-create.tsx
-import { jsx as jsx218 } from "react/jsx-runtime";
+import { jsx as jsx219 } from "react/jsx-runtime";
 var PromotionCreate = () => {
-  return /* @__PURE__ */ jsx218(RouteFocusModal, { children: /* @__PURE__ */ jsx218(CreatePromotionForm, {}) });
+  return /* @__PURE__ */ jsx219(RouteFocusModal, { children: /* @__PURE__ */ jsx219(CreatePromotionForm, {}) });
 };
 
 // packages/dashboard/src/routes/promotions/promotion-detail/index.ts
@@ -39169,7 +39179,7 @@ __export(promotion_detail_exports, {
 });
 
 // packages/dashboard/src/routes/promotions/promotion-detail/breadcrumb.tsx
-import { jsx as jsx219 } from "react/jsx-runtime";
+import { jsx as jsx220 } from "react/jsx-runtime";
 var PromotionDetailBreadcrumb = (props) => {
   const { id: id2 } = props.params || {};
   const { promotion } = usePromotion(id2, {
@@ -39179,7 +39189,7 @@ var PromotionDetailBreadcrumb = (props) => {
   if (!promotion) {
     return null;
   }
-  return /* @__PURE__ */ jsx219("span", { children: promotion.code });
+  return /* @__PURE__ */ jsx220("span", { children: promotion.code });
 };
 var seo3 = (match) => ({
   title: match.loaderData?.promotion?.code
@@ -39205,20 +39215,20 @@ import { useLoaderData as useLoaderData3, useParams as useParams22 } from "react
 
 // packages/dashboard/src/routes/promotions/promotion-detail/components/campaign-section/campaign-section.tsx
 import { ArrowUpRightOnBox as ArrowUpRightOnBox4, PencilSquare as PencilSquare12 } from "@medusajs/icons";
-import { Container as Container21, Heading as Heading51, Text as Text56 } from "@medusajs/ui";
+import { Container as Container21, Heading as Heading51, Text as Text57 } from "@medusajs/ui";
 import { useTranslation as useTranslation162 } from "react-i18next";
 import { useParams as useParams21 } from "react-router-dom";
-import { jsx as jsx220, jsxs as jsxs137 } from "react/jsx-runtime";
+import { jsx as jsx221, jsxs as jsxs138 } from "react/jsx-runtime";
 var CampaignDetailSection = ({
   campaign
 }) => {
-  return /* @__PURE__ */ jsxs137("div", { className: "flex flex-col gap-y-3", children: [
-    /* @__PURE__ */ jsxs137("div", { className: "flex items-center gap-x-1.5 text-ui-fg-muted", children: [
-      /* @__PURE__ */ jsx220(Text56, { size: "small", weight: "plus", className: "text-ui-fg-base", children: campaign.name }),
-      /* @__PURE__ */ jsx220(Text56, { size: "small", weight: "plus", children: "\xB7" }),
-      /* @__PURE__ */ jsx220(Text56, { size: "small", weight: "plus", children: campaign.campaign_identifier })
+  return /* @__PURE__ */ jsxs138("div", { className: "flex flex-col gap-y-3", children: [
+    /* @__PURE__ */ jsxs138("div", { className: "flex items-center gap-x-1.5 text-ui-fg-muted", children: [
+      /* @__PURE__ */ jsx221(Text57, { size: "small", weight: "plus", className: "text-ui-fg-base", children: campaign.name }),
+      /* @__PURE__ */ jsx221(Text57, { size: "small", weight: "plus", children: "\xB7" }),
+      /* @__PURE__ */ jsx221(Text57, { size: "small", weight: "plus", children: campaign.campaign_identifier })
     ] }),
-    /* @__PURE__ */ jsx220(
+    /* @__PURE__ */ jsx221(
       DateRangeDisplay,
       {
         startsAt: campaign.starts_at,
@@ -39242,7 +39252,7 @@ var CampaignSection = ({
     actions.push({
       label: t2("actions.edit"),
       to: "add-to-campaign",
-      icon: /* @__PURE__ */ jsx220(PencilSquare12, {})
+      icon: /* @__PURE__ */ jsx221(PencilSquare12, {})
     });
   }
   const contextWarning = campaign?.manta_context_warning;
@@ -39250,15 +39260,15 @@ var CampaignSection = ({
     actions.unshift({
       label: t2("promotions.campaign.actions.goToCampaign"),
       to: spacePath2(`/campaigns/${campaign.id}`),
-      icon: /* @__PURE__ */ jsx220(ArrowUpRightOnBox4, {})
+      icon: /* @__PURE__ */ jsx221(ArrowUpRightOnBox4, {})
     });
   }
-  return /* @__PURE__ */ jsxs137(Container21, { children: [
-    /* @__PURE__ */ jsxs137("div", { className: "flex items-center justify-between", children: [
-      /* @__PURE__ */ jsx220(Heading51, { level: "h2", children: t2("promotions.fields.campaign") }),
-      actions.length > 0 && /* @__PURE__ */ jsx220(ActionMenu, { groups: [{ actions }] })
+  return /* @__PURE__ */ jsxs138(Container21, { children: [
+    /* @__PURE__ */ jsxs138("div", { className: "flex items-center justify-between", children: [
+      /* @__PURE__ */ jsx221(Heading51, { level: "h2", children: t2("promotions.fields.campaign") }),
+      actions.length > 0 && /* @__PURE__ */ jsx221(ActionMenu, { groups: [{ actions }] })
     ] }),
-    contextWarning ? /* @__PURE__ */ jsx220(Text56, { size: "small", role: "status", children: contextWarning }) : campaign ? /* @__PURE__ */ jsx220(CampaignDetailSection, { campaign }) : /* @__PURE__ */ jsx220(
+    contextWarning ? /* @__PURE__ */ jsx221(Text57, { size: "small", role: "status", children: contextWarning }) : campaign ? /* @__PURE__ */ jsx221(CampaignDetailSection, { campaign }) : /* @__PURE__ */ jsx221(
       NoRecords,
       {
         className: "h-[180px] pt-4 text-center",
@@ -39276,13 +39286,13 @@ var CampaignSection = ({
 
 // packages/dashboard/src/routes/promotions/promotion-detail/components/promotion-conditions-section/promotion-conditions-section.tsx
 import { PencilSquare as PencilSquare13 } from "@medusajs/icons";
-import { Badge as Badge18, Container as Container22, Heading as Heading52 } from "@medusajs/ui";
+import { Badge as Badge19, Container as Container22, Heading as Heading52 } from "@medusajs/ui";
 import { useTranslation as useTranslation164 } from "react-i18next";
 
 // packages/dashboard/src/components/common/badge-list-summary/badge-list-summary.tsx
-import { Badge as Badge17, Tooltip as Tooltip30, clx as clx50 } from "@medusajs/ui";
+import { Badge as Badge18, Tooltip as Tooltip30, clx as clx50 } from "@medusajs/ui";
 import { useTranslation as useTranslation163 } from "react-i18next";
-import { jsx as jsx221, jsxs as jsxs138 } from "react/jsx-runtime";
+import { jsx as jsx222, jsxs as jsxs139 } from "react/jsx-runtime";
 var BadgeListSummary = ({
   list,
   className,
@@ -39294,7 +39304,7 @@ var BadgeListSummary = ({
   const title = t2("general.plusCount", {
     count: list.length - n
   });
-  return /* @__PURE__ */ jsxs138(
+  return /* @__PURE__ */ jsxs139(
     "div",
     {
       className: clx50(
@@ -39307,14 +39317,14 @@ var BadgeListSummary = ({
       ),
       children: [
         list.slice(0, n).map((item) => {
-          return /* @__PURE__ */ jsx221(Badge17, { rounded: rounded ? "full" : "base", size: "2xsmall", children: item }, item);
+          return /* @__PURE__ */ jsx222(Badge18, { rounded: rounded ? "full" : "base", size: "2xsmall", children: item }, item);
         }),
-        list.length > n && /* @__PURE__ */ jsx221("div", { className: "whitespace-nowrap", children: /* @__PURE__ */ jsx221(
+        list.length > n && /* @__PURE__ */ jsx222("div", { className: "whitespace-nowrap", children: /* @__PURE__ */ jsx222(
           Tooltip30,
           {
-            content: /* @__PURE__ */ jsx221("ul", { children: list.slice(n).map((c) => /* @__PURE__ */ jsx221("li", { children: c }, c)) }),
-            children: /* @__PURE__ */ jsx221(
-              Badge17,
+            content: /* @__PURE__ */ jsx222("ul", { children: list.slice(n).map((c) => /* @__PURE__ */ jsx222("li", { children: c }, c)) }),
+            children: /* @__PURE__ */ jsx222(
+              Badge18,
               {
                 rounded: rounded ? "full" : "base",
                 size: "2xsmall",
@@ -39330,11 +39340,11 @@ var BadgeListSummary = ({
 };
 
 // packages/dashboard/src/routes/promotions/promotion-detail/components/promotion-conditions-section/promotion-conditions-section.tsx
-import { jsx as jsx222, jsxs as jsxs139 } from "react/jsx-runtime";
+import { jsx as jsx223, jsxs as jsxs140 } from "react/jsx-runtime";
 function RuleBlock({ rule }) {
-  return /* @__PURE__ */ jsx222("div", { className: "align-center flex justify-around rounded-md bg-ui-bg-subtle p-2 shadow-borders-base", children: /* @__PURE__ */ jsxs139("div", { className: "txt-compact-xsmall flex items-center whitespace-nowrap text-ui-fg-subtle", children: [
-    /* @__PURE__ */ jsx222(
-      Badge18,
+  return /* @__PURE__ */ jsx223("div", { className: "align-center flex justify-around rounded-md bg-ui-bg-subtle p-2 shadow-borders-base", children: /* @__PURE__ */ jsxs140("div", { className: "txt-compact-xsmall flex items-center whitespace-nowrap text-ui-fg-subtle", children: [
+    /* @__PURE__ */ jsx223(
+      Badge19,
       {
         size: "2xsmall",
         className: "tag-neutral-text txt-compact-xsmall-plus mx-1 inline-block truncate",
@@ -39342,8 +39352,8 @@ function RuleBlock({ rule }) {
       },
       "rule-attribute"
     ),
-    /* @__PURE__ */ jsx222("span", { className: "txt-compact-2xsmall mx-1 inline-block", children: rule.operator_label }),
-    /* @__PURE__ */ jsx222(
+    /* @__PURE__ */ jsx223("span", { className: "txt-compact-2xsmall mx-1 inline-block", children: rule.operator_label }),
+    /* @__PURE__ */ jsx223(
       BadgeListSummary,
       {
         inline: true,
@@ -39360,19 +39370,19 @@ var PromotionConditionsSection = ({
 }) => {
   const { t: t2 } = useTranslation164();
   const { canUpdate } = usePromotionPermissions();
-  return /* @__PURE__ */ jsxs139(Container22, { className: "p-0", children: [
-    /* @__PURE__ */ jsxs139("div", { className: "flex items-center justify-between px-6 py-4", children: [
-      /* @__PURE__ */ jsx222("div", { className: "flex flex-col", children: /* @__PURE__ */ jsx222(Heading52, { level: "h2", children: t2(
+  return /* @__PURE__ */ jsxs140(Container22, { className: "p-0", children: [
+    /* @__PURE__ */ jsxs140("div", { className: "flex items-center justify-between px-6 py-4", children: [
+      /* @__PURE__ */ jsx223("div", { className: "flex flex-col", children: /* @__PURE__ */ jsx223(Heading52, { level: "h2", children: t2(
         ruleType === "target-rules" ? `promotions.fields.conditions.${ruleType}.${applicationMethodTargetType}.title` : `promotions.fields.conditions.${ruleType}.title`
       ) }) }),
-      canUpdate && /* @__PURE__ */ jsx222(
+      canUpdate && /* @__PURE__ */ jsx223(
         ActionMenu,
         {
           groups: [
             {
               actions: [
                 {
-                  icon: /* @__PURE__ */ jsx222(PencilSquare13, {}),
+                  icon: /* @__PURE__ */ jsx223(PencilSquare13, {}),
                   label: t2("actions.edit"),
                   to: `${ruleType}/edit`
                 }
@@ -39382,8 +39392,8 @@ var PromotionConditionsSection = ({
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs139("div", { className: "flex flex-col gap-2 px-6 pb-4 pt-2 text-ui-fg-subtle", children: [
-      !rules.length && /* @__PURE__ */ jsx222(
+    /* @__PURE__ */ jsxs140("div", { className: "flex flex-col gap-2 px-6 pb-4 pt-2 text-ui-fg-subtle", children: [
+      !rules.length && /* @__PURE__ */ jsx223(
         NoRecords,
         {
           className: "h-[180px]",
@@ -39396,7 +39406,7 @@ var PromotionConditionsSection = ({
           buttonVariant: "transparentIconLeft"
         }
       ),
-      rules.map((rule) => /* @__PURE__ */ jsx222(RuleBlock, { rule }, `${rule.id}-${rule.attribute}`))
+      rules.map((rule) => /* @__PURE__ */ jsx223(RuleBlock, { rule }, `${rule.id}-${rule.attribute}`))
     ] })
   ] });
 };
@@ -39404,17 +39414,17 @@ var PromotionConditionsSection = ({
 // packages/dashboard/src/routes/promotions/promotion-detail/components/promotion-general-section/promotion-general-section.tsx
 import { PencilSquare as PencilSquare14, Trash as Trash8 } from "@medusajs/icons";
 import {
-  Badge as Badge19,
+  Badge as Badge20,
   Container as Container23,
   Copy as Copy6,
   Heading as Heading53,
   StatusBadge as StatusBadge6,
-  Text as Text57,
+  Text as Text58,
   usePrompt as usePrompt17
 } from "@medusajs/ui";
 import { useTranslation as useTranslation165 } from "react-i18next";
 import { useNavigate as useNavigate19 } from "react-router-dom";
-import { jsx as jsx223, jsxs as jsxs140 } from "react/jsx-runtime";
+import { jsx as jsx224, jsxs as jsxs141 } from "react/jsx-runtime";
 function getDisplayValue(promotion) {
   const value2 = promotion.application_method?.value;
   if (!value2) {
@@ -39462,18 +39472,18 @@ var PromotionGeneralSection = ({
   };
   const [color, text] = getPromotionStatus(promotion);
   const displayValue = getDisplayValue(promotion);
-  return /* @__PURE__ */ jsxs140(Container23, { className: "divide-y p-0", children: [
-    /* @__PURE__ */ jsxs140("div", { className: "flex items-center justify-between px-6 py-4", children: [
-      /* @__PURE__ */ jsx223("div", { className: "flex flex-col", children: /* @__PURE__ */ jsx223(Heading53, { children: promotion.code }) }),
-      /* @__PURE__ */ jsxs140("div", { className: "flex items-center gap-x-2", children: [
-        /* @__PURE__ */ jsx223(StatusBadge6, { color, children: text }),
+  return /* @__PURE__ */ jsxs141(Container23, { className: "divide-y p-0", children: [
+    /* @__PURE__ */ jsxs141("div", { className: "flex items-center justify-between px-6 py-4", children: [
+      /* @__PURE__ */ jsx224("div", { className: "flex flex-col", children: /* @__PURE__ */ jsx224(Heading53, { children: promotion.code }) }),
+      /* @__PURE__ */ jsxs141("div", { className: "flex items-center gap-x-2", children: [
+        /* @__PURE__ */ jsx224(StatusBadge6, { color, children: text }),
         (() => {
           const groups = [];
           if (canUpdate) {
             groups.push({
               actions: [
                 {
-                  icon: /* @__PURE__ */ jsx223(PencilSquare14, {}),
+                  icon: /* @__PURE__ */ jsx224(PencilSquare14, {}),
                   label: t2("actions.edit"),
                   to: spacePath2(`/promotions/${promotion.id}/edit`)
                 }
@@ -39484,31 +39494,31 @@ var PromotionGeneralSection = ({
             groups.push({
               actions: [
                 {
-                  icon: /* @__PURE__ */ jsx223(Trash8, {}),
+                  icon: /* @__PURE__ */ jsx224(Trash8, {}),
                   label: t2("actions.delete"),
                   onClick: handleDelete
                 }
               ]
             });
           }
-          return groups.length > 0 ? /* @__PURE__ */ jsx223(ActionMenu, { groups }) : null;
+          return groups.length > 0 ? /* @__PURE__ */ jsx224(ActionMenu, { groups }) : null;
         })()
       ] })
     ] }),
-    /* @__PURE__ */ jsxs140("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx223(Text57, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.campaign") }),
-      /* @__PURE__ */ jsx223(Text57, { size: "small", leading: "compact", className: "text-pretty", children: promotion.is_automatic ? t2("promotions.form.method.automatic.title") : t2("promotions.form.method.code.title") })
+    /* @__PURE__ */ jsxs141("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx224(Text58, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.campaign") }),
+      /* @__PURE__ */ jsx224(Text58, { size: "small", leading: "compact", className: "text-pretty", children: promotion.is_automatic ? t2("promotions.form.method.automatic.title") : t2("promotions.form.method.code.title") })
     ] }),
-    /* @__PURE__ */ jsxs140("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx223(Text57, { size: "small", weight: "plus", leading: "compact", children: t2("fields.code") }),
-      /* @__PURE__ */ jsx223(
+    /* @__PURE__ */ jsxs141("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx224(Text58, { size: "small", weight: "plus", leading: "compact", children: t2("fields.code") }),
+      /* @__PURE__ */ jsx224(
         Copy6,
         {
           content: promotion.code,
           className: "text-ui-tag-neutral-text",
           asChild: true,
-          children: /* @__PURE__ */ jsx223(
-            Badge19,
+          children: /* @__PURE__ */ jsx224(
+            Badge20,
             {
               size: "2xsmall",
               rounded: "full",
@@ -39519,28 +39529,28 @@ var PromotionGeneralSection = ({
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs140("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx223(Text57, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.type") }),
-      /* @__PURE__ */ jsx223(Text57, { size: "small", leading: "compact", className: "text-pretty capitalize", children: promotion.type })
+    /* @__PURE__ */ jsxs141("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx224(Text58, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.type") }),
+      /* @__PURE__ */ jsx224(Text58, { size: "small", leading: "compact", className: "text-pretty capitalize", children: promotion.type })
     ] }),
-    /* @__PURE__ */ jsxs140("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx223(Text57, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.value") }),
-      /* @__PURE__ */ jsxs140("div", { className: "flex items-center gap-x-2", children: [
-        /* @__PURE__ */ jsx223(Text57, { className: "inline", size: "small", leading: "compact", children: displayValue || "-" }),
-        promotion?.application_method?.type === "fixed" && /* @__PURE__ */ jsx223(Badge19, { size: "2xsmall", rounded: "full", children: promotion?.application_method?.currency_code?.toUpperCase() })
+    /* @__PURE__ */ jsxs141("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx224(Text58, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.value") }),
+      /* @__PURE__ */ jsxs141("div", { className: "flex items-center gap-x-2", children: [
+        /* @__PURE__ */ jsx224(Text58, { className: "inline", size: "small", leading: "compact", children: displayValue || "-" }),
+        promotion?.application_method?.type === "fixed" && /* @__PURE__ */ jsx224(Badge20, { size: "2xsmall", rounded: "full", children: promotion?.application_method?.currency_code?.toUpperCase() })
       ] })
     ] }),
-    /* @__PURE__ */ jsxs140("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx223(Text57, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.allocation") }),
-      /* @__PURE__ */ jsx223(Text57, { size: "small", leading: "compact", className: "text-pretty capitalize", children: promotion.application_method?.allocation })
+    /* @__PURE__ */ jsxs141("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx224(Text58, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.allocation") }),
+      /* @__PURE__ */ jsx224(Text58, { size: "small", leading: "compact", className: "text-pretty capitalize", children: promotion.application_method?.allocation })
     ] }),
-    promotion.application_method?.type === "fixed" && /* @__PURE__ */ jsxs140("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx223(Text57, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.taxInclusive") }),
-      /* @__PURE__ */ jsx223("div", { className: "flex items-center gap-x-2", children: /* @__PURE__ */ jsx223(Text57, { className: "inline", size: "small", leading: "compact", children: promotion.is_tax_inclusive ? t2("fields.true") : t2("fields.false") }) })
+    promotion.application_method?.type === "fixed" && /* @__PURE__ */ jsxs141("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx224(Text58, { size: "small", weight: "plus", leading: "compact", children: t2("promotions.fields.taxInclusive") }),
+      /* @__PURE__ */ jsx224("div", { className: "flex items-center gap-x-2", children: /* @__PURE__ */ jsx224(Text58, { className: "inline", size: "small", leading: "compact", children: promotion.is_tax_inclusive ? t2("fields.true") : t2("fields.false") }) })
     ] }),
-    typeof promotion.limit === "number" && /* @__PURE__ */ jsxs140("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx223(Text57, { size: "small", weight: "plus", leading: "compact", children: "Usage Limit" }),
-      /* @__PURE__ */ jsx223("div", { className: "flex items-center gap-x-2", children: /* @__PURE__ */ jsxs140(Text57, { className: "inline", size: "small", leading: "compact", children: [
+    typeof promotion.limit === "number" && /* @__PURE__ */ jsxs141("div", { className: "grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx224(Text58, { size: "small", weight: "plus", leading: "compact", children: "Usage Limit" }),
+      /* @__PURE__ */ jsx224("div", { className: "flex items-center gap-x-2", children: /* @__PURE__ */ jsxs141(Text58, { className: "inline", size: "small", leading: "compact", children: [
         promotion.used || 0,
         " / ",
         promotion.limit
@@ -39550,7 +39560,7 @@ var PromotionGeneralSection = ({
 };
 
 // packages/dashboard/src/routes/promotions/promotion-detail/promotion-detail.tsx
-import { Fragment as Fragment26, jsx as jsx224, jsxs as jsxs141 } from "react/jsx-runtime";
+import { Fragment as Fragment26, jsx as jsx225, jsxs as jsxs142 } from "react/jsx-runtime";
 var PromotionDetail = () => {
   const initialData = useLoaderData3();
   const { id: id2 } = useParams22();
@@ -39567,25 +39577,25 @@ var PromotionDetail = () => {
   );
   const { rules: buyRules } = usePromotionRules(id2, "buy-rules", query3);
   if (isLoading || !promotion) {
-    return /* @__PURE__ */ jsx224(TwoColumnPageSkeleton, { mainSections: 3, sidebarSections: 1, showJSON: true });
+    return /* @__PURE__ */ jsx225(TwoColumnPageSkeleton, { mainSections: 3, sidebarSections: 1, showJSON: true });
   }
-  return /* @__PURE__ */ jsx224(
+  return /* @__PURE__ */ jsx225(
     LayoutComposer,
     {
       widgetsZonePrefix: "promotion.details",
       preferredLayoutId: CORE_LAYOUT_IDS5.TWO_COLUMN,
       data: promotion,
       sections: {
-        main: /* @__PURE__ */ jsxs141(Fragment26, { children: [
-          /* @__PURE__ */ jsx224(LayoutComposer.Entry, { id: "PromotionGeneralSection", children: /* @__PURE__ */ jsx224(PromotionGeneralSection, { promotion }) }),
-          /* @__PURE__ */ jsx224(LayoutComposer.Entry, { id: "PromotionConditionsSection:rules", children: /* @__PURE__ */ jsx224(
+        main: /* @__PURE__ */ jsxs142(Fragment26, { children: [
+          /* @__PURE__ */ jsx225(LayoutComposer.Entry, { id: "PromotionGeneralSection", children: /* @__PURE__ */ jsx225(PromotionGeneralSection, { promotion }) }),
+          /* @__PURE__ */ jsx225(LayoutComposer.Entry, { id: "PromotionConditionsSection:rules", children: /* @__PURE__ */ jsx225(
             PromotionConditionsSection,
             {
               rules: rules || [],
               ruleType: "rules"
             }
           ) }),
-          /* @__PURE__ */ jsx224(LayoutComposer.Entry, { id: "PromotionConditionsSection:target-rules", children: /* @__PURE__ */ jsx224(
+          /* @__PURE__ */ jsx225(LayoutComposer.Entry, { id: "PromotionConditionsSection:target-rules", children: /* @__PURE__ */ jsx225(
             PromotionConditionsSection,
             {
               rules: targetRules || [],
@@ -39593,7 +39603,7 @@ var PromotionDetail = () => {
               applicationMethodTargetType: promotion.application_method?.target_type || "items"
             }
           ) }),
-          promotion.type === "buyget" && /* @__PURE__ */ jsx224(LayoutComposer.Entry, { id: "PromotionConditionsSection:buy-rules", children: /* @__PURE__ */ jsx224(
+          promotion.type === "buyget" && /* @__PURE__ */ jsx225(LayoutComposer.Entry, { id: "PromotionConditionsSection:buy-rules", children: /* @__PURE__ */ jsx225(
             PromotionConditionsSection,
             {
               rules: buyRules || [],
@@ -39603,7 +39613,7 @@ var PromotionDetail = () => {
           ) }),
           detailPageDefaultEntries(promotion)
         ] }),
-        side: /* @__PURE__ */ jsx224(Fragment26, { children: /* @__PURE__ */ jsx224(LayoutComposer.Entry, { id: "CampaignSection", children: /* @__PURE__ */ jsx224(PermissionGuard, { permission: "campaign:read", children: /* @__PURE__ */ jsx224(CampaignSection, { campaign: promotion.campaign }) }) }) })
+        side: /* @__PURE__ */ jsx225(Fragment26, { children: /* @__PURE__ */ jsx225(LayoutComposer.Entry, { id: "CampaignSection", children: /* @__PURE__ */ jsx225(PermissionGuard, { permission: "campaign:read", children: /* @__PURE__ */ jsx225(CampaignSection, { campaign: promotion.campaign }) }) }) })
       }
     }
   );
@@ -39622,15 +39632,15 @@ import { useParams as useParams23 } from "react-router-dom";
 
 // packages/dashboard/src/routes/promotions/promotion-edit-details/components/edit-promotion-form/edit-promotion-details-form.tsx
 import { zodResolver as zodResolver24 } from "@hookform/resolvers/zod";
-import { Button as Button55, CurrencyInput as CurrencyInput11, Input as Input29, RadioGroup as RadioGroup7, Text as Text58 } from "@medusajs/ui";
+import { Button as Button55, CurrencyInput as CurrencyInput11, Input as Input29, RadioGroup as RadioGroup7, Text as Text59 } from "@medusajs/ui";
 import { useForm as useForm25, useWatch as useWatch17 } from "react-hook-form";
 import { Trans as Trans6, useTranslation as useTranslation166 } from "react-i18next";
-import { useEffect as useEffect57 } from "react";
+import { useEffect as useEffect59 } from "react";
 import * as zod8 from "zod";
 
 // packages/dashboard/src/components/common/switch-box/switch-box.tsx
 import { Switch as Switch10 } from "@medusajs/ui";
-import { jsx as jsx225, jsxs as jsxs142 } from "react/jsx-runtime";
+import { jsx as jsx226, jsxs as jsxs143 } from "react/jsx-runtime";
 var SwitchBox = ({
   label,
   description,
@@ -39639,14 +39649,14 @@ var SwitchBox = ({
   onCheckedChange,
   ...props
 }) => {
-  return /* @__PURE__ */ jsx225(
+  return /* @__PURE__ */ jsx226(
     Form.Field,
     {
       ...props,
       render: ({ field: { value: value2, onChange, ...field } }) => {
-        return /* @__PURE__ */ jsxs142(Form.Item, { children: [
-          /* @__PURE__ */ jsxs142("div", { className: "flex items-start gap-x-3 rounded-lg bg-ui-bg-component p-3 shadow-elevation-card-rest", children: [
-            /* @__PURE__ */ jsx225(Form.Control, { children: /* @__PURE__ */ jsx225(
+        return /* @__PURE__ */ jsxs143(Form.Item, { children: [
+          /* @__PURE__ */ jsxs143("div", { className: "flex items-start gap-x-3 rounded-lg bg-ui-bg-component p-3 shadow-elevation-card-rest", children: [
+            /* @__PURE__ */ jsx226(Form.Control, { children: /* @__PURE__ */ jsx226(
               Switch10,
               {
                 className: "rtl:rotate-180",
@@ -39659,12 +39669,12 @@ var SwitchBox = ({
                 }
               }
             ) }),
-            /* @__PURE__ */ jsxs142("div", { children: [
-              /* @__PURE__ */ jsx225(Form.Label, { optional, tooltip, children: label }),
-              /* @__PURE__ */ jsx225(Form.Hint, { children: description })
+            /* @__PURE__ */ jsxs143("div", { children: [
+              /* @__PURE__ */ jsx226(Form.Label, { optional, tooltip, children: label }),
+              /* @__PURE__ */ jsx226(Form.Hint, { children: description })
             ] })
           ] }),
-          /* @__PURE__ */ jsx225(Form.ErrorMessage, {})
+          /* @__PURE__ */ jsx226(Form.ErrorMessage, {})
         ] });
       }
     }
@@ -39672,7 +39682,7 @@ var SwitchBox = ({
 };
 
 // packages/dashboard/src/routes/promotions/promotion-edit-details/components/edit-promotion-form/edit-promotion-details-form.tsx
-import { Fragment as Fragment27, jsx as jsx226, jsxs as jsxs143 } from "react/jsx-runtime";
+import { Fragment as Fragment27, jsx as jsx227, jsxs as jsxs144 } from "react/jsx-runtime";
 var EditPromotionSchema2 = zod8.object({
   is_automatic: zod8.string().toLowerCase(),
   code: zod8.string().min(1),
@@ -39749,28 +39759,28 @@ var EditPromotionDetailsForm = ({
     control: form.control,
     name: "value_type"
   });
-  useEffect57(() => {
+  useEffect59(() => {
     if (!(allocationWatchValue === "fixed" && promotion.type === "standard")) {
       form.setValue("is_tax_inclusive", false);
     }
   }, [allocationWatchValue, form, promotion]);
   const direction = useDocumentDirection();
-  return /* @__PURE__ */ jsx226(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs143(
+  return /* @__PURE__ */ jsx227(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs144(
     KeyboundForm,
     {
       onSubmit: handleSubmit,
       className: "flex flex-1 flex-col overflow-hidden",
       children: [
-        /* @__PURE__ */ jsx226(RouteDrawer.Body, { className: "flex flex-1 flex-col gap-y-8 overflow-y-auto", children: /* @__PURE__ */ jsxs143("div", { className: "flex flex-col gap-y-8", children: [
-          /* @__PURE__ */ jsx226(
+        /* @__PURE__ */ jsx227(RouteDrawer.Body, { className: "flex flex-1 flex-col gap-y-8 overflow-y-auto", children: /* @__PURE__ */ jsxs144("div", { className: "flex flex-col gap-y-8", children: [
+          /* @__PURE__ */ jsx227(
             Form.Field,
             {
               control: form.control,
               name: "status",
               render: ({ field }) => {
-                return /* @__PURE__ */ jsxs143(Form.Item, { children: [
-                  /* @__PURE__ */ jsx226(Form.Label, { children: t2("promotions.form.status.label") }),
-                  /* @__PURE__ */ jsx226(Form.Control, { children: /* @__PURE__ */ jsxs143(
+                return /* @__PURE__ */ jsxs144(Form.Item, { children: [
+                  /* @__PURE__ */ jsx227(Form.Label, { children: t2("promotions.form.status.label") }),
+                  /* @__PURE__ */ jsx227(Form.Control, { children: /* @__PURE__ */ jsxs144(
                     RadioGroup7,
                     {
                       dir: direction,
@@ -39779,7 +39789,7 @@ var EditPromotionDetailsForm = ({
                       value: field.value,
                       onValueChange: field.onChange,
                       children: [
-                        /* @__PURE__ */ jsx226(
+                        /* @__PURE__ */ jsx227(
                           RadioGroup7.ChoiceBox,
                           {
                             value: "draft",
@@ -39789,7 +39799,7 @@ var EditPromotionDetailsForm = ({
                             )
                           }
                         ),
-                        /* @__PURE__ */ jsx226(
+                        /* @__PURE__ */ jsx227(
                           RadioGroup7.ChoiceBox,
                           {
                             value: "active",
@@ -39799,7 +39809,7 @@ var EditPromotionDetailsForm = ({
                             )
                           }
                         ),
-                        /* @__PURE__ */ jsx226(
+                        /* @__PURE__ */ jsx227(
                           RadioGroup7.ChoiceBox,
                           {
                             value: "inactive",
@@ -39812,20 +39822,20 @@ var EditPromotionDetailsForm = ({
                       ]
                     }
                   ) }),
-                  /* @__PURE__ */ jsx226(Form.ErrorMessage, {})
+                  /* @__PURE__ */ jsx227(Form.ErrorMessage, {})
                 ] });
               }
             }
           ),
-          /* @__PURE__ */ jsx226(
+          /* @__PURE__ */ jsx227(
             Form.Field,
             {
               control: form.control,
               name: "is_automatic",
               render: ({ field }) => {
-                return /* @__PURE__ */ jsxs143(Form.Item, { children: [
-                  /* @__PURE__ */ jsx226(Form.Label, { children: t2("promotions.form.method.label") }),
-                  /* @__PURE__ */ jsx226(Form.Control, { children: /* @__PURE__ */ jsxs143(
+                return /* @__PURE__ */ jsxs144(Form.Item, { children: [
+                  /* @__PURE__ */ jsx227(Form.Label, { children: t2("promotions.form.method.label") }),
+                  /* @__PURE__ */ jsx227(Form.Control, { children: /* @__PURE__ */ jsxs144(
                     RadioGroup7,
                     {
                       dir: direction,
@@ -39834,7 +39844,7 @@ var EditPromotionDetailsForm = ({
                       value: field.value,
                       onValueChange: field.onChange,
                       children: [
-                        /* @__PURE__ */ jsx226(
+                        /* @__PURE__ */ jsx227(
                           RadioGroup7.ChoiceBox,
                           {
                             value: "false",
@@ -39844,7 +39854,7 @@ var EditPromotionDetailsForm = ({
                             )
                           }
                         ),
-                        /* @__PURE__ */ jsx226(
+                        /* @__PURE__ */ jsx227(
                           RadioGroup7.ChoiceBox,
                           {
                             value: "true",
@@ -39857,12 +39867,12 @@ var EditPromotionDetailsForm = ({
                       ]
                     }
                   ) }),
-                  /* @__PURE__ */ jsx226(Form.ErrorMessage, {})
+                  /* @__PURE__ */ jsx227(Form.ErrorMessage, {})
                 ] });
               }
             }
           ),
-          allocationWatchValue === "fixed" && promotion.type === "standard" && /* @__PURE__ */ jsx226(
+          allocationWatchValue === "fixed" && promotion.type === "standard" && /* @__PURE__ */ jsx227(
             SwitchBox,
             {
               control: form.control,
@@ -39871,47 +39881,47 @@ var EditPromotionDetailsForm = ({
               description: t2("promotions.form.taxInclusive.description")
             }
           ),
-          /* @__PURE__ */ jsxs143("div", { className: "flex flex-col gap-y-4", children: [
-            /* @__PURE__ */ jsx226(
+          /* @__PURE__ */ jsxs144("div", { className: "flex flex-col gap-y-4", children: [
+            /* @__PURE__ */ jsx227(
               Form.Field,
               {
                 control: form.control,
                 name: "code",
                 render: ({ field }) => {
-                  return /* @__PURE__ */ jsxs143(Form.Item, { children: [
-                    /* @__PURE__ */ jsx226(Form.Label, { children: t2("promotions.form.code.title") }),
-                    /* @__PURE__ */ jsx226(Form.Control, { children: /* @__PURE__ */ jsx226(Input29, { ...field }) })
+                  return /* @__PURE__ */ jsxs144(Form.Item, { children: [
+                    /* @__PURE__ */ jsx227(Form.Label, { children: t2("promotions.form.code.title") }),
+                    /* @__PURE__ */ jsx227(Form.Control, { children: /* @__PURE__ */ jsx227(Input29, { ...field }) })
                   ] });
                 }
               }
             ),
-            /* @__PURE__ */ jsx226(
-              Text58,
+            /* @__PURE__ */ jsx227(
+              Text59,
               {
                 size: "small",
                 leading: "compact",
                 className: "text-ui-fg-subtle",
-                children: /* @__PURE__ */ jsx226(
+                children: /* @__PURE__ */ jsx227(
                   Trans6,
                   {
                     t: t2,
                     i18nKey: "promotions.form.code.description",
-                    components: [/* @__PURE__ */ jsx226("br", {}, "break")]
+                    components: [/* @__PURE__ */ jsx227("br", {}, "break")]
                   }
                 )
               }
             )
           ] }),
-          promotion.application_method?.target_type !== "shipping_methods" && /* @__PURE__ */ jsxs143(Fragment27, { children: [
-            /* @__PURE__ */ jsx226(
+          promotion.application_method?.target_type !== "shipping_methods" && /* @__PURE__ */ jsxs144(Fragment27, { children: [
+            /* @__PURE__ */ jsx227(
               Form.Field,
               {
                 control: form.control,
                 name: "value_type",
                 render: ({ field }) => {
-                  return /* @__PURE__ */ jsxs143(Form.Item, { children: [
-                    /* @__PURE__ */ jsx226(Form.Label, { children: t2("promotions.fields.value_type") }),
-                    /* @__PURE__ */ jsx226(Form.Control, { children: /* @__PURE__ */ jsxs143(
+                  return /* @__PURE__ */ jsxs144(Form.Item, { children: [
+                    /* @__PURE__ */ jsx227(Form.Label, { children: t2("promotions.fields.value_type") }),
+                    /* @__PURE__ */ jsx227(Form.Control, { children: /* @__PURE__ */ jsxs144(
                       RadioGroup7,
                       {
                         dir: direction,
@@ -39919,7 +39929,7 @@ var EditPromotionDetailsForm = ({
                         ...field,
                         onValueChange: field.onChange,
                         children: [
-                          /* @__PURE__ */ jsx226(
+                          /* @__PURE__ */ jsx227(
                             RadioGroup7.ChoiceBox,
                             {
                               value: "fixed",
@@ -39931,7 +39941,7 @@ var EditPromotionDetailsForm = ({
                               )
                             }
                           ),
-                          /* @__PURE__ */ jsx226(
+                          /* @__PURE__ */ jsx227(
                             RadioGroup7.ChoiceBox,
                             {
                               value: "percentage",
@@ -39946,12 +39956,12 @@ var EditPromotionDetailsForm = ({
                         ]
                       }
                     ) }),
-                    /* @__PURE__ */ jsx226(Form.ErrorMessage, {})
+                    /* @__PURE__ */ jsx227(Form.ErrorMessage, {})
                   ] });
                 }
               }
             ),
-            /* @__PURE__ */ jsx226(
+            /* @__PURE__ */ jsx227(
               Form.Field,
               {
                 control: form.control,
@@ -39959,9 +39969,9 @@ var EditPromotionDetailsForm = ({
                 render: ({ field: { onChange, ...field } }) => {
                   const currencyCode = promotion.application_method?.currency_code ?? "USD";
                   const currencyInfo = currencies[currencyCode?.toUpperCase() || "USD"];
-                  return /* @__PURE__ */ jsxs143(Form.Item, { children: [
-                    /* @__PURE__ */ jsx226(Form.Label, { children: isFixedValueType ? t2("fields.amount") : t2("fields.percentage") }),
-                    /* @__PURE__ */ jsx226(Form.Control, { children: isFixedValueType ? /* @__PURE__ */ jsx226(
+                  return /* @__PURE__ */ jsxs144(Form.Item, { children: [
+                    /* @__PURE__ */ jsx227(Form.Label, { children: isFixedValueType ? t2("fields.amount") : t2("fields.percentage") }),
+                    /* @__PURE__ */ jsx227(Form.Control, { children: isFixedValueType ? /* @__PURE__ */ jsx227(
                       CurrencyInput11,
                       {
                         min: 0,
@@ -39975,7 +39985,7 @@ var EditPromotionDetailsForm = ({
                         ...field,
                         value: field.value
                       }
-                    ) : /* @__PURE__ */ jsx226(
+                    ) : /* @__PURE__ */ jsx227(
                       DeprecatedPercentageInput,
                       {
                         min: 0,
@@ -39990,26 +40000,26 @@ var EditPromotionDetailsForm = ({
                       },
                       "amount"
                     ) }),
-                    /* @__PURE__ */ jsx226(Form.ErrorMessage, {})
+                    /* @__PURE__ */ jsx227(Form.ErrorMessage, {})
                   ] });
                 }
               }
             ),
-            /* @__PURE__ */ jsx226(
+            /* @__PURE__ */ jsx227(
               Form.Field,
               {
                 control: form.control,
                 name: "allocation",
                 render: ({ field }) => {
-                  return /* @__PURE__ */ jsxs143(Form.Item, { children: [
-                    /* @__PURE__ */ jsx226(
+                  return /* @__PURE__ */ jsxs144(Form.Item, { children: [
+                    /* @__PURE__ */ jsx227(
                       Form.Label,
                       {
                         tooltip: t2("promotions.fields.allocationTooltip"),
                         children: t2("promotions.fields.allocation")
                       }
                     ),
-                    /* @__PURE__ */ jsx226(Form.Control, { children: /* @__PURE__ */ jsxs143(
+                    /* @__PURE__ */ jsx227(Form.Control, { children: /* @__PURE__ */ jsxs144(
                       RadioGroup7,
                       {
                         dir: direction,
@@ -40017,7 +40027,7 @@ var EditPromotionDetailsForm = ({
                         ...field,
                         onValueChange: field.onChange,
                         children: [
-                          /* @__PURE__ */ jsx226(
+                          /* @__PURE__ */ jsx227(
                             RadioGroup7.ChoiceBox,
                             {
                               value: "each",
@@ -40028,7 +40038,7 @@ var EditPromotionDetailsForm = ({
                               disabled: originalAllocation === "across"
                             }
                           ),
-                          /* @__PURE__ */ jsx226(
+                          /* @__PURE__ */ jsx227(
                             RadioGroup7.ChoiceBox,
                             {
                               value: "across",
@@ -40041,7 +40051,7 @@ var EditPromotionDetailsForm = ({
                               disabled: originalAllocation === "each" || originalAllocation === "once"
                             }
                           ),
-                          /* @__PURE__ */ jsx226(
+                          /* @__PURE__ */ jsx227(
                             RadioGroup7.ChoiceBox,
                             {
                               value: "once",
@@ -40055,20 +40065,20 @@ var EditPromotionDetailsForm = ({
                         ]
                       }
                     ) }),
-                    /* @__PURE__ */ jsx226(Form.ErrorMessage, {})
+                    /* @__PURE__ */ jsx227(Form.ErrorMessage, {})
                   ] });
                 }
               }
             ),
-            (watchAllocation === "each" || watchAllocation === "once") && /* @__PURE__ */ jsx226(
+            (watchAllocation === "each" || watchAllocation === "once") && /* @__PURE__ */ jsx227(
               Form.Field,
               {
                 control: form.control,
                 name: "max_quantity",
                 render: () => {
-                  return /* @__PURE__ */ jsxs143(Form.Item, { children: [
-                    /* @__PURE__ */ jsx226(Form.Label, { children: t2("promotions.form.max_quantity.title") }),
-                    /* @__PURE__ */ jsx226(Form.Control, { children: /* @__PURE__ */ jsx226(
+                  return /* @__PURE__ */ jsxs144(Form.Item, { children: [
+                    /* @__PURE__ */ jsx227(Form.Label, { children: t2("promotions.form.max_quantity.title") }),
+                    /* @__PURE__ */ jsx227(Form.Control, { children: /* @__PURE__ */ jsx227(
                       Input29,
                       {
                         ...form.register("max_quantity", {
@@ -40079,36 +40089,36 @@ var EditPromotionDetailsForm = ({
                         placeholder: "3"
                       }
                     ) }),
-                    /* @__PURE__ */ jsx226(
-                      Text58,
+                    /* @__PURE__ */ jsx227(
+                      Text59,
                       {
                         size: "small",
                         leading: "compact",
                         className: "text-ui-fg-subtle",
-                        children: /* @__PURE__ */ jsx226(
+                        children: /* @__PURE__ */ jsx227(
                           Trans6,
                           {
                             t: t2,
                             i18nKey: "promotions.form.max_quantity.description",
-                            components: [/* @__PURE__ */ jsx226("br", {}, "break")]
+                            components: [/* @__PURE__ */ jsx227("br", {}, "break")]
                           }
                         )
                       }
                     ),
-                    /* @__PURE__ */ jsx226(Form.ErrorMessage, {})
+                    /* @__PURE__ */ jsx227(Form.ErrorMessage, {})
                   ] });
                 }
               }
             )
           ] }),
-          promotion.type === "buyget" && /* @__PURE__ */ jsx226(
+          promotion.type === "buyget" && /* @__PURE__ */ jsx227(
             Form.Field,
             {
               control: form.control,
               name: "target_selection_strategy",
               render: ({ field }) => {
-                return /* @__PURE__ */ jsxs143(Form.Item, { children: [
-                  /* @__PURE__ */ jsx226(
+                return /* @__PURE__ */ jsxs144(Form.Item, { children: [
+                  /* @__PURE__ */ jsx227(
                     Form.Label,
                     {
                       tooltip: t2(
@@ -40117,7 +40127,7 @@ var EditPromotionDetailsForm = ({
                       children: t2("promotions.fields.targetSelectionStrategy")
                     }
                   ),
-                  /* @__PURE__ */ jsx226(Form.Control, { children: /* @__PURE__ */ jsxs143(
+                  /* @__PURE__ */ jsx227(Form.Control, { children: /* @__PURE__ */ jsxs144(
                     RadioGroup7,
                     {
                       dir: direction,
@@ -40125,7 +40135,7 @@ var EditPromotionDetailsForm = ({
                       ...field,
                       onValueChange: field.onChange,
                       children: [
-                        /* @__PURE__ */ jsx226(
+                        /* @__PURE__ */ jsx227(
                           RadioGroup7.ChoiceBox,
                           {
                             value: "most_expensive_first",
@@ -40137,7 +40147,7 @@ var EditPromotionDetailsForm = ({
                             )
                           }
                         ),
-                        /* @__PURE__ */ jsx226(
+                        /* @__PURE__ */ jsx227(
                           RadioGroup7.ChoiceBox,
                           {
                             value: "cheapest_first",
@@ -40152,15 +40162,15 @@ var EditPromotionDetailsForm = ({
                       ]
                     }
                   ) }),
-                  /* @__PURE__ */ jsx226(Form.ErrorMessage, {})
+                  /* @__PURE__ */ jsx227(Form.ErrorMessage, {})
                 ] });
               }
             }
           )
         ] }) }),
-        /* @__PURE__ */ jsx226(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs143("div", { className: "flex items-center justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx226(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx226(Button55, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx226(Button55, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
+        /* @__PURE__ */ jsx227(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs144("div", { className: "flex items-center justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx227(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx227(Button55, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx227(Button55, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
         ] }) })
       ]
     }
@@ -40168,7 +40178,7 @@ var EditPromotionDetailsForm = ({
 };
 
 // packages/dashboard/src/routes/promotions/promotion-edit-details/promotion-edit-details.tsx
-import { jsx as jsx227, jsxs as jsxs144 } from "react/jsx-runtime";
+import { jsx as jsx228, jsxs as jsxs145 } from "react/jsx-runtime";
 var PromotionEditDetails = () => {
   const { id: id2 } = useParams23();
   const { t: t2 } = useTranslation167();
@@ -40176,9 +40186,9 @@ var PromotionEditDetails = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs144(RouteDrawer, { children: [
-    /* @__PURE__ */ jsx227(RouteDrawer.Header, { children: /* @__PURE__ */ jsx227(Heading54, { children: t2("promotions.edit.title") }) }),
-    !isLoading && promotion && /* @__PURE__ */ jsx227(EditPromotionDetailsForm, { promotion })
+  return /* @__PURE__ */ jsxs145(RouteDrawer, { children: [
+    /* @__PURE__ */ jsx228(RouteDrawer.Header, { children: /* @__PURE__ */ jsx228(Heading54, { children: t2("promotions.edit.title") }) }),
+    !isLoading && promotion && /* @__PURE__ */ jsx228(EditPromotionDetailsForm, { promotion })
   ] });
 };
 
@@ -40192,7 +40202,7 @@ __export(promotion_add_campaign_exports, {
 import { Heading as Heading55 } from "@medusajs/ui";
 import { useTranslation as useTranslation168 } from "react-i18next";
 import { useParams as useParams24 } from "react-router-dom";
-import { jsx as jsx228, jsxs as jsxs145 } from "react/jsx-runtime";
+import { jsx as jsx229, jsxs as jsxs146 } from "react/jsx-runtime";
 var PromotionAddCampaign = () => {
   const { id: id2 } = useParams24();
   const { t: t2 } = useTranslation168();
@@ -40200,9 +40210,9 @@ var PromotionAddCampaign = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs145(RouteDrawer, { children: [
-    /* @__PURE__ */ jsx228(RouteDrawer.Header, { children: /* @__PURE__ */ jsx228(Heading55, { children: t2("promotions.campaign.edit.header") }) }),
-    !isPending && promotion && /* @__PURE__ */ jsx228(AddCampaignPromotionForm, { promotion })
+  return /* @__PURE__ */ jsxs146(RouteDrawer, { children: [
+    /* @__PURE__ */ jsx229(RouteDrawer.Header, { children: /* @__PURE__ */ jsx229(Heading55, { children: t2("promotions.campaign.edit.header") }) }),
+    !isPending && promotion && /* @__PURE__ */ jsx229(AddCampaignPromotionForm, { promotion })
   ] });
 };
 
@@ -40220,7 +40230,7 @@ import { useParams as useParams25 } from "react-router-dom";
 // packages/dashboard/src/routes/promotions/common/edit-rules/components/edit-rules-form/edit-rules-form.tsx
 import { zodResolver as zodResolver25 } from "@hookform/resolvers/zod";
 import { Button as Button56 } from "@medusajs/ui";
-import { useState as useState83 } from "react";
+import { useState as useState84 } from "react";
 import { useForm as useForm26 } from "react-hook-form";
 import { useTranslation as useTranslation169 } from "react-i18next";
 
@@ -40250,7 +40260,7 @@ var EditRules = z18.object({
 });
 
 // packages/dashboard/src/routes/promotions/common/edit-rules/components/edit-rules-form/edit-rules-form.tsx
-import { jsx as jsx229, jsxs as jsxs146 } from "react/jsx-runtime";
+import { jsx as jsx230, jsxs as jsxs147 } from "react/jsx-runtime";
 var EditRulesForm = ({
   promotion,
   ruleType,
@@ -40258,7 +40268,7 @@ var EditRulesForm = ({
   isSubmitting
 }) => {
   const { t: t2 } = useTranslation169();
-  const [rulesToRemove, setRulesToRemove] = useState83([]);
+  const [rulesToRemove, setRulesToRemove] = useState84([]);
   const form = useForm26({
     defaultValues: {
       rules: [],
@@ -40270,13 +40280,13 @@ var EditRulesForm = ({
     resolver: zodResolver25(EditRules)
   });
   const handleFormSubmit = form.handleSubmit(handleSubmit(rulesToRemove));
-  return /* @__PURE__ */ jsx229(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs146(
+  return /* @__PURE__ */ jsx230(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs147(
     KeyboundForm,
     {
       onSubmit: handleFormSubmit,
       className: "flex h-full flex-col",
       children: [
-        /* @__PURE__ */ jsx229(RouteDrawer.Body, { children: /* @__PURE__ */ jsx229(
+        /* @__PURE__ */ jsx230(RouteDrawer.Body, { children: /* @__PURE__ */ jsx230(
           RulesFormField,
           {
             form,
@@ -40287,9 +40297,9 @@ var EditRulesForm = ({
             formType: "edit"
           }
         ) }),
-        /* @__PURE__ */ jsx229(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs146("div", { className: "flex items-center justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx229(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx229(Button56, { size: "small", variant: "secondary", disabled: isSubmitting, children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx229(Button56, { size: "small", type: "submit", isLoading: isSubmitting, children: t2("actions.save") })
+        /* @__PURE__ */ jsx230(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs147("div", { className: "flex items-center justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx230(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx230(Button56, { size: "small", variant: "secondary", disabled: isSubmitting, children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx230(Button56, { size: "small", type: "submit", isLoading: isSubmitting, children: t2("actions.save") })
         ] }) })
       ]
     }
@@ -40305,7 +40315,7 @@ var getRuleValue2 = (rule) => {
 };
 
 // packages/dashboard/src/routes/promotions/common/edit-rules/components/edit-rules-wrapper/edit-rules-wrapper.tsx
-import { jsx as jsx230 } from "react/jsx-runtime";
+import { jsx as jsx231 } from "react/jsx-runtime";
 var EditRulesWrapper = ({
   promotion,
   rules,
@@ -40374,7 +40384,7 @@ var EditRulesWrapper = ({
       handleSuccess();
     };
   };
-  return /* @__PURE__ */ jsx230(
+  return /* @__PURE__ */ jsx231(
     EditRulesForm,
     {
       promotion,
@@ -40387,7 +40397,7 @@ var EditRulesWrapper = ({
 };
 
 // packages/dashboard/src/routes/promotions/common/edit-rules/edit-rules.tsx
-import { jsx as jsx231, jsxs as jsxs147 } from "react/jsx-runtime";
+import { jsx as jsx232, jsxs as jsxs148 } from "react/jsx-runtime";
 var EditRules2 = () => {
   const params2 = useParams25();
   const allowedParams = [
@@ -40415,9 +40425,9 @@ var EditRules2 = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs147(RouteDrawer, { children: [
-    /* @__PURE__ */ jsx231(RouteDrawer.Header, { children: /* @__PURE__ */ jsx231(Heading56, { children: t2(`promotions.edit.${ruleType}.title`) }) }),
-    !isLoading && promotion && /* @__PURE__ */ jsx231(
+  return /* @__PURE__ */ jsxs148(RouteDrawer, { children: [
+    /* @__PURE__ */ jsx232(RouteDrawer.Header, { children: /* @__PURE__ */ jsx232(Heading56, { children: t2(`promotions.edit.${ruleType}.title`) }) }),
+    !isLoading && promotion && /* @__PURE__ */ jsx232(
       EditRulesWrapper,
       {
         promotion,
@@ -40436,7 +40446,7 @@ __export(promotion_metadata_exports, {
 
 // packages/dashboard/src/routes/promotions/promotion-metadata/promotion-metadata.tsx
 import { useParams as useParams26 } from "react-router-dom";
-import { jsx as jsx232 } from "react/jsx-runtime";
+import { jsx as jsx233 } from "react/jsx-runtime";
 var PromotionMetadata = () => {
   const { id: id2 } = useParams26();
   const { promotion, isPending, isError, error } = usePromotion(id2);
@@ -40444,7 +40454,7 @@ var PromotionMetadata = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx232(RouteDrawer, { children: /* @__PURE__ */ jsx232(
+  return /* @__PURE__ */ jsx233(RouteDrawer, { children: /* @__PURE__ */ jsx233(
     MetadataForm,
     {
       isPending,
@@ -40479,74 +40489,74 @@ import { useTranslation as useTranslation173 } from "react-i18next";
 
 // packages/dashboard/src/components/table/table-cells/sales-channel/description-cell/description-cell.tsx
 import { useTranslation as useTranslation171 } from "react-i18next";
-import { jsx as jsx233 } from "react/jsx-runtime";
+import { jsx as jsx234 } from "react/jsx-runtime";
 var DescriptionCell = ({ description }) => {
   if (!description) {
-    return /* @__PURE__ */ jsx233(PlaceholderCell, {});
+    return /* @__PURE__ */ jsx234(PlaceholderCell, {});
   }
-  return /* @__PURE__ */ jsx233("div", { className: "flex h-full w-full items-center overflow-hidden", children: /* @__PURE__ */ jsx233("span", { className: "truncate", children: description }) });
+  return /* @__PURE__ */ jsx234("div", { className: "flex h-full w-full items-center overflow-hidden", children: /* @__PURE__ */ jsx234("span", { className: "truncate", children: description }) });
 };
 var DescriptionHeader = () => {
   const { t: t2 } = useTranslation171();
-  return /* @__PURE__ */ jsx233("div", { className: "flex h-full w-full items-center", children: /* @__PURE__ */ jsx233("span", { className: "truncate", children: t2("fields.description") }) });
+  return /* @__PURE__ */ jsx234("div", { className: "flex h-full w-full items-center", children: /* @__PURE__ */ jsx234("span", { className: "truncate", children: t2("fields.description") }) });
 };
 
 // packages/dashboard/src/components/table/table-cells/sales-channel/name-cell/name-cell.tsx
 import { useTranslation as useTranslation172 } from "react-i18next";
-import { jsx as jsx234 } from "react/jsx-runtime";
+import { jsx as jsx235 } from "react/jsx-runtime";
 var NameCell = ({ name }) => {
   if (!name) {
-    return /* @__PURE__ */ jsx234(PlaceholderCell, {});
+    return /* @__PURE__ */ jsx235(PlaceholderCell, {});
   }
-  return /* @__PURE__ */ jsx234("div", { className: "flex h-full w-full items-center overflow-hidden", children: /* @__PURE__ */ jsx234("span", { className: "truncate", children: name }) });
+  return /* @__PURE__ */ jsx235("div", { className: "flex h-full w-full items-center overflow-hidden", children: /* @__PURE__ */ jsx235("span", { className: "truncate", children: name }) });
 };
 var NameHeader = () => {
   const { t: t2 } = useTranslation172();
-  return /* @__PURE__ */ jsx234("div", { className: "flex h-full w-full items-center", children: /* @__PURE__ */ jsx234("span", { className: "truncate", children: t2("fields.name") }) });
+  return /* @__PURE__ */ jsx235("div", { className: "flex h-full w-full items-center", children: /* @__PURE__ */ jsx235("span", { className: "truncate", children: t2("fields.name") }) });
 };
 
 // packages/dashboard/src/hooks/table/columns/use-campaign-table-columns.tsx
-import { jsx as jsx235 } from "react/jsx-runtime";
+import { jsx as jsx236 } from "react/jsx-runtime";
 var columnHelper17 = createColumnHelper17();
 var useCampaignTableColumns = () => {
   const { t: t2 } = useTranslation173();
   return useMemo68(
     () => [
       columnHelper17.accessor("name", {
-        header: () => /* @__PURE__ */ jsx235(NameHeader, {}),
-        cell: ({ getValue: getValue2 }) => /* @__PURE__ */ jsx235(NameCell, { name: getValue2() })
+        header: () => /* @__PURE__ */ jsx236(NameHeader, {}),
+        cell: ({ getValue: getValue2 }) => /* @__PURE__ */ jsx236(NameCell, { name: getValue2() })
       }),
       columnHelper17.accessor("description", {
-        header: () => /* @__PURE__ */ jsx235(DescriptionHeader, {}),
-        cell: ({ getValue: getValue2 }) => /* @__PURE__ */ jsx235(DescriptionCell, { description: getValue2() })
+        header: () => /* @__PURE__ */ jsx236(DescriptionHeader, {}),
+        cell: ({ getValue: getValue2 }) => /* @__PURE__ */ jsx236(DescriptionCell, { description: getValue2() })
       }),
       columnHelper17.accessor("campaign_identifier", {
-        header: () => /* @__PURE__ */ jsx235(TextHeader, { text: t2("campaigns.fields.identifier") }),
+        header: () => /* @__PURE__ */ jsx236(TextHeader, { text: t2("campaigns.fields.identifier") }),
         cell: ({ getValue: getValue2 }) => {
           const value2 = getValue2();
-          return /* @__PURE__ */ jsx235(TextCell, { text: value2 });
+          return /* @__PURE__ */ jsx236(TextCell, { text: value2 });
         }
       }),
       columnHelper17.accessor("starts_at", {
-        header: () => /* @__PURE__ */ jsx235(TextHeader, { text: t2("campaigns.fields.start_date") }),
+        header: () => /* @__PURE__ */ jsx236(TextHeader, { text: t2("campaigns.fields.start_date") }),
         cell: ({ getValue: getValue2 }) => {
           const value2 = getValue2();
           if (!value2) {
             return;
           }
           const date3 = new Date(value2);
-          return /* @__PURE__ */ jsx235(DateCell, { date: date3 });
+          return /* @__PURE__ */ jsx236(DateCell, { date: date3 });
         }
       }),
       columnHelper17.accessor("ends_at", {
-        header: () => /* @__PURE__ */ jsx235(TextHeader, { text: t2("campaigns.fields.end_date") }),
+        header: () => /* @__PURE__ */ jsx236(TextHeader, { text: t2("campaigns.fields.end_date") }),
         cell: ({ getValue: getValue2 }) => {
           const value2 = getValue2();
           if (!value2) {
             return;
           }
           const date3 = new Date(value2);
-          return /* @__PURE__ */ jsx235(DateCell, { date: date3 });
+          return /* @__PURE__ */ jsx236(DateCell, { date: date3 });
         }
       })
     ],
@@ -40558,7 +40568,7 @@ var useCampaignTableColumns = () => {
 import { PencilSquare as PencilSquare15, Trash as Trash9 } from "@medusajs/icons";
 import { toast as toast49, usePrompt as usePrompt18 } from "@medusajs/ui";
 import { useTranslation as useTranslation174 } from "react-i18next";
-import { jsx as jsx236 } from "react/jsx-runtime";
+import { jsx as jsx237 } from "react/jsx-runtime";
 var CampaignListTableActions = ({
   campaign
 }) => {
@@ -40597,7 +40607,7 @@ var CampaignListTableActions = ({
     groups.push({
       actions: [
         {
-          icon: /* @__PURE__ */ jsx236(PencilSquare15, {}),
+          icon: /* @__PURE__ */ jsx237(PencilSquare15, {}),
           label: t2("actions.edit"),
           to: spacePath2(`/campaigns/${campaign.id}/edit`)
         }
@@ -40608,7 +40618,7 @@ var CampaignListTableActions = ({
     groups.push({
       actions: [
         {
-          icon: /* @__PURE__ */ jsx236(Trash9, {}),
+          icon: /* @__PURE__ */ jsx237(Trash9, {}),
           label: t2("actions.delete"),
           onClick: handleDelete
         }
@@ -40618,11 +40628,11 @@ var CampaignListTableActions = ({
   if (!groups.length) {
     return null;
   }
-  return /* @__PURE__ */ jsx236(ActionMenu, { groups });
+  return /* @__PURE__ */ jsx237(ActionMenu, { groups });
 };
 
 // packages/dashboard/src/routes/campaigns/campaign-list/components/campaign-list-table.tsx
-import { jsx as jsx237, jsxs as jsxs148 } from "react/jsx-runtime";
+import { jsx as jsx238, jsxs as jsxs149 } from "react/jsx-runtime";
 var PAGE_SIZE13 = 20;
 var CampaignListTable = () => {
   const { t: t2 } = useTranslation175();
@@ -40650,12 +40660,12 @@ var CampaignListTable = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs148(Container24, { className: "divide-y p-0", children: [
-    /* @__PURE__ */ jsxs148("div", { className: "flex items-center justify-between px-6 py-4", children: [
-      /* @__PURE__ */ jsx237(Heading57, { level: "h1", children: t2("campaigns.domain") }),
-      canCreate && /* @__PURE__ */ jsx237(Link13, { to: spacePath2("/campaigns/create"), children: /* @__PURE__ */ jsx237(Button57, { size: "small", variant: "secondary", children: t2("actions.create") }) })
+  return /* @__PURE__ */ jsxs149(Container24, { className: "divide-y p-0", children: [
+    /* @__PURE__ */ jsxs149("div", { className: "flex items-center justify-between px-6 py-4", children: [
+      /* @__PURE__ */ jsx238(Heading57, { level: "h1", children: t2("campaigns.domain") }),
+      canCreate && /* @__PURE__ */ jsx238(Link13, { to: spacePath2("/campaigns/create"), children: /* @__PURE__ */ jsx238(Button57, { size: "small", variant: "secondary", children: t2("actions.create") }) })
     ] }),
-    /* @__PURE__ */ jsx237(
+    /* @__PURE__ */ jsx238(
       _DataTable,
       {
         table,
@@ -40685,7 +40695,7 @@ var useColumns6 = () => {
       columnHelper18.display({
         id: "actions",
         cell: ({ row }) => {
-          return /* @__PURE__ */ jsx237(CampaignListTableActions, { campaign: row.original });
+          return /* @__PURE__ */ jsx238(CampaignListTableActions, { campaign: row.original });
         }
       })
     ],
@@ -40699,7 +40709,7 @@ import { useTranslation as useTranslation177 } from "react-i18next";
 // packages/dashboard/src/routes/campaigns/campaign-list/components/campaign-table-adapter.tsx
 import { useMemo as useMemo70 } from "react";
 import { useTranslation as useTranslation176 } from "react-i18next";
-import { jsx as jsx238 } from "react/jsx-runtime";
+import { jsx as jsx239 } from "react/jsx-runtime";
 function createCampaignTableAdapter({
   t: t2,
   spacePath: spacePath2 = (path) => path
@@ -40737,7 +40747,7 @@ function createCampaignTableAdapter({
       return { data: campaigns, count, isLoading, isError, error };
     },
     getRowHref: (row) => spacePath2(`/campaigns/${row.id}`),
-    renderRowActions: (row) => /* @__PURE__ */ jsx238(CampaignListTableActions, { campaign: row }),
+    renderRowActions: (row) => /* @__PURE__ */ jsx239(CampaignListTableActions, { campaign: row }),
     transformColumns: (columns) => {
       const ALLOWED_FILTERS3 = ["campaign_identifier", "budget.currency_code"];
       return columns.map((column) => {
@@ -40757,11 +40767,11 @@ function useCampaignTableAdapter() {
 }
 
 // packages/dashboard/src/routes/campaigns/campaign-list/components/configurable-campaign-list-table.tsx
-import { jsx as jsx239 } from "react/jsx-runtime";
+import { jsx as jsx240 } from "react/jsx-runtime";
 var ConfigurableCampaignListTable = () => {
   const { t: t2 } = useTranslation177();
   const adapter = useCampaignTableAdapter();
-  return /* @__PURE__ */ jsx239(
+  return /* @__PURE__ */ jsx240(
     ConfigurableDataTable,
     {
       adapter,
@@ -40772,16 +40782,16 @@ var ConfigurableCampaignListTable = () => {
 };
 
 // packages/dashboard/src/routes/campaigns/campaign-list/campaign-list.tsx
-import { jsx as jsx240 } from "react/jsx-runtime";
+import { jsx as jsx241 } from "react/jsx-runtime";
 var CampaignList = () => {
   const isViewConfigEnabled = useFeatureFlag("view_configurations");
-  return /* @__PURE__ */ jsx240(
+  return /* @__PURE__ */ jsx241(
     LayoutComposer,
     {
       widgetsZonePrefix: "campaign.list",
       preferredLayoutId: CORE_LAYOUT_IDS6.SINGLE_COLUMN,
       sections: {
-        main: /* @__PURE__ */ jsx240(LayoutComposer.Entry, { id: "CampaignListTable", children: isViewConfigEnabled ? /* @__PURE__ */ jsx240(ConfigurableCampaignListTable, {}) : /* @__PURE__ */ jsx240(CampaignListTable, {}) })
+        main: /* @__PURE__ */ jsx241(LayoutComposer.Entry, { id: "CampaignListTable", children: isViewConfigEnabled ? /* @__PURE__ */ jsx241(ConfigurableCampaignListTable, {}) : /* @__PURE__ */ jsx241(CampaignListTable, {}) })
       }
     }
   );
@@ -40794,9 +40804,9 @@ __export(campaign_create_exports, {
 });
 
 // packages/dashboard/src/routes/campaigns/campaign-create/campaign-create.tsx
-import { jsx as jsx241 } from "react/jsx-runtime";
+import { jsx as jsx242 } from "react/jsx-runtime";
 var CampaignCreate = () => {
-  return /* @__PURE__ */ jsx241(RouteFocusModal, { children: /* @__PURE__ */ jsx241(CreateCampaignForm, {}) });
+  return /* @__PURE__ */ jsx242(RouteFocusModal, { children: /* @__PURE__ */ jsx242(CreateCampaignForm, {}) });
 };
 
 // packages/dashboard/src/routes/campaigns/campaign-detail/index.ts
@@ -40812,7 +40822,7 @@ __export(campaign_detail_exports, {
 var CAMPAIGN_DETAIL_FIELDS = "+promotions.id";
 
 // packages/dashboard/src/routes/campaigns/campaign-detail/breadcrumb.tsx
-import { jsx as jsx242 } from "react/jsx-runtime";
+import { jsx as jsx243 } from "react/jsx-runtime";
 var CampaignDetailBreadcrumb = (props) => {
   const { id: id2 } = props.params || {};
   const { campaign } = useCampaign(
@@ -40828,22 +40838,22 @@ var CampaignDetailBreadcrumb = (props) => {
   if (!campaign) {
     return null;
   }
-  return /* @__PURE__ */ jsx242("span", { children: campaign.name });
+  return /* @__PURE__ */ jsx243("span", { children: campaign.name });
 };
 var seo4 = (match) => ({
   title: match.loaderData?.campaign?.name
 });
 
 // packages/dashboard/src/routes/campaigns/campaign-detail/campaign-detail.tsx
-import { Text as Text62 } from "@medusajs/ui";
+import { Text as Text63 } from "@medusajs/ui";
 import { CORE_LAYOUT_IDS as CORE_LAYOUT_IDS7 } from "@medusajs/admin-shared";
 import { useLoaderData as useLoaderData4, useParams as useParams27 } from "react-router-dom";
 
 // packages/dashboard/src/routes/campaigns/campaign-detail/components/campaign-budget/campaign-budget.tsx
 import { ChartPie, PencilSquare as PencilSquare16 } from "@medusajs/icons";
-import { Container as Container25, Heading as Heading58, Text as Text59 } from "@medusajs/ui";
+import { Container as Container25, Heading as Heading58, Text as Text60 } from "@medusajs/ui";
 import { Trans as Trans7, useTranslation as useTranslation178 } from "react-i18next";
-import { jsx as jsx243, jsxs as jsxs149 } from "react/jsx-runtime";
+import { jsx as jsx244, jsxs as jsxs150 } from "react/jsx-runtime";
 var CampaignBudget = ({ campaign }) => {
   const { t: t2 } = useTranslation178();
   const { canUpdate } = useCampaignPermissions();
@@ -40861,20 +40871,20 @@ var CampaignBudget = ({ campaign }) => {
     }
     return t2(`campaigns.fields.budget_limit`);
   };
-  return /* @__PURE__ */ jsxs149(Container25, { className: "flex flex-col gap-y-4 px-6 py-4", children: [
-    /* @__PURE__ */ jsxs149("div", { className: "flex justify-between", children: [
-      /* @__PURE__ */ jsxs149("div", { className: "mb-2 grid grow grid-cols-[28px_1fr] items-center gap-x-3", children: [
-        /* @__PURE__ */ jsx243("div", { className: "flex size-7 items-center justify-center rounded-md bg-ui-bg-base shadow-borders-base", children: /* @__PURE__ */ jsx243("div", { className: "flex size-6 items-center justify-center rounded-[4px] bg-ui-bg-component", children: /* @__PURE__ */ jsx243(ChartPie, { className: "text-ui-fg-subtle" }) }) }),
-        /* @__PURE__ */ jsx243(Heading58, { level: "h2", children: getTranslation() })
+  return /* @__PURE__ */ jsxs150(Container25, { className: "flex flex-col gap-y-4 px-6 py-4", children: [
+    /* @__PURE__ */ jsxs150("div", { className: "flex justify-between", children: [
+      /* @__PURE__ */ jsxs150("div", { className: "mb-2 grid grow grid-cols-[28px_1fr] items-center gap-x-3", children: [
+        /* @__PURE__ */ jsx244("div", { className: "flex size-7 items-center justify-center rounded-md bg-ui-bg-base shadow-borders-base", children: /* @__PURE__ */ jsx244("div", { className: "flex size-6 items-center justify-center rounded-[4px] bg-ui-bg-component", children: /* @__PURE__ */ jsx244(ChartPie, { className: "text-ui-fg-subtle" }) }) }),
+        /* @__PURE__ */ jsx244(Heading58, { level: "h2", children: getTranslation() })
       ] }),
-      canUpdate && /* @__PURE__ */ jsx243(
+      canUpdate && /* @__PURE__ */ jsx244(
         ActionMenu,
         {
           groups: [
             {
               actions: [
                 {
-                  icon: /* @__PURE__ */ jsx243(PencilSquare16, {}),
+                  icon: /* @__PURE__ */ jsx244(PencilSquare16, {}),
                   label: t2("actions.edit"),
                   to: `edit-budget`
                 }
@@ -40884,13 +40894,13 @@ var CampaignBudget = ({ campaign }) => {
         }
       )
     ] }),
-    /* @__PURE__ */ jsx243("div", { children: /* @__PURE__ */ jsx243(
-      Text59,
+    /* @__PURE__ */ jsx244("div", { children: /* @__PURE__ */ jsx244(
+      Text60,
       {
         className: "border-l-4 border-ui-border-strong ps-3 text-ui-fg-subtle",
         size: "small",
         leading: "compact",
-        children: /* @__PURE__ */ jsx243(
+        children: /* @__PURE__ */ jsx244(
           Trans7,
           {
             i18nKey: "campaigns.totalSpend",
@@ -40899,14 +40909,14 @@ var CampaignBudget = ({ campaign }) => {
               currency: campaign?.budget?.type === "spend" && campaign?.budget.limit ? campaign.budget?.currency_code : ""
             },
             components: [
-              /* @__PURE__ */ jsx243(
+              /* @__PURE__ */ jsx244(
                 "span",
                 {
                   className: "txt-compact-medium-plus text-lg text-ui-fg-base"
                 },
                 "amount"
               ),
-              /* @__PURE__ */ jsx243(
+              /* @__PURE__ */ jsx244(
                 "span",
                 {
                   className: "txt-compact-medium-plus text-lg text-ui-fg-base"
@@ -40924,11 +40934,11 @@ var CampaignBudget = ({ campaign }) => {
 // packages/dashboard/src/routes/campaigns/campaign-detail/components/campaign-general-section/campaign-general-section.tsx
 import { PencilSquare as PencilSquare17, Trash as Trash10 } from "@medusajs/icons";
 import {
-  Badge as Badge20,
+  Badge as Badge21,
   Container as Container26,
   Heading as Heading59,
   StatusBadge as StatusBadge7,
-  Text as Text60,
+  Text as Text61,
   toast as toast50,
   usePrompt as usePrompt19
 } from "@medusajs/ui";
@@ -40964,7 +40974,7 @@ var statusColor = (status) => {
 };
 
 // packages/dashboard/src/routes/campaigns/campaign-detail/components/campaign-general-section/campaign-general-section.tsx
-import { jsx as jsx244, jsxs as jsxs150 } from "react/jsx-runtime";
+import { jsx as jsx245, jsxs as jsxs151 } from "react/jsx-runtime";
 var CampaignGeneralSection = ({
   campaign
 }) => {
@@ -41001,18 +41011,18 @@ var CampaignGeneralSection = ({
     });
   };
   const status = campaignStatus(campaign);
-  return /* @__PURE__ */ jsxs150(Container26, { className: "divide-y p-0", children: [
-    /* @__PURE__ */ jsxs150("div", { className: "flex items-center justify-between px-6 py-4", children: [
-      /* @__PURE__ */ jsx244(Heading59, { children: campaign.name }),
-      /* @__PURE__ */ jsxs150("div", { className: "flex items-center gap-x-4", children: [
-        /* @__PURE__ */ jsx244(StatusBadge7, { color: statusColor(status), children: t2(`campaigns.status.${status}`) }),
+  return /* @__PURE__ */ jsxs151(Container26, { className: "divide-y p-0", children: [
+    /* @__PURE__ */ jsxs151("div", { className: "flex items-center justify-between px-6 py-4", children: [
+      /* @__PURE__ */ jsx245(Heading59, { children: campaign.name }),
+      /* @__PURE__ */ jsxs151("div", { className: "flex items-center gap-x-4", children: [
+        /* @__PURE__ */ jsx245(StatusBadge7, { color: statusColor(status), children: t2(`campaigns.status.${status}`) }),
         (() => {
           const groups = [];
           if (canUpdate) {
             groups.push({
               actions: [
                 {
-                  icon: /* @__PURE__ */ jsx244(PencilSquare17, {}),
+                  icon: /* @__PURE__ */ jsx245(PencilSquare17, {}),
                   label: t2("actions.edit"),
                   to: spacePath2(`/campaigns/${campaign.id}/edit`)
                 }
@@ -41023,30 +41033,30 @@ var CampaignGeneralSection = ({
             groups.push({
               actions: [
                 {
-                  icon: /* @__PURE__ */ jsx244(Trash10, {}),
+                  icon: /* @__PURE__ */ jsx245(Trash10, {}),
                   label: t2("actions.delete"),
                   onClick: handleDelete
                 }
               ]
             });
           }
-          return groups.length > 0 ? /* @__PURE__ */ jsx244(ActionMenu, { groups }) : null;
+          return groups.length > 0 ? /* @__PURE__ */ jsx245(ActionMenu, { groups }) : null;
         })()
       ] })
     ] }),
-    /* @__PURE__ */ jsxs150("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx244(Text60, { size: "small", leading: "compact", weight: "plus", children: t2("campaigns.fields.identifier") }),
-      /* @__PURE__ */ jsx244(Text60, { size: "small", leading: "compact", children: campaign.campaign_identifier })
+    /* @__PURE__ */ jsxs151("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx245(Text61, { size: "small", leading: "compact", weight: "plus", children: t2("campaigns.fields.identifier") }),
+      /* @__PURE__ */ jsx245(Text61, { size: "small", leading: "compact", children: campaign.campaign_identifier })
     ] }),
-    /* @__PURE__ */ jsxs150("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx244(Text60, { size: "small", leading: "compact", weight: "plus", children: t2("fields.description") }),
-      /* @__PURE__ */ jsx244(Text60, { size: "small", leading: "compact", children: campaign.description || "-" })
+    /* @__PURE__ */ jsxs151("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx245(Text61, { size: "small", leading: "compact", weight: "plus", children: t2("fields.description") }),
+      /* @__PURE__ */ jsx245(Text61, { size: "small", leading: "compact", children: campaign.description || "-" })
     ] }),
-    campaign?.budget && campaign.budget.type === "spend" && /* @__PURE__ */ jsxs150("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
-      /* @__PURE__ */ jsx244(Text60, { size: "small", leading: "compact", weight: "plus", children: t2("fields.currency") }),
-      /* @__PURE__ */ jsxs150("div", { children: [
-        /* @__PURE__ */ jsx244(Badge20, { size: "xsmall", children: campaign?.budget.currency_code }),
-        /* @__PURE__ */ jsx244(Text60, { className: "inline pl-3", size: "small", leading: "compact", children: currencies[campaign?.budget.currency_code?.toUpperCase()]?.name })
+    campaign?.budget && campaign.budget.type === "spend" && /* @__PURE__ */ jsxs151("div", { className: "grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle", children: [
+      /* @__PURE__ */ jsx245(Text61, { size: "small", leading: "compact", weight: "plus", children: t2("fields.currency") }),
+      /* @__PURE__ */ jsxs151("div", { children: [
+        /* @__PURE__ */ jsx245(Badge21, { size: "xsmall", children: campaign?.budget.currency_code }),
+        /* @__PURE__ */ jsx245(Text61, { className: "inline pl-3", size: "small", leading: "compact", children: currencies[campaign?.budget.currency_code?.toUpperCase()]?.name })
       ] })
     ] })
   ] });
@@ -41056,15 +41066,15 @@ var CampaignGeneralSection = ({
 import { PencilSquare as PencilSquare18, Trash as Trash11 } from "@medusajs/icons";
 import { Button as Button58, Checkbox as Checkbox12, Container as Container27, Heading as Heading60, usePrompt as usePrompt20 } from "@medusajs/ui";
 import { createColumnHelper as createColumnHelper19 } from "@tanstack/react-table";
-import { useMemo as useMemo71, useState as useState84 } from "react";
+import { useMemo as useMemo71, useState as useState85 } from "react";
 import { useTranslation as useTranslation180 } from "react-i18next";
 import { Link as Link14 } from "react-router-dom";
-import { jsx as jsx245, jsxs as jsxs151 } from "react/jsx-runtime";
+import { jsx as jsx246, jsxs as jsxs152 } from "react/jsx-runtime";
 var PAGE_SIZE14 = 10;
 var CampaignPromotionSection = ({
   campaign
 }) => {
-  const [rowSelection, setRowSelection] = useState84({});
+  const [rowSelection, setRowSelection] = useState85({});
   const { t: t2 } = useTranslation180();
   const spacePath2 = useSpacePath();
   const prompt = usePrompt20();
@@ -41114,12 +41124,12 @@ var CampaignPromotionSection = ({
       { onSuccess: () => setRowSelection({}) }
     );
   };
-  return /* @__PURE__ */ jsxs151(Container27, { className: "divide-y p-0", children: [
-    /* @__PURE__ */ jsxs151("div", { className: "flex items-center justify-between px-6 py-4", children: [
-      /* @__PURE__ */ jsx245(Heading60, { level: "h2", children: t2("promotions.domain") }),
-      canManage && /* @__PURE__ */ jsx245(Link14, { to: spacePath2(`/campaigns/${campaign.id}/add-promotions`), children: /* @__PURE__ */ jsx245(Button58, { variant: "secondary", size: "small", children: t2("general.add") }) })
+  return /* @__PURE__ */ jsxs152(Container27, { className: "divide-y p-0", children: [
+    /* @__PURE__ */ jsxs152("div", { className: "flex items-center justify-between px-6 py-4", children: [
+      /* @__PURE__ */ jsx246(Heading60, { level: "h2", children: t2("promotions.domain") }),
+      canManage && /* @__PURE__ */ jsx246(Link14, { to: spacePath2(`/campaigns/${campaign.id}/add-promotions`), children: /* @__PURE__ */ jsx246(Button58, { variant: "secondary", size: "small", children: t2("general.add") }) })
     ] }),
-    /* @__PURE__ */ jsx245(
+    /* @__PURE__ */ jsx246(
       _DataTable,
       {
         table,
@@ -41185,7 +41195,7 @@ var PromotionActions = ({
     groups.push({
       actions: [
         {
-          icon: /* @__PURE__ */ jsx245(PencilSquare18, {}),
+          icon: /* @__PURE__ */ jsx246(PencilSquare18, {}),
           label: t2("actions.edit"),
           to: spacePath2(`/promotions/${promotion.id}/edit`)
         }
@@ -41196,7 +41206,7 @@ var PromotionActions = ({
     groups.push({
       actions: [
         {
-          icon: /* @__PURE__ */ jsx245(Trash11, {}),
+          icon: /* @__PURE__ */ jsx246(Trash11, {}),
           label: t2("actions.remove"),
           onClick: handleRemove
         }
@@ -41206,7 +41216,7 @@ var PromotionActions = ({
   if (!groups.length) {
     return null;
   }
-  return /* @__PURE__ */ jsx245(ActionMenu, { groups });
+  return /* @__PURE__ */ jsx246(ActionMenu, { groups });
 };
 var columnHelper19 = createColumnHelper19();
 var useColumns7 = ({
@@ -41220,7 +41230,7 @@ var useColumns7 = ({
         columnHelper19.display({
           id: "select",
           header: ({ table }) => {
-            return /* @__PURE__ */ jsx245(
+            return /* @__PURE__ */ jsx246(
               Checkbox12,
               {
                 checked: !table.getIsAllPageRowsSelected() && table.getIsSomePageRowsSelected() ? "indeterminate" : table.getIsAllPageRowsSelected(),
@@ -41229,7 +41239,7 @@ var useColumns7 = ({
             );
           },
           cell: ({ row }) => {
-            return /* @__PURE__ */ jsx245(
+            return /* @__PURE__ */ jsx246(
               Checkbox12,
               {
                 checked: row.getIsSelected(),
@@ -41248,7 +41258,7 @@ var useColumns7 = ({
           id: "actions",
           cell: ({ row, table }) => {
             const { campaignId } = table.options.meta;
-            return /* @__PURE__ */ jsx245(
+            return /* @__PURE__ */ jsx246(
               PromotionActions,
               {
                 promotion: row.original,
@@ -41269,7 +41279,7 @@ var useColumns7 = ({
 import { usePrompt as usePrompt21 } from "@medusajs/ui";
 import { useMemo as useMemo72 } from "react";
 import { useTranslation as useTranslation181 } from "react-i18next";
-import { jsx as jsx246 } from "react/jsx-runtime";
+import { jsx as jsx247 } from "react/jsx-runtime";
 var ALLOWED_FILTERS2 = [
   "id",
   "code",
@@ -41340,7 +41350,7 @@ var ConfigurableCampaignPromotionSection = ({
         return { data: promotions, count, isLoading, isError, error };
       },
       getRowHref: (row) => spacePath2(`/promotions/${row.id}`),
-      renderRowActions: (row) => /* @__PURE__ */ jsx246(
+      renderRowActions: (row) => /* @__PURE__ */ jsx247(
         PromotionActions,
         {
           promotion: row,
@@ -41356,7 +41366,7 @@ var ConfigurableCampaignPromotionSection = ({
     }),
     [t2, campaign.id, commands, canManage, canUpdatePromotion]
   );
-  return /* @__PURE__ */ jsx246(
+  return /* @__PURE__ */ jsx247(
     ConfigurableDataTable,
     {
       adapter,
@@ -41368,23 +41378,23 @@ var ConfigurableCampaignPromotionSection = ({
 
 // packages/dashboard/src/routes/campaigns/campaign-detail/components/campaign-spend/campaign-spend.tsx
 import { CurrencyDollar as CurrencyDollar2 } from "@medusajs/icons";
-import { Container as Container28, Heading as Heading61, Text as Text61 } from "@medusajs/ui";
+import { Container as Container28, Heading as Heading61, Text as Text62 } from "@medusajs/ui";
 import { Trans as Trans8, useTranslation as useTranslation182 } from "react-i18next";
-import { jsx as jsx247, jsxs as jsxs152 } from "react/jsx-runtime";
+import { jsx as jsx248, jsxs as jsxs153 } from "react/jsx-runtime";
 var CampaignSpend = ({ campaign }) => {
   const { t: t2 } = useTranslation182();
-  return /* @__PURE__ */ jsxs152(Container28, { className: "flex flex-col gap-y-4 px-6 py-4", children: [
-    /* @__PURE__ */ jsxs152("div", { className: "mb-2 grid grid-cols-[28px_1fr] items-center gap-x-3", children: [
-      /* @__PURE__ */ jsx247("div", { className: "flex size-7 items-center justify-center rounded-md bg-ui-bg-base shadow-borders-base", children: /* @__PURE__ */ jsx247("div", { className: "flex size-6 items-center justify-center rounded-[4px] bg-ui-bg-component", children: /* @__PURE__ */ jsx247(CurrencyDollar2, { className: "text-ui-fg-subtle" }) }) }),
-      /* @__PURE__ */ jsx247(Heading61, { level: "h2", children: campaign.budget?.type === "use_by_attribute" ? t2("campaigns.fields.totalUsedByAttribute") : campaign.budget?.type === "spend" ? t2("campaigns.fields.total_spend") : t2("campaigns.fields.total_used") })
+  return /* @__PURE__ */ jsxs153(Container28, { className: "flex flex-col gap-y-4 px-6 py-4", children: [
+    /* @__PURE__ */ jsxs153("div", { className: "mb-2 grid grid-cols-[28px_1fr] items-center gap-x-3", children: [
+      /* @__PURE__ */ jsx248("div", { className: "flex size-7 items-center justify-center rounded-md bg-ui-bg-base shadow-borders-base", children: /* @__PURE__ */ jsx248("div", { className: "flex size-6 items-center justify-center rounded-[4px] bg-ui-bg-component", children: /* @__PURE__ */ jsx248(CurrencyDollar2, { className: "text-ui-fg-subtle" }) }) }),
+      /* @__PURE__ */ jsx248(Heading61, { level: "h2", children: campaign.budget?.type === "use_by_attribute" ? t2("campaigns.fields.totalUsedByAttribute") : campaign.budget?.type === "spend" ? t2("campaigns.fields.total_spend") : t2("campaigns.fields.total_used") })
     ] }),
-    /* @__PURE__ */ jsx247("div", { children: /* @__PURE__ */ jsx247(
-      Text61,
+    /* @__PURE__ */ jsx248("div", { children: /* @__PURE__ */ jsx248(
+      Text62,
       {
         className: "border-l-4 border-ui-border-strong pl-3 text-ui-fg-subtle",
         size: "small",
         leading: "compact",
-        children: /* @__PURE__ */ jsx247(
+        children: /* @__PURE__ */ jsx248(
           Trans8,
           {
             i18nKey: "campaigns.totalSpend",
@@ -41393,14 +41403,14 @@ var CampaignSpend = ({ campaign }) => {
               currency: campaign?.budget?.type === "spend" ? campaign?.budget?.currency_code : ""
             },
             components: [
-              /* @__PURE__ */ jsx247(
+              /* @__PURE__ */ jsx248(
                 "span",
                 {
                   className: "txt-compact-medium-plus text-lg text-ui-fg-base"
                 },
                 "amount"
               ),
-              /* @__PURE__ */ jsx247(
+              /* @__PURE__ */ jsx248(
                 "span",
                 {
                   className: "txt-compact-medium-plus text-lg text-ui-fg-base"
@@ -41419,16 +41429,16 @@ var CampaignSpend = ({ campaign }) => {
 import { Container as Container29, Heading as Heading62 } from "@medusajs/ui";
 import { PencilSquare as PencilSquare19 } from "@medusajs/icons";
 import { useTranslation as useTranslation183 } from "react-i18next";
-import { jsx as jsx248, jsxs as jsxs153 } from "react/jsx-runtime";
+import { jsx as jsx249, jsxs as jsxs154 } from "react/jsx-runtime";
 var CampaignConfigurationSection = ({
   campaign
 }) => {
   const { t: t2 } = useTranslation183();
   const { canUpdate } = useCampaignPermissions();
-  return /* @__PURE__ */ jsxs153(Container29, { className: "flex flex-col gap-y-4", children: [
-    /* @__PURE__ */ jsxs153("div", { className: "flex items-center justify-between", children: [
-      /* @__PURE__ */ jsx248(Heading62, { level: "h2", children: t2("campaigns.configuration.header") }),
-      canUpdate && /* @__PURE__ */ jsx248(
+  return /* @__PURE__ */ jsxs154(Container29, { className: "flex flex-col gap-y-4", children: [
+    /* @__PURE__ */ jsxs154("div", { className: "flex items-center justify-between", children: [
+      /* @__PURE__ */ jsx249(Heading62, { level: "h2", children: t2("campaigns.configuration.header") }),
+      canUpdate && /* @__PURE__ */ jsx249(
         ActionMenu,
         {
           groups: [
@@ -41436,7 +41446,7 @@ var CampaignConfigurationSection = ({
               actions: [
                 {
                   label: t2("actions.edit"),
-                  icon: /* @__PURE__ */ jsx248(PencilSquare19, {}),
+                  icon: /* @__PURE__ */ jsx249(PencilSquare19, {}),
                   to: "configuration"
                 }
               ]
@@ -41445,7 +41455,7 @@ var CampaignConfigurationSection = ({
         }
       )
     ] }),
-    /* @__PURE__ */ jsx248(
+    /* @__PURE__ */ jsx249(
       DateRangeDisplay,
       {
         startsAt: campaign.starts_at,
@@ -41457,7 +41467,7 @@ var CampaignConfigurationSection = ({
 };
 
 // packages/dashboard/src/routes/campaigns/campaign-detail/campaign-detail.tsx
-import { Fragment as Fragment28, jsx as jsx249, jsxs as jsxs154 } from "react/jsx-runtime";
+import { Fragment as Fragment28, jsx as jsx250, jsxs as jsxs155 } from "react/jsx-runtime";
 var CampaignDetail = () => {
   const initialData = useLoaderData4();
   const { space } = useCommerceSpace();
@@ -41469,7 +41479,7 @@ var CampaignDetail = () => {
     { initialData }
   );
   if (isLoading || !campaign) {
-    return /* @__PURE__ */ jsx249(
+    return /* @__PURE__ */ jsx250(
       TwoColumnPageSkeleton,
       {
         mainSections: 2,
@@ -41482,25 +41492,25 @@ var CampaignDetail = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx249(
+  return /* @__PURE__ */ jsx250(
     LayoutComposer,
     {
       widgetsZonePrefix: "campaign.details",
       preferredLayoutId: CORE_LAYOUT_IDS7.TWO_COLUMN,
       data: campaign,
       sections: {
-        main: /* @__PURE__ */ jsxs154(Fragment28, { children: [
-          /* @__PURE__ */ jsxs154(LayoutComposer.Entry, { id: "CampaignGeneralSection", children: [
-            /* @__PURE__ */ jsx249(CampaignGeneralSection, { campaign }),
-            space === "b2b" && /* @__PURE__ */ jsx249(Text62, { size: "small", className: "text-ui-fg-subtle", children: "Company eligibility is configured on each promotion in this campaign. The campaign controls the shared budget and dates." })
+        main: /* @__PURE__ */ jsxs155(Fragment28, { children: [
+          /* @__PURE__ */ jsxs155(LayoutComposer.Entry, { id: "CampaignGeneralSection", children: [
+            /* @__PURE__ */ jsx250(CampaignGeneralSection, { campaign }),
+            space === "b2b" && /* @__PURE__ */ jsx250(Text63, { size: "small", className: "text-ui-fg-subtle", children: "Company eligibility is configured on each promotion in this campaign. The campaign controls the shared budget and dates." })
           ] }),
-          /* @__PURE__ */ jsx249(LayoutComposer.Entry, { id: "CampaignPromotionSection", children: /* @__PURE__ */ jsx249(PermissionGuard, { permission: "promotion:read", children: isViewConfigEnabled ? /* @__PURE__ */ jsx249(ConfigurableCampaignPromotionSection, { campaign }) : /* @__PURE__ */ jsx249(CampaignPromotionSection, { campaign }) }) }),
+          /* @__PURE__ */ jsx250(LayoutComposer.Entry, { id: "CampaignPromotionSection", children: /* @__PURE__ */ jsx250(PermissionGuard, { permission: "promotion:read", children: isViewConfigEnabled ? /* @__PURE__ */ jsx250(ConfigurableCampaignPromotionSection, { campaign }) : /* @__PURE__ */ jsx250(CampaignPromotionSection, { campaign }) }) }),
           detailPageDefaultEntries(campaign)
         ] }),
-        side: /* @__PURE__ */ jsxs154(Fragment28, { children: [
-          /* @__PURE__ */ jsx249(LayoutComposer.Entry, { id: "CampaignConfigurationSection", children: /* @__PURE__ */ jsx249(CampaignConfigurationSection, { campaign }) }),
-          /* @__PURE__ */ jsx249(LayoutComposer.Entry, { id: "CampaignSpend", children: /* @__PURE__ */ jsx249(CampaignSpend, { campaign }) }),
-          /* @__PURE__ */ jsx249(LayoutComposer.Entry, { id: "CampaignBudget", children: /* @__PURE__ */ jsx249(CampaignBudget, { campaign }) })
+        side: /* @__PURE__ */ jsxs155(Fragment28, { children: [
+          /* @__PURE__ */ jsx250(LayoutComposer.Entry, { id: "CampaignConfigurationSection", children: /* @__PURE__ */ jsx250(CampaignConfigurationSection, { campaign }) }),
+          /* @__PURE__ */ jsx250(LayoutComposer.Entry, { id: "CampaignSpend", children: /* @__PURE__ */ jsx250(CampaignSpend, { campaign }) }),
+          /* @__PURE__ */ jsx250(LayoutComposer.Entry, { id: "CampaignBudget", children: /* @__PURE__ */ jsx250(CampaignBudget, { campaign }) })
         ] })
       }
     }
@@ -41537,7 +41547,7 @@ import { Button as Button59, DatePicker as DatePicker5, Input as Input30, toast 
 import { useForm as useForm27 } from "react-hook-form";
 import { useTranslation as useTranslation184 } from "react-i18next";
 import * as zod9 from "zod";
-import { jsx as jsx250, jsxs as jsxs155 } from "react/jsx-runtime";
+import { jsx as jsx251, jsxs as jsxs156 } from "react/jsx-runtime";
 var EditCampaignSchema = zod9.object({
   name: zod9.string(),
   description: zod9.string().optional(),
@@ -41583,59 +41593,59 @@ var EditCampaignForm = ({ campaign }) => {
       }
     );
   });
-  return /* @__PURE__ */ jsx250(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs155(KeyboundForm, { onSubmit: handleSubmit, className: "flex flex-1 flex-col", children: [
-    /* @__PURE__ */ jsx250(RouteDrawer.Body, { children: /* @__PURE__ */ jsxs155("div", { className: "flex flex-col gap-y-4", children: [
-      /* @__PURE__ */ jsx250(
+  return /* @__PURE__ */ jsx251(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs156(KeyboundForm, { onSubmit: handleSubmit, className: "flex flex-1 flex-col", children: [
+    /* @__PURE__ */ jsx251(RouteDrawer.Body, { children: /* @__PURE__ */ jsxs156("div", { className: "flex flex-col gap-y-4", children: [
+      /* @__PURE__ */ jsx251(
         Form.Field,
         {
           control: form.control,
           name: "name",
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs155(Form.Item, { children: [
-              /* @__PURE__ */ jsx250(Form.Label, { children: t2("fields.name") }),
-              /* @__PURE__ */ jsx250(Form.Control, { children: /* @__PURE__ */ jsx250(Input30, { ...field }) }),
-              /* @__PURE__ */ jsx250(Form.ErrorMessage, {})
+            return /* @__PURE__ */ jsxs156(Form.Item, { children: [
+              /* @__PURE__ */ jsx251(Form.Label, { children: t2("fields.name") }),
+              /* @__PURE__ */ jsx251(Form.Control, { children: /* @__PURE__ */ jsx251(Input30, { ...field }) }),
+              /* @__PURE__ */ jsx251(Form.ErrorMessage, {})
             ] });
           }
         }
       ),
-      /* @__PURE__ */ jsx250(
+      /* @__PURE__ */ jsx251(
         Form.Field,
         {
           control: form.control,
           name: "description",
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs155(Form.Item, { children: [
-              /* @__PURE__ */ jsx250(Form.Label, { children: t2("fields.description") }),
-              /* @__PURE__ */ jsx250(Form.Control, { children: /* @__PURE__ */ jsx250(Input30, { ...field }) }),
-              /* @__PURE__ */ jsx250(Form.ErrorMessage, {})
+            return /* @__PURE__ */ jsxs156(Form.Item, { children: [
+              /* @__PURE__ */ jsx251(Form.Label, { children: t2("fields.description") }),
+              /* @__PURE__ */ jsx251(Form.Control, { children: /* @__PURE__ */ jsx251(Input30, { ...field }) }),
+              /* @__PURE__ */ jsx251(Form.ErrorMessage, {})
             ] });
           }
         }
       ),
-      /* @__PURE__ */ jsx250(
+      /* @__PURE__ */ jsx251(
         Form.Field,
         {
           control: form.control,
           name: "campaign_identifier",
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs155(Form.Item, { children: [
-              /* @__PURE__ */ jsx250(Form.Label, { children: t2("campaigns.fields.identifier") }),
-              /* @__PURE__ */ jsx250(Form.Control, { children: /* @__PURE__ */ jsx250(Input30, { ...field }) }),
-              /* @__PURE__ */ jsx250(Form.ErrorMessage, {})
+            return /* @__PURE__ */ jsxs156(Form.Item, { children: [
+              /* @__PURE__ */ jsx251(Form.Label, { children: t2("campaigns.fields.identifier") }),
+              /* @__PURE__ */ jsx251(Form.Control, { children: /* @__PURE__ */ jsx251(Input30, { ...field }) }),
+              /* @__PURE__ */ jsx251(Form.ErrorMessage, {})
             ] });
           }
         }
       ),
-      /* @__PURE__ */ jsx250(
+      /* @__PURE__ */ jsx251(
         Form.Field,
         {
           control: form.control,
           name: "starts_at",
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs155(Form.Item, { children: [
-              /* @__PURE__ */ jsx250(Form.Label, { children: t2("campaigns.fields.start_date") }),
-              /* @__PURE__ */ jsx250(Form.Control, { children: /* @__PURE__ */ jsx250(
+            return /* @__PURE__ */ jsxs156(Form.Item, { children: [
+              /* @__PURE__ */ jsx251(Form.Label, { children: t2("campaigns.fields.start_date") }),
+              /* @__PURE__ */ jsx251(Form.Control, { children: /* @__PURE__ */ jsx251(
                 DatePicker5,
                 {
                   granularity: "minute",
@@ -41644,20 +41654,20 @@ var EditCampaignForm = ({ campaign }) => {
                   ...field
                 }
               ) }),
-              /* @__PURE__ */ jsx250(Form.ErrorMessage, {})
+              /* @__PURE__ */ jsx251(Form.ErrorMessage, {})
             ] });
           }
         }
       ),
-      /* @__PURE__ */ jsx250(
+      /* @__PURE__ */ jsx251(
         Form.Field,
         {
           control: form.control,
           name: "ends_at",
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs155(Form.Item, { children: [
-              /* @__PURE__ */ jsx250(Form.Label, { children: t2("campaigns.fields.end_date") }),
-              /* @__PURE__ */ jsx250(Form.Control, { children: /* @__PURE__ */ jsx250(
+            return /* @__PURE__ */ jsxs156(Form.Item, { children: [
+              /* @__PURE__ */ jsx251(Form.Label, { children: t2("campaigns.fields.end_date") }),
+              /* @__PURE__ */ jsx251(Form.Control, { children: /* @__PURE__ */ jsx251(
                 DatePicker5,
                 {
                   granularity: "minute",
@@ -41665,15 +41675,15 @@ var EditCampaignForm = ({ campaign }) => {
                   ...field
                 }
               ) }),
-              /* @__PURE__ */ jsx250(Form.ErrorMessage, {})
+              /* @__PURE__ */ jsx251(Form.ErrorMessage, {})
             ] });
           }
         }
       )
     ] }) }),
-    /* @__PURE__ */ jsx250(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs155("div", { className: "flex items-center justify-end gap-x-2", children: [
-      /* @__PURE__ */ jsx250(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx250(Button59, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
-      /* @__PURE__ */ jsx250(
+    /* @__PURE__ */ jsx251(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs156("div", { className: "flex items-center justify-end gap-x-2", children: [
+      /* @__PURE__ */ jsx251(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx251(Button59, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
+      /* @__PURE__ */ jsx251(
         Button59,
         {
           isLoading: isPending,
@@ -41688,7 +41698,7 @@ var EditCampaignForm = ({ campaign }) => {
 };
 
 // packages/dashboard/src/routes/campaigns/campaign-edit/campaign-edit.tsx
-import { jsx as jsx251, jsxs as jsxs156 } from "react/jsx-runtime";
+import { jsx as jsx252, jsxs as jsxs157 } from "react/jsx-runtime";
 var CampaignEdit = () => {
   const { t: t2 } = useTranslation185();
   const { id: id2 } = useParams28();
@@ -41696,12 +41706,12 @@ var CampaignEdit = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs156(RouteDrawer, { children: [
-    /* @__PURE__ */ jsxs156(RouteDrawer.Header, { children: [
-      /* @__PURE__ */ jsx251(RouteDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx251(Heading63, { children: t2("campaigns.edit.header") }) }),
-      /* @__PURE__ */ jsx251(RouteDrawer.Description, { asChild: true, children: /* @__PURE__ */ jsx251(VisuallyHidden, { children: t2("campaigns.edit.description") }) })
+  return /* @__PURE__ */ jsxs157(RouteDrawer, { children: [
+    /* @__PURE__ */ jsxs157(RouteDrawer.Header, { children: [
+      /* @__PURE__ */ jsx252(RouteDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx252(Heading63, { children: t2("campaigns.edit.header") }) }),
+      /* @__PURE__ */ jsx252(RouteDrawer.Description, { asChild: true, children: /* @__PURE__ */ jsx252(VisuallyHidden, { children: t2("campaigns.edit.description") }) })
     ] }),
-    !isLoading && campaign && /* @__PURE__ */ jsx251(EditCampaignForm, { campaign })
+    !isLoading && campaign && /* @__PURE__ */ jsx252(EditCampaignForm, { campaign })
   ] });
 };
 
@@ -41722,7 +41732,7 @@ import { Button as Button60, DatePicker as DatePicker6, toast as toast52 } from 
 import { useForm as useForm28 } from "react-hook-form";
 import { useTranslation as useTranslation186 } from "react-i18next";
 import { z as z19 } from "zod";
-import { jsx as jsx252, jsxs as jsxs157 } from "react/jsx-runtime";
+import { jsx as jsx253, jsxs as jsxs158 } from "react/jsx-runtime";
 var CampaignConfigurationSchema = z19.object({
   starts_at: z19.date().nullable(),
   ends_at: z19.date().nullable()
@@ -41761,17 +41771,17 @@ var CampaignConfigurationForm = ({
       }
     );
   });
-  return /* @__PURE__ */ jsx252(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs157(KeyboundForm, { onSubmit: handleSubmit, className: "flex flex-1 flex-col", children: [
-    /* @__PURE__ */ jsx252(RouteDrawer.Body, { children: /* @__PURE__ */ jsxs157("div", { className: "flex flex-col gap-y-4", children: [
-      /* @__PURE__ */ jsx252(
+  return /* @__PURE__ */ jsx253(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs158(KeyboundForm, { onSubmit: handleSubmit, className: "flex flex-1 flex-col", children: [
+    /* @__PURE__ */ jsx253(RouteDrawer.Body, { children: /* @__PURE__ */ jsxs158("div", { className: "flex flex-col gap-y-4", children: [
+      /* @__PURE__ */ jsx253(
         Form.Field,
         {
           control: form.control,
           name: "starts_at",
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs157(Form.Item, { children: [
-              /* @__PURE__ */ jsx252(Form.Label, { children: t2("campaigns.fields.start_date") }),
-              /* @__PURE__ */ jsx252(Form.Control, { children: /* @__PURE__ */ jsx252(
+            return /* @__PURE__ */ jsxs158(Form.Item, { children: [
+              /* @__PURE__ */ jsx253(Form.Label, { children: t2("campaigns.fields.start_date") }),
+              /* @__PURE__ */ jsx253(Form.Control, { children: /* @__PURE__ */ jsx253(
                 DatePicker6,
                 {
                   granularity: "minute",
@@ -41780,20 +41790,20 @@ var CampaignConfigurationForm = ({
                   ...field
                 }
               ) }),
-              /* @__PURE__ */ jsx252(Form.ErrorMessage, {})
+              /* @__PURE__ */ jsx253(Form.ErrorMessage, {})
             ] });
           }
         }
       ),
-      /* @__PURE__ */ jsx252(
+      /* @__PURE__ */ jsx253(
         Form.Field,
         {
           control: form.control,
           name: "ends_at",
           render: ({ field }) => {
-            return /* @__PURE__ */ jsxs157(Form.Item, { children: [
-              /* @__PURE__ */ jsx252(Form.Label, { children: t2("campaigns.fields.end_date") }),
-              /* @__PURE__ */ jsx252(Form.Control, { children: /* @__PURE__ */ jsx252(
+            return /* @__PURE__ */ jsxs158(Form.Item, { children: [
+              /* @__PURE__ */ jsx253(Form.Label, { children: t2("campaigns.fields.end_date") }),
+              /* @__PURE__ */ jsx253(Form.Control, { children: /* @__PURE__ */ jsx253(
                 DatePicker6,
                 {
                   granularity: "minute",
@@ -41801,15 +41811,15 @@ var CampaignConfigurationForm = ({
                   ...field
                 }
               ) }),
-              /* @__PURE__ */ jsx252(Form.ErrorMessage, {})
+              /* @__PURE__ */ jsx253(Form.ErrorMessage, {})
             ] });
           }
         }
       )
     ] }) }),
-    /* @__PURE__ */ jsx252(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs157("div", { className: "flex items-center justify-end gap-x-2", children: [
-      /* @__PURE__ */ jsx252(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx252(Button60, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
-      /* @__PURE__ */ jsx252(
+    /* @__PURE__ */ jsx253(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs158("div", { className: "flex items-center justify-end gap-x-2", children: [
+      /* @__PURE__ */ jsx253(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx253(Button60, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
+      /* @__PURE__ */ jsx253(
         Button60,
         {
           isLoading: isPending,
@@ -41824,7 +41834,7 @@ var CampaignConfigurationForm = ({
 };
 
 // packages/dashboard/src/routes/campaigns/campaign-configuration/campaign-configuration.tsx
-import { jsx as jsx253, jsxs as jsxs158 } from "react/jsx-runtime";
+import { jsx as jsx254, jsxs as jsxs159 } from "react/jsx-runtime";
 var CampaignConfiguration = () => {
   const { t: t2 } = useTranslation187();
   const { id: id2 } = useParams29();
@@ -41832,12 +41842,12 @@ var CampaignConfiguration = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs158(RouteDrawer, { children: [
-    /* @__PURE__ */ jsxs158(RouteDrawer.Header, { children: [
-      /* @__PURE__ */ jsx253(RouteDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx253(Heading64, { children: t2("campaigns.configuration.edit.header") }) }),
-      /* @__PURE__ */ jsx253(RouteDrawer.Description, { className: "sr-only", children: t2("campaigns.configuration.edit.description") })
+  return /* @__PURE__ */ jsxs159(RouteDrawer, { children: [
+    /* @__PURE__ */ jsxs159(RouteDrawer.Header, { children: [
+      /* @__PURE__ */ jsx254(RouteDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx254(Heading64, { children: t2("campaigns.configuration.edit.header") }) }),
+      /* @__PURE__ */ jsx254(RouteDrawer.Description, { className: "sr-only", children: t2("campaigns.configuration.edit.description") })
     ] }),
-    !isLoading && campaign && /* @__PURE__ */ jsx253(CampaignConfigurationForm, { campaign })
+    !isLoading && campaign && /* @__PURE__ */ jsx254(CampaignConfigurationForm, { campaign })
   ] });
 };
 
@@ -41858,7 +41868,7 @@ import { Button as Button61, CurrencyInput as CurrencyInput12, Input as Input31,
 import { useForm as useForm29 } from "react-hook-form";
 import { useTranslation as useTranslation188 } from "react-i18next";
 import * as zod10 from "zod";
-import { jsx as jsx254, jsxs as jsxs159 } from "react/jsx-runtime";
+import { jsx as jsx255, jsxs as jsxs160 } from "react/jsx-runtime";
 var EditCampaignSchema2 = zod10.object({
   limit: zod10.number().min(0).optional().nullable()
 });
@@ -41896,16 +41906,16 @@ var EditCampaignBudgetForm = ({
       }
     );
   });
-  return /* @__PURE__ */ jsx254(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs159(KeyboundForm, { onSubmit: handleSubmit, className: "flex flex-1 flex-col", children: [
-    /* @__PURE__ */ jsx254(RouteDrawer.Body, { children: /* @__PURE__ */ jsx254("div", { className: "flex flex-col gap-y-4", children: /* @__PURE__ */ jsx254(
+  return /* @__PURE__ */ jsx255(RouteDrawer.Form, { form, children: /* @__PURE__ */ jsxs160(KeyboundForm, { onSubmit: handleSubmit, className: "flex flex-1 flex-col", children: [
+    /* @__PURE__ */ jsx255(RouteDrawer.Body, { children: /* @__PURE__ */ jsx255("div", { className: "flex flex-col gap-y-4", children: /* @__PURE__ */ jsx255(
       Form.Field,
       {
         control: form.control,
         name: "limit",
         render: ({ field: { onChange, value: value2, ...field } }) => {
-          return /* @__PURE__ */ jsxs159(Form.Item, { className: "basis-1/2", children: [
-            /* @__PURE__ */ jsx254(Form.Label, { children: t2("campaigns.budget.fields.limit") }),
-            /* @__PURE__ */ jsx254(Form.Control, { children: campaign.budget?.type === "spend" ? /* @__PURE__ */ jsx254(
+          return /* @__PURE__ */ jsxs160(Form.Item, { className: "basis-1/2", children: [
+            /* @__PURE__ */ jsx255(Form.Label, { children: t2("campaigns.budget.fields.limit") }),
+            /* @__PURE__ */ jsx255(Form.Control, { children: campaign.budget?.type === "spend" ? /* @__PURE__ */ jsx255(
               CurrencyInput12,
               {
                 min: 0,
@@ -41917,7 +41927,7 @@ var EditCampaignBudgetForm = ({
                 ...field,
                 value: value2 || void 0
               }
-            ) : /* @__PURE__ */ jsx254(
+            ) : /* @__PURE__ */ jsx255(
               Input31,
               {
                 min: 0,
@@ -41931,14 +41941,14 @@ var EditCampaignBudgetForm = ({
               },
               "usage"
             ) }),
-            /* @__PURE__ */ jsx254(Form.ErrorMessage, {})
+            /* @__PURE__ */ jsx255(Form.ErrorMessage, {})
           ] });
         }
       }
     ) }) }),
-    /* @__PURE__ */ jsx254(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs159("div", { className: "flex items-center justify-end gap-x-2", children: [
-      /* @__PURE__ */ jsx254(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx254(Button61, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
-      /* @__PURE__ */ jsx254(
+    /* @__PURE__ */ jsx255(RouteDrawer.Footer, { children: /* @__PURE__ */ jsxs160("div", { className: "flex items-center justify-end gap-x-2", children: [
+      /* @__PURE__ */ jsx255(RouteDrawer.Close, { asChild: true, children: /* @__PURE__ */ jsx255(Button61, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
+      /* @__PURE__ */ jsx255(
         Button61,
         {
           isLoading: isPending,
@@ -41953,7 +41963,7 @@ var EditCampaignBudgetForm = ({
 };
 
 // packages/dashboard/src/routes/campaigns/campaign-budget-edit/campaign-budget-edit.tsx
-import { jsx as jsx255, jsxs as jsxs160 } from "react/jsx-runtime";
+import { jsx as jsx256, jsxs as jsxs161 } from "react/jsx-runtime";
 var CampaignBudgetEdit = () => {
   const { t: t2 } = useTranslation189();
   const { id: id2 } = useParams30();
@@ -41961,9 +41971,9 @@ var CampaignBudgetEdit = () => {
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsxs160(RouteDrawer, { children: [
-    /* @__PURE__ */ jsx255(RouteDrawer.Header, { children: /* @__PURE__ */ jsx255(RouteDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx255(Heading65, { children: t2("campaigns.budget.edit.header") }) }) }),
-    !isLoading && campaign && /* @__PURE__ */ jsx255(EditCampaignBudgetForm, { campaign })
+  return /* @__PURE__ */ jsxs161(RouteDrawer, { children: [
+    /* @__PURE__ */ jsx256(RouteDrawer.Header, { children: /* @__PURE__ */ jsx256(RouteDrawer.Title, { asChild: true, children: /* @__PURE__ */ jsx256(Heading65, { children: t2("campaigns.budget.edit.header") }) }) }),
+    !isLoading && campaign && /* @__PURE__ */ jsx256(EditCampaignBudgetForm, { campaign })
   ] });
 };
 
@@ -41983,11 +41993,11 @@ import { keepPreviousData as keepPreviousData10 } from "@tanstack/react-query";
 import {
   createColumnHelper as createColumnHelper20
 } from "@tanstack/react-table";
-import { useMemo as useMemo73, useState as useState85 } from "react";
+import { useMemo as useMemo73, useState as useState86 } from "react";
 import { useForm as useForm30 } from "react-hook-form";
 import { useTranslation as useTranslation190 } from "react-i18next";
 import * as zod11 from "zod";
-import { jsx as jsx256, jsxs as jsxs161 } from "react/jsx-runtime";
+import { jsx as jsx257, jsxs as jsxs162 } from "react/jsx-runtime";
 var AddCampaignPromotionsSchema = zod11.object({
   promotion_ids: zod11.array(zod11.string()).min(1)
 });
@@ -42006,7 +42016,7 @@ var AddCampaignPromotionsForm = ({
   const { mutateAsync, isPending } = useAddOrRemoveCampaignPromotions(
     campaign.id
   );
-  const [rowSelection, setRowSelection] = useState85({});
+  const [rowSelection, setRowSelection] = useState86({});
   const updater = (fn) => {
     const state = typeof fn === "function" ? fn(rowSelection) : fn;
     const ids = Object.keys(state);
@@ -42060,14 +42070,14 @@ var AddCampaignPromotionsForm = ({
       }
     );
   });
-  return /* @__PURE__ */ jsx256(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs161(
+  return /* @__PURE__ */ jsx257(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs162(
     KeyboundForm,
     {
       onSubmit: handleSubmit,
       className: "flex h-full flex-col overflow-hidden",
       children: [
-        /* @__PURE__ */ jsx256(RouteFocusModal.Header, { children: /* @__PURE__ */ jsx256("div", { className: "flex items-center justify-end gap-x-2", children: form.formState.errors.promotion_ids && /* @__PURE__ */ jsx256(Hint2, { variant: "error", children: form.formState.errors.promotion_ids.message }) }) }),
-        /* @__PURE__ */ jsx256(RouteFocusModal.Body, { className: "flex size-full flex-col overflow-y-auto", children: /* @__PURE__ */ jsx256(
+        /* @__PURE__ */ jsx257(RouteFocusModal.Header, { children: /* @__PURE__ */ jsx257("div", { className: "flex items-center justify-end gap-x-2", children: form.formState.errors.promotion_ids && /* @__PURE__ */ jsx257(Hint2, { variant: "error", children: form.formState.errors.promotion_ids.message }) }) }),
+        /* @__PURE__ */ jsx257(RouteFocusModal.Body, { className: "flex size-full flex-col overflow-y-auto", children: /* @__PURE__ */ jsx257(
           _DataTable,
           {
             table,
@@ -42091,9 +42101,9 @@ var AddCampaignPromotionsForm = ({
             }
           }
         ) }),
-        /* @__PURE__ */ jsx256(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs161("div", { className: "flex items-center justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx256(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx256(Button62, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx256(Button62, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
+        /* @__PURE__ */ jsx257(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs162("div", { className: "flex items-center justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx257(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx257(Button62, { size: "small", variant: "secondary", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx257(Button62, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
         ] }) })
       ]
     }
@@ -42109,7 +42119,7 @@ var useColumns8 = () => {
       columnHelper20.display({
         id: "select",
         header: ({ table }) => {
-          return /* @__PURE__ */ jsx256(
+          return /* @__PURE__ */ jsx257(
             Checkbox13,
             {
               checked: !table.getIsAllPageRowsSelected() && table.getIsSomePageRowsSelected() ? "indeterminate" : table.getIsAllPageRowsSelected(),
@@ -42126,7 +42136,7 @@ var useColumns8 = () => {
           const currencyMismatch = isTypeSpend && row.original.application_method?.currency_code !== currencyCode;
           const isSelected = row.getIsSelected() || isAdded;
           const isIndeterminate = currencyMismatch || isAddedToADiffCampaign;
-          const Component4 = /* @__PURE__ */ jsx256(
+          const Component4 = /* @__PURE__ */ jsx257(
             Checkbox13,
             {
               checked: isIndeterminate ? "indeterminate" : isSelected,
@@ -42138,10 +42148,10 @@ var useColumns8 = () => {
             }
           );
           if (wrongContext) {
-            return /* @__PURE__ */ jsx256(Tooltip31, { content: "Set business-only company availability on this promotion before adding it to a business campaign.", children: Component4 });
+            return /* @__PURE__ */ jsx257(Tooltip31, { content: "Set business-only company availability on this promotion before adding it to a business campaign.", children: Component4 });
           }
           if (isAddedToADiffCampaign) {
-            return /* @__PURE__ */ jsx256(
+            return /* @__PURE__ */ jsx257(
               Tooltip31,
               {
                 content: t2("campaigns.promotions.alreadyAddedDiffCampaign", {
@@ -42153,7 +42163,7 @@ var useColumns8 = () => {
             );
           }
           if (currencyMismatch) {
-            return /* @__PURE__ */ jsx256(
+            return /* @__PURE__ */ jsx257(
               Tooltip31,
               {
                 content: t2("campaigns.promotions.currencyMismatch"),
@@ -42163,7 +42173,7 @@ var useColumns8 = () => {
             );
           }
           if (isAdded) {
-            return /* @__PURE__ */ jsx256(
+            return /* @__PURE__ */ jsx257(
               Tooltip31,
               {
                 content: t2("campaigns.promotions.alreadyAdded"),
@@ -42182,21 +42192,21 @@ var useColumns8 = () => {
 };
 
 // packages/dashboard/src/routes/campaigns/add-campaign-promotions/add-campaign-promotions.tsx
-import { jsx as jsx257 } from "react/jsx-runtime";
+import { jsx as jsx258 } from "react/jsx-runtime";
 var AddCampaignPromotions = () => {
   const { id: id2 } = useParams31();
   const { campaign, isError, error } = useCampaign(id2);
   if (isError) {
     throw error;
   }
-  return /* @__PURE__ */ jsx257(RouteFocusModal, { children: campaign && /* @__PURE__ */ jsx257(AddCampaignPromotionsForm, { campaign }) });
+  return /* @__PURE__ */ jsx258(RouteFocusModal, { children: campaign && /* @__PURE__ */ jsx258(AddCampaignPromotionsForm, { campaign }) });
 };
 
 // packages/core/src/admin/commerce/draft-item-editor-context.tsx
 import {
   createContext as createContext10,
   useContext as useContext10,
-  useEffect as useEffect58,
+  useEffect as useEffect60,
   useLayoutEffect,
   useMemo as useMemo74,
   useRef as useRef21,
@@ -42294,7 +42304,7 @@ function createDraftItemEditors(draftId) {
 }
 
 // packages/core/src/admin/commerce/draft-item-editor-context.tsx
-import { jsx as jsx258 } from "react/jsx-runtime";
+import { jsx as jsx259 } from "react/jsx-runtime";
 var Context = createContext10(null);
 function DraftItemEditorsProvider({
   draftId,
@@ -42306,7 +42316,7 @@ function DraftItemEditorsProvider({
     return () => registry.dispose();
   }, [registry]);
   const value2 = useMemo74(() => ({ draftId, registry }), [draftId, registry]);
-  return /* @__PURE__ */ jsx258(Context.Provider, { value: value2, children });
+  return /* @__PURE__ */ jsx259(Context.Provider, { value: value2, children });
 }
 function useBoundDraftItemEditors(draftId) {
   const context = useContext10(Context);
@@ -42318,7 +42328,7 @@ function useDraftItemEditor(draftId, lineId, editing, form, submit) {
   const registry = useBoundDraftItemEditors(draftId);
   const latest = useRef21({ form, submit });
   latest.current = { form, submit };
-  useEffect58(() => {
+  useEffect60(() => {
     if (!editing) return;
     let mounted = true;
     const unregister = registry.register(draftId, lineId, {
@@ -42356,7 +42366,7 @@ import { LayoutComposer as LayoutComposer2 } from "@medusajs/dashboard/component
 import { usePermissions as usePermissions2, PermissionGuard as PermissionGuard2 } from "@medusajs/dashboard/hooks";
 
 // packages/core/src/admin/commerce/use-space-draft-columns.tsx.source
-import { createDataTableColumnHelper as createDataTableColumnHelper2 } from "@medusajs/ui";
+import { createDataTableColumnHelper as createDataTableColumnHelper3 } from "@medusajs/ui";
 import { useMemo as useMemo75 } from "react";
 import { useTranslation as useTranslation191 } from "react-i18next";
 
@@ -42392,7 +42402,7 @@ var companyBuyerOption = (buyer) => {
 
 // packages/core/src/admin/commerce/use-space-draft-columns.tsx.source
 var isCustomerColumn = (column) => (column.id ?? column.accessorKey) === "customer_id";
-var columnHelper21 = createDataTableColumnHelper2();
+var columnHelper21 = createDataTableColumnHelper3();
 var useSpaceDraftColumns = (columns) => {
   const { t: t2 } = useTranslation191();
   const { space } = useCommerceSpace();
@@ -42421,11 +42431,11 @@ var useSpaceDraftColumns = (columns) => {
 import { zodResolver as zodResolver30 } from "@hookform/resolvers/zod";
 import { Button as Button63, Divider as Divider6, Heading as Heading66, Input as Input32, toast as toast55 } from "@medusajs/ui";
 import { useMutation as useMutation47, useQuery as useQuery56, useQueryClient } from "@tanstack/react-query";
-import { useEffect as useEffect59 } from "react";
+import { useEffect as useEffect61 } from "react";
 import { useForm as useForm31, useWatch as useWatch18 } from "react-hook-form";
 import { useTranslation as useTranslation192 } from "react-i18next";
 import { z as z20 } from "zod";
-import { jsx as jsx259, jsxs as jsxs162 } from "react/jsx-runtime";
+import { jsx as jsx260, jsxs as jsxs163 } from "react/jsx-runtime";
 var companyPath = (id2) => `/admin/b2b/companies/${encodeURIComponent(id2)}`;
 async function listCompanies({ id: id2, q, offset, limit }) {
   if (id2 === void 0) {
@@ -42448,7 +42458,7 @@ var useSpaceDraftCreatePage = (NativePage) => {
   const { space } = useCommerceSpace();
   return space === "b2b" ? CompanyDraftCreatePage : NativePage;
 };
-var CompanyDraftCreatePage = () => /* @__PURE__ */ jsx259(RouteFocusModal, { children: /* @__PURE__ */ jsx259(CompanyDraftCreateForm, {}) });
+var CompanyDraftCreatePage = () => /* @__PURE__ */ jsx260(RouteFocusModal, { children: /* @__PURE__ */ jsx260(CompanyDraftCreateForm, {}) });
 var CompanyDraftCreateForm = () => {
   const { t: t2 } = useTranslation192();
   const { handleSuccess } = useRouteModal();
@@ -42518,7 +42528,7 @@ var CompanyDraftCreateForm = () => {
       value: channel.id
     }))
   });
-  useEffect59(() => {
+  useEffect61(() => {
     if (!addresses.data || addresses.isPlaceholderData) {
       return;
     }
@@ -42570,20 +42580,20 @@ var CompanyDraftCreateForm = () => {
     }
   };
   const fresh = (data) => data.isPlaceholderData ? [] : data.options;
-  return /* @__PURE__ */ jsx259(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs162(
+  return /* @__PURE__ */ jsx260(RouteFocusModal.Form, { form, children: /* @__PURE__ */ jsxs163(
     KeyboundForm,
     {
       className: "flex h-full flex-col overflow-hidden",
       onSubmit,
       children: [
-        /* @__PURE__ */ jsx259(RouteFocusModal.Header, {}),
-        /* @__PURE__ */ jsx259(RouteFocusModal.Body, { className: "flex flex-1 flex-col overflow-hidden", children: /* @__PURE__ */ jsx259("div", { className: "flex flex-1 flex-col items-center overflow-y-auto", children: /* @__PURE__ */ jsxs162("div", { className: "flex w-full max-w-[720px] flex-col gap-y-6 px-2 py-16", children: [
-          /* @__PURE__ */ jsxs162("div", { children: [
-            /* @__PURE__ */ jsx259(RouteFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsx259(Heading66, { children: t2("b2b.drafts.create.title") }) }),
-            /* @__PURE__ */ jsx259(RouteFocusModal.Description, { asChild: true, children: /* @__PURE__ */ jsx259("span", { className: "sr-only", children: t2("b2b.drafts.create.description") }) })
+        /* @__PURE__ */ jsx260(RouteFocusModal.Header, {}),
+        /* @__PURE__ */ jsx260(RouteFocusModal.Body, { className: "flex flex-1 flex-col overflow-hidden", children: /* @__PURE__ */ jsx260("div", { className: "flex flex-1 flex-col items-center overflow-y-auto", children: /* @__PURE__ */ jsxs163("div", { className: "flex w-full max-w-[720px] flex-col gap-y-6 px-2 py-16", children: [
+          /* @__PURE__ */ jsxs163("div", { children: [
+            /* @__PURE__ */ jsx260(RouteFocusModal.Title, { asChild: true, children: /* @__PURE__ */ jsx260(Heading66, { children: t2("b2b.drafts.create.title") }) }),
+            /* @__PURE__ */ jsx260(RouteFocusModal.Description, { asChild: true, children: /* @__PURE__ */ jsx260("span", { className: "sr-only", children: t2("b2b.drafts.create.description") }) })
           ] }),
-          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx259(
+          /* @__PURE__ */ jsx260(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx260(
             ComboboxField,
             {
               control: form.control,
@@ -42596,8 +42606,8 @@ var CompanyDraftCreateForm = () => {
               onValueChange: onCompanyChange
             }
           ),
-          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx259(
+          /* @__PURE__ */ jsx260(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx260(
             ComboboxField,
             {
               control: form.control,
@@ -42611,24 +42621,24 @@ var CompanyDraftCreateForm = () => {
               onValueChange: onBuyerChange
             }
           ),
-          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx259(
+          /* @__PURE__ */ jsx260(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx260(
             Form.Field,
             {
               control: form.control,
               name: "email",
-              render: ({ field }) => /* @__PURE__ */ jsx259(Form.Item, { children: /* @__PURE__ */ jsx259(
+              render: ({ field }) => /* @__PURE__ */ jsx260(Form.Item, { children: /* @__PURE__ */ jsx260(
                 FieldRow,
                 {
                   label: t2("b2b.drafts.create.contact"),
                   hint: t2("b2b.drafts.create.contactHint"),
-                  children: /* @__PURE__ */ jsx259(Form.Control, { children: /* @__PURE__ */ jsx259(Input32, { ...field, type: "email", autoComplete: "off" }) })
+                  children: /* @__PURE__ */ jsx260(Form.Control, { children: /* @__PURE__ */ jsx260(Input32, { ...field, type: "email", autoComplete: "off" }) })
                 }
               ) })
             }
           ),
-          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx259(
+          /* @__PURE__ */ jsx260(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx260(
             ComboboxField,
             {
               control: form.control,
@@ -42640,8 +42650,8 @@ var CompanyDraftCreateForm = () => {
               disabled: !companyId
             }
           ),
-          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx259(
+          /* @__PURE__ */ jsx260(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx260(
             ComboboxField,
             {
               control: form.control,
@@ -42654,8 +42664,8 @@ var CompanyDraftCreateForm = () => {
               searchable: true
             }
           ),
-          /* @__PURE__ */ jsx259(Divider6, { variant: "dashed" }),
-          /* @__PURE__ */ jsx259(
+          /* @__PURE__ */ jsx260(Divider6, { variant: "dashed" }),
+          /* @__PURE__ */ jsx260(
             ComboboxField,
             {
               control: form.control,
@@ -42668,9 +42678,9 @@ var CompanyDraftCreateForm = () => {
             }
           )
         ] }) }) }),
-        /* @__PURE__ */ jsx259(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs162("div", { className: "flex justify-end gap-x-2", children: [
-          /* @__PURE__ */ jsx259(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx259(Button63, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
-          /* @__PURE__ */ jsx259(Button63, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
+        /* @__PURE__ */ jsx260(RouteFocusModal.Footer, { children: /* @__PURE__ */ jsxs163("div", { className: "flex justify-end gap-x-2", children: [
+          /* @__PURE__ */ jsx260(RouteFocusModal.Close, { asChild: true, children: /* @__PURE__ */ jsx260(Button63, { variant: "secondary", size: "small", children: t2("actions.cancel") }) }),
+          /* @__PURE__ */ jsx260(Button63, { size: "small", type: "submit", isLoading: isPending, children: t2("actions.save") })
         ] }) })
       ]
     }
@@ -42681,14 +42691,14 @@ var FieldRow = ({
   hint,
   optional,
   children
-}) => /* @__PURE__ */ jsxs162("div", { className: "grid grid-cols-2 gap-x-3", children: [
-  /* @__PURE__ */ jsxs162("div", { className: "flex flex-col gap-y-1", children: [
-    /* @__PURE__ */ jsx259(Form.Label, { optional, children: label }),
-    /* @__PURE__ */ jsx259(Form.Hint, { children: hint })
+}) => /* @__PURE__ */ jsxs163("div", { className: "grid grid-cols-2 gap-x-3", children: [
+  /* @__PURE__ */ jsxs163("div", { className: "flex flex-col gap-y-1", children: [
+    /* @__PURE__ */ jsx260(Form.Label, { optional, children: label }),
+    /* @__PURE__ */ jsx260(Form.Hint, { children: hint })
   ] }),
-  /* @__PURE__ */ jsxs162("div", { children: [
+  /* @__PURE__ */ jsxs163("div", { children: [
     children,
-    /* @__PURE__ */ jsx259(Form.ErrorMessage, {})
+    /* @__PURE__ */ jsx260(Form.ErrorMessage, {})
   ] })
 ] });
 var ComboboxField = ({
@@ -42702,12 +42712,12 @@ var ComboboxField = ({
   optional,
   searchable,
   onValueChange
-}) => /* @__PURE__ */ jsx259(
+}) => /* @__PURE__ */ jsx260(
   Form.Field,
   {
     control,
     name,
-    render: ({ field: { onChange, ...field } }) => /* @__PURE__ */ jsx259(Form.Item, { children: /* @__PURE__ */ jsx259(FieldRow, { label, hint, optional, children: /* @__PURE__ */ jsx259(Form.Control, { children: /* @__PURE__ */ jsx259(
+    render: ({ field: { onChange, ...field } }) => /* @__PURE__ */ jsx260(Form.Item, { children: /* @__PURE__ */ jsx260(FieldRow, { label, hint, optional, children: /* @__PURE__ */ jsx260(Form.Control, { children: /* @__PURE__ */ jsx260(
       Combobox,
       {
         ...field,
@@ -42730,13 +42740,13 @@ var ComboboxField = ({
 );
 
 // packages/core/src/admin/commerce/draft-source.mjs
-import { Avatar as Avatar3, Badge as Badge21, Button as Button64, Container as Container30, Copy as Copy7, CurrencyInput as CurrencyInput13, DataTable as DataTable3, Divider as Divider7, Drawer as Drawer5, DropdownMenu as DropdownMenu9, FocusModal as FocusModal3, Heading as Heading67, Hint as Hint3, IconButton as IconButton20, Input as Input33, Kbd as Kbd3, Label as Label9, Prompt as Prompt3, Select as Select8, Skeleton as Skeleton2, StatusBadge as StatusBadge8, Switch as Switch11, Text as Text63, Tooltip as Tooltip32, clx as clx51, createDataTableColumnHelper as createDataTableColumnHelper3, createDataTableFilterHelper as createDataTableFilterHelper4, toast as toast56, useDataTable as useDataTable4, usePrompt as usePrompt22 } from "@medusajs/ui";
+import { Avatar as Avatar3, Badge as Badge22, Button as Button64, Container as Container30, Copy as Copy7, CurrencyInput as CurrencyInput13, DataTable as DataTable3, Divider as Divider7, Drawer as Drawer5, DropdownMenu as DropdownMenu9, FocusModal as FocusModal3, Heading as Heading67, Hint as Hint3, IconButton as IconButton20, Input as Input33, Kbd as Kbd3, Label as Label9, Prompt as Prompt3, Select as Select9, Skeleton as Skeleton2, StatusBadge as StatusBadge8, Switch as Switch11, Text as Text64, Tooltip as Tooltip32, clx as clx51, createDataTableColumnHelper as createDataTableColumnHelper4, createDataTableFilterHelper as createDataTableFilterHelper4, toast as toast56, useDataTable as useDataTable4, usePrompt as usePrompt22 } from "@medusajs/ui";
 import { keepPreviousData as keepPreviousData11, useInfiniteQuery as useInfiniteQuery4, useMutation as useMutation48, useQuery as useQuery57, useQueryClient as useQueryClient2 } from "@tanstack/react-query";
-import React15, { Fragment as Fragment29, Suspense as Suspense2, createContext as createContext11, forwardRef as forwardRef10, useCallback as useCallback31, useContext as useContext11, useDeferredValue as useDeferredValue3, useEffect as useEffect60, useId as useId3, useImperativeHandle as useImperativeHandle4, useMemo as useMemo76, useRef as useRef22, useState as useState86, useTransition } from "react";
+import React15, { Fragment as Fragment29, Suspense as Suspense2, createContext as createContext11, forwardRef as forwardRef10, useCallback as useCallback31, useContext as useContext11, useDeferredValue as useDeferredValue3, useEffect as useEffect62, useId as useId3, useImperativeHandle as useImperativeHandle4, useMemo as useMemo76, useRef as useRef22, useState as useState87, useTransition } from "react";
 import { useTranslation as useTranslation193 } from "react-i18next";
-import { Link as Link15, useBlocker as useBlocker2, useLocation as useLocation4, useNavigate as useNavigate21, useParams as useParams32, useSearchParams as useSearchParams12 } from "react-router-dom";
+import { Link as Link15, useBlocker as useBlocker2, useLocation as useLocation4, useNavigate as useNavigate21, useParams as useParams32, useSearchParams as useSearchParams13 } from "react-router-dom";
 import { ArrowDownMini as ArrowDownMini2, ArrowPath as ArrowPath4, ArrowUpMini as ArrowUpMini2, ArrowUpRightOnBox as ArrowUpRightOnBox5, Buildings as Buildings2, Channels, Check as Check2, CheckMini as CheckMini4, Component as Component3, CurrencyDollar as CurrencyDollar3, EllipseMiniSolid as EllipseMiniSolid6, EllipsisHorizontal as EllipsisHorizontal2, EllipsisVertical as EllipsisVertical2, Envelope as Envelope2, ExclamationCircleSolid as ExclamationCircleSolid3, FlyingBox as FlyingBox2, InformationCircleSolid as InformationCircleSolid7, Minus, PencilSquare as PencilSquare20, Photo as Photo2, Plus as Plus4, PlusMini as PlusMini4, ReceiptPercent as ReceiptPercent5, Shopping, SquareTwoStack as SquareTwoStack3, Trash as Trash12, TriangleDownMini as TriangleDownMini5, TriangleRightMini, TrianglesMini as TrianglesMini3, TruckFast, XMark as XMark7, XMarkMini as XMarkMini10 } from "@medusajs/icons";
-import { Fragment as Fragment$1, jsx as jsx260, jsxs as jsxs163 } from "react/jsx-runtime";
+import { Fragment as Fragment$1, jsx as jsx261, jsxs as jsxs164 } from "react/jsx-runtime";
 import { format as format4, formatDistance as formatDistance2, sub as sub2, subDays as subDays2, subMonths as subMonths2 } from "date-fns";
 import { enUS as enUS3 } from "date-fns/locale";
 import { zodResolver as zodResolver31 } from "@hookform/resolvers/zod";
@@ -42749,7 +42759,7 @@ import debounce5 from "lodash.debounce";
 import Primitive3 from "@uiw/react-json-view";
 import { dequal } from "dequal";
 function useQueryParams2(keys, prefix) {
-  const [params2] = useSearchParams12();
+  const [params2] = useSearchParams13();
   const result = {};
   keys.forEach((key) => {
     const prefixedKey = prefix ? `${prefix}_${key}` : key;
@@ -42759,51 +42769,51 @@ function useQueryParams2(keys, prefix) {
   return result;
 }
 var ConditionalTooltip2 = ({ children, showTooltip = false, ...props }) => {
-  if (showTooltip) return /* @__PURE__ */ jsx260(Tooltip32, {
+  if (showTooltip) return /* @__PURE__ */ jsx261(Tooltip32, {
     ...props,
     children
   });
   return children;
 };
 var ActionMenu2 = ({ groups, variant = "transparent", children }) => {
-  const inner = children ?? /* @__PURE__ */ jsx260(IconButton20, {
+  const inner = children ?? /* @__PURE__ */ jsx261(IconButton20, {
     size: "small",
     variant,
-    children: /* @__PURE__ */ jsx260(EllipsisHorizontal2, {})
+    children: /* @__PURE__ */ jsx261(EllipsisHorizontal2, {})
   });
-  return /* @__PURE__ */ jsxs163(DropdownMenu9, { children: [/* @__PURE__ */ jsx260(DropdownMenu9.Trigger, {
+  return /* @__PURE__ */ jsxs164(DropdownMenu9, { children: [/* @__PURE__ */ jsx261(DropdownMenu9.Trigger, {
     asChild: true,
     children: inner
-  }), /* @__PURE__ */ jsx260(DropdownMenu9.Content, { children: groups.map((group, index) => {
+  }), /* @__PURE__ */ jsx261(DropdownMenu9.Content, { children: groups.map((group, index) => {
     if (!group.actions.length) return null;
     const isLast = index === groups.length - 1;
-    return /* @__PURE__ */ jsxs163(DropdownMenu9.Group, { children: [group.actions.map((action, index2) => {
-      const Wrapper = action.disabledTooltip ? ({ children: children2 }) => /* @__PURE__ */ jsx260(ConditionalTooltip2, {
+    return /* @__PURE__ */ jsxs164(DropdownMenu9.Group, { children: [group.actions.map((action, index2) => {
+      const Wrapper = action.disabledTooltip ? ({ children: children2 }) => /* @__PURE__ */ jsx261(ConditionalTooltip2, {
         showTooltip: action.disabled,
         content: action.disabledTooltip,
         side: "right",
-        children: /* @__PURE__ */ jsx260("div", { children: children2 })
+        children: /* @__PURE__ */ jsx261("div", { children: children2 })
       }) : "div";
-      if (action.onClick) return /* @__PURE__ */ jsx260(Wrapper, { children: /* @__PURE__ */ jsxs163(DropdownMenu9.Item, {
+      if (action.onClick) return /* @__PURE__ */ jsx261(Wrapper, { children: /* @__PURE__ */ jsxs164(DropdownMenu9.Item, {
         disabled: action.disabled,
         onClick: (e) => {
           e.stopPropagation();
           action.onClick();
         },
         className: clx51("[&_svg]:text-ui-fg-subtle flex items-center gap-x-2", { "[&_svg]:text-ui-fg-disabled": action.disabled }),
-        children: [action.icon, /* @__PURE__ */ jsx260("span", { children: action.label })]
+        children: [action.icon, /* @__PURE__ */ jsx261("span", { children: action.label })]
       }) }, index2);
-      return /* @__PURE__ */ jsx260(Wrapper, { children: /* @__PURE__ */ jsx260(DropdownMenu9.Item, {
+      return /* @__PURE__ */ jsx261(Wrapper, { children: /* @__PURE__ */ jsx261(DropdownMenu9.Item, {
         className: clx51("[&_svg]:text-ui-fg-subtle flex items-center gap-x-2", { "[&_svg]:text-ui-fg-disabled": action.disabled }),
         asChild: true,
         disabled: action.disabled,
-        children: /* @__PURE__ */ jsxs163(Link15, {
+        children: /* @__PURE__ */ jsxs164(Link15, {
           to: action.to,
           onClick: (e) => e.stopPropagation(),
-          children: [action.icon, /* @__PURE__ */ jsx260("span", { children: action.label })]
+          children: [action.icon, /* @__PURE__ */ jsx261("span", { children: action.label })]
         })
       }) }, index2);
-    }), !isLast && /* @__PURE__ */ jsx260(DropdownMenu9.Separator, {})] }, index);
+    }), !isLast && /* @__PURE__ */ jsx261(DropdownMenu9.Separator, {})] }, index);
   }) })] });
 };
 var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, getRowId, rowCount = 0, enablePagination = true, enableSearch = true, autoFocusSearch = false, rowHref, heading, subHeading, prefix, pageSize = 10, emptyState, rowSelection, isLoading = false, layout = "auto" }) => {
@@ -42819,8 +42829,8 @@ var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, 
     ...enableSearch ? ["q"] : [],
     ...enablePagination ? ["offset"] : []
   ], prefix);
-  const [_, setSearchParams] = useSearchParams12();
-  const [search, setSearch] = useState86(q ?? "");
+  const [_, setSearchParams] = useSearchParams13();
+  const [search, setSearch] = useState87(q ?? "");
   const handleSearchChange = (value2) => {
     setSearch(value2);
     setSearchParams((prev) => {
@@ -42829,7 +42839,7 @@ var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, 
       return prev;
     });
   };
-  const [pagination, setPagination] = useState86(offset ? parsePaginationState2(offset, pageSize) : {
+  const [pagination, setPagination] = useState87(offset ? parsePaginationState2(offset, pageSize) : {
     pageIndex: 0,
     pageSize
   });
@@ -42841,7 +42851,7 @@ var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, 
       return prev;
     });
   };
-  const [filtering, setFiltering] = useState86(parseFilterState2(filterIds, filterParams));
+  const [filtering, setFiltering] = useState87(parseFilterState2(filterIds, filterParams));
   const handleFilteringChange = (value2) => {
     setFiltering(value2);
     setSearchParams((prev) => {
@@ -42854,7 +42864,7 @@ var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, 
       return prev;
     });
   };
-  const [sorting, setSorting] = useState86(order ? parseSortingState3(order) : null);
+  const [sorting, setSorting] = useState87(order ? parseSortingState3(order) : null);
   const handleSortingChange = (value2) => {
     setSorting(value2);
     setSearchParams((prev) => {
@@ -42907,11 +42917,11 @@ var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, 
     isLoading
   });
   const shouldRenderHeading = heading || subHeading;
-  return /* @__PURE__ */ jsxs163(DataTable3, {
+  return /* @__PURE__ */ jsxs164(DataTable3, {
     instance,
     className: clx51({ "h-full [&_tr]:last-of-type:!border-b": layout === "fill" }),
     children: [
-      /* @__PURE__ */ jsxs163(DataTable3.Toolbar, {
+      /* @__PURE__ */ jsxs164(DataTable3.Toolbar, {
         className: "flex flex-col items-start justify-between gap-2 md:flex-row md:items-center",
         translations: {
           clearAll: t2("actions.clearAll"),
@@ -42919,56 +42929,56 @@ var DataTable$1 = ({ data = [], columns, filters, commands, action, actionMenu, 
           filter: t2("filters.filterLabel"),
           columns: t2("filters.columnsLabel")
         },
-        children: [/* @__PURE__ */ jsxs163("div", {
+        children: [/* @__PURE__ */ jsxs164("div", {
           className: "flex w-full items-center justify-between gap-2",
-          children: [shouldRenderHeading && /* @__PURE__ */ jsxs163("div", { children: [heading && /* @__PURE__ */ jsx260(Heading67, { children: heading }), subHeading && /* @__PURE__ */ jsx260(Text63, {
+          children: [shouldRenderHeading && /* @__PURE__ */ jsxs164("div", { children: [heading && /* @__PURE__ */ jsx261(Heading67, { children: heading }), subHeading && /* @__PURE__ */ jsx261(Text64, {
             size: "small",
             className: "text-ui-fg-subtle",
             children: subHeading
-          })] }), /* @__PURE__ */ jsxs163("div", {
+          })] }), /* @__PURE__ */ jsxs164("div", {
             className: "flex items-center justify-end gap-x-2 md:hidden",
             children: [
-              enableFiltering && /* @__PURE__ */ jsx260(DataTable3.FilterMenu, { tooltip: t2("filters.filterLabel") }),
-              /* @__PURE__ */ jsx260(DataTable3.SortingMenu, { tooltip: t2("filters.sortLabel") }),
-              actionMenu && /* @__PURE__ */ jsx260(ActionMenu2, {
+              enableFiltering && /* @__PURE__ */ jsx261(DataTable3.FilterMenu, { tooltip: t2("filters.filterLabel") }),
+              /* @__PURE__ */ jsx261(DataTable3.SortingMenu, { tooltip: t2("filters.sortLabel") }),
+              actionMenu && /* @__PURE__ */ jsx261(ActionMenu2, {
                 variant: "primary",
                 ...actionMenu
               }),
-              action && /* @__PURE__ */ jsx260(DataTableAction2, { ...action })
+              action && /* @__PURE__ */ jsx261(DataTableAction2, { ...action })
             ]
           })]
-        }), /* @__PURE__ */ jsxs163("div", {
+        }), /* @__PURE__ */ jsxs164("div", {
           className: "flex w-full items-center gap-2 md:justify-end",
-          children: [enableSearch && /* @__PURE__ */ jsx260("div", {
+          children: [enableSearch && /* @__PURE__ */ jsx261("div", {
             className: "w-full md:w-auto",
-            children: /* @__PURE__ */ jsx260(DataTable3.Search, {
+            children: /* @__PURE__ */ jsx261(DataTable3.Search, {
               "data-modal-id": "modal-search-input",
               placeholder: t2("filters.searchLabel"),
               autoFocus: autoFocusSearch
             })
-          }), /* @__PURE__ */ jsxs163("div", {
+          }), /* @__PURE__ */ jsxs164("div", {
             className: "hidden items-center gap-x-2 md:flex",
             children: [
-              enableFiltering && /* @__PURE__ */ jsx260(DataTable3.FilterMenu, { tooltip: t2("filters.filterLabel") }),
-              /* @__PURE__ */ jsx260(DataTable3.SortingMenu, { tooltip: t2("filters.sortLabel") }),
-              actionMenu && /* @__PURE__ */ jsx260(ActionMenu2, {
+              enableFiltering && /* @__PURE__ */ jsx261(DataTable3.FilterMenu, { tooltip: t2("filters.filterLabel") }),
+              /* @__PURE__ */ jsx261(DataTable3.SortingMenu, { tooltip: t2("filters.sortLabel") }),
+              actionMenu && /* @__PURE__ */ jsx261(ActionMenu2, {
                 variant: "primary",
                 ...actionMenu
               }),
-              action && /* @__PURE__ */ jsx260(DataTableAction2, { ...action })
+              action && /* @__PURE__ */ jsx261(DataTableAction2, { ...action })
             ]
           })]
         })]
       }),
-      /* @__PURE__ */ jsx260(DataTable3.Table, { emptyState }),
-      enablePagination && /* @__PURE__ */ jsx260(DataTable3.Pagination, { translations: {
+      /* @__PURE__ */ jsx261(DataTable3.Table, { emptyState }),
+      enablePagination && /* @__PURE__ */ jsx261(DataTable3.Pagination, { translations: {
         of: t2("general.of"),
         results: t2("general.results"),
         pages: t2("general.pages"),
         prev: t2("general.prev"),
         next: t2("general.next")
       } }),
-      enableCommands && /* @__PURE__ */ jsx260(DataTable3.CommandBar, { selectedLabel: (count) => `${count} selected` })
+      enableCommands && /* @__PURE__ */ jsx261(DataTable3.CommandBar, { selectedLabel: (count) => `${count} selected` })
     ]
   });
 };
@@ -43012,15 +43022,15 @@ var DataTableAction2 = ({ label, disabled, ...props }) => {
     type: "button",
     variant: "secondary"
   };
-  if ("to" in props) return /* @__PURE__ */ jsx260(Button64, {
+  if ("to" in props) return /* @__PURE__ */ jsx261(Button64, {
     ...buttonProps,
     asChild: true,
-    children: /* @__PURE__ */ jsx260(Link15, {
+    children: /* @__PURE__ */ jsx261(Link15, {
       to: props.to,
       children: label
     })
   });
-  return /* @__PURE__ */ jsx260(Button64, {
+  return /* @__PURE__ */ jsx261(Button64, {
     ...buttonProps,
     onClick: props.onClick,
     children: label
@@ -43621,9 +43631,9 @@ var EDIT_DRAFT_ORDER_SHIPPING_PERMISSIONS = [
 var PAGE_SIZE16 = 20;
 var Breadcrumb = () => {
   const { t: t2 } = useTranslation193();
-  return /* @__PURE__ */ jsx260(Fragment$1, { children: t2("draftOrders.domain") });
+  return /* @__PURE__ */ jsx261(Fragment$1, { children: t2("draftOrders.domain") });
 };
-var handle$12 = { breadcrumb: () => /* @__PURE__ */ jsx260(Breadcrumb, {}) };
+var handle$12 = { breadcrumb: () => /* @__PURE__ */ jsx261(Breadcrumb, {}) };
 var List = () => {
   const { t: t2 } = useTranslation193();
   const queryParams = useDraftOrderTableQuery({ pageSize: PAGE_SIZE16 });
@@ -43637,14 +43647,14 @@ var List = () => {
   const { hasAllPermissions } = usePermissions2();
   const canCreate = hasAllPermissions(CREATE_DRAFT_ORDER_PERMISSIONS);
   if (isError) throw error;
-  return /* @__PURE__ */ jsx260(LayoutComposer2, {
+  return /* @__PURE__ */ jsx261(LayoutComposer2, {
     widgetsZonePrefix: "draft_order.list",
     preferredLayoutId: "core:single-column",
-    sections: { main: /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
+    sections: { main: /* @__PURE__ */ jsx261(LayoutComposer2.Entry, {
       id: "DraftOrderListTable",
-      children: /* @__PURE__ */ jsx260(Container30, {
+      children: /* @__PURE__ */ jsx261(Container30, {
         className: "p-0",
-        children: /* @__PURE__ */ jsx260(DataTable$1, {
+        children: /* @__PURE__ */ jsx261(DataTable$1, {
           data: draft_orders,
           getRowId: (row) => row.id,
           columns,
@@ -43679,7 +43689,7 @@ var config = defineRouteConfig({
   nested: "/orders",
   permissions: VIEW_DRAFT_ORDER_PERMISSIONS
 });
-var columnHelper$1 = createDataTableColumnHelper3();
+var columnHelper$1 = createDataTableColumnHelper4();
 var useColumns$1 = () => {
   const { t: t2 } = useTranslation193();
   return useMemo76(() => [
@@ -43693,12 +43703,12 @@ var useColumns$1 = () => {
     columnHelper$1.accessor("created_at", {
       header: t2("fields.date"),
       cell: ({ getValue: getValue2 }) => {
-        return /* @__PURE__ */ jsx260(Tooltip32, {
+        return /* @__PURE__ */ jsx261(Tooltip32, {
           content: getFullDate({
             date: getValue2(),
             includeTime: true
           }),
-          children: /* @__PURE__ */ jsx260("span", { children: getFullDate({ date: getValue2() }) })
+          children: /* @__PURE__ */ jsx261("span", { children: getFullDate({ date: getValue2() }) })
         });
       },
       enableSorting: true
@@ -45600,45 +45610,45 @@ function getFormattedAddress2(address) {
 var AddressCard = ({ customerId, addressId, tag = "shipping", onRemove }) => {
   const { address, isPending, isError, error } = useCustomerAddress(customerId, addressId);
   if (isError) throw error;
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "px-3 py-2 rounded-lg bg-ui-bg-component shadow-elevation-card-rest flex items-center gap-4",
     children: [
-      !(!isPending && !!address) ? /* @__PURE__ */ jsx260(LoadingState$1, {}) : /* @__PURE__ */ jsx260(AddressInfo, { address }),
-      /* @__PURE__ */ jsx260(Badge21, {
+      !(!isPending && !!address) ? /* @__PURE__ */ jsx261(LoadingState$1, {}) : /* @__PURE__ */ jsx261(AddressInfo, { address }),
+      /* @__PURE__ */ jsx261(Badge22, {
         size: "2xsmall",
         children: tag === "shipping" ? "Shipping" : "Billing"
       }),
-      onRemove && /* @__PURE__ */ jsx260(IconButton20, {
+      onRemove && /* @__PURE__ */ jsx261(IconButton20, {
         className: "shrink-0",
         variant: "transparent",
         size: "small",
         onClick: onRemove,
         type: "button",
-        children: /* @__PURE__ */ jsx260(XMark7, {})
+        children: /* @__PURE__ */ jsx261(XMark7, {})
       })
     ]
   });
 };
 var LoadingState$1 = () => {
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex flex-col gap-0.5",
     children: [
-      /* @__PURE__ */ jsx260(Skeleton2, { className: "w-20 h-5" }),
-      /* @__PURE__ */ jsx260(Skeleton2, { className: "w-16 h-5" }),
-      /* @__PURE__ */ jsx260(Skeleton2, { className: "w-16 h-5" })
+      /* @__PURE__ */ jsx261(Skeleton2, { className: "w-20 h-5" }),
+      /* @__PURE__ */ jsx261(Skeleton2, { className: "w-16 h-5" }),
+      /* @__PURE__ */ jsx261(Skeleton2, { className: "w-16 h-5" })
     ]
   });
 };
 var AddressInfo = ({ address }) => {
   const addressSegments = getFormattedAddress2(address);
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex flex-col flex-1",
-    children: [address.address_name && /* @__PURE__ */ jsx260(Text63, {
+    children: [address.address_name && /* @__PURE__ */ jsx261(Text64, {
       size: "small",
       weight: "plus",
       leading: "compact",
       children: address.address_name
-    }), addressSegments.map((segment, idx) => /* @__PURE__ */ jsxs163(Text63, {
+    }), addressSegments.map((segment, idx) => /* @__PURE__ */ jsxs164(Text64, {
       size: "small",
       leading: "compact",
       className: "text-ui-fg-subtle",
@@ -45649,45 +45659,45 @@ var AddressInfo = ({ address }) => {
 var CustomerCard = ({ customerId, onRemove }) => {
   const { customer, isPending, isError, error } = useCustomer2(customerId);
   if (isError) throw error;
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "px-3 py-2 rounded-lg bg-ui-bg-component shadow-elevation-card-rest flex items-center gap-4",
-    children: [!(!isPending && !!customer) ? /* @__PURE__ */ jsx260(LoadingState, {}) : /* @__PURE__ */ jsx260(CustomerInfo2, { customer }), onRemove && /* @__PURE__ */ jsx260(IconButton20, {
+    children: [!(!isPending && !!customer) ? /* @__PURE__ */ jsx261(LoadingState, {}) : /* @__PURE__ */ jsx261(CustomerInfo2, { customer }), onRemove && /* @__PURE__ */ jsx261(IconButton20, {
       className: "shrink-0",
       variant: "transparent",
       size: "small",
       onClick: onRemove,
       type: "button",
-      children: /* @__PURE__ */ jsx260(XMark7, {})
+      children: /* @__PURE__ */ jsx261(XMark7, {})
     })]
   });
 };
 var LoadingState = () => {
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex items-center gap-4",
-    children: [/* @__PURE__ */ jsx260(Skeleton2, { className: "w-7 h-7 rounded-full" }), /* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsx261(Skeleton2, { className: "w-7 h-7 rounded-full" }), /* @__PURE__ */ jsxs164("div", {
       className: "flex flex-col gap-y-1",
-      children: [/* @__PURE__ */ jsx260(Skeleton2, { className: "w-20 h-5" }), /* @__PURE__ */ jsx260(Skeleton2, { className: "w-16 h-5" })]
+      children: [/* @__PURE__ */ jsx261(Skeleton2, { className: "w-20 h-5" }), /* @__PURE__ */ jsx261(Skeleton2, { className: "w-16 h-5" })]
     })]
   });
 };
 var CustomerInfo2 = ({ customer }) => {
   const name = [customer.first_name, customer.last_name].filter(Boolean).join(" ");
   const fallback = name ? name[0] : customer.email?.[0] || "-";
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex items-center gap-4 flex-1",
-    children: [/* @__PURE__ */ jsx260(Avatar3, {
+    children: [/* @__PURE__ */ jsx261(Avatar3, {
       size: "small",
       fallback,
       className: "w-6 h-6"
-    }), /* @__PURE__ */ jsxs163("div", {
+    }), /* @__PURE__ */ jsxs164("div", {
       className: "flex flex-col flex-1 overflow-hidden",
-      children: [name && /* @__PURE__ */ jsx260(Text63, {
+      children: [name && /* @__PURE__ */ jsx261(Text64, {
         leading: "compact",
         size: "small",
         weight: "plus",
         className: "truncate",
         children: name
-      }), /* @__PURE__ */ jsx260(Text63, {
+      }), /* @__PURE__ */ jsx261(Text64, {
         leading: "compact",
         size: "small",
         className: "text-ui-fg-subtle truncate",
@@ -45699,9 +45709,9 @@ var CustomerInfo2 = ({ customer }) => {
 var Provider2 = FormProvider2;
 var FormFieldContext2 = createContext11({});
 var Field2 = ({ ...props }) => {
-  return /* @__PURE__ */ jsx260(FormFieldContext2.Provider, {
+  return /* @__PURE__ */ jsx261(FormFieldContext2.Provider, {
     value: { name: props.name },
-    children: /* @__PURE__ */ jsx260(Controller9, { ...props })
+    children: /* @__PURE__ */ jsx261(Controller9, { ...props })
   });
 };
 var FormItemContext2 = createContext11({});
@@ -45725,9 +45735,9 @@ var useFormField2 = () => {
 };
 var Item$2 = forwardRef10(({ className, ...props }, ref) => {
   const id2 = useId3();
-  return /* @__PURE__ */ jsx260(FormItemContext2.Provider, {
+  return /* @__PURE__ */ jsx261(FormItemContext2.Provider, {
     value: { id: id2 },
-    children: /* @__PURE__ */ jsx260("div", {
+    children: /* @__PURE__ */ jsx261("div", {
       ref,
       className: clx51("flex flex-col gap-y-2", className),
       ...props
@@ -45737,10 +45747,10 @@ var Item$2 = forwardRef10(({ className, ...props }, ref) => {
 Item$2.displayName = "Form.Item";
 var Label$1 = forwardRef10(({ className, optional = false, tooltip, icon, variant = "default", ...props }, ref) => {
   const { formLabelId, formItemId } = useFormField2();
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex items-center gap-x-1",
     children: [
-      /* @__PURE__ */ jsx260(Label9, {
+      /* @__PURE__ */ jsx261(Label9, {
         id: formLabelId,
         ref,
         className: clx51({ "text-ui-fg-subtle": variant === "subtle" }, className),
@@ -45749,12 +45759,12 @@ var Label$1 = forwardRef10(({ className, optional = false, tooltip, icon, varian
         weight: variant === "default" ? "plus" : "regular",
         ...props
       }),
-      tooltip && /* @__PURE__ */ jsx260(Tooltip32, {
+      tooltip && /* @__PURE__ */ jsx261(Tooltip32, {
         content: tooltip,
-        children: /* @__PURE__ */ jsx260(InformationCircleSolid7, { className: "text-ui-fg-muted" })
+        children: /* @__PURE__ */ jsx261(InformationCircleSolid7, { className: "text-ui-fg-muted" })
       }),
       icon,
-      optional && /* @__PURE__ */ jsx260(Text63, {
+      optional && /* @__PURE__ */ jsx261(Text64, {
         size: "small",
         leading: "compact",
         className: "text-ui-fg-muted",
@@ -45766,7 +45776,7 @@ var Label$1 = forwardRef10(({ className, optional = false, tooltip, icon, varian
 Label$1.displayName = "Form.Label";
 var Control7 = forwardRef10(({ ...props }, ref) => {
   const { error, formItemId, formDescriptionId, formErrorMessageId, formLabelId } = useFormField2();
-  return /* @__PURE__ */ jsx260(Slot2.Root, {
+  return /* @__PURE__ */ jsx261(Slot2.Root, {
     ref,
     id: formItemId,
     "aria-describedby": !error ? `${formDescriptionId}` : `${formDescriptionId} ${formErrorMessageId}`,
@@ -45778,7 +45788,7 @@ var Control7 = forwardRef10(({ ...props }, ref) => {
 Control7.displayName = "Form.Control";
 var Hint$1 = forwardRef10(({ className, ...props }, ref) => {
   const { formDescriptionId } = useFormField2();
-  return /* @__PURE__ */ jsx260(Hint3, {
+  return /* @__PURE__ */ jsx261(Hint3, {
     ref,
     id: formDescriptionId,
     className,
@@ -45790,7 +45800,7 @@ var ErrorMessage3 = forwardRef10(({ className, children, ...props }, ref) => {
   const { error, formErrorMessageId } = useFormField2();
   const msg = error ? String(error?.message) : children;
   if (!msg || msg === "undefined") return null;
-  return /* @__PURE__ */ jsx260(Hint3, {
+  return /* @__PURE__ */ jsx261(Hint3, {
     ref,
     id: formErrorMessageId,
     className,
@@ -45820,7 +45830,7 @@ var KeyboundForm2 = React15.forwardRef(({ onSubmit, onKeyDown, ...rest }, ref) =
       if (event.metaKey || event.ctrlKey) handleSubmit(event);
     }
   };
-  return /* @__PURE__ */ jsx260("form", {
+  return /* @__PURE__ */ jsx261("form", {
     ...rest,
     onSubmit: handleSubmit,
     onKeyDown: onKeyDown ?? handleKeyDown,
@@ -45834,7 +45844,7 @@ function genericForwardRef3(render) {
 var TABLUAR_NUM_WIDTH3 = 8;
 var TAG_BASE_WIDTH3 = 28;
 var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlledSearchValue, onSearchValueChange, options, className, placeholder, fetchNextPage, isFetchingNextPage, onCreateOption, noResultsPlaceholder, ...inputProps }, ref) => {
-  const [open, setOpen] = useState86(false);
+  const [open, setOpen] = useState87(false);
   const [isPending, startTransition] = useTransition();
   const comboboxRef = useRef22(null);
   const listboxRef = useRef22(null);
@@ -45843,9 +45853,9 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
   const isSearchControlled = controlledSearchValue !== void 0;
   const isArrayValue = Array.isArray(controlledValue);
   const emptyState = isArrayValue ? [] : "";
-  const [uncontrolledSearchValue, setUncontrolledSearchValue] = useState86(controlledSearchValue || "");
+  const [uncontrolledSearchValue, setUncontrolledSearchValue] = useState87(controlledSearchValue || "");
   const defferedSearchValue = useDeferredValue3(uncontrolledSearchValue);
-  const [uncontrolledValue, setUncontrolledValue] = useState86(emptyState);
+  const [uncontrolledValue, setUncontrolledValue] = useState87(emptyState);
   const searchValue = isSearchControlled ? controlledSearchValue : uncontrolledSearchValue;
   const selectedValues = isValueControlled ? controlledValue : uncontrolledValue;
   const handleValueChange = (newValues) => {
@@ -45898,7 +45908,7 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
     options,
     isSearchControlled
   ]);
-  return /* @__PURE__ */ jsxs163(ComboboxProvider, {
+  return /* @__PURE__ */ jsxs164(ComboboxProvider, {
     open,
     setOpen: handleOpenChange,
     selectedValue: selectedValues,
@@ -45907,49 +45917,49 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
     setValue: (query3) => {
       startTransition(() => handleSearchChange(query3));
     },
-    children: [/* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsxs164("div", {
       className: clx51("relative flex cursor-pointer items-center gap-x-2 overflow-hidden", "h-8 w-full rounded-md", "bg-ui-bg-field transition-fg shadow-borders-base", "has-[input:focus]:shadow-borders-interactive-with-active", "has-[:invalid]:shadow-borders-error has-[[aria-invalid=true]]:shadow-borders-error", "has-[:disabled]:bg-ui-bg-disabled has-[:disabled]:text-ui-fg-disabled has-[:disabled]:cursor-not-allowed", className),
       style: { "--tag-width": `${tagWidth}px` },
       children: [
-        showTag && /* @__PURE__ */ jsxs163("button", {
+        showTag && /* @__PURE__ */ jsxs164("button", {
           type: "button",
           onClick: (e) => {
             e.preventDefault();
             handleValueChange(void 0);
           },
           className: "bg-ui-bg-base hover:bg-ui-bg-base-hover txt-compact-small-plus text-ui-fg-subtle focus-within:border-ui-fg-interactive transition-fg absolute left-0.5 top-0.5 z-[1] flex h-[28px] items-center rounded-[4px] border py-[3px] pl-1.5 pr-1 outline-hidden",
-          children: [/* @__PURE__ */ jsx260("span", {
+          children: [/* @__PURE__ */ jsx261("span", {
             className: "tabular-nums",
             children: selectedValues.length
-          }), /* @__PURE__ */ jsx260(XMarkMini10, { className: "text-ui-fg-muted" })]
+          }), /* @__PURE__ */ jsx261(XMarkMini10, { className: "text-ui-fg-muted" })]
         }),
-        /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsxs164("div", {
           className: "relative flex size-full items-center",
           children: [
-            showSelected && /* @__PURE__ */ jsx260("div", {
+            showSelected && /* @__PURE__ */ jsx261("div", {
               className: clx51("pointer-events-none absolute inset-y-0 flex size-full items-center", {
                 "left-[calc(var(--tag-width)+8px)]": showTag,
                 "left-2": !showTag
               }),
-              children: /* @__PURE__ */ jsx260(Text63, {
+              children: /* @__PURE__ */ jsx261(Text64, {
                 size: "small",
                 leading: "compact",
                 children: "Selected"
               })
             }),
-            hideInput && /* @__PURE__ */ jsx260("div", {
+            hideInput && /* @__PURE__ */ jsx261("div", {
               className: clx51("pointer-events-none absolute inset-y-0 flex size-full items-center overflow-hidden pr-10", {
                 "left-[calc(var(--tag-width)+8px)]": showTag,
                 "left-2": !showTag
               }),
-              children: /* @__PURE__ */ jsx260(Text63, {
+              children: /* @__PURE__ */ jsx261(Text64, {
                 size: "small",
                 leading: "compact",
                 className: "truncate",
                 children: selectedLabel
               })
             }),
-            /* @__PURE__ */ jsx260(Combobox3, {
+            /* @__PURE__ */ jsx261(Combobox3, {
               autoSelect: true,
               ref: comboboxRef,
               onFocus: () => setOpen(true),
@@ -45963,16 +45973,16 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
             })
           ]
         }),
-        /* @__PURE__ */ jsx260(ComboboxDisclosure, { render: (props) => {
-          return /* @__PURE__ */ jsx260("button", {
+        /* @__PURE__ */ jsx261(ComboboxDisclosure, { render: (props) => {
+          return /* @__PURE__ */ jsx261("button", {
             ...props,
             type: "button",
             className: "text-ui-fg-muted transition-fg hover:bg-ui-bg-field-hover absolute right-0 flex size-8 items-center justify-center rounded-r outline-hidden",
-            children: /* @__PURE__ */ jsx260(TrianglesMini3, {})
+            children: /* @__PURE__ */ jsx261(TrianglesMini3, {})
           });
         } })
       ]
-    }), /* @__PURE__ */ jsxs163(ComboboxPopover, {
+    }), /* @__PURE__ */ jsxs164(ComboboxPopover, {
       gutter: 4,
       sameWidth: true,
       ref: listboxRef,
@@ -45981,7 +45991,7 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
       style: { pointerEvents: open ? "auto" : "none" },
       "aria-busy": isPending,
       children: [
-        results.map(({ value: value2, label, disabled }) => /* @__PURE__ */ jsxs163(ComboboxItem, {
+        results.map(({ value: value2, label, disabled }) => /* @__PURE__ */ jsxs164(ComboboxItem, {
           value: value2,
           focusOnHover: true,
           setValueOnClick: false,
@@ -45990,37 +46000,37 @@ var ComboboxImpl3 = ({ value: controlledValue, onChange, searchValue: controlled
             "text-ui-fg-disabled": disabled,
             "bg-ui-bg-component": disabled
           }),
-          children: [/* @__PURE__ */ jsx260(ComboboxItemCheck, {
+          children: [/* @__PURE__ */ jsx261(ComboboxItemCheck, {
             className: "flex !size-5 items-center justify-center",
-            children: isArrayValue ? /* @__PURE__ */ jsx260(CheckMini4, {}) : /* @__PURE__ */ jsx260(EllipseMiniSolid6, {})
-          }), /* @__PURE__ */ jsx260(ComboboxItemValue, {
+            children: isArrayValue ? /* @__PURE__ */ jsx261(CheckMini4, {}) : /* @__PURE__ */ jsx261(EllipseMiniSolid6, {})
+          }), /* @__PURE__ */ jsx261(ComboboxItemValue, {
             className: "txt-compact-small",
             children: label
           })]
         }, value2)),
-        !!fetchNextPage && /* @__PURE__ */ jsx260("div", {
+        !!fetchNextPage && /* @__PURE__ */ jsx261("div", {
           ref: lastOptionRef,
           className: "w-px"
         }),
-        isFetchingNextPage && /* @__PURE__ */ jsx260("div", {
+        isFetchingNextPage && /* @__PURE__ */ jsx261("div", {
           className: "transition-fg bg-ui-bg-base flex items-center rounded-[4px] px-2 py-1.5",
-          children: /* @__PURE__ */ jsx260("div", { className: "bg-ui-bg-component size-full h-5 w-full animate-pulse rounded-[4px]" })
+          children: /* @__PURE__ */ jsx261("div", { className: "bg-ui-bg-component size-full h-5 w-full animate-pulse rounded-[4px]" })
         }),
-        !results.length && (noResultsPlaceholder && !searchValue?.length ? noResultsPlaceholder : /* @__PURE__ */ jsx260("div", {
+        !results.length && (noResultsPlaceholder && !searchValue?.length ? noResultsPlaceholder : /* @__PURE__ */ jsx261("div", {
           className: "flex items-center gap-x-2 rounded-[4px] px-2 py-1.5",
-          children: /* @__PURE__ */ jsx260(Text63, {
+          children: /* @__PURE__ */ jsx261(Text64, {
             size: "small",
             leading: "compact",
             className: "text-ui-fg-subtle",
             children: "No results found"
           })
         })),
-        !results.length && onCreateOption && /* @__PURE__ */ jsxs163(Fragment29, { children: [/* @__PURE__ */ jsx260(Separator, { className: "bg-ui-border-base -mx-1" }), /* @__PURE__ */ jsxs163(ComboboxItem, {
+        !results.length && onCreateOption && /* @__PURE__ */ jsxs164(Fragment29, { children: [/* @__PURE__ */ jsx261(Separator, { className: "bg-ui-border-base -mx-1" }), /* @__PURE__ */ jsxs164(ComboboxItem, {
           value: uncontrolledSearchValue,
           focusOnHover: true,
           setValueOnClick: false,
           className: "transition-fg bg-ui-bg-base data-[active-item=true]:bg-ui-bg-base-hover group mt-1 flex cursor-pointer items-center gap-x-2 rounded-[4px] px-2 py-1.5",
-          children: [/* @__PURE__ */ jsx260(PlusMini4, { className: "text-ui-fg-subtle" }), /* @__PURE__ */ jsxs163(Text63, {
+          children: [/* @__PURE__ */ jsx261(PlusMini4, { className: "text-ui-fg-subtle" }), /* @__PURE__ */ jsxs164(Text64, {
             size: "small",
             leading: "compact",
             children: [
@@ -46039,22 +46049,22 @@ var CountrySelect2 = forwardRef10(({ className, disabled, placeholder, value: va
   const innerRef = useRef22(null);
   useImperativeHandle4(ref, () => innerRef.current);
   const isPlaceholder = innerRef.current?.value === "";
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "relative",
-    children: [/* @__PURE__ */ jsx260(TrianglesMini3, { className: clx51("text-ui-fg-muted transition-fg pointer-events-none absolute right-2 top-1/2 -translate-y-1/2", { "text-ui-fg-disabled": disabled }) }), /* @__PURE__ */ jsxs163("select", {
+    children: [/* @__PURE__ */ jsx261(TrianglesMini3, { className: clx51("text-ui-fg-muted transition-fg pointer-events-none absolute right-2 top-1/2 -translate-y-1/2", { "text-ui-fg-disabled": disabled }) }), /* @__PURE__ */ jsxs164("select", {
       value: value2 !== void 0 ? value2.toLowerCase() : void 0,
       defaultValue: defaultValue ? defaultValue.toLowerCase() : void 0,
       disabled,
       className: clx51("bg-ui-bg-field shadow-buttons-neutral transition-fg txt-compact-small flex w-full select-none appearance-none items-center justify-between rounded-md px-2 py-1.5 outline-hidden", "placeholder:text-ui-fg-muted text-ui-fg-base", "hover:bg-ui-bg-field-hover", "focus-visible:shadow-borders-interactive-with-active data-[state=open]:!shadow-borders-interactive-with-active", "aria-[invalid=true]:border-ui-border-error aria-[invalid=true]:shadow-borders-error", "invalid::border-ui-border-error invalid:shadow-borders-error", "disabled:!bg-ui-bg-disabled disabled:!text-ui-fg-disabled", { "text-ui-fg-muted": isPlaceholder }, className),
       ...props,
       ref: innerRef,
-      children: [/* @__PURE__ */ jsx260("option", {
+      children: [/* @__PURE__ */ jsx261("option", {
         value: "",
         disabled: true,
         className: "text-ui-fg-muted",
         children: placeholder || "Select country"
       }), countries2.map((country) => {
-        return /* @__PURE__ */ jsx260("option", {
+        return /* @__PURE__ */ jsx261("option", {
           value: country.iso_2.toLowerCase(),
           children: country.display_name
         }, country.iso_2);
@@ -46089,16 +46099,16 @@ var RouteModalForm2 = ({ form, blockSearchParams: blockSearch = false, children,
     blocker?.proceed?.();
     onClose?.(false);
   };
-  return /* @__PURE__ */ jsxs163(Form$2, {
+  return /* @__PURE__ */ jsxs164(Form$2, {
     ...form,
-    children: [children, /* @__PURE__ */ jsx260(Prompt3, {
+    children: [children, /* @__PURE__ */ jsx261(Prompt3, {
       open: blocker.state === "blocked",
       variant: "confirmation",
-      children: /* @__PURE__ */ jsxs163(Prompt3.Content, { children: [/* @__PURE__ */ jsxs163(Prompt3.Header, { children: [/* @__PURE__ */ jsx260(Prompt3.Title, { children: "Unsaved Changes" }), /* @__PURE__ */ jsx260(Prompt3.Description, { children: "You have unsaved changes. Are you sure you want to leave?" })] }), /* @__PURE__ */ jsxs163(Prompt3.Footer, { children: [/* @__PURE__ */ jsx260(Prompt3.Cancel, {
+      children: /* @__PURE__ */ jsxs164(Prompt3.Content, { children: [/* @__PURE__ */ jsxs164(Prompt3.Header, { children: [/* @__PURE__ */ jsx261(Prompt3.Title, { children: "Unsaved Changes" }), /* @__PURE__ */ jsx261(Prompt3.Description, { children: "You have unsaved changes. Are you sure you want to leave?" })] }), /* @__PURE__ */ jsxs164(Prompt3.Footer, { children: [/* @__PURE__ */ jsx261(Prompt3.Cancel, {
         onClick: handleCancel,
         type: "button",
         children: "Cancel"
-      }), /* @__PURE__ */ jsx260(Prompt3.Action, {
+      }), /* @__PURE__ */ jsx261(Prompt3.Action, {
         onClick: handleContinue,
         type: "button",
         children: "Continue"
@@ -46109,7 +46119,7 @@ var RouteModalForm2 = ({ form, blockSearchParams: blockSearch = false, children,
 var RouteModalProviderContext2 = createContext11(null);
 var RouteModalProvider2 = ({ prev, children }) => {
   const navigate = useNavigate21();
-  const [closeOnEscape, setCloseOnEscape] = useState86(true);
+  const [closeOnEscape, setCloseOnEscape] = useState87(true);
   const handleSuccess = useCallback31((path) => {
     navigate(path || prev, {
       replace: true,
@@ -46125,14 +46135,14 @@ var RouteModalProvider2 = ({ prev, children }) => {
     setCloseOnEscape,
     closeOnEscape
   ]);
-  return /* @__PURE__ */ jsx260(RouteModalProviderContext2.Provider, {
+  return /* @__PURE__ */ jsx261(RouteModalProviderContext2.Provider, {
     value: value2,
     children
   });
 };
 var StackedModalContext2 = createContext11(null);
 var StackedModalProvider2 = ({ children, onOpenChange }) => {
-  const [state, setState] = useState86({});
+  const [state, setState] = useState87({});
   const getIsOpen = (id2) => {
     return state[id2] || false;
   };
@@ -46156,7 +46166,7 @@ var StackedModalProvider2 = ({ children, onOpenChange }) => {
       return newState;
     });
   };
-  return /* @__PURE__ */ jsx260(StackedModalContext2.Provider, {
+  return /* @__PURE__ */ jsx261(StackedModalContext2.Provider, {
     value: {
       getIsOpen,
       setIsOpen,
@@ -46173,9 +46183,9 @@ var useStackedModal2 = () => {
 };
 var Root$3 = ({ prev = "..", onClose, children }) => {
   const navigate = useNavigate21();
-  const [open, setOpen] = useState86(false);
-  const [stackedModalOpen, onStackedModalOpen] = useState86(false);
-  useEffect60(() => {
+  const [open, setOpen] = useState87(false);
+  const [stackedModalOpen, onStackedModalOpen] = useState87(false);
+  useEffect62(() => {
     setOpen(true);
     return () => {
       setOpen(false);
@@ -46193,14 +46203,14 @@ var Root$3 = ({ prev = "..", onClose, children }) => {
     }
     setOpen(open2);
   };
-  return /* @__PURE__ */ jsx260(Drawer5, {
+  return /* @__PURE__ */ jsx261(Drawer5, {
     open,
     onOpenChange: handleOpenChange,
-    children: /* @__PURE__ */ jsx260(RouteModalProvider2, {
+    children: /* @__PURE__ */ jsx261(RouteModalProvider2, {
       prev,
-      children: /* @__PURE__ */ jsx260(StackedModalProvider2, {
+      children: /* @__PURE__ */ jsx261(StackedModalProvider2, {
         onOpenChange: onStackedModalOpen,
-        children: /* @__PURE__ */ jsx260(Drawer5.Content, {
+        children: /* @__PURE__ */ jsx261(Drawer5.Content, {
           "aria-describedby": void 0,
           className: clx51({ "!bg-ui-bg-disabled !inset-y-5 !right-5": stackedModalOpen }),
           children
@@ -46231,9 +46241,9 @@ var useRouteModal2 = () => {
 };
 var Root$2 = ({ prev = "..", onClose, children }) => {
   const navigate = useNavigate21();
-  const [open, setOpen] = useState86(false);
-  const [stackedModalOpen, onStackedModalOpen] = useState86(false);
-  useEffect60(() => {
+  const [open, setOpen] = useState87(false);
+  const [stackedModalOpen, onStackedModalOpen] = useState87(false);
+  useEffect62(() => {
     setOpen(true);
     return () => {
       setOpen(false);
@@ -46251,14 +46261,14 @@ var Root$2 = ({ prev = "..", onClose, children }) => {
     }
     setOpen(open2);
   };
-  return /* @__PURE__ */ jsx260(FocusModal3, {
+  return /* @__PURE__ */ jsx261(FocusModal3, {
     open,
     onOpenChange: handleOpenChange,
-    children: /* @__PURE__ */ jsx260(RouteModalProvider2, {
+    children: /* @__PURE__ */ jsx261(RouteModalProvider2, {
       prev,
-      children: /* @__PURE__ */ jsx260(StackedModalProvider2, {
+      children: /* @__PURE__ */ jsx261(StackedModalProvider2, {
         onOpenChange: onStackedModalOpen,
-        children: /* @__PURE__ */ jsx260(Content$2, {
+        children: /* @__PURE__ */ jsx261(Content$2, {
           stackedModalOpen,
           children
         })
@@ -46269,7 +46279,7 @@ var Root$2 = ({ prev = "..", onClose, children }) => {
 var Content$2 = ({ stackedModalOpen, children }) => {
   const { __internal } = useRouteModal2();
   const shouldPreventClose = !__internal.closeOnEscape;
-  return /* @__PURE__ */ jsx260(FocusModal3.Content, {
+  return /* @__PURE__ */ jsx261(FocusModal3.Content, {
     onEscapeKeyDown: shouldPreventClose ? (e) => {
       e.preventDefault();
     } : void 0,
@@ -46294,11 +46304,11 @@ var RouteFocusModal2 = Object.assign(Root$2, {
 });
 var Root$1 = ({ id: id2, children }) => {
   const { register, unregister, getIsOpen, setIsOpen } = useStackedModal2();
-  useEffect60(() => {
+  useEffect62(() => {
     register(id2);
     return () => unregister(id2);
   }, []);
-  return /* @__PURE__ */ jsx260(Drawer5, {
+  return /* @__PURE__ */ jsx261(Drawer5, {
     open: getIsOpen(id2),
     onOpenChange: (open) => setIsOpen(id2, open),
     children
@@ -46319,7 +46329,7 @@ Title$1.displayName = "StackedDrawer.Title";
 var Description$1 = Drawer5.Description;
 Description$1.displayName = "StackedDrawer.Description";
 var Content$1 = forwardRef10(({ className, ...props }, ref) => {
-  return /* @__PURE__ */ jsx260(Drawer5.Content, {
+  return /* @__PURE__ */ jsx261(Drawer5.Content, {
     ref,
     className: clx51(className),
     overlayProps: { className: "bg-transparent" },
@@ -46339,7 +46349,7 @@ Object.assign(Root$1, {
 });
 var Root5 = ({ id: id2, onOpenChangeCallback, children }) => {
   const { register, unregister, getIsOpen, setIsOpen } = useStackedModal2();
-  useEffect60(() => {
+  useEffect62(() => {
     register(id2);
     return () => unregister(id2);
   }, []);
@@ -46347,7 +46357,7 @@ var Root5 = ({ id: id2, onOpenChangeCallback, children }) => {
     setIsOpen(id2, open);
     onOpenChangeCallback?.(open);
   };
-  return /* @__PURE__ */ jsx260(FocusModal3, {
+  return /* @__PURE__ */ jsx261(FocusModal3, {
     open: getIsOpen(id2),
     onOpenChange: handleOpenChange,
     children
@@ -46368,7 +46378,7 @@ Title5.displayName = "StackedFocusModal.Title";
 var Description5 = FocusModal3.Description;
 Description5.displayName = "StackedFocusModal.Description";
 var Content4 = forwardRef10(({ className, ...props }, ref) => {
-  return /* @__PURE__ */ jsx260(FocusModal3.Content, {
+  return /* @__PURE__ */ jsx261(FocusModal3.Content, {
     ref,
     className: clx51("!top-6", className),
     overlayProps: { className: "bg-transparent" },
@@ -46387,10 +46397,10 @@ var StackedFocusModal2 = Object.assign(Root5, {
   Title: Title5
 });
 var useDebouncedSearch2 = () => {
-  const [searchValue, onSearchValueChange] = useState86("");
-  const [debouncedQuery, setDebouncedQuery] = useState86("");
+  const [searchValue, onSearchValueChange] = useState87("");
+  const [debouncedQuery, setDebouncedQuery] = useState87("");
   const debouncedUpdate = useCallback31(debounce5((query3) => setDebouncedQuery(query3), 300), []);
-  useEffect60(() => {
+  useEffect62(() => {
     debouncedUpdate(searchValue);
     return () => debouncedUpdate.cancel();
   }, [searchValue, debouncedUpdate]);
@@ -46457,11 +46467,11 @@ var addressSchema = z21.object({
   phone: z21.string().nullish()
 });
 var Create = () => {
-  return /* @__PURE__ */ jsx260(RouteFocusModal2, { children: /* @__PURE__ */ jsx260(CreateForm, {}) });
+  return /* @__PURE__ */ jsx261(RouteFocusModal2, { children: /* @__PURE__ */ jsx261(CreateForm, {}) });
 };
 var CoreCreate = () => {
   const Page = useSpaceDraftCreatePage(Create);
-  return jsx260(Page, {});
+  return jsx261(Page, {});
 };
 var CreateForm = () => {
   const { sdk: sdk2, scope } = useCommerceSpace();
@@ -46528,38 +46538,38 @@ var CreateForm = () => {
   });
   if (regions.isError) throw regions.error;
   if (salesChannels.isError) throw salesChannels.error;
-  return /* @__PURE__ */ jsx260(RouteFocusModal2.Form, {
+  return /* @__PURE__ */ jsx261(RouteFocusModal2.Form, {
     form,
-    children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
+    children: /* @__PURE__ */ jsxs164(KeyboundForm2, {
       className: "flex h-full flex-col overflow-hidden",
       onSubmit,
       children: [
-        /* @__PURE__ */ jsx260(RouteFocusModal2.Header, {}),
-        /* @__PURE__ */ jsx260(RouteFocusModal2.Body, {
+        /* @__PURE__ */ jsx261(RouteFocusModal2.Header, {}),
+        /* @__PURE__ */ jsx261(RouteFocusModal2.Body, {
           className: "flex flex-1 flex-col overflow-hidden",
-          children: /* @__PURE__ */ jsx260("div", {
+          children: /* @__PURE__ */ jsx261("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
-            children: /* @__PURE__ */ jsxs163("div", {
+            children: /* @__PURE__ */ jsxs164("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-2 py-16",
               children: [
-                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
+                /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Title, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx260(Heading67, { children: "Create Draft Order" })
-                }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
+                  children: /* @__PURE__ */ jsx261(Heading67, { children: "Create Draft Order" })
+                }), /* @__PURE__ */ jsx261(RouteFocusModal2.Description, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx260("span", {
+                  children: /* @__PURE__ */ jsx261("span", {
                     className: "sr-only",
                     children: "Create a new draft order"
                   })
                 })] }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Form$2.Field, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Form$2.Field, {
                   control: form.control,
                   name: "region_id",
                   render: ({ field }) => {
-                    return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                    return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
                       className: "grid grid-cols-2 gap-x-3",
-                      children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Region" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose region" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
+                      children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "Region" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Choose region" })] }), /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Combobox$1, {
                         options: regions.options,
                         fetchNextPage: regions.fetchNextPage,
                         isFetchingNextPage: regions.isFetchingNextPage,
@@ -46568,18 +46578,18 @@ var CreateForm = () => {
                         placeholder: "Select region",
                         ...field,
                         autoComplete: "off"
-                      }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
+                      }) }), /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})] })]
                     }) });
                   }
                 }) }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Form$2.Field, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Form$2.Field, {
                   control: form.control,
                   name: "sales_channel_id",
                   render: ({ field }) => {
-                    return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                    return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
                       className: "grid grid-cols-2 gap-x-3",
-                      children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Sales Channel" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose sales channel" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
+                      children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "Sales Channel" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Choose sales channel" })] }), /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Combobox$1, {
                         options: salesChannels.options,
                         fetchNextPage: salesChannels.fetchNextPage,
                         isFetchingNextPage: salesChannels.isFetchingNextPage,
@@ -46587,24 +46597,24 @@ var CreateForm = () => {
                         onSearchValueChange: salesChannels.onSearchValueChange,
                         placeholder: "Select sales channel",
                         ...field
-                      }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
+                      }) }), /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})] })]
                     }) });
                   }
                 }) }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                canReadCustomers && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(CustomerField$1, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                canReadCustomers && /* @__PURE__ */ jsxs164(Fragment$1, { children: [/* @__PURE__ */ jsx261(CustomerField$1, {
                   control: form.control,
                   setValue: form.setValue
-                }), /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] }),
-                /* @__PURE__ */ jsx260(EmailField, { control: form.control }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260(AddressField, {
+                }), /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" })] }),
+                /* @__PURE__ */ jsx261(EmailField, { control: form.control }),
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261(AddressField, {
                   type: "shipping_address",
                   control: form.control,
                   setValue: form.setValue
                 }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260(AddressField, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261(AddressField, {
                   type: "billing_address",
                   control: form.control,
                   setValue: form.setValue
@@ -46613,16 +46623,16 @@ var CreateForm = () => {
             })
           })
         }),
-        /* @__PURE__ */ jsx260(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsx261(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
           className: "flex justify-end gap-x-2",
-          children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Close, {
+          children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Close, {
             asChild: true,
-            children: /* @__PURE__ */ jsx260(Button64, {
+            children: /* @__PURE__ */ jsx261(Button64, {
               variant: "secondary",
               size: "small",
               children: "Cancel"
             })
-          }), /* @__PURE__ */ jsx260(Button64, {
+          }), /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             children: "Save"
           })]
@@ -46636,20 +46646,20 @@ var EmailField = ({ control }) => {
     control,
     name: "customer_id"
   });
-  return /* @__PURE__ */ jsx260(Form$2.Field, {
+  return /* @__PURE__ */ jsx261(Form$2.Field, {
     control,
     name: "email",
     render: ({ field }) => {
-      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+      return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
         className: "grid grid-cols-2 gap-x-3",
-        children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Email" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Input a email to associate with the order" })] }), /* @__PURE__ */ jsx260(ConditionalTooltip2, {
+        children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "Email" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Input a email to associate with the order" })] }), /* @__PURE__ */ jsx261(ConditionalTooltip2, {
           content: "You cannot change the email when a customer is selected",
           showTooltip: !!customerId,
-          children: /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, {
+          children: /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, {
             ...field,
             placeholder: "john@doe.com",
             disabled: field.disabled || !!customerId
-          }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })
+          }) }), /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})] })
         })]
       }) });
     }
@@ -46692,7 +46702,7 @@ var CustomerField$1 = ({ control, setValue: setValue2 }) => {
     customers.options
   ]);
   if (customers.isError) throw customers.error;
-  return /* @__PURE__ */ jsx260(Form$2.Field, {
+  return /* @__PURE__ */ jsx261(Form$2.Field, {
     control,
     name: "customer_id",
     render: ({ field: { onChange, ...field } }) => {
@@ -46700,15 +46710,15 @@ var CustomerField$1 = ({ control, setValue: setValue2 }) => {
         onChange("");
         setValue2("shipping_address_id", "");
       };
-      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+      return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
         className: "grid grid-cols-2 gap-x-3",
-        children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, {
+        children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Label, {
           optional: true,
           children: "Customer"
-        }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose an existing customer" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: customerId ? /* @__PURE__ */ jsx260(CustomerCard, {
+        }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Choose an existing customer" })] }), /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Control, { children: customerId ? /* @__PURE__ */ jsx261(CustomerCard, {
           customerId,
           onRemove
-        }) : /* @__PURE__ */ jsx260(Combobox$1, {
+        }) : /* @__PURE__ */ jsx261(Combobox$1, {
           options: customers.options,
           fetchNextPage: customers.fetchNextPage,
           isFetchingNextPage: customers.isFetchingNextPage,
@@ -46720,7 +46730,7 @@ var CustomerField$1 = ({ control, setValue: setValue2 }) => {
             onChange(value2);
           },
           ...field
-        }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
+        }) }), /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})] })]
       }) });
     }
   });
@@ -46775,22 +46785,22 @@ var AddressField = ({ type, control, setValue: setValue2 }) => {
     });
   };
   const showFields = type === "billing_address" ? !sameAsShipping : true;
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "grid grid-cols-2 gap-x-3",
-    children: [/* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsxs164("div", {
       className: "flex flex-col gap-y-1",
-      children: [/* @__PURE__ */ jsx260(Label9, {
+      children: [/* @__PURE__ */ jsx261(Label9, {
         size: "small",
         weight: "plus",
         children: type === "shipping_address" ? "Shipping address" : "Billing address"
-      }), /* @__PURE__ */ jsxs163(Hint3, { children: [
+      }), /* @__PURE__ */ jsxs164(Hint3, { children: [
         "Address used for",
         " ",
         type === "shipping_address" ? "shipping" : "billing"
       ] })]
-    }), /* @__PURE__ */ jsxs163("div", {
+    }), /* @__PURE__ */ jsxs164("div", {
       className: "flex flex-col gap-y-3",
-      children: [type === "billing_address" && /* @__PURE__ */ jsx260(Form$2.Field, {
+      children: [type === "billing_address" && /* @__PURE__ */ jsx261(Form$2.Field, {
         control,
         name: "same_as_shipping",
         render: ({ field: { value: value2, onChange, ...field } }) => {
@@ -46802,43 +46812,43 @@ var AddressField = ({ type, control, setValue: setValue2 }) => {
             }
             onChange(checked);
           };
-          return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+          return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
             className: "grid grid-cols-[28px_1fr] items-start gap-3",
-            children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Switch11, {
+            children: [/* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Switch11, {
               size: "small",
               ...field,
               checked: value2,
               onCheckedChange
-            }) }), /* @__PURE__ */ jsxs163("div", {
+            }) }), /* @__PURE__ */ jsxs164("div", {
               className: "flex flex-col",
-              children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Same as shipping address" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Use the same address for billing and shipping" })]
+              children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "Same as shipping address" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Use the same address for billing and shipping" })]
             })]
           }) });
         }
-      }), showFields && /* @__PURE__ */ jsxs163("div", {
+      }), showFields && /* @__PURE__ */ jsxs164("div", {
         className: "flex flex-col gap-y-3",
-        children: [customerId && canReadAddresses && /* @__PURE__ */ jsxs163("div", {
+        children: [customerId && canReadAddresses && /* @__PURE__ */ jsxs164("div", {
           className: "flex flex-col gap-y-3",
-          children: [/* @__PURE__ */ jsx260(Form$2.Field, {
+          children: [/* @__PURE__ */ jsx261(Form$2.Field, {
             control,
             name: `${type}_id`,
             render: ({ field: { onChange, ...field } }) => {
               const onRemove = () => {
                 onChange("");
               };
-              return /* @__PURE__ */ jsx260(Form$2.Item, { children: addressId ? /* @__PURE__ */ jsx260(AddressCard, {
+              return /* @__PURE__ */ jsx261(Form$2.Item, { children: addressId ? /* @__PURE__ */ jsx261(AddressCard, {
                 customerId,
                 addressId,
                 tag: type === "shipping_address" ? "shipping" : "billing",
                 onRemove
-              }) : /* @__PURE__ */ jsxs163(Fragment29, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              }) : /* @__PURE__ */ jsxs164(Fragment29, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Saved addresses"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose one of the customers saved addresses." }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
+                /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Choose one of the customers saved addresses." }),
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Combobox$1, {
                   options: addresses.options,
                   fetchNextPage: addresses.fetchNextPage,
                   isFetchingNextPage: addresses.isFetchingNextPage,
@@ -46851,139 +46861,139 @@ var AddressField = ({ type, control, setValue: setValue2 }) => {
                   },
                   ...field
                 }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] }) });
             }
-          }), /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })]
-        }), !addressId && /* @__PURE__ */ jsxs163("div", {
+          }), /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" })]
+        }), !addressId && /* @__PURE__ */ jsxs164("div", {
           className: "flex flex-col gap-y-3",
           children: [
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control,
               name: `${type}.country_code`,
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   variant: "subtle",
                   children: "Country"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CountrySelect2, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(CountrySelect2, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsxs163("div", {
+            /* @__PURE__ */ jsxs164("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx261(Form$2.Field, {
                 control,
                 name: `${type}.first_name`,
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, {
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, {
                     variant: "subtle",
                     children: "First name"
                   }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx260(Form$2.Field, {
+              }), /* @__PURE__ */ jsx261(Form$2.Field, {
                 control,
                 name: `${type}.last_name`,
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, {
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, {
                     variant: "subtle",
                     children: "Last name"
                   }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control,
               name: `${type}.company`,
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Company"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control,
               name: `${type}.address_1`,
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   variant: "subtle",
                   children: "Address"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control,
               name: `${type}.address_2`,
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Apartment, suite, etc."
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsxs163("div", {
+            /* @__PURE__ */ jsxs164("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx261(Form$2.Field, {
                 control,
                 name: `${type}.postal_code`,
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, {
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, {
                     variant: "subtle",
                     children: "Postal code"
                   }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx260(Form$2.Field, {
+              }), /* @__PURE__ */ jsx261(Form$2.Field, {
                 control,
                 name: `${type}.city`,
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, {
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, {
                     variant: "subtle",
                     children: "City"
                   }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control,
               name: `${type}.province`,
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Province / State"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control,
               name: `${type}.phone`,
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   variant: "subtle",
                   children: "Phone"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             })
           ]
@@ -47036,25 +47046,25 @@ var schema$6 = z21.object({
 var handle$11 = { permissions: CREATE_DRAFT_ORDER_PERMISSIONS };
 var PageSkeleton = ({ mainSections = 2, sidebarSections = 1, showJSON = false, showMetadata = true }) => {
   const showExtraData = showJSON || showMetadata;
-  return /* @__PURE__ */ jsx260("div", {
+  return /* @__PURE__ */ jsx261("div", {
     className: "flex flex-col gap-y-3",
-    children: /* @__PURE__ */ jsxs163("div", {
+    children: /* @__PURE__ */ jsxs164("div", {
       className: "flex flex-col gap-x-4 gap-y-3 xl:flex-row xl:items-start",
-      children: [/* @__PURE__ */ jsxs163("div", {
+      children: [/* @__PURE__ */ jsxs164("div", {
         className: "flex w-full flex-col gap-y-3",
         children: [Array.from({ length: mainSections }, (_, i) => i).map((section) => {
-          return /* @__PURE__ */ jsx260(Skeleton2, { className: clx51("h-full max-h-[460px] w-full rounded-lg", { "max-h-[219px]": section === 0 }) }, section);
-        }), showExtraData && /* @__PURE__ */ jsxs163("div", {
+          return /* @__PURE__ */ jsx261(Skeleton2, { className: clx51("h-full max-h-[460px] w-full rounded-lg", { "max-h-[219px]": section === 0 }) }, section);
+        }), showExtraData && /* @__PURE__ */ jsxs164("div", {
           className: "hidden flex-col gap-y-3 xl:flex",
-          children: [showMetadata && /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[60px] w-full rounded-lg" }), showJSON && /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[60px] w-full rounded-lg" })]
+          children: [showMetadata && /* @__PURE__ */ jsx261(Skeleton2, { className: "h-[60px] w-full rounded-lg" }), showJSON && /* @__PURE__ */ jsx261(Skeleton2, { className: "h-[60px] w-full rounded-lg" })]
         })]
-      }), /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsxs164("div", {
         className: "flex w-full max-w-[100%] flex-col gap-y-3 xl:mt-0 xl:max-w-[440px]",
         children: [Array.from({ length: sidebarSections }, (_, i) => i).map((section) => {
-          return /* @__PURE__ */ jsx260(Skeleton2, { className: clx51("h-full max-h-[320px] w-full rounded-lg", { "max-h-[140px]": section === 0 }) }, section);
-        }), showExtraData && /* @__PURE__ */ jsxs163("div", {
+          return /* @__PURE__ */ jsx261(Skeleton2, { className: clx51("h-full max-h-[320px] w-full rounded-lg", { "max-h-[140px]": section === 0 }) }, section);
+        }), showExtraData && /* @__PURE__ */ jsxs164("div", {
           className: "flex flex-col gap-y-3 xl:hidden",
-          children: [showMetadata && /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[60px] w-full rounded-lg" }), showJSON && /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[60px] w-full rounded-lg" })]
+          children: [showMetadata && /* @__PURE__ */ jsx261(Skeleton2, { className: "h-[60px] w-full rounded-lg" }), showJSON && /* @__PURE__ */ jsx261(Skeleton2, { className: "h-[60px] w-full rounded-lg" })]
         })]
       })]
     })
@@ -47082,33 +47092,33 @@ var ActiveOrderChange = ({ orderId }) => {
   };
   const actions = preview.order_change.actions;
   const noActions = !actions || actions.length === 0;
-  return /* @__PURE__ */ jsx260("div", {
+  return /* @__PURE__ */ jsx261("div", {
     className: "border-b border-x px-3 py-3 -mx-4 -mt-3",
     style: { background: "repeating-linear-gradient(-45deg, rgb(212, 212, 216, 0.15), rgb(212, 212, 216,.15) 10px, transparent 10px, transparent 20px)" },
-    children: /* @__PURE__ */ jsxs163(Container30, {
+    children: /* @__PURE__ */ jsxs164(Container30, {
       className: "p-0 overflow-hidden",
       children: [
-        /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsxs164("div", {
           className: "px-6 py-4 flex items-center gap-x-2",
-          children: [/* @__PURE__ */ jsx260(ExclamationCircleSolid3, { className: "text-ui-fg-interactive" }), /* @__PURE__ */ jsx260(Heading67, { children: "Edit pending" })]
+          children: [/* @__PURE__ */ jsx261(ExclamationCircleSolid3, { className: "text-ui-fg-interactive" }), /* @__PURE__ */ jsx261(Heading67, { children: "Edit pending" })]
         }),
-        /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-        /* @__PURE__ */ jsx260("div", {
+        /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+        /* @__PURE__ */ jsx261("div", {
           className: "px-6 py-4",
-          children: /* @__PURE__ */ jsx260(Text63, {
+          children: /* @__PURE__ */ jsx261(Text64, {
             className: "text-pretty",
             children: noActions ? "There is a pending edit on this draft order with no changes. Click below to cancel it, or open one of the menus to start making changes." : "There is a pending edit on this draft order with changes. Click below to cancel it, or continue to complete the edit."
           })
         }),
-        canUpdate && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsxs163("div", {
+        canUpdate && /* @__PURE__ */ jsxs164(Fragment$1, { children: [/* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsxs164("div", {
           className: "bg-ui-bg-component px-6 py-4 justify-end items-center flex gap-x-2",
-          children: [!noActions && /* @__PURE__ */ jsx260(Button64, {
+          children: [!noActions && /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             isLoading: isMutating,
             onClick: onCancel,
             children: "Continue"
-          }), /* @__PURE__ */ jsx260(Button64, {
+          }), /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             isLoading: isMutating,
@@ -47143,18 +47153,18 @@ var useUser2 = (id2, query3, options) => {
 };
 var ActivitySection = ({ order, changes }) => {
   const activityItems = useMemo76(() => getActivityItems(order, changes), [order, changes]);
-  return /* @__PURE__ */ jsxs163(Container30, {
+  return /* @__PURE__ */ jsxs164(Container30, {
     className: "overflow-hidden p-0",
-    children: [/* @__PURE__ */ jsx260("div", {
+    children: [/* @__PURE__ */ jsx261("div", {
       className: "px-6 py-4",
-      children: /* @__PURE__ */ jsx260(Heading67, { children: "Activity" })
-    }), /* @__PURE__ */ jsx260(ActivityItemList, { items: activityItems })]
+      children: /* @__PURE__ */ jsx261(Heading67, { children: "Activity" })
+    }), /* @__PURE__ */ jsx261(ActivityItemList, { items: activityItems })]
   });
 };
 var ActivityItemList = ({ items }) => {
-  if (items.length <= 3) return /* @__PURE__ */ jsx260("div", {
+  if (items.length <= 3) return /* @__PURE__ */ jsx261("div", {
     className: "flex flex-col gap-y-0.5 px-6 pb-6",
-    children: items.map((item, idx) => /* @__PURE__ */ jsx260(ActivityItem, {
+    children: items.map((item, idx) => /* @__PURE__ */ jsx261(ActivityItem, {
       item,
       isFirst: idx === items.length - 1
     }, idx))
@@ -47162,12 +47172,12 @@ var ActivityItemList = ({ items }) => {
   const lastItems = items.slice(0, 2);
   const collapsibleItems = items.slice(2, items.length - 1);
   const firstItem = items[items.length - 1];
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex flex-col gap-y-0.5 px-6 pb-6",
     children: [
-      lastItems.map((item, idx) => /* @__PURE__ */ jsx260(ActivityItem, { item }, idx)),
-      /* @__PURE__ */ jsx260(CollapsibleActivityItemList, { items: collapsibleItems }),
-      /* @__PURE__ */ jsx260(ActivityItem, {
+      lastItems.map((item, idx) => /* @__PURE__ */ jsx261(ActivityItem, { item }, idx)),
+      /* @__PURE__ */ jsx261(CollapsibleActivityItemList, { items: collapsibleItems }),
+      /* @__PURE__ */ jsx261(ActivityItem, {
         item: firstItem,
         isFirst: true
       }, items.length - 1)
@@ -47175,28 +47185,28 @@ var ActivityItemList = ({ items }) => {
   });
 };
 var CollapsibleActivityItemList = ({ items }) => {
-  const [open, setOpen] = useState86(false);
-  return /* @__PURE__ */ jsxs163(Collapsible.Root, {
+  const [open, setOpen] = useState87(false);
+  return /* @__PURE__ */ jsxs164(Collapsible.Root, {
     open,
     onOpenChange: setOpen,
-    children: [!open && /* @__PURE__ */ jsxs163("div", {
+    children: [!open && /* @__PURE__ */ jsxs164("div", {
       className: "grid grid-cols-[20px_1fr] items-start gap-2",
-      children: [/* @__PURE__ */ jsx260("div", {
+      children: [/* @__PURE__ */ jsx261("div", {
         className: "flex size-full flex-col items-center",
-        children: /* @__PURE__ */ jsx260("div", { className: "border-ui-border-strong w-px flex-1 bg-[linear-gradient(var(--border-strong)_33%,rgba(255,255,255,0)_0%)] bg-[length:1px_3px] bg-clip-content bg-right bg-repeat-y" })
-      }), /* @__PURE__ */ jsx260(Collapsible.Trigger, {
+        children: /* @__PURE__ */ jsx261("div", { className: "border-ui-border-strong w-px flex-1 bg-[linear-gradient(var(--border-strong)_33%,rgba(255,255,255,0)_0%)] bg-[length:1px_3px] bg-clip-content bg-right bg-repeat-y" })
+      }), /* @__PURE__ */ jsx261(Collapsible.Trigger, {
         className: "text-ui-fg-muted hover:text-ui-fg-base focus:text-ui-fg-base m-0 p-0 pb-4 text-left outline-hidden transition-colors",
-        children: /* @__PURE__ */ jsx260(Text63, {
+        children: /* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           weight: "plus",
           children: `Show ${items.length} more ${items.length === 1 ? "activity" : "activities"}`
         })
       })]
-    }), /* @__PURE__ */ jsx260(Collapsible.Content, { children: /* @__PURE__ */ jsx260("div", {
+    }), /* @__PURE__ */ jsx261(Collapsible.Content, { children: /* @__PURE__ */ jsx261("div", {
       className: "flex flex-col gap-y-0.5",
       children: items.map((item, idx) => {
-        return /* @__PURE__ */ jsx260(ActivityItem, { item }, idx);
+        return /* @__PURE__ */ jsx261(ActivityItem, { item }, idx);
       })
     }) })]
   });
@@ -47205,38 +47215,39 @@ var ActivityItem = ({ item, isFirst = false }) => {
   const { hasPermission } = usePermissions2();
   const showUser = !!item.userId && hasPermission("user:read");
   const { user, isPending, isError, error } = useUser2(item.userId, void 0, { enabled: showUser });
-  if (isError) throw error;
+  const actorLookupForbidden = isError && error?.status === 403;
+  if (isError && !actorLookupForbidden) throw error;
   const isUserLoaded = !isPending && !!user && !!item.userId;
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: clx51("grid w-full grid-cols-[20px_1fr] items-start gap-x-2"),
-    children: [/* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsxs164("div", {
       className: "flex h-full flex-col items-center gap-0.5",
-      children: [/* @__PURE__ */ jsx260("div", {
+      children: [/* @__PURE__ */ jsx261("div", {
         className: "flex size-5 items-center justify-center",
-        children: /* @__PURE__ */ jsx260("div", {
+        children: /* @__PURE__ */ jsx261("div", {
           className: "shadow-borders-base flex size-2.5 items-center justify-center rounded-full",
-          children: /* @__PURE__ */ jsx260("div", { className: "bg-ui-tag-neutral-icon size-1.5 rounded-full" })
+          children: /* @__PURE__ */ jsx261("div", { className: "bg-ui-tag-neutral-icon size-1.5 rounded-full" })
         })
-      }), !isFirst && /* @__PURE__ */ jsx260("div", {
+      }), !isFirst && /* @__PURE__ */ jsx261("div", {
         className: "flex flex-1 items-center justify-center",
-        children: /* @__PURE__ */ jsx260("div", { className: "bg-ui-border-base h-full w-px" })
+        children: /* @__PURE__ */ jsx261("div", { className: "bg-ui-border-base h-full w-px" })
       })]
-    }), /* @__PURE__ */ jsxs163("div", {
+    }), /* @__PURE__ */ jsxs164("div", {
       className: clx51("flex flex-col", !isFirst && "pb-4"),
       children: [
-        /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsxs164("div", {
           className: "flex items-center justify-between gap-x-2",
-          children: [/* @__PURE__ */ jsx260(Text63, {
+          children: [/* @__PURE__ */ jsx261(Text64, {
             size: "small",
             weight: "plus",
             leading: "compact",
             children: item.label
-          }), /* @__PURE__ */ jsx260(Tooltip32, {
+          }), /* @__PURE__ */ jsx261(Tooltip32, {
             content: getFullDate({
               date: item.timestamp,
               includeTime: true
             }),
-            children: /* @__PURE__ */ jsx260(Text63, {
+            children: /* @__PURE__ */ jsx261(Text64, {
               size: "small",
               leading: "compact",
               className: "cursor-default",
@@ -47245,23 +47256,23 @@ var ActivityItem = ({ item, isFirst = false }) => {
           })]
         }),
         item.content && renderContent(item.content),
-        showUser && /* @__PURE__ */ jsx260("div", {
+        showUser && !actorLookupForbidden && /* @__PURE__ */ jsx261("div", {
           className: "text-ui-fg-muted pt-2",
-          children: isUserLoaded ? /* @__PURE__ */ jsx260(Link15, {
+          children: isUserLoaded ? /* @__PURE__ */ jsx261(Link15, {
             to: `/settings/users/${user.id}`,
             className: "w-fit",
-            children: /* @__PURE__ */ jsxs163("div", {
+            children: /* @__PURE__ */ jsxs164("div", {
               className: "flex w-fit items-center gap-x-1.5",
               children: [
-                /* @__PURE__ */ jsx260(Text63, {
+                /* @__PURE__ */ jsx261(Text64, {
                   size: "small",
                   children: "By"
                 }),
-                /* @__PURE__ */ jsx260(Avatar3, {
+                /* @__PURE__ */ jsx261(Avatar3, {
                   size: "2xsmall",
                   fallback: [user.first_name, user.last_name].filter(Boolean).join("").slice(0, 1)
                 }),
-                /* @__PURE__ */ jsxs163(Text63, {
+                /* @__PURE__ */ jsxs164(Text64, {
                   size: "small",
                   children: [
                     user.first_name,
@@ -47271,15 +47282,15 @@ var ActivityItem = ({ item, isFirst = false }) => {
                 })
               ]
             })
-          }) : /* @__PURE__ */ jsxs163("div", {
+          }) : /* @__PURE__ */ jsxs164("div", {
             className: "flex items-center gap-x-1.5",
             children: [
-              /* @__PURE__ */ jsx260(Text63, {
+              /* @__PURE__ */ jsx261(Text64, {
                 size: "small",
                 children: "By"
               }),
-              /* @__PURE__ */ jsx260(Skeleton2, { className: "h-5 w-5 rounded-full" }),
-              /* @__PURE__ */ jsx260(Skeleton2, { className: "h-4 w-[75px]" })
+              /* @__PURE__ */ jsx261(Skeleton2, { className: "h-5 w-5 rounded-full" }),
+              /* @__PURE__ */ jsx261(Skeleton2, { className: "h-4 w-[75px]" })
             ]
           })
         })
@@ -47288,7 +47299,7 @@ var ActivityItem = ({ item, isFirst = false }) => {
   });
 };
 function renderContent(content) {
-  if (typeof content === "string") return /* @__PURE__ */ jsx260(Text63, {
+  if (typeof content === "string") return /* @__PURE__ */ jsx261(Text64, {
     size: "small",
     className: "text-ui-fg-subtle",
     children: content
@@ -47446,32 +47457,32 @@ function getOrderCustomer2(obj) {
   return customerName || shippingName || billingName;
 }
 var CustomerSection = ({ order }) => {
-  return /* @__PURE__ */ jsxs163(Container30, {
+  return /* @__PURE__ */ jsxs164(Container30, {
     className: "p-0 divide-y",
     children: [
-      /* @__PURE__ */ jsx260(Header8, {}),
-      /* @__PURE__ */ jsx260(ID$1, { order }),
-      /* @__PURE__ */ jsx260(Contact2, { order }),
-      /* @__PURE__ */ jsx260(Addresses2, { order })
+      /* @__PURE__ */ jsx261(Header8, {}),
+      /* @__PURE__ */ jsx261(ID$1, { order }),
+      /* @__PURE__ */ jsx261(Contact2, { order }),
+      /* @__PURE__ */ jsx261(Addresses2, { order })
     ]
   });
 };
 var Header8 = () => {
   const { hasAllPermissions } = usePermissions2();
   const canEdit = hasAllPermissions(EDIT_DRAFT_ORDER_PERMISSIONS);
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex items-center justify-between px-6 py-4 gap-2",
-    children: [/* @__PURE__ */ jsx260(Heading67, {
+    children: [/* @__PURE__ */ jsx261(Heading67, {
       level: "h2",
       children: "Customer"
-    }), canEdit && /* @__PURE__ */ jsx260(ActionMenu2, { groups: [{ actions: [{
+    }), canEdit && /* @__PURE__ */ jsx261(ActionMenu2, { groups: [{ actions: [{
       label: "Edit shipping address",
       to: "shipping-address",
-      icon: /* @__PURE__ */ jsx260(FlyingBox2, {})
+      icon: /* @__PURE__ */ jsx261(FlyingBox2, {})
     }] }, { actions: [{
       label: "Edit email",
       to: `email`,
-      icon: /* @__PURE__ */ jsx260(Envelope2, {})
+      icon: /* @__PURE__ */ jsx261(Envelope2, {})
     }] }] })]
   });
 };
@@ -47481,24 +47492,24 @@ var ID$1 = ({ order }) => {
   const name = getOrderCustomer2(order);
   const email = order.email;
   const fallback = (name || email || "").charAt(0).toUpperCase();
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "text-ui-fg-subtle grid grid-cols-2 items-center px-6 py-4",
-    children: [/* @__PURE__ */ jsx260(Text63, {
+    children: [/* @__PURE__ */ jsx261(Text64, {
       size: "small",
       leading: "compact",
       weight: "plus",
       children: "ID"
-    }), /* @__PURE__ */ jsx260(Link15, {
+    }), /* @__PURE__ */ jsx261(Link15, {
       to: spacePath2(`/customers/${id2}`),
       className: "focus:shadow-borders-focus rounded-[4px] outline-hidden transition-shadow",
-      children: /* @__PURE__ */ jsxs163("div", {
+      children: /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center gap-x-2",
-        children: [/* @__PURE__ */ jsx260(Avatar3, {
+        children: [/* @__PURE__ */ jsx261(Avatar3, {
           size: "2xsmall",
           fallback
-        }), /* @__PURE__ */ jsx260("div", {
+        }), /* @__PURE__ */ jsx261("div", {
           className: "flex flex-1 overflow-hidden",
-          children: /* @__PURE__ */ jsx260(Text63, {
+          children: /* @__PURE__ */ jsx261(Text64, {
             size: "small",
             leading: "compact",
             className: "text-ui-fg-subtle hover:text-ui-fg-base transition-fg truncate",
@@ -47512,39 +47523,39 @@ var ID$1 = ({ order }) => {
 var Contact2 = ({ order }) => {
   const phone = order.shipping_address?.phone || order.billing_address?.phone;
   const email = order.email || "";
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "text-ui-fg-subtle grid grid-cols-2 items-start px-6 py-4",
-    children: [/* @__PURE__ */ jsx260(Text63, {
+    children: [/* @__PURE__ */ jsx261(Text64, {
       size: "small",
       leading: "compact",
       weight: "plus",
       children: "Contact"
-    }), /* @__PURE__ */ jsxs163("div", {
+    }), /* @__PURE__ */ jsxs164("div", {
       className: "flex flex-col gap-y-2",
-      children: [/* @__PURE__ */ jsxs163("div", {
+      children: [/* @__PURE__ */ jsxs164("div", {
         className: "grid grid-cols-[1fr_20px] items-start gap-x-2",
-        children: [/* @__PURE__ */ jsx260(Text63, {
+        children: [/* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           className: "text-pretty break-all",
           children: email
-        }), /* @__PURE__ */ jsx260("div", {
+        }), /* @__PURE__ */ jsx261("div", {
           className: "flex justify-end",
-          children: /* @__PURE__ */ jsx260(Copy7, {
+          children: /* @__PURE__ */ jsx261(Copy7, {
             content: email,
             className: "text-ui-fg-muted"
           })
         })]
-      }), phone && /* @__PURE__ */ jsxs163("div", {
+      }), phone && /* @__PURE__ */ jsxs164("div", {
         className: "grid grid-cols-[1fr_20px] items-start gap-x-2",
-        children: [/* @__PURE__ */ jsx260(Text63, {
+        children: [/* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           className: "text-pretty break-all",
           children: phone
-        }), /* @__PURE__ */ jsx260("div", {
+        }), /* @__PURE__ */ jsx261("div", {
           className: "flex justify-end",
-          children: /* @__PURE__ */ jsx260(Copy7, {
+          children: /* @__PURE__ */ jsx261(Copy7, {
             content: phone,
             className: "text-ui-fg-muted"
           })
@@ -47554,32 +47565,32 @@ var Contact2 = ({ order }) => {
   });
 };
 var AddressPrint2 = ({ address, type }) => {
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "text-ui-fg-subtle grid grid-cols-2 items-start px-6 py-4",
-    children: [/* @__PURE__ */ jsx260(Text63, {
+    children: [/* @__PURE__ */ jsx261(Text64, {
       size: "small",
       leading: "compact",
       weight: "plus",
       children: type === "shipping" ? "Shipping address" : "Billing address"
-    }), address ? /* @__PURE__ */ jsxs163("div", {
+    }), address ? /* @__PURE__ */ jsxs164("div", {
       className: "grid grid-cols-[1fr_20px] items-start gap-x-2",
-      children: [/* @__PURE__ */ jsx260(Text63, {
+      children: [/* @__PURE__ */ jsx261(Text64, {
         size: "small",
         leading: "compact",
         children: getFormattedAddress2(address).map((line, i) => {
-          return /* @__PURE__ */ jsxs163("span", {
+          return /* @__PURE__ */ jsxs164("span", {
             className: "wrap-break-word",
-            children: [line, /* @__PURE__ */ jsx260("br", {})]
+            children: [line, /* @__PURE__ */ jsx261("br", {})]
           }, i);
         })
-      }), /* @__PURE__ */ jsx260("div", {
+      }), /* @__PURE__ */ jsx261("div", {
         className: "flex justify-end",
-        children: /* @__PURE__ */ jsx260(Copy7, {
+        children: /* @__PURE__ */ jsx261(Copy7, {
           content: getFormattedAddress2(address).join("\n"),
           className: "text-ui-fg-muted"
         })
       })]
-    }) : /* @__PURE__ */ jsx260(Text63, {
+    }) : /* @__PURE__ */ jsx261(Text64, {
       size: "small",
       leading: "compact",
       children: "-"
@@ -47587,23 +47598,23 @@ var AddressPrint2 = ({ address, type }) => {
   });
 };
 var Addresses2 = ({ order }) => {
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "divide-y",
-    children: [/* @__PURE__ */ jsx260(AddressPrint2, {
+    children: [/* @__PURE__ */ jsx261(AddressPrint2, {
       address: order.shipping_address,
       type: "shipping"
-    }), !isSameAddress2(order.shipping_address, order.billing_address) ? /* @__PURE__ */ jsx260(AddressPrint2, {
+    }), !isSameAddress2(order.shipping_address, order.billing_address) ? /* @__PURE__ */ jsx261(AddressPrint2, {
       address: order.billing_address,
       type: "billing"
-    }) : /* @__PURE__ */ jsxs163("div", {
+    }) : /* @__PURE__ */ jsxs164("div", {
       className: "grid grid-cols-2 items-center px-6 py-4",
-      children: [/* @__PURE__ */ jsx260(Text63, {
+      children: [/* @__PURE__ */ jsx261(Text64, {
         size: "small",
         leading: "compact",
         weight: "plus",
         className: "text-ui-fg-subtle",
         children: "Billing address"
-      }), /* @__PURE__ */ jsx260(Text63, {
+      }), /* @__PURE__ */ jsx261(Text64, {
         size: "small",
         leading: "compact",
         className: "text-ui-fg-muted",
@@ -47613,6 +47624,7 @@ var Addresses2 = ({ order }) => {
   });
 };
 var GeneralSection = ({ order }) => {
+  const prompt = usePrompt22();
   const spacePath2 = useSpacePath();
   const navigate = useNavigate21();
   const { hasPermission, hasAllPermissions } = usePermissions2();
@@ -47623,38 +47635,43 @@ var GeneralSection = ({ order }) => {
   const { region, isPending, isError, error } = useRegion(order.region_id, void 0, { enabled: canReadRegion && !!order.region_id });
   const isRegionLoaded = !!region && !isPending;
   if (isError) throw error;
-  return /* @__PURE__ */ jsxs163(Container30, {
+  return /* @__PURE__ */ jsxs164(Container30, {
     className: "flex items-center justify-between gap-4",
-    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsxs164("div", {
       className: "flex items-center gap-x-2",
       children: [
-        /* @__PURE__ */ jsxs163(Heading67, { children: ["Draft Order #", order.display_id] }),
-        /* @__PURE__ */ jsx260(Copy7, { content: `#${order.display_id}` }),
-        canReadRegion && (isRegionLoaded ? /* @__PURE__ */ jsx260(Badge21, {
+        /* @__PURE__ */ jsxs164(Heading67, { children: ["Draft Order #", order.display_id] }),
+        /* @__PURE__ */ jsx261(Copy7, { content: `#${order.display_id}` }),
+        canReadRegion && (isRegionLoaded ? /* @__PURE__ */ jsx261(Badge22, {
           size: "2xsmall",
           rounded: "full",
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Link15, {
+          children: /* @__PURE__ */ jsx261(Link15, {
             to: `/settings/regions/${region?.id}`,
             children: region?.name
           })
-        }) : /* @__PURE__ */ jsx260(Skeleton2, { className: "w-14 h-5 rounded-full" }))
+        }) : /* @__PURE__ */ jsx261(Skeleton2, { className: "w-14 h-5 rounded-full" }))
       ]
-    }), /* @__PURE__ */ jsx260(Text63, {
+    }), /* @__PURE__ */ jsx261(Text64, {
       size: "small",
       className: "text-ui-fg-subtle",
       children: `${getFullDate({
         date: order.created_at,
         includeTime: true
       })} from ${order.sales_channel?.name}`
-    })] }), (canEditSalesChannel || canDelete) && /* @__PURE__ */ jsx260(ActionMenu2, { groups: [{ actions: [...canEditSalesChannel ? [{
+    })] }), (canEditSalesChannel || canDelete) && /* @__PURE__ */ jsx261(ActionMenu2, { groups: [{ actions: [...canEditSalesChannel ? [{
       label: "Edit sales channel",
-      icon: /* @__PURE__ */ jsx260(Channels, {}),
+      icon: /* @__PURE__ */ jsx261(Channels, {}),
       to: "sales-channel"
     }] : [], ...canDelete ? [{
       label: "Delete draft order",
-      icon: /* @__PURE__ */ jsx260(Trash12, {}),
+      icon: /* @__PURE__ */ jsx261(Trash12, {}),
       onClick: async () => {
+        if (!await prompt({
+          title: "Delete draft order?",
+          description: "This permanently deletes the draft order from the database. This action cannot be undone.",
+          variant: "confirmation"
+        })) return;
         try {
           await deleteDraftOrder(order.id);
           navigate(spacePath2("/draft-orders"));
@@ -47668,71 +47685,71 @@ var GeneralSection = ({ order }) => {
 };
 var JsonViewSection2 = ({ data }) => {
   const numberOfKeys = Object.keys(data).length;
-  return /* @__PURE__ */ jsxs163(Container30, {
+  return /* @__PURE__ */ jsxs164(Container30, {
     className: "flex items-center justify-between px-6 py-4",
-    children: [/* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsxs164("div", {
       className: "flex items-center gap-x-4",
-      children: [/* @__PURE__ */ jsx260(Heading67, {
+      children: [/* @__PURE__ */ jsx261(Heading67, {
         level: "h2",
         children: "JSON"
-      }), /* @__PURE__ */ jsx260(Badge21, {
+      }), /* @__PURE__ */ jsx261(Badge22, {
         size: "2xsmall",
         rounded: "full",
         children: `${numberOfKeys} ${numberOfKeys === 1 ? "key" : "keys"}`
       })]
-    }), /* @__PURE__ */ jsxs163(Drawer5, { children: [/* @__PURE__ */ jsx260(Drawer5.Trigger, {
+    }), /* @__PURE__ */ jsxs164(Drawer5, { children: [/* @__PURE__ */ jsx261(Drawer5.Trigger, {
       asChild: true,
-      children: /* @__PURE__ */ jsx260(IconButton20, {
+      children: /* @__PURE__ */ jsx261(IconButton20, {
         size: "small",
         variant: "transparent",
         className: "text-ui-fg-muted hover:text-ui-fg-subtle",
-        children: /* @__PURE__ */ jsx260(ArrowUpRightOnBox5, {})
+        children: /* @__PURE__ */ jsx261(ArrowUpRightOnBox5, {})
       })
-    }), /* @__PURE__ */ jsxs163(Drawer5.Content, {
+    }), /* @__PURE__ */ jsxs164(Drawer5.Content, {
       className: "bg-ui-contrast-bg-base text-ui-code-fg-subtle !shadow-elevation-commandbar overflow-hidden border border-none max-md:inset-x-2 max-md:max-w-[calc(100%-16px)]",
-      children: [/* @__PURE__ */ jsxs163("div", {
+      children: [/* @__PURE__ */ jsxs164("div", {
         className: "bg-ui-code-bg-base flex items-center justify-between px-6 py-4",
-        children: [/* @__PURE__ */ jsxs163("div", {
+        children: [/* @__PURE__ */ jsxs164("div", {
           className: "flex items-center gap-x-4",
-          children: [/* @__PURE__ */ jsx260(Drawer5.Title, {
+          children: [/* @__PURE__ */ jsx261(Drawer5.Title, {
             asChild: true,
-            children: /* @__PURE__ */ jsxs163(Heading67, {
+            children: /* @__PURE__ */ jsxs164(Heading67, {
               className: "text-ui-contrast-fg-primary",
               children: [
                 "JSON",
                 " ",
-                /* @__PURE__ */ jsx260("span", {
+                /* @__PURE__ */ jsx261("span", {
                   className: "text-ui-fg-subtle",
                   children: numberOfKeys
                 }, "count-span")
               ]
             })
-          }), /* @__PURE__ */ jsx260(Drawer5.Description, {
+          }), /* @__PURE__ */ jsx261(Drawer5.Description, {
             className: "sr-only",
             children: "View the JSON representation of the draft order."
           })]
-        }), /* @__PURE__ */ jsxs163("div", {
+        }), /* @__PURE__ */ jsxs164("div", {
           className: "flex items-center gap-x-2",
-          children: [/* @__PURE__ */ jsx260(Kbd3, {
+          children: [/* @__PURE__ */ jsx261(Kbd3, {
             className: "bg-ui-contrast-bg-subtle border-ui-contrast-border-base text-ui-contrast-fg-secondary",
             children: "esc"
-          }), /* @__PURE__ */ jsx260(Drawer5.Close, {
+          }), /* @__PURE__ */ jsx261(Drawer5.Close, {
             asChild: true,
-            children: /* @__PURE__ */ jsx260(IconButton20, {
+            children: /* @__PURE__ */ jsx261(IconButton20, {
               size: "small",
               variant: "transparent",
               className: "text-ui-contrast-fg-secondary hover:text-ui-contrast-fg-primary hover:bg-ui-contrast-bg-base-hover active:bg-ui-contrast-bg-base-pressed focus-visible:bg-ui-contrast-bg-base-hover focus-visible:shadow-borders-interactive-with-active",
-              children: /* @__PURE__ */ jsx260(XMarkMini10, {})
+              children: /* @__PURE__ */ jsx261(XMarkMini10, {})
             })
           })]
         })]
-      }), /* @__PURE__ */ jsx260(Drawer5.Body, {
+      }), /* @__PURE__ */ jsx261(Drawer5.Body, {
         className: "flex flex-1 flex-col overflow-hidden px-[5px] py-0 pb-[5px]",
-        children: /* @__PURE__ */ jsx260("div", {
+        children: /* @__PURE__ */ jsx261("div", {
           className: "bg-ui-contrast-bg-subtle flex-1 overflow-auto rounded-b-[4px] rounded-t-lg p-3",
-          children: /* @__PURE__ */ jsx260(Suspense2, {
-            fallback: /* @__PURE__ */ jsx260("div", { className: "flex size-full flex-col" }),
-            children: /* @__PURE__ */ jsxs163(Primitive3, {
+          children: /* @__PURE__ */ jsx261(Suspense2, {
+            fallback: /* @__PURE__ */ jsx261("div", { className: "flex size-full flex-col" }),
+            children: /* @__PURE__ */ jsxs164(Primitive3, {
               value: data,
               displayDataTypes: false,
               style: {
@@ -47757,28 +47774,28 @@ var JsonViewSection2 = ({ data }) => {
               },
               collapsed: 1,
               children: [
-                /* @__PURE__ */ jsx260(Primitive3.Quote, { render: () => /* @__PURE__ */ jsx260("span", {}) }),
-                /* @__PURE__ */ jsx260(Primitive3.Null, { render: () => /* @__PURE__ */ jsx260("span", {
+                /* @__PURE__ */ jsx261(Primitive3.Quote, { render: () => /* @__PURE__ */ jsx261("span", {}) }),
+                /* @__PURE__ */ jsx261(Primitive3.Null, { render: () => /* @__PURE__ */ jsx261("span", {
                   className: "text-ui-tag-red-icon",
                   children: "null"
                 }) }),
-                /* @__PURE__ */ jsx260(Primitive3.Undefined, { render: () => /* @__PURE__ */ jsx260("span", {
+                /* @__PURE__ */ jsx261(Primitive3.Undefined, { render: () => /* @__PURE__ */ jsx261("span", {
                   className: "text-ui-tag-blue-icon",
                   children: "undefined"
                 }) }),
-                /* @__PURE__ */ jsx260(Primitive3.CountInfo, { render: (_props, { value: value2 }) => {
-                  return /* @__PURE__ */ jsx260("span", {
+                /* @__PURE__ */ jsx261(Primitive3.CountInfo, { render: (_props, { value: value2 }) => {
+                  return /* @__PURE__ */ jsx261("span", {
                     className: "text-ui-contrast-fg-secondary ml-2",
                     children: `${Object.keys(value2).length} ${Object.keys(value2).length === 1 ? "key" : "keys"}`
                   });
                 } }),
-                /* @__PURE__ */ jsx260(Primitive3.Arrow, { children: /* @__PURE__ */ jsx260(TriangleDownMini5, { className: "text-ui-contrast-fg-secondary -ml-[0.5px]" }) }),
-                /* @__PURE__ */ jsx260(Primitive3.Colon, { children: /* @__PURE__ */ jsx260("span", {
+                /* @__PURE__ */ jsx261(Primitive3.Arrow, { children: /* @__PURE__ */ jsx261(TriangleDownMini5, { className: "text-ui-contrast-fg-secondary -ml-[0.5px]" }) }),
+                /* @__PURE__ */ jsx261(Primitive3.Colon, { children: /* @__PURE__ */ jsx261("span", {
                   className: "mr-1",
                   children: ":"
                 }) }),
-                /* @__PURE__ */ jsx260(Primitive3.Copied, { render: ({ style }, { value: value2 }) => {
-                  return /* @__PURE__ */ jsx260(Copied2, {
+                /* @__PURE__ */ jsx261(Primitive3.Copied, { render: ({ style }, { value: value2 }) => {
+                  return /* @__PURE__ */ jsx261(Copied2, {
                     style,
                     value: value2
                   });
@@ -47792,7 +47809,7 @@ var JsonViewSection2 = ({ data }) => {
   });
 };
 var Copied2 = ({ style, value: value2 }) => {
-  const [copied, setCopied] = useState86(false);
+  const [copied, setCopied] = useState87(false);
   const handler = (e) => {
     e.stopPropagation();
     setCopied(true);
@@ -47809,45 +47826,45 @@ var Copied2 = ({ style, value: value2 }) => {
     whiteSpace: "nowrap",
     width: "20px"
   };
-  if (copied) return /* @__PURE__ */ jsx260("span", {
+  if (copied) return /* @__PURE__ */ jsx261("span", {
     style: {
       ...style,
       ...styl
     },
-    children: /* @__PURE__ */ jsx260(Check2, { className: "text-ui-contrast-fg-primary" })
+    children: /* @__PURE__ */ jsx261(Check2, { className: "text-ui-contrast-fg-primary" })
   });
-  return /* @__PURE__ */ jsx260("span", {
+  return /* @__PURE__ */ jsx261("span", {
     style: {
       ...style,
       ...styl
     },
     onClick: handler,
-    children: /* @__PURE__ */ jsx260(SquareTwoStack3, { className: "text-ui-contrast-fg-secondary" })
+    children: /* @__PURE__ */ jsx261(SquareTwoStack3, { className: "text-ui-contrast-fg-secondary" })
   });
 };
 var MetadataSection2 = ({ order }) => {
   const { hasAllPermissions } = usePermissions2();
   const canEdit = hasAllPermissions(EDIT_DRAFT_ORDER_PERMISSIONS);
-  return /* @__PURE__ */ jsxs163(Container30, {
+  return /* @__PURE__ */ jsxs164(Container30, {
     className: "flex items-center justify-between",
-    children: [/* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsxs164("div", {
       className: "flex items-center gap-x-2",
-      children: [/* @__PURE__ */ jsx260(Heading67, {
+      children: [/* @__PURE__ */ jsx261(Heading67, {
         level: "h2",
         children: "Metadata"
-      }), /* @__PURE__ */ jsxs163(Badge21, {
+      }), /* @__PURE__ */ jsxs164(Badge22, {
         size: "2xsmall",
         rounded: "full",
         children: [Object.keys(order.metadata || {}).length, " keys"]
       })]
-    }), canEdit && /* @__PURE__ */ jsx260(IconButton20, {
+    }), canEdit && /* @__PURE__ */ jsx261(IconButton20, {
       variant: "transparent",
       size: "small",
       className: "text-ui-fg-muted hover:text-ui-fg-subtle",
       asChild: true,
-      children: /* @__PURE__ */ jsx260(Link15, {
+      children: /* @__PURE__ */ jsx261(Link15, {
         to: "metadata",
-        children: /* @__PURE__ */ jsx260(ArrowUpRightOnBox5, {})
+        children: /* @__PURE__ */ jsx261(ArrowUpRightOnBox5, {})
       })
     })]
   });
@@ -47856,13 +47873,13 @@ function pluralize(count, plural, singular) {
   return count === 1 ? singular : plural;
 }
 var Thumbnail2 = ({ thumbnail, alt = "" }) => {
-  return /* @__PURE__ */ jsx260("div", {
+  return /* @__PURE__ */ jsx261("div", {
     className: "relative w-6 h-8 rounded-sm overflow-hidden flex items-center justify-center bg-ui-bg-component",
-    children: thumbnail ? /* @__PURE__ */ jsx260("img", {
+    children: thumbnail ? /* @__PURE__ */ jsx261("img", {
       src: thumbnail,
       className: "w-full h-full object-cover",
       alt: alt ?? void 0
-    }) : /* @__PURE__ */ jsx260(Photo2, {})
+    }) : /* @__PURE__ */ jsx261(Photo2, {})
   });
 };
 var ShippingSection = ({ order }) => {
@@ -47889,60 +47906,60 @@ var ShippingSection = ({ order }) => {
     return [...shippingProfilesData, ...additionalShippingProfilesData].sort((a, b) => a.name.localeCompare(b.name));
   }, [order.items, shipping_options]);
   const isSomeProfilesAssigned = data.some((profile) => shipping_options?.find((option) => option.shipping_profile_id === profile.id));
-  return /* @__PURE__ */ jsxs163(Container30, {
+  return /* @__PURE__ */ jsxs164(Container30, {
     className: "p-0 overflow-hidden",
     children: [
-      /* @__PURE__ */ jsx260("div", {
+      /* @__PURE__ */ jsx261("div", {
         className: "px-6 py-4",
-        children: /* @__PURE__ */ jsx260(Heading67, { children: "Shipping" })
+        children: /* @__PURE__ */ jsx261(Heading67, { children: "Shipping" })
       }),
-      /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-      /* @__PURE__ */ jsx260(Accordion.Root, {
+      /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+      /* @__PURE__ */ jsx261(Accordion.Root, {
         type: "multiple",
-        children: ready && data.map((profile, idx) => /* @__PURE__ */ jsx260("div", { children: renderShippingProfile(profile, shipping_options, idx === data.length - 1) }, profile.id))
+        children: ready && data.map((profile, idx) => /* @__PURE__ */ jsx261("div", { children: renderShippingProfile(profile, shipping_options, idx === data.length - 1) }, profile.id))
       }),
-      canEditShipping && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsx260(Footer$1, { isSomeProfilesAssigned })] })
+      canEditShipping && /* @__PURE__ */ jsxs164(Fragment$1, { children: [/* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsx261(Footer$1, { isSomeProfilesAssigned })] })
     ]
   });
 };
 function renderShippingProfile(profile, shippingOptions, isLast) {
   const shippingOption = shippingOptions.find((option) => option.shipping_profile_id === profile.id);
-  if (shippingOption) return /* @__PURE__ */ jsx260(ProfileWithShipping, {
+  if (shippingOption) return /* @__PURE__ */ jsx261(ProfileWithShipping, {
     profile,
     shippingOption,
     isLast
   });
-  return /* @__PURE__ */ jsx260(ProfileWithoutShipping, {
+  return /* @__PURE__ */ jsx261(ProfileWithoutShipping, {
     profile,
     isLast
   });
 }
 var ProfileWithShipping = ({ profile, shippingOption, isLast }) => {
   const hasItems = profile.items.length > 0;
-  return /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163(Accordion.Item, {
+  return /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsxs164(Accordion.Item, {
     value: profile.id,
-    children: [/* @__PURE__ */ jsx260("div", {
+    children: [/* @__PURE__ */ jsx261("div", {
       className: "flex items-center px-6 py-4 justify-between gap-x-3",
-      children: /* @__PURE__ */ jsxs163("div", {
+      children: /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center gap-x-3 max-sm:items-start",
-        children: [/* @__PURE__ */ jsx260(Accordion.Trigger, {
+        children: [/* @__PURE__ */ jsx261(Accordion.Trigger, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(IconButton20, {
+          children: /* @__PURE__ */ jsx261(IconButton20, {
             size: "2xsmall",
             variant: "transparent",
             className: "group/trigger",
             disabled: !hasItems,
-            children: /* @__PURE__ */ jsx260(TriangleRightMini, { className: "group-data-[state=open]/trigger:rotate-90 transition-transform" })
+            children: /* @__PURE__ */ jsx261(TriangleRightMini, { className: "group-data-[state=open]/trigger:rotate-90 transition-transform" })
           })
-        }), /* @__PURE__ */ jsxs163("div", {
+        }), /* @__PURE__ */ jsxs164("div", {
           className: "flex items-center gap-[5px] max-sm:flex-col max-sm:items-start flex-1 w-full overflow-hidden",
           children: [
-            /* @__PURE__ */ jsx260(Tooltip32, {
-              content: /* @__PURE__ */ jsx260("ul", { children: profile.items.map((item) => /* @__PURE__ */ jsx260("li", { children: `${item.quantity}x ${item.variant?.product?.title} (${item.variant?.title})` }, item.id)) }),
-              children: /* @__PURE__ */ jsxs163(Badge21, {
+            /* @__PURE__ */ jsx261(Tooltip32, {
+              content: /* @__PURE__ */ jsx261("ul", { children: profile.items.map((item) => /* @__PURE__ */ jsx261("li", { children: `${item.quantity}x ${item.variant?.product?.title} (${item.variant?.title})` }, item.id)) }),
+              children: /* @__PURE__ */ jsxs164(Badge22, {
                 className: "flex items-center gap-x-[3px] overflow-hidden cursor-default",
                 size: "xsmall",
-                children: [/* @__PURE__ */ jsx260(Shopping, { className: "shrink-0" }), /* @__PURE__ */ jsxs163("span", {
+                children: [/* @__PURE__ */ jsx261(Shopping, { className: "shrink-0" }), /* @__PURE__ */ jsxs164("span", {
                   className: "truncate",
                   children: [
                     profile.items.reduce((acc, item) => acc + item.quantity, 0),
@@ -47952,23 +47969,23 @@ var ProfileWithShipping = ({ profile, shippingOption, isLast }) => {
                 })]
               })
             }),
-            /* @__PURE__ */ jsx260(Tooltip32, {
+            /* @__PURE__ */ jsx261(Tooltip32, {
               content: shippingOption.service_zone?.fulfillment_set?.location?.name,
-              children: /* @__PURE__ */ jsxs163(Badge21, {
+              children: /* @__PURE__ */ jsxs164(Badge22, {
                 className: "flex items-center gap-x-[3px] overflow-hidden cursor-default",
                 size: "xsmall",
-                children: [/* @__PURE__ */ jsx260(Buildings2, { className: "shrink-0" }), /* @__PURE__ */ jsx260("span", {
+                children: [/* @__PURE__ */ jsx261(Buildings2, { className: "shrink-0" }), /* @__PURE__ */ jsx261("span", {
                   className: "truncate",
                   children: shippingOption.service_zone?.fulfillment_set?.location?.name
                 })]
               })
             }),
-            /* @__PURE__ */ jsx260(Tooltip32, {
+            /* @__PURE__ */ jsx261(Tooltip32, {
               content: shippingOption.name,
-              children: /* @__PURE__ */ jsxs163(Badge21, {
+              children: /* @__PURE__ */ jsxs164(Badge22, {
                 className: "flex items-center gap-x-[3px] overflow-hidden cursor-default",
                 size: "xsmall",
-                children: [/* @__PURE__ */ jsx260(TruckFast, { className: "shrink-0" }), /* @__PURE__ */ jsx260("span", {
+                children: [/* @__PURE__ */ jsx261(TruckFast, { className: "shrink-0" }), /* @__PURE__ */ jsx261("span", {
                   className: "truncate",
                   children: shippingOption.name
                 })]
@@ -47977,69 +47994,69 @@ var ProfileWithShipping = ({ profile, shippingOption, isLast }) => {
           ]
         })]
       })
-    }), /* @__PURE__ */ jsx260(ShippingProfileItems, { profile })]
-  }), !isLast && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] });
+    }), /* @__PURE__ */ jsx261(ShippingProfileItems, { profile })]
+  }), !isLast && /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" })] });
 };
 var ProfileWithoutShipping = ({ profile, isLast }) => {
-  return /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163(Accordion.Item, {
+  return /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsxs164(Accordion.Item, {
     value: profile.id,
-    children: [/* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsxs164("div", {
       className: "flex items-center gap-x-3 justify-between px-6 py-4",
-      children: [/* @__PURE__ */ jsxs163("div", {
+      children: [/* @__PURE__ */ jsxs164("div", {
         className: "flex items-center gap-x-3",
-        children: [/* @__PURE__ */ jsx260(Accordion.Trigger, {
+        children: [/* @__PURE__ */ jsx261(Accordion.Trigger, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(IconButton20, {
+          children: /* @__PURE__ */ jsx261(IconButton20, {
             size: "2xsmall",
             variant: "transparent",
             className: "group/trigger",
-            children: /* @__PURE__ */ jsx260(TriangleRightMini, { className: "group-data-[state=open]/trigger:rotate-90 transition-transform" })
+            children: /* @__PURE__ */ jsx261(TriangleRightMini, { className: "group-data-[state=open]/trigger:rotate-90 transition-transform" })
           })
-        }), /* @__PURE__ */ jsxs163("div", {
+        }), /* @__PURE__ */ jsxs164("div", {
           className: "flex-1 flex items-center gap-x-3",
-          children: [/* @__PURE__ */ jsx260(ShippingBadge, {}), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Text63, {
+          children: [/* @__PURE__ */ jsx261(ShippingBadge, {}), /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Text64, {
             size: "small",
             weight: "plus",
             leading: "compact",
             children: profile.name
-          }), /* @__PURE__ */ jsx260(Text63, {
+          }), /* @__PURE__ */ jsx261(Text64, {
             size: "small",
             leading: "compact",
             className: "text-ui-fg-subtle",
             children: `${profile.items.length} ${pluralize(profile.items.length, "item", "items")}`
           })] })]
         })]
-      }), /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(StatusBadge8, {
+      }), /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(StatusBadge8, {
         color: "orange",
         children: "Requires shipping"
       }) })]
-    }), /* @__PURE__ */ jsx260(ShippingProfileItems, { profile })]
-  }), !isLast && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] });
+    }), /* @__PURE__ */ jsx261(ShippingProfileItems, { profile })]
+  }), !isLast && /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" })] });
 };
 var ShippingProfileItems = ({ profile }) => {
-  return /* @__PURE__ */ jsxs163(Accordion.Content, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), profile.items.map((item, idx) => {
-    return /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164(Accordion.Content, { children: [/* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }), profile.items.map((item, idx) => {
+    return /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsxs164("div", {
       className: "px-6 flex items-center gap-x-3",
-      children: [/* @__PURE__ */ jsx260("div", {
+      children: [/* @__PURE__ */ jsx261("div", {
         className: "w-5 h-[72px] flex flex-col justify-center items-center",
-        children: /* @__PURE__ */ jsx260(Divider7, {
+        children: /* @__PURE__ */ jsx261(Divider7, {
           variant: "dashed",
           orientation: "vertical"
         })
-      }), /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsxs164("div", {
         className: "py-4 flex items-center gap-x-3",
         children: [
-          /* @__PURE__ */ jsx260("div", {
+          /* @__PURE__ */ jsx261("div", {
             className: "size-7 flex items-center justify-center tabular-nums",
-            children: /* @__PURE__ */ jsxs163(Text63, {
+            children: /* @__PURE__ */ jsxs164(Text64, {
               size: "small",
               leading: "compact",
               className: "text-ui-fg-subtle",
               children: [item.quantity, "x"]
             })
           }),
-          /* @__PURE__ */ jsx260(Thumbnail2, { thumbnail: item.thumbnail }),
-          /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163(Text63, {
+          /* @__PURE__ */ jsx261(Thumbnail2, { thumbnail: item.thumbnail }),
+          /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsxs164(Text64, {
             size: "small",
             leading: "compact",
             weight: "plus",
@@ -48049,7 +48066,7 @@ var ShippingProfileItems = ({ profile }) => {
               item.variant?.title,
               ")"
             ]
-          }), /* @__PURE__ */ jsx260(Text63, {
+          }), /* @__PURE__ */ jsx261(Text64, {
             size: "small",
             leading: "compact",
             className: "text-ui-fg-subtle",
@@ -48057,17 +48074,17 @@ var ShippingProfileItems = ({ profile }) => {
           })] })
         ]
       })]
-    }, item.id), idx !== profile.items.length - 1 && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] }, item.id);
+    }, item.id), idx !== profile.items.length - 1 && /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" })] }, item.id);
   })] });
 };
 var Footer$1 = ({ isSomeProfilesAssigned }) => {
-  return /* @__PURE__ */ jsx260("div", {
+  return /* @__PURE__ */ jsx261("div", {
     className: "px-6 py-4 flex items-center justify-end bg-ui-bg-component",
-    children: /* @__PURE__ */ jsx260(Button64, {
+    children: /* @__PURE__ */ jsx261(Button64, {
       size: "small",
       variant: "secondary",
       asChild: true,
-      children: /* @__PURE__ */ jsx260(Link15, {
+      children: /* @__PURE__ */ jsx261(Link15, {
         to: "shipping",
         children: isSomeProfilesAssigned ? "Edit shipping" : "Add shipping"
       })
@@ -48075,11 +48092,11 @@ var Footer$1 = ({ isSomeProfilesAssigned }) => {
   });
 };
 var ShippingBadge = ({ className }) => {
-  return /* @__PURE__ */ jsx260("div", {
+  return /* @__PURE__ */ jsx261("div", {
     className: clx51("size-7 rounded-md shadow-borders-base flex items-center justify-center", className),
-    children: /* @__PURE__ */ jsx260("div", {
+    children: /* @__PURE__ */ jsx261("div", {
       className: "size-6 rounded-sm bg-ui-bg-component-hover flex items-center justify-center",
-      children: /* @__PURE__ */ jsx260(Shopping, { className: "text-ui-fg-subtle" })
+      children: /* @__PURE__ */ jsx261(Shopping, { className: "text-ui-fg-subtle" })
     })
   });
 };
@@ -48126,31 +48143,31 @@ var SummarySection = ({ order }) => {
   const canEditItems = hasAllPermissions(EDIT_DRAFT_ORDER_PERMISSIONS);
   const canEditPromotions = hasAllPermissions(EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS);
   const canConvert = hasPermission("order:update");
-  return /* @__PURE__ */ jsxs163(Container30, {
+  return /* @__PURE__ */ jsxs164(Container30, {
     className: "p-0 overflow-hidden",
     children: [
-      /* @__PURE__ */ jsxs163("div", {
+      /* @__PURE__ */ jsxs164("div", {
         className: "px-6 py-4 flex items-center justify-between gap-x-4",
-        children: [/* @__PURE__ */ jsx260(Heading67, { children: "Summary" }), (canEditItems || canEditPromotions) && /* @__PURE__ */ jsx260(ActionMenu2, { groups: [...canEditItems ? [{ actions: [{
+        children: [/* @__PURE__ */ jsx261(Heading67, { children: "Summary" }), (canEditItems || canEditPromotions) && /* @__PURE__ */ jsx261(ActionMenu2, { groups: [...canEditItems ? [{ actions: [{
           label: "Edit items",
-          icon: /* @__PURE__ */ jsx260(Plus4, {}),
+          icon: /* @__PURE__ */ jsx261(Plus4, {}),
           to: "items"
         }] }] : [], ...canEditPromotions ? [{ actions: [{
           label: "Edit promotions",
-          icon: /* @__PURE__ */ jsx260(ReceiptPercent5, {}),
+          icon: /* @__PURE__ */ jsx261(ReceiptPercent5, {}),
           to: "promotions"
         }] }] : []] })]
       }),
-      /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-      /* @__PURE__ */ jsx260("div", { children: order.items.sort((a, b) => {
+      /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+      /* @__PURE__ */ jsx261("div", { children: order.items.sort((a, b) => {
         if (a.variant_id && !b.variant_id) return -1;
         return 1;
-      }).map((item, idx) => /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Item$1, {
+      }).map((item, idx) => /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Item$1, {
         item,
         currencyCode: order.currency_code
-      }), idx !== order.items.length - 1 && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] }, item.id)) }),
-      /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-      /* @__PURE__ */ jsx260(Total3, {
+      }), idx !== order.items.length - 1 && /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" })] }, item.id)) }),
+      /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+      /* @__PURE__ */ jsx261(Total3, {
         currencyCode: order.currency_code,
         total: order.total,
         shippingSubtotal: order.shipping_subtotal,
@@ -48160,26 +48177,26 @@ var SummarySection = ({ order }) => {
         itemSubTotal: order.item_subtotal,
         itemCount: order.items?.reduce((acc, item) => acc + item.quantity, 0) || 0
       }),
-      canConvert && /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsx260(Footer5, { order })] })
+      canConvert && /* @__PURE__ */ jsxs164(Fragment$1, { children: [/* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }), /* @__PURE__ */ jsx261(Footer5, { order })] })
     ]
   });
 };
 var Item$1 = ({ item, currencyCode }) => {
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "px-6 py-4 grid grid-cols-2 gap-3",
-    children: [/* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsxs164("div", {
       className: "flex items-center gap-x-3",
-      children: [item.variant_id && /* @__PURE__ */ jsx260(Thumbnail2, {
+      children: [item.variant_id && /* @__PURE__ */ jsx261(Thumbnail2, {
         thumbnail: item.thumbnail,
         alt: item.title
-      }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsxs164("div", {
         className: "flex items-center gap-x-1",
-        children: [/* @__PURE__ */ jsx260(Text63, {
+        children: [/* @__PURE__ */ jsx261(Text64, {
           size: "small",
           weight: "plus",
           leading: "compact",
           children: item.product_title || item.title
-        }), item.variant_title && /* @__PURE__ */ jsxs163(Text63, {
+        }), item.variant_title && /* @__PURE__ */ jsxs164(Text64, {
           size: "small",
           leading: "compact",
           className: "text-ui-fg-subtle",
@@ -48189,46 +48206,46 @@ var Item$1 = ({ item, currencyCode }) => {
             ")"
           ]
         })]
-      }), /* @__PURE__ */ jsx260(Text63, {
+      }), /* @__PURE__ */ jsx261(Text64, {
         size: "small",
         leading: "compact",
         className: "text-ui-fg-subtle",
         children: item.variant_sku
       })] })]
-    }), /* @__PURE__ */ jsxs163("div", {
+    }), /* @__PURE__ */ jsxs164("div", {
       className: "grid grid-cols-3 items-center gap-3 [&>div]:text-right text-ui-fg-subtle",
       children: [
-        /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, { children: getLocaleAmount2(item.unit_price, currencyCode) }) }),
-        /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsxs163(Text63, { children: [item.quantity, "x"] }) }),
-        /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, { children: getLocaleAmount2(item.subtotal, currencyCode) }) })
+        /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Text64, { children: getLocaleAmount2(item.unit_price, currencyCode) }) }),
+        /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsxs164(Text64, { children: [item.quantity, "x"] }) }),
+        /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Text64, { children: getLocaleAmount2(item.subtotal, currencyCode) }) })
       ]
     })]
   });
 };
 var Total3 = ({ total, discountTotal, shippingSubtotal, taxTotal, currencyCode, promotions, itemSubTotal, itemCount }) => {
   const spacePath2 = useSpacePath();
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex flex-col px-6 py-4 gap-y-2",
     children: [
-      itemCount > 0 && /* @__PURE__ */ jsxs163("div", {
+      itemCount > 0 && /* @__PURE__ */ jsxs164("div", {
         className: "grid grid-cols-3 items-center justify-between gap-x-4 text-ui-fg-subtle",
         children: [
-          /* @__PURE__ */ jsx260(Text63, {
+          /* @__PURE__ */ jsx261(Text64, {
             size: "small",
             leading: "compact",
             children: "Subtotal"
           }),
-          /* @__PURE__ */ jsx260("div", {
+          /* @__PURE__ */ jsx261("div", {
             className: "flex items-center justify-end",
-            children: /* @__PURE__ */ jsx260(Text63, {
+            children: /* @__PURE__ */ jsx261(Text64, {
               size: "small",
               leading: "compact",
               children: `${itemCount} ${itemCount === 1 ? "item" : "items"}`
             })
           }),
-          /* @__PURE__ */ jsx260("div", {
+          /* @__PURE__ */ jsx261("div", {
             className: "flex items-center justify-end",
-            children: /* @__PURE__ */ jsx260(Text63, {
+            children: /* @__PURE__ */ jsx261(Text64, {
               size: "small",
               leading: "compact",
               children: getLocaleAmount2(itemSubTotal, currencyCode)
@@ -48236,40 +48253,40 @@ var Total3 = ({ total, discountTotal, shippingSubtotal, taxTotal, currencyCode, 
           })
         ]
       }),
-      shippingSubtotal !== null && /* @__PURE__ */ jsxs163("div", {
+      shippingSubtotal !== null && /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center justify-between gap-x-4 text-ui-fg-subtle",
-        children: [/* @__PURE__ */ jsx260(Text63, {
+        children: [/* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           children: "Shipping"
-        }), /* @__PURE__ */ jsx260(Text63, {
+        }), /* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           children: getLocaleAmount2(shippingSubtotal, currencyCode)
         })]
       }),
-      discountTotal !== null && /* @__PURE__ */ jsxs163("div", {
+      discountTotal !== null && /* @__PURE__ */ jsxs164("div", {
         className: clx51("grid grid-cols-2 items-center gap-x-4 text-ui-fg-subtle", { "grid-cols-3": !!promotions }),
         children: [
-          /* @__PURE__ */ jsx260(Text63, {
+          /* @__PURE__ */ jsx261(Text64, {
             size: "small",
             leading: "compact",
             children: "Discount"
           }),
-          /* @__PURE__ */ jsx260("div", {
+          /* @__PURE__ */ jsx261("div", {
             className: "flex items-center justify-end gap-x-2",
-            children: promotions.map((promotion) => /* @__PURE__ */ jsx260(Link15, {
+            children: promotions.map((promotion) => /* @__PURE__ */ jsx261(Link15, {
               to: spacePath2(`/promotions/${promotion.id}`),
-              children: /* @__PURE__ */ jsx260(Text63, {
+              children: /* @__PURE__ */ jsx261(Text64, {
                 size: "small",
                 leading: "compact",
                 children: promotion.code
               })
             }, promotion.id))
           }),
-          /* @__PURE__ */ jsx260("div", {
+          /* @__PURE__ */ jsx261("div", {
             className: "flex items-center justify-end",
-            children: /* @__PURE__ */ jsx260(Text63, {
+            children: /* @__PURE__ */ jsx261(Text64, {
               size: "small",
               leading: "compact",
               children: getLocaleAmount2(discountTotal, currencyCode)
@@ -48277,26 +48294,26 @@ var Total3 = ({ total, discountTotal, shippingSubtotal, taxTotal, currencyCode, 
           })
         ]
       }),
-      taxTotal !== null && /* @__PURE__ */ jsxs163("div", {
+      taxTotal !== null && /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center justify-between gap-x-4 text-ui-fg-subtle",
-        children: [/* @__PURE__ */ jsx260(Text63, {
+        children: [/* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           children: "Tax"
-        }), /* @__PURE__ */ jsx260(Text63, {
+        }), /* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           children: taxTotal > 0 ? getLocaleAmount2(taxTotal, currencyCode) : "-"
         })]
       }),
-      /* @__PURE__ */ jsxs163("div", {
+      /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center justify-between gap-x-4",
-        children: [/* @__PURE__ */ jsx260(Text63, {
+        children: [/* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           weight: "plus",
           children: "Total"
-        }), /* @__PURE__ */ jsx260(Text63, {
+        }), /* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           weight: "plus",
@@ -48332,9 +48349,9 @@ var Footer5 = ({ order }) => {
       if (!mutationErrorReported) throw error;
     });
   };
-  return /* @__PURE__ */ jsx260("div", {
+  return /* @__PURE__ */ jsx261("div", {
     className: "px-6 py-4 flex items-center justify-end gap-x-2 bg-ui-bg-component",
-    children: /* @__PURE__ */ jsx260(Button64, {
+    children: /* @__PURE__ */ jsx261(Button64, {
       size: "small",
       variant: "secondary",
       isLoading: isPending,
@@ -48362,52 +48379,52 @@ var ID2 = () => {
   ] });
   if (isError) throw error;
   if (isOrderChangesError) throw orderChangesError;
-  if (!(!isPending && !isOrderChangesPending && !!order && !!order_changes)) return /* @__PURE__ */ jsx260(PageSkeleton, {
+  if (!(!isPending && !isOrderChangesPending && !!order && !!order_changes)) return /* @__PURE__ */ jsx261(PageSkeleton, {
     mainSections: 3,
     sidebarSections: 2,
     showJSON: true,
     showMetadata: true
   });
-  return /* @__PURE__ */ jsx260(LayoutComposer2, {
+  return /* @__PURE__ */ jsx261(LayoutComposer2, {
     widgetsZonePrefix: "draft_order.details",
     preferredLayoutId: "core:two-column",
     data: order,
     sections: {
-      main: /* @__PURE__ */ jsxs163(Fragment$1, { children: [
-        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
+      main: /* @__PURE__ */ jsxs164(Fragment$1, { children: [
+        /* @__PURE__ */ jsx261(LayoutComposer2.Entry, {
           id: "ActiveOrderChange",
-          children: /* @__PURE__ */ jsx260(ActiveOrderChange, { orderId: order.id })
+          children: /* @__PURE__ */ jsx261(ActiveOrderChange, { orderId: order.id })
         }),
-        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx261(LayoutComposer2.Entry, {
           id: "GeneralSection",
-          children: /* @__PURE__ */ jsx260(GeneralSection, { order })
+          children: /* @__PURE__ */ jsx261(GeneralSection, { order })
         }),
-        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx261(LayoutComposer2.Entry, {
           id: "SummarySection",
-          children: /* @__PURE__ */ jsx260(SummarySection, { order })
+          children: /* @__PURE__ */ jsx261(SummarySection, { order })
         }),
-        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx261(LayoutComposer2.Entry, {
           id: "ShippingSection",
-          children: /* @__PURE__ */ jsx260(PermissionGuard2, {
+          children: /* @__PURE__ */ jsx261(PermissionGuard2, {
             permission: "shipping_option:read",
-            children: /* @__PURE__ */ jsx260(ShippingSection, { order })
+            children: /* @__PURE__ */ jsx261(ShippingSection, { order })
           })
         }),
-        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx261(LayoutComposer2.Entry, {
           id: "MetadataSection",
-          children: /* @__PURE__ */ jsx260(MetadataSection2, { order })
+          children: /* @__PURE__ */ jsx261(MetadataSection2, { order })
         }),
-        /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
+        /* @__PURE__ */ jsx261(LayoutComposer2.Entry, {
           id: "JsonViewSection",
-          children: /* @__PURE__ */ jsx260(JsonViewSection2, { data: order })
+          children: /* @__PURE__ */ jsx261(JsonViewSection2, { data: order })
         })
       ] }),
-      side: /* @__PURE__ */ jsxs163(Fragment$1, { children: [/* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
+      side: /* @__PURE__ */ jsxs164(Fragment$1, { children: [/* @__PURE__ */ jsx261(LayoutComposer2.Entry, {
         id: "CustomerSection",
-        children: /* @__PURE__ */ jsx260(CustomerSection, { order })
-      }), /* @__PURE__ */ jsx260(LayoutComposer2.Entry, {
+        children: /* @__PURE__ */ jsx261(CustomerSection, { order })
+      }), /* @__PURE__ */ jsx261(LayoutComposer2.Entry, {
         id: "ActivitySection",
-        children: /* @__PURE__ */ jsx260(ActivitySection, {
+        children: /* @__PURE__ */ jsx261(ActivitySection, {
           order,
           changes: order_changes
         })
@@ -48420,16 +48437,16 @@ var BillingAddress = () => {
   const { order, isPending, isError, error } = useOrder2(id2, { fields: "+billing_address" });
   if (isError) throw error;
   const isReady = !isPending && !!order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs164(RouteDrawer2, { children: [/* @__PURE__ */ jsxs164(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx261(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Billing Address" })
-  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx261(Heading67, { children: "Edit Billing Address" })
+  }), /* @__PURE__ */ jsx261(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260("span", {
+    children: /* @__PURE__ */ jsx261("span", {
       className: "sr-only",
       children: "Edit the billing address for the draft order"
     })
-  })] }), isReady && /* @__PURE__ */ jsx260(BillingAddressForm, { order })] });
+  })] }), isReady && /* @__PURE__ */ jsx261(BillingAddressForm, { order })] });
 };
 var BillingAddressForm = ({ order }) => {
   const form = useForm32({
@@ -48459,134 +48476,134 @@ var BillingAddressForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx261(RouteDrawer2.Form, {
     form,
-    children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
+    children: /* @__PURE__ */ jsxs164(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit,
-      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsx261(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
-        children: /* @__PURE__ */ jsxs163("div", {
+        children: /* @__PURE__ */ jsxs164("div", {
           className: "flex flex-col gap-y-4",
           children: [
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "country_code",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, { children: "Country" }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CountrySelect2, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, { children: "Country" }),
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(CountrySelect2, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsxs163("div", {
+            /* @__PURE__ */ jsxs164("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx261(Form$2.Field, {
                 control: form.control,
                 name: "first_name",
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "First name" }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, { children: "First name" }),
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx260(Form$2.Field, {
+              }), /* @__PURE__ */ jsx261(Form$2.Field, {
                 control: form.control,
                 name: "last_name",
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "Last name" }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, { children: "Last name" }),
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "company",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   children: "Company"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "address_1",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, { children: "Address" }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, { children: "Address" }),
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "address_2",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   children: "Apartment, suite, etc."
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsxs163("div", {
+            /* @__PURE__ */ jsxs164("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx261(Form$2.Field, {
                 control: form.control,
                 name: "postal_code",
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "Postal code" }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, { children: "Postal code" }),
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx260(Form$2.Field, {
+              }), /* @__PURE__ */ jsx261(Form$2.Field, {
                 control: form.control,
                 name: "city",
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "City" }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, { children: "City" }),
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "province",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   children: "Province / State"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "phone",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   children: "Phone"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             })
           ]
         })
-      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx261(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx261(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -48599,27 +48616,27 @@ var BillingAddressForm = ({ order }) => {
 var schema$5 = addressSchema;
 var handle$9 = { permissions: EDIT_DRAFT_ORDER_PERMISSIONS };
 var CustomItems = () => {
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Header, { children: /* @__PURE__ */ jsx260(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs164(RouteDrawer2, { children: [/* @__PURE__ */ jsx261(RouteDrawer2.Header, { children: /* @__PURE__ */ jsx261(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Custom Items" })
-  }) }), /* @__PURE__ */ jsx260(CustomItemsForm, {})] });
+    children: /* @__PURE__ */ jsx261(Heading67, { children: "Edit Custom Items" })
+  }) }), /* @__PURE__ */ jsx261(CustomItemsForm, {})] });
 };
 var CustomItemsForm = () => {
   const form = useForm32({ resolver: zodResolver31(schema$4) });
-  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx261(RouteDrawer2.Form, {
     form,
-    children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
+    children: /* @__PURE__ */ jsxs164(KeyboundForm2, {
       className: "flex flex-1 flex-col",
-      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {}), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      children: [/* @__PURE__ */ jsx261(RouteDrawer2.Body, {}), /* @__PURE__ */ jsx261(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx261(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "submit",
           children: "Save"
@@ -48635,16 +48652,16 @@ var Email = () => {
   const { order, isPending, isError, error } = useOrder2(id2, { fields: "+email" });
   if (isError) throw error;
   const isReady = !isPending && !!order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs164(RouteDrawer2, { children: [/* @__PURE__ */ jsxs164(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx261(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Email" })
-  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx261(Heading67, { children: "Edit Email" })
+  }), /* @__PURE__ */ jsx261(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260("span", {
+    children: /* @__PURE__ */ jsx261("span", {
       className: "sr-only",
       children: "Edit the email for the draft order"
     })
-  })] }), isReady && /* @__PURE__ */ jsx260(EmailForm, { order })] });
+  })] }), isReady && /* @__PURE__ */ jsx261(EmailForm, { order })] });
 };
 var EmailForm = ({ order }) => {
   const form = useForm32({
@@ -48663,32 +48680,32 @@ var EmailForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx261(RouteDrawer2.Form, {
     form,
-    children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
+    children: /* @__PURE__ */ jsxs164(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit,
-      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsx261(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
-        children: /* @__PURE__ */ jsx260(Form$2.Field, {
+        children: /* @__PURE__ */ jsx261(Form$2.Field, {
           control: form.control,
           name: "email",
-          render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-            /* @__PURE__ */ jsx260(Form$2.Label, { children: "Email" }),
-            /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-            /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+          render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+            /* @__PURE__ */ jsx261(Form$2.Label, { children: "Email" }),
+            /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+            /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
           ] })
         })
-      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx261(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx261(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -48713,13 +48730,13 @@ var NumberInput = forwardRef10(({ value: value2, onChange, size = "base", min = 
     const newValue = value2 - step;
     if (min === void 0 || newValue >= min) onChange(newValue);
   };
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: clx51("inline-flex rounded-md bg-ui-bg-field shadow-borders-base overflow-hidden divide-x transition-fg", "[&:has(input:focus)]:shadow-borders-interactive-with-active", {
       "h-7": size === "small",
       "h-8": size === "base"
     }, className),
     children: [
-      /* @__PURE__ */ jsx260("input", {
+      /* @__PURE__ */ jsx261("input", {
         ref,
         type: "number",
         value: value2,
@@ -48730,7 +48747,7 @@ var NumberInput = forwardRef10(({ value: value2, onChange, size = "base", min = 
         className: clx51("min-w-0 flex-1 px-2 py-1 bg-transparent txt-compact-small text-ui-fg-base outline-hidden [appearance:textfield]", "[&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none", "placeholder:text-ui-fg-muted"),
         ...props
       }),
-      /* @__PURE__ */ jsxs163("button", {
+      /* @__PURE__ */ jsxs164("button", {
         className: clx51("flex items-center justify-center outline-hidden transition-fg", "disabled:cursor-not-allowed disabled:text-ui-fg-muted", "focus:bg-ui-bg-field-component-hover", "hover:bg-ui-bg-field-component-hover", {
           "size-7": size === "small",
           "size-8": size === "base"
@@ -48738,12 +48755,12 @@ var NumberInput = forwardRef10(({ value: value2, onChange, size = "base", min = 
         type: "button",
         onClick: handleDecrement,
         disabled: min !== void 0 && value2 <= min || disabled,
-        children: [/* @__PURE__ */ jsx260(Minus, {}), /* @__PURE__ */ jsx260("span", {
+        children: [/* @__PURE__ */ jsx261(Minus, {}), /* @__PURE__ */ jsx261("span", {
           className: "sr-only",
           children: `Decrease by ${step}`
         })]
       }),
-      /* @__PURE__ */ jsxs163("button", {
+      /* @__PURE__ */ jsxs164("button", {
         className: clx51("flex items-center justify-center outline-hidden transition-fg", "disabled:cursor-not-allowed disabled:text-ui-fg-muted", "focus:bg-ui-bg-field-hover", "hover:bg-ui-bg-field-hover", {
           "size-7": size === "small",
           "size-8": size === "base"
@@ -48751,7 +48768,7 @@ var NumberInput = forwardRef10(({ value: value2, onChange, size = "base", min = 
         type: "button",
         onClick: handleIncrement,
         disabled: max !== void 0 && value2 >= max || disabled,
-        children: [/* @__PURE__ */ jsx260(Plus4, {}), /* @__PURE__ */ jsx260("span", {
+        children: [/* @__PURE__ */ jsx261(Plus4, {}), /* @__PURE__ */ jsx261("span", {
           className: "sr-only",
           children: `Increase by ${step}`
         })]
@@ -48796,7 +48813,7 @@ var useInitiateOrderEdit = ({
   const spacePath2 = useSpacePath();
   const navigate = useNavigate21();
   const { mutateAsync } = useDraftOrderBeginEdit(preview?.id);
-  useEffect60(() => {
+  useEffect62(() => {
     async function run() {
       if (!preview?.id || initiatedDraft.current === preview.id) return;
       initiatedDraft.current = preview.id;
@@ -48823,20 +48840,20 @@ var Items = () => {
   const { onCancel } = useCancelOrderEdit2({ preview });
   if (isError) throw error;
   if (isPreviewError) throw previewError;
-  return /* @__PURE__ */ jsx260(RouteFocusModal2, {
+  return /* @__PURE__ */ jsx261(RouteFocusModal2, {
     onClose: onCancel,
-    children: !!preview && !isPreviewPending && !!draft_order && !isPending ? /* @__PURE__ */ jsx260(ItemsForm, {
+    children: !!preview && !isPreviewPending && !!draft_order && !isPending ? /* @__PURE__ */ jsx261(ItemsForm, {
       preview,
       currencyCode: draft_order.currency_code
-    }) : /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
+    }) : /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Title, {
       asChild: true,
-      children: /* @__PURE__ */ jsx260("span", {
+      children: /* @__PURE__ */ jsx261("span", {
         className: "sr-only",
         children: "Edit Items"
       })
-    }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
+    }), /* @__PURE__ */ jsx261(RouteFocusModal2.Description, {
       asChild: true,
-      children: /* @__PURE__ */ jsx260("span", {
+      children: /* @__PURE__ */ jsx261("span", {
         className: "sr-only",
         children: "Loading data for the draft order, please wait..."
       })
@@ -48845,8 +48862,8 @@ var Items = () => {
 };
 var NativeItemsForm = ({ preview, currencyCode }) => {
   const editors = useBoundDraftItemEditors(preview.id);
-  const [isSubmitting, setIsSubmitting] = useState86(false);
-  const [modalContent, setModalContent] = useState86(null);
+  const [isSubmitting, setIsSubmitting] = useState87(false);
+  const [modalContent, setModalContent] = useState87(null);
   const { handleSuccess } = useRouteModal2();
   const { searchValue, onSearchValueChange, query: query3 } = useDebouncedSearch2();
   const { hasPermission } = usePermissions2();
@@ -48907,134 +48924,134 @@ var NativeItemsForm = ({ preview, currencyCode }) => {
     isSubmitting,
     onSubmit
   ]);
-  useEffect60(() => {
+  useEffect62(() => {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [onKeyDown]);
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex h-full flex-col overflow-hidden",
     children: [
-      /* @__PURE__ */ jsx260(RouteFocusModal2.Header, {}),
-      /* @__PURE__ */ jsx260(RouteFocusModal2.Body, {
+      /* @__PURE__ */ jsx261(RouteFocusModal2.Header, {}),
+      /* @__PURE__ */ jsx261(RouteFocusModal2.Body, {
         className: "flex flex-1 flex-col overflow-hidden",
-        children: /* @__PURE__ */ jsxs163(StackedFocusModal2, {
+        children: /* @__PURE__ */ jsxs164(StackedFocusModal2, {
           id: STACKED_MODAL_ID2,
           onOpenChangeCallback: (open) => {
             if (!open) setModalContent(null);
           },
-          children: [/* @__PURE__ */ jsx260("div", {
+          children: [/* @__PURE__ */ jsx261("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
-            children: /* @__PURE__ */ jsxs163("div", {
+            children: /* @__PURE__ */ jsxs164("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-6 py-16",
               children: [
-                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
+                /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Title, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Items" })
-                }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
+                  children: /* @__PURE__ */ jsx261(Heading67, { children: "Edit Items" })
+                }), /* @__PURE__ */ jsx261(RouteFocusModal2.Description, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx260(Text63, {
+                  children: /* @__PURE__ */ jsx261(Text64, {
                     size: "small",
                     className: "text-ui-fg-subtle",
                     children: "Edit the items in the draft order"
                   })
                 })] }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsxs163("div", {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsxs164("div", {
                   className: "flex flex-col gap-y-6",
-                  children: [/* @__PURE__ */ jsxs163("div", {
+                  children: [/* @__PURE__ */ jsxs164("div", {
                     className: "grid grid-cols-2 items-center gap-3",
-                    children: [/* @__PURE__ */ jsxs163("div", {
+                    children: [/* @__PURE__ */ jsxs164("div", {
                       className: "flex flex-col",
-                      children: [/* @__PURE__ */ jsx260(Text63, {
+                      children: [/* @__PURE__ */ jsx261(Text64, {
                         size: "small",
                         weight: "plus",
                         leading: "compact",
                         children: "Items"
-                      }), /* @__PURE__ */ jsx260(Text63, {
+                      }), /* @__PURE__ */ jsx261(Text64, {
                         size: "small",
                         className: "text-ui-fg-subtle",
                         children: "Choose items from the product catalog."
                       })]
-                    }), /* @__PURE__ */ jsxs163("div", {
+                    }), /* @__PURE__ */ jsxs164("div", {
                       className: "flex items-center gap-2",
-                      children: [/* @__PURE__ */ jsx260("div", {
+                      children: [/* @__PURE__ */ jsx261("div", {
                         className: "flex-1",
-                        children: /* @__PURE__ */ jsx260(Input33, {
+                        children: /* @__PURE__ */ jsx261(Input33, {
                           type: "search",
                           placeholder: "Search items",
                           value: searchValue,
                           onChange: (e) => onSearchValueChange(e.target.value)
                         })
-                      }), /* @__PURE__ */ jsxs163(DropdownMenu9, { children: [/* @__PURE__ */ jsx260(DropdownMenu9.Trigger, {
+                      }), /* @__PURE__ */ jsxs164(DropdownMenu9, { children: [/* @__PURE__ */ jsx261(DropdownMenu9.Trigger, {
                         asChild: true,
-                        children: /* @__PURE__ */ jsx260(IconButton20, {
+                        children: /* @__PURE__ */ jsx261(IconButton20, {
                           type: "button",
-                          children: /* @__PURE__ */ jsx260(Plus4, {})
+                          children: /* @__PURE__ */ jsx261(Plus4, {})
                         })
-                      }), /* @__PURE__ */ jsxs163(DropdownMenu9.Content, { children: [canReadVariants && /* @__PURE__ */ jsx260(StackedModalTrigger$1, {
+                      }), /* @__PURE__ */ jsxs164(DropdownMenu9.Content, { children: [canReadVariants && /* @__PURE__ */ jsx261(StackedModalTrigger$1, {
                         type: "add-items",
                         setModalContent
-                      }), /* @__PURE__ */ jsx260(StackedModalTrigger$1, {
+                      }), /* @__PURE__ */ jsx261(StackedModalTrigger$1, {
                         type: "add-custom-item",
                         setModalContent
                       })] })] })]
                     })]
-                  }), /* @__PURE__ */ jsxs163("div", {
+                  }), /* @__PURE__ */ jsxs164("div", {
                     className: "bg-ui-bg-subtle shadow-elevation-card-rest rounded-xl",
-                    children: [/* @__PURE__ */ jsx260("div", {
+                    children: [/* @__PURE__ */ jsx261("div", {
                       className: "px-[5px]",
-                      children: /* @__PURE__ */ jsxs163("div", {
+                      children: /* @__PURE__ */ jsxs164("div", {
                         className: "text-ui-fg-muted grid grid-cols-[2fr_1fr_2fr_28px] gap-3 px-4 py-2",
                         children: [
-                          /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
+                          /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Text64, {
                             size: "small",
                             weight: "plus",
                             children: "Item"
                           }) }),
-                          /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
+                          /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Text64, {
                             size: "small",
                             weight: "plus",
                             children: "Quantity"
                           }) }),
-                          /* @__PURE__ */ jsx260("div", {
+                          /* @__PURE__ */ jsx261("div", {
                             className: "text-right",
-                            children: /* @__PURE__ */ jsx260(Text63, {
+                            children: /* @__PURE__ */ jsx261(Text64, {
                               size: "small",
                               weight: "plus",
                               children: "Price"
                             })
                           }),
-                          /* @__PURE__ */ jsx260("div", {})
+                          /* @__PURE__ */ jsx261("div", {})
                         ]
                       })
-                    }), /* @__PURE__ */ jsx260("div", {
+                    }), /* @__PURE__ */ jsx261("div", {
                       className: "flex flex-col gap-y-1.5 px-[5px] pb-[5px]",
-                      children: itemCount <= 0 ? /* @__PURE__ */ jsxs163("div", {
+                      children: itemCount <= 0 ? /* @__PURE__ */ jsxs164("div", {
                         className: "bg-ui-bg-base shadow-elevation-card-rest flex flex-col items-center justify-center gap-1 gap-x-3 rounded-lg p-4",
-                        children: [/* @__PURE__ */ jsx260(Text63, {
+                        children: [/* @__PURE__ */ jsx261(Text64, {
                           size: "small",
                           weight: "plus",
                           leading: "compact",
                           children: "There are no items in this order"
-                        }), /* @__PURE__ */ jsx260(Text63, {
+                        }), /* @__PURE__ */ jsx261(Text64, {
                           size: "small",
                           className: "text-ui-fg-subtle",
                           children: "Add items to the order to get started."
                         })]
-                      }) : matches.length > 0 ? matches?.map((item) => /* @__PURE__ */ jsx260(Item3, {
+                      }) : matches.length > 0 ? matches?.map((item) => /* @__PURE__ */ jsx261(Item3, {
                         item,
                         preview,
                         currencyCode
-                      }, item.id)) : /* @__PURE__ */ jsxs163("div", {
+                      }, item.id)) : /* @__PURE__ */ jsxs164("div", {
                         className: "bg-ui-bg-base shadow-elevation-card-rest flex flex-col items-center justify-center gap-1 gap-x-3 rounded-lg p-4",
-                        children: [/* @__PURE__ */ jsx260(Text63, {
+                        children: [/* @__PURE__ */ jsx261(Text64, {
                           size: "small",
                           weight: "plus",
                           leading: "compact",
                           children: "No items found"
-                        }), /* @__PURE__ */ jsxs163(Text63, {
+                        }), /* @__PURE__ */ jsxs164(Text64, {
                           size: "small",
                           className: "text-ui-fg-subtle",
                           children: [
@@ -49047,17 +49064,17 @@ var NativeItemsForm = ({ preview, currencyCode }) => {
                     })]
                   })]
                 }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsxs163("div", {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsxs164("div", {
                   className: "grid grid-cols-[1fr_0.5fr_0.5fr] gap-3",
                   children: [
-                    /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
+                    /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Text64, {
                       size: "small",
                       weight: "plus",
                       leading: "compact",
-                      children: "Subtotal"
+                      children: "Subtotal (updates when changes are applied)"
                     }) }),
-                    /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsxs163(Text63, {
+                    /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsxs164(Text64, {
                       size: "small",
                       leading: "compact",
                       className: "text-ui-fg-subtle",
@@ -49067,9 +49084,9 @@ var NativeItemsForm = ({ preview, currencyCode }) => {
                         itemCount === 1 ? "item" : "items"
                       ]
                     }) }),
-                    /* @__PURE__ */ jsx260("div", {
+                    /* @__PURE__ */ jsx261("div", {
                       className: "text-right",
-                      children: /* @__PURE__ */ jsx260(Text63, {
+                      children: /* @__PURE__ */ jsx261(Text64, {
                         size: "small",
                         weight: "plus",
                         leading: "compact",
@@ -49080,26 +49097,26 @@ var NativeItemsForm = ({ preview, currencyCode }) => {
                 })
               ]
             })
-          }), modalContent && (modalContent === "add-items" ? /* @__PURE__ */ jsx260(ExistingItemsForm, {
+          }), modalContent && (modalContent === "add-items" ? /* @__PURE__ */ jsx261(ExistingItemsForm, {
             orderId: preview.id,
             items: preview.items
-          }) : modalContent === "add-custom-item" ? /* @__PURE__ */ jsx260(CustomItemForm, {
+          }) : modalContent === "add-custom-item" ? /* @__PURE__ */ jsx261(CustomItemForm, {
             orderId: preview.id,
             currencyCode
           }) : null)]
         })
       }),
-      /* @__PURE__ */ jsx260(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      /* @__PURE__ */ jsx261(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Close, {
+        children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "button",
           onClick: onSubmit,
@@ -49110,14 +49127,14 @@ var NativeItemsForm = ({ preview, currencyCode }) => {
     ]
   });
 };
-var ItemsForm = (props) => jsx260(DraftItemEditorsProvider, { draftId: props.preview.id, children: jsx260(NativeItemsForm, props) }, props.preview.id);
+var ItemsForm = (props) => jsx261(DraftItemEditorsProvider, { draftId: props.preview.id, children: jsx261(NativeItemsForm, props) }, props.preview.id);
 var Item3 = ({ item, preview, currencyCode }) => {
-  if (item.variant_id) return /* @__PURE__ */ jsx260(VariantItem, {
+  if (item.variant_id) return /* @__PURE__ */ jsx261(VariantItem, {
     item,
     preview,
     currencyCode
   });
-  return /* @__PURE__ */ jsx260(CustomItem, {
+  return /* @__PURE__ */ jsx261(CustomItem, {
     item,
     preview,
     currencyCode
@@ -49125,7 +49142,7 @@ var Item3 = ({ item, preview, currencyCode }) => {
 };
 var VariantItem = ({ item, preview, currencyCode }) => {
   const editors = useBoundDraftItemEditors(preview.id);
-  const [editing, setEditing] = useState86(false);
+  const [editing, setEditing] = useState87(false);
   const form = useForm32({
     defaultValues: {
       quantity: item.quantity,
@@ -49186,28 +49203,28 @@ var VariantItem = ({ item, preview, currencyCode }) => {
   };
   const onSubmit = form.handleSubmit(submitValues);
   const globalSubmitting = useDraftItemEditor(preview.id, item.id, editing, form, submitValues);
-  return /* @__PURE__ */ jsx260(Form$2, {
+  return /* @__PURE__ */ jsx261(Form$2, {
     ...form,
-    children: /* @__PURE__ */ jsx260("form", {
+    children: /* @__PURE__ */ jsx261("form", {
       onSubmit,
-      children: jsx260("fieldset", { disabled: globalSubmitting, className: "contents", children: /* @__PURE__ */ jsxs163("div", {
+      children: jsx261("fieldset", { disabled: globalSubmitting, className: "contents", children: /* @__PURE__ */ jsxs164("div", {
         className: "bg-ui-bg-base shadow-elevation-card-rest grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_28px] items-center gap-3 rounded-lg px-4 py-2",
         children: [
-          /* @__PURE__ */ jsxs163("div", {
+          /* @__PURE__ */ jsxs164("div", {
             className: "flex w-full items-center gap-x-3",
-            children: [/* @__PURE__ */ jsx260(Thumbnail2, {
+            children: [/* @__PURE__ */ jsx261(Thumbnail2, {
               thumbnail: item.thumbnail,
               alt: item.product_title ?? void 0
-            }), /* @__PURE__ */ jsxs163("div", {
+            }), /* @__PURE__ */ jsxs164("div", {
               className: "flex flex-col",
-              children: [/* @__PURE__ */ jsxs163("div", {
+              children: [/* @__PURE__ */ jsxs164("div", {
                 className: "flex items-center gap-x-1",
-                children: [/* @__PURE__ */ jsx260(Text63, {
+                children: [/* @__PURE__ */ jsx261(Text64, {
                   size: "small",
                   weight: "plus",
                   leading: "compact",
                   children: item.product_title
-                }), /* @__PURE__ */ jsxs163(Text63, {
+                }), /* @__PURE__ */ jsxs164(Text64, {
                   size: "small",
                   leading: "compact",
                   className: "text-ui-fg-subtle",
@@ -49217,7 +49234,7 @@ var VariantItem = ({ item, preview, currencyCode }) => {
                     ")"
                   ]
                 })]
-              }), /* @__PURE__ */ jsx260(Text63, {
+              }), /* @__PURE__ */ jsx261(Text64, {
                 size: "small",
                 leading: "compact",
                 className: "text-ui-fg-subtle",
@@ -49225,30 +49242,30 @@ var VariantItem = ({ item, preview, currencyCode }) => {
               })]
             })]
           }),
-          editing ? /* @__PURE__ */ jsx260("div", {
+          editing ? /* @__PURE__ */ jsx261("div", {
             className: "w-full flex-1",
-            children: /* @__PURE__ */ jsx260(Form$2.Field, {
+            children: /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "quantity",
               render: ({ field }) => {
-                return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(NumberInput, { ...field }) }) });
+                return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(NumberInput, { ...field }) }) });
               }
             })
-          }) : /* @__PURE__ */ jsx260("div", {
+          }) : /* @__PURE__ */ jsx261("div", {
             className: "w-full flex-1",
-            children: /* @__PURE__ */ jsx260(Text63, {
+            children: /* @__PURE__ */ jsx261(Text64, {
               size: "small",
               weight: "plus",
               children: item.quantity
             })
           }),
-          editing ? /* @__PURE__ */ jsx260("div", {
+          editing ? /* @__PURE__ */ jsx261("div", {
             className: "w-full flex-1",
-            children: /* @__PURE__ */ jsx260(Form$2.Field, {
+            children: /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "unit_price",
               render: ({ field: { onChange, ...field } }) => {
-                return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CurrencyInput13, {
+                return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(CurrencyInput13, {
                   ...field,
                   symbol: getNativeSymbol2(currencyCode),
                   code: currencyCode,
@@ -49256,22 +49273,22 @@ var VariantItem = ({ item, preview, currencyCode }) => {
                 }) }) });
               }
             })
-          }) : /* @__PURE__ */ jsx260("div", {
+          }) : /* @__PURE__ */ jsx261("div", {
             className: "flex w-full flex-1 items-center justify-end",
-            children: /* @__PURE__ */ jsx260(Text63, {
+            children: /* @__PURE__ */ jsx261(Text64, {
               size: "small",
               weight: "plus",
               children: getLocaleAmount2(item.unit_price, currencyCode)
             })
           }),
-          /* @__PURE__ */ jsx260(IconButton20, {
+          /* @__PURE__ */ jsx261(IconButton20, {
             type: "button",
             size: "small",
             onClick: editing ? onSubmit : () => {
               setEditing(true);
             },
             disabled: isPending || globalSubmitting,
-            children: editing ? /* @__PURE__ */ jsx260(Check2, {}) : /* @__PURE__ */ jsx260(PencilSquare20, {})
+            children: editing ? /* @__PURE__ */ jsx261(Check2, {}) : /* @__PURE__ */ jsx261(PencilSquare20, {})
           })
         ]
       }) })
@@ -49284,7 +49301,7 @@ var variantItemSchema = z21.object({
 });
 var CustomItem = ({ item, preview, currencyCode }) => {
   const editors = useBoundDraftItemEditors(preview.id);
-  const [editing, setEditing] = useState86(false);
+  const [editing, setEditing] = useState87(false);
   const { quantity, unit_price, title } = item;
   const form = useForm32({
     defaultValues: {
@@ -49294,7 +49311,7 @@ var CustomItem = ({ item, preview, currencyCode }) => {
     },
     resolver: zodResolver31(customItemSchema)
   });
-  useEffect60(() => {
+  useEffect62(() => {
     form.reset({
       title,
       quantity,
@@ -49359,68 +49376,68 @@ var CustomItem = ({ item, preview, currencyCode }) => {
   };
   const onSubmit = form.handleSubmit(submitValues);
   const globalSubmitting = useDraftItemEditor(preview.id, item.id, editing, form, submitValues);
-  return /* @__PURE__ */ jsx260(Form$2, {
+  return /* @__PURE__ */ jsx261(Form$2, {
     ...form,
-    children: /* @__PURE__ */ jsx260("form", {
+    children: /* @__PURE__ */ jsx261("form", {
       onSubmit,
-      children: jsx260("fieldset", { disabled: globalSubmitting, className: "contents", children: /* @__PURE__ */ jsxs163("div", {
+      children: jsx261("fieldset", { disabled: globalSubmitting, className: "contents", children: /* @__PURE__ */ jsxs164("div", {
         className: "bg-ui-bg-base shadow-elevation-card-rest grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_28px] items-center gap-3 rounded-lg px-4 py-2",
         children: [
-          /* @__PURE__ */ jsxs163("div", {
+          /* @__PURE__ */ jsxs164("div", {
             className: "flex items-center gap-x-3",
-            children: [/* @__PURE__ */ jsx260(Thumbnail2, {
+            children: [/* @__PURE__ */ jsx261(Thumbnail2, {
               thumbnail: item.thumbnail,
               alt: item.title ?? void 0
-            }), editing ? /* @__PURE__ */ jsx260(Form$2.Field, {
+            }), editing ? /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "title",
               render: ({ field }) => {
-                return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }) });
+                return /* @__PURE__ */ jsxs164(Form$2.Item, { children: [jsx261(Form$2.Control, { children: jsx261(Input33, { ...field, readOnly: true, "aria-label": "Custom item title" }) }), jsx261(Form$2.Hint, { children: "Replace the item to change its title." })] });
               }
-            }) : /* @__PURE__ */ jsx260(Text63, {
+            }) : /* @__PURE__ */ jsx261(Text64, {
               size: "small",
               weight: "plus",
               children: item.title
             })]
           }),
-          editing ? /* @__PURE__ */ jsx260(Form$2.Field, {
+          editing ? /* @__PURE__ */ jsx261(Form$2.Field, {
             control: form.control,
             name: "quantity",
             render: ({ field }) => {
-              return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(NumberInput, { ...field }) }) });
+              return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(NumberInput, { ...field }) }) });
             }
-          }) : /* @__PURE__ */ jsx260(Text63, {
+          }) : /* @__PURE__ */ jsx261(Text64, {
             size: "small",
             weight: "plus",
             children: item.quantity
           }),
-          editing ? /* @__PURE__ */ jsx260(Form$2.Field, {
+          editing ? /* @__PURE__ */ jsx261(Form$2.Field, {
             control: form.control,
             name: "unit_price",
             render: ({ field: { onChange, ...field } }) => {
-              return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CurrencyInput13, {
+              return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(CurrencyInput13, {
                 ...field,
                 symbol: getNativeSymbol2(currencyCode),
                 code: currencyCode,
                 onValueChange: (_value, _name, values) => onChange(values?.value)
               }) }) });
             }
-          }) : /* @__PURE__ */ jsx260("div", {
+          }) : /* @__PURE__ */ jsx261("div", {
             className: "flex flex-1 items-center justify-end",
-            children: /* @__PURE__ */ jsx260(Text63, {
+            children: /* @__PURE__ */ jsx261(Text64, {
               size: "small",
               weight: "plus",
               children: getLocaleAmount2(item.unit_price, currencyCode)
             })
           }),
-          /* @__PURE__ */ jsx260(IconButton20, {
+          /* @__PURE__ */ jsx261(IconButton20, {
             type: "button",
             size: "small",
             onClick: editing ? onSubmit : () => {
               setEditing(true);
             },
             disabled: isPending || globalSubmitting,
-            children: editing ? /* @__PURE__ */ jsx260(Check2, {}) : /* @__PURE__ */ jsx260(PencilSquare20, {})
+            children: editing ? /* @__PURE__ */ jsx261(Check2, {}) : /* @__PURE__ */ jsx261(PencilSquare20, {})
           })
         ]
       }) })
@@ -49437,9 +49454,9 @@ var StackedModalTrigger$1 = ({ type, setModalContent }) => {
     setIsOpen,
     type
   ]);
-  return /* @__PURE__ */ jsx260(StackedFocusModal2.Trigger, {
+  return /* @__PURE__ */ jsx261(StackedFocusModal2.Trigger, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260(DropdownMenu9.Item, {
+    children: /* @__PURE__ */ jsx261(DropdownMenu9.Item, {
       onClick,
       children: type === "add-items" ? "Add items" : "Add custom item"
     })
@@ -49449,11 +49466,11 @@ var VARIANT_PREFIX = "items";
 var LIMIT = 50;
 var ExistingItemsForm = ({ orderId, items }) => {
   const { setIsOpen } = useStackedModal2();
-  const [rowSelection, setRowSelection] = useState86(items.reduce((acc, item) => {
+  const [rowSelection, setRowSelection] = useState87(items.reduce((acc, item) => {
     acc[item.variant_id] = true;
     return acc;
   }, {}));
-  useEffect60(() => {
+  useEffect62(() => {
     setRowSelection(items.reduce((acc, item) => {
       if (item.variant_id) acc[item.variant_id] = true;
       return acc;
@@ -49489,29 +49506,29 @@ var ExistingItemsForm = ({ orderId, items }) => {
     });
   };
   if (isError) throw error;
-  return /* @__PURE__ */ jsxs163(StackedFocusModal2.Content, {
+  return /* @__PURE__ */ jsxs164(StackedFocusModal2.Content, {
     onOpenAutoFocus: (e) => {
       e.preventDefault();
       const searchInput = document.querySelector("[data-modal-id='modal-search-input']");
       if (searchInput) searchInput.focus();
     },
     children: [
-      /* @__PURE__ */ jsxs163(StackedFocusModal2.Header, { children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Title, {
+      /* @__PURE__ */ jsxs164(StackedFocusModal2.Header, { children: [/* @__PURE__ */ jsx261(StackedFocusModal2.Title, {
         asChild: true,
-        children: /* @__PURE__ */ jsx260("span", {
+        children: /* @__PURE__ */ jsx261("span", {
           className: "sr-only",
           children: "Product Variants"
         })
-      }), /* @__PURE__ */ jsx260(StackedFocusModal2.Description, {
+      }), /* @__PURE__ */ jsx261(StackedFocusModal2.Description, {
         asChild: true,
-        children: /* @__PURE__ */ jsx260("span", {
+        children: /* @__PURE__ */ jsx261("span", {
           className: "sr-only",
           children: "Choose product variants to add to the order."
         })
       })] }),
-      /* @__PURE__ */ jsx260(StackedFocusModal2.Body, {
+      /* @__PURE__ */ jsx261(StackedFocusModal2.Body, {
         className: "flex-1 overflow-hidden",
-        children: /* @__PURE__ */ jsx260(DataTable$1, {
+        children: /* @__PURE__ */ jsx261(DataTable$1, {
           data: variants,
           columns,
           isLoading: isPending,
@@ -49529,17 +49546,17 @@ var ExistingItemsForm = ({ orderId, items }) => {
           autoFocusSearch: true
         })
       }),
-      /* @__PURE__ */ jsx260(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      /* @__PURE__ */ jsx261(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Close, {
+        children: [/* @__PURE__ */ jsx261(StackedFocusModal2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "button",
           onClick: onSubmit,
@@ -49549,7 +49566,7 @@ var ExistingItemsForm = ({ orderId, items }) => {
     ]
   });
 };
-var columnHelper22 = createDataTableColumnHelper3();
+var columnHelper22 = createDataTableColumnHelper4();
 var getVariantInventory2 = (variant) => {
   if (!variant.manage_inventory) return {
     text: "Not managed",
@@ -49580,12 +49597,12 @@ var useColumns9 = () => {
       columnHelper22.accessor("product.title", {
         header: "Product",
         cell: ({ row }) => {
-          return /* @__PURE__ */ jsxs163("div", {
+          return /* @__PURE__ */ jsxs164("div", {
             className: "flex items-center gap-x-2",
-            children: [/* @__PURE__ */ jsx260(Thumbnail2, {
+            children: [/* @__PURE__ */ jsx261(Thumbnail2, {
               thumbnail: row.original.product?.thumbnail,
               alt: row.original.product?.title
-            }), /* @__PURE__ */ jsx260("span", { children: row.original.product?.title })]
+            }), /* @__PURE__ */ jsx261("span", { children: row.original.product?.title })]
           });
         },
         enableSorting: true
@@ -49604,12 +49621,12 @@ var useColumns9 = () => {
       columnHelper22.accessor("updated_at", {
         header: "Updated",
         cell: ({ getValue: getValue2 }) => {
-          return /* @__PURE__ */ jsx260(Tooltip32, {
+          return /* @__PURE__ */ jsx261(Tooltip32, {
             content: getFullDate({
               date: getValue2(),
               includeTime: true
             }),
-            children: /* @__PURE__ */ jsx260("span", { children: getFullDate({ date: getValue2() }) })
+            children: /* @__PURE__ */ jsx261("span", { children: getFullDate({ date: getValue2() }) })
           });
         },
         enableSorting: true,
@@ -49619,12 +49636,12 @@ var useColumns9 = () => {
       columnHelper22.accessor("created_at", {
         header: "Created",
         cell: ({ getValue: getValue2 }) => {
-          return /* @__PURE__ */ jsx260(Tooltip32, {
+          return /* @__PURE__ */ jsx261(Tooltip32, {
             content: getFullDate({
               date: getValue2(),
               includeTime: true
             }),
-            children: /* @__PURE__ */ jsx260("span", { children: getFullDate({ date: getValue2() }) })
+            children: /* @__PURE__ */ jsx261("span", { children: getFullDate({ date: getValue2() }) })
           });
         },
         enableSorting: true,
@@ -49636,11 +49653,11 @@ var useColumns9 = () => {
         header: "Stock",
         cell: ({ row }) => {
           const { text, hasInventoryKit, quantity, notManaged } = getVariantInventory2(row.original);
-          return /* @__PURE__ */ jsx260(Tooltip32, {
+          return /* @__PURE__ */ jsx261(Tooltip32, {
             content: text,
-            children: /* @__PURE__ */ jsxs163("div", {
+            children: /* @__PURE__ */ jsxs164("div", {
               className: "flex h-full w-full items-center gap-2 overflow-hidden",
-              children: [hasInventoryKit && /* @__PURE__ */ jsx260(Component3, {}), /* @__PURE__ */ jsx260("span", {
+              children: [hasInventoryKit && /* @__PURE__ */ jsx261(Component3, {}), /* @__PURE__ */ jsx261("span", {
                 className: clx51("truncate", { "text-ui-fg-error": !quantity && !notManaged }),
                 children: text
               })]
@@ -49676,68 +49693,68 @@ var CustomItemForm = ({ orderId, currencyCode }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx260(Form$2, {
+  return /* @__PURE__ */ jsx261(Form$2, {
     ...form,
-    children: /* @__PURE__ */ jsx260(KeyboundForm2, {
+    children: /* @__PURE__ */ jsx261(KeyboundForm2, {
       onSubmit,
-      children: /* @__PURE__ */ jsxs163(StackedFocusModal2.Content, { children: [
-        /* @__PURE__ */ jsx260(StackedFocusModal2.Header, {}),
-        /* @__PURE__ */ jsx260(StackedFocusModal2.Body, {
+      children: /* @__PURE__ */ jsxs164(StackedFocusModal2.Content, { children: [
+        /* @__PURE__ */ jsx261(StackedFocusModal2.Header, {}),
+        /* @__PURE__ */ jsx261(StackedFocusModal2.Body, {
           className: "flex flex-1 flex-col overflow-hidden",
-          children: /* @__PURE__ */ jsx260("div", {
+          children: /* @__PURE__ */ jsx261("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
-            children: /* @__PURE__ */ jsxs163("div", {
+            children: /* @__PURE__ */ jsxs164("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-2 py-16",
               children: [
-                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Title, {
+                /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(StackedFocusModal2.Title, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx260(Heading67, { children: "Add custom item" })
-                }), /* @__PURE__ */ jsx260(StackedFocusModal2.Description, {
+                  children: /* @__PURE__ */ jsx261(Heading67, { children: "Add custom item" })
+                }), /* @__PURE__ */ jsx261(StackedFocusModal2.Description, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx260(Text63, {
+                  children: /* @__PURE__ */ jsx261(Text64, {
                     size: "small",
                     className: "text-ui-fg-subtle",
                     children: "Add a custom item to the order. This will add a new line item that is not associated with an existing product."
                   })
                 })] }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260(Form$2.Field, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261(Form$2.Field, {
                   control: form.control,
                   name: "title",
-                  render: ({ field }) => /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                  render: ({ field }) => /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
                     className: "grid grid-cols-2 gap-x-3",
-                    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Title" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Enter the title of the item" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
+                    children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "Title" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Enter the title of the item" })] }), /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }), /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})] })]
                   }) })
                 }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260(Form$2.Field, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261(Form$2.Field, {
                   control: form.control,
                   name: "unit_price",
-                  render: ({ field: { onChange, ...field } }) => /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                  render: ({ field: { onChange, ...field } }) => /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
                     className: "grid grid-cols-2 gap-x-3",
-                    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Unit price" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Enter the unit price of the item" })] }), /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CurrencyInput13, {
+                    children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "Unit price" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Enter the unit price of the item" })] }), /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(CurrencyInput13, {
                       symbol: getNativeSymbol2(currencyCode),
                       code: currencyCode,
                       onValueChange: (_value, _name, values) => onChange(values?.value),
                       ...field
-                    }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})] })]
+                    }) }), /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})] })]
                   }) })
                 }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260(Form$2.Field, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261(Form$2.Field, {
                   control: form.control,
                   name: "quantity",
-                  render: ({ field }) => /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+                  render: ({ field }) => /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
                     className: "grid grid-cols-2 gap-x-3",
-                    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Quantity" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Enter the quantity of the item" })] }), /* @__PURE__ */ jsxs163("div", {
+                    children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "Quantity" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Enter the quantity of the item" })] }), /* @__PURE__ */ jsxs164("div", {
                       className: "w-full flex-1",
-                      children: [/* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260("div", {
+                      children: [/* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261("div", {
                         className: "w-full flex-1",
-                        children: /* @__PURE__ */ jsx260(NumberInput, {
+                        children: /* @__PURE__ */ jsx261(NumberInput, {
                           ...field,
                           className: "w-full"
                         })
-                      }) }), /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})]
+                      }) }), /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})]
                     })]
                   }) })
                 })
@@ -49745,17 +49762,17 @@ var CustomItemForm = ({ orderId, currencyCode }) => {
             })
           })
         }),
-        /* @__PURE__ */ jsx260(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsx261(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
           className: "flex items-center justify-end gap-x-2",
-          children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Close, {
+          children: [/* @__PURE__ */ jsx261(StackedFocusModal2.Close, {
             asChild: true,
-            children: /* @__PURE__ */ jsx260(Button64, {
+            children: /* @__PURE__ */ jsx261(Button64, {
               size: "small",
               variant: "secondary",
               type: "button",
               children: "Cancel"
             })
-          }), /* @__PURE__ */ jsx260(Button64, {
+          }), /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             type: "button",
             onClick: onSubmit,
@@ -49774,17 +49791,17 @@ var customItemSchema = z21.object({
 var handle$6 = { permissions: EDIT_DRAFT_ORDER_PERMISSIONS };
 var InlineTip2 = forwardRef10(({ variant = "tip", label, className, children, ...props }, ref) => {
   const labelValue = label || (variant === "warning" ? "Warning" : "Tip");
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     ref,
     className: clx51("bg-ui-bg-component txt-small text-ui-fg-subtle grid grid-cols-[4px_1fr] items-start gap-3 rounded-lg border p-3", className),
     ...props,
-    children: [/* @__PURE__ */ jsx260("div", {
+    children: [/* @__PURE__ */ jsx261("div", {
       role: "presentation",
       className: clx51("w-4px bg-ui-tag-neutral-icon h-full rounded-full", { "bg-ui-tag-orange-icon": variant === "warning" })
-    }), /* @__PURE__ */ jsxs163("div", {
+    }), /* @__PURE__ */ jsxs164("div", {
       className: "text-pretty",
       children: [
-        /* @__PURE__ */ jsxs163("strong", {
+        /* @__PURE__ */ jsxs164("strong", {
           className: "txt-small-plus text-ui-fg-base",
           children: [labelValue, ":"]
         }),
@@ -49831,16 +49848,16 @@ var Metadata = () => {
   const { order, isPending, isError, error } = useOrder2(id2, { fields: "metadata" });
   if (isError) throw error;
   const isReady = !isPending && !!order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs164(RouteDrawer2, { children: [/* @__PURE__ */ jsxs164(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx261(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260(Heading67, { children: "Metadata" })
-  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx261(Heading67, { children: "Metadata" })
+  }), /* @__PURE__ */ jsx261(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260("span", {
+    children: /* @__PURE__ */ jsx261("span", {
       className: "sr-only",
       children: "Add metadata to the draft order."
     })
-  })] }), !isReady ? /* @__PURE__ */ jsx260(PlaceholderInner2, {}) : /* @__PURE__ */ jsx260(MetadataForm2, {
+  })] }), !isReady ? /* @__PURE__ */ jsx261(PlaceholderInner2, {}) : /* @__PURE__ */ jsx261(MetadataForm2, {
     orderId: id2,
     metadata: order?.metadata
   })] });
@@ -49890,26 +49907,26 @@ var MetadataForm2 = ({ orderId, metadata }) => {
       disabled: false
     });
   }
-  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx261(RouteDrawer2.Form, {
     form,
-    children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
+    children: /* @__PURE__ */ jsxs164(KeyboundForm2, {
       onSubmit: handleSubmit,
       className: "flex flex-1 flex-col overflow-hidden",
-      children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsxs164(RouteDrawer2.Body, {
         className: "flex flex-1 flex-col gap-y-8 overflow-y-auto",
-        children: [/* @__PURE__ */ jsxs163("div", {
+        children: [/* @__PURE__ */ jsxs164("div", {
           className: "bg-ui-bg-base shadow-elevation-card-rest grid grid-cols-1 divide-y rounded-lg",
-          children: [/* @__PURE__ */ jsxs163("div", {
+          children: [/* @__PURE__ */ jsxs164("div", {
             className: "bg-ui-bg-subtle grid grid-cols-2 divide-x rounded-t-lg",
-            children: [/* @__PURE__ */ jsx260("div", {
+            children: [/* @__PURE__ */ jsx261("div", {
               className: "txt-compact-small-plus text-ui-fg-subtle px-2 py-1.5",
-              children: /* @__PURE__ */ jsx260("label", {
+              children: /* @__PURE__ */ jsx261("label", {
                 id: METADATA_KEY_LABEL_ID2,
                 children: "Key"
               })
-            }), /* @__PURE__ */ jsx260("div", {
+            }), /* @__PURE__ */ jsx261("div", {
               className: "txt-compact-small-plus text-ui-fg-subtle px-2 py-1.5",
-              children: /* @__PURE__ */ jsx260("label", {
+              children: /* @__PURE__ */ jsx261("label", {
                 id: METADATA_VALUE_LABEL_ID2,
                 children: "Value"
               })
@@ -49919,29 +49936,29 @@ var MetadataForm2 = ({ orderId, metadata }) => {
             let placeholder = "-";
             if (typeof field.value === "object") placeholder = "{ ... }";
             if (Array.isArray(field.value)) placeholder = "[ ... ]";
-            return /* @__PURE__ */ jsx260(ConditionalTooltip2, {
+            return /* @__PURE__ */ jsx261(ConditionalTooltip2, {
               showTooltip: isDisabled,
               content: "This row is disabled because it contains non-primitive data.",
-              children: /* @__PURE__ */ jsxs163("div", {
+              children: /* @__PURE__ */ jsxs164("div", {
                 className: "group/table relative",
-                children: [/* @__PURE__ */ jsxs163("div", {
+                children: [/* @__PURE__ */ jsxs164("div", {
                   className: clx51("grid grid-cols-2 divide-x", { "overflow-hidden rounded-b-lg": index === fields.length - 1 }),
-                  children: [/* @__PURE__ */ jsx260(Form$2.Field, {
+                  children: [/* @__PURE__ */ jsx261(Form$2.Field, {
                     control: form.control,
                     name: `metadata.${index}.key`,
                     render: ({ field: field2 }) => {
-                      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(GridInput2, {
+                      return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(GridInput2, {
                         "aria-labelledby": METADATA_KEY_LABEL_ID2,
                         ...field2,
                         disabled: isDisabled,
                         placeholder: "Key"
                       }) }) });
                     }
-                  }), /* @__PURE__ */ jsx260(Form$2.Field, {
+                  }), /* @__PURE__ */ jsx261(Form$2.Field, {
                     control: form.control,
                     name: `metadata.${index}.value`,
                     render: ({ field: { value: value2, ...field2 } }) => {
-                      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(GridInput2, {
+                      return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(GridInput2, {
                         "aria-labelledby": METADATA_VALUE_LABEL_ID2,
                         ...field2,
                         value: isDisabled ? placeholder : value2,
@@ -49950,51 +49967,51 @@ var MetadataForm2 = ({ orderId, metadata }) => {
                       }) }) });
                     }
                   })]
-                }), /* @__PURE__ */ jsxs163(DropdownMenu9, { children: [/* @__PURE__ */ jsx260(DropdownMenu9.Trigger, {
+                }), /* @__PURE__ */ jsxs164(DropdownMenu9, { children: [/* @__PURE__ */ jsx261(DropdownMenu9.Trigger, {
                   className: clx51("invisible absolute inset-y-0 -right-2.5 my-auto group-hover/table:visible data-[state='open']:visible", { hidden: isDisabled }),
                   disabled: isDisabled,
                   asChild: true,
-                  children: /* @__PURE__ */ jsx260(IconButton20, {
+                  children: /* @__PURE__ */ jsx261(IconButton20, {
                     size: "2xsmall",
-                    children: /* @__PURE__ */ jsx260(EllipsisVertical2, {})
+                    children: /* @__PURE__ */ jsx261(EllipsisVertical2, {})
                   })
-                }), /* @__PURE__ */ jsxs163(DropdownMenu9.Content, { children: [
-                  /* @__PURE__ */ jsxs163(DropdownMenu9.Item, {
+                }), /* @__PURE__ */ jsxs164(DropdownMenu9.Content, { children: [
+                  /* @__PURE__ */ jsxs164(DropdownMenu9.Item, {
                     className: "gap-x-2",
                     onClick: () => insertRow(index, "above"),
-                    children: [/* @__PURE__ */ jsx260(ArrowUpMini2, { className: "text-ui-fg-subtle" }), "Insert row above"]
+                    children: [/* @__PURE__ */ jsx261(ArrowUpMini2, { className: "text-ui-fg-subtle" }), "Insert row above"]
                   }),
-                  /* @__PURE__ */ jsxs163(DropdownMenu9.Item, {
+                  /* @__PURE__ */ jsxs164(DropdownMenu9.Item, {
                     className: "gap-x-2",
                     onClick: () => insertRow(index, "below"),
-                    children: [/* @__PURE__ */ jsx260(ArrowDownMini2, { className: "text-ui-fg-subtle" }), "Insert row below"]
+                    children: [/* @__PURE__ */ jsx261(ArrowDownMini2, { className: "text-ui-fg-subtle" }), "Insert row below"]
                   }),
-                  /* @__PURE__ */ jsx260(DropdownMenu9.Separator, {}),
-                  /* @__PURE__ */ jsxs163(DropdownMenu9.Item, {
+                  /* @__PURE__ */ jsx261(DropdownMenu9.Separator, {}),
+                  /* @__PURE__ */ jsxs164(DropdownMenu9.Item, {
                     className: "gap-x-2",
                     onClick: () => deleteRow(index),
-                    children: [/* @__PURE__ */ jsx260(Trash12, { className: "text-ui-fg-subtle" }), "Delete row"]
+                    children: [/* @__PURE__ */ jsx261(Trash12, { className: "text-ui-fg-subtle" }), "Delete row"]
                   })
                 ] })] })]
               })
             }, field.id);
           })]
-        }), hasUneditableRows && /* @__PURE__ */ jsx260(InlineTip2, {
+        }), hasUneditableRows && /* @__PURE__ */ jsx261(InlineTip2, {
           variant: "warning",
           label: "Some rows are disabled",
           children: "This object contains non-primitive metadata, such as arrays or objects, that can't be edited here. To edit the disabled rows, use the API directly."
         })]
-      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx261(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx261(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -50005,7 +50022,7 @@ var MetadataForm2 = ({ orderId, metadata }) => {
   });
 };
 var GridInput2 = forwardRef10(({ className, ...props }, ref) => {
-  return /* @__PURE__ */ jsx260("input", {
+  return /* @__PURE__ */ jsx261("input", {
     ref,
     ...props,
     autoComplete: "off",
@@ -50014,11 +50031,11 @@ var GridInput2 = forwardRef10(({ className, ...props }, ref) => {
 });
 GridInput2.displayName = "MetadataForm.GridInput";
 var PlaceholderInner2 = () => {
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex flex-1 flex-col overflow-hidden",
-    children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, { children: /* @__PURE__ */ jsx260(Skeleton2, { className: "h-[148ox] w-full rounded-lg" }) }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsx261(RouteDrawer2.Body, { children: /* @__PURE__ */ jsx261(Skeleton2, { className: "h-[148ox] w-full rounded-lg" }) }), /* @__PURE__ */ jsx261(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
       className: "flex items-center justify-end gap-x-2",
-      children: [/* @__PURE__ */ jsx260(Skeleton2, { className: "h-7 w-12 rounded-md" }), /* @__PURE__ */ jsx260(Skeleton2, { className: "h-7 w-12 rounded-md" })]
+      children: [/* @__PURE__ */ jsx261(Skeleton2, { className: "h-7 w-12 rounded-md" }), /* @__PURE__ */ jsx261(Skeleton2, { className: "h-7 w-12 rounded-md" })]
     }) })]
   });
 };
@@ -50081,19 +50098,98 @@ var Promotions = () => {
   const { onCancel } = useCancelOrderEdit2({ preview });
   if (isPreviewError) throw previewError;
   const isReady = !!preview;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, {
+  return /* @__PURE__ */ jsxs164(RouteDrawer2, {
     onClose: onCancel,
-    children: [/* @__PURE__ */ jsx260(RouteDrawer2.Header, { children: /* @__PURE__ */ jsx260(RouteDrawer2.Title, {
+    children: [/* @__PURE__ */ jsx261(RouteDrawer2.Header, { children: /* @__PURE__ */ jsx261(RouteDrawer2.Title, {
       asChild: true,
-      children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Promotions" })
-    }) }), isReady && /* @__PURE__ */ jsx260(PromotionForm, { preview })]
+      children: /* @__PURE__ */ jsx261(Heading67, { children: "Edit Promotions" })
+    }) }), isReady && /* @__PURE__ */ jsx261(PromotionForm, { preview })]
   });
+};
+var createDraftPromotionQueue = function createDraftPromotionQueue2(draftId) {
+  let tail = Promise.resolve(), failure = 0, lifecycle = 0, active = true;
+  let saving;
+  function check(id2) {
+    if (!id2 || id2 !== draftId)
+      throw Error("Promotion belongs to another draft");
+    if (!active) throw Error("Promotion editor is no longer mounted");
+  }
+  function enqueue(id2, write) {
+    try {
+      check(id2);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    const capturedFailure = failure, capturedLifecycle = lifecycle;
+    const assertCurrent = () => {
+      check(id2);
+      if (capturedLifecycle !== lifecycle)
+        throw Error("Promotion editor changed before saving completed");
+    };
+    const result = tail.then(async () => {
+      assertCurrent();
+      if (failure !== capturedFailure)
+        throw Error(
+          "An earlier promotion change failed. Review it before saving again."
+        );
+      try {
+        return await write(assertCurrent);
+      } catch (error) {
+        failure++;
+        throw error;
+      }
+    });
+    tail = result.then(
+      () => void 0,
+      () => void 0
+    );
+    return result;
+  }
+  return {
+    get active() {
+      return active;
+    },
+    activate() {
+      active = true;
+    },
+    dispose() {
+      active = false;
+      lifecycle++;
+    },
+    change(id2, write) {
+      try {
+        check(id2);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      if (saving)
+        return Promise.reject(Error("Wait for the promotion save to finish."));
+      return enqueue(id2, write);
+    },
+    save(id2, finalize) {
+      try {
+        check(id2);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      if (saving) return saving;
+      saving = enqueue(id2, finalize).finally(() => {
+        saving = void 0;
+      });
+      return saving;
+    }
+  };
 };
 var PromotionForm = ({ preview }) => {
   const { sdk: sdk2, scope } = useCommerceSpace();
+  const promotionChanges = useMemo76(() => createDraftPromotionQueue(preview.id), [preview.id]);
+  React15.useLayoutEffect(() => {
+    promotionChanges.activate();
+    return () => promotionChanges.dispose();
+  }, [promotionChanges]);
   const { items, shipping_methods } = preview;
-  const [isSubmitting, setIsSubmitting] = useState86(false);
-  const [comboboxValue, setComboboxValue] = useState86("");
+  const [isSubmitting, setIsSubmitting] = useState87(false);
+  const [comboboxValue, setComboboxValue] = useState87("");
   const { handleSuccess } = useRouteModal2();
   const { mutateAsync: addPromotions, isPending: isAddingPromotions } = useDraftOrderAddPromotions(preview.id);
   const promoIds = getPromotionIds(items, shipping_methods);
@@ -50119,68 +50215,56 @@ var PromotionForm = ({ preview }) => {
   });
   const add = async (value2) => {
     if (!value2) return;
-    addPromotions({ promo_codes: [value2] }, {
-      onError: (e) => {
-        toast56.error(e.message);
-        comboboxData.onSearchValueChange("");
-        setComboboxValue("");
-      },
-      onSuccess: () => {
+    try {
+      await promotionChanges.change(preview.id, () => addPromotions({ promo_codes: [value2] }));
+    } catch (error2) {
+      if (promotionChanges.active) toast56.error(error2.message);
+    } finally {
+      if (promotionChanges.active) {
         comboboxData.onSearchValueChange("");
         setComboboxValue("");
       }
-    });
+    }
   };
   const { mutateAsync: confirmOrderEdit } = useDraftOrderConfirmEdit(preview.id);
   const { mutateAsync: requestOrderEdit } = useDraftOrderRequestEdit(preview.id);
   const onSubmit = async () => {
     setIsSubmitting(true);
-    let requestSucceeded = false;
-    await requestOrderEdit(void 0, {
-      onError: (e) => {
-        toast56.error(e.message);
-      },
-      onSuccess: () => {
-        requestSucceeded = true;
-      }
-    });
-    if (!requestSucceeded) {
-      setIsSubmitting(false);
-      return;
-    }
-    await confirmOrderEdit(void 0, {
-      onError: (e) => {
-        toast56.error(e.message);
-      },
-      onSuccess: () => {
+    try {
+      await promotionChanges.save(preview.id, async (assertCurrent) => {
+        await requestOrderEdit(void 0);
+        assertCurrent();
+        await confirmOrderEdit(void 0);
+        assertCurrent();
         handleSuccess();
-      },
-      onSettled: () => {
-        setIsSubmitting(false);
-      }
-    });
+      });
+    } catch (error2) {
+      if (promotionChanges.active) toast56.error(error2.message);
+    } finally {
+      if (promotionChanges.active) setIsSubmitting(false);
+    }
   };
   if (isError) throw error;
-  return /* @__PURE__ */ jsxs163(KeyboundForm2, {
+  return /* @__PURE__ */ jsxs164(KeyboundForm2, {
     className: "flex flex-1 flex-col",
     onSubmit,
-    children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, { children: /* @__PURE__ */ jsxs163("div", {
+    children: [/* @__PURE__ */ jsx261(RouteDrawer2.Body, { children: /* @__PURE__ */ jsxs164("div", {
       className: "flex flex-col gap-4",
       children: [
-        /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsxs164("div", {
           className: "flex flex-col gap-3",
-          children: [/* @__PURE__ */ jsxs163("div", {
+          children: [/* @__PURE__ */ jsxs164("div", {
             className: "flex flex-col",
-            children: [/* @__PURE__ */ jsx260(Label9, {
+            children: [/* @__PURE__ */ jsx261(Label9, {
               size: "small",
               weight: "plus",
               htmlFor: "promotion-combobox",
               children: "Apply promotions"
-            }), /* @__PURE__ */ jsx260(Hint3, {
+            }), /* @__PURE__ */ jsx261(Hint3, {
               id: "promotion-combobox-hint",
               children: "Manage promotions that should be applied to the order."
             })]
-          }), /* @__PURE__ */ jsx260(Combobox$1, {
+          }), /* @__PURE__ */ jsx261(Combobox$1, {
             id: "promotion-combobox",
             "aria-describedby": "promotion-combobox-hint",
             isFetchingNextPage: comboboxData.isFetchingNextPage,
@@ -50188,31 +50272,32 @@ var PromotionForm = ({ preview }) => {
             options: comboboxData.options,
             onSearchValueChange: comboboxData.onSearchValueChange,
             searchValue: comboboxData.searchValue,
-            disabled: comboboxData.disabled || isAddingPromotions,
+            disabled: comboboxData.disabled || isAddingPromotions || isSubmitting,
             onChange: add,
             value: comboboxValue
           })]
         }),
-        /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-        /* @__PURE__ */ jsx260("div", {
+        /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+        /* @__PURE__ */ jsx261("div", {
           className: "flex flex-col gap-2",
-          children: promotions?.map((promotion) => /* @__PURE__ */ jsx260(PromotionItem, {
+          children: promotions?.map((promotion) => /* @__PURE__ */ jsx261(PromotionItem, {
             promotion,
             orderId: preview.id,
-            isLoading: isPending
+            isLoading: isPending || isSubmitting,
+            runChange: promotionChanges.change
           }, promotion.id))
         })
       ]
-    }) }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+    }) }), /* @__PURE__ */ jsx261(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
       className: "flex justify-end gap-2",
-      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
+      children: [/* @__PURE__ */ jsx261(RouteDrawer2.Close, {
         asChild: true,
-        children: /* @__PURE__ */ jsx260(Button64, {
+        children: /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           variant: "secondary",
           children: "Cancel"
         })
-      }), /* @__PURE__ */ jsx260(Button64, {
+      }), /* @__PURE__ */ jsx261(Button64, {
         size: "small",
         type: "submit",
         isLoading: isSubmitting || isAddingPromotions,
@@ -50221,47 +50306,49 @@ var PromotionForm = ({ preview }) => {
     }) })]
   });
 };
-var PromotionItem = ({ promotion, orderId, isLoading }) => {
+var PromotionItem = ({ promotion, orderId, isLoading, runChange }) => {
   const { mutateAsync: removePromotions, isPending } = useDraftOrderRemovePromotions(orderId);
   const onRemove = async () => {
-    removePromotions({ promo_codes: [promotion.code] }, { onError: (e) => {
-      toast56.error(e.message);
-    } });
+    try {
+      await runChange(orderId, () => removePromotions({ promo_codes: [promotion.code] }));
+    } catch (error) {
+      toast56.error(error.message);
+    }
   };
   const displayValue = getDisplayValue2(promotion);
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: clx51("bg-ui-bg-component shadow-elevation-card-rest flex items-center justify-between rounded-lg px-3 py-2", { "animate-pulse": isLoading }),
-    children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Text63, {
+    children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Text64, {
       size: "small",
       weight: "plus",
       leading: "compact",
       children: promotion.code
-    }), /* @__PURE__ */ jsxs163("div", {
+    }), /* @__PURE__ */ jsxs164("div", {
       className: "text-ui-fg-subtle flex items-center gap-1.5",
-      children: [displayValue && /* @__PURE__ */ jsxs163("div", {
+      children: [displayValue && /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center gap-1.5",
-        children: [/* @__PURE__ */ jsx260(Text63, {
+        children: [/* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           children: displayValue
-        }), /* @__PURE__ */ jsx260(Text63, {
+        }), /* @__PURE__ */ jsx261(Text64, {
           size: "small",
           leading: "compact",
           children: "\xB7"
         })]
-      }), /* @__PURE__ */ jsx260(Text63, {
+      }), /* @__PURE__ */ jsx261(Text64, {
         size: "small",
         leading: "compact",
         className: "capitalize",
         children: promotion.application_method?.allocation
       })]
-    })] }), /* @__PURE__ */ jsx260(IconButton20, {
+    })] }), /* @__PURE__ */ jsx261(IconButton20, {
       size: "small",
       type: "button",
       variant: "transparent",
       onClick: onRemove,
       isLoading: isPending || isLoading,
-      children: /* @__PURE__ */ jsx260(XMark7, {})
+      children: /* @__PURE__ */ jsx261(XMark7, {})
     })]
   }, promotion.id);
 };
@@ -50300,16 +50387,16 @@ var SalesChannel = () => {
   const { draft_order, isPending, isError, error } = useDraftOrder(id2, { fields: "+sales_channel_id" }, { enabled: !!id2 });
   if (isError) throw error;
   const ISrEADY = !!draft_order && !isPending;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs164(RouteDrawer2, { children: [/* @__PURE__ */ jsxs164(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx261(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Sales Channel" })
-  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx261(Heading67, { children: "Edit Sales Channel" })
+  }), /* @__PURE__ */ jsx261(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260("span", {
+    children: /* @__PURE__ */ jsx261("span", {
       className: "sr-only",
       children: "Update which sales channel the draft order is associated with"
     })
-  })] }), ISrEADY && /* @__PURE__ */ jsx260(SalesChannelForm, { order: draft_order })] });
+  })] }), ISrEADY && /* @__PURE__ */ jsx261(SalesChannelForm, { order: draft_order })] });
 };
 var SalesChannelForm = ({ order }) => {
   const form = useForm32({
@@ -50329,27 +50416,27 @@ var SalesChannelForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx261(RouteDrawer2.Form, {
     form,
-    children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
+    children: /* @__PURE__ */ jsxs164(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit,
-      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsx261(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
-        children: /* @__PURE__ */ jsx260(SalesChannelField, {
+        children: /* @__PURE__ */ jsx261(SalesChannelField, {
           control: form.control,
           order
         })
-      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx261(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx261(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -50374,13 +50461,13 @@ var SalesChannelField = ({ control, order }) => {
     },
     defaultValue: order.sales_channel_id || void 0
   });
-  return /* @__PURE__ */ jsx260(Form$2.Field, {
+  return /* @__PURE__ */ jsx261(Form$2.Field, {
     control,
     name: "sales_channel_id",
     render: ({ field }) => {
-      return /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-        /* @__PURE__ */ jsx260(Form$2.Label, { children: "Sales Channel" }),
-        /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
+      return /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+        /* @__PURE__ */ jsx261(Form$2.Label, { children: "Sales Channel" }),
+        /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Combobox$1, {
           options: salesChannels.options,
           fetchNextPage: salesChannels.fetchNextPage,
           isFetchingNextPage: salesChannels.isFetchingNextPage,
@@ -50389,7 +50476,7 @@ var SalesChannelField = ({ control, order }) => {
           placeholder: "Select sales channel",
           ...field
         }) }),
-        /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+        /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
       ] });
     }
   });
@@ -50406,24 +50493,24 @@ var Shipping = () => {
   if (isError) throw error;
   if (isPreviewError) throw previewError;
   const orderHasItems = (order?.items?.length || 0) > 0;
-  return /* @__PURE__ */ jsx260(RouteFocusModal2, {
+  return /* @__PURE__ */ jsx261(RouteFocusModal2, {
     onClose: onCancel,
-    children: !orderHasItems ? /* @__PURE__ */ jsxs163("div", {
+    children: !orderHasItems ? /* @__PURE__ */ jsxs164("div", {
       className: "flex h-full flex-col overflow-hidden ",
       children: [
-        /* @__PURE__ */ jsx260(RouteFocusModal2.Header, {}),
-        /* @__PURE__ */ jsx260(RouteFocusModal2.Body, {
+        /* @__PURE__ */ jsx261(RouteFocusModal2.Header, {}),
+        /* @__PURE__ */ jsx261(RouteFocusModal2.Body, {
           className: "flex flex-1 flex-col overflow-hidden",
-          children: /* @__PURE__ */ jsx260("div", {
+          children: /* @__PURE__ */ jsx261("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
-            children: /* @__PURE__ */ jsxs163("div", {
+            children: /* @__PURE__ */ jsxs164("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-6 py-16",
-              children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
+              children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Title, {
                 asChild: true,
-                children: /* @__PURE__ */ jsx260(Heading67, { children: "Shipping" })
-              }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
+                children: /* @__PURE__ */ jsx261(Heading67, { children: "Shipping" })
+              }), /* @__PURE__ */ jsx261(RouteFocusModal2.Description, {
                 asChild: true,
-                children: /* @__PURE__ */ jsx260(Text63, {
+                children: /* @__PURE__ */ jsx261(Text64, {
                   size: "small",
                   className: "text-ui-fg-subtle",
                   children: "This draft order currently has no items. Add items to the order before adding shipping."
@@ -50432,9 +50519,9 @@ var Shipping = () => {
             })
           })
         }),
-        /* @__PURE__ */ jsx260(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsx260(RouteFocusModal2.Close, {
+        /* @__PURE__ */ jsx261(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsx261(RouteFocusModal2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
@@ -50442,18 +50529,18 @@ var Shipping = () => {
           })
         }) })
       ]
-    }) : preview && !isPreviewPending && order && !isPending ? /* @__PURE__ */ jsx260(ShippingForm, {
+    }) : preview && !isPreviewPending && order && !isPending ? /* @__PURE__ */ jsx261(ShippingForm, {
       preview,
       order
-    }) : /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
+    }) : /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Title, {
       asChild: true,
-      children: /* @__PURE__ */ jsx260("span", {
+      children: /* @__PURE__ */ jsx261("span", {
         className: "sr-only",
         children: "Edit Shipping"
       })
-    }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
+    }), /* @__PURE__ */ jsx261(RouteFocusModal2.Description, {
       asChild: true,
-      children: /* @__PURE__ */ jsx260("span", {
+      children: /* @__PURE__ */ jsx261("span", {
         className: "sr-only",
         children: "Loading data for the draft order, please wait..."
       })
@@ -50462,8 +50549,8 @@ var Shipping = () => {
 };
 var ShippingForm = ({ preview, order }) => {
   const { setIsOpen } = useStackedModal2();
-  const [isSubmitting, setIsSubmitting] = useState86(false);
-  const [data, setData] = useState86(null);
+  const [isSubmitting, setIsSubmitting] = useState87(false);
+  const [data, setData] = useState87(null);
   const appliedShippingOptionIds = preview.shipping_methods?.map((method) => method.shipping_option_id).filter(Boolean);
   const { shipping_options } = useShippingOptions2({
     id: appliedShippingOptionIds,
@@ -50521,53 +50608,53 @@ var ShippingForm = ({ preview, order }) => {
     isSubmitting,
     onSubmit
   ]);
-  useEffect60(() => {
+  useEffect62(() => {
     document.addEventListener("keydown", onKeydown);
     return () => {
       document.removeEventListener("keydown", onKeydown);
     };
   }, [onKeydown]);
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex h-full flex-col overflow-hidden",
     children: [
-      /* @__PURE__ */ jsx260(RouteFocusModal2.Header, {}),
-      /* @__PURE__ */ jsxs163(RouteFocusModal2.Body, {
+      /* @__PURE__ */ jsx261(RouteFocusModal2.Header, {}),
+      /* @__PURE__ */ jsxs164(RouteFocusModal2.Body, {
         className: "flex flex-1 flex-col overflow-hidden",
-        children: [/* @__PURE__ */ jsx260("div", {
+        children: [/* @__PURE__ */ jsx261("div", {
           className: "flex flex-1 flex-col items-center overflow-y-auto",
-          children: /* @__PURE__ */ jsxs163("div", {
+          children: /* @__PURE__ */ jsxs164("div", {
             className: "flex w-full max-w-[720px] flex-col gap-y-6 px-6 py-16",
             children: [
-              /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
+              /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Title, {
                 asChild: true,
-                children: /* @__PURE__ */ jsx260(Heading67, { children: "Shipping" })
-              }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
+                children: /* @__PURE__ */ jsx261(Heading67, { children: "Shipping" })
+              }), /* @__PURE__ */ jsx261(RouteFocusModal2.Description, {
                 asChild: true,
-                children: /* @__PURE__ */ jsx260(Text63, {
+                children: /* @__PURE__ */ jsx261(Text64, {
                   size: "small",
                   className: "text-ui-fg-subtle",
                   children: "Choose which shipping method(s) to use for the items in the order."
                 })
               })] }),
-              /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-              /* @__PURE__ */ jsx260(Accordion.Root, {
+              /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+              /* @__PURE__ */ jsx261(Accordion.Root, {
                 type: "multiple",
-                children: /* @__PURE__ */ jsxs163("div", {
+                children: /* @__PURE__ */ jsxs164("div", {
                   className: "bg-ui-bg-subtle shadow-elevation-card-rest rounded-xl",
-                  children: [/* @__PURE__ */ jsxs163("div", {
+                  children: [/* @__PURE__ */ jsxs164("div", {
                     className: "flex items-center justify-between px-4 py-2",
-                    children: [/* @__PURE__ */ jsx260(Text63, {
+                    children: [/* @__PURE__ */ jsx261(Text64, {
                       size: "xsmall",
                       weight: "plus",
                       className: "text-ui-fg-muted",
                       children: "Shipping profile"
-                    }), /* @__PURE__ */ jsx260(Text63, {
+                    }), /* @__PURE__ */ jsx261(Text64, {
                       size: "xsmall",
                       weight: "plus",
                       className: "text-ui-fg-muted",
                       children: "Action"
                     })]
-                  }), /* @__PURE__ */ jsx260("div", {
+                  }), /* @__PURE__ */ jsx261("div", {
                     className: "px-[5px] pb-[5px]",
                     children: uniqueShippingProfiles.map((profile) => {
                       const items = getItemsWithShippingProfile(profile.id, order.items);
@@ -50575,38 +50662,38 @@ var ShippingForm = ({ preview, order }) => {
                       const shippingOption = shipping_options?.find((option) => option.shipping_profile_id === profile.id);
                       const shippingMethod = preview.shipping_methods.find((method) => method.shipping_option_id === shippingOption?.id);
                       const addShippingMethodAction = shippingMethod?.actions?.find((action) => action.action === "SHIPPING_ADD");
-                      return /* @__PURE__ */ jsxs163(Accordion.Item, {
+                      return /* @__PURE__ */ jsxs164(Accordion.Item, {
                         value: profile.id,
                         className: "bg-ui-bg-base shadow-elevation-card-rest rounded-lg",
-                        children: [/* @__PURE__ */ jsxs163("div", {
+                        children: [/* @__PURE__ */ jsxs164("div", {
                           className: "flex items-center justify-between gap-3 px-3 py-2",
-                          children: [/* @__PURE__ */ jsxs163("div", {
+                          children: [/* @__PURE__ */ jsxs164("div", {
                             className: "flex w-full items-center gap-x-3 overflow-hidden",
-                            children: [/* @__PURE__ */ jsx260(Accordion.Trigger, {
+                            children: [/* @__PURE__ */ jsx261(Accordion.Trigger, {
                               asChild: true,
-                              children: /* @__PURE__ */ jsx260(IconButton20, {
+                              children: /* @__PURE__ */ jsx261(IconButton20, {
                                 size: "2xsmall",
                                 variant: "transparent",
                                 className: "group/trigger",
                                 disabled: !hasItems,
-                                children: /* @__PURE__ */ jsx260(TriangleRightMini, { className: "transition-transform group-data-[state=open]/trigger:rotate-90" })
+                                children: /* @__PURE__ */ jsx261(TriangleRightMini, { className: "transition-transform group-data-[state=open]/trigger:rotate-90" })
                               })
-                            }), !shippingOption ? /* @__PURE__ */ jsxs163("div", {
+                            }), !shippingOption ? /* @__PURE__ */ jsxs164("div", {
                               className: "flex items-center gap-x-3",
-                              children: [/* @__PURE__ */ jsx260("div", {
+                              children: [/* @__PURE__ */ jsx261("div", {
                                 className: "shadow-borders-base flex size-7 items-center justify-center rounded-md",
-                                children: /* @__PURE__ */ jsx260("div", {
+                                children: /* @__PURE__ */ jsx261("div", {
                                   className: "bg-ui-bg-component-hover flex size-6 items-center justify-center rounded-sm",
-                                  children: /* @__PURE__ */ jsx260(Shopping, { className: "text-ui-fg-subtle" })
+                                  children: /* @__PURE__ */ jsx261(Shopping, { className: "text-ui-fg-subtle" })
                                 })
-                              }), /* @__PURE__ */ jsxs163("div", {
+                              }), /* @__PURE__ */ jsxs164("div", {
                                 className: "flex flex-1 flex-col",
-                                children: [/* @__PURE__ */ jsx260(Text63, {
+                                children: [/* @__PURE__ */ jsx261(Text64, {
                                   size: "small",
                                   weight: "plus",
                                   leading: "compact",
                                   children: profile.name
-                                }), /* @__PURE__ */ jsxs163(Text63, {
+                                }), /* @__PURE__ */ jsxs164(Text64, {
                                   size: "small",
                                   leading: "compact",
                                   className: "text-ui-fg-subtle",
@@ -50617,15 +50704,15 @@ var ShippingForm = ({ preview, order }) => {
                                   ]
                                 })]
                               })]
-                            }) : /* @__PURE__ */ jsxs163("div", {
+                            }) : /* @__PURE__ */ jsxs164("div", {
                               className: "flex w-full flex-1 items-center gap-[5px] overflow-hidden max-sm:flex-col max-sm:items-start",
                               children: [
-                                /* @__PURE__ */ jsx260(Tooltip32, {
-                                  content: /* @__PURE__ */ jsx260("ul", { children: items.map((item) => /* @__PURE__ */ jsx260("li", { children: `${item.quantity}x ${item.variant?.product?.title} (${item.variant?.title})` }, item.id)) }),
-                                  children: /* @__PURE__ */ jsxs163(Badge21, {
+                                /* @__PURE__ */ jsx261(Tooltip32, {
+                                  content: /* @__PURE__ */ jsx261("ul", { children: items.map((item) => /* @__PURE__ */ jsx261("li", { children: `${item.quantity}x ${item.variant?.product?.title} (${item.variant?.title})` }, item.id)) }),
+                                  children: /* @__PURE__ */ jsxs164(Badge22, {
                                     className: "flex cursor-default items-center gap-x-[3px] overflow-hidden",
                                     size: "xsmall",
-                                    children: [/* @__PURE__ */ jsx260(Shopping, { className: "shrink-0" }), /* @__PURE__ */ jsxs163("span", {
+                                    children: [/* @__PURE__ */ jsx261(Shopping, { className: "shrink-0" }), /* @__PURE__ */ jsxs164("span", {
                                       className: "truncate",
                                       children: [
                                         items.reduce((acc, item) => acc + item.quantity, 0),
@@ -50636,23 +50723,23 @@ var ShippingForm = ({ preview, order }) => {
                                     })]
                                   })
                                 }),
-                                /* @__PURE__ */ jsx260(Tooltip32, {
+                                /* @__PURE__ */ jsx261(Tooltip32, {
                                   content: shippingOption.service_zone?.fulfillment_set?.location?.name,
-                                  children: /* @__PURE__ */ jsxs163(Badge21, {
+                                  children: /* @__PURE__ */ jsxs164(Badge22, {
                                     className: "flex cursor-default items-center gap-x-[3px] overflow-hidden",
                                     size: "xsmall",
-                                    children: [/* @__PURE__ */ jsx260(Buildings2, { className: "shrink-0" }), /* @__PURE__ */ jsx260("span", {
+                                    children: [/* @__PURE__ */ jsx261(Buildings2, { className: "shrink-0" }), /* @__PURE__ */ jsx261("span", {
                                       className: "truncate",
                                       children: shippingOption.service_zone?.fulfillment_set?.location?.name
                                     })]
                                   })
                                 }),
-                                /* @__PURE__ */ jsx260(Tooltip32, {
+                                /* @__PURE__ */ jsx261(Tooltip32, {
                                   content: shippingOption.name,
-                                  children: /* @__PURE__ */ jsxs163(Badge21, {
+                                  children: /* @__PURE__ */ jsxs164(Badge22, {
                                     className: "flex cursor-default items-center gap-x-[3px] overflow-hidden",
                                     size: "xsmall",
-                                    children: [/* @__PURE__ */ jsx260(TruckFast, { className: "shrink-0" }), /* @__PURE__ */ jsx260("span", {
+                                    children: [/* @__PURE__ */ jsx261(TruckFast, { className: "shrink-0" }), /* @__PURE__ */ jsx261("span", {
                                       className: "truncate",
                                       children: shippingOption.name
                                     })]
@@ -50660,9 +50747,9 @@ var ShippingForm = ({ preview, order }) => {
                                 })
                               ]
                             })]
-                          }), shippingOption ? /* @__PURE__ */ jsx260(ActionMenu2, { groups: [{ actions: [hasItems ? {
+                          }), shippingOption ? /* @__PURE__ */ jsx261(ActionMenu2, { groups: [{ actions: [hasItems ? {
                             label: "Edit shipping option",
-                            icon: /* @__PURE__ */ jsx260(Channels, {}),
+                            icon: /* @__PURE__ */ jsx261(Channels, {}),
                             onClick: () => {
                               setIsOpen(STACKED_FOCUS_MODAL_ID, true);
                               setData({
@@ -50673,43 +50760,43 @@ var ShippingForm = ({ preview, order }) => {
                             }
                           } : void 0, {
                             label: "Remove shipping option",
-                            icon: /* @__PURE__ */ jsx260(Trash12, {}),
+                            icon: /* @__PURE__ */ jsx261(Trash12, {}),
                             onClick: () => {
                               if (shippingMethod) {
                                 if (addShippingMethodAction) removeActionShippingMethod(addShippingMethodAction.id);
                                 else removeShippingMethod(shippingMethod.id);
                               }
                             }
-                          }].filter(Boolean) }] }) : /* @__PURE__ */ jsx260(StackedModalTrigger, {
+                          }].filter(Boolean) }] }) : /* @__PURE__ */ jsx261(StackedModalTrigger, {
                             shippingProfileId: profile.id,
                             shippingOption,
                             shippingMethod,
                             setData,
                             children: "Add shipping option"
                           })]
-                        }), /* @__PURE__ */ jsxs163(Accordion.Content, { children: [/* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }), items.map((item, idx) => {
-                          return /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163("div", {
+                        }), /* @__PURE__ */ jsxs164(Accordion.Content, { children: [/* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }), items.map((item, idx) => {
+                          return /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsxs164("div", {
                             className: "flex items-center gap-x-3 px-3",
-                            children: [/* @__PURE__ */ jsx260("div", {
+                            children: [/* @__PURE__ */ jsx261("div", {
                               className: "flex h-[56px] w-5 flex-col items-center justify-center",
-                              children: /* @__PURE__ */ jsx260(Divider7, {
+                              children: /* @__PURE__ */ jsx261(Divider7, {
                                 variant: "dashed",
                                 orientation: "vertical"
                               })
-                            }), /* @__PURE__ */ jsxs163("div", {
+                            }), /* @__PURE__ */ jsxs164("div", {
                               className: "flex items-center gap-x-3 py-2",
                               children: [
-                                /* @__PURE__ */ jsx260("div", {
+                                /* @__PURE__ */ jsx261("div", {
                                   className: "flex size-7 items-center justify-center tabular-nums",
-                                  children: /* @__PURE__ */ jsxs163(Text63, {
+                                  children: /* @__PURE__ */ jsxs164(Text64, {
                                     size: "small",
                                     leading: "compact",
                                     className: "text-ui-fg-subtle",
                                     children: [item.quantity, "x"]
                                   })
                                 }),
-                                /* @__PURE__ */ jsx260(Thumbnail2, { thumbnail: item.thumbnail }),
-                                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsxs163(Text63, {
+                                /* @__PURE__ */ jsx261(Thumbnail2, { thumbnail: item.thumbnail }),
+                                /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsxs164(Text64, {
                                   size: "small",
                                   leading: "compact",
                                   weight: "plus",
@@ -50719,7 +50806,7 @@ var ShippingForm = ({ preview, order }) => {
                                     item.variant?.title,
                                     ")"
                                   ]
-                                }), /* @__PURE__ */ jsx260(Text63, {
+                                }), /* @__PURE__ */ jsx261(Text64, {
                                   size: "small",
                                   leading: "compact",
                                   className: "text-ui-fg-subtle",
@@ -50727,7 +50814,7 @@ var ShippingForm = ({ preview, order }) => {
                                 })] })
                               ]
                             })]
-                          }, item.id), idx !== items.length - 1 && /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" })] }, item.id);
+                          }, item.id), idx !== items.length - 1 && /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" })] }, item.id);
                         })] })]
                       }, profile.id);
                     })
@@ -50736,30 +50823,30 @@ var ShippingForm = ({ preview, order }) => {
               })
             ]
           })
-        }), /* @__PURE__ */ jsx260(StackedFocusModal2, {
+        }), /* @__PURE__ */ jsx261(StackedFocusModal2, {
           id: STACKED_FOCUS_MODAL_ID,
           onOpenChangeCallback: (open) => {
             if (!open) setData(null);
             return open;
           },
-          children: data && /* @__PURE__ */ jsx260(ShippingProfileForm, {
+          children: data && /* @__PURE__ */ jsx261(ShippingProfileForm, {
             data,
             order,
             preview
           })
         })]
       }),
-      /* @__PURE__ */ jsx260(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      /* @__PURE__ */ jsx261(RouteFocusModal2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Close, {
+        children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             type: "button",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "button",
           isLoading: isSubmitting,
@@ -50786,7 +50873,7 @@ var StackedModalTrigger = ({ shippingProfileId, shippingOption, shippingMethod, 
       });
     }
   };
-  return /* @__PURE__ */ jsx260(Button64, {
+  return /* @__PURE__ */ jsx261(Button64, {
     size: "small",
     variant: "secondary",
     onClick: onToggle,
@@ -50838,49 +50925,49 @@ var ShippingProfileForm = ({ data, order, preview }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx260(StackedFocusModal2.Content, { children: /* @__PURE__ */ jsx260(Form$2, {
+  return /* @__PURE__ */ jsx261(StackedFocusModal2.Content, { children: /* @__PURE__ */ jsx261(Form$2, {
     ...form,
-    children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
+    children: /* @__PURE__ */ jsxs164(KeyboundForm2, {
       className: "flex h-full flex-col overflow-hidden",
       onSubmit,
       children: [
-        /* @__PURE__ */ jsx260(StackedFocusModal2.Header, {}),
-        /* @__PURE__ */ jsx260(StackedFocusModal2.Body, {
+        /* @__PURE__ */ jsx261(StackedFocusModal2.Header, {}),
+        /* @__PURE__ */ jsx261(StackedFocusModal2.Body, {
           className: "flex flex-1 flex-col overflow-hidden",
-          children: /* @__PURE__ */ jsx260("div", {
+          children: /* @__PURE__ */ jsx261("div", {
             className: "flex flex-1 flex-col items-center overflow-y-auto",
-            children: /* @__PURE__ */ jsxs163("div", {
+            children: /* @__PURE__ */ jsxs164("div", {
               className: "flex w-full max-w-[720px] flex-col gap-y-6 px-6 py-16",
               children: [
-                /* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(RouteFocusModal2.Title, {
+                /* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(RouteFocusModal2.Title, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx260(Heading67, { children: "Shipping" })
-                }), /* @__PURE__ */ jsx260(RouteFocusModal2.Description, {
+                  children: /* @__PURE__ */ jsx261(Heading67, { children: "Shipping" })
+                }), /* @__PURE__ */ jsx261(RouteFocusModal2.Description, {
                   asChild: true,
-                  children: /* @__PURE__ */ jsx260(Text63, {
+                  children: /* @__PURE__ */ jsx261(Text64, {
                     size: "small",
                     className: "text-ui-fg-subtle",
                     children: "Add a shipping method for the selected shipping profile. You can see the items that will be shipped using this method in the preview below."
                   })
                 })] }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260(LocationField, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261(LocationField, {
                   control: form.control,
                   setValue: form.setValue
                 }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260(ShippingOptionField, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261(ShippingOptionField, {
                   shippingProfileId: data.shippingProfileId,
                   preview,
                   control: form.control
                 }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260(CustomAmountField, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261(CustomAmountField, {
                   control: form.control,
                   currencyCode: order.currency_code
                 }),
-                /* @__PURE__ */ jsx260(Divider7, { variant: "dashed" }),
-                /* @__PURE__ */ jsx260(ItemsPreview, {
+                /* @__PURE__ */ jsx261(Divider7, { variant: "dashed" }),
+                /* @__PURE__ */ jsx261(ItemsPreview, {
                   order,
                   shippingProfileId: data.shippingProfileId
                 })
@@ -50888,17 +50975,17 @@ var ShippingProfileForm = ({ data, order, preview }) => {
             })
           })
         }),
-        /* @__PURE__ */ jsx260(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsx261(StackedFocusModal2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
           className: "flex justify-end gap-x-2",
-          children: [/* @__PURE__ */ jsx260(StackedFocusModal2.Close, {
+          children: [/* @__PURE__ */ jsx261(StackedFocusModal2.Close, {
             asChild: true,
-            children: /* @__PURE__ */ jsx260(Button64, {
+            children: /* @__PURE__ */ jsx261(Button64, {
               size: "small",
               variant: "secondary",
               type: "button",
               children: "Cancel"
             })
-          }), /* @__PURE__ */ jsx260(Button64, {
+          }), /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             type: "submit",
             isLoading: isPending || isUpdatingShippingMethod,
@@ -50916,55 +51003,55 @@ var shippingMethodSchema = z21.object({
 });
 var ItemsPreview = ({ order, shippingProfileId }) => {
   const matches = order.items.filter((item) => item.variant?.product?.shipping_profile?.id === shippingProfileId);
-  return /* @__PURE__ */ jsxs163("div", {
+  return /* @__PURE__ */ jsxs164("div", {
     className: "flex flex-col gap-y-6",
-    children: [/* @__PURE__ */ jsx260("div", {
+    children: [/* @__PURE__ */ jsx261("div", {
       className: "grid grid-cols-2 items-center gap-3",
-      children: /* @__PURE__ */ jsxs163("div", {
+      children: /* @__PURE__ */ jsxs164("div", {
         className: "flex flex-col",
-        children: [/* @__PURE__ */ jsx260(Text63, {
+        children: [/* @__PURE__ */ jsx261(Text64, {
           size: "small",
           weight: "plus",
           leading: "compact",
           children: "Items to ship"
-        }), /* @__PURE__ */ jsx260(Text63, {
+        }), /* @__PURE__ */ jsx261(Text64, {
           size: "small",
           className: "text-ui-fg-subtle",
           children: "Items with the selected shipping profile."
         })]
       })
-    }), /* @__PURE__ */ jsxs163("div", {
+    }), /* @__PURE__ */ jsxs164("div", {
       className: "bg-ui-bg-subtle shadow-elevation-card-rest rounded-xl",
-      children: [/* @__PURE__ */ jsxs163("div", {
+      children: [/* @__PURE__ */ jsxs164("div", {
         className: "text-ui-fg-muted grid grid-cols-2 gap-3 px-4 py-2",
-        children: [/* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
+        children: [/* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Text64, {
           size: "small",
           weight: "plus",
           children: "Item"
-        }) }), /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Text63, {
+        }) }), /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Text64, {
           size: "small",
           weight: "plus",
           children: "Quantity"
         }) })]
-      }), /* @__PURE__ */ jsx260("div", {
+      }), /* @__PURE__ */ jsx261("div", {
         className: "flex flex-col gap-y-1.5 px-[5px] pb-[5px]",
-        children: matches.length > 0 ? matches?.map((item) => /* @__PURE__ */ jsxs163("div", {
+        children: matches.length > 0 ? matches?.map((item) => /* @__PURE__ */ jsxs164("div", {
           className: "bg-ui-bg-base shadow-elevation-card-rest grid grid-cols-2 items-center gap-3 rounded-lg px-4 py-2",
-          children: [/* @__PURE__ */ jsxs163("div", {
+          children: [/* @__PURE__ */ jsxs164("div", {
             className: "flex items-center gap-x-3",
-            children: [/* @__PURE__ */ jsx260(Thumbnail2, {
+            children: [/* @__PURE__ */ jsx261(Thumbnail2, {
               thumbnail: item.thumbnail,
               alt: item.product_title ?? void 0
-            }), /* @__PURE__ */ jsxs163("div", {
+            }), /* @__PURE__ */ jsxs164("div", {
               className: "flex flex-col",
-              children: [/* @__PURE__ */ jsxs163("div", {
+              children: [/* @__PURE__ */ jsxs164("div", {
                 className: "flex items-center gap-x-1",
-                children: [/* @__PURE__ */ jsx260(Text63, {
+                children: [/* @__PURE__ */ jsx261(Text64, {
                   size: "small",
                   weight: "plus",
                   leading: "compact",
                   children: item.product_title
-                }), /* @__PURE__ */ jsxs163(Text63, {
+                }), /* @__PURE__ */ jsxs164(Text64, {
                   size: "small",
                   leading: "compact",
                   className: "text-ui-fg-subtle",
@@ -50974,27 +51061,27 @@ var ItemsPreview = ({ order, shippingProfileId }) => {
                     ")"
                   ]
                 })]
-              }), /* @__PURE__ */ jsx260(Text63, {
+              }), /* @__PURE__ */ jsx261(Text64, {
                 size: "small",
                 leading: "compact",
                 className: "text-ui-fg-subtle",
                 children: item.variant_sku
               })]
             })]
-          }), /* @__PURE__ */ jsxs163(Text63, {
+          }), /* @__PURE__ */ jsxs164(Text64, {
             size: "small",
             leading: "compact",
             className: "text-ui-fg-subtle",
             children: [item.quantity, "x"]
           })]
-        }, item.id)) : /* @__PURE__ */ jsxs163("div", {
+        }, item.id)) : /* @__PURE__ */ jsxs164("div", {
           className: "bg-ui-bg-base shadow-elevation-card-rest flex flex-col items-center justify-center gap-1 gap-x-3 rounded-lg p-4",
-          children: [/* @__PURE__ */ jsx260(Text63, {
+          children: [/* @__PURE__ */ jsx261(Text64, {
             size: "small",
             weight: "plus",
             leading: "compact",
             children: "No items found"
-          }), /* @__PURE__ */ jsxs163(Text63, {
+          }), /* @__PURE__ */ jsxs164(Text64, {
             size: "small",
             className: "text-ui-fg-subtle",
             children: [
@@ -51022,13 +51109,13 @@ var LocationField = ({ control, setValue: setValue2 }) => {
       }));
     }
   });
-  return /* @__PURE__ */ jsx260(Form$2.Field, {
+  return /* @__PURE__ */ jsx261(Form$2.Field, {
     control,
     name: "location_id",
     render: ({ field: { onChange, ...field } }) => {
-      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+      return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
         className: "grid grid-cols-2 gap-x-3",
-        children: [/* @__PURE__ */ jsxs163("div", { children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Location" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose where you want to ship the items from." })] }), /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
+        children: [/* @__PURE__ */ jsxs164("div", { children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "Location" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Choose where you want to ship the items from." })] }), /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Combobox$1, {
           options: locations.options,
           fetchNextPage: locations.fetchNextPage,
           isFetchingNextPage: locations.isFetchingNextPage,
@@ -51080,19 +51167,19 @@ var ShippingOptionField = ({ shippingProfileId, preview, control }) => {
     defaultValue: preview.shipping_methods[0]?.shipping_option_id || void 0
   });
   const tooltipContent = !locationId && !shippingProfileId ? "Choose a location and shipping profile first." : !locationId ? "Choose a location first." : "Choose a shipping profile first.";
-  return /* @__PURE__ */ jsx260(Form$2.Field, {
+  return /* @__PURE__ */ jsx261(Form$2.Field, {
     control,
     name: "shipping_option_id",
     render: ({ field }) => {
-      return /* @__PURE__ */ jsx260(Form$2.Item, { children: /* @__PURE__ */ jsxs163("div", {
+      return /* @__PURE__ */ jsx261(Form$2.Item, { children: /* @__PURE__ */ jsxs164("div", {
         className: "grid grid-cols-2 gap-x-3",
-        children: [/* @__PURE__ */ jsxs163("div", {
+        children: [/* @__PURE__ */ jsxs164("div", {
           className: "flex flex-col",
-          children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "Shipping option" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Choose the shipping option to use." })]
-        }), /* @__PURE__ */ jsx260(ConditionalTooltip2, {
+          children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "Shipping option" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Choose the shipping option to use." })]
+        }), /* @__PURE__ */ jsx261(ConditionalTooltip2, {
           content: tooltipContent,
           showTooltip: !locationId || !shippingProfileId,
-          children: /* @__PURE__ */ jsx260("div", { children: /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
+          children: /* @__PURE__ */ jsx261("div", { children: /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Combobox$1, {
             options: shippingOptions.options,
             fetchNextPage: shippingOptions.fetchNextPage,
             isFetchingNextPage: shippingOptions.isFetchingNextPage,
@@ -51108,19 +51195,19 @@ var ShippingOptionField = ({ shippingProfileId, preview, control }) => {
   });
 };
 var CustomAmountField = ({ control, currencyCode }) => {
-  return /* @__PURE__ */ jsx260(Form$2.Field, {
+  return /* @__PURE__ */ jsx261(Form$2.Field, {
     control,
     name: "custom_amount",
     render: ({ field: { onChange, ...field } }) => {
-      return /* @__PURE__ */ jsxs163("div", {
+      return /* @__PURE__ */ jsxs164("div", {
         className: "grid grid-cols-2 gap-x-3",
-        children: [/* @__PURE__ */ jsxs163("div", {
+        children: [/* @__PURE__ */ jsxs164("div", {
           className: "flex flex-col",
-          children: [/* @__PURE__ */ jsx260(Form$2.Label, {
+          children: [/* @__PURE__ */ jsx261(Form$2.Label, {
             optional: true,
             children: "Custom amount"
-          }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "Set a custom amount for the shipping option." })]
-        }), /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CurrencyInput13, {
+          }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "Set a custom amount for the shipping option." })]
+        }), /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(CurrencyInput13, {
           ...field,
           onValueChange: (value2) => onChange(value2),
           symbol: getNativeSymbol2(currencyCode),
@@ -51136,16 +51223,16 @@ var ShippingAddress = () => {
   const { order, isPending, isError, error } = useOrder2(id2, { fields: "+shipping_address" });
   if (isError) throw error;
   const isReady = !isPending && !!order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs164(RouteDrawer2, { children: [/* @__PURE__ */ jsxs164(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx261(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260(Heading67, { children: "Edit Shipping Address" })
-  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx261(Heading67, { children: "Edit Shipping Address" })
+  }), /* @__PURE__ */ jsx261(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260("span", {
+    children: /* @__PURE__ */ jsx261("span", {
       className: "sr-only",
       children: "Edit the shipping address for the draft order"
     })
-  })] }), isReady && /* @__PURE__ */ jsx260(ShippingAddressForm, { order })] });
+  })] }), isReady && /* @__PURE__ */ jsx261(ShippingAddressForm, { order })] });
 };
 var ShippingAddressForm = ({ order }) => {
   const form = useForm32({
@@ -51186,134 +51273,134 @@ var ShippingAddressForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx261(RouteDrawer2.Form, {
     form,
-    children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
+    children: /* @__PURE__ */ jsxs164(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit,
-      children: [/* @__PURE__ */ jsx260(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsx261(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
-        children: /* @__PURE__ */ jsxs163("div", {
+        children: /* @__PURE__ */ jsxs164("div", {
           className: "flex flex-col gap-y-4",
           children: [
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "country_code",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, { children: "Country" }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(CountrySelect2, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, { children: "Country" }),
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(CountrySelect2, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsxs163("div", {
+            /* @__PURE__ */ jsxs164("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx261(Form$2.Field, {
                 control: form.control,
                 name: "first_name",
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "First name" }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, { children: "First name" }),
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx260(Form$2.Field, {
+              }), /* @__PURE__ */ jsx261(Form$2.Field, {
                 control: form.control,
                 name: "last_name",
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "Last name" }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, { children: "Last name" }),
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "company",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   children: "Company"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "address_1",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, { children: "Address" }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, { children: "Address" }),
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "address_2",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   children: "Apartment, suite, etc."
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsxs163("div", {
+            /* @__PURE__ */ jsxs164("div", {
               className: "grid grid-cols-2 gap-4",
-              children: [/* @__PURE__ */ jsx260(Form$2.Field, {
+              children: [/* @__PURE__ */ jsx261(Form$2.Field, {
                 control: form.control,
                 name: "postal_code",
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "Postal code" }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, { children: "Postal code" }),
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
-              }), /* @__PURE__ */ jsx260(Form$2.Field, {
+              }), /* @__PURE__ */ jsx261(Form$2.Field, {
                 control: form.control,
                 name: "city",
-                render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                  /* @__PURE__ */ jsx260(Form$2.Label, { children: "City" }),
-                  /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                  /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                  /* @__PURE__ */ jsx261(Form$2.Label, { children: "City" }),
+                  /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                  /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
                 ] })
               })]
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "province",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   children: "Province / State"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             }),
-            /* @__PURE__ */ jsx260(Form$2.Field, {
+            /* @__PURE__ */ jsx261(Form$2.Field, {
               control: form.control,
               name: "phone",
-              render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, { children: [
-                /* @__PURE__ */ jsx260(Form$2.Label, {
+              render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, { children: [
+                /* @__PURE__ */ jsx261(Form$2.Label, {
                   optional: true,
                   children: "Phone"
                 }),
-                /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Input33, { ...field }) }),
-                /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+                /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Input33, { ...field }) }),
+                /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
               ] })
             })
           ]
         })
-      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx261(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex justify-end gap-2",
-        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx261(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             size: "small",
             variant: "secondary",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -51330,16 +51417,16 @@ var TransferOwnership = () => {
   const { draft_order, isPending, isError, error } = useDraftOrder(id2, { fields: "id,customer_id,customer.*" });
   if (isError) throw error;
   const isReady = !isPending && !!draft_order;
-  return /* @__PURE__ */ jsxs163(RouteDrawer2, { children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx260(RouteDrawer2.Title, {
+  return /* @__PURE__ */ jsxs164(RouteDrawer2, { children: [/* @__PURE__ */ jsxs164(RouteDrawer2.Header, { children: [/* @__PURE__ */ jsx261(RouteDrawer2.Title, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260(Heading67, { children: "Transfer Ownership" })
-  }), /* @__PURE__ */ jsx260(RouteDrawer2.Description, {
+    children: /* @__PURE__ */ jsx261(Heading67, { children: "Transfer Ownership" })
+  }), /* @__PURE__ */ jsx261(RouteDrawer2.Description, {
     asChild: true,
-    children: /* @__PURE__ */ jsx260("span", {
+    children: /* @__PURE__ */ jsx261("span", {
       className: "sr-only",
       children: "Transfer the ownership of this draft order to a new customer"
     })
-  })] }), isReady && /* @__PURE__ */ jsx260(TransferOwnershipForm, { order: draft_order })] });
+  })] }), isReady && /* @__PURE__ */ jsx261(TransferOwnershipForm, { order: draft_order })] });
 };
 var TransferOwnershipForm = ({ order }) => {
   const form = useForm32({
@@ -51364,55 +51451,55 @@ var TransferOwnershipForm = ({ order }) => {
       }
     });
   });
-  return /* @__PURE__ */ jsx260(RouteDrawer2.Form, {
+  return /* @__PURE__ */ jsx261(RouteDrawer2.Form, {
     form,
-    children: /* @__PURE__ */ jsxs163(KeyboundForm2, {
+    children: /* @__PURE__ */ jsxs164(KeyboundForm2, {
       className: "flex flex-1 flex-col overflow-hidden",
       onSubmit,
-      children: [/* @__PURE__ */ jsxs163(RouteDrawer2.Body, {
+      children: [/* @__PURE__ */ jsxs164(RouteDrawer2.Body, {
         className: "flex flex-col gap-y-6 overflow-y-auto",
         children: [
-          /* @__PURE__ */ jsx260("div", {
+          /* @__PURE__ */ jsx261("div", {
             className: "flex items-center justify-center bg-ui-bg-component rounded-md border",
-            children: /* @__PURE__ */ jsx260(Illustration, {})
+            children: /* @__PURE__ */ jsx261(Illustration, {})
           }),
-          currentCustomer && /* @__PURE__ */ jsxs163("div", {
+          currentCustomer && /* @__PURE__ */ jsxs164("div", {
             className: "flex flex-col gap-y-3",
-            children: [/* @__PURE__ */ jsxs163("div", {
+            children: [/* @__PURE__ */ jsxs164("div", {
               className: "flex flex-col",
-              children: [/* @__PURE__ */ jsx260(Label9, {
+              children: [/* @__PURE__ */ jsx261(Label9, {
                 size: "small",
                 weight: "plus",
                 htmlFor: "current-customer",
                 children: "Current owner"
-              }), /* @__PURE__ */ jsx260(Hint3, { children: "The customer that is currently associated with this draft order." })]
-            }), /* @__PURE__ */ jsxs163(Select8, {
+              }), /* @__PURE__ */ jsx261(Hint3, { children: "The customer that is currently associated with this draft order." })]
+            }), /* @__PURE__ */ jsxs164(Select9, {
               disabled: true,
               value: currentCustomer.value,
-              children: [/* @__PURE__ */ jsx260(Select8.Trigger, {
+              children: [/* @__PURE__ */ jsx261(Select9.Trigger, {
                 id: "current-customer",
-                children: /* @__PURE__ */ jsx260(Select8.Value, {})
-              }), /* @__PURE__ */ jsx260(Select8.Content, { children: /* @__PURE__ */ jsx260(Select8.Item, {
+                children: /* @__PURE__ */ jsx261(Select9.Value, {})
+              }), /* @__PURE__ */ jsx261(Select9.Content, { children: /* @__PURE__ */ jsx261(Select9.Item, {
                 value: currentCustomer.value,
                 children: currentCustomer.label
               }) })]
             })]
           }),
-          /* @__PURE__ */ jsx260(CustomerField, {
+          /* @__PURE__ */ jsx261(CustomerField, {
             control: form.control,
             currentCustomerId: order.customer_id
           })
         ]
-      }), /* @__PURE__ */ jsx260(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs163("div", {
+      }), /* @__PURE__ */ jsx261(RouteDrawer2.Footer, { children: /* @__PURE__ */ jsxs164("div", {
         className: "flex items-center justify-end gap-x-2",
-        children: [/* @__PURE__ */ jsx260(RouteDrawer2.Close, {
+        children: [/* @__PURE__ */ jsx261(RouteDrawer2.Close, {
           asChild: true,
-          children: /* @__PURE__ */ jsx260(Button64, {
+          children: /* @__PURE__ */ jsx261(Button64, {
             variant: "secondary",
             size: "small",
             children: "Cancel"
           })
-        }), /* @__PURE__ */ jsx260(Button64, {
+        }), /* @__PURE__ */ jsx261(Button64, {
           size: "small",
           type: "submit",
           isLoading: isPending,
@@ -51442,17 +51529,17 @@ var CustomerField = ({ control, currentCustomerId }) => {
       });
     }
   });
-  return /* @__PURE__ */ jsx260(Form$2.Field, {
+  return /* @__PURE__ */ jsx261(Form$2.Field, {
     name: "customer_id",
     control,
-    render: ({ field }) => /* @__PURE__ */ jsxs163(Form$2.Item, {
+    render: ({ field }) => /* @__PURE__ */ jsxs164(Form$2.Item, {
       className: "gap-y-3",
       children: [
-        /* @__PURE__ */ jsxs163("div", {
+        /* @__PURE__ */ jsxs164("div", {
           className: "flex flex-col",
-          children: [/* @__PURE__ */ jsx260(Form$2.Label, { children: "New customer" }), /* @__PURE__ */ jsx260(Form$2.Hint, { children: "The customer to transfer this draft order to." })]
+          children: [/* @__PURE__ */ jsx261(Form$2.Label, { children: "New customer" }), /* @__PURE__ */ jsx261(Form$2.Hint, { children: "The customer to transfer this draft order to." })]
         }),
-        /* @__PURE__ */ jsx260(Form$2.Control, { children: /* @__PURE__ */ jsx260(Combobox$1, {
+        /* @__PURE__ */ jsx261(Form$2.Control, { children: /* @__PURE__ */ jsx261(Combobox$1, {
           options: customers.options,
           fetchNextPage: customers.fetchNextPage,
           isFetchingNextPage: customers.isFetchingNextPage,
@@ -51461,20 +51548,20 @@ var CustomerField = ({ control, currentCustomerId }) => {
           placeholder: "Select customer",
           ...field
         }) }),
-        /* @__PURE__ */ jsx260(Form$2.ErrorMessage, {})
+        /* @__PURE__ */ jsx261(Form$2.ErrorMessage, {})
       ]
     })
   });
 };
 var Illustration = () => {
-  return /* @__PURE__ */ jsxs163("svg", {
+  return /* @__PURE__ */ jsxs164("svg", {
     width: "280",
     height: "180",
     viewBox: "0 0 280 180",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg",
     children: [
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         x: "0.00428286",
         y: "-0.742904",
         width: "33.5",
@@ -51485,7 +51572,7 @@ var Illustration = () => {
         stroke: "#52525B",
         strokeWidth: "1.5"
       }),
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         x: "0.00428286",
         y: "-0.742904",
         width: "33.5",
@@ -51496,14 +51583,14 @@ var Illustration = () => {
         stroke: "#52525B",
         strokeWidth: "1.5"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         d: "M180.579 107.142L179.126 107.959",
         stroke: "#52525B",
         strokeWidth: "1.5",
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         opacity: "0.88",
         d: "M182.305 109.546L180.257 109.534",
         stroke: "#52525B",
@@ -51511,7 +51598,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         opacity: "0.75",
         d: "M180.551 111.93L179.108 111.096",
         stroke: "#52525B",
@@ -51519,7 +51606,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         opacity: "0.63",
         d: "M176.347 112.897L176.354 111.73",
         stroke: "#52525B",
@@ -51527,7 +51614,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         opacity: "0.5",
         d: "M172.153 111.881L173.606 111.064",
         stroke: "#52525B",
@@ -51535,7 +51622,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         opacity: "0.38",
         d: "M170.428 109.478L172.476 109.489",
         stroke: "#52525B",
@@ -51543,7 +51630,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         opacity: "0.25",
         d: "M172.181 107.094L173.624 107.928",
         stroke: "#52525B",
@@ -51551,7 +51638,7 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         opacity: "0.13",
         d: "M176.386 106.126L176.379 107.294",
         stroke: "#52525B",
@@ -51559,14 +51646,14 @@ var Illustration = () => {
         strokeLinecap: "round",
         strokeLinejoin: "round"
       }),
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         width: "12",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 196.447 92.2925)",
         fill: "#D4D4D8"
       }),
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         x: "0.00428286",
         y: "-0.742904",
         width: "33.5",
@@ -51577,7 +51664,7 @@ var Illustration = () => {
         stroke: "#52525B",
         strokeWidth: "1.5"
       }),
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         x: "0.00428286",
         y: "-0.742904",
         width: "33.5",
@@ -51588,52 +51675,52 @@ var Illustration = () => {
         stroke: "#52525B",
         strokeWidth: "1.5"
       }),
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         width: "12",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 123.714 50.2691)",
         fill: "#D4D4D8"
       }),
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         width: "17",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 97.5557 66.958)",
         fill: "#D4D4D8"
       }),
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         width: "12",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 93.1978 69.4093)",
         fill: "#D4D4D8"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         d: "M92.3603 63.9563C90.9277 63.1286 88.59 63.1152 87.148 63.9263C85.7059 64.7374 85.6983 66.0702 87.1308 66.8979C88.5634 67.7256 90.9011 67.7391 92.3432 66.928C93.7852 66.1168 93.7929 64.784 92.3603 63.9563ZM88.4382 66.1625C87.7221 65.7488 87.726 65.0822 88.4468 64.6767C89.1676 64.2713 90.3369 64.278 91.0529 64.6917C91.769 65.1055 91.7652 65.7721 91.0444 66.1775C90.3236 66.583 89.1543 66.5762 88.4382 66.1625Z",
         fill: "#A1A1AA"
       }),
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         width: "17",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 109.758 60.0944)",
         fill: "#A1A1AA"
       }),
-      /* @__PURE__ */ jsx260("rect", {
+      /* @__PURE__ */ jsx261("rect", {
         width: "12",
         height: "3",
         rx: "1.5",
         transform: "matrix(0.865865 0.500278 -0.871576 0.490261 105.4 62.5457)",
         fill: "#A1A1AA"
       }),
-      /* @__PURE__ */ jsx260("path", {
+      /* @__PURE__ */ jsx261("path", {
         d: "M104.562 57.0927C103.13 56.265 100.792 56.2515 99.3501 57.0626C97.9081 57.8738 97.9004 59.2065 99.333 60.0343C100.766 60.862 103.103 60.8754 104.545 60.0643C105.987 59.2532 105.995 57.9204 104.562 57.0927ZM103.858 58.8972L100.815 59.1265C100.683 59.1367 100.55 59.1134 100.449 59.063C100.44 59.0585 100.432 59.0545 100.425 59.05C100.339 59.0005 100.29 58.9336 100.291 58.8637L100.294 58.1201C100.294 57.9752 100.501 57.8585 100.756 57.86C101.01 57.8615 101.217 57.98 101.216 58.1256L101.214 58.5669L103.732 58.3769C103.984 58.3578 104.217 58.4584 104.251 58.603C104.286 58.7468 104.11 58.8788 103.858 58.8977L103.858 58.8972Z",
         fill: "#52525B"
       }),
-      /* @__PURE__ */ jsx260("g", {
+      /* @__PURE__ */ jsx261("g", {
         clipPath: "url(#clip0_20915_38670)",
-        children: /* @__PURE__ */ jsx260("path", {
+        children: /* @__PURE__ */ jsx261("path", {
           d: "M133.106 81.8022L140.49 81.8447L140.515 77.6349",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51641,9 +51728,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx260("g", {
+      /* @__PURE__ */ jsx261("g", {
         clipPath: "url(#clip1_20915_38670)",
-        children: /* @__PURE__ */ jsx260("path", {
+        children: /* @__PURE__ */ jsx261("path", {
           d: "M143.496 87.8055L150.881 87.8481L150.905 83.6383",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51651,9 +51738,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx260("g", {
+      /* @__PURE__ */ jsx261("g", {
         clipPath: "url(#clip2_20915_38670)",
-        children: /* @__PURE__ */ jsx260("path", {
+        children: /* @__PURE__ */ jsx261("path", {
           d: "M153.887 93.8088L161.271 93.8514L161.295 89.6416",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51661,9 +51748,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx260("g", {
+      /* @__PURE__ */ jsx261("g", {
         clipPath: "url(#clip3_20915_38670)",
-        children: /* @__PURE__ */ jsx260("path", {
+        children: /* @__PURE__ */ jsx261("path", {
           d: "M126.114 89.1912L118.729 89.1486L118.705 93.3584",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51671,9 +51758,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx260("g", {
+      /* @__PURE__ */ jsx261("g", {
         clipPath: "url(#clip4_20915_38670)",
-        children: /* @__PURE__ */ jsx260("path", {
+        children: /* @__PURE__ */ jsx261("path", {
           d: "M136.504 95.1945L129.12 95.1519L129.095 99.3617",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51681,9 +51768,9 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsx260("g", {
+      /* @__PURE__ */ jsx261("g", {
         clipPath: "url(#clip5_20915_38670)",
-        children: /* @__PURE__ */ jsx260("path", {
+        children: /* @__PURE__ */ jsx261("path", {
           d: "M146.894 101.198L139.51 101.155L139.486 105.365",
           stroke: "#A1A1AA",
           strokeWidth: "1.5",
@@ -51691,55 +51778,55 @@ var Illustration = () => {
           strokeLinejoin: "round"
         })
       }),
-      /* @__PURE__ */ jsxs163("defs", { children: [
-        /* @__PURE__ */ jsx260("clipPath", {
+      /* @__PURE__ */ jsxs164("defs", { children: [
+        /* @__PURE__ */ jsx261("clipPath", {
           id: "clip0_20915_38670",
-          children: /* @__PURE__ */ jsx260("rect", {
+          children: /* @__PURE__ */ jsx261("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 138.36 74.6508)"
           })
         }),
-        /* @__PURE__ */ jsx260("clipPath", {
+        /* @__PURE__ */ jsx261("clipPath", {
           id: "clip1_20915_38670",
-          children: /* @__PURE__ */ jsx260("rect", {
+          children: /* @__PURE__ */ jsx261("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 148.75 80.6541)"
           })
         }),
-        /* @__PURE__ */ jsx260("clipPath", {
+        /* @__PURE__ */ jsx261("clipPath", {
           id: "clip2_20915_38670",
-          children: /* @__PURE__ */ jsx260("rect", {
+          children: /* @__PURE__ */ jsx261("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 159.141 86.6575)"
           })
         }),
-        /* @__PURE__ */ jsx260("clipPath", {
+        /* @__PURE__ */ jsx261("clipPath", {
           id: "clip3_20915_38670",
-          children: /* @__PURE__ */ jsx260("rect", {
+          children: /* @__PURE__ */ jsx261("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 120.928 84.4561)"
           })
         }),
-        /* @__PURE__ */ jsx260("clipPath", {
+        /* @__PURE__ */ jsx261("clipPath", {
           id: "clip4_20915_38670",
-          children: /* @__PURE__ */ jsx260("rect", {
+          children: /* @__PURE__ */ jsx261("rect", {
             width: "12",
             height: "12",
             fill: "white",
             transform: "matrix(0.865865 0.500278 -0.871576 0.490261 131.318 90.4594)"
           })
         }),
-        /* @__PURE__ */ jsx260("clipPath", {
+        /* @__PURE__ */ jsx261("clipPath", {
           id: "clip5_20915_38670",
-          children: /* @__PURE__ */ jsx260("rect", {
+          children: /* @__PURE__ */ jsx261("rect", {
             width: "12",
             height: "12",
             fill: "white",

@@ -40,8 +40,14 @@ export function adaptNativeDraftItemsSave(source, contextModule) {
         .replace(/^\tconst onSubmit = async \(\) => \{\n/, "")
         .replace(/\t\};\n$/, "")
         .replace("\t\tsetIsSubmitting(true);\n", "")
-        .replace('toast.error(`Failed to request order edit: ${e.message}`);', '// The global submit catch owns this error.')
-        .replace('toast.error(`Failed to confirm order edit: ${e.message}`);', '// The global submit catch owns this error.');
+        .replace(
+          "toast.error(`Failed to request order edit: ${e.message}`);",
+          "// The global submit catch owns this error.",
+        )
+        .replace(
+          "toast.error(`Failed to confirm order edit: ${e.message}`);",
+          "// The global submit catch owns this error.",
+        );
       adapted =
         body.slice(0, submitStart) +
         `\tconst onSubmit = async () => {
@@ -58,7 +64,10 @@ ${nativeBody}
         body.slice(submitEnd);
       // The preview is authoritative; open inputs are applied by the global Save.
       // Explain the displayed amount rather than inventing client-side totals.
-      adapted = adapted.replace('children: "Subtotal"', 'children: "Subtotal (updates when changes are applied)"');
+      adapted = adapted.replace(
+        'children: "Subtotal"',
+        'children: "Subtotal (updates when changes are applied)"',
+      );
       adapted = adapted.replace(
         startToken,
         "var NativeItemsForm = ({ preview, currencyCode }) => {\n  const editors = useBoundDraftItemEditors(preview.id);",
@@ -74,11 +83,17 @@ ${nativeBody}
         "const onSubmit = form.handleSubmit(async (data) => {",
         "const submitValues = async (data) => {",
       );
-      adapted = adapted.replace(startToken, `${startToken}\n  const editors = useBoundDraftItemEditors(preview.id);`);
+      adapted = adapted.replace(
+        startToken,
+        `${startToken}\n  const editors = useBoundDraftItemEditors(preview.id);`,
+      );
       // Read the registry synchronously: React's globalSubmitting snapshot may
       // still be stale when the native callback fires. Individual row saves
       // retain their native toast; a global save has one outer error owner.
-      adapted = adapted.replaceAll("toast.error(e.message);", "if (!editors.saving) toast.error(e.message);");
+      adapted = adapted.replaceAll(
+        "toast.error(e.message);",
+        "if (!editors.saving) toast.error(e.message);",
+      );
       adapted = adapted.replace(
         "\t});\n\treturn /* @__PURE__ */ jsx(Form$2, {",
         "\t};\n  const onSubmit = form.handleSubmit(submitValues);\n  const globalSubmitting = useDraftItemEditor(preview.id, item.id, editing, form, submitValues);\n\treturn /* @__PURE__ */ jsx(Form$2, {",

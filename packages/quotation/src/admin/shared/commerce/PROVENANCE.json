@@ -5,15 +5,19 @@
     "license": "MIT",
     "artifact_sha256": "433e03f88a5c1dade45d904f5317e073e8c2498bf8f8f5042d843964853e2001"
   },
-  "source_sha256": "2b74940fe038400119979d2b32aac03943a4a3d0d779e17c2a53605c22562b63",
-  "output_sha256": "ec8bcddabd7b0bbef8060137477e93020eab899d65aa6d0b5b10f6552da683e7",
+  "source_sha256": "2caa91bee780663885ac4ebc987cf51cdac68b9651e6af99d27239aad451261d",
+  "output_sha256": "65672793577febf1d5168dc7985e4d8d0dacad8087ca7c3d1fd571c5859d395b",
   "actor_disclosure_adapter": {
     "tool": "scripts/native-activity-actor-disclosure.mjs",
     "sha256": "4663102542a73d8acf187d6e04d21e9a588d1f226776ea9f4d3f74248e7f864c"
   },
+  "draft_deletion_adapter": {
+    "tool": "scripts/native-draft-deletion.mjs",
+    "sha256": "f27a431f9f0bfe68ed5dce73d9357d039c825e7e3a8dad3a8458104fe76300a6"
+  },
   "draft_items_save_adapter": {
     "tool": "scripts/native-draft-items-save.mjs",
-    "sha256": "4a76ab6fee32dd5a2f07bd1f133cc1ecb7ac52dcd12f375cdcedf1320371efed"
+    "sha256": "8aa25c5e57e5b7d6d4f7e8273ee6d67803ededaf847643c7513abfb588ec6be7"
   },
   "draft_promotions_adapter": {
     "tool": "scripts/native-draft-promotions.mjs",
