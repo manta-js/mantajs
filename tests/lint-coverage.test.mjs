@@ -28,6 +28,7 @@ const results = result => JSON.parse(result.stdout.slice(result.stdout.indexOf("
 
 test("nominal lint checks valid sources and refuses debugger and unreachable code across source, tests and scripts", () => {
   const createdDirs = []
+  const createdFiles = []
   try {
     for (const relative of surfaces) {
       const file = path.join(root, relative)
@@ -36,7 +37,8 @@ test("nominal lint checks valid sources and refuses debugger and unreachable cod
         fs.mkdirSync(path.dirname(file), { recursive: true })
         createdDirs.push(path.dirname(file))
       }
-      fs.writeFileSync(file, "const value = () => 1; value();\n")
+      fs.writeFileSync(file, "const value = () => 1; value();\n", { flag: "wx" })
+      createdFiles.push(file)
     }
     const positive = runLint()
     assert.equal(positive.status, 0, positive.stderr || positive.stdout)
@@ -52,7 +54,25 @@ test("nominal lint checks valid sources and refuses debugger and unreachable cod
       for (const rule of ["no-debugger", "no-unreachable"]) assert.ok(row.messages.some(message => message.ruleId === rule && message.severity === 2), `${relative}: ${rule}`)
     }
   } finally {
-    for (const relative of surfaces) fs.rmSync(path.join(root, relative), { force: true })
+    for (const file of createdFiles) fs.rmSync(file, { force: true })
     for (const dir of createdDirs.reverse()) fs.rmdirSync(dir)
+  }
+})
+
+test("probe collision refuses without deleting the existing file or leaving earlier probes", () => {
+  const relative = "scripts/__lint_probe.js"
+  const file = path.join(root, relative)
+  const sentinel = "// Existing merchant test file must survive fixture refusal.\n"
+  // Establish exclusive ownership before entering cleanup, too.
+  fs.writeFileSync(file, sentinel, { flag: "wx" })
+  try {
+    const childEnv = { ...process.env }
+    delete childEnv.NODE_TEST_CONTEXT
+    const child = spawnSync(process.execPath, ["--test", "--test-name-pattern=^nominal lint", fileURLToPath(import.meta.url)], { cwd: root, encoding: "utf8", env: childEnv })
+    assert.equal(child.status, 1, child.stdout + child.stderr)
+    assert.equal(fs.readFileSync(file, "utf8"), sentinel)
+    for (const earlier of surfaces.slice(0, surfaces.indexOf(relative))) assert.equal(fs.existsSync(path.join(root, earlier)), false, earlier)
+  } finally {
+    fs.rmSync(file, { force: true })
   }
 })
