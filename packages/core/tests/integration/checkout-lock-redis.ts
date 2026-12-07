@@ -12,9 +12,9 @@ import { asValue } from "@medusajs/framework/awilix";
 import { createMedusaContainer, Modules } from "@medusajs/framework/utils";
 import { withCheckoutActor } from "../../src/lib/checkout-actor";
 
-const require = createRequire(import.meta.url);
-const providerPath = path.join(path.dirname(require.resolve("@medusajs/locking-redis")), "services/redis-lock.js");
-const { RedisLockingProvider } = require(providerPath);
+const dependencyRequire = createRequire(__filename);
+const providerPath = path.join(path.dirname(dependencyRequire.resolve("@medusajs/locking-redis")), "services/redis-lock.js");
+const { RedisLockingProvider } = dependencyRequire(providerPath);
 
 test("Redis: live checkout remains exclusive beyond 120s; dead owner cannot be silently replaced and can be reconciled", {
   skip: !process.env.MANTA_TEST_REDIS_SERVER,
@@ -70,7 +70,7 @@ test("Redis: live checkout remains exclusive beyond 120s; dead owner cannot be s
     const childScript = `const Redis=require(process.argv[1]);const {RedisLockingProvider}=require(process.argv[2]);
       const redis=new Redis(process.argv[3]);const locking=new RedisLockingProvider({redisClient:redis,prefix:'manta-regression:'},{});
       locking.acquire(['b2b-checkout:cart_a','cart_a'],{ownerId:'persisted_dead_owner',expire:0}).then(()=>process.send('held'));`;
-    const child = spawn(process.execPath, ["-e", childScript, require.resolve("ioredis"), providerPath, socket], { stdio: ["ignore", "ignore", "ignore", "ipc"] });
+    const child = spawn(process.execPath, ["-e", childScript, dependencyRequire.resolve("ioredis"), providerPath, socket], { stdio: ["ignore", "ignore", "ignore", "ipc"] });
     await new Promise<void>((resolve, reject) => {
       child.once("message", () => resolve());
       child.once("error", reject);
