@@ -226,7 +226,7 @@ export const completeCompanyCartWorkflow = createWorkflow(
     acquireLockStep({
       key: lockKey,
       timeout: 30,
-      ttl: 120,
+      ttl: 0,
       executeOnSubWorkflow: true,
       ownerId: lockOwner,
     });
@@ -236,7 +236,7 @@ export const completeCompanyCartWorkflow = createWorkflow(
     acquireLockStep({
       key: cartLockKey,
       timeout: 30,
-      ttl: 120,
+      ttl: 0,
       executeOnSubWorkflow: true,
       ownerId: lockOwner,
     }).config({ name: "b2b-acquire-checkout-cart-lock" });

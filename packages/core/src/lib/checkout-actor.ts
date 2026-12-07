@@ -22,13 +22,14 @@ export async function withCheckoutActor<T>(
 ): Promise<T> {
   if (ownerId) {
     const locking = container.resolve(Modules.LOCKING);
-    // Refresh/reacquire even when the parent's lock steps were checkpointed.
-    // Failure is closed: never validate or invoke the child without both leases.
+    // Same-owner reacquisition after a checkpoint. No lease can elapse while
+    // this invocation is still writing. The parent releases/compensates both
+    // locks; a dead owner requires persisted replay or explicit reconciliation.
     await locking.acquire(`b2b-checkout:${input.cart_id}`, {
       ownerId,
-      expire: 120,
+      expire: 0,
     });
-    await locking.acquire(input.cart_id, { ownerId, expire: 120 });
+    await locking.acquire(input.cart_id, { ownerId, expire: 0 });
   }
   await requireCart(
     container,

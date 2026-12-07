@@ -86,6 +86,28 @@ Do not add a second hook to Core-owned hooks. Company workflows and private adap
 
 ## Recover a workflow after process termination
 
+Company checkout holds two owner-scoped locks without expiry: `b2b-checkout:<cart_id>`
+and the native `<cart_id>`. They use the provider's public acquire/release protocol
+(`ttl: 0` / `expire: 0`), including same-owner reacquisition after a persisted
+checkpoint. A live invocation cannot lose these locks merely because a callback
+takes longer than 120 seconds. Normal completion and workflow compensation release
+them with their original persisted owner. Providers must preserve non-expiring
+ownership across processes; the in-memory provider is for one-process development.
+
+A killed worker leaves persistent locks. Confirm that every worker executing that
+attempt has stopped before resuming the **same persisted transaction and owner**.
+If replay is unsuitable, first reconcile Cart, Order, payment, attribution and
+reservations using a backed-up isolated copy; an authorized recovery can then use
+the Locking Module's owner-scoped `release` for those two keys. Do not use wildcard
+release, start a different owner while the previous worker is alive, or rely on a
+timeout to recover ownership. Redis restart without persistence, eviction, manual
+deletion and provider failover that loses lock state require stopping writers and
+reconciliation; they are not covered by this exclusion guarantee.
+
+Before upgrading an installation with an interrupted checkout from an earlier
+finite-lease version, reconcile that execution under its original version. Do not
+mix a checkpoint containing an old expiring lock with the new lock protocol.
+
 `store: true` requests execution retention from the configured workflow provider; with the default in-memory provider, this is not durable persistence after process termination. It does not guarantee a dead process resumes automatically. Distinguish the persisted workflow transaction, business outcome and received HTTP response. After a lost response, read Cart/Order, attribution and payment before replaying creation; HTTP 200 without a result does not prove finalization.
 
 If the process dies during a step, the transaction may remain `invoking` with a `waiting_response` step. Simply rerunning `.run({ input, context: { transactionId } })` on the same transaction does not necessarily restart that step. An authorized backend operator inspects the retained execution, identifies the interrupted step’s exact idempotency key and uses the workflow’s public `retryStep`; see [the extension example](extensions.md). Do not invent a key from cart ID alone or expose this recovery command to the Store.

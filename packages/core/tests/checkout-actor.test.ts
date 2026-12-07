@@ -154,6 +154,7 @@ test("restored native invocation reacquires both leases with the persisted serve
     [Modules.LOCKING]: asValue({
       acquire: async (key: string, args: any) => {
         assert.equal(args.ownerId, "server_attempt_owner");
+        assert.equal(args.expire, 0, "a live checkout must not lose its lock to lease expiry");
         sequence.push(key);
       },
     }),
