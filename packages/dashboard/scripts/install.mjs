@@ -4,9 +4,10 @@
 // A backup is written first and the command refuses to run twice over it.
 
 import fs from "node:fs"
-import { createRequire } from "node:module"
+import Module, { createRequire } from "node:module"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { Script } from "node:vm"
 
 import { buildInventory } from "./inventory.mjs"
 
@@ -44,9 +45,18 @@ function configTree(text, { fileName, ts }) {
   const checker = program.getTypeChecker()
   // Resolution/type errors in merchant dependencies are outside the edit, but
   // parser errors and colliding bindings must never be written to disk.
-  const conflicts = new Set([2300, 2451, 2440, 2395, 2323, 2484])
+  const conflicts = new Set([2300, 2451, 2440, 2395, 2323, 2484, 2448, 2454])
   const diagnostics = [...program.getSyntacticDiagnostics(source),
     ...program.getSemanticDiagnostics(source).filter((d) => conflicts.has(d.code))]
+  if (fileName.endsWith(".cjs")) {
+    try {
+      // Compile Node's CommonJS wrapper without running merchant code. TypeScript
+      // accepts module syntax in .cjs that the actual Node loader cannot parse.
+      new Script(Module.wrap(text.replace(/^#![^\r\n]*/, "")), { filename: fileName })
+    } catch {
+      diagnostics.push({ messageText: "invalid CommonJS syntax" })
+    }
+  }
   return { source, checker, diagnostics }
 }
 
@@ -82,8 +92,8 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
   const isRequire = (node) => node && ts.isCallExpression(node) && ts.isIdentifier(node.expression)
     && node.expression.text === "require" && node.arguments.length === 1 && fromHelper(node.arguments[0])
   const helpers = []
-  const addHelper = (name, namespace = false) => {
-    if (ts.isIdentifier(name)) helpers.push({ name, symbol: symbol(name), namespace })
+  const addHelper = (name, namespace = false, initializedAt = 0) => {
+    if (ts.isIdentifier(name)) helpers.push({ name, symbol: symbol(name), namespace, initializedAt })
   }
   for (const statement of source.statements) {
     if (ts.isImportDeclaration(statement) && fromHelper(statement.moduleSpecifier)) {
@@ -99,19 +109,19 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
     }
     if (ts.isImportEqualsDeclaration(statement) && !statement.isTypeOnly
       && ts.isExternalModuleReference(statement.moduleReference) && fromHelper(statement.moduleReference.expression)) {
-      addHelper(statement.name, true)
+      addHelper(statement.name, true, statement.getEnd())
     }
     if (ts.isVariableStatement(statement) && statement.declarationList.flags & ts.NodeFlags.Const) {
       for (const declaration of statement.declarationList.declarations) {
         if (isRequire(declaration.initializer)) {
           if (ts.isObjectBindingPattern(declaration.name)) {
             for (const element of declaration.name.elements) {
-              if (!element.dotDotDotToken && !element.initializer && (element.propertyName ?? element.name).text === HELPER) addHelper(element.name)
+              if (!element.dotDotDotToken && !element.initializer && (element.propertyName ?? element.name).text === HELPER) addHelper(element.name, false, declaration.getEnd())
             }
-          } else addHelper(declaration.name, true)
+          } else addHelper(declaration.name, true, declaration.getEnd())
         } else if (declaration.initializer && ts.isPropertyAccessExpression(declaration.initializer)
           && declaration.initializer.name.text === HELPER && isRequire(declaration.initializer.expression)) {
-          addHelper(declaration.name)
+          addHelper(declaration.name, false, declaration.getEnd())
         }
       }
     }
@@ -141,9 +151,9 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
   if (helpers.some((helper) => localNames.filter((name) => name === helper.name.text).length !== 1)) {
     return refused("helper binding conflicts with another local declaration")
   }
-  const isHelper = (node) => {
+  const helperFor = (node) => {
     node = unwrap(node)
-    return helpers.some((helper) => helper.namespace
+    return helpers.find((helper) => helper.namespace
       ? ts.isPropertyAccessExpression(node) && node.name.text === HELPER && symbol(node.expression) === helper.symbol
       : ts.isIdentifier(node) && symbol(node) === helper.symbol)
   }
@@ -174,8 +184,23 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
     if (!(declaration.parent.flags & ts.NodeFlags.Const)) return refused("mutable admin bindings cannot be resolved safely")
     effective = unwrap(declaration.initializer)
   }
+  // Runtime require bindings are not hoisted. A function can itself be called
+  // before a textually earlier binding initializes, so that scope requires a
+  // manual edit unless the helper is an actual hoisted ES import.
+  const insideFunction = (node) => {
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      if (ts.isFunctionLike(parent)) return true
+    }
+    return false
+  }
+  const available = (helper, call) => !helper.initializedAt
+    || helper.initializedAt < call.getStart(source) && !insideFunction(call)
   const edits = []
-  if (effective && ts.isCallExpression(effective) && isHelper(effective.expression)) {
+  const configuredHelper = effective && ts.isCallExpression(effective) && helperFor(effective.expression)
+  if (configuredHelper) {
+    if (!available(configuredHelper, effective) || !available(configuredHelper, calls[0])) {
+      return refused("helper initialization order cannot be verified; move the helper before a top-level defineConfig or configure admin manually")
+    }
     if (ejected === undefined) return { status: "already-configured", edits: [], refusals, notes }
     const options = unwrap(effective.arguments[1])
     if (options && !ts.isObjectLiteralExpression(options)) return refused("helper options are not an object literal; update ejected manually")
@@ -199,7 +224,7 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
     } else return refused("helper has no admin argument; update ejected manually")
   } else {
     const inScope = checker.getSymbolsInScope(arg, ts.SymbolFlags.Value | ts.SymbolFlags.Alias)
-    const helper = helpers.find((candidate) => inScope.includes(candidate.symbol))
+    const helper = helpers.find((candidate) => inScope.includes(candidate.symbol) && available(candidate, calls[0]))
     let helperName = HELPER
     if (helper) helperName = helper.name.text + (helper.namespace ? `.${HELPER}` : "")
     else {

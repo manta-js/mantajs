@@ -309,3 +309,84 @@ test('an ESM config without imports receives a runtime import', () => {
   assert.equal(result.status, 'planned')
   assert.ok(result.after.startsWith('import { withB2BDashboard }'))
 })
+
+for (const binding of [
+  `const { withB2BDashboard } = require(${helperSource})`,
+  `const { withB2BDashboard: select } = require(${helperSource})`,
+  `const dashboard = require(${helperSource})`,
+  `const select = require(${helperSource}).withB2BDashboard`,
+  `import dashboard = require(${helperSource})`,
+]) {
+  test(`installer refuses a helper initialized after the selected config: ${binding}`, () => {
+    const text = `module.exports = defineConfig({ admin: { path: '/app' } })\n${binding}`
+    const fileName = binding.startsWith('import ') ? 'medusa-config.ts' : 'medusa-config.cjs'
+    const execute = (source) => {
+      const output = { exports: {} }
+      const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+      new Function('require', 'module', 'exports', 'defineConfig', js)(
+        () => ({ withB2BDashboard: (admin) => ({ ...admin, selected: true }) }), output, output.exports, (config) => config)
+      return output.exports
+    }
+    assert.equal(execute(text).admin.path, '/app', 'the original consumer config runs')
+    const result = plan(text, { fileName })
+    if (result.status === 'planned') assert.doesNotThrow(() => execute(result.after), 'a planned config must run without a temporal dead zone')
+    assert.equal(result.status, 'refused')
+    assert.equal(result.after, text)
+  })
+}
+
+test('installer reuses a hoisted ESM import declared after defineConfig', async () => {
+  const text = `const defineConfig = (config) => config\nexport default defineConfig({ admin: { path: '/app' } })\nimport { withB2BDashboard } from ${helperSource}`
+  const result = plan(text, { fileName: 'medusa-config.mjs' })
+  assert.equal(result.status, 'planned')
+  const fixture = 'data:text/javascript,' + encodeURIComponent('export const withB2BDashboard = (admin) => ({ ...admin, selected: true })')
+  const runnable = result.after.replace(helperSource, JSON.stringify(fixture))
+  const evaluated = await import('data:text/javascript,' + encodeURIComponent(runnable))
+  assert.deepEqual(evaluated.default.admin, { path: '/app', selected: true })
+})
+
+
+test('a wrapper using a later CommonJS declaration is refused instead of already configured', () => {
+  const text = `module.exports = defineConfig({ admin: withB2BDashboard({}) })
+const { withB2BDashboard } = require(${helperSource})`
+  const result = plan(text, { fileName: 'medusa-config.cjs' })
+  assert.equal(result.status, 'refused')
+  assert.equal(result.after, text)
+})
+
+test('installer refuses a factory called before its CommonJS helper initializes', () => {
+  const text = `module.exports = makeConfig()\nconst { withB2BDashboard } = require(${helperSource})\nfunction makeConfig() { return defineConfig({ admin: { path: '/app' } }) }`
+  const execute = (source) => {
+    const output = { exports: {} }
+    new Function('require', 'module', 'defineConfig', source)(
+      () => ({ withB2BDashboard: (admin) => ({ ...admin, selected: true }) }), output, (config) => config)
+    return output.exports
+  }
+  assert.equal(execute(text).admin.path, '/app')
+  const result = plan(text, { fileName: 'medusa-config.cjs' })
+  if (result.status === 'planned') assert.doesNotThrow(() => execute(result.after), 'a factory must not introduce access before helper initialization')
+  assert.equal(result.status, 'refused')
+  assert.equal(result.after, text)
+})
+
+test('refusing a later CommonJS helper leaves config and backup untouched', (t) => {
+  const text = `module.exports = defineConfig({ admin: {} })\nconst { withB2BDashboard } = require(${helperSource})`
+  const projectDir = project(t, { config: { name: 'medusa-config.cjs', text } })
+  const result = install({ projectDir, packageRoot: dashboardPackage(t), write: true })
+  assert.equal(result.status, 'refused')
+  assert.equal(read(projectDir, 'medusa-config.cjs'), text)
+  assert.equal(fs.existsSync(path.join(projectDir, 'medusa-config.cjs' + BACKUP_SUFFIX)), false)
+})
+
+for (const [fileName, text] of [
+  ['medusa-config.cjs', `import { withB2BDashboard } from ${helperSource}\nmodule.exports = defineConfig({ admin: {} })`],
+  ['medusa-config.js', 'const admin: object = {}; module.exports = defineConfig({ admin })'],
+]) {
+  test(`invalid ${fileName} syntax is refused without config or backup writes`, (t) => {
+    const projectDir = project(t, { config: { name: fileName, text } })
+    const result = install({ projectDir, packageRoot: dashboardPackage(t), write: true })
+    assert.equal(result.status, 'refused')
+    assert.equal(read(projectDir, fileName), text)
+    assert.equal(fs.existsSync(path.join(projectDir, fileName + BACKUP_SUFFIX)), false)
+  })
+}
