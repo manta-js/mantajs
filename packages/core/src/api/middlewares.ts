@@ -2,7 +2,7 @@ import { AdminGetB2BCampaignsParams } from "./admin/b2b/campaigns/validators";
 import { listTransformQueryConfig as campaignListQueryConfig } from "@medusajs/medusa/api/admin/campaigns/query-config";
 import { adminCampaignRoutesMiddlewares } from "@medusajs/medusa/api/admin/campaigns/middlewares";
 import { campaignList, campaignResource, campaignResponse, promotionResponse, commercialIdentityFields, promotionCampaign, campaignPromotions } from "../lib/campaign-segmentation";
-import { authorizeAdmin as authorize } from "../lib/authorize-admin";
+import { authorizeAdmin as authorize, requireGlobalAdminContext } from "../lib/authorize-admin";
 import {
   defineMiddlewares,
   authenticate,
@@ -528,6 +528,7 @@ export default defineMiddlewares({
       matcher: "/admin/b2b/*",
       middlewares: [
         authenticate("user", ["session", "bearer", "api-key"]),
+        requireGlobalAdminContext,
         (
           _req: MedusaRequest,
           res: MedusaResponse,

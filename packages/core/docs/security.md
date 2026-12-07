@@ -1,5 +1,10 @@
 # Security and trust model
 
+Every `/admin/b2b/*` route, including mirrored native payment, fulfillment,
+pricing and promotion routes, requires an authenticated User and an unscoped
+RBAC context. Secret API keys are refused by this global policy. Native route
+permissions remain mandatory; the global guard grants no permissions.
+
 [Reference](index.md) · [API](api.md) · [Extensions](extensions.md)
 
 The boundaries are native identity, current Company membership and durable resource attribution. A publishable key restricts the channel but is not Company authorization. A Customer member does not become a merchant. User identity and permissions remain Medusa’s.

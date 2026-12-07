@@ -56,7 +56,8 @@ test("real native and Company workflows replay the same Order without commercial
       retrieveCustomer: async (id: string) => ({ id }),
     }),
     [Modules.LOCKING]: asValue({
-      acquire: async (_key: string, args: { ownerId?: string }) => {
+      acquire: async (_key: string, args: { ownerId?: string; expire?: number }) => {
+        if (args.ownerId) assert.equal(args.expire, 0, "the full persisted checkout holds non-expiring locks");
         if (args.ownerId) lockOwners.push(args.ownerId);
       },
       release: async () => true,
