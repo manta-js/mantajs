@@ -19,7 +19,7 @@
     "build": "npm run build --workspace @mantajs/dashboard && npm run build --workspace @mantajs/core",
     "typecheck": "npm run typecheck --workspace @mantajs/core && tsc --noEmit -p packages/dashboard/tsconfig.build.json",
     "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard && node --test tests/*.test.mjs scripts/*.test.mjs",
-    "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\""
+    "lint": "eslint \"packages/**/*.{ts,tsx,js,jsx,mjs,cjs}\" \"tests/**/*.{ts,tsx,js,jsx,mjs,cjs}\" \"scripts/**/*.{ts,tsx,js,jsx,mjs,cjs}\" \"*.{js,mjs,cjs}\""
   },
   "devDependencies": {
     "tsx": "^4.20.6",

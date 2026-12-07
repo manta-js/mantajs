@@ -27,6 +27,8 @@ npm run lint
 npm test
 ```
 
+`npm run lint` checks package sources, tests, configuration and scripts, plus root tests/scripts and JavaScript configuration. All receive the same finite language checks: debugger statements, unreachable code, constant non-loop conditions, assignments in conditions and unsafe finally blocks. Core backend sources additionally receive the Medusa architecture rules; Dashboard sources receive React hooks checks. Build output, dependencies, caches and `*.generated.ts` retain the upstream preset exclusions. This lint command does not claim type-aware analysis or a full security audit.
+
 The `examples/b2b-*` directories illustrate backend extensions. They are application code, not additional published packages.
 
 ## License

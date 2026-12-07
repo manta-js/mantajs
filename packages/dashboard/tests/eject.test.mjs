@@ -57,7 +57,7 @@ test("an Enterprise file in the sources aborts the ejection and leaves nothing b
   assert.deepEqual(fs.readdirSync(projectDir).sort(), ["node_modules", "package.json"])
 })
 
-test("a renamed copy of an excluded upstream file is caught by its hash", (t) => {
+test("an explicitly supplied synthetic fingerprint catches an exact renamed copy (not a shipped corpus)", (t) => {
   const content = "export const renamed = true\n"
   const packageRoot = dashboardPackage(t, {
     files: {

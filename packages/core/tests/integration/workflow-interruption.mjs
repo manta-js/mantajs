@@ -1109,14 +1109,17 @@ try {
   await queue?.close().catch(() => {});
   await redis?.quit().catch(() => {});
   if (redisProcess && redisProcess.exitCode === null) {
-    try {
-      if (!redisOwned) throw Error("No Redis ownership proof");
-      await run(
-        [redisCli, "-h", "127.0.0.1", "-p", "56379", "shutdown", "nosave"],
-        "redis-final-stop",
-        { cwd: out },
-      );
-    } catch {
+    if (redisOwned) {
+      try {
+        await run(
+          [redisCli, "-h", "127.0.0.1", "-p", "56379", "shutdown", "nosave"],
+          "redis-final-stop",
+          { cwd: out },
+        );
+      } catch {
+        await shutdown(redisProcess);
+      }
+    } else {
       await shutdown(redisProcess);
     }
   }
