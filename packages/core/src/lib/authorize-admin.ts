@@ -29,15 +29,26 @@ function requireMerchant(
   }
 }
 
-/** Global policy for all B2B merchant routes, including native mirrors.
- * Resource permissions remain the responsibility of native route policies. */
-export const requireGlobalAdminContext: MiddlewareFunction = (req, _res, next) => {
+/** Shared assertion preserves both runtime policy and native authenticated typing. */
+function requireGlobalMerchantContext(
+  req: MedusaRequest,
+): asserts req is AuthenticatedMedusaRequest {
   requireMerchant(req);
   if (MedusaModule.isInstalled(Modules.RBAC) && req.rbac_context?.scope != null)
     throw new MedusaError(
       MedusaError.Types.FORBIDDEN,
       "Global B2B Admin APIs require an unscoped RBAC context",
     );
+}
+
+/** Global policy for all B2B merchant routes, including native mirrors.
+ * Resource permissions remain the responsibility of native route policies. */
+export const requireGlobalAdminContext: MiddlewareFunction = (
+  req: MedusaRequest,
+  _res: MedusaResponse,
+  next: MedusaNextFunction,
+) => {
+  requireGlobalMerchantContext(req);
   return next();
 };
 
@@ -51,7 +62,7 @@ export function authorizeAdmin(
     res: MedusaResponse,
     next: MedusaNextFunction,
   ) => {
-    requireGlobalAdminContext(req, res, () => undefined);
+    requireGlobalMerchantContext(req);
     await guard(req, res, next);
   };
   return Object.assign(middleware, { policies: guard.policies });
