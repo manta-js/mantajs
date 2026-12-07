@@ -42,10 +42,14 @@
     "ajv": "8.20.0"
   },
   "overrides": {
-    "cross-spawn@^7.0.0": "7.1.0",
+    "cross-spawn@^7.0.0": "7.1.1",
     "glob@14.0.2": "14.0.6",
     "@rushstack/node-core-library": {
       "ajv": "8.20.0"
-    }
+    },
+    "@medusajs/cloud": {
+      "dompurify": "3.5.0"
+    },
+    "minimatch@^11.0.0": "11.0.10"
   }
 }
