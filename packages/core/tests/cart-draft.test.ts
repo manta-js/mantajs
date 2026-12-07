@@ -82,9 +82,9 @@ function fixture(
       return { ...options.operation, ...row };
     },
     listOrderContexts: async () =>
-      options.attribution ?? [{ order_id: identity.draft_order_id, company_id: input.company_id }],
+      options.attribution ?? [{ order_id: identity.draft_order_id, company_id: input.company_id, placed_by_actor_type: "user", placed_by_actor_id: input.actor_id, origin: "admin", customer_id: "buyer_a" }],
     listOrderPlacements: async () =>
-      options.placements ?? [{ id: "placement_a", order_id: identity.draft_order_id, company_id: input.company_id }],
+      options.placements ?? [{ id: "placement_a", order_id: identity.draft_order_id, company_id: input.company_id, origin: "admin", customer_id: "buyer_a" }],
     holdCart: async () => {
       holdTransitions.push("hold");
       return { hold: { state: "pending" }, created: false };
@@ -148,7 +148,7 @@ test("draft identity scopes replay by merchant, company, cart and key; mode conf
 test("Core-only replay returns the same prepared native draft without a negotiation dependency", async () => {
   const id = cartDraftIdentity(input);
   const f = fixture({
-    operation: { ...id, state: "ready", snapshot: { _core_draft_completion_version: 1 } },
+    operation: { ...id, state: "ready", snapshot: { customer_id: "buyer_a", _core_draft_completion_version: 1 } },
     found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
   });
   const result = await prepareCompanyCartDraft(f.scope, input);
@@ -304,7 +304,7 @@ for (const defect of [
     const id = cartDraftIdentity(input);
     const f = fixture({
       ...defect,
-      operation: { ...id, state: "ready", snapshot: { _core_draft_completion_version: 1 } },
+      operation: { ...id, state: "ready", snapshot: { customer_id: "buyer_a", _core_draft_completion_version: 1 } },
       found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
     });
     await assert.rejects(
@@ -319,7 +319,7 @@ for (const defect of [
 test("a complete ready preparation replays with its attribution, placement and applied promotion links intact", async () => {
   const id = cartDraftIdentity(input);
   const f = fixture({
-    operation: { ...id, state: "ready", snapshot: { _core_draft_completion_version: 1 } },
+    operation: { ...id, state: "ready", snapshot: { customer_id: "buyer_a", _core_draft_completion_version: 1 } },
     found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
     persisted_order: {
       items: [{ adjustments: [{ promotion_id: "promo_a" }, { promotion_id: "promo_a" }] }],
@@ -343,7 +343,7 @@ for (const state of ["held", "open", "transferred"] as const) {
     const attempt = { ...input, mode: "transfer" as const };
     const id = cartDraftIdentity(attempt);
     const f = fixture({
-      operation: { ...id, state: "ready", snapshot: { _core_draft_completion_version: 1 } },
+      operation: { ...id, state: "ready", snapshot: { customer_id: "buyer_a", _core_draft_completion_version: 1 } },
       found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
       purchase_state: { state, holder_module: "other", holder_ref: "other", company_id: input.company_id },
     });
@@ -360,7 +360,7 @@ test("a ready transfer replays with its terminal hold without releasing or commi
   const attempt = { ...input, mode: "transfer" as const };
   const id = cartDraftIdentity(attempt);
   const f = fixture({
-    operation: { ...id, state: "ready", snapshot: { _core_draft_completion_version: 1 } },
+    operation: { ...id, state: "ready", snapshot: { customer_id: "buyer_a", _core_draft_completion_version: 1 } },
     found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
     purchase_state: { state: "transferred", holder_module: "b2b_core", holder_ref: id.id, company_id: input.company_id },
   });
@@ -374,7 +374,7 @@ for (const lineType of ["items", "shipping_methods"] as const) {
   test(`ready replay preserves its result after the ${lineType} promotion is deleted or no longer visible`, async () => {
     const id = cartDraftIdentity(input);
     const f = fixture({
-      operation: { ...id, state: "ready", snapshot: { _core_draft_completion_version: 1 } },
+      operation: { ...id, state: "ready", snapshot: { customer_id: "buyer_a", _core_draft_completion_version: 1 } },
       found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
       persisted_order: {
         [lineType]: [{ adjustments: [{ promotion_id: "deleted_promotion" }] }],
@@ -399,4 +399,53 @@ test("legacy ready without verified completion is preserved for operator reconci
     (cause: any) => cause.type === "conflict" && cause.code === "cart_draft_needs_recovery");
   assert.equal(f.updates.at(-1)?.state, "needs_recovery");
   assert.deepEqual(f.holdTransitions, []);
+});
+
+for (const [target, changes] of [
+  ["context", { placed_by_actor_type: "system" }],
+  ["context", { placed_by_actor_id: "another_merchant" }],
+  ["context", { origin: "store" }],
+  ["context", { customer_id: "another_buyer" }],
+  ["placement", { origin: "system" }],
+  ["placement", { customer_id: "another_buyer" }],
+] as const) {
+  test(`ready replay refuses altered initial ${target} ${JSON.stringify(changes)}`, async () => {
+    const id = cartDraftIdentity(input);
+    const origin = { order_id: id.draft_order_id, company_id: input.company_id, origin: "admin", customer_id: "buyer_a" };
+    const f = fixture({
+      operation: { ...id, state: "ready", snapshot: { customer_id: "buyer_a", _core_draft_completion_version: 1 } },
+      found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
+      ...(target === "context" ? { attribution: [{ ...origin, placed_by_actor_type: "user", placed_by_actor_id: input.actor_id, ...changes }] }
+        : { placements: [{ ...origin, id: "placement_a", ...changes }] }),
+    });
+    await assert.rejects(() => prepareCompanyCartDraft(f.scope, input),
+      (cause: any) => cause.type === "conflict" && cause.code === "cart_draft_needs_recovery");
+    assert.equal(f.updates.at(-1)?.state, "needs_recovery");
+    assert.deepEqual(f.holdTransitions, []);
+  });
+}
+
+test("ready replay validates original contact from the journal after conversion and native customer edits", async () => {
+  const id = cartDraftIdentity(input);
+  const f = fixture({
+    operation: { ...id, state: "ready", snapshot: { customer_id: "buyer_a", _core_draft_completion_version: 1 } },
+    found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
+    buyer_active: false,
+    persisted_order: { is_draft_order: false, status: "completed", customer_id: "later_buyer", email: "edited@example.test" },
+  });
+  assert.equal((await prepareCompanyCartDraft(f.scope, input)).draft_order_id, id.draft_order_id);
+  assert.deepEqual(f.updates, []);
+});
+
+
+test("ready email-only preparation preserves its original null customer", async () => {
+  const id = cartDraftIdentity(input);
+  const origin = { order_id: id.draft_order_id, company_id: input.company_id, origin: "admin", customer_id: null };
+  const f = fixture({
+    operation: { ...id, state: "ready", snapshot: { customer_id: null, _core_draft_completion_version: 1 } },
+    found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
+    attribution: [{ ...origin, placed_by_actor_type: "user", placed_by_actor_id: input.actor_id }],
+    placements: [{ ...origin, id: "placement_a" }],
+  });
+  assert.equal((await prepareCompanyCartDraft(f.scope, input)).draft_order_id, id.draft_order_id);
 });
