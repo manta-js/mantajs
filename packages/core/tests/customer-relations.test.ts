@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Writable } from "node:stream";
+import { csv2json } from "json-2-csv";
 import { RawQueryFragment } from "@medusajs/framework/mikro-orm/core";
 import {
   customerRelationFields,
@@ -385,5 +386,55 @@ test("customer export batch size follows native parsing and refuses non-positive
   assert.equal(exportBatchSize(undefined, 50), 50);
   assert.equal(exportBatchSize("abc", 50), 50);
   assert.equal(exportBatchSize("25", 50), 25);
+  assert.equal(exportBatchSize(10000, 50), 100);
   assert.throws(() => exportBatchSize(0, 50), (error: any) => error.type === "invalid_data");
 });
+
+for (const batchSize of [1, 2, 100]) {
+  test(`CSV preserves disjoint nested and hook fields across pages of ${batchSize}`, async () => {
+    const db = database();
+    const resolve = db.scope.resolve;
+    const rows = [
+      { id: "cus_a", email: "a@x", metadata: { alpha: "A,quoted\nvalue" }, addresses: [{ city: "Paris" }], groups: [] },
+      { id: "cus_b", email: "b@x", metadata: { beta: "B" }, addresses: [{ city: "Rome" }, { city: "Oslo" }], groups: [{ id: "g2", name: "Two" }] },
+      { id: "cus_c", email: "c@x", metadata: null, addresses: [], groups: [], custom_selected: { late: true } },
+    ];
+    const orders = [
+      { id: "oa", customer_id: "cus_a" },
+      { id: "ob1", customer_id: "cus_b" },
+      { id: "ob2", customer_id: "cus_b" },
+    ];
+    const pageLengths: number[] = [];
+    db.scope.resolve = (key: string) => key === "query" ? {
+      graph: async ({ entity, filters }: any) => {
+        if (entity === "customer") {
+          if (pageLengths.length) assert.ok(files.chunks.length > 0, "previous page must reach the upload before querying the next");
+          pageLengths.push(filters.id.length);
+          return { data: rows.filter((row) => filters.id.includes(row.id)) };
+        }
+        rawSql(filters); // Still requires the personal-order predicate.
+        return { data: orders.filter((row) => filters.customer_id.includes(row.customer_id)) };
+      },
+    } : resolve(key);
+    const files = fileScope(db);
+    await writeScopedCustomerExport({
+      customer_ids: rows.map((row) => row.id), format: "csv", batch_size: batchSize, select: ["custom_selected"],
+      additional_data: { cus_a: { first_hook: { private: "one" } }, cus_b: { second_hook: ["two", "three"] } },
+    }, { container: files.scope });
+    const parsed: any[] = csv2json(files.chunks.join(""));
+    assert.equal(parsed.length, 3);
+    assert.deepEqual(parsed[1].metadata, { beta: "B" });
+    for (const [index, actual] of parsed.entries()) {
+      assert.equal(actual.id, rows[index].id);
+      assert.equal(actual.email, rows[index].email);
+      assert.deepEqual(actual.metadata, rows[index].metadata ?? "");
+      assert.deepEqual(actual.addresses, rows[index].addresses);
+      assert.deepEqual(actual.groups, rows[index].groups);
+      assert.deepEqual(actual.orders.map((order: any) => order.id), orders.filter((order) => order.customer_id === actual.id).map((order) => order.id));
+    }
+    assert.deepEqual(parsed[0].additional_fields, { first_hook: { private: "one" } });
+    assert.deepEqual(parsed[1].additional_fields, { second_hook: ["two", "three"] });
+    assert.deepEqual(parsed[2].additional_fields, { custom_selected: { late: true } });
+    assert.ok(pageLengths.every((length) => length <= Math.min(batchSize, 100)));
+  });
+}
