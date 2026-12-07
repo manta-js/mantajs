@@ -10,7 +10,7 @@ import configuration from "../src/api/middlewares";
 
 test("actual B2B global chain rejects scoped users and secret keys before native permissions/HTTP effects across families", async (t) => {
   t.mock.method(MedusaModule, "isInstalled", () => true);
-  const global = configuration.routes.find((route) => route.matcher === "/admin/b2b/*")!;
+  const global = configuration.routes!.find((route) => route.matcher === "/admin/b2b/*")!;
   const app = express();
   let effects = 0;
   const secret = "isolated-core-admin-regression-secret";
@@ -26,7 +26,11 @@ test("actual B2B global chain rejects scoped users and secret keys before native
     next();
   });
   app.use(...global.middlewares as any[]);
-  app.use(authorize({ resource: "payment", operation: "capture" }) as any);
+  app.use(authorize([
+    { resource: "payment", operation: "read" },
+    { resource: "capture", operation: "create" },
+    { resource: "order", operation: "update" },
+  ]) as any);
   app.use((_req, res) => { effects++; res.json({ ok: true }); });
   app.use((err: any, _req: any, res: any, _next: any) => {
     res.status(err.type === "unauthorized" ? 401 : err.type === "forbidden" ? 403 : 500).json({ type: err.type });
@@ -47,7 +51,7 @@ test("actual B2B global chain rejects scoped users and secret keys before native
         { headers: { authorization: "Basic " + Buffer.from("sk_test:").toString("base64") }, status: 401 },
         { headers: { authorization: `Bearer ${customer}` }, status: 401 },
         { headers: {}, status: 401 },
-      ]) {
+      ] as { headers: Record<string, string>; status: number }[]) {
         const before = effects;
         const response = await fetch(url, { method: suffix ? "POST" : "GET", headers: scenario.headers });
         await response.arrayBuffer();
