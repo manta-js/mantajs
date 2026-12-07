@@ -35,6 +35,21 @@ function optionsLiteral(ejected) {
   return ejected ? `, { ejected: ${JSON.stringify(ejected)} }` : ""
 }
 
+function configTree(text, { fileName, ts }) {
+  const kind = fileName.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS
+  const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, kind)
+  const host = ts.createCompilerHost({})
+  host.getSourceFile = (name) => name === fileName ? source : undefined
+  const program = ts.createProgram([fileName], { noLib: true, noResolve: true, allowJs: true, checkJs: true }, host)
+  const checker = program.getTypeChecker()
+  // Resolution/type errors in merchant dependencies are outside the edit, but
+  // parser errors and colliding bindings must never be written to disk.
+  const conflicts = new Set([2300, 2451, 2440, 2395, 2323, 2484])
+  const diagnostics = [...program.getSyntacticDiagnostics(source),
+    ...program.getSemanticDiagnostics(source).filter((d) => conflicts.has(d.code))]
+  return { source, checker, diagnostics }
+}
+
 /**
  * Computes the edits for `text`. Returns { status, edits, refusals, notes }.
  * status: "planned" | "already-configured" | "refused".
@@ -42,36 +57,18 @@ function optionsLiteral(ejected) {
 export function planConfigEdit(text, { fileName, ts, ejected }) {
   const refusals = []
   const notes = []
+  const refused = (reason) => ({ status: "refused", edits: [], refusals: [...refusals, reason], notes })
   if (/["']@medusajs\/dashboard(\/[a-z]+)?["']/.test(text)) {
-    refusals.push("medusa-config already references @medusajs/dashboard (alias or override); remove it first")
+    return refused("medusa-config already references @medusajs/dashboard (alias or override); remove it first")
   }
-  const kind = fileName.endsWith(".ts") ? ts.ScriptKind.TS : ts.ScriptKind.JS
-  const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, kind)
-
-  // Calls only: comments and strings that name the helper do not count.
-  const calls = []
-  let helperCalled = false
-  const visit = (node) => {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
-      if (node.expression.text === "defineConfig") calls.push(node)
-      if (node.expression.text === HELPER) helperCalled = true
-    }
-    ts.forEachChild(node, visit)
+  const { source, checker, diagnostics } = configTree(text, { fileName, ts })
+  if (diagnostics.length) return refused("medusa-config contains syntax errors or conflicting bindings")
+  const symbol = (node) => checker.getSymbolAtLocation(node)
+  const unwrap = (node) => {
+    while (node && (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)
+      || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node))) node = node.expression
+    return node
   }
-  visit(source)
-  if (refusals.length) return { status: "refused", edits: [], refusals, notes }
-  if (calls.length !== 1) {
-    refusals.push(`expected one defineConfig(...) call, found ${calls.length}`)
-    return { status: "refused", edits: [], refusals, notes }
-  }
-  const arg = calls[0].arguments[0]
-  if (!arg || !ts.isObjectLiteralExpression(arg)) {
-    refusals.push("defineConfig is not called with an object literal")
-    return { status: "refused", edits: [], refusals, notes }
-  }
-
-  // Only statically named options can be edited without an unknown property
-  // overriding the selected dashboard when the object is evaluated.
   const propertyName = (node) => {
     if (!node.name) return null
     const name = ts.isComputedPropertyName(node.name) ? node.name.expression : node.name
@@ -79,50 +76,170 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
     if (ts.isStringLiteral(name) || ts.isNoSubstitutionTemplateLiteral(name)) return name.text
     return null
   }
-  if (arg.properties.some((node) => ts.isSpreadAssignment(node)
-    || node.name && ts.isComputedPropertyName(node.name) && propertyName(node) === null)) {
-    refusals.push("top-level spreads and dynamic option names are ambiguous; use explicit options before installing")
-    return { status: "refused", edits: [], refusals, notes }
+  const ambiguous = (object) => object.properties.some((node) => ts.isSpreadAssignment(node)
+    || node.name && ts.isComputedPropertyName(node.name) && propertyName(node) === null)
+  const fromHelper = (node) => node && ts.isStringLiteral(node) && node.text === HELPER_SOURCE
+  const isRequire = (node) => node && ts.isCallExpression(node) && ts.isIdentifier(node.expression)
+    && node.expression.text === "require" && node.arguments.length === 1 && fromHelper(node.arguments[0])
+  const helpers = []
+  const addHelper = (name, namespace = false) => {
+    if (ts.isIdentifier(name)) helpers.push({ name, symbol: symbol(name), namespace })
   }
-  const admins = arg.properties.filter((node) => propertyName(node) === "admin")
-  if (admins.length > 1) {
-    refusals.push("several admin options can override the dashboard selection")
-    return { status: "refused", edits: [], refusals, notes }
-  }
-  if (helperCalled) {
-    return { status: "already-configured", edits: [], refusals, notes }
-  }
-
-  const edits = []
-  const options = optionsLiteral(ejected)
-  const [admin] = admins
-  if (admin) {
-    if (ts.isShorthandPropertyAssignment(admin)) {
-      edits.push({ start: admin.getStart(source), end: admin.getEnd(), text: `admin: ${HELPER}(admin${options})` })
-    } else if (ts.isPropertyAssignment(admin)) {
-      const init = admin.initializer
-      edits.push({ start: init.getStart(source), end: init.getStart(source), text: `${HELPER}(` })
-      edits.push({ start: init.getEnd(), end: init.getEnd(), text: `${options})` })
-    } else {
-      refusals.push("the admin option is not a plain property")
-      return { status: "refused", edits: [], refusals, notes }
+  for (const statement of source.statements) {
+    if (ts.isImportDeclaration(statement) && fromHelper(statement.moduleSpecifier)) {
+      const clause = statement.importClause
+      if (!clause || clause.isTypeOnly) continue
+      const bindings = clause.namedBindings
+      if (bindings && ts.isNamespaceImport(bindings)) addHelper(bindings.name, true)
+      if (bindings && ts.isNamedImports(bindings)) {
+        for (const element of bindings.elements) {
+          if (!element.isTypeOnly && (element.propertyName ?? element.name).text === HELPER) addHelper(element.name)
+        }
+      }
     }
+    if (ts.isImportEqualsDeclaration(statement) && !statement.isTypeOnly
+      && ts.isExternalModuleReference(statement.moduleReference) && fromHelper(statement.moduleReference.expression)) {
+      addHelper(statement.name, true)
+    }
+    if (ts.isVariableStatement(statement) && statement.declarationList.flags & ts.NodeFlags.Const) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (isRequire(declaration.initializer)) {
+          if (ts.isObjectBindingPattern(declaration.name)) {
+            for (const element of declaration.name.elements) {
+              if (!element.dotDotDotToken && !element.initializer && (element.propertyName ?? element.name).text === HELPER) addHelper(element.name)
+            }
+          } else addHelper(declaration.name, true)
+        } else if (declaration.initializer && ts.isPropertyAccessExpression(declaration.initializer)
+          && declaration.initializer.name.text === HELPER && isRequire(declaration.initializer.expression)) {
+          addHelper(declaration.name)
+        }
+      }
+    }
+  }
+  // An unresolved package can suppress TypeScript's import/local conflict
+  // diagnostic. Count local declarations as well before reusing a helper.
+  const localNames = []
+  const bindingNames = (name) => {
+    if (ts.isIdentifier(name)) localNames.push(name.text)
+    else for (const element of name.elements) {
+      if (!ts.isOmittedExpression(element)) bindingNames(element.name)
+    }
+  }
+  for (const statement of source.statements) {
+    if (ts.isImportDeclaration(statement) && statement.importClause) {
+      const clause = statement.importClause
+      if (clause.name) bindingNames(clause.name)
+      if (clause.namedBindings) {
+        if (ts.isNamespaceImport(clause.namedBindings)) bindingNames(clause.namedBindings.name)
+        else for (const element of clause.namedBindings.elements) bindingNames(element.name)
+      }
+    } else if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) bindingNames(declaration.name)
+    } else if (statement.name && (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)
+      || ts.isEnumDeclaration(statement) || ts.isImportEqualsDeclaration(statement))) bindingNames(statement.name)
+  }
+  if (helpers.some((helper) => localNames.filter((name) => name === helper.name.text).length !== 1)) {
+    return refused("helper binding conflicts with another local declaration")
+  }
+  const isHelper = (node) => {
+    node = unwrap(node)
+    return helpers.some((helper) => helper.namespace
+      ? ts.isPropertyAccessExpression(node) && node.name.text === HELPER && symbol(node.expression) === helper.symbol
+      : ts.isIdentifier(node) && symbol(node) === helper.symbol)
+  }
+  const calls = []
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "defineConfig") calls.push(node)
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  if (calls.length !== 1) return refused(`expected one defineConfig(...) call, found ${calls.length}`)
+  const arg = unwrap(calls[0].arguments[0])
+  if (!arg || !ts.isObjectLiteralExpression(arg)) return refused("defineConfig is not called with an object literal")
+  if (ambiguous(arg)) return refused("top-level spreads and dynamic option names are ambiguous; use explicit options before installing")
+  const admins = arg.properties.filter((node) => propertyName(node) === "admin")
+  if (admins.length > 1) return refused("several admin options can override the dashboard selection")
+  const [admin] = admins
+  if (admin && !ts.isPropertyAssignment(admin) && !ts.isShorthandPropertyAssignment(admin)) return refused("the admin option is not a plain property")
+  const original = admin && (ts.isShorthandPropertyAssignment(admin) ? admin.name : admin.initializer)
+  let effective = unwrap(original)
+  const seen = new Set()
+  while (effective && ts.isIdentifier(effective)) {
+    const binding = ts.isShorthandPropertyAssignment(admin) && effective === admin.name
+      ? checker.getShorthandAssignmentValueSymbol(admin) : symbol(effective)
+    const declaration = binding?.valueDeclaration
+    if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer) break
+    if (seen.has(declaration)) return refused("cyclic admin bindings cannot be resolved safely")
+    seen.add(declaration)
+    if (!(declaration.parent.flags & ts.NodeFlags.Const)) return refused("mutable admin bindings cannot be resolved safely")
+    effective = unwrap(declaration.initializer)
+  }
+  const edits = []
+  if (effective && ts.isCallExpression(effective) && isHelper(effective.expression)) {
+    if (ejected === undefined) return { status: "already-configured", edits: [], refusals, notes }
+    const options = unwrap(effective.arguments[1])
+    if (options && !ts.isObjectLiteralExpression(options)) return refused("helper options are not an object literal; update ejected manually")
+    if (effective.arguments.length > 2 || options && ambiguous(options)) return refused("ambiguous helper options; update ejected manually")
+    const selections = options?.properties.filter((node) => propertyName(node) === "ejected") ?? []
+    if (selections.length > 1) return refused("several ejected options; update ejected manually")
+    const [selection] = selections
+    if (selection && ts.isPropertyAssignment(selection) && ts.isStringLiteral(unwrap(selection.initializer))
+      && unwrap(selection.initializer).text === ejected) return { status: "already-configured", edits: [], refusals, notes }
+    // Editing a shared binding could change unrelated consumers. Only a direct
+    // admin wrapper is rewritten automatically.
+    if (seen.size) return refused("admin uses a shared helper binding; update its ejected option manually")
+    if (selection) {
+      if (!ts.isPropertyAssignment(selection)) return refused("ejected is not a plain option; update it manually")
+      edits.push({ start: selection.initializer.getStart(source), end: selection.initializer.getEnd(), text: JSON.stringify(ejected) })
+    } else if (options) {
+      edits.push({ start: options.getStart(source) + 1, end: options.getStart(source) + 1, text: ` ejected: ${JSON.stringify(ejected)},` })
+    } else if (effective.arguments.length === 1) {
+      const at = effective.arguments[0].getEnd()
+      edits.push({ start: at, end: at, text: optionsLiteral(ejected) })
+    } else return refused("helper has no admin argument; update ejected manually")
   } else {
-    const at = arg.getStart(source) + 1
-    edits.push({ start: at, end: at, text: `\n  admin: ${HELPER}({}${options}),` })
+    const inScope = checker.getSymbolsInScope(arg, ts.SymbolFlags.Value | ts.SymbolFlags.Alias)
+    const helper = helpers.find((candidate) => inScope.includes(candidate.symbol))
+    let helperName = HELPER
+    if (helper) helperName = helper.name.text + (helper.namespace ? `.${HELPER}` : "")
+    else {
+      let conflict = false
+      const check = (node) => {
+        if (ts.isIdentifier(node) && node.text === HELPER) conflict = true
+        ts.forEachChild(node, check)
+      }
+      check(source)
+      if (helpers.length || conflict) return refused("helper binding conflicts or is unavailable at defineConfig; configure admin manually")
+      const hasImports = ts.isExternalModule(source) || fileName.endsWith(".mjs")
+      const line = hasImports
+        ? `import { ${HELPER} } from "${HELPER_SOURCE}"\n`
+        : `const { ${HELPER} } = require("${HELPER_SOURCE}")\n`
+      // Preserve a shebang and directive prologue (notably CommonJS strict mode).
+      let at = text.startsWith("#!") ? text.indexOf("\n") + 1 : 0
+      for (const statement of source.statements) {
+        if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) break
+        at = statement.getEnd()
+      }
+      edits.push({ start: at, end: at, text: (at && text[at - 1] !== "\n" ? "\n" : "") + line })
+    }
+    const options = optionsLiteral(ejected)
+    if (admin) {
+      if (ts.isShorthandPropertyAssignment(admin)) {
+        edits.push({ start: admin.getStart(source), end: admin.getEnd(), text: `admin: ${helperName}(admin${options})` })
+      } else {
+        edits.push({ start: original.getStart(source), end: original.getStart(source), text: `${helperName}(` })
+        edits.push({ start: original.getEnd(), end: original.getEnd(), text: `${options})` })
+      }
+    } else {
+      const at = arg.getStart(source) + 1
+      edits.push({ start: at, end: at, text: `\n  admin: ${helperName}({}${options}),` })
+    }
   }
-
-  const hasImports = source.statements.some((s) => ts.isImportDeclaration(s))
-  const line = hasImports
-    ? `import { ${HELPER} } from "${HELPER_SOURCE}"\n`
-    : `const { ${HELPER} } = require("${HELPER_SOURCE}")\n`
-  edits.push({ start: 0, end: 0, text: line })
-
-  if (/auth-(google|github)|authMethodsPerActor/.test(text)) {
-    notes.push(
-      "OAuth providers are configured. Native SSO integration and feature gates are retained; Enterprise backend modules require a valid Medusa commercial agreement."
-    )
-  }
+  const next = applyEdits(text, edits)
+  if (configTree(next, { fileName, ts }).diagnostics.length) return refused("edited configuration contains syntax errors or conflicting bindings")
+  if (/auth-(google|github)|authMethodsPerActor/.test(text)) notes.push(
+    "OAuth providers are configured. Native SSO integration and feature gates are retained; Enterprise backend modules require a valid Medusa commercial agreement."
+  )
   return { status: "planned", edits, refusals, notes }
 }
 
