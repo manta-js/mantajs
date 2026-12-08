@@ -1,48 +1,40 @@
 declare module "virtual:medusa/forms" {
-  import type { FormModule } from "./extensions"
-  const formModule: FormModule
+  const formModule: import("./dashboard-app/types").FormModule
   export default formModule
 }
 
 declare module "virtual:medusa/links" {
-  import type { LinkModule } from "./extensions"
-  const linkModule: LinkModule
+  const linkModule: import("./dashboard-app/types").LinkModule
   export default linkModule
 }
 
 declare module "virtual:medusa/displays" {
-  import type { DisplayModule } from "./extensions"
-  const displayModule: DisplayModule
+  const displayModule: import("./dashboard-app/types").DisplayModule
   export default displayModule
 }
 
 declare module "virtual:medusa/routes" {
-  import type { RouteModule } from "./extensions"
-  const routeModule: RouteModule
+  const routeModule: import("./dashboard-app/types").RouteModule
   export default routeModule
 }
 
 declare module "virtual:medusa/menu-items" {
-  import type { MenuItemModule } from "./extensions"
-  const menuItemModule: MenuItemModule
+  const menuItemModule: import("./dashboard-app/types").MenuItemModule
   export default menuItemModule
 }
 
 declare module "virtual:medusa/widgets" {
-  import type { WidgetModule } from "./extensions"
-  const widgetModule: WidgetModule
+  const widgetModule: import("./dashboard-app/types").WidgetModule
   export default widgetModule
 }
 
 declare module "virtual:medusa/i18n" {
-  import type { I18nModule } from "./extensions"
-  const i18nModule: I18nModule
+  const i18nModule: import("./dashboard-app/types").I18nModule
   export default i18nModule
 }
 
 declare module "virtual:medusa/layouts" {
-  import type { LayoutModule } from "./extensions"
-  const layoutModule: LayoutModule
+  const layoutModule: import("./dashboard-app/types").LayoutModule
   export default layoutModule
 }
 
