@@ -17,7 +17,6 @@ for (const profile of profiles) {
         "core",
         "bank-transfer",
         "company-payment-options",
-        "proposition-management",
         "quotation",
         "sales-proposals",
         "dashboard",
@@ -28,7 +27,7 @@ for (const profile of profiles) {
       for (const name of names) {
         const file = path.join(archives, `${name}.tgz`);
         await writeFile(file, "manifest transport stub");
-        packs[`${["core", "dashboard"].includes(name) ? "@mantajs" : "@b2b"}/${name}`] = file;
+        packs[`${["core", "dashboard", "quotation", "sales-proposals"].includes(name) ? "@mantajs" : "@b2b"}/${name}`] = file;
       }
       const template = JSON.parse(
         await readFile(new URL("../../apps/core-demo/tsconfig.json", import.meta.url), "utf8"),

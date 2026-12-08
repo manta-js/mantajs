@@ -18,14 +18,13 @@ async function generatedRequestFixture(
     "core",
     "bank-transfer",
     "company-payment-options",
-    "proposition-management",
     "quotation",
     "sales-proposals",
     "dashboard",
   ]) {
     const file = path.join(root, name + ".tgz");
     await writeFile(file, "manifest-only transport stub");
-    packs[(["core", "dashboard"].includes(name) ? "@mantajs/" : "@b2b/") + name] = file;
+    packs[(["core", "dashboard", "quotation", "sales-proposals"].includes(name) ? "@mantajs/" : "@b2b/") + name] = file;
   }
   await createStarter("professional-supplier", path.join(root, "app"), {
     packs,
