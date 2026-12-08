@@ -267,7 +267,7 @@ Complete example (refusal, commercial attribute, idempotent subscriber, two exte
 
 `@mantajs/core/lib/draft-operation-policy` exports `registerDraftOperationPolicy(container,{id,run})` and the input/policy types. Registration is application-container scoped; Core imports no consumer module. Unique stable IDs determine policy order. A policy receives `{order_id,method,path,actor_id}` and `{container}` and must await its `next()` continuation, at most once. Reject with MedusaError to prevent the native operation. Register at application startup from a plugin loader. No registration preserves Core-only behavior.
 
-Policies wrap native Company draft writes and recheck their Company binding inside the protected continuation. Proposition Management uses this extension to hold its draft adoption lease across native edits and refuse conversion/deletion of a bound draft. Middleware checks alone cannot prevent a request already in flight from writing after adoption. This candidate contract requires compatible Core and consumer archives tested together; it does not attest historical 0.2.0 archives contain the export.
+Policies wrap native Company draft writes and recheck their Company binding inside the protected continuation. Proposition Management uses this extension to hold its draft adoption lease across native edits and refuse conversion/deletion of a bound draft. Middleware checks alone cannot prevent a request already in flight from writing after adoption. This public contract requires compatible Core and consumer archives tested together; it does not attest historical 0.2.0 archives contain the export.
 
 ## Generic Cart → native draft workflow
 

@@ -2,7 +2,7 @@
 
 [Reference](index.md) · [Installation](installation.md) · [Compatibility](compatibility.md)
 
-This candidate updates Company, Buyer and native commerce Admin journeys while retaining the public `@mantajs/core` scope and `/admin/b2b` and `/store/b2b` APIs. Core provides its pages with or without Manta Dashboard. The source layout and embedded notices use `upstream/`; applications continue to install the public npm package.
+This release updates Company, Buyer and native commerce Admin journeys while retaining the public `@mantajs/core` scope and `/admin/b2b` and `/store/b2b` APIs. Core provides its pages with or without Manta Dashboard. The source layout and embedded notices use `upstream/`; applications continue to install the public npm package.
 
 ## Maintenance changes from 1.0.4
 
@@ -34,8 +34,8 @@ This candidate updates Company, Buyer and native commerce Admin journeys while r
 
 For upgrades from 1.0.1 or earlier, 1.0.2 retired the informative Sales Representative assignment and its API/model/User links. `Migration20261202230000` drops only `b2b_sales_representative`, without `CASCADE`; rollback recreates an empty table and cannot restore removed rows. Preserve/export required historical assignments before migration. This removal neither replaces native User permissions nor changes Buyer purchasing rights. See [migration limits](operations.md#remove-old-merchant-assignments-102).
 
-The documentation describes the candidate and reproducible contracts. Its final archive receipt must identify source, hashes, dependency graph, installation, migrations and executed results. Earlier qualification does not automatically transfer to 1.0.5, and this page does not announce npm publication or production readiness.
+The published runtime was qualified separately from this documentation revision. Read distribution.json for its exact archive identity and installation limits.
 
 Core uses [MIT](../LICENSE), retaining embedded Medusa notices in [upstream](../upstream/README.md).
 
-Core 1.0.5 is the current local candidate. Its negotiation engine adds terminal retained RFQ cancellation, reversible native pending edits and native linked-order payment display. Quotation/Sales Proposals 1.0.0 require Core ^1.0.4; public Dashboard 1.0.4 is updated. Current-edition qualification is pending. Existing 1.0.3 receipts/manifests retain their original source hashes and do not qualify this archive.
+Core1.0.5, Quotation1.0.0 and SalesProposals1.0.0 are published on npm. The shared engine belongs to Core and each facade enables its origin. Dashboard1.0.4 is optional. Runtime qualification and archive identity belong to distribution.json; this web revision introduces no runtime changes.

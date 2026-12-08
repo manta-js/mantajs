@@ -1,4 +1,4 @@
-> Unpublished release candidate: `@mantajs/quotation@1.0.0` with `@mantajs/core@1.0.4`. Check the final distribution receipt for executed qualification and archive identities. Registry availability is not asserted.
+> Published runtime: `@mantajs/quotation@1.0.0`. Documentation revision2. [Distribution identity](https://mantajs.com/releases/quotation/1.0.0/r2/distribution.json). Install the runtime from npm. These docs describe that runtime and do not install or activate another plugin.
 
 # Quotation
 
@@ -29,4 +29,4 @@ npx medusa start
 
 Keep one Core entry when installing both facades. Do not register the former `@b2b/proposition-management` plugin with Core 1.0.4. No native file patch or postinstall rewrite is required. Documents and payment integrations remain optional.
 
-Read [the offline reference](docs/index.md), [installation and upgrade](docs/installation.md), [API](docs/api.md), [security](docs/security.md) and [compatibility](docs/compatibility.md). The installation page includes the post-publication npm command; it does not assert current registry availability. Publication requires the final candidate and distribution receipt.
+Read [the offline reference](docs/index.md), [installation and upgrade](docs/installation.md), [API](docs/api.md), [security](docs/security.md) and [compatibility](docs/compatibility.md). The installation page starts with the published npm command. Read the distribution identity for exact archive and runtime qualification scope.

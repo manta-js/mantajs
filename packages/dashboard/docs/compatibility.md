@@ -1,4 +1,4 @@
-# Compatibility — Dashboard 1.0.4 candidate
+# Compatibility — Dashboard 1.0.3
 
 [Reference](index.md) · [Installation](installation.md) · [Release](release.md)
 
@@ -6,11 +6,11 @@
 
 Medusa **2.23.1** native packages, UI **4.3.1**, React/ReactDOM **19.3.1**, React Router **7.18.5**. The qualification toolchain is Node **24.14.1**, npm **11.21.3**. Keep the host native dependency set aligned; the installer checks its pinned native versions. Node engines declare a minimum, not proof for every admitted runtime.
 
-Core **1.0.4** is the matching Company-API/page composition for this release candidate. It is installed and registered independently, with its own migrations. The Dashboard alone adds no backend module, workflow or provider. Native Draft assets are present in Medusa 2.23.1; no restoration patch is required.
+The current documented backend composition is Core **1.0.5**. Its matching archive and Dashboard1.0.4 registry installation were verified. UI evidence was reused only for unchanged components; no new general UI campaign is claimed. It is installed and registered independently, with its own migrations. The Dashboard alone adds no backend module, workflow or provider. Native Draft assets are present in Medusa 2.23.1; no restoration patch is required.
 
 ## Qualification
 
-1.0.4 is a distribution candidate. The final receipt must identify its archive checksum, source, installed graph, build, license scan, native plugin discovery, navigation modes, direct-route behavior, actual Core pages and desktop/mobile journeys. Historical component or browser results do not establish this candidate’s result. Changing Core, native versions or an ejected tree requires the affected recipes to run again.
+Dashboard1.0.4 is published on npm. It was qualified with its exact archive and Medusa2.23.1. Changing native versions or an ejected tree requires the affected recipes to run again.
 
 Only the compositions recorded against the final archive are qualified. No general promise covers arbitrary third-party plugins, Medusa 2.22/2.23.0, future versions, other platforms or live payment providers.
 

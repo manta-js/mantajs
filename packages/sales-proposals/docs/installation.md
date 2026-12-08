@@ -1,21 +1,15 @@
 # Installation
 
-Release candidate: `@mantajs/sales-proposals@1.0.0` with `@mantajs/core@1.0.4`. Use a Medusa 2.23.1 application with PostgreSQL, native locking and the normal catalogue, region, tax, shipping and payment configuration. Node 24.14.1/npm 11.21.3 are the qualification toolchain; Node >=22.22.0 is a declared minimum, not a separately executed matrix.
+Published runtime: `@mantajs/sales-proposals@1.0.0` with `@mantajs/core@1.0.5`. Use a Medusa 2.23.1 application with PostgreSQL, native locking and the normal catalogue, region, tax, shipping and payment configuration. Node 24.14.1/npm 11.21.3 are the qualification toolchain; Node >=22.22.0 is a declared minimum, not a separately executed matrix.
 
-The facade dependency and peer are `@mantajs/core:^1.0.4`. Qualification of the exact 1.0.4 composition is pending; public Dashboard 1.0.3 remains unchanged.
+The facade dependency and peer are `@mantajs/core:^1.0.4`. The exact Core1.0.5 and facade1.0.0 runtime archives are published and their registry installation, peers and consumer build were verified. Dashboard1.0.4 is optional; external PSP/SMTP and Enterprise profiles were not qualified.
 
 ## Install matched packages
 
-Before publication, set CORE_ARCHIVE and FACADE_ARCHIVE to the compatible absolute archive paths listed in the local distribution receipt:
+Install the matching published packages:
 
 ```sh
-npm install --strict-peer-deps "${CORE_ARCHIVE:?Set CORE_ARCHIVE}" "${FACADE_ARCHIVE:?Set FACADE_ARCHIVE}"
-```
-
-After the exact versions are available and verified on npm, the corresponding installation command is:
-
-```sh
-npm install --strict-peer-deps @mantajs/core@1.0.4 @mantajs/sales-proposals@1.0.0
+npm install --strict-peer-deps @mantajs/core@1.0.5 @mantajs/sales-proposals@1.0.0
 ```
 
 Preserve your existing application configuration and add these entries to its `plugins` array:

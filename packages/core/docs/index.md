@@ -1,6 +1,6 @@
 # Manta Core 1.0.5 — reference
 
-Release candidate for Medusa **2.23.1**, UI **4.3.1** and React **19.3.1**. Core assigns purchasing resources to a Company while preserving personal Customer accounts. This documentation describes the contract; qualification of the final archive remains subject to the release verdict.
+Reference for Medusa **2.23.1**, UI **4.3.1** and React **19.3.1**. Core assigns purchasing resources to a Company while preserving personal Customer accounts. This reference describes the published runtime. The distribution identity links its exact npm archive; this web revision changes documentation only.
 
 ## Integrate
 
@@ -20,3 +20,16 @@ Release candidate for Medusa **2.23.1**, UI **4.3.1** and React **19.3.1**. Core
 - [Agent entry point](agents.md), [documentation manifest](release-manifest.json).
 
 The native Medusa Admin uses Core pages. Manta Dashboard is an optional navigation layer; it grants no permissions and replaces no backend rules. The application owns the storefront, its journeys and its providers.
+
+## Documentation revision2
+
+[Published runtime identity](https://mantajs.com/releases/core/1.0.5/r2/distribution.json). This maintained web edition corrects pre-publication wording. [The original npm documentation](https://mantajs.com/releases/core/1.0.5/r1/docs/index.md) remains unchanged.
+
+## Complete HTTP recipes
+
+These HTTP recipes passed on the exact published Core1.0.5 and facade1.0.0 archives; read the [execution receipt](recipe-verification.json) for checks and limits.
+
+- [Customer RFQ](recipes/customer-rfq.md)
+- [Merchant Sales Proposal](recipes/merchant-sales-proposal.md)
+
+These scripts use only public HTTP routes. Replay and refusal checks do not imply real interrupted-transfer recovery or external provider qualification.

@@ -21,3 +21,6 @@ Reference for `@mantajs/dashboard` 1.0.4, targeting Medusa 2.23.1 and UI 4.3.1.
 
 - [Dashboard overview](docs/guides/en/dashboard.md)
 - [Configuration and ejection](docs/dashboard-guide.md)
+
+- [This web edition](https://mantajs.com/releases/dashboard/1.0.4/r2/docs/index.md)
+- [Runtime archive identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json)

@@ -1,3 +1,5 @@
+> Published runtime: `@mantajs/dashboard@1.0.4`. Documentation revision2. [Distribution identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json). Install the runtime from npm. These docs describe that runtime and do not install or activate another plugin.
+
 # Manta Dashboard 1.0.4
 
 Optional MIT community fork of the Medusa Admin navigation, with shared catalog pages and separate B2C/B2B spaces. **Core owns the company pages, APIs and business rules.** Core also runs in the native Medusa Admin without this Dashboard.

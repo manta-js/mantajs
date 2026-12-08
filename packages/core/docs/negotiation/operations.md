@@ -54,7 +54,7 @@ operator procedure before reopening affected historical offers.
 ## Upgrade from the separate engine
 
 1. Pause the old application's writes/workers. Back up database, configuration, lockfile and installed archives; prove restoration in isolation.
-2. Install Core 1.0.5 candidate and matched facades/add-ons. Replace old facade names with `@mantajs/quotation` and `@mantajs/sales-proposals`; remove the standalone `@b2b/proposition-management` plugin declaration. Core now registers those modules/hooks/jobs/guards once.
+2. Install Core 1.0.5 and matched facades/add-ons. Replace old facade names with `@mantajs/quotation` and `@mantajs/sales-proposals`; remove the standalone `@b2b/proposition-management` plugin declaration. Core now registers those modules/hooks/jobs/guards once.
 3. Retain `b2b_proposition_management` and `b2b_offer_delivery` identities, tables and migration journal. Never destructively uninstall the old module, rename records/drafts/orders or reset migration history.
 4. Run `npx medusa db:migrate` and replay. Compare revisions, messages, holds, delivery requests and native links. Build Admin and execute allowed/denied journeys before reopening writes. Upgrading from integrated Core 1.0.3 also applies the additive cancellation migration without rewriting earlier decisions.
 5. Verify a single engine and instance of each job/policy. Update application imports to the documented Core exports.

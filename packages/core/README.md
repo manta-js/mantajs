@@ -1,6 +1,6 @@
-# Manta Core
+> Published runtime: `@mantajs/core@1.0.5`. Documentation revision2. [Distribution identity](https://mantajs.com/releases/core/1.0.5/r2/distribution.json). Install the runtime from npm. These docs describe that runtime and do not install or activate another plugin.
 
-> Current local candidate: Core **1.0.5**, with Quotation/Sales Proposals **1.0.0** requiring Core **^1.0.5**. Exact-archive qualification is pending; no npm publication is announced. Use the matched candidate archive for 1.0.5 qualification. Public Dashboard 1.0.3 is unchanged.
+# Manta Core
 
 `@mantajs/core` adds company purchasing accounts to Medusa. Customers keep their personal accounts and can also buy for several companies. Active buyers in a company share its carts, addresses and order history. Pricing, promotions, orders, payments, taxes and inventory continue to use native Medusa modules.
 

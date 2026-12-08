@@ -29,7 +29,7 @@ The Admin has no quote-request creation form: a buyer initiates the request thro
 
 ## Cancellation, Cancel and payment checks
 
-Cancel a customer request from requested, prepared draft, published and changes_requested, including expiry; reload and filter cancelled. Its draft/source/history remain, while edit/publish/confirm are refused. Repeat as authorized Buyer and after Company revocation. Open Items on a published offer, cancel without changes and verify its original revision remains acceptable after native pending state ends. Save a private revision, reopen/Cancel and verify it stays private. Compare the Payment badge with the linked native Order through authorization, capture, partial capture/refund and unavailable reads. These are current-candidate checks, not inherited historical evidence.
+Cancel a customer request from requested, prepared draft, published and changes_requested, including expiry; reload and filter cancelled. Its draft/source/history remain, while edit/publish/confirm are refused. Repeat as authorized Buyer and after Company revocation. Open Items on a published offer, cancel without changes and verify its original revision remains acceptable after native pending state ends. Save a private revision, reopen/Cancel and verify it stays private. Compare the Payment badge with the linked native Order through authorization, capture, partial capture/refund and unavailable reads. These are current-edition checks, not inherited historical evidence.
 
 
 ## Read customer change requests before editing
