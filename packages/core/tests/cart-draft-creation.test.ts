@@ -133,7 +133,12 @@ for (const scenario of [
     assert.equal(f.placements[0].order_id, first.draft_order_id);
     assert.equal(f.placements[0].origin, "admin");
     assert.equal(f.placements[0].customer_id, scenario.emailOnly ? null : f.customer.id);
-    assert.equal(f.orders.get(first.draft_order_id).email, scenario.emailOnly ? f.cart.email : f.customer.email);
+    // No explicit customer_id was selected by the merchant: the source Cart's
+    // transaction contact is preserved even when its creator is still a Buyer.
+    assert.notEqual(f.cart.email, f.customer.email);
+    assert.equal(first.preparation.snapshot.email, f.cart.email);
+    assert.equal(f.orders.get(first.draft_order_id).email, f.cart.email);
+    assert.equal(f.contexts[0].snapshot.contact_email, f.cart.email);
     assert.equal(f.customerDiscoveries, 0);
     assert.ok(f.emitted.some(event => event.name === "b2b.draft_order.created"));
     assert.deepEqual(f.transitions, scenario.mode === "transfer" ? ["prepared", "held", "creating", "transferred", "ready"] : ["prepared", "creating", "ready"]);
