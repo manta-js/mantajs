@@ -10,7 +10,18 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 // Resolve the graph actually used by this checkout; missing native dependencies
 // fail qualification instead of silently skipping the upstream contracts.
-const packageRoot = pkg => dirname(require.resolve(`@medusajs/${pkg}/package.json`));
+function packageRoot(pkg) {
+  const name = `@medusajs/${pkg}`;
+  // Some native packages intentionally do not export package.json.
+  let directory = dirname(require.resolve(name));
+  for (;;) {
+    const manifest = resolve(directory, 'package.json');
+    if (existsSync(manifest) && JSON.parse(readFileSync(manifest, 'utf8')).name === name) return directory;
+    const parent = dirname(directory);
+    assert.notEqual(parent, directory, `Cannot locate installed manifest for ${name}`);
+    directory = parent;
+  }
+}
 const source = (pkg, path) => readFileSync(resolve(packageRoot(pkg), path), 'utf8');
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
 
