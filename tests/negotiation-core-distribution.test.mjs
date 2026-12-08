@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 test('Core ships the negotiation service and migrations without an extra plugin', () => {
   const core = json('packages/core/package.json');
-  assert.equal(core.version, '1.0.4');
+  assert.equal(core.version, '1.0.5');
   assert.ok(core.exports['./negotiation']);
   for (const module of ['b2b-proposition-management','b2b-offer-delivery']) {
     assert.ok(existsSync(`packages/core/src/modules/${module}/index.ts`));
