@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/core",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Company commerce and backend negotiation for Medusa 2.23.1",
   "files": [
     ".medusa/server",

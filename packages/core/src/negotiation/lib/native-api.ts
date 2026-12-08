@@ -1,3 +1,4 @@
+import { requireGlobalAdminContext } from "../../lib/authorize-admin";
 import { assertNegotiationOrigin } from "./features";
 import type {
   AuthenticatedMedusaRequest,
@@ -171,6 +172,7 @@ export const nativeNegotiationMiddlewares = [
     )
     .map((route) => ({
       ...route,
+      middlewares: [requireGlobalAdminContext, ...(route.middlewares ?? [])],
       matcher: String(route.matcher).replace(
         "/admin/b2b/draft-orders",
         prefix + "/draft-orders",
@@ -189,6 +191,7 @@ export const nativeNegotiationMiddlewares = [
     )
     .map((route) => ({
       ...route,
+      middlewares: [requireGlobalAdminContext, ...(route.middlewares ?? [])],
       method: ["GET" as const],
       matcher: String(route.matcher).replace(
         "/admin/orders",

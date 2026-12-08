@@ -1,4 +1,4 @@
-# Install Core 1.0.4
+# Install Core 1.0.5
 
 [Reference](index.md) · [Compatibility](compatibility.md) · [Operations](operations.md)
 
@@ -11,7 +11,7 @@ From the backend directory:
 Current-edition qualification is pending. Before publication use the exact matched local archive from the final receipt. Only after registry/archive verification, install the released edition as follows:
 
 ```sh
-npm install @mantajs/core@1.0.4
+npm install @mantajs/core@1.0.5
 ```
 
 Add this entry to the `plugins` array in `defineConfig` in `medusa-config.ts`. Create the array if it does not exist. Preserve the application’s other plugins, modules, providers and options:

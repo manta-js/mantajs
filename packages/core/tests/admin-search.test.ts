@@ -7,6 +7,7 @@ import { adminSearchRoutesMiddlewares } from "@medusajs/medusa/api/admin/search/
 import { GET as nativeSearchRoute } from "../src/api/admin/search/route";
 import { GET as b2bSearchRoute } from "../src/api/admin/b2b/search/route";
 import middlewares from "../src/api/middlewares";
+import { requireGlobalAdminContext } from "../src/lib/authorize-admin";
 
 const fragments = (filters: Record<string, unknown>) =>
   Object.keys(filters)
@@ -247,11 +248,9 @@ test("B2B search reuses the native search validator and authentication", () => {
   assert.equal(routes.length, 1);
   // defineMiddlewares normalizes the native `method` into `methods`.
   assert.deepEqual(routes[0].methods, ["GET"]);
-  // Same native authenticate and validateAndTransformQuery functions, in order.
+  // The global-context check precedes the unchanged native chain.
   const [native] = adminSearchRoutesMiddlewares;
   assert.equal(native.matcher, "/admin/search");
-  assert.equal(routes[0].middlewares!.length, 2);
-  routes[0].middlewares!.forEach((middleware, index) =>
-    assert.equal(middleware, native.middlewares![index]),
-  );
+  assert.equal(routes[0].middlewares![0], requireGlobalAdminContext);
+  assert.deepEqual(routes[0].middlewares!.slice(1), native.middlewares);
 });

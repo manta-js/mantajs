@@ -16,9 +16,10 @@ import {
 } from "./native-segmentation";
 
 /**
- * B2C customer export. Same input, file formats, hook and notifications as
- * Medusa's export-customers workflow, with two server-side scopes: customers
- * are B2C customers, and their `orders` are personal orders only.
+ * B2C customer export with native input, JSON records, hook and notifications.
+ * CSV intentionally uses fixed columns and JSON cells instead of native flattened
+ * columns; see operations.md and the CUSTOMER-CSV-STABLE-SCHEMA deviation.
+ * Customers are B2C customers; their `orders` are personal orders only.
  */
 export type ScopedCustomerExportInput = {
   select?: string[];

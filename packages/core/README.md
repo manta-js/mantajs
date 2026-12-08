@@ -1,6 +1,6 @@
 # Manta Core
 
-> Current local candidate: Core **1.0.4**, with Quotation/Sales Proposals **1.0.0** requiring Core **^1.0.4**. Exact-archive qualification is pending; no npm publication is announced. Use the matched candidate archive for 1.0.4 qualification. Public Dashboard 1.0.3 is unchanged.
+> Current local candidate: Core **1.0.5**, with Quotation/Sales Proposals **1.0.0** requiring Core **^1.0.5**. Exact-archive qualification is pending; no npm publication is announced. Use the matched candidate archive for 1.0.5 qualification. Public Dashboard 1.0.3 is unchanged.
 
 `@mantajs/core` adds company purchasing accounts to Medusa. Customers keep their personal accounts and can also buy for several companies. Active buyers in a company share its carts, addresses and order history. Pricing, promotions, orders, payments, taxes and inventory continue to use native Medusa modules.
 
@@ -19,7 +19,7 @@ Use an existing Medusa **2.23.1** application. See the official Medusa [installa
 From the Medusa backend directory:
 
 ```sh
-npm install @mantajs/core@1.0.4
+npm install @mantajs/core@1.0.5
 ```
 
 Add Core to the existing `plugins` array in `medusa-config.ts`, preserving the application's other configuration:
@@ -63,7 +63,7 @@ The buyer retains their personal Customer account and purchases. The company ret
 - The [migration guide](docs/operations.md) describes dropped columns whose rollback cannot restore their values. Back up and rehearse before migrating data you intend to keep.
 - Cart-to-Draft accepts an optional `customer_id` identifying an active buyer in the company. A partial operation with an already-created Order returns HTTP 409 and preparation state `needs_recovery`; retries do not complete it automatically.
 
-Read the [reference](docs/index.md) before extending a flow. See the [1.0.4 release notes](docs/release.md) for changes and upgrade instructions.
+Read the [reference](docs/index.md) before extending a flow. See the [1.0.5 release notes](docs/release.md) for changes and upgrade instructions.
 
 ## References
 

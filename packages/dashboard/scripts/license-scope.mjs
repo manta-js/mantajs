@@ -1,5 +1,6 @@
 // Dashboard 2.23.1 Admin integrations are MIT. Restricted backend modules
-// remain excluded, including transformed, bundled and renamed copies.
+// remain excluded by policy. This scanner checks recognizable paths, imports
+// and provenance markers; it does not establish licensing compliance.
 
 import { createHash } from "node:crypto"
 import { execFileSync } from "node:child_process"
@@ -27,7 +28,8 @@ export const ENTERPRISE_SYMBOLS = []
 const ENTERPRISE_SYMBOL_FAMILIES = []
 
 // Files that name the Enterprise paths and symbols on purpose: the
-// provenance manifests and this scanner.
+// provenance manifests and this scanner. All files under upstream/ are skipped;
+// the allowlist is a trust boundary, not a way to verify that directory.
 export const SCAN_ALLOW = [
   /^upstream\//,
   /^EJECTED\.json$/,
@@ -74,8 +76,9 @@ function lineOf(text, index) {
 /**
  * Scans a directory. `srcRoot` is the directory that mirrors the upstream
  * `src` layout (used to resolve relative imports and file paths).
- * `excludedHashes` holds the sha256 of every upstream Enterprise file so that
- * renamed copies are still caught.
+ * `excludedHashes` optionally supplies exact-byte SHA-256 fingerprints. The
+ * shipped manifest has no excluded hashes or symbol signatures. Renamed or
+ * transformed copies without recognizable markers are therefore not detected.
  */
 export function scanTree(root, { srcRoot = null, excludedHashes = [], allow = [] } = {}) {
   const findings = []
@@ -116,14 +119,14 @@ export function scanTree(root, { srcRoot = null, excludedHashes = [], allow = []
       }
     }
 
-    // esbuild keeps a `// src/...` comment above every bundled module.
+    // Recognize retained esbuild `// src/...` comments when present.
     for (const match of text.matchAll(BUNDLE_SOURCE_COMMENT_RE)) {
       if (isEnterprisePath(match[1].replace(/^src\//, ""))) {
         findings.push({ file: rel, kind: "enterprise-bundled-module", detail: match[1] })
       }
     }
 
-    // Source maps list every original file.
+    // Inspect source paths recorded in source maps, when present.
     if (file.endsWith(".map")) {
       try {
         for (const source of JSON.parse(text).sources ?? []) {

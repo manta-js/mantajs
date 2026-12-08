@@ -94,6 +94,23 @@ takes longer than 120 seconds. Normal completion and workflow compensation relea
 them with their original persisted owner. Providers must preserve non-expiring
 ownership across processes; the in-memory provider is for one-process development.
 
+For cross-process Redis or Postgres locking, configure a durable workflow engine
+before using this checkout protocol. `store: true` on the default in-memory engine
+cannot retain the owner after a process dies. Obtain the owner from the retained
+output of step `b2b-checkout-lock-owner` for the checkout execution; preserve that
+execution and its correlation ID during recovery. If that execution was lost,
+stop writers and follow provider-specific, audited reconciliation rather than
+inventing an owner or assuming a new transaction can take over.
+
+A failed compensation can leave either or both keys locked, even when the business
+operation has failed. Alert on long-held `b2b-checkout:*` ownership and correlate it
+with the native cart key and the retained workflow state. A long duration alone
+never authorizes release while the original worker may still be writing.
+
+This non-expiring guarantee applies to Company checkout. Cart-to-Draft preparation
+uses its separately documented finite acquisition lease and hold protocol; it
+must not be treated as the same persistent-lock recovery mechanism.
+
 A killed worker leaves persistent locks. Confirm that every worker executing that
 attempt has stopped before resuming the **same persisted transaction and owner**.
 If replay is unsuitable, first reconcile Cart, Order, payment, attribution and
@@ -186,7 +203,7 @@ Inspect the journal and reserved native Order by ID through privileged, audited 
 | Soft-deleted reserved Draft | It is not silently recreated. |
 | Uncertain native creation in transfer mode | Preserve the hold and journal; do not reopen the cart and risk a second purchase. |
 
-Result integrity requires a v1 server completion receipt, Company attribution, expected actor/placement and, for transfer, a consistent terminal hold. The receipt is written atomically with `ready` after native workflow success, initial promotion processing and transfer commit. A promotion legitimately changed or deleted after creation does not invalidate the receipt. It repairs no data. Do not set the journal to `ready`, release a hold or delete the draft through an improvised script. An authorized reconciliation procedure must establish native state, completed writes, data to preserve and any correction; back up and test that procedure on an isolated copy.
+Result integrity requires a v1 server completion receipt, Company attribution, the original merchant (`placed_by_actor_type=user` and the request actor ID), `admin` origin and original customer ID on both attribution and placement, and, for transfer, a consistent terminal hold. The original customer (including an email-only null customer) comes from the persisted preparation snapshot, not the current cart binding or Buyer membership. Later native customer/contact edits, Draft conversion and promotion changes do not replace this initial provenance or invalidate a completed preparation. The receipt is written atomically with `ready` after native workflow success, initial promotion processing and transfer commit. A promotion legitimately changed or deleted after creation does not invalidate the receipt. It repairs no data. Do not set the journal to `ready`, release a hold or delete the draft through an improvised script. An authorized reconciliation procedure must establish native state, completed writes, data to preserve and any correction; back up and test that procedure on an isolated copy.
 
 The product provides no sweeper, automatic repair or recovery by another merchant. The `/admin/b2b/carts/:id/draft-preparations` list supports authorized diagnostics. Original mode, key and optional `customer_id` remain necessary to identify the operation; a new key does not cancel an earlier creation. Test interruption, replay, injected inconsistencies and hold preservation with the actual installed composition.
 

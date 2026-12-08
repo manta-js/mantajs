@@ -19,7 +19,7 @@
     "build": "npm run build --workspace @mantajs/dashboard && npm run build --workspace @mantajs/core",
     "typecheck": "npm run typecheck --workspace @mantajs/core && tsc --noEmit -p packages/dashboard/tsconfig.build.json",
     "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard && node --test tests/*.test.mjs scripts/*.test.mjs",
-    "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\"",
+    "lint": "eslint \"packages/**/*.{ts,tsx,js,jsx,mjs,cjs}\" \"tests/**/*.{ts,tsx,js,jsx,mjs,cjs}\" \"scripts/**/*.{ts,tsx,js,jsx,mjs,cjs}\" \"*.{js,mjs,cjs}\"",
     "build:plugin": "npm run build -w @mantajs/core",
     "build:backend": "npm run build -w @b2b/demo-backend",
     "build:storefront": "npm run build -w @b2b/demo-storefront",
@@ -95,10 +95,14 @@
     "prettier": "^3.6.2"
   },
   "overrides": {
-    "cross-spawn@^7.0.0": "7.1.0",
+    "cross-spawn@^7.0.0": "7.1.1",
     "glob@14.0.2": "14.0.6",
     "@rushstack/node-core-library": {
       "ajv": "8.20.0"
-    }
+    },
+    "@medusajs/cloud": {
+      "dompurify": "3.5.0"
+    },
+    "minimatch@^11.0.0": "11.0.10"
   }
 }

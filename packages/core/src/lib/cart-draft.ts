@@ -99,14 +99,18 @@ type PreparedDraftProjection = {
   }[] | null;
 };
 
-/** Verify attribution and placement. Promotion relations are checked only at
+/** Verify initial provenance against the persisted snapshot, independent of later
+ * native edits or conversion. Promotion relations are checked only at
  * creation; later edits or promotion deletion must not invalidate an idempotent result. */
 async function preparedDraftIsComplete(
   scope: MedusaContainer,
   input: PrepareCompanyCartDraftInput,
   identity: ReturnType<typeof cartDraftIdentity>,
+  snapshot: Readonly<Record<string, unknown>>,
   verifyAppliedPromotions = false,
 ): Promise<boolean> {
+  const customerId = snapshot.customer_id;
+  if (customerId !== null && typeof customerId !== "string") return false;
   const svc = core(scope);
   const [context] = await svc.listOrderContexts(
     { order_id: identity.draft_order_id, company_id: input.company_id },
@@ -115,7 +119,11 @@ async function preparedDraftIsComplete(
   if (
     !context ||
     context.order_id !== identity.draft_order_id ||
-    context.company_id !== input.company_id
+    context.company_id !== input.company_id ||
+    context.placed_by_actor_type !== "user" ||
+    context.placed_by_actor_id !== input.actor_id ||
+    context.origin !== "admin" ||
+    context.customer_id !== customerId
   )
     return false;
   const { data } = await scope
@@ -151,7 +159,9 @@ async function preparedDraftIsComplete(
     !placement ||
     placement.id !== placementId ||
     placement.order_id !== draft.id ||
-    placement.company_id !== input.company_id
+    placement.company_id !== input.company_id ||
+    placement.origin !== "admin" ||
+    placement.customer_id !== customerId
   )
     return false;
   if (!verifyAppliedPromotions) return true;
@@ -357,7 +367,7 @@ export async function prepareCompanyCartDraft(
               if (operation.state === "ready") {
                 if (operation.snapshot?._core_draft_completion_version !== 1)
                   return needsRecovery();
-                if (!(await preparedDraftIsComplete(scope, input, identity)))
+                if (!(await preparedDraftIsComplete(scope, input, identity, operation.snapshot)))
                   return needsRecovery();
                 if (input.mode === "transfer") {
                   const purchase = await svc.getPurchaseState(input.cart_id);
@@ -442,7 +452,7 @@ export async function prepareCompanyCartDraft(
                   throw cause;
                 }
               }
-              if (!(await preparedDraftIsComplete(scope, input, identity, true)))
+              if (!(await preparedDraftIsComplete(scope, input, identity, operation.snapshot, true)))
                 return needsRecovery();
               if (input.mode === "transfer") await svc.commitHold(hold);
               operation = await svc.updateCartDraftPreparations({

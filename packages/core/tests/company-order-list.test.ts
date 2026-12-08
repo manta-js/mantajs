@@ -45,8 +45,13 @@ function listChain(path: string) {
   return chain;
 }
 
-async function request(path: string, query: Record<string, unknown>) {
+async function request(
+  path: string,
+  query: Record<string, unknown>,
+  authContext: unknown = { actor_type: "user", actor_id: "merchant_test" },
+) {
   const req: any = {
+    auth_context: authContext,
     method: "GET",
     originalUrl: path,
     path,
@@ -190,4 +195,10 @@ test("B2B order lists keep their page bounds", async () => {
   );
   const req = await request("/admin/b2b/orders", { limit: "100" });
   assert.equal(companyOrderListQuery(req).variables.take, 100);
+});
+
+test("order-list leaf chains refuse anonymous and customer contexts before validation", async () => {
+  for (const path of ["/admin/b2b/orders", "/admin/b2b/companies/bcomp_A/orders"])
+    for (const auth of [null, { actor_type: "customer", actor_id: "buyer_A" }])
+      await assert.rejects(request(path, { limit: "100" }, auth), /Merchant authentication required/);
 });

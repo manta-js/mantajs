@@ -1,10 +1,10 @@
-# Manta Dashboard 1.0.3
+# Manta Dashboard 1.0.4
 
 [Reference](index.md) · [Installation](installation.md) · [Compatibility](compatibility.md)
 
-Companion release for Core **1.0.3**, targeting native Medusa **2.23.1**, UI **4.3.1** and React **19.3.1**. The public config helper and Dashboard API remain unchanged. Core owns Company APIs, workflows, authorization and pages; the Dashboard organizes navigation and remains optional.
+Companion release for Core **1.0.4**, targeting native Medusa **2.23.1**, UI **4.3.1** and React **19.3.1**. The public config helper and Dashboard API remain unchanged. Core owns Company APIs, workflows, authorization and pages; the Dashboard organizes navigation and remains optional.
 
-This candidate corrects native route outlet duplication and selector keyboard/focus behavior, preserves host configuration callbacks and permission providers, and keeps Company pages supplied by Core. The duplicate Create Product dialog mounting is corrected in this Dashboard; the default native Admin without Manta Dashboard retains the [documented upstream limitation](compatibility.md#native-admin-product-creation-limitation). These changes require fresh evidence against the final 1.0.3 archives; historical browser results are not a new release receipt.
+This candidate corrects native route outlet duplication and selector keyboard/focus behavior, preserves host configuration callbacks and permission providers, and keeps Company pages supplied by Core. The duplicate Create Product dialog mounting is corrected in this Dashboard; the default native Admin without Manta Dashboard retains the [documented upstream limitation](compatibility.md#native-admin-product-creation-limitation). These changes require fresh evidence against the final 1.0.4 archives; historical browser results are not a new release receipt.
 
 For Company returns, **Receive items** remains available after a partial receipt while quantities are pending. Core handles cumulative confirmation. Personal return flows retain native Medusa behavior.
 

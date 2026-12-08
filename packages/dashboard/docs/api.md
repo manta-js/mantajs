@@ -17,6 +17,6 @@ An Admin page/menu link is not an HTTP API grant. The fork preserves native page
 | `b2b-dashboard install [--write] [--ejected dir]` | Consumer cwd; config discovered among TS/JS/MJS/CJS | JSON dependency/edit report; dry-run by default; backup and config write only with flag |
 | `b2b-dashboard eject [--out dir]` | Default `./b2b-dashboard` | Copies src, notices/provenance, preset and EJECTED hashes; never overwrites or writes into src/admin |
 | `b2b-dashboard inventory [--ejected dir]` | Package or ejected src | JSON imported/expected/installed versions and blocking findings |
-| `b2b-dashboard scan [dir|archive.tgz]` | Default package root | JSON license-scope findings over tree or archive |
+| `b2b-dashboard scan [dir|archive.tgz]` | Default package root | JSON path/import/provenance-pattern findings over tree or archive; [detection limits](security.md) |
 
 Commands use cwd and print JSON. Blocking findings/refusals return nonzero (normally 1); unknown command returns 2; missing command prints usage. Unknown flags throw. Repeated write-install refuses an existing backup; ejection refuses an existing destination. No network publication, backend mutation or migration is performed by these commands. See [installation](installation.md), [extensions](extensions.md) and [security](security.md).
