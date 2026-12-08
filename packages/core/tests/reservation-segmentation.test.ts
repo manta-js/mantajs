@@ -18,6 +18,7 @@ import {
   restrictNativeReservationList,
 } from "../src/lib/reservation-segmentation";
 import middlewares from "../src/api/middlewares";
+import { requireGlobalAdminContext } from "../src/lib/authorize-admin";
 
 const response = { setHeader() {} } as any;
 async function run(middleware: any, req: any) {
@@ -339,9 +340,10 @@ test("B2B reservations mirror the native chain and add their boundary", () => {
         String(r.methods ?? []) === String(route.method ?? []),
     );
     assert.ok(mirrored, matcher);
-    // Native authorization and validators run first, in their native order.
+    // The global-context check precedes native authorization and validators.
+    assert.equal(mirrored.middlewares![0], requireGlobalAdminContext, matcher);
     assert.deepEqual(
-      mirrored!.middlewares!.slice(0, route.middlewares!.length),
+      mirrored!.middlewares!.slice(1, 1 + route.middlewares!.length),
       route.middlewares,
       matcher,
     );
