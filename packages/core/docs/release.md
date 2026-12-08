@@ -7,7 +7,7 @@ This candidate updates Company, Buyer and native commerce Admin journeys while r
 ## Maintenance changes from 1.0.4
 
 - Preserves the complete negotiation engine and existing facade 1.0.0 compatibility through their unchanged Core ^1.0.4 range.
-- Repeats global merchant authorization before native leaf chains, including negotiation adapters. Ready Cart-to-Draft replay checks the original actor/customer provenance without overwriting later native edits.
+- Repeats global merchant authorization before native leaf chains, including negotiation adapters. Ready Cart-to-Draft replay checks original provenance and preserves a later commercial confirmation only through its exact persisted confirmation chain; an uncommitted confirmation returns a conflict without demoting the ready journal.
 - Preserves stable customer CSV records across bounded pages. The CSV schema and secret-key refusal already shipped in Core 1.0.4; upgrades from 1.0.3 must follow the compatibility notes.
 - Optional Dashboard 1.0.4 repairs configuration installation/ejection and clarifies license scan scope.
 
