@@ -5,7 +5,7 @@ import path from "node:path"
 import { test } from "node:test"
 
 import { BACKUP_SUFFIX, PACKAGE_ROOT, applyEdits, install, planConfigEdit } from "../scripts/install.mjs"
-import { dashboardPackage, project, read } from "./helpers.mjs"
+import { dashboardPackage, project, read, write } from "./helpers.mjs"
 
 const ts = createRequire(path.join(PACKAGE_ROOT, "package.json"))("typescript")
 
@@ -160,6 +160,40 @@ test("writing keeps a backup and refuses to run over it", (t) => {
   assert.equal(again.status, "refused")
   assert.match(again.refusals.join("\n"), /already exists/)
   assert.equal(read(projectDir, "medusa-config.ts"), TS_CONFIG)
+})
+
+test("project TypeScript without isSatisfiesExpression still plans and writes a common config safely", (t) => {
+  const projectDir = project(t, { config: { name: "medusa-config.ts", text: TS_CONFIG } })
+  const packageRoot = dashboardPackage(t)
+  const nativeTypeScript = createRequire(path.join(PACKAGE_ROOT, "package.json")).resolve("typescript")
+  // Model only the absent pre-4.9 API. This does not claim that every older
+  // TypeScript parser or syntax version is supported.
+  write(projectDir, "node_modules/typescript/package.json", JSON.stringify({ name: "typescript", main: "index.cjs" }))
+  write(projectDir, "node_modules/typescript/index.cjs", `const parser = { ...require(${JSON.stringify(nativeTypeScript)}) }; delete parser.isSatisfiesExpression; module.exports = parser;`)
+  assert.equal(createRequire(path.join(projectDir, "package.json"))("typescript").isSatisfiesExpression, undefined)
+  const untouched = path.join(projectDir, "merchant-config-must-not-run")
+  const text = `require("node:fs").writeFileSync(${JSON.stringify(untouched)}, "unexpected execution")\n` + TS_CONFIG
+  write(projectDir, "medusa-config.ts", text)
+  const preview = install({ projectDir, packageRoot })
+  assert.equal(preview.status, "planned")
+  assert.match(preview.diff.after, /withB2BDashboard\(/)
+  assert.equal(read(projectDir, "medusa-config.ts"), text)
+  assert.equal(fs.existsSync(path.join(projectDir, "medusa-config.ts" + BACKUP_SUFFIX)), false)
+  assert.equal(fs.existsSync(untouched), false)
+
+  const written = install({ projectDir, packageRoot, write: true })
+  assert.equal(written.status, "written")
+  assert.equal(read(projectDir, "medusa-config.ts"), preview.diff.after)
+  assert.equal(read(projectDir, "medusa-config.ts" + BACKUP_SUFFIX), text)
+  assert.equal(fs.existsSync(untouched), false)
+  assert.equal(install({ projectDir, packageRoot, write: true }).status, "already-configured")
+  write(projectDir, "medusa-config.ts", text)
+  const refused = install({ projectDir, packageRoot, write: true })
+  assert.equal(refused.status, "refused")
+  assert.match(refused.refusals.join("\n"), /already exists/)
+  assert.equal(read(projectDir, "medusa-config.ts"), text)
+  assert.equal(read(projectDir, "medusa-config.ts" + BACKUP_SUFFIX), text)
+  assert.equal(fs.existsSync(untouched), false)
 })
 
 test("a Medusa version other than the qualified 2.23.1 blocks the installation", (t) => {

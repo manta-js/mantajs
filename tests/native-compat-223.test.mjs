@@ -13,7 +13,15 @@ const require = createRequire(import.meta.url);
 function packageRoot(pkg) {
   const name = `@medusajs/${pkg}`;
   // Some native packages intentionally do not export package.json.
-  let directory = dirname(require.resolve(name));
+  let entry;
+  for (const specifier of [`${name}/package.json`, name, `${name}/admin`]) {
+    try { entry = require.resolve(specifier); break; }
+    catch (error) {
+      if (!['ERR_PACKAGE_PATH_NOT_EXPORTED', 'MODULE_NOT_FOUND'].includes(error.code)) throw error;
+    }
+  }
+  assert.ok(entry, `No exported native entry can be resolved for ${name}`);
+  let directory = dirname(entry);
   for (;;) {
     const manifest = resolve(directory, 'package.json');
     if (existsSync(manifest) && JSON.parse(readFileSync(manifest, 'utf8')).name === name) return directory;

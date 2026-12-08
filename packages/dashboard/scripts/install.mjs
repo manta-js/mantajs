@@ -76,7 +76,7 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
   const symbol = (node) => checker.getSymbolAtLocation(node)
   const unwrap = (node) => {
     while (node && (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)
-      || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node))) node = node.expression
+      || ts.isSatisfiesExpression?.(node) || ts.isNonNullExpression(node))) node = node.expression
     return node
   }
   const propertyName = (node) => {
