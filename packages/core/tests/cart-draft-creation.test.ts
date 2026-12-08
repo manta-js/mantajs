@@ -27,10 +27,14 @@ function creationScope(emailOnly: boolean) {
   const company = { id: "company_creation", name: "Creation", slug: "creation", status: "active", currency_code: "eur" };
   const region = { id: "reg_creation", currency_code: "eur", automatic_taxes: false, countries: [{ iso_2: "fr" }] };
   const customer = { id: "buyer_creation", email: "buyer@example.test", has_account: true, groups: [] };
+  const selectedCustomer = { id: "buyer_selected", email: "selected-buyer@example.test", has_account: true, groups: [] };
+  const customers = [customer, selectedCustomer];
+  const customerLookups: string[] = [];
+  const buyers = emailOnly ? [] : customers.map(row => ({ company_id: company.id, customer_id: row.id, active: true }));
   const address = { country_code: "fr", city: "Paris", address_1: "1 Example Road", phone: "+33123456789" };
   const variant = { id: "variant_creation", title: "Variant", manage_inventory: false, inventory_items: [], product: { id: "prod_creation", title: "Product", status: "published", discountable: true } };
-  const cart = { id: "cart_creation", region_id: region.id, sales_channel_id: "sc_creation", currency_code: "eur", email: "historical-contact@example.test", metadata: { b2b_context: { company_id: company.id } }, items: [{ variant_id: variant.id, quantity: 2, unit_price: 10 }], shipping_address: address, billing_address: address };
-  const matches = (rows: any[], filters: Record<string, unknown> = {}) => rows.filter(row => Object.entries(filters).every(([key, value]) => value === undefined || row[key] === value));
+  const cart = { id: "cart_creation", customer_id: customer.id, region_id: region.id, sales_channel_id: "sc_creation", currency_code: "eur", email: "historical-contact@example.test", metadata: { b2b_context: { company_id: company.id } }, items: [{ variant_id: variant.id, quantity: 2, unit_price: 10 }], shipping_address: address, billing_address: address };
+  const matches = (rows: any[], filters: Record<string, unknown> = {}) => rows.filter(row => Object.entries(filters).every(([key, value]) => value === undefined || (Array.isArray(value) ? value.includes(row[key]) : row[key] === value)));
   // Use the real handwritten attachment/binding service too: its repositories
   // are doubled, but provenance null normalization and preservation are not.
   const provenance = new B2BCoreService({
@@ -55,7 +59,7 @@ function creationScope(emailOnly: boolean) {
     retrieveCompany: async () => company,
     getCompanyGroupIds: async () => [],
     listCompanyAddresses: async () => [address],
-    listBuyers: async () => emailOnly ? [] : [{ company_id: company.id, customer_id: customer.id, active: true }],
+    listBuyers: async (filters: any) => matches(buyers, filters),
     listCartContexts: async () => [{ cart_id: cart.id, company_id: company.id, customer_id: customer.id }],
     listCartDraftPreparations: async (filters: any) => matches(journal, filters),
     createCartDraftPreparations: async (row: any) => { const stored = structuredClone(row); journal.push(stored); transitions.push(stored.state); return stored; },
@@ -75,7 +79,12 @@ function creationScope(emailOnly: boolean) {
     [Modules.REGION]: asValue({ retrieveRegion: async () => region }),
     [Modules.SALES_CHANNEL]: asValue({ retrieveSalesChannel: async () => ({ id: cart.sales_channel_id }) }),
     [Modules.CUSTOMER]: asValue({
-      retrieveCustomer: async () => customer,
+      retrieveCustomer: async (id: string) => {
+        customerLookups.push(id);
+        const found = customers.find(row => row.id === id);
+        assert.ok(found, `unknown Customer ${id}`);
+        return structuredClone(found);
+      },
       listCustomers: async () => { customerDiscoveries++; return []; },
       createCustomers: async () => { customerDiscoveries++; throw Error("email-only draft must not create a guest Customer"); },
     }),
@@ -99,7 +108,7 @@ function creationScope(emailOnly: boolean) {
       if (entity === "cart") return { data: [structuredClone(cart)] };
       if (entity === "order_cart") return { data: [] };
       if (entity === "region") return { data: [region] };
-      if (entity === "customer") return { data: [customer] };
+      if (entity === "customer") return { data: matches(customers, filters).map(row => structuredClone(row)) };
       if (entity === "variant" || entity === "variants") return { data: [filters.id].flat().includes(variant.id) ? [structuredClone(variant)] : [] };
       if (entity === "order" || entity === "orders") return { data: [...orders.values()].filter(row => [filters.id].flat().includes(row.id)).map(row => structuredClone(row)) };
       throw Error(`Unexpected real-workflow graph entity ${entity}`);
@@ -109,46 +118,59 @@ function creationScope(emailOnly: boolean) {
     [ContainerRegistrationKeys.PG_CONNECTION]: asValue({ transaction: async (callback: any) => callback({ raw: async () => ({ rows: [{ acquired: true }] }) }), raw: async (_sql: string, [id]: string[]) => ({ rows: orders.has(id) ? [orders.get(id)] : [] }) }),
     logger: asValue({ info() {}, warn() {}, error() {}, debug() {} }),
   });
-  return { container, service, contexts, placements, journal, orders, transitions, emitted, get customerDiscoveries() { return customerDiscoveries; }, get orderCreations() { return orderCreations; }, get purchase() { return purchase; }, customer, cart, company };
+  return { container, service, contexts, placements, journal, orders, transitions, emitted, get customerDiscoveries() { return customerDiscoveries; }, get orderCreations() { return orderCreations; }, get purchase() { return purchase; }, customer, selectedCustomer, customerLookups, cart, company };
 }
 
 for (const scenario of [
-  { name: "copy with Buyer", mode: "copy", emailOnly: false },
-  { name: "transfer with Buyer", mode: "transfer", emailOnly: false },
-  { name: "email-only copy", mode: "copy", emailOnly: true },
-  { name: "email-only transfer", mode: "transfer", emailOnly: true },
+  { name: "copy with Buyer", mode: "copy", emailOnly: false, explicitCustomer: false },
+  { name: "transfer with Buyer", mode: "transfer", emailOnly: false, explicitCustomer: false },
+  { name: "email-only copy", mode: "copy", emailOnly: true, explicitCustomer: false },
+  { name: "email-only transfer", mode: "transfer", emailOnly: true, explicitCustomer: false },
+  { name: "copy with explicitly selected Buyer B", mode: "copy", emailOnly: false, explicitCustomer: true },
+  { name: "transfer with explicitly selected Buyer B", mode: "transfer", emailOnly: false, explicitCustomer: true },
 ] as const) {
   test(`fresh ${scenario.name} runs the real native draft workflow through attribution to ready and replays`, async () => {
     const f = creationScope(scenario.emailOnly);
-    const input: PrepareCompanyCartDraftInput = { company_id: f.company.id, cart_id: f.cart.id, actor_id: "merchant_creation", idempotency_key: scenario.name, mode: scenario.mode };
+    const expectedCustomer = scenario.emailOnly ? null : scenario.explicitCustomer ? f.selectedCustomer : f.customer;
+    const expectedCustomerId = expectedCustomer?.id ?? null;
+    const expectedEmail = scenario.explicitCustomer ? f.selectedCustomer.email : f.cart.email;
+    const input: PrepareCompanyCartDraftInput = { company_id: f.company.id, cart_id: f.cart.id, actor_id: "merchant_creation", idempotency_key: scenario.name, mode: scenario.mode, ...(scenario.explicitCustomer ? { customer_id: f.selectedCustomer.id } : {}) };
     assert.equal(f.orders.size + f.contexts.length + f.placements.length + f.journal.length, 0);
     const first = await prepareCompanyCartDraft(f.container, input);
     assert.equal(first.preparation.state, "ready");
     assert.equal(first.preparation.snapshot._core_draft_completion_version, 1);
-    assert.equal(first.preparation.snapshot.customer_id, scenario.emailOnly ? null : f.customer.id);
+    assert.equal(first.preparation.snapshot.customer_id, expectedCustomerId);
     assert.equal(f.orderCreations, 1);
     assert.equal(f.contexts.length, 1);
     assert.equal(f.placements.length, 1);
-    assert.deepEqual(f.contexts.map(({ company_id, order_id, customer_id, origin, placed_by_actor_type, placed_by_actor_id }) => ({ company_id, order_id, customer_id, origin, placed_by_actor_type, placed_by_actor_id })), [{ company_id: f.company.id, order_id: first.draft_order_id, customer_id: scenario.emailOnly ? null : f.customer.id, origin: "admin", placed_by_actor_type: "user", placed_by_actor_id: input.actor_id }]);
+    assert.deepEqual(f.contexts.map(({ company_id, order_id, customer_id, origin, placed_by_actor_type, placed_by_actor_id }) => ({ company_id, order_id, customer_id, origin, placed_by_actor_type, placed_by_actor_id })), [{ company_id: f.company.id, order_id: first.draft_order_id, customer_id: expectedCustomerId, origin: "admin", placed_by_actor_type: "user", placed_by_actor_id: input.actor_id }]);
     assert.equal(f.placements[0].order_id, first.draft_order_id);
     assert.equal(f.placements[0].origin, "admin");
-    assert.equal(f.placements[0].customer_id, scenario.emailOnly ? null : f.customer.id);
-    // No explicit customer_id was selected by the merchant: the source Cart's
-    // transaction contact is preserved even when its creator is still a Buyer.
+    assert.equal(f.placements[0].customer_id, expectedCustomerId);
+    // Explicit selection chooses Buyer B and that Buyer's email. Otherwise the
+    // source Cart's transaction contact survives its creator's current profile.
     assert.notEqual(f.cart.email, f.customer.email);
-    assert.equal(first.preparation.snapshot.email, f.cart.email);
-    assert.equal(f.orders.get(first.draft_order_id).email, f.cart.email);
-    assert.equal(f.contexts[0].snapshot.contact_email, f.cart.email);
+    assert.notEqual(f.cart.email, f.selectedCustomer.email);
+    assert.equal(first.preparation.snapshot.email, expectedEmail);
+    assert.equal(f.orders.get(first.draft_order_id).email, expectedEmail);
+    assert.equal(f.orders.get(first.draft_order_id).customer_id, expectedCustomerId);
+    assert.equal(f.contexts[0].snapshot.contact_email, expectedEmail);
+    assert.equal(f.cart.customer_id, f.customer.id, "selection must not rewrite the source Cart creator");
+    if (scenario.explicitCustomer) {
+      assert.notEqual(input.customer_id, f.cart.customer_id);
+      assert.ok(f.customerLookups.includes(f.selectedCustomer.id));
+      assert.ok(!f.customerLookups.includes(f.customer.id), "native creation must use selected Buyer B, not Cart creator A");
+    }
     assert.equal(f.customerDiscoveries, 0);
     assert.ok(f.emitted.some(event => event.name === "b2b.draft_order.created"));
     assert.deepEqual(f.transitions, scenario.mode === "transfer" ? ["prepared", "held", "creating", "transferred", "ready"] : ["prepared", "creating", "ready"]);
     // Supported reattachment and native edits cannot replace the original
     // context/placement customer or actor. Test this through the real service.
     await f.service.attachOrderContext({ ...f.contexts[0], placement_id: f.placements[0].id, customer_id: "later_customer", origin: "store", placed_by_actor_type: "customer", placed_by_actor_id: "later_actor" });
-    assert.equal(f.contexts[0].customer_id, scenario.emailOnly ? null : f.customer.id);
+    assert.equal(f.contexts[0].customer_id, expectedCustomerId);
     assert.equal(f.contexts[0].origin, "admin");
     assert.equal(f.contexts[0].placed_by_actor_id, input.actor_id);
-    assert.equal(f.placements[0].customer_id, scenario.emailOnly ? null : f.customer.id);
+    assert.equal(f.placements[0].customer_id, expectedCustomerId);
     f.orders.get(first.draft_order_id).customer_id = "later_native_customer";
     f.orders.get(first.draft_order_id).is_draft_order = false;
     const replay = await prepareCompanyCartDraft(f.container, input);
@@ -156,5 +178,8 @@ for (const scenario of [
     assert.equal(replay.preparation.state, "ready");
     assert.equal(f.orderCreations, 1);
     assert.equal(f.purchase.state, scenario.mode === "transfer" ? "transferred" : "open");
+    assert.ok(!f.transitions.includes("needs_recovery"));
+    assert.equal(f.orders.size, 1);
+    assert.equal(f.journal.length, 1);
   });
 }
