@@ -1,11 +1,10 @@
 import 'reflect-metadata'
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { require as tsxRequire } from 'tsx/cjs/api'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-const require = createRequire(import.meta.url)
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 for (const [name, table] of [['documents', 'manta_document_template'], ['purchase-rules', 'purchase_minimum_version']]) {
   test(`${name} initializes when the other module already recorded the shared historical migration`, async () => {
@@ -14,7 +13,8 @@ for (const [name, table] of [['documents', 'manta_document_template'], ['purchas
     const pending = readdirSync(directory).filter(file => /^Migration.*\.ts$/.test(file)).sort().filter(file => !applied.has(file.slice(0, -3)))
     const statements = []
     for (const file of pending) {
-      const Class = Object.values(require(join(directory, file)))[0]
+      const Class = tsxRequire(join(directory, file), import.meta.url)[file.slice(0, -3)]
+      assert.equal(typeof Class, 'function', 'the named migration export is loadable through the pinned TypeScript loader')
       const migration = new Class({}, {})
       await migration.up()
       statements.push(...migration.getQueries().map(String))
