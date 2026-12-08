@@ -8,7 +8,7 @@ The only prerequisite for installing Core is a working Medusa application. The s
 
 From the backend directory:
 
-Current-edition qualification is pending. Before publication use the exact matched local archive from the final receipt. Only after registry/archive verification, install the released edition as follows:
+Install the published runtime from npm:
 
 ```sh
 npm install @mantajs/core@1.0.5

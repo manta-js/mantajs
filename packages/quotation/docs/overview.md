@@ -1,5 +1,3 @@
-> Unpublished release candidate: `@mantajs/quotation@1.0.0` with `@mantajs/core@1.0.4`. Check the final distribution receipt for executed qualification and archive identities. Registry availability is not asserted.
-
 # Quotation: scope and lifecycle
 
 

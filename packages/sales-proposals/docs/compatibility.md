@@ -4,6 +4,6 @@ Required Core: **^1.0.4**. Target Medusa/framework/Admin SDK/dashboard/icons/JS 
 
 Supported composition targets are Core alone, Core+Quotation, Core+Sales Proposals and Core+both. Core owns one negotiation service and migration history. Each facade owns its screens and activates its origin. Manta Dashboard 1.0.3 is a separate optional UI target. Keep the host native peers aligned and use ordinary strict dependency resolution.
 
-The final release receipt must identify exact archives and results for independent installation, fresh/upgrade migrations, Company access/revocation, publication/revision/confirmation/retry, and the native Admin and optional Manta Dashboard journeys. Unit counts or historical campaigns do not establish those checks on this candidate. No latency, volume, memory or external PSP/SMTP/S3/Enterprise-RBAC claim is inherited.
+The published runtime archive is identified in distribution.json. The qualification covered the documented local providers and native Admin compositions; it did not establish external provider, load or Enterprise guarantees.
 
-Historical edition notes remain under history/ with their original versions. They are not installation instructions or proof for this release. Registry availability is not asserted until the published versions and archives are verified. See [installation](installation.md) and [release](release.md).
+Historical edition notes remain under history/ with their original versions. They are not installation instructions or proof for this release. These package versions are published on npm; the matching distribution identity records their verified integrity. See [installation](installation.md) and [release](release.md).

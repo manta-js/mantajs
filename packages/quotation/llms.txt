@@ -1,10 +1,8 @@
-> Unpublished release candidate: `@mantajs/quotation@1.0.0` with `@mantajs/core@1.0.4`. Check the final distribution receipt for executed qualification and archive identities. Registry availability is not asserted.
-
 # Manta quotation
 
 
 - [Package reference](docs/index.md)
-- [Historical web edition (prior version)](https://37.agency/manta/releases/quotation/0.1.1/r1/llms.txt)
+- [Historical web edition (prior version)](https://mantajs.com/releases/quotation/1.0.0/r2/docs/index.md)
 
 ## Contract reference
 
@@ -46,3 +44,6 @@
 - [Quotation — Compatibilité et qualification — en](docs/compatibility.md)
 - [Quotation — Version et support — en](docs/release.md)
 - [Quotation — Point d’entrée documentaire — en](docs/index.md)
+
+- [This web edition](https://mantajs.com/releases/quotation/1.0.0/r2/docs/index.md)
+- [Runtime archive identity](https://mantajs.com/releases/quotation/1.0.0/r2/distribution.json)

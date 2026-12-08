@@ -1,10 +1,8 @@
-> Unpublished release candidate: `@mantajs/sales-proposals@1.0.0` with `@mantajs/core@1.0.4`. Check the final distribution receipt for executed qualification and archive identities. Registry availability is not asserted.
-
 # Manta sales-proposals
 
 
 - [Package reference](docs/index.md)
-- [Historical web edition (prior version)](https://37.agency/manta/releases/sales-proposals/0.1.1/r1/llms.txt)
+- [Historical web edition (prior version)](https://mantajs.com/releases/sales-proposals/1.0.0/r2/docs/index.md)
 
 ## Contract reference
 
@@ -46,3 +44,6 @@
 - [Sales Proposals — Compatibilité et qualification — en](docs/compatibility.md)
 - [Sales Proposals — Version et support — en](docs/release.md)
 - [Sales Proposals — Point d’entrée documentaire — en](docs/index.md)
+
+- [This web edition](https://mantajs.com/releases/sales-proposals/1.0.0/r2/docs/index.md)
+- [Runtime archive identity](https://mantajs.com/releases/sales-proposals/1.0.0/r2/distribution.json)

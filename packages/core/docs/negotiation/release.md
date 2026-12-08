@@ -1,4 +1,4 @@
-# Integrated negotiation — Core 1.0.5 candidate
+# Integrated negotiation — Core 1.0.5
 
 [Reference](index.md) · [Installation](installation.md) · [Migration](operations.md#upgrade-from-the-separate-engine)
 

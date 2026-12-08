@@ -1,5 +1,8 @@
-# Integrating @mantajs/quotation
+# Integrate @mantajs/quotation@1.0.0
 
-Read [docs/index.md](docs/index.md), [installation](docs/installation.md), [API](docs/api.md), [security](docs/security.md) and [compatibility](docs/compatibility.md). This plugin activates the customer negotiation origin in Core 1.0.4 and owns its Admin screens. Register Core once, then this plugin once. No separate negotiation package or ORM module registration is needed.
+This is documentation revision2 for the published npm runtime. Archives published before this revision retain their original documentation; this edition changes no runtime bytes.
 
-Candidate @mantajs/quotation 1.0.0 targets Medusa/framework/Admin SDK 2.23.1, UI 4.3.1, React 19.3.1 and React Router 7.18.5. Node 24.14.1/npm 11.21.3 are the qualification toolchain. Preserve Company authorization, revision checks, native draft identity and current access on every operation. Use only documented backend exports. Local preparation does not establish npm availability. No patch or postinstall rewrite of Medusa is required.
+1. Read [the reference](docs/index.md), [installation](docs/installation.md) and [compatibility](docs/compatibility.md).
+2. Compare the installed runtime version with [distribution identity](https://mantajs.com/releases/quotation/1.0.0/r2/distribution.json) and this [documentation manifest](docs/release-manifest.json).
+3. Keep Medusa authentication and Company boundaries. Use documented public exports and workflows; navigation and client-provided IDs grant no authority.
+4. Check [operations](docs/operations.md) before retrying interrupted work. Report a reproducible documentation gap without credentials or customer data.
