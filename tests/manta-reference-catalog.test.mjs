@@ -80,53 +80,63 @@ test('reference sync preserves guides, exact Markdown and stable deduplicated mo
   } finally { await rm(root, { recursive: true, force: true }) }
 })
 
-test('shipped suite catalog covers every public root page and local source-document link without translating bytes', async t => {
+test('every package ships its embedded reference sections and resolvable local source-document links', async t => {
   const root = new URL('../', import.meta.url)
-  const catalog = JSON.parse(await readFile(new URL('docs/manta-guides.json', root), 'utf8'))
-  const editorial = catalog.filter(page => !page.sourcePath)
-  // Legacy guide URLs and their real illustrations survive source synchronization.
-  assert.deepEqual(editorial.map(page => page.slug), ['start', 'core', 'offers', 'api', 'extensions', 'dashboard', 'dashboard-install'])
-  for (const page of editorial) assert.ok(page.slug && page.sections.length)
-  const references = catalog.filter(page => page.sourcePath)
-  let expectedCount = 0
-  let coveredLocalLinks = 0
-  const seen = new Set()
-  for (const folder of await readdir(new URL('packages/', root))) {
-    const pkg = JSON.parse(await readFile(new URL('packages/' + folder + '/package.json', root), 'utf8'))
-    const module = pkg.name.slice('@b2b/'.length)
-    const pages = references.filter(page => page.module === module)
-    const docsUrl = new URL('packages/' + folder + '/docs/', root)
-    const manifest = JSON.parse(await readFile(new URL('manifest.json', docsUrl), 'utf8'))
-    const rootPages = (await readdir(docsUrl, { withFileTypes: true }))
-      .filter(entry => (entry.isFile() || entry.isSymbolicLink()) && entry.name.endsWith('.md'))
-      .map(entry => 'docs/' + entry.name)
-    const expectedPaths = new Set([...rootPages, ...Object.values(manifest.sections)])
-    expectedCount += expectedPaths.size
-    assert.equal(pages.length, expectedPaths.size, module)
-    assert.deepEqual(new Set(pages.map(page => page.sourcePath)), expectedPaths)
-    assert.equal(pages.filter(page => page.referenceSections.length).length, 10, module)
-    for (const [key, source] of Object.entries(manifest.sections)) {
-      assert.equal(pages.find(page => page.sourcePath === source).slug, module + '-' + key + '-reference')
+  const { createHash } = await import('node:crypto')
+  const { fileURLToPath } = await import('node:url')
+  const { realpath, stat } = await import('node:fs/promises')
+  let packages = 0, pages = 0, localLinks = 0
+  async function markdownFiles(directory) {
+    const found = []
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const target = path.join(directory, entry.name)
+      if (entry.isDirectory()) found.push(...await markdownFiles(target))
+      else if (entry.isFile() && entry.name.endsWith('.md')) found.push(target)
     }
-    assert.deepEqual(new Set(pages.flatMap(page => page.referenceSections)), new Set(sections))
-    for (const page of pages) {
-      assert.deepEqual(Buffer.from(page.markdown, 'utf8'), await readFile(new URL('packages/' + folder + '/' + page.sourcePath, root)))
-      assert.ok(['en', 'fr'].includes(page.contentLanguage))
-      assert.ok(!seen.has(page.slug)); seen.add(page.slug)
-      for (const [, href] of page.markdown.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
-        if (/^(?:[a-z]+:|#|\/)/i.test(href)) continue
-        const target = path.posix.normalize(path.posix.join(path.posix.dirname(page.sourcePath), href.split(/[?#]/)[0]))
-        if (!/^docs\/[^/]+\.md$/.test(target) || !expectedPaths.has(target)) continue
-        assert.equal(pages.filter(candidate => candidate.sourcePath === target).length, 1, page.slug + ' → ' + href)
-        coveredLocalLinks++
+    return found
+  }
+  for (const folder of await readdir(new URL('packages/', root), { withFileTypes: true })) {
+    if (!folder.isDirectory()) continue
+    const packageRoot = path.resolve(fileURLToPath(new URL('packages/' + folder.name + '/', root)))
+    const pkg = JSON.parse(await readFile(path.join(packageRoot, 'package.json'), 'utf8'))
+    if (pkg.private) continue
+    packages++
+    assert.ok(pkg.files.includes('docs'), pkg.name + ' must distribute its references')
+    const manifest = JSON.parse(await readFile(path.join(packageRoot, 'docs/manifest.json'), 'utf8'))
+    assert.equal(manifest.version, 1, pkg.name)
+    assert.deepEqual(new Set(Object.keys(manifest.sections)), new Set(sections), pkg.name)
+    const release = JSON.parse(await readFile(path.join(packageRoot, 'docs/release-manifest.json'), 'utf8'))
+    assert.equal(release.schemaVersion, 1, pkg.name)
+    assert.equal(release.package, pkg.name)
+    assert.equal(release.version, pkg.version)
+    assert.match(release.runtimeSource, /^[0-9a-f]{40}$/)
+    for (const target of Object.values(manifest.sections)) {
+      assert.match(target, /^docs\/[A-Za-z0-9_./-]+\.md$/)
+      assert.ok(!target.split('/').includes('..'))
+      const bytes = await readFile(path.join(packageRoot, target))
+      assert.ok(bytes.length > 0, pkg.name + ': ' + target)
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), release.files[target], pkg.name + ': sealed source ' + target)
+    }
+    const docs = await markdownFiles(path.join(packageRoot, 'docs'))
+    assert.ok(docs.length >= sections.length, pkg.name)
+    for (const file of docs) {
+      pages++
+      const markdown = (await readFile(file, 'utf8')).replace(/```[\s\S]*?```/g, '')
+      for (const [, href] of markdown.matchAll(/!?\[[^\]\n]*\]\(([^)\s]+)\)/g)) {
+        if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) continue
+        const relative = href.split(/[?#]/)[0]
+        if (!relative) continue
+        const target = path.resolve(path.dirname(file), relative)
+        const actual = await realpath(target)
+        assert.ok(actual.startsWith(packageRoot + path.sep), pkg.name + ': local link escapes package: ' + href)
+        // Read actual distributed source bytes, rather than a second website catalog.
+        const info = await stat(actual)
+        assert.ok(info.isFile() || info.isDirectory(), pkg.name + ': ' + href)
+        if (info.isFile()) assert.ok((await readFile(actual)).length > 0, pkg.name + ': ' + href)
+        localLinks++
       }
     }
   }
-  assert.equal(references.length, expectedCount)
-  assert.ok(expectedCount > 110)
-  assert.ok(coveredLocalLinks > 0)
-  t.diagnostic(expectedCount + ' unique reference pages; 110 manifest pages; ' + (expectedCount - 110) + ' additional root pages; ' + coveredLocalLinks + ' local source-document links have a unique catalog target')
-  for (const file of ['documents', 'delivery']) {
-    assert.ok(references.some(page => page.module === 'proposition-management' && page.sourcePath === 'docs/' + file + '.md'))
-  }
+  assert.ok(packages > 0 && pages > 0 && localLinks > 0)
+  t.diagnostic(packages + ' public packages; ' + pages + ' embedded reference pages; ' + localLinks + ' resolvable local source-document links')
 })
