@@ -4,11 +4,11 @@ import test from "node:test";
 import express from "express";
 import { createServer } from "node:http";
 import { sign } from "jsonwebtoken";
-import { authorize } from "@medusajs/framework/http";
+import { requireGlobalAdminContext } from "../src/lib/authorize-admin";
 import { MedusaModule } from "@medusajs/framework/modules-sdk";
 import configuration from "../src/api/middlewares";
 
-test("actual B2B global chain rejects scoped users and secret keys before native permissions/HTTP effects across families", async (t) => {
+test("B2B global chain and mirrored native capture guard reject early/late scopes and secret keys before HTTP effects", async (t) => {
   t.mock.method(MedusaModule, "isInstalled", () => true);
   const global = configuration.routes!.find((route) => route.matcher === "/admin/b2b/*")!;
   const app = express();
@@ -26,11 +26,19 @@ test("actual B2B global chain rejects scoped users and secret keys before native
     next();
   });
   app.use(...global.middlewares as any[]);
-  app.use(authorize([
-    { resource: "payment", operation: "read" },
-    { resource: "capture", operation: "create" },
-    { resource: "order", operation: "update" },
-  ]) as any);
+  // An application may attach its scope on a family ancestor: this is after
+  // the broad global chain but before the native leaf's authorization.
+  app.use((req: any, _res, next) => {
+    if (req.headers["x-test-late-scope"]) req.rbac_context.scope = { type: "company", id: "company_a" };
+    next();
+  });
+  const capture = configuration.routes!.find(route => route.matcher === "/admin/b2b/payments/:id/capture")!;
+  assert.ok(capture, "the real mirrored native capture route is registered");
+  assert.equal(capture.middlewares![0], requireGlobalAdminContext);
+  const securityChain = capture.middlewares!.filter(middleware =>
+    middleware === requireGlobalAdminContext || (middleware as { policies?: unknown }).policies);
+  assert.ok(securityChain.length);
+  app.use(...securityChain as any[]);
   app.use((_req, res) => { effects++; res.json({ ok: true }); });
   app.use((err: any, _req: any, res: any, _next: any) => {
     res.status(err.type === "unauthorized" ? 401 : err.type === "forbidden" ? 403 : 500).json({ type: err.type });
@@ -47,6 +55,7 @@ test("actual B2B global chain rejects scoped users and secret keys before native
       for (const scenario of [
         { headers: { authorization: `Bearer ${user}` }, status: 200 },
         { headers: { authorization: `Bearer ${user}`, "x-test-delegated": "1" }, status: 403 },
+        { headers: { authorization: `Bearer ${user}`, "x-test-late-scope": "1" }, status: 403 },
         { headers: { authorization: `Bearer ${user}`, "x-test-no-permissions": "1" }, status: 403 },
         { headers: { authorization: "Basic " + Buffer.from("sk_test:").toString("base64") }, status: 401 },
         { headers: { authorization: `Bearer ${customer}` }, status: 401 },

@@ -119,7 +119,13 @@ function mirrorOnB2B(
       return {
         ...route,
         matcher: path.replace("/admin", "/admin/b2b") + suffix,
-        middlewares: [...(route.middlewares ?? []), ...(extra[key] ?? [])],
+        // A family ancestor may attach RBAC scope after the broad B2B guard.
+        // Recheck at the leaf before native authorization or any route effect.
+        middlewares: [
+          requireGlobalAdminContext,
+          ...(route.middlewares ?? []),
+          ...(extra[key] ?? []),
+        ],
       };
     });
 }

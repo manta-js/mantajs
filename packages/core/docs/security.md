@@ -4,6 +4,8 @@ Every `/admin/b2b/*` route, including mirrored native payment, fulfillment,
 pricing and promotion routes, requires an authenticated User and an unscoped
 RBAC context. Secret API keys are refused by this global policy. Native route
 permissions remain mandatory; the global guard grants no permissions.
+Mirrored native routes repeat this check at their leaf, so a scope attached by
+an application's family ancestor is refused before native route authorization.
 
 [Reference](index.md) · [API](api.md) · [Extensions](extensions.md)
 
