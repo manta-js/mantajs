@@ -16,9 +16,10 @@ import {
 } from "./native-segmentation";
 
 /**
- * B2C customer export. Same input, file formats, hook and notifications as
- * Medusa's export-customers workflow, with two server-side scopes: customers
- * are B2C customers, and their `orders` are personal orders only.
+ * B2C customer export with native input, JSON records, hook and notifications.
+ * CSV intentionally uses fixed columns and JSON cells instead of native flattened
+ * columns; see operations.md and the CUSTOMER-CSV-STABLE-SCHEMA deviation.
+ * Customers are B2C customers; their `orders` are personal orders only.
  */
 export type ScopedCustomerExportInput = {
   select?: string[];
@@ -61,16 +62,22 @@ export const customerExportFields = [
   "orders.created_at",
 ];
 
-/** Native parsing, without the zero or negative sizes that never progress. */
+// A fixed schema avoids discovering incompatible columns on successive pages.
+// Variable keys and relation lengths stay inside JSON cells.
+const customerCsvColumns = deduplicate(
+  customerExportFields.map((field) => field.split(".")[0]),
+);
+
+/** Native parsing, bounded to 100 records per page, with positive sizes only. */
 export function exportBatchSize(value: unknown, fallback: number) {
   const size = parseInt(value as string, 10);
-  if (isNaN(size)) return fallback;
+  if (isNaN(size)) return Math.min(fallback, 100);
   if (size < 1)
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
       "Customer export batch size must be positive",
     );
-  return size;
+  return Math.min(size, 100);
 }
 
 /** Native record: the customer merged with the hook's PII slices. */
@@ -134,11 +141,17 @@ export async function writeScopedCustomerExport(
           );
           hasRecord = true;
         } else {
-          const csv = json2csv(records, {
+          const csvRecords = records.map((record: Record<string, unknown>) => ({
+            ...record,
+            additional_fields: Object.fromEntries(
+              Object.entries(record).filter(([key]) => !customerCsvColumns.includes(key)),
+            ),
+          }));
+          const csv = json2csv(csvRecords, {
+            keys: [...customerCsvColumns, "additional_fields"],
             prependHeader: !hasHeader,
-            arrayIndexesAsKeys: true,
-            expandNestedObjects: true,
-            expandArrayObjects: true,
+            expandNestedObjects: false,
+            expandArrayObjects: false,
             unwindArrays: false,
             preventCsvInjection: true,
             emptyFieldValue: "",

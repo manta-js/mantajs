@@ -22,7 +22,19 @@ npx b2b-dashboard install --write  # applies it, keeping medusa-config.ts.b2b-da
 ```
 
 The installer edits nothing else, refuses to run over an existing backup, and
-refuses a config that already aliases `@medusajs/dashboard`. You can also make the change by hand.
+refuses a config that already aliases `@medusajs/dashboard`. It reuses existing
+value imports and CommonJS helper bindings, including aliases. Conflicting or
+type-only bindings, invalid syntax and ambiguous options are refused before a
+backup or write. You can also make the change by hand.
+
+Only the helper used by the selected `admin` option counts as configured; unused
+helper calls elsewhere do not. `install --ejected ./custom-admin` plans an update
+to the direct Admin helper's ejection option, preserving other options. Repeating
+the same selection makes no change. Without `--ejected`, an existing ejection is
+preserved. Shared Admin bindings and dynamic helper options require a manual
+change when their ejection selection cannot be safely updated; the command
+reports a refusal. Review the dry run and manage any existing backup before
+using `--write`.
 
 ## medusa-config
 

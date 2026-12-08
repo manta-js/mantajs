@@ -86,6 +86,45 @@ Do not add a second hook to Core-owned hooks. Company workflows and private adap
 
 ## Recover a workflow after process termination
 
+Company checkout holds two owner-scoped locks without expiry: `b2b-checkout:<cart_id>`
+and the native `<cart_id>`. They use the provider's public acquire/release protocol
+(`ttl: 0` / `expire: 0`), including same-owner reacquisition after a persisted
+checkpoint. A live invocation cannot lose these locks merely because a callback
+takes longer than 120 seconds. Normal completion and workflow compensation release
+them with their original persisted owner. Providers must preserve non-expiring
+ownership across processes; the in-memory provider is for one-process development.
+
+For cross-process Redis or Postgres locking, configure a durable workflow engine
+before using this checkout protocol. `store: true` on the default in-memory engine
+cannot retain the owner after a process dies. Obtain the owner from the retained
+output of step `b2b-checkout-lock-owner` for the checkout execution; preserve that
+execution and its correlation ID during recovery. If that execution was lost,
+stop writers and follow provider-specific, audited reconciliation rather than
+inventing an owner or assuming a new transaction can take over.
+
+A failed compensation can leave either or both keys locked, even when the business
+operation has failed. Alert on long-held `b2b-checkout:*` ownership and correlate it
+with the native cart key and the retained workflow state. A long duration alone
+never authorizes release while the original worker may still be writing.
+
+This non-expiring guarantee applies to Company checkout. Cart-to-Draft preparation
+uses its separately documented finite acquisition lease and hold protocol; it
+must not be treated as the same persistent-lock recovery mechanism.
+
+A killed worker leaves persistent locks. Confirm that every worker executing that
+attempt has stopped before resuming the **same persisted transaction and owner**.
+If replay is unsuitable, first reconcile Cart, Order, payment, attribution and
+reservations using a backed-up isolated copy; an authorized recovery can then use
+the Locking Module's owner-scoped `release` for those two keys. Do not use wildcard
+release, start a different owner while the previous worker is alive, or rely on a
+timeout to recover ownership. Redis restart without persistence, eviction, manual
+deletion and provider failover that loses lock state require stopping writers and
+reconciliation; they are not covered by this exclusion guarantee.
+
+Before upgrading an installation with an interrupted checkout from an earlier
+finite-lease version, reconcile that execution under its original version. Do not
+mix a checkpoint containing an old expiring lock with the new lock protocol.
+
 `store: true` requests execution retention from the configured workflow provider; with the default in-memory provider, this is not durable persistence after process termination. It does not guarantee a dead process resumes automatically. Distinguish the persisted workflow transaction, business outcome and received HTTP response. After a lost response, read Cart/Order, attribution and payment before replaying creation; HTTP 200 without a result does not prove finalization.
 
 If the process dies during a step, the transaction may remain `invoking` with a `waiting_response` step. Simply rerunning `.run({ input, context: { transactionId } })` on the same transaction does not necessarily restart that step. An authorized backend operator inspects the retained execution, identifies the interrupted step’s exact idempotency key and uses the workflow’s public `retryStep`; see [the extension example](extensions.md). Do not invent a key from cart ID alone or expose this recovery command to the Store.
@@ -105,6 +144,10 @@ Before updating Core, the SDK or hooks, stop new writes, finish or reconcile in-
 B2C/B2B Order lists and the Company Admin Draft list now filter attribution in PostgreSQL through `EXISTS`/`NOT EXISTS` before native count and pagination. Company counters are aggregated in the database; displaying a count does not transfer every order’s details. These selections require Order and Core tables in the same PostgreSQL database. Modules externalized into separate databases need a dedicated adapter and are outside this profile.
 
 CSV exports retain a serializable scope description and reconstruct the predicate on every page with a stable ID cursor. They use native Order, File and Notification projections, protect CSV cells and remove incomplete files on failure. Their internal workflows are `b2b-export-scoped-orders` and `b2b-export-scoped-customers`; recovery persists no ephemeral SQL-fragment identifier.
+
+Customer CSV uses the fixed columns `id`, `email`, `first_name`, `last_name`, `company_name`, `phone`, `has_account`, `created_by`, `created_at`, `updated_at`, `metadata`, `addresses`, `groups`, `orders`, `additional_fields`. Objects and arrays occupy a single JSON-encoded cell, including empty arrays; absent/null fields produce empty cells. Selected custom fields and hook contributions outside the standard columns are retained by their original name inside the `additional_fields` JSON object. Hook overrides of standard fields remain in the corresponding standard column. This replaces data-dependent flattened columns such as `metadata.some_key` or `addresses.0.city`: consumers of that layout must parse the JSON cells instead. Column meanings and order are identical across pages and batch sizes. CSV injection protection remains enabled. JSON exports retain their existing record format.
+
+Customer export page sizes are capped at 100. File generation reads and uploads one page at a time with provider backpressure; it does not collect every customer record to discover columns. This does not bound the pre-collected customer ID list, hook input, or the number of related records on an individual customer; size those separately in volume qualification.
 
 `companyOrderIds` remains available to integrators explicitly requesting every ID; memory use grows with history. Order lists, Company Draft lists and their paginated exports must not use that collection. Cart lists also use an SQL attribution predicate. Selecting Companies in a group applies membership in the database before count/pagination without materializing every Company in the group.
 
@@ -160,7 +203,7 @@ Inspect the journal and reserved native Order by ID through privileged, audited 
 | Soft-deleted reserved Draft | It is not silently recreated. |
 | Uncertain native creation in transfer mode | Preserve the hold and journal; do not reopen the cart and risk a second purchase. |
 
-Result integrity requires a v1 server completion receipt, Company attribution, expected actor/placement and, for transfer, a consistent terminal hold. The receipt is written atomically with `ready` after native workflow success, initial promotion processing and transfer commit. A promotion legitimately changed or deleted after creation does not invalidate the receipt. It repairs no data. Do not set the journal to `ready`, release a hold or delete the draft through an improvised script. An authorized reconciliation procedure must establish native state, completed writes, data to preserve and any correction; back up and test that procedure on an isolated copy.
+Result integrity requires a v1 server completion receipt, Company attribution, the original merchant (`placed_by_actor_type=user` and the request actor ID), `admin` origin and original customer ID on both attribution and placement, and, for transfer, a consistent terminal hold. The original customer (including an email-only null customer) comes from the persisted preparation snapshot, not the current cart binding or Buyer membership. Later native customer/contact edits, Draft conversion and promotion changes do not replace this initial provenance or invalidate a completed preparation. The receipt is written atomically with `ready` after native workflow success, initial promotion processing and transfer commit. A promotion legitimately changed or deleted after creation does not invalidate the receipt. It repairs no data. Do not set the journal to `ready`, release a hold or delete the draft through an improvised script. An authorized reconciliation procedure must establish native state, completed writes, data to preserve and any correction; back up and test that procedure on an isolated copy.
 
 The product provides no sweeper, automatic repair or recovery by another merchant. The `/admin/b2b/carts/:id/draft-preparations` list supports authorized diagnostics. Original mode, key and optional `customer_id` remain necessary to identify the operation; a new key does not cancel an earlier creation. Test interruption, replay, injected inconsistencies and hold preservation with the actual installed composition.
 
