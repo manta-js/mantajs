@@ -27,4 +27,4 @@ Retry reads/writes as a different Company's Buyer and a revoked Buyer. Try direc
 
 ![Shared negotiation panels in the integrated Medusa Admin](images/admin.png)
 
-Historical illustration captured on Medusa 2.23.0 with synthetic data: the same native draft was created, edited and published through the Admin, revision 1, quantity 2, EUR 160. It illustrates the facade/engine separation and does not qualify Core 1.0.4 or show its new cancellation/payment controls.
+Historical illustration captured on Medusa 2.23.0 with synthetic data: the same native draft was created, edited and published through the Admin, revision 1, quantity 2, EUR 160. It illustrates the facade/engine separation and does not qualify Core 1.0.5 or show its new cancellation/payment controls.

@@ -1,6 +1,6 @@
 # HTTP API
 
-Core 1.0.4 candidate supplies the shared routes; facades supply their business collections. `company_id` is an actual Company ID; `quote_id` and `proposition_id` identify the same negotiation. See [security](security.md), [detailed transfer/confirmation contracts](reference.md) and the [complete source route inventory](api-route-inventory.md). A listed route is not runtime qualification.
+Core 1.0.5 candidate supplies the shared routes; facades supply their business collections. `company_id` is an actual Company ID; `quote_id` and `proposition_id` identify the same negotiation. See [security](security.md), [detailed transfer/confirmation contracts](reference.md) and the [complete source route inventory](api-route-inventory.md). A listed route is not runtime qualification.
 
 Company collections return up to 100 records in descending creation order. Global collections filter/count before pagination; messages have separate pagination. Quotes aliases add `quote`/`quotes` to historical `proposition`/`propositions` response keys. Business validation may use INVALID_DATA/400; do not assume every conflict returns 409.
 

@@ -1,4 +1,4 @@
-# Install negotiation in Core 1.0.4
+# Install negotiation in Core 1.0.5
 
 [Reference](index.md) · [Core installation](../installation.md) · [Operations](operations.md)
 
@@ -14,7 +14,7 @@ Qualification of this candidate is pending. Before npm publication, use the exac
 ## Core alone
 
 ```sh
-npm install --strict-peer-deps "${CORE_ARCHIVE:?Set CORE_ARCHIVE to the Core 1.0.4 candidate archive}"
+npm install --strict-peer-deps "${CORE_ARCHIVE:?Set CORE_ARCHIVE to the Core 1.0.5 candidate archive}"
 ```
 
 Add only Core to the existing plugins array:
@@ -30,7 +30,7 @@ The backend is present without negotiation UI or active initiation origins. Exis
 <a id="quotation-etou-sales-proposals"></a>
 ## Quotation and/or Sales Proposals
 
-Install compatible facade 1.0.0 archives together with Core 1.0.4 (`^1.0.4` dependency/peer):
+Install compatible facade 1.0.0 archives together with Core 1.0.5 (`^1.0.4` dependency/peer):
 
 ```sh
 npm install --strict-peer-deps "${CORE_ARCHIVE:?Set CORE_ARCHIVE}" "${QUOTATION_ARCHIVE:?Set QUOTATION_ARCHIVE}"
@@ -56,6 +56,6 @@ Each facade supplies its menus/editors and enables its origin. Missing capabilit
 <a id="intégrations-facultatives"></a>
 ## Optional integrations
 
-Company Payment Options and Bank Transfer provide extended terms; negotiation also works without them. Core-only confirmation converts the native draft without configuring a PSP or an extended schedule. The payment display still reads the native linked Order. Configure Documents/providers/templates through [Documents](documents.md), and explicit email delivery through [Notification](delivery.md). Use separately matched and qualified integration versions, never `--force` or `--legacy-peer-deps`. Optional Manta Dashboard 1.0.3 is unchanged and needs its own composition check.
+Company Payment Options and Bank Transfer provide extended terms; negotiation also works without them. Core-only confirmation converts the native draft without configuring a PSP or an extended schedule. The payment display still reads the native linked Order. Configure Documents/providers/templates through [Documents](documents.md), and explicit email delivery through [Notification](delivery.md). Use separately matched and qualified integration versions, never `--force` or `--legacy-peer-deps`. Optional Manta Dashboard 1.0.4 is updated and needs its own composition check.
 
 For migration from the separate engine, see [operations](operations.md#upgrade-from-the-separate-engine). Rehearse upgrades on synthetic/copied data, never qualify on production data.

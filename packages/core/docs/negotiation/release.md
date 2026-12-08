@@ -1,4 +1,4 @@
-# Integrated negotiation — Core 1.0.4 candidate
+# Integrated negotiation — Core 1.0.5 candidate
 
 [Reference](index.md) · [Installation](installation.md) · [Migration](operations.md#upgrade-from-the-separate-engine)
 
@@ -6,6 +6,6 @@ Core contains the backend formerly distributed as `@b2b/proposition-management`.
 
 This edition adds terminal retained RFQ cancellation, reversible pending editor sessions and a native linked-order payment projection. It also retains the engine's existing payment compensation and Cart transfer protocols. Backend integrations use `@mantajs/core/negotiation`; old package imports are not compatibility aliases. Technical `negotiation/lib/*` exports are not stable general primitives or authorization boundaries.
 
-Qualification and publication of the current exact archive remain pending. Historical 1.0.3 receipts and source hashes are not relabelled as 1.0.4. The existing JSON release manifest is historical until a new receipt/manifest is generated from the final candidate. Publishing requires its own mandate and registry/archive verification. Licence [MIT](../../LICENSE); preserve native notices in the packages owning their UI.
+Qualification and publication of the current exact archive remain pending. Historical 1.0.3 receipts and source hashes are not relabelled as 1.0.5. The existing JSON release manifest is historical until a new receipt/manifest is generated from the final candidate. Publishing requires its own mandate and registry/archive verification. Licence [MIT](../../LICENSE); preserve native notices in the packages owning their UI.
 
 Report sanitized scenarios with exact versions and hashes through the application/distributor support. Exclude credentials, private customer data and bank proofs.

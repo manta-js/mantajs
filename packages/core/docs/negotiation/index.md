@@ -1,8 +1,8 @@
-# Backend negotiation — Core 1.0.4 candidate
+# Backend negotiation — Core 1.0.5 candidate
 
 [Core reference](../index.md) · [Compatibility](compatibility.md)
 
-`@mantajs/core@1.0.4` contains the shared negotiation engine: commercial records, revisions, published snapshots, decisions and concurrency/recovery guards backed by native Medusa Draft Orders. Core adds no negotiation menu, page or widget.
+`@mantajs/core@1.0.5` contains the shared negotiation engine: commercial records, revisions, published snapshots, decisions and concurrency/recovery guards backed by native Medusa Draft Orders. Core adds no negotiation menu, page or widget.
 
 `@mantajs/quotation@1.0.0` enables customer requests; `@mantajs/sales-proposals@1.0.0` enables merchant proposals. These candidates require Core `^1.0.4`. Each facade owns its UI and enables its origin; both use one engine. A custom backend plugin can enable an origin through the [extension contract](extensions.md).
 

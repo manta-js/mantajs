@@ -4,9 +4,16 @@
 
 This candidate updates Company, Buyer and native commerce Admin journeys while retaining the public `@mantajs/core` scope and `/admin/b2b` and `/store/b2b` APIs. Core provides its pages with or without Manta Dashboard. The source layout and embedded notices use `upstream/`; applications continue to install the public npm package.
 
-## Changes from 1.0.3
+## Maintenance changes from 1.0.4
 
-- Core now owns the shared backend negotiation engine. Quotation 1.0.0 and Sales Proposals 1.0.0 activate their business capabilities and Admin screens directly on Core ^1.0.5, without a separate engine plugin.
+- Preserves the complete negotiation engine and existing facade 1.0.0 compatibility through their unchanged Core ^1.0.4 range.
+- Repeats global merchant authorization before native leaf chains, including negotiation adapters. Ready Cart-to-Draft replay checks the original actor/customer provenance without overwriting later native edits.
+- Preserves stable customer CSV records across bounded pages. The CSV schema and secret-key refusal already shipped in Core 1.0.4; upgrades from 1.0.3 must follow the compatibility notes.
+- Optional Dashboard 1.0.4 repairs configuration installation/ejection and clarifies license scan scope.
+
+## Inherited negotiation changes from 1.0.4
+
+- Core now owns the shared backend negotiation engine. Quotation 1.0.0 and Sales Proposals 1.0.0 activate their business capabilities and Admin screens directly on Core ^1.0.4, without a separate engine plugin.
 - Buyer quote requests can be cancelled from requested, prepared, published or changes-requested states, including after expiry. Client refusal uses the same terminal cancellation. The record, native draft, links and history remain available. Acceptance and native payment status are distinct.
 - Native pending edits preserve the published offer until committed; confirmation refuses pending changes before payment preparation. Commercial mutations also refuse a converted native order or unresolved financial commitments after an interrupted confirmation, preserving the original state for explicit operational recovery. See [operations](operations.md).
 
@@ -31,4 +38,4 @@ The documentation describes the candidate and reproducible contracts. Its final 
 
 Core uses [MIT](../LICENSE), retaining embedded Medusa notices in [upstream](../upstream/README.md).
 
-Core 1.0.5 is the current local candidate. Its negotiation engine adds terminal retained RFQ cancellation, reversible native pending edits and native linked-order payment display. Quotation/Sales Proposals 1.0.0 require Core ^1.0.5; public Dashboard 1.0.3 is unchanged. Current-edition qualification is pending. Existing 1.0.3 receipts/manifests retain their original source hashes and do not qualify this archive.
+Core 1.0.5 is the current local candidate. Its negotiation engine adds terminal retained RFQ cancellation, reversible native pending edits and native linked-order payment display. Quotation/Sales Proposals 1.0.0 require Core ^1.0.4; public Dashboard 1.0.4 is updated. Current-edition qualification is pending. Existing 1.0.3 receipts/manifests retain their original source hashes and do not qualify this archive.

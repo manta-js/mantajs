@@ -1,6 +1,6 @@
 # HTTP route inventory
 
-This inventory identifies source route exports and their owning package; it does not prove middleware execution, schema coverage, archive installation or HTTP success. Authentication, inputs, errors and native guards remain in [API](api.md). Core 1.0.4 candidate provides the shared backend. Dedicated business collection routes are supplied by their installed facade. A capability never grants actor permissions.
+This inventory identifies source route exports and their owning package; it does not prove middleware execution, schema coverage, archive installation or HTTP success. Authentication, inputs, errors and native guards remain in [API](api.md). Core 1.0.5 candidate provides the shared backend. Dedicated business collection routes are supplied by their installed facade. A capability never grants actor permissions.
 
 | Methods | Path | Owner |
 | --- | --- | --- |

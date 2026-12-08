@@ -1,4 +1,4 @@
-# Negotiation domain — Core 1.0.4 candidate
+# Negotiation domain — Core 1.0.5 candidate
 
 The shared engine lives in Core; Quotation and Sales Proposals supply the business interfaces. A commercial record binds one Company to a native Medusa draft. A buyer can request a quotation from a Company cart, discuss it, reject or cancel the request, or accept a published offer. Native Medusa modules/providers calculate products, stock, taxes, promotions, shipping and payment effects.
 

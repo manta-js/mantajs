@@ -19,7 +19,7 @@
 
 Edition 1.0.5 is a release candidate. Its final receipt must identify the SHA, archives and their hashes, configurations and checks actually passed. Older unit/HTTP counts and screenshots do not replace that receipt. Independent installation, fresh/upgrade/replayed migrations, access refusals, Admin/Store journeys, recovery and performance have separate evidence.
 
-Core provides its pages in the native Medusa Admin. Dashboard 1.0.3 is optional and requires its own tested composition. The `company-shop`, `reseller-portal`, `retail-reseller`, `professional-supplier` and `complete-commerce` scenarios describe test recipes, not enabled Core modes or implicit qualification of every business model. Each add-on/provider retains its own version and scenarios.
+Core provides its pages in the native Medusa Admin. Dashboard 1.0.4 is optional and requires its own tested composition. The `company-shop`, `reseller-portal`, `retail-reseller`, `professional-supplier` and `complete-commerce` scenarios describe test recipes, not enabled Core modes or implicit qualification of every business model. Each add-on/provider retains its own version and scenarios.
 
 ## Limits to preserve
 
