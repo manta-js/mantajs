@@ -22,6 +22,7 @@ function fixture(
     found?: any;
     buyer_active?: boolean;
     attribution?: any[];
+    propositions?: any[];
     placements?: any[];
     persisted_order?: any;
     purchase_state?: any;
@@ -96,6 +97,9 @@ function fixture(
     resolve: (key: string) => {
       calls.push(key);
       if (key === "b2b_core") return svc;
+      if (key === "b2b_proposition_management") return {
+        listPropositions: async (filters: any) => (options.propositions ?? []).filter(row => Object.entries(filters).every(([key, value]) => row[key] === value)),
+      };
       if (key === "locking")
         return {
           execute: async (_key: any, job: any) => {
@@ -449,3 +453,31 @@ test("ready email-only preparation preserves its original null customer", async 
   });
   assert.equal((await prepareCompanyCartDraft(f.scope, input)).draft_order_id, id.draft_order_id);
 });
+
+// Boundary regression for the persisted state written by production
+// shareCompanyDraft -> finishConfirmation: actor changes, original customer and
+// placement do not. This exercises the real CartDraft replay primitive; native
+// conversion/confirmation storage is represented by its committed DTOs here.
+for (const originalCustomer of ["buyer_a", null]) {
+  test(`ready transfer survives committed commercial confirmation with original customer ${originalCustomer}`, async () => {
+    const request = { ...input, mode: "transfer" as const };
+    const id = cartDraftIdentity(request);
+    const origin = { order_id: id.draft_order_id, company_id: input.company_id, origin: "admin", customer_id: originalCustomer };
+    const proposition = { id: "confirmed_offer", company_id: input.company_id, draft_order_id: id.draft_order_id, order_id: id.draft_order_id, status: "confirmed", customer_id: "confirming_buyer", confirmed_by: "confirming_buyer", confirmed_at: new Date("2026-01-01"), revision: 3, history: [{ action: "created", actor_id: input.actor_id, revision: 1 }, { action: "confirmed", actor_id: "confirming_buyer", revision: 3 }] };
+    const f = fixture({
+      operation: { ...id, actor_id: input.actor_id, state: "ready", snapshot: { customer_id: originalCustomer, _core_draft_completion_version: 1 } },
+      found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
+      attribution: [{ ...origin, placed_by_actor_type: "customer", placed_by_actor_id: "confirming_buyer", snapshot: { proposition_id: proposition.id, revision: proposition.revision } }],
+      placements: [{ ...origin, id: "placement_a" }],
+      propositions: [proposition],
+      persisted_order: { is_draft_order: false, customer_id: "confirming_buyer" },
+      purchase_state: { state: "transferred", company_id: input.company_id, holder_module: "b2b_core", holder_ref: id.id },
+    });
+    const result = await prepareCompanyCartDraft(f.scope, request);
+    assert.equal(result.draft_order_id, id.draft_order_id);
+    assert.equal(result.preparation.state, "ready");
+    assert.deepEqual(f.updates, [], "legitimate confirmation must never demote ready to needs_recovery");
+    assert.deepEqual(f.holdTransitions, [], "replay must not commit or acquire the transfer hold again");
+    assert.deepEqual(f.operations, [], "replay must not create another preparation");
+  });
+}
