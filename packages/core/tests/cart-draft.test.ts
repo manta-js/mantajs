@@ -520,3 +520,23 @@ for (const defect of [
     assert.deepEqual(f.operations, []);
   });
 }
+
+test("replay during linked confirmation refuses without demoting ready or committing its hold again", async () => {
+  const request = { ...input, mode: "transfer" as const };
+  const id = cartDraftIdentity(request);
+  const origin = { order_id: id.draft_order_id, company_id: input.company_id, origin: "admin", customer_id: "buyer_a" };
+  const f = fixture({
+    operation: { ...id, state: "ready", snapshot: { customer_id: "buyer_a", _core_draft_completion_version: 1 } },
+    found: { id: id.draft_order_id, metadata: { b2b_core_cart_draft: id.id } },
+    attribution: [{ ...origin, placed_by_actor_type: "customer", placed_by_actor_id: "confirming_buyer", snapshot: { proposition_id: "confirming_offer", revision: 3 } }],
+    placements: [{ ...origin, id: "placement_a" }],
+    propositions: [{ id: "confirming_offer", company_id: input.company_id, draft_order_id: id.draft_order_id, order_id: null, status: "published", confirmed_by: null, confirmed_at: null, revision: 3 }],
+    persisted_order: { is_draft_order: false, customer_id: "confirming_buyer" },
+    purchase_state: { state: "transferred", company_id: input.company_id, holder_module: "b2b_core", holder_ref: id.id },
+  });
+  await assert.rejects(() => prepareCompanyCartDraft(f.scope, request),
+    (cause: any) => cause.type === "conflict" && cause.code === "cart_draft_confirmation_in_progress");
+  assert.deepEqual(f.updates, []);
+  assert.deepEqual(f.holdTransitions, []);
+  assert.deepEqual(f.operations, []);
+});

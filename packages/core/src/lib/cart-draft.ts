@@ -183,6 +183,20 @@ async function preparedDraftIsComplete(
       company_id: input.company_id,
       draft_order_id: identity.draft_order_id,
     }, { take: 1 });
+    // Confirmation writes the context just before its commercial commit. A
+    // concurrent reader must fail closed without demoting an already ready
+    // journal while that linked proposition is still awaiting its commit.
+    if (proposition?.id === propositionId &&
+      proposition.company_id === input.company_id &&
+      proposition.draft_order_id === identity.draft_order_id &&
+      proposition.revision === revision && proposition.status === "published" &&
+      !proposition.confirmed_by && !proposition.confirmed_at &&
+      (proposition.order_id == null || proposition.order_id === identity.draft_order_id))
+      throw new MedusaError(
+        MedusaError.Types.CONFLICT,
+        "The linked commercial confirmation is not committed; retry after it completes",
+        "cart_draft_confirmation_in_progress",
+      );
     if (!proposition || proposition.id !== propositionId ||
       proposition.company_id !== input.company_id ||
       proposition.draft_order_id !== identity.draft_order_id ||
