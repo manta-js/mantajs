@@ -38,7 +38,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "7.18.5",
-    "@mantajs/core": "1.0.3"
+    "@mantajs/core": "1.0.3 || 1.0.4 || 1.0.5"
   },
   "devDependencies": {
     "@medusajs/framework": "2.23.1",
@@ -56,13 +56,13 @@
     "react-router-dom": "7.18.5",
     "ts-node": "^10.9.2",
     "vite": "7.3.7",
-    "@mantajs/core": "1.0.3"
+    "@mantajs/core": "1.0.5"
   },
   "engines": {
     "node": ">=22.22.0"
   },
   "dependencies": {
-    "@mantajs/core": "1.0.3",
+    "@mantajs/core": "1.0.5",
     "bignumber.js": "^11.1.5"
   },
   "license": "MIT"

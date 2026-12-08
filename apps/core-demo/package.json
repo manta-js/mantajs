@@ -8,7 +8,7 @@
     "seed": "medusa exec ../demo-backend/src/scripts/seed.ts"
   },
   "dependencies": {
-    "@mantajs/core": "1.0.3",
+    "@mantajs/core": "1.0.5",
     "@medusajs/admin-sdk": "2.23.1",
     "@medusajs/cli": "2.23.1",
     "@medusajs/dashboard": "2.23.1",

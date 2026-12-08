@@ -1,13 +1,13 @@
 # Manta
 
-Source code for `@mantajs/core` and `@mantajs/dashboard` 1.0.3, targeting Medusa 2.23.1.
+Source code for `@mantajs/core` 1.0.5 and `@mantajs/dashboard` 1.0.4, targeting Medusa 2.23.1.
 
 Core adds company purchasing accounts, buyers, shared addresses and company cart/order attribution. Dashboard is an optional community Admin with B2B or mixed navigation and a shared catalogue.
 
 ## Install in a Medusa application
 
 ```sh
-npm install @mantajs/core@1.0.3 @mantajs/dashboard@1.0.3
+npm install @mantajs/core@1.0.5 @mantajs/dashboard@1.0.4
 ```
 
 Follow the [Quickstart](https://mantajs.com/docs/quickstart/) for prerequisites, plugin configuration and migrations.
