@@ -1,4 +1,7 @@
-import { requireGlobalAdminContext } from "../../lib/authorize-admin";
+import {
+  assertGlobalAdminContext,
+  requireGlobalAdminContext,
+} from "../../lib/authorize-admin";
 import { assertNegotiationOrigin } from "./features";
 import type {
   AuthenticatedMedusaRequest,
@@ -78,6 +81,7 @@ export const nativeNegotiationHandlers: Record<
 };
 export function nativeNegotiationOperation(operation: string): Handler {
   return async (req, res) => {
+    assertGlobalAdminContext(req);
     const handler = nativeNegotiationHandlers[operation]?.[req.method];
     if (!handler)
       throw new MedusaError(

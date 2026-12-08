@@ -53,6 +53,7 @@ test("native detail and changes reads overlap without a financial lease and reta
   const req = (id = "order_native") =>
     ({
       method: "GET",
+      auth_context: { actor_type: "user", actor_id: "merchant" },
       params: { id, negotiation_id: "proposal" },
       scope,
       query: {},

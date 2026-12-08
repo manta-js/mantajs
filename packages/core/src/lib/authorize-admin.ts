@@ -31,7 +31,7 @@ function requireMerchant(
 
 /** Global policy for all B2B merchant routes, including native mirrors.
  * Resource permissions remain the responsibility of native route policies. */
-function assertGlobalAdminContext(req: MedusaRequest): asserts req is AuthenticatedMedusaRequest {
+export function assertGlobalAdminContext(req: MedusaRequest): asserts req is AuthenticatedMedusaRequest {
   requireMerchant(req);
   if (MedusaModule.isInstalled(Modules.RBAC) && req.rbac_context?.scope != null)
     throw new MedusaError(
