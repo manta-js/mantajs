@@ -120,8 +120,6 @@ async function preparedDraftIsComplete(
     !context ||
     context.order_id !== identity.draft_order_id ||
     context.company_id !== input.company_id ||
-    context.placed_by_actor_type !== "user" ||
-    context.placed_by_actor_id !== input.actor_id ||
     context.origin !== "admin" ||
     context.customer_id !== customerId
   )
@@ -164,6 +162,40 @@ async function preparedDraftIsComplete(
     placement.customer_id !== customerId
   )
     return false;
+  const originalActor = context.placed_by_actor_type === "user" &&
+    context.placed_by_actor_id === input.actor_id;
+  if (!originalActor) {
+    // Commercial confirmation legitimately replaces the placing actor, but not
+    // the original customer/context/placement. Accept only the committed server
+    // confirmation linked by this exact context, never a converted order alone.
+    if (verifyAppliedPromotions || context.placed_by_actor_type !== "customer" ||
+      typeof context.placed_by_actor_id !== "string") return false;
+    const propositionId = context.snapshot?.proposition_id;
+    const revision = context.snapshot?.revision;
+    if (typeof propositionId !== "string" || !propositionId ||
+      typeof revision !== "number" || !Number.isInteger(revision) || revision < 1) return false;
+    let negotiation: any;
+    try { negotiation = scope.resolve("b2b_proposition_management"); }
+    catch { return false; }
+    if (typeof negotiation?.listPropositions !== "function") return false;
+    const [proposition] = await negotiation.listPropositions({
+      id: propositionId,
+      company_id: input.company_id,
+      draft_order_id: identity.draft_order_id,
+    }, { take: 1 });
+    if (!proposition || proposition.id !== propositionId ||
+      proposition.company_id !== input.company_id ||
+      proposition.draft_order_id !== identity.draft_order_id ||
+      proposition.order_id !== identity.draft_order_id ||
+      !["confirmed", "cancelled"].includes(proposition.status) ||
+      proposition.confirmed_by !== context.placed_by_actor_id ||
+      !proposition.confirmed_at ||
+      proposition.revision !== revision ||
+      !Array.isArray(proposition.history) ||
+      !proposition.history.some((entry: any) => entry.action === "confirmed" &&
+        entry.actor_id === context.placed_by_actor_id && entry.revision === revision))
+      return false;
+  }
   if (!verifyAppliedPromotions) return true;
   const linkedPromotions = new Set(draft.promotions?.map(({ id }) => id));
   return [...(draft.items ?? []), ...(draft.shipping_methods ?? [])].every(
