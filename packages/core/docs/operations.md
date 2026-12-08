@@ -193,7 +193,7 @@ Monitor expected/unexpected errors, workflow and lock duration, event backlog/re
 
 ## CartDraftPreparation: diagnose a partial operation
 
-A completed Cart-to-Draft preparation also remains replayable after its draft is shared and the Buyer confirms a commercial proposition. Core verifies the unchanged original customer/placement plus the exact committed proposition, revision, confirmation actor and history. During the gap before that commercial commit, replay returns `409 cart_draft_confirmation_in_progress` without changing the ready journal or its committed hold. Retry after confirmation; a converted Order alone is never sufficient proof.
+A completed Cart-to-Draft preparation also remains replayable after its draft is shared and the Buyer confirms a commercial proposition. Core verifies the unchanged original customer/placement plus the exact committed proposition, revision, confirmation actor and history. During the gap before that commercial commit, replay returns an HTTP 409 conflict without changing the ready journal or its committed hold. The service error is `cart_draft_confirmation_in_progress`; Medusa may serialize conflicts with its generic `invalid_state` code. Read the preparation status to distinguish a ready journal awaiting commercial completion from `needs_recovery`. Retry or reconcile the commercial confirmation before replay; a converted Order alone is never sufficient proof.
 
 
 Inspect the journal and reserved native Order by ID through privileged, audited backend access. Native writes and the journal are not one atomic transaction.
