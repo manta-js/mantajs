@@ -56,7 +56,7 @@
     "react-router-dom": "7.18.5",
     "@medusajs/dashboard": "2.23.1",
     "@medusajs/draft-order": "2.23.1",
-    "@b2b/company-payment-options": "0.2.1-medusa.2.23.1.0"
+    "@b2b/company-payment-options": "0.2.1-medusa.2.23.1.1"
   },
   "devDependencies": {
     "@medusajs/framework": "2.23.1",

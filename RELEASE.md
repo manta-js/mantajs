@@ -2,11 +2,11 @@
 
 Reconciles the published Core 1.0.4 negotiation engine with every correction from the public audit merge. Quotation 1.0.0 and Sales Proposals 1.0.0 remain compatible through their existing ^1.0.4 Core dependency. Their packages are not replaced.
 
-Core preserves negotiation routes, native draft actions, revisions, finance guards, cancellations and stored data. It strengthens native leaf authorization (including negotiation adapters), Cart-to-Draft replay provenance and bounded CSV paging. Dashboard repairs configuration binding/ejection and reports license scan scope accurately.
+Core preserves negotiation routes, native draft actions, revisions, finance guards, cancellations and stored data. It strengthens native leaf authorization (including negotiation adapters), Cart-to-Draft replay provenance and preserves the bounded CSV paging already shipped in Core 1.0.4. Dashboard repairs configuration binding/ejection and reports license scan scope accurately.
 
 When upgrading from Core 1.0.3 or earlier, CSV consumers must parse object/array cells and additional_fields as JSON; secret API keys cannot access global B2B Admin routes. This schema and authentication behavior already shipped in Core 1.0.4. Checkout persistent lock recovery requires durable workflow state and the operations procedure.
 
-The optional local Company Payment Options companion widens its Core peer through 1.0.5; it is not published by this release.
+The optional local Company Payment Options companion is versioned 0.2.1-medusa.2.23.1.1 and widens its Core peer through 1.0.5. Core pins this compatible revision; it is a local qualification dependency and is not published by this release.
 
 # npm releases
 

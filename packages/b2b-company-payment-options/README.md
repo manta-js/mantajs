@@ -1,4 +1,4 @@
-> Local unpublished PALAS port candidate: `@b2b/company-payment-options@0.2.1-medusa.2.23.1.0`, native Medusa2.23.1/UI4.3.1. Previous edition receipts below do not qualify this port; a dedicated feature recipe remains required before activation.
+> Local unpublished PALAS port candidate: `@b2b/company-payment-options@0.2.1-medusa.2.23.1.1`, native Medusa2.23.1/UI4.3.1. Previous edition receipts below do not qualify this port; a dedicated feature recipe remains required before activation.
 
 # Company Payment Options 0.2.0
 

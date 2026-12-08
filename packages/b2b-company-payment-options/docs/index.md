@@ -1,4 +1,4 @@
-> Local unpublished PALAS candidate: `@b2b/company-payment-options@0.2.1-medusa.2.23.1.0`, host Medusa2.23.1/UI4.3.1. The legacy edition notes below remain historical. This port requires feature-specific acceptance before activation.
+> Local unpublished PALAS candidate: `@b2b/company-payment-options@0.2.1-medusa.2.23.1.1`, host Medusa2.23.1/UI4.3.1. The legacy edition notes below remain historical. This port requires feature-specific acceptance before activation.
 
 # Company Payment Options 0.2.0
 

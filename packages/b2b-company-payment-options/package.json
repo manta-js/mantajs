@@ -1,6 +1,6 @@
 {
   "name": "@b2b/company-payment-options",
-  "version": "0.2.1-medusa.2.23.1.0",
+  "version": "0.2.1-medusa.2.23.1.1",
   "description": "Company-specific payment options for Medusa 2.23.1",
   "files": [
     ".medusa/server",
@@ -53,7 +53,7 @@
     "react-router-dom": "7.18.5",
     "ts-node": "^10.9.2",
     "vite": "7.3.7",
-    "@mantajs/core": "1.0.3",
+    "@mantajs/core": "1.0.5",
     "@b2b/bank-transfer": "0.2.1-medusa.2.23.1.0"
   },
   "engines": {
