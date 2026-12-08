@@ -28,7 +28,7 @@ export default class ConsignmentService extends MedusaService({
   ConsignmentReturn,
   ConsignmentReturnLine,
 }) {
-  // eslint-disable-next-line @medusajs/service-methods-must-be-async -- Native IModuleService requires a synchronous ModuleJoinerConfig.
+  // Native IModuleService requires a synchronous ModuleJoinerConfig.
   __joinerConfig() {
     return defineJoinerConfig("consignment", {
       models: [
