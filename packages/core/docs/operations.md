@@ -94,6 +94,23 @@ takes longer than 120 seconds. Normal completion and workflow compensation relea
 them with their original persisted owner. Providers must preserve non-expiring
 ownership across processes; the in-memory provider is for one-process development.
 
+For cross-process Redis or Postgres locking, configure a durable workflow engine
+before using this checkout protocol. `store: true` on the default in-memory engine
+cannot retain the owner after a process dies. Obtain the owner from the retained
+output of step `b2b-checkout-lock-owner` for the checkout execution; preserve that
+execution and its correlation ID during recovery. If that execution was lost,
+stop writers and follow provider-specific, audited reconciliation rather than
+inventing an owner or assuming a new transaction can take over.
+
+A failed compensation can leave either or both keys locked, even when the business
+operation has failed. Alert on long-held `b2b-checkout:*` ownership and correlate it
+with the native cart key and the retained workflow state. A long duration alone
+never authorizes release while the original worker may still be writing.
+
+This non-expiring guarantee applies to Company checkout. Cart-to-Draft preparation
+uses its separately documented finite acquisition lease and hold protocol; it
+must not be treated as the same persistent-lock recovery mechanism.
+
 A killed worker leaves persistent locks. Confirm that every worker executing that
 attempt has stopped before resuming the **same persisted transaction and owner**.
 If replay is unsuitable, first reconcile Cart, Order, payment, attribution and

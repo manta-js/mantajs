@@ -7,8 +7,17 @@ import { sign } from "jsonwebtoken";
 import { requireGlobalAdminContext } from "../src/lib/authorize-admin";
 import { MedusaModule } from "@medusajs/framework/modules-sdk";
 import configuration from "../src/api/middlewares";
+import { adminOrderRoutesMiddlewares } from "@medusajs/medusa/api/admin/orders/middlewares";
+import { buyerRouteMiddlewares, buyerCandidateMiddlewares } from "../src/lib/buyers";
+import { companyDraftOrderMiddlewares } from "../src/lib/drafts";
+import { companyOrderListMiddlewares } from "../src/lib/company-order-list";
 
-test("B2B global chain and mirrored native capture guard reject early/late scopes and secret keys before HTTP effects", async (t) => {
+for (const matcher of [
+  "/admin/b2b/payments/:id/capture",
+  "/admin/b2b/orders/:id/cancel",
+  "/admin/b2b/draft-orders/:id/convert-to-order",
+  "/admin/b2b/buyers",
+]) test(`global and actual native leaf security chain rejects early/late scopes: ${matcher}`, async (t) => {
   t.mock.method(MedusaModule, "isInstalled", () => true);
   const global = configuration.routes!.find((route) => route.matcher === "/admin/b2b/*")!;
   const app = express();
@@ -32,8 +41,8 @@ test("B2B global chain and mirrored native capture guard reject early/late scope
     if (req.headers["x-test-late-scope"]) req.rbac_context.scope = { type: "company", id: "company_a" };
     next();
   });
-  const capture = configuration.routes!.find(route => route.matcher === "/admin/b2b/payments/:id/capture")!;
-  assert.ok(capture, "the real mirrored native capture route is registered");
+  const capture = configuration.routes!.find(route => route.matcher === matcher)!;
+  assert.ok(capture, "the selected real native mirror is registered");
   assert.equal(capture.middlewares![0], requireGlobalAdminContext);
   const securityChain = capture.middlewares!.filter(middleware =>
     middleware === requireGlobalAdminContext || (middleware as { policies?: unknown }).policies);
@@ -48,10 +57,10 @@ test("B2B global chain and mirrored native capture guard reject early/late scope
   const address = server.address() as { port: number };
   const user = sign({ actor_type: "user", actor_id: "global_merchant", auth_identity_id: "identity" }, secret);
   const customer = sign({ actor_type: "customer", actor_id: "buyer_a" }, secret);
-  const families = ["payments", "payment-collections", "fulfillments", "price-lists", "promotions", "campaigns", "returns", "claims", "exchanges", "reservations", "order-changes", "order-edits", "search", "companies"];
+  const requestPath = matcher.replace(":id", "resource_b");
+  const method = capture.methods?.[0] ?? "POST";
   try {
-    for (const family of families) for (const suffix of ["", "/resource_b/capture"]) {
-      const url = `http://127.0.0.1:${address.port}/admin/b2b/${family}${suffix}`;
+      const url = `http://127.0.0.1:${address.port}${requestPath}`;
       for (const scenario of [
         { headers: { authorization: `Bearer ${user}` }, status: 200 },
         { headers: { authorization: `Bearer ${user}`, "x-test-delegated": "1" }, status: 403 },
@@ -62,14 +71,29 @@ test("B2B global chain and mirrored native capture guard reject early/late scope
         { headers: {}, status: 401 },
       ] as { headers: Record<string, string>; status: number }[]) {
         const before = effects;
-        const response = await fetch(url, { method: suffix ? "POST" : "GET", headers: scenario.headers });
+        const response = await fetch(url, { method, headers: scenario.headers });
         await response.arrayBuffer();
-        assert.equal(response.status, scenario.status, `${family}${suffix}: ${JSON.stringify(scenario.headers)}`);
+        assert.equal(response.status, scenario.status, `${requestPath}: ${JSON.stringify(scenario.headers)}`);
         assert.equal(effects - before, scenario.status === 200 ? 1 : 0, "refusal must precede effects");
       }
-    }
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
+
+test("every native Admin mirror and imported Admin validation chain starts with the global guard and preserves its native sequence", () => {
+  const orders = adminOrderRoutesMiddlewares
+    .filter(route => typeof route.matcher === "string" && route.matcher.startsWith("/admin/orders/:id") && !route.matcher.includes("/transfer"))
+    .map(route => ({ ...route, matcher: String(route.matcher).replace("/admin/orders", "/admin/b2b/orders") }));
+  for (const original of [...orders, ...companyDraftOrderMiddlewares, ...buyerRouteMiddlewares, ...buyerCandidateMiddlewares, ...companyOrderListMiddlewares]) {
+    const mirrored = configuration.routes!.find(route =>
+      route.matcher === original.matcher &&
+      String(route.methods ?? []) === String(original.method ?? []) &&
+      (original.middlewares ?? []).every(middleware => route.middlewares?.includes(middleware)));
+    assert.ok(mirrored, String(original.matcher));
+    assert.equal(mirrored.middlewares![0], requireGlobalAdminContext, String(original.matcher));
+    assert.deepEqual(mirrored.middlewares!.slice(1), original.middlewares, String(original.matcher));
   }
 });

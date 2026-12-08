@@ -105,6 +105,13 @@ import { exportTransformQueryConfig } from "@medusajs/medusa/api/admin/orders/qu
  * `extra` appends Core boundaries after the native chain, keyed by
  * "METHOD /suffix" relative to the family path.
  */
+function withGlobalAdminContext(route: MiddlewareRoute): MiddlewareRoute {
+  return {
+    ...route,
+    middlewares: [requireGlobalAdminContext, ...(route.middlewares ?? [])],
+  };
+}
+
 function mirrorOnB2B(
   native: MiddlewareRoute[],
   path: string,
@@ -241,14 +248,14 @@ export default defineMiddlewares({
       middlewares: [guardB2BReservationResource],
     },
     ...companyCatalogMiddlewares,
-    ...companyDraftOrderMiddlewares,
-    ...buyerRouteMiddlewares,
+    ...companyDraftOrderMiddlewares.map(withGlobalAdminContext),
+    ...buyerRouteMiddlewares.map(withGlobalAdminContext),
     {
       matcher: "/admin/b2b/companies/:company_id/buyer-candidates",
       method: ["GET"],
       middlewares: [authorize([{ resource: "customer", operation: "read" }])],
     },
-    ...buyerCandidateMiddlewares,
+    ...buyerCandidateMiddlewares.map(withGlobalAdminContext),
     // Native order validation and query configs, mirrored on the B2B prefix.
     // Transfers stay native-only: a transfer would move the Company attribution.
     ...adminOrderRoutesMiddlewares
@@ -264,7 +271,8 @@ export default defineMiddlewares({
           "/admin/orders",
           "/admin/b2b/orders",
         ),
-      })),
+      }))
+      .map(withGlobalAdminContext),
     // Native price list and promotion routes mirrored on the B2B prefix with
     // their native policies; the audience API keeps its own update policy.
     ...b2bPriceListMiddlewares,
@@ -359,7 +367,7 @@ export default defineMiddlewares({
       middlewares: [authorize([{ resource, operation: "update" }])],
     })),
     // Company order lists: native list validator and query config, Company scope in SQL.
-    ...companyOrderListMiddlewares,
+    ...companyOrderListMiddlewares.map(withGlobalAdminContext),
     {
       matcher: "/admin/b2b/orders/export",
       method: ["POST"],

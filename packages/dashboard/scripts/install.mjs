@@ -100,10 +100,13 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
       const clause = statement.importClause
       if (!clause || clause.isTypeOnly) continue
       const bindings = clause.namedBindings
-      if (bindings && ts.isNamespaceImport(bindings)) addHelper(bindings.name, true)
+      // Only native .mjs proves ES-module evaluation. TypeScript/CommonJS emit
+      // preserves an import's source position, so .ts/.js bindings are ordered.
+      const initializedAt = fileName.endsWith(".mjs") ? 0 : statement.getEnd()
+      if (bindings && ts.isNamespaceImport(bindings)) addHelper(bindings.name, true, initializedAt)
       if (bindings && ts.isNamedImports(bindings)) {
         for (const element of bindings.elements) {
-          if (!element.isTypeOnly && (element.propertyName ?? element.name).text === HELPER) addHelper(element.name)
+          if (!element.isTypeOnly && (element.propertyName ?? element.name).text === HELPER) addHelper(element.name, false, initializedAt)
         }
       }
     }
@@ -184,9 +187,9 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
     if (!(declaration.parent.flags & ts.NodeFlags.Const)) return refused("mutable admin bindings cannot be resolved safely")
     effective = unwrap(declaration.initializer)
   }
-  // Runtime require bindings are not hoisted. A function can itself be called
-  // before a textually earlier binding initializes, so that scope requires a
-  // manual edit unless the helper is an actual hoisted ES import.
+  // Runtime require bindings and potentially CommonJS-emitted imports are not
+  // hoisted. A function may run before a textually earlier binding initializes;
+  // only native .mjs imports prove availability independent of execution order.
   const insideFunction = (node) => {
     for (let parent = node.parent; parent; parent = parent.parent) {
       if (ts.isFunctionLike(parent)) return true
@@ -223,6 +226,12 @@ export function planConfigEdit(text, { fileName, ts, ejected }) {
       edits.push({ start: at, end: at, text: optionsLiteral(ejected) })
     } else return refused("helper has no admin argument; update ejected manually")
   } else {
+    const containsHelper = (node) => helperFor(node) || ts.forEachChild(node, containsHelper)
+    if (effective && helpers.length && (!ts.isObjectLiteralExpression(effective)
+      || effective.properties.some((property) => ts.isSpreadAssignment(property))
+      || containsHelper(effective))) {
+      return refused("admin may already use the dashboard helper through an opaque expression; configure its selection manually to avoid wrapping it twice")
+    }
     const inScope = checker.getSymbolsInScope(arg, ts.SymbolFlags.Value | ts.SymbolFlags.Alias)
     const helper = helpers.find((candidate) => inScope.includes(candidate.symbol) && available(candidate, calls[0]))
     let helperName = HELPER

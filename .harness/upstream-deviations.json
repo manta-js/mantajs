@@ -71,6 +71,39 @@
         "CATALOGUE-01 not applicable",
         "WCAG AA certified"
       ]
+    },
+    {
+      "id": "CUSTOMER-CSV-STABLE-SCHEMA",
+      "version": 1,
+      "scope": {
+        "package": "@mantajs/core",
+        "release_version": "1.0.3",
+        "medusa_version": "2.23.1",
+        "entrypoint": "b2b-export-scoped-customers",
+        "format": "csv"
+      },
+      "reason": "Native per-page flattened column discovery changes column meanings when metadata, arrays or hook keys differ. A single-pass paged stream cannot safely infer a complete flattened schema from its first page.",
+      "behavior": {
+        "before": "Flattened columns such as metadata.some_key and addresses.0.city were discovered independently on each page while only the first header was written.",
+        "after": "Fixed native top-level customer columns with JSON object/array cells and an additional_fields JSON object for custom selected fields and nonstandard hook contributions. Page size capped at 100.",
+        "unchanged": "Native-shaped JSON export, scoped personal Orders, hook merging/notifications, CSV injection protection and provider backpressure/cleanup."
+      },
+      "compatibility": {
+        "migration_required": "CSV consumers must parse metadata, addresses, groups, orders and additional_fields cells as JSON instead of addressing flattened columns. Hook input named additional_fields is preserved under that key inside the additional_fields JSON object.",
+        "null_semantics": "Absent/null and empty-string scalar values continue to produce empty CSV cells; JSON export preserves distinctions.",
+        "publication": "This source change does not itself publish or replace existing npm 1.0.3 archives."
+      },
+      "regressions": [
+        "packages/core/tests/customer-relations.test.ts: CSV parsed-value preservation with disjoint nested/hook fields at batch sizes 1, 2 and 100"
+      ],
+      "documentation": [
+        "packages/core/docs/operations.md",
+        "RELEASE.md"
+      ],
+      "limits": [
+        "Precollected customer IDs, hook input and per-customer relation volume remain separate memory/volume concerns.",
+        "No proprietary or native Medusa source is modified."
+      ]
     }
   ]
 }
