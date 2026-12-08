@@ -10,7 +10,7 @@ The optional local Company Payment Options companion widens its Core peer throug
 
 # npm releases
 
-Current source candidate: Core 1.0.3 and Dashboard 1.0.3, targeting Medusa 2.23.1. Registry publication and consumer qualification are separate release steps.
+Current source candidate: Core 1.0.5 and Dashboard 1.0.4, targeting Medusa 2.23.1. Registry publication and consumer qualification are separate release steps.
 
 Packages are distributed only through npm. The GitHub repository contains their source code.
 
@@ -21,9 +21,9 @@ The template `release/publish.yml` builds, checks and publishes both workspace p
 - Workflow filename: `publish.yml`
 - Allow direct publishing with `npm publish`.
 
-Configure this trust once the npm package exists, before running the workflow. The account performing the initial release needs npm publishing rights. A workflow file alone does not grant those rights. Use the same version in both package manifests, update the English documentation and qualify the release before dispatching publication. Verify both registry versions and their installation afterwards.
+Configure this trust once the npm package exists, before running the workflow. The account performing the initial release needs npm publishing rights. A workflow file alone does not grant those rights. Version each changed package independently, update the English documentation and qualify the release before dispatching publication. Verify both registry versions and their installation afterwards.
 
-## Customer CSV compatibility change (unpublished source candidate)
+## Customer CSV compatibility (introduced in Core 1.0.4)
 
 Core customer CSV now uses fixed top-level columns with JSON object/array cells and an `additional_fields` JSON object for custom selected fields and hook contributions. This replaces data-dependent flattened columns such as `metadata.some_key` and `addresses.0.city`, whose meanings could change between pages. CSV consumers must update their column mapping and parse these JSON cells. JSON exports retain their record format. See [operations](packages/core/docs/operations.md) and deviation `CUSTOMER-CSV-STABLE-SCHEMA` in [.harness/upstream-deviations.json](.harness/upstream-deviations.json). This source correction does not itself replace any published npm archive.
 
