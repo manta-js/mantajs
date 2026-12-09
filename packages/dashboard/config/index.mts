@@ -1,6 +1,6 @@
 // Selects @mantajs/dashboard in place of @medusajs/dashboard for the Medusa admin
 // build. @medusajs/admin-bundler writes `import App from "@medusajs/dashboard"`
-// and `@import "@medusajs/dashboard/css"`; plugins import
+// and resolves its stylesheet before writing a relative CSS @import; plugins import
 // "@medusajs/dashboard/components", "/hooks" and "/lib". Vite aliases send all
 // of them to this package, so the app, its widgets and plugins share one copy
 // of every provider and of the QueryClient.
@@ -127,6 +127,19 @@ function createDashboardAliases(target: DashboardTarget): Alias[] {
   return Object.entries(ENTRIES).map(([suffix, files]) => ({
     find: new RegExp(`^${escape(UPSTREAM + suffix)}$`),
     replacement: path.join(target.dir, target.mode === "source" ? files.source : files.dist),
+  }))
+}
+
+/** Medusa2.23.1 resolves the upstream CSS in Node before Vite sees the import.
+ * Select both the resolved file and the exact relative specifier written into
+ * the consumer's generated index.css; a package-name alias alone misses them. */
+function nativeStylesheetAliases(target: DashboardTarget, root: string | undefined): Alias[] {
+  const bundlerRequire = createRequire(require.resolve("@medusajs/admin-bundler", { paths: [process.cwd()] }))
+  const nativeCss = bundlerRequire.resolve(`${UPSTREAM}/css`)
+  const selectedCss = path.join(target.dir, target.mode === "source" ? ENTRIES["/css"].source : ENTRIES["/css"].dist)
+  const generatedImport = path.relative(path.resolve(root ?? process.cwd()), nativeCss).split(path.sep).join("/")
+  return [...new Set([nativeCss, nativeCss.split(path.sep).join("/"), generatedImport])].map(find => ({
+    find: new RegExp(`^${escape(find)}$`), replacement: selectedCss,
   }))
 }
 
@@ -294,7 +307,7 @@ function composeVite(userVite: AdminOptions["vite"], target: DashboardTarget): V
     }
     return {
       ...user,
-      resolve: { ...user.resolve, alias: [...aliases, ...userAlias], dedupe },
+      resolve: { ...user.resolve, alias: [...aliases, ...nativeStylesheetAliases(target, baseConfig.root), ...userAlias], dedupe },
       optimizeDeps: { ...user.optimizeDeps, include },
       plugins: [
         b2bDashboardVitePlugin(target, aliases),

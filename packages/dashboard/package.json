@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/dashboard",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Fork of the MIT Medusa 2.23.1 admin dashboard with Company and personal commerce spaces",
   "license": "MIT",
   "main": "dist/app.js",

@@ -1,16 +1,18 @@
-> Published runtime: `@mantajs/dashboard@1.0.4`. Documentation revision2. [Distribution identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json). Install the runtime from npm. These docs describe that runtime and do not install or activate another plugin.
+> Local candidate: `@mantajs/dashboard@1.0.5`, not published. This checkout corrects stylesheet selection in native Admin builds. The [1.0.4 distribution identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json) and documentation release manifests identify the previously published runtime, not this candidate. No npm availability or new release qualification is implied.
 
-# Manta Dashboard 1.0.4
+# Manta Dashboard 1.0.5 — local candidate
 
 Optional MIT community fork of the Medusa Admin navigation, with shared catalog pages and separate B2C/B2B spaces. **Core owns the company pages, APIs and business rules.** Core also runs in the native Medusa Admin without this Dashboard.
 
-Version **1.0.4**, built from the official Medusa **2.23.1** Dashboard sources.
+Version **1.0.5**, an unpublished local candidate based on the official Medusa **2.23.1** Dashboard sources.
 The prerequisite is a functioning, supported Medusa 2.23.1 application. Follow
 [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app)
 if you need to create one. Detailed native dependency versions and the qualified
 scope belong to the [compatibility reference](docs/compatibility.md).
 
-## Install in an existing Medusa application
+## Published installation reference (1.0.4)
+
+The commands below install the existing published1.0.4. Evaluation of the local1.0.5 candidate requires its identified local archive and matching qualification results; do not substitute the historical release manifest for that evidence.
 
 Keep the existing Medusa application configuration. Install the exact npm package version and retain its integrity in the application lockfile. The package needs no backend plugin registration or migration; install Core separately for Company APIs/pages.
 
