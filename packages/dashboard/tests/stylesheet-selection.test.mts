@@ -12,6 +12,35 @@ const bundlerRequire = createRequire(require.resolve("@medusajs/admin-bundler"))
 const nativeCss = bundlerRequire.resolve("@medusajs/dashboard/css")
 
 for (const mode of ["dist", "source"] as const) {
+  test(`${mode} selection retains unrelated merchant plugin CSS aliases`, async t => {
+    const root = tmpDir(t)
+    const target = { mode, dir: path.join(root, "selected-dashboard") }
+    for (const files of Object.values(config.ENTRIES)) write(target.dir, files[mode === "dist" ? "dist" : "source"], "export default 1\n")
+    const otherCss = path.join(root, "other.css")
+    write(root, "other.css", ".merchant-style-witness { display: block }\n")
+    const base: InlineConfig = { root, configFile: false, logLevel: "silent", plugins: [] }
+    const selected = config.composeVite(() => ({
+      plugins: [{ name: "other-plugin-unrelated-css", config: () => ({ resolve: { alias: [{ find: "merchant/theme.css", replacement: otherCss }] } }) }],
+    }), target)(base)
+    const resolved = await resolveConfig(mergeConfig(base, selected), "build")
+    assert.equal(await resolved.createResolver()("merchant/theme.css", path.join(root, "entry.js")), otherCss)
+    assert.equal(await resolved.createResolver()(nativeCss, path.join(root, "entry.js")), path.join(target.dir, config.ENTRIES["/css"][mode === "dist" ? "dist" : "source"]))
+  })
+  for (const importKind of ["resolved", "generated-relative"] as const) {
+    test(`${mode} selection rejects a merchant plugin taking over the ${importKind} stylesheet import`, async t => {
+      const root = tmpDir(t)
+      const target = { mode, dir: path.join(root, "selected-dashboard") }
+      for (const files of Object.values(config.ENTRIES)) write(target.dir, files[mode === "dist" ? "dist" : "source"], "export default 1\n")
+      const importId = importKind === "resolved" ? nativeCss : path.relative(root, nativeCss).split(path.sep).join("/")
+      const base: InlineConfig = { root, configFile: false, logLevel: "silent", plugins: [] }
+      const selected = config.composeVite(() => ({
+        plugins: [{ name: "other-plugin-css-selection", config: () => ({ resolve: { alias: [{ find: importId, replacement: path.join(root, "other.css") }] } }) }],
+      }), target)(base)
+      // The application entry remains correctly aliased. The final CSS guard
+      // must independently reject the plugin's later Vite config contribution.
+      await assert.rejects(resolveConfig(mergeConfig(base, selected), "build"), /stylesheet .* does not resolve to the selected dashboard/)
+    })
+  }
   test(`${mode} selection includes the selected stylesheet through native admin-bundler relative CSS imports without Core`, async t => {
     const root = tmpDir(t)
     const target = { mode, dir: path.join(root, "selected-dashboard") }

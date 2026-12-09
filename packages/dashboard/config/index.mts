@@ -133,14 +133,16 @@ function createDashboardAliases(target: DashboardTarget): Alias[] {
 /** Medusa2.23.1 resolves the upstream CSS in Node before Vite sees the import.
  * Select both the resolved file and the exact relative specifier written into
  * the consumer's generated index.css; a package-name alias alone misses them. */
-function nativeStylesheetAliases(target: DashboardTarget, root: string | undefined): Alias[] {
+function nativeStylesheetSelection(target: DashboardTarget, root: string | undefined): { aliases: Alias[]; imports: string[] } {
   const bundlerRequire = createRequire(require.resolve("@medusajs/admin-bundler", { paths: [process.cwd()] }))
   const nativeCss = bundlerRequire.resolve(`${UPSTREAM}/css`)
   const selectedCss = path.join(target.dir, target.mode === "source" ? ENTRIES["/css"].source : ENTRIES["/css"].dist)
   const generatedImport = path.relative(path.resolve(root ?? process.cwd()), nativeCss).split(path.sep).join("/")
-  return [...new Set([nativeCss, nativeCss.split(path.sep).join("/"), generatedImport])].map(find => ({
+  const imports = [...new Set([nativeCss, nativeCss.split(path.sep).join("/"), generatedImport])]
+  const aliases = imports.map(find => ({
     find: new RegExp(`^${escape(find)}$`), replacement: selectedCss,
   }))
+  return { aliases, imports }
 }
 
 /**
@@ -148,8 +150,9 @@ function nativeStylesheetAliases(target: DashboardTarget, root: string | undefin
  * config: it refuses a competing alias and, for ejected sources, compiles the
  * stylesheet with Tailwind over those sources.
  */
-function b2bDashboardVitePlugin(target: DashboardTarget, aliases: Alias[]): DashboardAliasPlugin {
+function b2bDashboardVitePlugin(target: DashboardTarget, aliases: Alias[], stylesheetImports: readonly string[] = []): DashboardAliasPlugin {
   const ours = new Set(aliases.map((a) => a.replacement))
+  const selectedCss = path.join(target.dir, ENTRIES["/css"][target.mode])
   const sourceCss = target.mode === "source" ? path.join(target.dir, ENTRIES["/css"].source) : null
 
   return {
@@ -180,6 +183,19 @@ function b2bDashboardVitePlugin(target: DashboardTarget, aliases: Alias[]): Dash
           `[${PLUGIN_NAME}] "${UPSTREAM}" does not resolve to the B2B dashboard ` +
             `(first alias: ${first ? String(first.replacement) : "none"}).`
         )
+      }
+      // Another plugin's config hook may prepend filesystem aliases after our
+      // symbolic app alias was selected. Check each CSS import independently.
+      for (const id of stylesheetImports) {
+        const firstStyle = resolved.resolve.alias.find(({ find }) => typeof find === "string"
+          ? id === find || id.startsWith(`${find}/`)
+          : new RegExp(find.source, find.flags).test(id))
+        if (!firstStyle || firstStyle.replacement !== selectedCss) {
+          throw new Error(
+            `[${PLUGIN_NAME}] stylesheet "${id}" does not resolve to the selected dashboard ` +
+              `(first alias: ${firstStyle ? String(firstStyle.replacement) : "none"}).`
+          )
+        }
       }
     },
     async transform(code, id) {
@@ -288,6 +304,7 @@ function composeVite(userVite: AdminOptions["vite"], target: DashboardTarget): V
   const aliases = createDashboardAliases(target)
   return (baseConfig) => {
     const user = (userVite ? userVite(baseConfig) : undefined) ?? {}
+    const stylesheet = nativeStylesheetSelection(target, baseConfig.root)
     const userAlias = normalizeAlias(user.resolve?.alias)
     const competing = userAlias.find((entry) => matchesUpstream(entry.find))
     if (competing) {
@@ -307,10 +324,10 @@ function composeVite(userVite: AdminOptions["vite"], target: DashboardTarget): V
     }
     return {
       ...user,
-      resolve: { ...user.resolve, alias: [...aliases, ...nativeStylesheetAliases(target, baseConfig.root), ...userAlias], dedupe },
+      resolve: { ...user.resolve, alias: [...aliases, ...stylesheet.aliases, ...userAlias], dedupe },
       optimizeDeps: { ...user.optimizeDeps, include },
       plugins: [
-        b2bDashboardVitePlugin(target, aliases),
+        b2bDashboardVitePlugin(target, aliases, stylesheet.imports),
         b2bDraftOrderVitePlugin(target),
         ...(user.plugins ?? []),
       ],
