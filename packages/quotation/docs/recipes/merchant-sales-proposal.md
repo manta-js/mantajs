@@ -2,7 +2,7 @@
 
 The verification tool is maintained as TypeScript source (`negotiation.mts`). Building the package emits the `negotiation.mjs` executable used by the commands below; no example application or template is included.
 
-This recipe uses `@mantajs/core@1.0.5` and `@mantajs/sales-proposals@1.0.0` on Medusa 2.23.1 / Node 24. Copy [negotiation.mts](negotiation.mts) beside this document. It uses only Node built-ins and mounted HTTP routes; the consumer needs no private repository.
+This recipe uses `@mantajs/core@1.0.5` and `@mantajs/sales-proposals@1.0.0` on Medusa 2.23.1 / Node 24. From the built package, copy `negotiation.mjs` beside this document (TypeScript source: [negotiation.mts](negotiation.mts)). It uses only Node built-ins and mounted HTTP routes; the consumer needs no private repository.
 
 Status: **executed against exact published runtime**. The [verification receipt](../recipe-verification.json) records the script/archive hashes, 48 Sales Proposal HTTP checks, real synthetic draft/Order identity, replay and refusal results. The tested backend also included `@mantajs/quotation@1.0.0`; its separate RFQ recipe passed 67 HTTP checks. This verifies the documented backend journey within the receipt's scope.
 
