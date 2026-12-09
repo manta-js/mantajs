@@ -4,6 +4,10 @@ export class Migration20261209160000 extends Migration {
   override async up(): Promise<void> {
     this.addSql(`alter table "b2b_company_invitation" add column "token_issued_at" timestamptz null; update "b2b_company_invitation" set "token_issued_at" = "created_at"; alter table "b2b_company_invitation" alter column "token_issued_at" set not null;`);
     this.addSql(`alter table "b2b_buyer" add column "revoked_at" timestamptz null;`);
+    // Legacy inactive Buyers have no trustworthy revocation timestamp. Close
+    // every earlier invitation authorization; the merchant must rotate a link
+    // after upgrade to explicitly reauthorize access. Active Buyers keep null.
+    this.addSql(`update "b2b_buyer" set "revoked_at" = statement_timestamp() where "active" = false and "revoked_at" is null;`);
     this.addSql(`alter table "b2b_admission_setting" add column "registration_mode" text not null default 'review' check (registration_mode in ('review','immediate','invitation_only')), add column "invitations_enabled" boolean not null default true;`);
   }
   override async down(): Promise<void> {

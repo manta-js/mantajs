@@ -8760,7 +8760,14 @@
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "b50417b6ae4bf5a0c6bbe3d838d61c47c94ba5bd2bd3a87026275a2e1816893b"
+      "manta_sha256": "acac8c32fa8ea6856cd29af3653ef0c7b9dceb80b38cecabfe01c892041e0cbe",
+      "reason": "Company access policy: only b2b.settings description, b2bOnly.description and mixed.description explain immediate Store API enforcement and preserved account/admission bootstrap."
+    },
+    {
+      "path": "i18n/translations/fr.json",
+      "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
+      "manta_sha256": "8315ae0be1707a472898ce15749adb1a6508e7c31cc61324727e24bffe6fd034",
+      "reason": "Company access policy: add only b2b.settings French labels and descriptions for server Store access, company authorization and preserved account/admission bootstrap."
     },
     {
       "path": "i18n/translations/index.ts",
@@ -8840,7 +8847,8 @@
     {
       "path": "routes/b2b/commerce-settings/commerce-settings.tsx",
       "upstream_sha256": null,
-      "manta_sha256": "e5471ff9a04f296d7c9642dfbd759e0d76bd3ccfb1f774512c6213291d6ace92"
+      "manta_sha256": "3ec2d627ef8dd2f558ec723f1b91827025f937acf6e0a1b9bcd2ea071f9160e6",
+      "reason": "Company access policy: update only the component comment to describe Core Store enforcement and retained Company authorization; rendered form and native UI components are unchanged."
     },
     {
       "path": "routes/b2b/commerce-settings/index.ts",

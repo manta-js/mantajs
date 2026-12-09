@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+
+/** Phase 2: the same database after installing the new archive and executing
+ * native medusa db:migrate. This test never fabricates or replays migration SQL. */
+export default async function ({ container }: any) {
+  assert(readFileSync("/proc/self/cgroup", "utf8").includes("factory-jobs.slice"));
+  assert.equal(process.env.MANTA_ADMISSION_UPGRADE_TEST, "1");
+  const url = new URL(process.env.DATABASE_URL!);
+  assert.equal(url.hostname, "127.0.0.1"); assert.equal(url.pathname, "/medusa_admission_upgrade_test");
+  const stateFile = process.env.ADMISSION_UPGRADE_STATE; assert(stateFile);
+  assert.equal(statSync(stateFile).mode & 0o077, 0, "Private upgrade fixture credentials must not be group/world-readable");
+  const state = JSON.parse(readFileSync(stateFile, "utf8")); assert.equal(state.schema_version, 1);
+  for (const token of [state.revoked_token, state.active_token]) assert(typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token), "Invalid private fixture credential");
+  const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  assert.equal((await db.raw("select current_database() as name")).rows[0].name, "medusa_admission_upgrade_test");
+  const svc = container.resolve("b2b_core"), customers = container.resolve(Modules.CUSTOMER), auth = container.resolve(Modules.AUTH);
+  const checks: string[] = [];
+  const buyers = (await db.raw("select id, active, revoked_at, updated_at from b2b_buyer where id in (?, ?, ?)", [state.revoked_buyer_id, state.active_buyer_id, state.no_invitation_buyer_id])).rows;
+  const revokedBuyer = buyers.find((row: any) => row.id === state.revoked_buyer_id), activeBuyer = buyers.find((row: any) => row.id === state.active_buyer_id), noInvitationBuyer = buyers.find((row: any) => row.id === state.no_invitation_buyer_id);
+  assert.equal(revokedBuyer.active, false); assert.equal(activeBuyer.active, true); assert.equal(noInvitationBuyer.active, false);
+  assert(revokedBuyer.revoked_at && noInvitationBuyer.revoked_at, "Every legacy inactive Buyer needs a fail-closed cutoff after migration");
+  assert.equal(new Date(revokedBuyer.revoked_at).getTime(), new Date(noInvitationBuyer.revoked_at).getTime());
+  assert(new Date(revokedBuyer.revoked_at).getTime() >= new Date(state.cutoff_lower_bound).getTime(), "Cutoff must be migration time, not historical updated_at");
+  assert(new Date(revokedBuyer.revoked_at).getTime() > new Date(revokedBuyer.updated_at).getTime());
+  assert.equal(activeBuyer.revoked_at, null);
+  checks.push("migration_time_backfilled_for_all_inactive_buyers_only_without_rewriting_status_or_updated_at");
+  const invitation = await svc.retrieveCompanyInvitation(state.revoked_invitation_id);
+  assert.equal(invitation.status, "pending");
+  assert.equal(new Date(invitation.token_issued_at).getTime(), new Date(invitation.created_at).getTime());
+  const revokedCustomer = await customers.retrieveCustomer(state.revoked_customer_id);
+  await assert.rejects(svc.acceptCompanyInvitation(state.revoked_token, revokedCustomer), (error: any) => { assert.match(error.message, /predates access revocation/); return true; });
+  assert.equal((await svc.listBuyers({ company_id: state.company_id, customer_id: revokedCustomer.id }))[0].active, false);
+  assert.equal((await svc.retrieveCompanyInvitation(state.revoked_invitation_id)).status, "pending");
+  checks.push("legacy_pending_token_cannot_reactivate_historically_inactive_buyer");
+  const require = createRequire(path.join(process.cwd(), "package.json"));
+  const { claimCompanyInvitationWorkflow } = require("@mantajs/core/workflows/claim-company-invitation");
+  const identity = await auth.createAuthIdentities({ provider_identities: [{ provider: "emailpass", entity_id: revokedCustomer.email }] });
+  await assert.rejects(claimCompanyInvitationWorkflow(container).run({ input: { token_hash: createHash("sha256").update(state.revoked_token).digest("hex"), auth_identity_id: identity.id, auth_provider: "emailpass" } }), (error: any) => { assert.match(error.message, /predates access revocation/); return true; });
+  assert.equal((await customers.retrieveCustomer(revokedCustomer.id)).has_account, false);
+  assert.equal((await auth.retrieveAuthIdentity(identity.id)).app_metadata?.customer_id, undefined);
+  checks.push("legacy_token_cannot_claim_guest_identity_before_explicit_merchant_reauthorization");
+  const activeCustomer = await customers.retrieveCustomer(state.active_customer_id);
+  const activeAccepted = await svc.acceptCompanyInvitation(state.active_token, activeCustomer);
+  assert.equal(activeAccepted.buyer.id, state.active_buyer_id); assert.equal(activeAccepted.buyer.active, true);
+  assert.equal((await svc.retrieveCompanyInvitation(state.active_invitation_id)).status, "accepted");
+  checks.push("active_buyers_and_their_earlier_pending_invitations_remain_usable");
+  await svc.saveAdmissionSettings({ registration_mode: "review", invitations_enabled: true, enabled: false, accept_url: "https://shop.example.test/accept" });
+  const rotated = await svc.changeCompanyInvitation(state.revoked_invitation_id, "retry");
+  assert(rotated.token !== state.revoked_token, "Rotation must issue a new secret");
+  assert(new Date(rotated.invitation.token_issued_at).getTime() > new Date(revokedBuyer.revoked_at).getTime());
+  const reauthorized = await svc.acceptCompanyInvitation(rotated.token, revokedCustomer);
+  assert.equal(reauthorized.buyer.id, state.revoked_buyer_id); assert.equal(reauthorized.buyer.active, true);
+  const after = (await db.raw("select revoked_at from b2b_buyer where id = ?", [state.revoked_buyer_id])).rows[0];
+  assert.equal(new Date(after.revoked_at).getTime(), new Date(revokedBuyer.revoked_at).getTime());
+  checks.push("post_upgrade_merchant_rotation_reauthorizes_same_buyer_and_preserves_cutoff_history");
+  if (process.env.ADMISSION_UPGRADE_RECEIPT) writeFileSync(process.env.ADMISSION_UPGRADE_RECEIPT, JSON.stringify({ status: "passed", checks, scope: "Real legacy-to-candidate native migration, Core/Customer/Auth/PostgreSQL; synthetic native identities, no HTTP JWT/browser/provider or external email qualification." }, null, 2));
+}
