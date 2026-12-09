@@ -93,5 +93,52 @@ export default async function ({ container }: any) {
     try { await db.raw(`drop trigger if exists "${raceTrigger}" on auth_identity`); }
     finally { await db.raw(`drop function if exists "${raceFn}"()`); }
   }
+  // Private qualification extension: force a late parent failure only after
+  // the native Auth binding committed, then verify real JSON key deletion.
+  const lateOwnershipProofs: Record<string, unknown>[] = [];
+  for (const kind of ["guest", "new"] as const) {
+    await svc.updateCompany(company.id, { status: "active" });
+    const email = `late-${kind}-claim-${key}@example.test`;
+    const existing = kind === "guest" ? (await customers.createCustomers([{ email }]))[0] : null;
+    const lateIdentity = await auth.createAuthIdentities({ provider_identities: [{ provider: "emailpass", entity_id: email }] });
+    await auth.updateAuthIdentities({ id: lateIdentity.id, app_metadata: { fixture_note: "preserved" } });
+    const lateInvitation = await svc.issueCompanyInvitation(company.id, email, "synthetic-global-user", 72);
+    const suffix = `${kind}_${key.replace(/-/g, "")}`;
+    const probe = `claim_late_probe_${suffix}`, fn = `claim_late_fn_${suffix}`, trigger = `claim_late_trg_${suffix}`;
+    for (const name of [probe, fn, trigger]) assert.match(name, /^[a-z0-9_]{1,63}$/);
+    for (const id of [lateIdentity.id, company.id]) assert.match(id, /^[A-Za-z0-9_-]+$/);
+    try {
+      await db.raw(`create table "${probe}" (customer_id text primary key, binding_observed_at timestamptz not null default clock_timestamp())`);
+      await db.raw(`create function "${fn}"() returns trigger language plpgsql as $$ begin
+        insert into "${probe}" (customer_id) values (NEW.app_metadata->>'customer_id') on conflict do nothing;
+        update b2b_company set status = 'suspended' where id = '${company.id}';
+        return NEW;
+      end $$`);
+      await db.raw(`create trigger "${trigger}" after update on auth_identity for each row when (NEW.id = '${lateIdentity.id}' and NEW.app_metadata->>'customer_id' is not null) execute function "${fn}"()`);
+      await assert.rejects(claimCompanyInvitationWorkflow(container).run({ input: { token_hash: tokenHash(lateInvitation.token), auth_identity_id: lateIdentity.id, auth_provider: "emailpass" } }), (error: any) => { assert.match(error.message, /Company is suspended/); return true; });
+      const observed = (await db.raw(`select customer_id from "${probe}"`)).rows;
+      assert.equal(observed.length, 1, "The late fault must follow a committed native Customer binding");
+      const customerId = observed[0].customer_id;
+      assert.match(customerId, /^cus_[A-Za-z0-9_-]+$/);
+      if (existing) assert.equal(customerId, existing.id);
+      const physicalIdentity = (await db.raw("select app_metadata from auth_identity where id = ?", [lateIdentity.id])).rows[0];
+      assert.equal(Object.prototype.hasOwnProperty.call(physicalIdentity.app_metadata ?? {}, "customer_id"), false, "Native compensation must physically remove customer_id, not merge it back or set null");
+      assert.equal(physicalIdentity.app_metadata.fixture_note, "preserved");
+      const publicIdentity = await auth.retrieveAuthIdentity(lateIdentity.id);
+      assert.equal(Object.prototype.hasOwnProperty.call(publicIdentity.app_metadata ?? {}, "customer_id"), false);
+      const physicalCustomer = (await db.raw("select id, has_account, deleted_at from customer where id = ?", [customerId])).rows;
+      if (kind === "guest") { assert.equal(physicalCustomer.length, 1); assert.equal(physicalCustomer[0].has_account, false); assert.equal(physicalCustomer[0].deleted_at, null); }
+      else assert.equal(physicalCustomer.length, 0, "A newly created native Customer must be physically removed after the parent late fault");
+      assert.equal((await svc.retrieveCompanyInvitation(lateInvitation.invitation.id)).status, "pending");
+      assert.equal((await svc.listBuyers({ company_id: company.id, customer_id: customerId })).length, 0);
+      lateOwnershipProofs.push({ kind, native_binding_committed_before_failure: true, physical_customer_id_key_absent: true, unrelated_metadata_preserved: true, original_guest_flag_restored: kind === "guest", new_customer_physically_removed: kind === "new", invitation_pending: true, buyer_created_or_reactivated: false });
+      record(`native_${kind}_late_parent_fault_physically_removes_owned_auth_key_and_restores_customer`);
+    } finally {
+      try { await db.raw(`drop trigger if exists "${trigger}" on auth_identity`); }
+      finally { try { await db.raw(`drop function if exists "${fn}"()`); } finally { await db.raw(`drop table if exists "${probe}"`); } }
+      await svc.updateCompany(company.id, { status: "active" });
+    }
+  }
+  if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(path.join(path.dirname(process.env.INVITATION_CLAIM_RECEIPT), "INVITATION_CLAIM_LATE_OWNERSHIP.json"), JSON.stringify({ status: "passed", build_commit: "9bf1dd7b710828ed25e3f035b9776b70b8602366", scope: "Private test-only extension of the committed 9bf fixture; installed Core archive unchanged", proofs: lateOwnershipProofs }, null, 2));
   if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(process.env.INVITATION_CLAIM_RECEIPT, JSON.stringify({ status: "passed", checks, scope: "Native Auth/Customer/workflows/PostgreSQL; synthetic identities, no HTTP JWT or password authentication and no email sent" }, null, 2));
 }
