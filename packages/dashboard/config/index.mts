@@ -130,11 +130,29 @@ function createDashboardAliases(target: DashboardTarget): Alias[] {
   }))
 }
 
+/** Medusa's build command imports its own bundler and passes it to Framework's
+ * compiler. Strict package managers need not expose that dependency at app root.
+ * Framework-owned, direct-app and this package's declared peer layouts remain
+ * supported when that consumer command context is absent. */
+function consumerAdminBundlerRequire(): ReturnType<typeof createRequire> {
+  const appRequire = createRequire(path.join(process.cwd(), "package.json"))
+  const missing = (error: unknown) => error instanceof Error && "code" in error && error.code === "MODULE_NOT_FOUND"
+  for (const provider of ["@medusajs/medusa", "@medusajs/framework"]) {
+    try {
+      const providerRequire = createRequire(appRequire.resolve(provider))
+      return createRequire(providerRequire.resolve("@medusajs/admin-bundler"))
+    } catch (error) { if (!missing(error)) throw error }
+  }
+  try { return createRequire(appRequire.resolve("@medusajs/admin-bundler")) }
+  catch (error) { if (!missing(error)) throw error }
+  return createRequire(require.resolve("@medusajs/admin-bundler"))
+}
+
 /** Medusa2.23.1 resolves the upstream CSS in Node before Vite sees the import.
  * Select both the resolved file and the exact relative specifier written into
  * the consumer's generated index.css; a package-name alias alone misses them. */
 function nativeStylesheetSelection(target: DashboardTarget, root: string | undefined): { aliases: Alias[]; imports: string[] } {
-  const bundlerRequire = createRequire(require.resolve("@medusajs/admin-bundler", { paths: [process.cwd()] }))
+  const bundlerRequire = consumerAdminBundlerRequire()
   const nativeCss = bundlerRequire.resolve(`${UPSTREAM}/css`)
   const selectedCss = path.join(target.dir, target.mode === "source" ? ENTRIES["/css"].source : ENTRIES["/css"].dist)
   const generatedImport = path.relative(path.resolve(root ?? process.cwd()), nativeCss).split(path.sep).join("/")
@@ -200,8 +218,7 @@ function b2bDashboardVitePlugin(target: DashboardTarget, aliases: Alias[], style
     },
     async transform(code, id) {
       if (!sourceCss || id.split("?")[0] !== sourceCss) return null
-      const bundler = require.resolve("@medusajs/admin-bundler", { paths: [process.cwd()] })
-      const req = createRequire(bundler)
+      const req = consumerAdminBundlerRequire()
       // Medusa 2.23.1 already installs its native Tailwind 4 Vite plugin.
       // Resolve the package sources here and let that plugin compile them once.
       const uiRoot = path.resolve(path.dirname(require.resolve("@medusajs/ui")), "../..")

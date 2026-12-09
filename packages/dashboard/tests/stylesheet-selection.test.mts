@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import fs from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 import { test } from "node:test"
@@ -10,6 +11,56 @@ import { tmpDir, write } from "./helpers.mts"
 const require = createRequire(import.meta.url)
 const bundlerRequire = createRequire(require.resolve("@medusajs/admin-bundler"))
 const nativeCss = bundlerRequire.resolve("@medusajs/dashboard/css")
+
+for (const provider of ["medusa", "framework"] as const) {
+  for (const mode of ["dist", "source"] as const) {
+    test(`${mode} selection resolves the consumer ${provider} bundler in a strict PNPM graph without a top-level bundler`, async t => {
+      const fixture = tmpDir(t)
+      const app = path.join(fixture, "app"), root = path.join(app, ".medusa/client")
+      write(app, "package.json", JSON.stringify({ name: "strict-consumer", private: true }))
+      const providerRoot = path.join(fixture, "store", provider, "node_modules/@medusajs", provider)
+      const bundlerRoot = path.join(fixture, "store/bundler/node_modules/@medusajs/admin-bundler")
+      const vendorRoot = path.join(fixture, "store/vendor/node_modules/@medusajs/dashboard")
+      write(providerRoot, "package.json", JSON.stringify({ name: `@medusajs/${provider}`, version: "2.23.1", main: "index.js" }))
+      write(providerRoot, "index.js", "module.exports = {}\n")
+      write(bundlerRoot, "package.json", JSON.stringify({ name: "@medusajs/admin-bundler", version: "2.23.1", main: "index.js" }))
+      write(bundlerRoot, "index.js", "module.exports = {}\n")
+      write(vendorRoot, "package.json", JSON.stringify({ name: "@medusajs/dashboard", version: "2.23.1", exports: { "./css": "./dist/app.css" } }))
+      const consumerCss = write(vendorRoot, "dist/app.css", `.consumer-${provider}-style-witness { display: grid }\n`)
+      const link = (target: string, destination: string) => { fs.mkdirSync(path.dirname(destination), { recursive: true }); fs.symlinkSync(target, destination, "dir") }
+      link(providerRoot, path.join(app, "node_modules/@medusajs", provider))
+      link(bundlerRoot, path.join(path.dirname(providerRoot), "admin-bundler"))
+      link(vendorRoot, path.join(path.dirname(bundlerRoot), "dashboard"))
+      // Dependencies used by the source CSS adapter live beside this bundler,
+      // rather than being hoisted into the application or Dashboard package.
+      const tailwindRoot = path.join(fixture, "store/bundler/node_modules/tailwindcss")
+      write(tailwindRoot, "package.json", JSON.stringify({ name: "tailwindcss", exports: { "./index.css": "./index.css" } }))
+      const consumerTailwind = write(tailwindRoot, "index.css", "/* consumer Tailwind witness */\n")
+      const presetRoot = path.join(fixture, "store/bundler/node_modules/@medusajs/ui-preset")
+      write(presetRoot, "package.json", JSON.stringify({ name: "@medusajs/ui-preset", exports: { "./theme.css": "./theme.css" } }))
+      const consumerTheme = write(presetRoot, "theme.css", "/* consumer theme witness */\n")
+      const generatedImport = path.relative(root, consumerCss).split(path.sep).join("/")
+      write(root, "index.css", `@import ${JSON.stringify(generatedImport)};\n`)
+      assert.throws(() => createRequire(path.join(app, "package.json")).resolve("@medusajs/admin-bundler"), (error: unknown) => error instanceof Error && "code" in error && error.code === "MODULE_NOT_FOUND")
+      t.mock.method(process, "cwd", () => app)
+      const target = { mode, dir: path.join(fixture, "selected-dashboard") }
+      for (const files of Object.values(config.ENTRIES)) write(target.dir, files[mode === "dist" ? "dist" : "source"], "export default 1\n")
+      const base: InlineConfig = { root, configFile: false, logLevel: "silent", plugins: [] }
+      const selected = config.composeVite(undefined, target)(base)
+      const resolved = await resolveConfig(mergeConfig(base, selected), "build")
+      const selectedCss = path.join(target.dir, config.ENTRIES["/css"][mode === "dist" ? "dist" : "source"])
+      assert.equal(await resolved.createResolver()(consumerCss, path.join(root, "entry.js")), selectedCss, "Use this consumer's bundler CSS, not a hoisted or package-peer copy")
+      assert.equal(await resolved.createResolver()(generatedImport, path.join(root, "index.css")), selectedCss)
+      if (mode === "source") {
+        const plugin = config.b2bDashboardVitePlugin(target, config.createDashboardAliases(target))
+        const transformed = await plugin.transform('@import "tailwindcss";\n@import "@medusajs/ui-preset/theme.css";', selectedCss)
+        assert(transformed)
+        assert(transformed.code.includes(consumerTailwind))
+        assert(transformed.code.includes(consumerTheme))
+      }
+    })
+  }
+}
 
 for (const mode of ["dist", "source"] as const) {
   test(`${mode} selection retains unrelated merchant plugin CSS aliases`, async t => {
