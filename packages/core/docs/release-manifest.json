@@ -10,7 +10,7 @@
   "qualification": "Exact archive identity and compatibility limits are public; executed HTTP examples have their own recipe-verification receipt",
   "files": {
     "README.md": "dd4465ef36ef1de0ca93142b21c6649f25343f8a74f411929285ce344b0ab352",
-    "package.json": "2a155832380150ce4ec8bfcda8ed9b2986883dc0e6eca673c61dddf2f3a8f08d",
+    "package.json": "79da5cf39ae1a17688cd2248b0b07dc236a6ceb7a40b993b2059e6bdc88550a1",
     "llms.txt": "857dfbadc9f0e3b3c5556c3f48c2e6e8677886f5a9fc724f1009d1a1a12ab543",
     "AGENTS.md": "42577ec6f4af43e67c9da5d83651ca003995adeaad17a5986fa573df5fb6b80c",
     "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
@@ -41,8 +41,8 @@
     "upstream/LICENSE": "cf67cc556c17e0b00dc0c74a3d71db8dec9aae98af747a2503803a640fba9bb5",
     "upstream/draft-order-2.23.1.json": "cf14a9bb0e8973a90be7ddd0a3cde95c5dfe0762d7d04b6c0e6a2e606ef53c73",
     "src/admin/commerce/LICENSE": "cf67cc556c17e0b00dc0c74a3d71db8dec9aae98af747a2503803a640fba9bb5",
-    "docs/recipes/customer-rfq.md": "fd406dbdb2191ebc6d4a81775524205553d4375e2cd1c9dba7a06e0c775dc654",
-    "docs/recipes/merchant-sales-proposal.md": "b86362b7006b919e98421c263eb43eeeee43614a03b4bc9c36a1a0b50833283e",
+    "docs/recipes/customer-rfq.md": "a86d6b0660a53f7caab573e9e1501b9a902ec0af00f2ab80280049b163c5e55c",
+    "docs/recipes/merchant-sales-proposal.md": "bfe98233af23e1726f75e0a1c9efe8ac575c0c5a843ffd7ae155c7a91898d356",
     "docs/negotiation/use-cases.md": "bdd97f7c7b61d0d88599e6ff7417417b8ee9171318059f0ea8a485fcb87a0a0a",
     "docs/negotiation/extensions.md": "a8100f5b31bcf3ecc374711c67f991f0a7d851bb9897d562449850af24d8373a",
     "docs/negotiation/installation.md": "8bfb30142ddbe368bd793050f73e214349998c1d6361ef0583640cc86a5a2116",
@@ -63,7 +63,8 @@
     "docs/guides/en/api.md": "e940d260c9f9f23595b4aff52e5ca5612fd513cdfd29fdbbed3666fc5a1d6d5e",
     "docs/guides/en/start.md": "57019cfd31ef075136188d842acbbcb3afe1586976e179606054c90258fe0c2e",
     "docs/guides/en/core.md": "8bb136da05d7d0ebaee7c10b0ca03c69892ca4c44c0a08cda72434e4c17a76be",
-    "docs/negotiation/images/admin.png": "3c41eebd80755489b5c81c152ee3e451f826428411c9a4c42d9d19f4de7183d0"
+    "docs/negotiation/images/admin.png": "3c41eebd80755489b5c81c152ee3e451f826428411c9a4c42d9d19f4de7183d0",
+    "docs/recipes/negotiation.mts": "81f7af791e6efd780570d5361e764b2e7fb6dc3ab80c0a97b53fcaf2f659f9b6"
   },
   "sourceOnlyLayoutUpdate": true,
   "sourceOnlyTypeScriptUpdate": true

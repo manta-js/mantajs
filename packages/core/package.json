@@ -41,9 +41,9 @@
     }
   },
   "scripts": {
-    "build": "node build/generate.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts",
+    "build": "node build/generate.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts && node build/emit-recipes.mts --package core",
     "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mts tests/negotiation/*.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tests.json && tsc --noEmit -p build/tsconfig.generation.json && tsc --noEmit -p tsconfig.render-tests.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tests.json && tsc --noEmit -p build/tsconfig.generation.json && tsc --noEmit -p tsconfig.render-tests.json && tsc --noEmit -p build/tsconfig.recipe.json"
   },
   "peerDependencies": {
     "@medusajs/framework": "2.23.1",

@@ -20,7 +20,7 @@
     }
   },
   "scripts": {
-    "build": "node build/generate.mts --write && medusa plugin:build",
+    "build": "node build/generate.mts --write && medusa plugin:build && node ../core/build/emit-recipes.mts --package sales-proposals",
     "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json"
   },

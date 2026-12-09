@@ -10,7 +10,7 @@
   "qualification": "Exact archive identity and compatibility limits are public; executed HTTP examples have their own recipe-verification receipt",
   "files": {
     "README.md": "148af00701ddcf022ae097a865520c22d44309b0c621aa41a417e2dafffdcc7b",
-    "package.json": "0ec40b4d463c942f41b0b9a9459c47e7668460d351147f6de95deba386c291e7",
+    "package.json": "111154a106df11b8d97ad994d4bc88d3ad58ad7571a0c22f498eed89adb01a52",
     "llms.txt": "1f0b4359f7f1095812a440ed272850d79965174deb6b1d537123f7ceb9d9872a",
     "AGENTS.md": "95358cc11831a9969e8e719b27b5e0ed6f67d5c821c26d756a114a05938371b1",
     "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
@@ -27,10 +27,11 @@
     "docs/compatibility.md": "491964c1936891693ce588bc08dfedf635d859ea16273c2126bcfa2ba0e47fc8",
     "docs/recipe-verification.json": "b0bdd47fc721cc55414fe3d402c2c1ad7d221639659368720b7d67857382ea38",
     "docs/index.md": "c5a249ee7897212731c4f8d6a8c0dcaa1ca3a189f35be608ae9714ce7a5c2309",
-    "docs/recipes/customer-rfq.md": "fd406dbdb2191ebc6d4a81775524205553d4375e2cd1c9dba7a06e0c775dc654",
-    "docs/recipes/merchant-sales-proposal.md": "b86362b7006b919e98421c263eb43eeeee43614a03b4bc9c36a1a0b50833283e",
+    "docs/recipes/customer-rfq.md": "a86d6b0660a53f7caab573e9e1501b9a902ec0af00f2ab80280049b163c5e55c",
+    "docs/recipes/merchant-sales-proposal.md": "bfe98233af23e1726f75e0a1c9efe8ac575c0c5a843ffd7ae155c7a91898d356",
     "docs/history/release-manifest.medusa-2.23.0.json": "73c4ed939520f30fcfca17d6154d2d412516e6f1bf7e4efdfd9a0b78fa74309c",
-    "docs/images/admin.png": "3c41eebd80755489b5c81c152ee3e451f826428411c9a4c42d9d19f4de7183d0"
+    "docs/images/admin.png": "3c41eebd80755489b5c81c152ee3e451f826428411c9a4c42d9d19f4de7183d0",
+    "docs/recipes/negotiation.mts": "81f7af791e6efd780570d5361e764b2e7fb6dc3ab80c0a97b53fcaf2f659f9b6"
   },
   "sourceOnlyLayoutUpdate": true,
   "sourceOnlyTypeScriptUpdate": true
