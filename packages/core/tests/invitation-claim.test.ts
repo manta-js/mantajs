@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createMedusaContainer, Modules, ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { createMedusaContainer, Modules, ContainerRegistrationKeys, MedusaModuleType } from "@medusajs/framework/utils";
 import { asValue } from "@medusajs/framework/awilix";
 import { claimCompanyInvitation } from "../src/lib/invitation-claim-api";
 const token = "a".repeat(43);
@@ -12,10 +12,39 @@ function fixture(options: { account?: boolean; bound?: boolean; wrongEmail?: boo
   const invitation = { id: "invitation", company_id: "company", email: customer.email, status: "pending", expires_at: new Date(Date.now() + 100000), token_issued_at: new Date() };
   const writes: string[] = [], locks = new Set<string>(); let companyReads = 0, customerExists = !options.noCustomer;
   const db = () => ({ target: "", whereNull() { return this; }, whereRaw(_sql: string, values: string[]) { this.target = values[0]; return this; }, async select() { return options.foreignBinding || identity.app_metadata.customer_id === this.target ? [{ id: "binding" }] : []; } });
+  // This real workflow ModuleProxy boundary intentionally matches native Auth.
+  // Untagged shared contexts are replaced by LocalWorkflow, losing the row lock.
+  class AuthModuleFixture { static __type = MedusaModuleType; MedusaContextIndex_ = { retrieveAuthIdentity: 2, updateAuthIdentities: 1 }; }
+  let transaction: { manager: any; entity: any } | null = null;
+  const nativeAuth = Object.assign(new AuthModuleFixture(), {
+    baseRepository_: { transaction: async (run: any) => {
+      const previous = structuredClone(identity.app_metadata);
+      const manager = { execute: async () => [{ id: identity.id, app_metadata: structuredClone(identity.app_metadata) }] };
+      transaction = { manager, entity: null };
+      try { return await run(manager); }
+      catch (error) { identity.app_metadata = previous; throw error; }
+      finally { transaction = null; }
+    } },
+    authIdentityService_: { retrieve: async (_id: string, _config: unknown, context: any) => {
+      assert.equal(context.transactionManager, transaction?.manager);
+      assert(transaction); transaction.entity ??= structuredClone(identity); return transaction.entity;
+    } },
+    retrieveAuthIdentity: async () => structuredClone(identity),
+    updateAuthIdentities: async (input: any, context?: any) => {
+      if (transaction) assert.equal(context?.transactionManager, transaction.manager, "The native ModuleProxy discarded the untyped transaction context");
+      if (options.metadataFailure) throw new Error("metadata write refused");
+      writes.push("metadata");
+      // Native DAL uses manager.assign(...,{mergeObjectProperties:true}). A
+      // missing key only disappears if the managed entity was replaced first.
+      if (transaction) { transaction.entity ??= structuredClone(identity); transaction.entity.app_metadata = { ...transaction.entity.app_metadata, ...input.app_metadata }; identity.app_metadata = structuredClone(transaction.entity.app_metadata); }
+      else identity.app_metadata = { ...identity.app_metadata, ...input.app_metadata };
+      return structuredClone(identity);
+    },
+  });
   const container = createMedusaContainer();
   container.register({
     b2b_core: asValue({ listCompanyInvitations: async () => [invitation], retrieveCompany: async () => { companyReads++; if (options.concurrentBinding && companyReads >= 3) identity.app_metadata = { customer_id: "concurrent-customer", merchant_note: "preserved" }; return { id: "company", status: options.finalFailure && companyReads >= 3 ? "suspended" : "active" }; }, listBuyers: async () => [] }),
-    [Modules.AUTH]: asValue({ baseRepository_: { transaction: async (run: any) => run({ execute: async () => [{ id: identity.id, app_metadata: structuredClone(identity.app_metadata) }] }) }, retrieveAuthIdentity: async () => structuredClone(identity), updateAuthIdentities: async (input: any) => { if (options.metadataFailure) throw new Error("metadata write refused"); writes.push("metadata"); identity.app_metadata = { ...input.app_metadata }; return structuredClone(identity); } }),
+    [Modules.AUTH]: asValue(nativeAuth),
     [Modules.CUSTOMER]: asValue({ listCustomers: async () => customerExists ? [structuredClone(customer)] : [], createCustomers: async ([input]: any[]) => { writes.push("create"); Object.assign(customer, input, { id: "created" }); customerExists = true; return [structuredClone(customer)]; }, deleteCustomers: async () => { writes.push("delete"); customerExists = false; }, retrieveCustomer: async () => structuredClone(customer), updateCustomers: async (_id: string, input: any) => { writes.push(input.has_account ? "activate" : "rollback"); Object.assign(customer, input); return structuredClone(customer); } }),
     [Modules.EVENT_BUS]: asValue({ async emit() {}, async clearGroupedEvents() {}, async releaseGroupedEvents() {} }),
     [Modules.LOCKING]: asValue({ acquire: async (key: string) => { if (locks.has(key)) throw new Error("locked"); locks.add(key); }, release: async (keys: string | string[]) => { for (const key of [keys].flat()) locks.delete(key); } }),

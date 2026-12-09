@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, MedusaError, MedusaContextType, Modules } from "@medusajs/framework/utils";
 import { createStep, createWorkflow, StepResponse, transform, when, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
 import { acquireLockStep, releaseLockStep, createCustomerAccountWorkflow } from "@medusajs/medusa/core-flows";
 import { claimIdentityEmail, normalizeInvitationEmail } from "../lib/admission-policy";
@@ -58,7 +58,15 @@ async function writeOwnedBinding(container: any, authId: string, customerId: str
       if (metadata.customer_id) unavailable("This identity was attached to another Customer during claim; sign in again");
       metadata.customer_id = customerId;
     }
-    await auth.updateAuthIdentities({ id: authId, app_metadata: metadata }, { transactionManager: manager });
+    // LocalWorkflow's module proxy preserves only explicitly tagged contexts.
+    const sharedContext = { __type: MedusaContextType, transactionManager: manager };
+    if (remove) {
+      // Native DAL merges JSON objects. Replace the managed map first so its
+      // subsequent public update cannot resurrect the key removed under CAS.
+      const entity = await auth.authIdentityService_.retrieve(authId, {}, sharedContext);
+      entity.app_metadata = metadata;
+    }
+    await auth.updateAuthIdentities({ id: authId, app_metadata: metadata }, sharedContext);
     return true;
   });
 }

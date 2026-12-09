@@ -16,6 +16,10 @@ export default async function ({ container }: any) {
   const { claimCompanyInvitationWorkflow } = require("@mantajs/core/workflows/claim-company-invitation");
   const customers = container.resolve(Modules.CUSTOMER), auth = container.resolve(Modules.AUTH), svc = container.resolve("b2b_core");
   const key = randomUUID(), checks: string[] = [];
+  const record = (check: string) => {
+    checks.push(check);
+    if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(path.join(path.dirname(process.env.INVITATION_CLAIM_RECEIPT), "INVITATION_CLAIM_PROGRESS.json"), JSON.stringify({ status: "in_progress", checks }, null, 2));
+  };
   await svc.saveAdmissionSettings({ registration_mode: "review", invitations_enabled: true, enabled: false, accept_url: "https://shop.example.test/accept" });
   const company = await svc.createCompanyWithBilling({ name: `Claim ${key}`, slug: `claim-${key}`, currency_code: "eur" });
   const [guest] = await customers.createCustomers([{ email: `guest-claim-${key}@example.test` }]);
@@ -29,7 +33,7 @@ export default async function ({ container }: any) {
   assert.equal((await auth.retrieveAuthIdentity(identity.id)).app_metadata.customer_id, guest.id);
   assert.equal((await svc.retrieveCompanyInvitation(invitation.invitation.id)).status, "pending");
   assert.equal((await svc.listBuyers({ company_id: company.id, customer_id: guest.id })).length, 0);
-  checks.push("concurrent_guest_claim_reuses_customer_once_without_grant_or_token_consumption");
+  record("concurrent_guest_claim_reuses_customer_once_without_grant_or_token_consumption");
   const newEmail = `new-claim-${key}@example.test`;
   const newIdentity = await auth.createAuthIdentities({ provider_identities: [{ provider: "emailpass", entity_id: newEmail }] });
   const newInvitation = await svc.issueCompanyInvitation(company.id, newEmail, "synthetic-global-user", 72);
@@ -37,7 +41,7 @@ export default async function ({ container }: any) {
   assert.equal(created.customer.email, newEmail);
   assert.equal((await customers.listCustomers({ email: newEmail })).length, 1);
   assert.equal((await auth.retrieveAuthIdentity(newIdentity.id)).app_metadata.customer_id, created.customer.id);
-  checks.push("new_recipient_uses_native_create_customer_account_and_binding");
+  record("new_recipient_uses_native_create_customer_account_and_binding");
   const [preGranted] = await customers.createCustomers([{ email: `pregranted-claim-${key}@example.test` }]);
   const previousBuyer = await svc.grantBuyer(company.id, preGranted.id, { actor: { type: "user", id: "synthetic-global-user" }, origin: "admin" });
   const preGrantedIdentity = await auth.createAuthIdentities({ provider_identities: [{ provider: "emailpass", entity_id: preGranted.email }] });
@@ -46,7 +50,7 @@ export default async function ({ container }: any) {
   const sameBuyer = await svc.listBuyers({ company_id: company.id, customer_id: preGranted.id });
   assert.equal(sameBuyer.length, 1); assert.equal(sameBuyer[0].id, previousBuyer.id); assert.equal(sameBuyer[0].active, true);
   assert.equal((await svc.retrieveCompanyInvitation(preGrantedInvitation.invitation.id)).status, "pending");
-  checks.push("claim_preserves_same_pregranted_buyer_without_creating_or_reactivating_membership");
+  record("claim_preserves_same_pregranted_buyer_without_creating_or_reactivating_membership");
   // Native auth metadata failure after guest activation must roll the flag back.
   const [faultGuest] = await customers.createCustomers([{ email: `fault-claim-${key}@example.test` }]);
   const faultIdentity = await auth.createAuthIdentities({ provider_identities: [{ provider: "emailpass", entity_id: faultGuest.email }] });
@@ -60,7 +64,7 @@ export default async function ({ container }: any) {
     assert.equal((await customers.retrieveCustomer(faultGuest.id)).has_account, false);
     assert.equal((await auth.retrieveAuthIdentity(faultIdentity.id)).app_metadata?.customer_id, undefined);
     assert.equal((await svc.retrieveCompanyInvitation(faultInvitation.invitation.id)).status, "pending");
-    checks.push("native_auth_metadata_fault_compensates_guest_flag_and_preserves_invitation");
+    record("native_auth_metadata_fault_compensates_guest_flag_and_preserves_invitation");
   } finally {
     try { await db.raw(`drop trigger if exists "${trigger}" on auth_identity`); }
     finally { await db.raw(`drop function if exists "${fn}"()`); }
@@ -84,7 +88,7 @@ export default async function ({ container }: any) {
     assert.equal(afterRace.app_metadata.concurrent_note, "preserved");
     assert.equal((await customers.retrieveCustomer(raceGuest.id)).has_account, false);
     assert.equal((await svc.retrieveCompanyInvitation(raceInvitation.invitation.id)).status, "pending");
-    checks.push("native_compensation_preserves_other_customer_binding_and_concurrent_metadata");
+    record("native_compensation_preserves_other_customer_binding_and_concurrent_metadata");
   } finally {
     try { await db.raw(`drop trigger if exists "${raceTrigger}" on auth_identity`); }
     finally { await db.raw(`drop function if exists "${raceFn}"()`); }
