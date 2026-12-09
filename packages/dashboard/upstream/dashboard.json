@@ -9311,6 +9311,12 @@
       "path": "vendor.d.ts",
       "upstream_sha256": null,
       "manta_sha256": "e2d352d2a55cbc7c515546645ce6a6fc34f0563ca5554521a928ce46ba9a4699"
+    },
+    {
+      "path": "module.d.ts",
+      "upstream_sha256": "0167cbe34d081f450f3ed25f32f91dde9838093b7e57ba11af217d446bb31035",
+      "manta_sha256": "1cd9e5c8ecd037accc3273dc38fe9f0d204a5d4742275e2da3479072bf618f7a",
+      "reason": "Dashboard1.0.4 already ships valid ambient type-query imports in eight declarations; record this declaration-only delta without changing source."
     }
   ]
 }
