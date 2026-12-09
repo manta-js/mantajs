@@ -152,6 +152,10 @@ This inventory lists the route files shipped by Core, including exported aliases
 | GET | `/admin/search` |
 | DELETE, GET, POST | `/store/b2b/companies/:company_id/addresses/:address_id` |
 | GET, POST | `/store/b2b/companies/:company_id/addresses` |
+| GET | `/store/b2b/companies/:company_id/members` |
+| GET, POST | `/store/b2b/companies/:company_id/invitations` |
+| POST | `/store/b2b/companies/:company_id/invitations/:invitation_id/retry` |
+| POST | `/store/b2b/companies/:company_id/invitations/:invitation_id/revoke` |
 | POST | `/store/b2b/companies/:company_id/carts/:cart_id/complete` |
 | POST | `/store/b2b/companies/:company_id/carts/:cart_id/customer` |
 | DELETE, POST | `/store/b2b/companies/:company_id/carts/:cart_id/line-items/:line_id` |

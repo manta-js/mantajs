@@ -137,6 +137,8 @@ Order sorting: `created_at`, `updated_at`, `display_id`, `id`, prefix `-` for DE
 
 Company: trimmed name 1–200, lowercase/digit/hyphen slug 1–100 beginning with an alphanumeric character, currency three lowercase letters (default `eur`), status active/suspended (default active), optional nullable metadata object. `email` and `phone` are refused. The Admin form requires billing; the backend allows it to be completed later. Directory sorting: name, slug, status, currency_code, created_at, updated_at, `-` for DESC, default `-created_at`. Private search includes permitted projections, accents and any native fuzzy matching; it does not change permissions.
 
+Optional Company VAT is stored at `metadata.vat_number`: a trimmed string up to50 characters, or null to clear. Empty strings normalize to null. The native Admin creation/edit forms expose this field and Company details display it. Omitted metadata/fiscal fields remain omitted from partial edits; the VAT editor sends only the changed metadata key so native metadata merging preserves unrelated integration data. Core does not infer a VAT number from billing addresses or validate a country's tax-registration status.
+
 ## Admin: groups and audiences
 
 `G = /admin/b2b/company-groups`; native `b2b_company_group` permissions. A group is a static audience, without a parent company.

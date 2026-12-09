@@ -44,7 +44,9 @@ export function body<T>(schema: z.ZodType<T>, req: MedusaRequest): T {
 const companySchema = z
   .object({
     name: z.string().trim().min(1).max(200),
-    metadata: z.record(z.string(), z.unknown()).nullable().optional(),
+    metadata: z.object({
+      vat_number: z.string().trim().max(50).transform(value => value || null).nullable().optional(),
+    }).catchall(z.unknown()).nullable().optional(),
     slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/),
     currency_code: z
       .string()

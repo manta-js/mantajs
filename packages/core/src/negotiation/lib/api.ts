@@ -51,7 +51,6 @@ import { assertNoPendingNativeEdit } from "./pending-edit";
 import { assertCommercialDraftMutable } from "./commercial-draft-guard";
 import { confirmProposition } from "../workflows/confirm";
 import { createLinkedProposition } from "./creation";
-import { isStoreVisible } from "./lifecycle";
 import { withPropositionLease } from "./lease";
 import { adminFollowupView, schedulePaymentDue } from "./followup";
 import {
@@ -402,13 +401,21 @@ export async function storeCollection(req: MedusaRequest, res: MedusaResponse) {
   const cid = companyId(req);
   await requireCompany(req.scope, cid, actor(req));
   if (req.method === "POST") return createRfq(req, res);
-  const entries = await service(req.scope).listPropositions(
+  const { offset, limit } = pagination(req);
+  const [entries, count] = await service(req.scope).listAndCountPropositions(
     {
       company_id: cid,
       origin: Object.entries(negotiationFeatures(req.scope))
         .filter(([, enabled]) => enabled)
         .map(([origin]) => origin),
       stage: { $ne: "preparation" },
+      // Apply Store visibility before counting/slicing. A merchant may close an
+      // unshared preparation; stage alone therefore does not grant visibility.
+      $or: [
+        { origin: "customer" },
+        { published_snapshot: { $ne: null } },
+        { status: "confirmed" },
+      ],
       status: [
         "draft",
         "requested",
@@ -421,7 +428,7 @@ export async function storeCollection(req: MedusaRequest, res: MedusaResponse) {
         "merchant_rejected",
       ],
     },
-    { take: 100, order: { created_at: "DESC" } },
+    { skip: offset, take: limit, order: { created_at: "DESC", id: "DESC" } },
   );
   const payments = paymentCapability(req.scope);
   const policyReader =
@@ -433,18 +440,19 @@ export async function storeCollection(req: MedusaRequest, res: MedusaResponse) {
   );
   return res.json({
     propositions: await Promise.all(
-      entries
-        .filter(isStoreVisible)
-        .map(async (p) =>
-          project(
-            req.scope,
-            p,
-            true,
-            await policyReader(p.draft_order_id),
-            bankProjections?.get(p.draft_order_id),
-          ),
+      entries.map(async (p) =>
+        project(
+          req.scope,
+          p,
+          true,
+          await policyReader(p.draft_order_id),
+          bankProjections?.get(p.draft_order_id),
         ),
+      ),
     ),
+    count,
+    offset,
+    limit,
   });
 }
 export async function storeDetail(req: MedusaRequest, res: MedusaResponse) {

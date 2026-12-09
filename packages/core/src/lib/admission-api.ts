@@ -82,7 +82,7 @@ export async function settings(req: MedusaRequest) {
   const [row] = await core(req).listAdmissionSettings({ id: "default" }, { take: 1 });
   return admissionSettingsValue(row);
 }
-async function deliver(req: MedusaRequest, result: any) {
+export async function deliverCompanyInvitation(req: MedusaRequest, result: any) {
   if (!result.invitation) return result;
   const config = await settings(req);
   let invitation_url: string | null = null;
@@ -108,7 +108,7 @@ export async function approveAdmission(req: MedusaRequest, res: MedusaResponse) 
     validate_only: true,
   } });
   const result = await core(req).reviewAdmissionRequest(req.params.id, { ...input, decision: "approve", actor: req.auth_context.actor_id });
-  return res.json(await deliver(req, result));
+  return res.json(await deliverCompanyInvitation(req, result));
 }
 export async function rejectAdmission(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
@@ -121,7 +121,7 @@ export async function companyInvitations(req: MedusaRequest, res: MedusaResponse
   await svc.retrieveCompany(req.params.company_id);
   if (req.method === "POST") {
     const input = body(z.object({ email, expires_in_hours: z.number().int().min(1).max(168).default(72) }).strict(), req);
-    return res.status(201).json(await deliver(req, await svc.issueCompanyInvitation(req.params.company_id, input.email, req.auth_context.actor_id, input.expires_in_hours)));
+    return res.status(201).json(await deliverCompanyInvitation(req, await svc.issueCompanyInvitation(req.params.company_id, input.email, req.auth_context.actor_id, input.expires_in_hours)));
   }
   const { limit, offset } = pagination(req.query);
   const [rows, count] = await svc.listAndCountCompanyInvitations({ company_id: req.params.company_id }, { take: limit, skip: offset, order: { created_at: "DESC", id: "ASC" } });
@@ -136,7 +136,7 @@ export async function revokeInvitation(req: MedusaRequest, res: MedusaResponse) 
 export async function retryInvitation(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
   body(z.object({}).strict(), req);
-  return res.json(await deliver(req, await core(req).changeCompanyInvitation(req.params.id, "retry")));
+  return res.json(await deliverCompanyInvitation(req, await core(req).changeCompanyInvitation(req.params.id, "retry")));
 }
 export async function admissionSettings(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);

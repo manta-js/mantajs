@@ -1,0 +1,96 @@
+import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { MedusaError, Modules } from "@medusajs/framework/utils";
+import { z } from "@medusajs/framework/zod";
+import { body } from "./admin";
+import { core, pagination, requireCompany } from "./context";
+import { normalizeInvitationEmail, publicInvitation } from "./admission-policy";
+import { deliverCompanyInvitation } from "./admission-api";
+
+/** Team access is Company membership. Every active Buyer has the same access. */
+async function team(req: MedusaRequest, res: MedusaResponse) {
+  res.setHeader("Cache-Control", "private, no-store");
+  const actor = (req as any).auth_context;
+  if (actor?.actor_type !== "customer" || !actor.actor_id)
+    throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication required");
+  const company = await requireCompany(req.scope, req.params.company_id, actor.actor_id);
+  return { company, actorId: actor.actor_id as string, svc: core(req.scope) };
+}
+
+/** Explicit Store projection: never spread persisted invitation data. */
+function invitationDTO(row: any) {
+  const visible = publicInvitation(row);
+  return {
+    id: visible.id,
+    company_id: visible.company_id,
+    email: visible.email,
+    status: visible.status,
+    expires_at: visible.expires_at,
+    accepted_at: visible.accepted_at,
+    created_at: visible.created_at,
+    updated_at: visible.updated_at,
+    delivery_status: visible.delivery_status,
+    delivery_attempts: visible.delivery_attempts,
+  };
+}
+
+export async function companyMembers(req: MedusaRequest, res: MedusaResponse) {
+  const { company, svc } = await team(req, res);
+  const { limit, offset } = pagination(req.query);
+  const [rows, count] = await svc.listAndCountBuyers(
+    { company_id: company.id },
+    { take: limit, skip: offset, order: { created_at: "ASC", id: "ASC" } },
+  );
+  const ids = [...new Set(rows.map(row => row.customer_id))];
+  const customers = ids.length ? await req.scope.resolve(Modules.CUSTOMER).listCustomers(
+    { id: ids },
+    { take: ids.length, select: ["id", "email", "first_name", "last_name"] },
+  ) : [];
+  const byId = new Map(customers.map(customer => [customer.id, customer]));
+  const members = rows.map(row => {
+    const customer = byId.get(row.customer_id);
+    return {
+      id: row.id, company_id: row.company_id, customer_id: row.customer_id,
+      active: row.active, created_at: row.created_at, updated_at: row.updated_at,
+      customer: customer ? { id: customer.id, email: customer.email, first_name: customer.first_name, last_name: customer.last_name } : null,
+    };
+  });
+  return res.json({ members, count, limit, offset });
+}
+
+async function delivered(req: MedusaRequest, result: any) {
+  const delivery = await deliverCompanyInvitation(req, result);
+  return { invitation: invitationDTO(delivery.invitation), token: delivery.token, invitation_url: delivery.invitation_url };
+}
+
+export async function companyTeamInvitations(req: MedusaRequest, res: MedusaResponse) {
+  const { company, svc, actorId } = await team(req, res);
+  if (req.method === "POST") {
+    const input = body(z.object({
+      email: z.string().email().max(254).transform(normalizeInvitationEmail),
+      expires_in_hours: z.number().int().min(1).max(168).default(72),
+    }).strict(), req);
+    const result = await svc.issueCompanyInvitation(company.id, input.email, actorId, input.expires_in_hours);
+    return res.status(201).json(await delivered(req, result));
+  }
+  const { limit, offset } = pagination(req.query);
+  const [rows, count] = await svc.listAndCountCompanyInvitations(
+    { company_id: company.id },
+    { take: limit, skip: offset, order: { created_at: "DESC", id: "ASC" } },
+  );
+  return res.json({ invitations: rows.map(invitationDTO), count, limit, offset });
+}
+
+async function changeInvitation(req: MedusaRequest, res: MedusaResponse, action: "retry" | "revoke") {
+  const { company, svc } = await team(req, res);
+  body(z.object({}).strict(), req);
+  // IDs from a different Company have the same response as a missing ID.
+  const [invitation] = await svc.listCompanyInvitations(
+    { id: req.params.invitation_id, company_id: company.id }, { take: 1 },
+  );
+  if (!invitation) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invitation not found");
+  const result = await svc.changeCompanyInvitation(invitation.id, action);
+  return res.json(action === "retry" ? await delivered(req, result) : { invitation: invitationDTO(result.invitation) });
+}
+
+export const retryCompanyTeamInvitation = (req: MedusaRequest, res: MedusaResponse) => changeInvitation(req, res, "retry");
+export const revokeCompanyTeamInvitation = (req: MedusaRequest, res: MedusaResponse) => changeInvitation(req, res, "revoke");

@@ -52,6 +52,26 @@ A merchant can also create a Company using the normal Company Admin interface an
 
 The create/approve/retry response includes a private `token` and a configured `invitation_url`. Handle these as credentials, and never put them in analytics, console logs or a shared report. POST `/admin/b2b/invitations/:id/retry` rotates the secret and expiry, invalidating the old link; delivery failures remain visible. POST `/:id/revoke` disables a pending invitation. Revoking an accepted invitation is refused: use the existing Buyer access controls to revoke an active membership.
 
+## Company team in the storefront
+
+Every active Buyer of an active Company can view its team and invite more people to that same Company. There are no Buyer roles or financial approval permissions in this API. Native Customer session/bearer authentication and the normal publishable key apply. Inactive Buyers, suspended Companies and memberships in another Company cannot use these routes. Responses use `Cache-Control: private, no-store`.
+
+| Method | Route suffix under `/store/b2b/companies/:company_id` | Result |
+| --- | --- | --- |
+| GET | `/members` | `{members,count,limit,offset}` |
+| GET | `/invitations` | `{invitations,count,limit,offset}` |
+| POST | `/invitations` | 201 `{invitation,token,invitation_url}` |
+| POST | `/invitations/:invitation_id/retry` | `{invitation,token,invitation_url}` |
+| POST | `/invitations/:invitation_id/revoke` | `{invitation}` |
+
+Both lists accept `limit` (1–100, default20) and `offset` (non-negative, default0). Members include active and inactive Buyers with `{id,company_id,customer_id,active,created_at,updated_at,customer}`. The native Customer projection is `{id,email,first_name,last_name}` or null if unavailable. Member ordering is `created_at ASC,id ASC`; invitations use `created_at DESC,id ASC`.
+
+Invitation DTOs contain only `{id,company_id,email,status,expires_at,accepted_at,created_at,updated_at,delivery_status,delivery_attempts}`. Expired pending invitations display status `expired`. Lists and revoke never expose token hashes, secret tokens, links, metadata or internal actor identifiers. A missing or foreign invitation ID returns404 after Company membership authorization.
+
+Creation accepts only `{email,expires_in_hours?}` (default72, 1–168 hours); retry and revoke accept `{}`. Unknown fields, including roles and target Company overrides, are refused. Creation and retry reuse the merchant invitation lifecycle and configured notification provider, including issuance settings, duplicate refusal, token rotation, expiry and delivery status. When issuance is paused, new invitations and retry are refused; active members can still revoke a pending invitation. An inactive Company cannot use any of these Store team routes, including revoke; the merchant retains its separate revocation controls.
+
+Only creation and retry intentionally return the fresh private token and acceptance link. Present the link in a deliberate copy/share action and never put it in analytics, console logs or shared reports. Recipients use the same native identity claim and explicit acceptance flow described below. An accepted invitation cannot be revoked to remove its Buyer; membership removal remains a merchant operation.
+
 ## Native email notifications
 
 GET/POST `/admin/b2b/admission-settings` manages `{registration_mode,invitations_enabled,enabled,accept_url}`. Legacy writes containing only `{enabled,accept_url}` preserve the existing mode and issuance policy. Email delivery is **disabled** by default. Configure the full storefront acceptance URL, for example `https://shop.example/fr/business/invitations/accept`; HTTP is accepted only for local loopback review. Query, fragment and URL credentials are refused in the configured base URL. Enabling requires this URL.

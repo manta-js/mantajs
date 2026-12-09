@@ -22,6 +22,7 @@ const CreateCompany = () => {
   const navigate = useNavigate();
   const portfolio = useSalesPortfolio();
   const [name, setName] = useState(""),
+    [vatNumber, setVatNumber] = useState(""),
     [slug, setSlug] = useState(""),
     [slugEdited, setSlugEdited] = useState(false),
     [currency, setCurrency] = useState("");
@@ -51,6 +52,7 @@ const CreateCompany = () => {
         name: name.trim(),
         slug,
         currency_code: currency,
+        ...(vatNumber.trim() ? { metadata: { vat_number: vatNumber.trim() } } : {}),
         billing_address: {
           ...address,
           company: address.company || name.trim(),
@@ -150,6 +152,16 @@ const CreateCompany = () => {
                     id="company-currency"
                     disabled={busy}
                   />
+                  <div className="flex flex-col gap-y-2">
+                    <Label htmlFor="company-vat-number">VAT number (optional)</Label>
+                    <Input
+                      id="company-vat-number"
+                      value={vatNumber}
+                      maxLength={50}
+                      onChange={event => setVatNumber(event.target.value)}
+                      disabled={busy}
+                    />
+                  </div>
                 </div>
               </section>
               <section className="flex flex-col gap-y-4">

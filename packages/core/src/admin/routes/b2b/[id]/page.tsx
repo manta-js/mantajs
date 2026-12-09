@@ -116,12 +116,14 @@ function CompanyEditor({
   busy,
 }: {
   company: Row;
-  onSubmit: (value: Record<string, string | null>) => Promise<void>;
+  onSubmit: (value: Record<string, unknown>) => Promise<void>;
   busy: boolean;
 }) {
   const [name, setName] = useState(company.name as string),
     [slug, setSlug] = useState(company.slug as string),
     [currency, setCurrency] = useState(company.currency_code as string);
+  const [vatNumber, setVatNumber] = useState(typeof company.metadata?.vat_number === "string" ? company.metadata.vat_number : "");
+  const [vatEdited, setVatEdited] = useState(false);
   const [error, setError] = useState("");
   return (
     <form
@@ -145,6 +147,9 @@ function CompanyEditor({
             name: name.trim(),
             slug,
             currency_code: currency,
+            // Native metadata updates merge this single key. Omitted fiscal
+            // fields and unrelated integration metadata must remain untouched.
+            ...(vatEdited ? { metadata: { vat_number: vatNumber.trim() || null } } : {}),
           });
         } catch (reason) {
           setError((reason as Error).message);
@@ -180,6 +185,16 @@ function CompanyEditor({
         id="edit-company-currency"
         disabled={busy}
       />
+      <div className="flex flex-col gap-y-2">
+        <Label htmlFor="edit-company-vat-number">VAT number (optional)</Label>
+        <Input
+          id="edit-company-vat-number"
+          value={vatNumber}
+          maxLength={50}
+          onChange={event => { setVatNumber(event.target.value); setVatEdited(true); }}
+          disabled={busy}
+        />
+      </div>
     </form>
   );
 }
@@ -480,6 +495,7 @@ const CompanyDetail = () => {
               </div>
             </div>
             <SectionRow title="Identifier" value={company.slug} />
+            <SectionRow title="VAT number" value={company.metadata?.vat_number || "Not supplied"} />
             <SectionRow
               title="Currency"
               value={String(company.currency_code).toUpperCase()}
