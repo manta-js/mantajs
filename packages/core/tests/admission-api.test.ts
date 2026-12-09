@@ -4,8 +4,8 @@ import { asValue } from "@medusajs/framework/awilix";
 import { B2BExtensionRegistry } from "../src/extensions/registry";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { storeAdmissionRequests, storeAdmissionRequest, acceptCompanyInvitation, companyInvitations, storeAdmissionSettings } from "../src/lib/admission-api";
-import { publicInvitation, publicAdmission } from "../src/lib/admission-policy";
+import { storeAdmissionRequests, storeAdmissionRequest, acceptCompanyInvitation, companyInvitations, storeAdmissionSettings, deliverCompanyInvitation } from "../src/lib/admission-api";
+import { publicInvitation, publicAdmission, tokenHash } from "../src/lib/admission-policy";
 const payload = { legal_name: "Reviewed Ltd", country_code: "fr", currency_code: "eur", contact: { first_name: "Alex", last_name: "Buyer", email: "alex@example.test" }, billing_address: { address_1: "1 rue test", city: "Paris", postal_code: "75001", country_code: "fr" } };
 const response = () => ({ statusCode: 200, value: undefined as any, setHeader() {}, status(code: number) { this.statusCode = code; return this; }, json(value: any) { this.value = value; return this; } });
 function request(service: any, overrides = {}) {
@@ -58,4 +58,30 @@ test("immediate intake preserves the request envelope and ignores forged mode fi
   const res = response(); await storeAdmissionRequests(request(svc), res as any);
   assert.equal(res.statusCode, 201); assert.equal(res.value.company.id, "c"); assert.equal(res.value.admission_request.status, "approved");
   await assert.rejects(storeAdmissionRequests(request(svc, { body: { ...payload, registration_mode: "immediate" } }), response() as any));
+});
+
+
+test("Invitation delivery records only its token generation through the atomic service", async () => {
+  let captured: any;
+  const row = { id: "invitation", company_id: "company", email: "invited@example.test", status: "pending", token_hash: "private", delivery_attempts: 4 };
+  const svc = {
+    listAdmissionSettings: async () => [{ registration_mode: "review", invitations_enabled: true, enabled: false, accept_url: "https://shop.example/accept" }],
+    updateCompanyInvitations: async () => {}, retrieveCompanyInvitation: async () => row,
+    recordInvitationDeliveryAtomic: async (...args: any[]) => { captured = args; return { invitation: row, applied: true }; },
+  };
+  const result = await deliverCompanyInvitation(request(svc), { invitation: row, token: "token-generation" });
+  assert.equal(captured?.[0], row.id);
+  assert.equal(captured?.[1], tokenHash("token-generation"));
+  assert.deepEqual(captured?.[2], { delivery_status: "not_sent", delivery_error: "notifications_disabled" });
+  assert.equal(captured?.[3], false);
+  assert.equal(result.invitation.token_hash, undefined);
+});
+test("A rotated invitation cannot return its obsolete link after delivery finishes", async () => {
+  const row = { id: "invitation", email: "invited@example.test", status: "pending" };
+  const svc = {
+    listAdmissionSettings: async () => [{ registration_mode: "review", invitations_enabled: true, enabled: false, accept_url: "https://shop.example/accept" }],
+    updateCompanyInvitations: async () => {}, retrieveCompanyInvitation: async () => row,
+    recordInvitationDeliveryAtomic: async () => ({ invitation: row, applied: false }),
+  };
+  await assert.rejects(() => deliverCompanyInvitation(request(svc), { invitation: row, token: "obsolete" }), /changed during delivery/);
 });

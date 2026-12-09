@@ -219,3 +219,12 @@ test("placement initializes once without replacing the original Order snapshot o
   assert.equal(context.customer_id, "alice");
   assert.deepEqual(context.snapshot, original.snapshot);
 });
+
+
+test("Buyer grants lock the Company before the membership resource shared with invitation acceptance", async () => {
+  const { service, locks } = fixture();
+  await service.grantBuyer("A", "alice");
+  const companyLock = locks.findIndex(sql => sql.includes("b2b_company") && sql.includes("for update"));
+  const membershipLock = locks.findIndex(sql => sql.includes("pg_advisory_xact_lock"));
+  assert.ok(companyLock >= 0 && companyLock < membershipLock, "Company then Buyer is the shared transaction lock order");
+});

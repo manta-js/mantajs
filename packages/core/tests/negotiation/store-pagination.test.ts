@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Modules } from "@medusajs/framework/utils";
+import { RawQueryFragment } from "@medusajs/framework/mikro-orm/core";
 import { storeCollection } from "../../src/negotiation/lib/api";
 import { storeCollection as quoteCollection } from "../../src/negotiation/lib/quote-api";
 
@@ -8,11 +9,27 @@ type Row = Record<string, any>;
 function matches(row: Row, filters: Row): boolean {
   return Object.entries(filters).every(([key, value]) => {
     if (key === "$or") return value.some((branch: Row) => matches(row, branch));
+    const fragment = RawQueryFragment.getKnownFragment(key, false);
+    if (fragment) {
+      // This fixture models the Store snapshot SQL predicate. The real JSONB
+      // translation is checked independently by the native PostgreSQL recipe.
+      assert.match(fragment.sql, /published_snapshot\s*<>\s*'null'::jsonb/);
+      return row.published_snapshot !== null && row.published_snapshot !== undefined;
+    }
     if (Array.isArray(value)) return value.includes(row[key]);
-    if (value && typeof value === "object" && "$ne" in value)
+    if (value && typeof value === "object" && "$ne" in value) {
+      // JSONB literal null occupies a SQL value: IS NOT NULL must match it.
+      if (key === "published_snapshot" && value.$ne === null && row.snapshot_storage === "json-null") return true;
       return (row[key] ?? null) !== value.$ne;
+    }
     return row[key] === value;
   });
+}
+function releaseFragments(filters: Row) {
+  for (const [key, value] of Object.entries(filters)) {
+    if (RawQueryFragment.isKnownFragment(key)) RawQueryFragment.remove(key);
+    if (key === "$or") value.forEach(releaseFragments);
+  }
 }
 function fixture(options: { features?: string[]; active?: boolean; suspended?: boolean } = {}) {
   const rows: Row[] = Array.from({ length: 137 }, (_, index) => ({
@@ -30,6 +47,7 @@ function fixture(options: { features?: string[]; active?: boolean; suspended?: b
     { ...rows[0], id: "unshared", published_snapshot: null },
     { ...rows[0], id: "preparation", stage: "preparation" },
     { ...rows[0], id: "private_closed", stage: "closed", status: "withdrawn", published_snapshot: null },
+    { ...rows[0], id: "private_json_null", published_snapshot: null, snapshot_storage: "json-null" },
     { ...rows[0], id: "unsupported_status", status: "unknown" },
     { ...rows[1], id: "customer_request", status: "requested", published_snapshot: null },
     { ...rows[0], id: "revision", status: "draft" },
@@ -45,6 +63,9 @@ function fixture(options: { features?: string[]; active?: boolean; suspended?: b
       }
       return 0;
     });
+    // The real ORM consumes fragment keys during execution; this fake reader
+    // must release them as well instead of leaking cache entries between tests.
+    releaseFragments(filters);
     return [selected.slice(config.skip ?? 0, (config.skip ?? 0) + config.take), selected.length];
   };
   const engine = {
@@ -88,9 +109,15 @@ test("Store offers paginate all visible rows beyond 100 with one stable count an
   const ids = pages.flatMap((page) => page.propositions.map((row: Row) => row.id));
   assert.equal(new Set(ids).size, 140);
   assert.ok(ids.includes("customer_request") && ids.includes("revision") && ids.includes("confirmed"));
-  for (const hidden of ["foreign", "unshared", "preparation", "private_closed", "unsupported_status"])
+  for (const hidden of ["foreign", "unshared", "preparation", "private_closed", "private_json_null", "unsupported_status"])
     assert.ok(!ids.includes(hidden));
   assert.equal(ids[0], "revision", "Equal creation times use the ID tie-breaker");
+});
+
+test("Store does not count a merchant JSONB null snapshot as a shared offer", async () => {
+  const page = await fixture().read({ limit: 100 });
+  assert.equal(page.count, 140);
+  assert.ok(page.propositions.every(row => row.id !== "private_json_null"));
 });
 
 test("Store defaults and empty deep pages retain pagination metadata", async () => {

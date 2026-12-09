@@ -18,10 +18,9 @@ function fixture() {
     listAndCountCompanyInvitations: async (filters: any, config: any) => { calls.push(["invitations", filters, config]); return [[invitation], 102]; },
     listCompanyInvitations: async (filters: any) => { calls.push(["lookup", filters]); return filters.company_id === invitation.company_id && filters.id === invitation.id ? [invitation] : []; },
     listAdmissionSettings: async () => [{ invitations_enabled: true, enabled: false, accept_url: "https://shop.example.test/invite" }],
-    issueCompanyInvitation: async (...args: any[]) => { calls.push(["issue", ...args]); return { invitation, token: "fresh-secret" }; },
-    changeCompanyInvitation: async (...args: any[]) => { calls.push(["change", ...args]); return { invitation, token: "rotated-secret" }; },
-    updateCompanyInvitations: async () => {},
-    retrieveCompanyInvitation: async () => invitation,
+    issueCompanyTeamInvitation: async (...args: any[]) => { calls.push(["issue", ...args]); return { invitation, token: "fresh-secret" }; },
+    changeCompanyTeamInvitation: async (...args: any[]) => { calls.push(["change", ...args]); return { invitation, token: "rotated-secret" }; },
+    recordInvitationDeliveryAtomic: async (_id: string, _hash: string, delivery: any) => ({ invitation: { ...invitation, ...delivery }, applied: true }),
   };
   const customerSvc = {
     retrieveCustomer: async () => ({ id: "actor", email: "actor@example.test" }),
@@ -81,7 +80,7 @@ test("any active Buyer issues and retries through the existing lifecycle and del
   f.req.body = {};
   await retry(f.req, f.res);
   assert.equal(f.res.data.token, "rotated-secret");
-  assert.deepEqual(f.calls.find(c => c[0] === "change"), ["change", "invite", "retry"]);
+  assert.deepEqual(f.calls.find(c => c[0] === "change"), ["change", "A", "invite", "retry", "actor"]);
 });
 
 test("foreign invitation identifiers return 404 before retry or revoke", async () => {
@@ -111,7 +110,7 @@ test("issuance and retry propagate existing paused-invitations policy without by
     const f = fixture(); f.req.method = "POST";
     f.req.body = handler === issue ? { email: "guest@example.test" } : {};
     const paused = async () => { throw new Error("Invitation issuance is paused"); };
-    f.svc.issueCompanyInvitation = paused; f.svc.changeCompanyInvitation = paused;
+    f.svc.issueCompanyTeamInvitation = paused; f.svc.changeCompanyTeamInvitation = paused;
     await assert.rejects(handler(f.req, f.res), /Invitation issuance is paused/);
   }
 });

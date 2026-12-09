@@ -230,6 +230,32 @@ export default class B2BCoreService extends MedusaService({
     return admission.changeInvitation(this, id, action, context);
   }
 
+  /** Store actor is explicit data, never a caller-supplied Medusa manager context. */
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async issueCompanyTeamInvitation(companyId: string, email: string, actorCustomerId: string, hours: number, @MedusaContext() context: Context = {}) {
+    if (typeof actorCustomerId !== "string" || !actorCustomerId)
+      throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication required");
+    return admission.issueInvitation(this, companyId, email, actorCustomerId, hours, context, actorCustomerId);
+  }
+
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async changeCompanyTeamInvitation(companyId: string, id: string, action: "retry" | "revoke", actorCustomerId: string, @MedusaContext() context: Context = {}) {
+    if (typeof actorCustomerId !== "string" || !actorCustomerId)
+      throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication required");
+    return admission.changeInvitation(this, id, action, context, { company_id: companyId, customer_id: actorCustomerId });
+  }
+
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async recordInvitationDeliveryAtomic(id: string, expectedTokenHash: string, delivery: admission.InvitationDelivery, attempted: boolean, @MedusaContext() context: Context = {}) {
+    return admission.recordInvitationDelivery(this, id, expectedTokenHash, delivery, attempted, context);
+  }
+
   @InjectManager()
   @EmitEvents()
   @InjectTransactionManager()
@@ -621,6 +647,11 @@ export default class B2BCoreService extends MedusaService({
     @MedusaContext() context: B2BAuditedContext = {},
   ) {
     const audit = auditOf(context);
+    // Match invitation acceptance and revocation: Company before Buyer.
+    await (context.transactionManager as any).execute(
+      "select id from b2b_company where id = ? and deleted_at is null for update",
+      [companyId],
+    );
     await (context.transactionManager as any).execute(
       "select pg_advisory_xact_lock(hashtextextended(?, 0))",
       [`b2b-buyer:${companyId}:${customerId}`],

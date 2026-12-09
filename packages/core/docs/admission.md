@@ -70,6 +70,8 @@ Invitation DTOs contain only `{id,company_id,email,status,expires_at,accepted_at
 
 Creation accepts only `{email,expires_in_hours?}` (default72, 1–168 hours); retry and revoke accept `{}`. Unknown fields, including roles and target Company overrides, are refused. Creation and retry reuse the merchant invitation lifecycle and configured notification provider, including issuance settings, duplicate refusal, token rotation, expiry and delivery status. When issuance is paused, new invitations and retry are refused; active members can still revoke a pending invitation. An inactive Company cannot use any of these Store team routes, including revoke; the merchant retains its separate revocation controls.
 
+Store mutations recheck the authenticated Customer's active Buyer inside their transaction after acquiring the Company row lock used by Buyer revocation. A revocation that commits before that lock is acquired prevents issue, retry and revoke even when an earlier HTTP membership check succeeded. Merchant Admin methods retain their separate authorization and revocation behavior.
+
 Only creation and retry intentionally return the fresh private token and acceptance link. Present the link in a deliberate copy/share action and never put it in analytics, console logs or shared reports. Recipients use the same native identity claim and explicit acceptance flow described below. An accepted invitation cannot be revoked to remove its Buyer; membership removal remains a merchant operation.
 
 ## Native email notifications
@@ -79,6 +81,8 @@ GET/POST `/admin/b2b/admission-settings` manages `{registration_mode,invitations
 Core uses native `Modules.NOTIFICATION.createNotifications`, **channel `email`**, template **`manta-company-invitation`**, with `to` and data `{invitation_id,company_id,invitation_url,expires_at}`. Configure your native email provider and its rendering for this template before enabling. The application/provider owns the email transport and template rendering; Core does not install a second SMTP service. Use a local capture provider in integration recipes and keep sends disabled in fixtures unless that provider is configured. No external email is authorized or sent by the development task.
 
 Admission commits before notification delivery. `not_sent/notifications_disabled` means the merchant must copy a configured link or enable and retry; it is not an email success. Provider failure is reported as `failed/notification_provider_failed` and does not erase the approved Company or invitation. Native Notification records retain delivery data; restrict their Admin access and retention as credential-bearing data. Do not promise exactly-once email delivery. Each retry invalidates previous tokens, including previously delivered links.
+
+Delivery recording locks the Company and invitation and compares the token generation before updating status or incrementing attempts. A late provider result for an older rotated token cannot overwrite the current invitation's delivery state. If rotation overtakes delivery, the HTTP response is409 and withholds the stale private link; refresh the invitation before sharing it.
 
 ## Employee acceptance
 

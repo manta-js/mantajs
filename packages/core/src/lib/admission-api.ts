@@ -94,9 +94,12 @@ export async function deliverCompanyInvitation(req: MedusaRequest, result: any) 
       delivery = { delivery_status: "sent", delivery_error: "" };
     } catch { delivery = { delivery_status: "failed", delivery_error: "notification_provider_failed" }; }
   }
-  await core(req).updateCompanyInvitations({ id: result.invitation.id, ...delivery, delivery_attempts: Number(result.invitation.delivery_attempts || 0) + (config.enabled && invitation_url ? 1 : 0) });
-  const invitation = await core(req).retrieveCompanyInvitation(result.invitation.id);
-  return { ...result, invitation: publicInvitation(invitation), invitation_url };
+  const recorded = await core(req).recordInvitationDeliveryAtomic(
+    result.invitation.id, tokenHash(result.token), delivery, !!(config.enabled && invitation_url),
+  );
+  if (!recorded.applied)
+    throw new MedusaError(MedusaError.Types.CONFLICT, "Invitation changed during delivery. Refresh the invitation before sharing a link.");
+  return { ...result, invitation: publicInvitation(recorded.invitation), invitation_url };
 }
 export async function approveAdmission(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);

@@ -17,6 +17,12 @@ async function activeCompany(owner: any, id: string, context: any) {
   if (company.status !== "active") throw new MedusaError(MedusaError.Types.FORBIDDEN, "Company is suspended");
   return company;
 }
+/** Caller must already hold the Company row lock used by revokeBuyer. */
+async function activeTeamBuyer(owner: any, companyId: string, customerId: string, context: any) {
+  const rows = await service(owner, "b2bBuyerService").list({ company_id: companyId, customer_id: customerId, active: true }, { take: 1 }, context);
+  if (!rows.some((row: any) => row.company_id === companyId && row.customer_id === customerId && row.active === true))
+    throw new MedusaError(MedusaError.Types.FORBIDDEN, "Company access is not available");
+}
 async function admissionSettings(owner: any, context: any) {
   // Serialize policy reads with settings changes, including the absent default row.
   await context.transactionManager.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", ["b2b-admission-settings"]);
@@ -97,20 +103,23 @@ export async function reviewAdmission(owner: any, id: string, input: { decision:
   const [updated] = await service(owner, "b2bAdmissionRequestService").update([{ id, status: "approved", company_id: company.id, ...decision }], context);
   return { admission_request: await owner.baseRepository_.serialize(updated), company: await owner.baseRepository_.serialize(company), ...invitation };
 }
-export async function issueInvitation(owner: any, companyId: string, email: string, actor: string, hours: number, context: any) {
+export async function issueInvitation(owner: any, companyId: string, email: string, actor: string, hours: number, context: any, teamCustomerId?: string) {
   assertInvitationIssuance(await admissionSettings(owner, context));
   if (!Number.isInteger(hours) || hours < 1 || hours > 168) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invitation expiry must be 1–168 hours");
   await activeCompany(owner, companyId, context);
+  if (teamCustomerId !== undefined) await activeTeamBuyer(owner, companyId, teamCustomerId, context);
   return createInvitation(owner, companyId, email, actor, hours, context);
 }
-export async function changeInvitation(owner: any, id: string, action: "retry" | "revoke", context: any) {
+export async function changeInvitation(owner: any, id: string, action: "retry" | "revoke", context: any, team?: { company_id: string; customer_id: string }) {
   if (action !== "retry" && action !== "revoke") conflict("Unknown invitation action");
   if (action === "retry") assertInvitationIssuance(await admissionSettings(owner, context));
   const candidate = await context.transactionManager.execute("select company_id from b2b_company_invitation where id = ? and deleted_at is null", [id]);
   if (!candidate.length) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invitation not found");
+  if (team && candidate[0].company_id !== team.company_id) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invitation not found");
   // Revocation must remain possible while the Company is suspended.
-  if (action === "revoke") await lock(owner, "b2b_company", candidate[0].company_id, context);
+  if (action === "revoke" && !team) await lock(owner, "b2b_company", candidate[0].company_id, context);
   else await activeCompany(owner, candidate[0].company_id, context);
+  if (team) await activeTeamBuyer(owner, candidate[0].company_id, team.customer_id, context);
   await lock(owner, "b2b_company_invitation", id, context);
   const previous = await one(owner, "b2bCompanyInvitationService", { id }, context);
   if (previous.status === "accepted") conflict("An accepted invitation cannot be reused or revoked; revoke its Buyer separately");
@@ -122,6 +131,26 @@ export async function changeInvitation(owner: any, id: string, action: "retry" |
   const secret = invitationToken();
   const [invitation] = await service(owner, "b2bCompanyInvitationService").update([{ id, token_hash: secret.hash, token_issued_at: new Date(), expires_at: new Date(Date.now() + 72 * 3600000), status: "pending", delivery_status: "not_sent", delivery_error: null }], context);
   return { invitation: await owner.baseRepository_.serialize(invitation), token: secret.token };
+}
+
+export type InvitationDelivery = { delivery_status: string; delivery_error: string | null };
+/** Provider work happens outside this transaction. A late provider response must
+ * never update another token generation or lose a concurrent attempt count. */
+export async function recordInvitationDelivery(owner: any, id: string, expectedTokenHash: string, delivery: InvitationDelivery, attempted: boolean, context: any) {
+  const candidate = await context.transactionManager.execute("select company_id from b2b_company_invitation where id = ? and deleted_at is null", [id]);
+  if (!candidate.length) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invitation not found");
+  await lock(owner, "b2b_company", candidate[0].company_id, context);
+  await lock(owner, "b2b_company_invitation", id, context);
+  const current = await one(owner, "b2bCompanyInvitationService", { id }, context);
+  if (current.token_hash !== expectedTokenHash || current.status !== "pending" || !(new Date(current.expires_at).getTime() > Date.now()))
+    return { invitation: await owner.baseRepository_.serialize(current), applied: false };
+  const [invitation] = await service(owner, "b2bCompanyInvitationService").update([{
+    id,
+    delivery_status: delivery.delivery_status,
+    delivery_error: delivery.delivery_error,
+    delivery_attempts: Number(current.delivery_attempts || 0) + (attempted ? 1 : 0),
+  }], context);
+  return { invitation: await owner.baseRepository_.serialize(invitation), applied: true };
 }
 export async function acceptInvitation(owner: any, token: string, customer: { id: string; email: string }, context: any) {
   const candidate = await context.transactionManager.execute("select id, company_id from b2b_company_invitation where token_hash = ? and deleted_at is null", [tokenHash(token)]);

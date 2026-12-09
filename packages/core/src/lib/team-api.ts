@@ -69,7 +69,7 @@ export async function companyTeamInvitations(req: MedusaRequest, res: MedusaResp
       email: z.string().email().max(254).transform(normalizeInvitationEmail),
       expires_in_hours: z.number().int().min(1).max(168).default(72),
     }).strict(), req);
-    const result = await svc.issueCompanyInvitation(company.id, input.email, actorId, input.expires_in_hours);
+    const result = await svc.issueCompanyTeamInvitation(company.id, input.email, actorId, input.expires_in_hours);
     return res.status(201).json(await delivered(req, result));
   }
   const { limit, offset } = pagination(req.query);
@@ -81,14 +81,14 @@ export async function companyTeamInvitations(req: MedusaRequest, res: MedusaResp
 }
 
 async function changeInvitation(req: MedusaRequest, res: MedusaResponse, action: "retry" | "revoke") {
-  const { company, svc } = await team(req, res);
+  const { company, svc, actorId } = await team(req, res);
   body(z.object({}).strict(), req);
   // IDs from a different Company have the same response as a missing ID.
   const [invitation] = await svc.listCompanyInvitations(
     { id: req.params.invitation_id, company_id: company.id }, { take: 1 },
   );
   if (!invitation) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invitation not found");
-  const result = await svc.changeCompanyInvitation(invitation.id, action);
+  const result = await svc.changeCompanyTeamInvitation(company.id, invitation.id, action, actorId);
   return res.json(action === "retry" ? await delivered(req, result) : { invitation: invitationDTO(result.invitation) });
 }
 

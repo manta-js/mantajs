@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { assertCheckoutContact } from "../../lib/checkout-contact";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
+import { raw } from "@medusajs/framework/mikro-orm/core";
 import { z } from "@medusajs/framework/zod";
 import { requireCompany, requireCart } from "../../lib/context";
 import { normalizeStorePath } from "../../lib/policy";
@@ -402,6 +403,11 @@ export async function storeCollection(req: MedusaRequest, res: MedusaResponse) {
   await requireCompany(req.scope, cid, actor(req));
   if (req.method === "POST") return createRfq(req, res);
   const { offset, limit } = pagination(req);
+  // SQL NULL and JSONB literal null both represent an absent public snapshot.
+  // Build this fragment per call: MikroORM consumes its registered cache key.
+  const sharedSnapshot = raw(
+    (alias) => `${alias}.published_snapshot <> 'null'::jsonb`,
+  );
   const [entries, count] = await service(req.scope).listAndCountPropositions(
     {
       company_id: cid,
@@ -413,7 +419,7 @@ export async function storeCollection(req: MedusaRequest, res: MedusaResponse) {
       // unshared preparation; stage alone therefore does not grant visibility.
       $or: [
         { origin: "customer" },
-        { published_snapshot: { $ne: null } },
+        { [sharedSnapshot.toString()]: [] },
         { status: "confirmed" },
       ],
       status: [
