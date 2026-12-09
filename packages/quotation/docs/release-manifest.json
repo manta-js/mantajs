@@ -6,11 +6,11 @@
   "runtimeSource": "e56e7f807f676ffe684de188432e15a956791d75",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/quotation/1.0.0/r2/docs/index.md",
-  "distribution": "Source checkout after package-only layout/build cleanup; no npm publication. Website documentation at docsUrl and existing npm archives remain independently versioned.",
+  "distribution": "Source-only TypeScript and documentation checkout; generated runtime artifacts are built locally and are not tracked. No npm publication or website deployment accompanies this update.",
   "qualification": "Exact archive identity and compatibility limits are public; executed HTTP examples have their own recipe-verification receipt",
   "files": {
     "README.md": "8bb03dc7226fa12452dead7918b41b004744912c66060b6cddf75b709e054c93",
-    "package.json": "e398ee835cb6ddedd17bd632169d7a2f762ebe1ad52fa6b288258e774f9c594d",
+    "package.json": "87eb369acf88d00922e76991be0216ef397ab2debef6def18b37f9399f7a3241",
     "llms.txt": "d11a81e500b19b3cea704916eae15652e236fddc6ab34ec28a4ba4e07d9d7f18",
     "AGENTS.md": "b9ba1bd9283a08d934ae04f9e97d35bf4315f1e0d4ce4c253e843e2b6d121693",
     "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
@@ -29,9 +29,9 @@
     "docs/index.md": "f5b25a72175f95199ffdb82c9a297dc53bf9306e84c6c6fa078df9d0a914aad6",
     "docs/recipes/customer-rfq.md": "fd406dbdb2191ebc6d4a81775524205553d4375e2cd1c9dba7a06e0c775dc654",
     "docs/recipes/merchant-sales-proposal.md": "b86362b7006b919e98421c263eb43eeeee43614a03b4bc9c36a1a0b50833283e",
-    "docs/recipes/negotiation.mjs": "8e03b445aa255475dd6a7dfd27d9896f3d6cb3ec9d234875cbb9caac39a6676f",
     "docs/history/release-manifest.medusa-2.23.0.json": "cce726831d608455ec393c11b04913fc7537dc15c8351780f8cf8abc5fab0a84",
     "docs/images/admin.png": "08169151ee1af4f8125a86f9f4ccb2f8b9d58517e8c1493a5930f1b22167542d"
   },
-  "sourceOnlyLayoutUpdate": true
+  "sourceOnlyLayoutUpdate": true,
+  "sourceOnlyTypeScriptUpdate": true
 }

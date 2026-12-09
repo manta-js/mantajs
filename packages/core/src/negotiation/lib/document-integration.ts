@@ -9,6 +9,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { BigNumber, MedusaError, Modules } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
 import { getProposition } from "./context";
+import { documentsPackageLoader } from "./document-package";
 
 export const PUBLISHED_OFFER_DOCUMENT_TEMPLATE_VERSION = 1;
 const documentsModuleKey = "manta_documents";
@@ -834,7 +835,7 @@ export async function generatePublishedOfferDocument(
       PUBLISHED_OFFER_DOCUMENT_TEMPLATE_VERSION,
   });
   if (profile) {
-    const { submitDocumentJob } = require("@b2b/documents") as {
+    const { submitDocumentJob } = documentsPackageLoader.load() as {
       submitDocumentJob(
         scope: MedusaContainer,
         request: Record<string, unknown>,
@@ -883,7 +884,7 @@ export async function generatePublishedOfferDocument(
   const { publication_revision: _revision, ...documentInput } = projection;
   // The optional package is resolved only at the action boundary and never appears in exported declarations.
   const loaded =
-    require("@b2b/documents/workflows") as DocumentsWorkflowExports;
+    documentsPackageLoader.load("/workflows") as DocumentsWorkflowExports;
   const { result } = await loaded
     .generateDocumentWorkflow(scope)
     .run({ input: documentInput });

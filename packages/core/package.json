@@ -41,9 +41,9 @@
     }
   },
   "scripts": {
-    "build": "medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mjs",
-    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mjs tests/negotiation/*.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tests.json"
+    "build": "node build/generate.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts",
+    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mts tests/negotiation/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tests.json && tsc --noEmit -p build/tsconfig.generation.json && tsc --noEmit -p tsconfig.render-tests.json"
   },
   "peerDependencies": {
     "@medusajs/framework": "2.23.1",
@@ -113,11 +113,6 @@
     "url": "git+https://github.com/manta-js/mantajs.git",
     "directory": "packages/core"
   },
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/",
-    "tag": "latest"
-  },
   "homepage": "https://mantajs.com/docs/core/",
   "bugs": {
     "url": "https://github.com/manta-js/mantajs/issues"
@@ -126,5 +121,10 @@
     "@b2b/company-payment-options": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "tag": "latest"
   }
 }

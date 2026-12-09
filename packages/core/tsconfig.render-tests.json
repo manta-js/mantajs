@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "types": ["node", "react", "react-dom"],
+    "noEmit": true
+  },
+  "include": [
+    "tests/admin-order-export-render.test.mts",
+    "tests/order-company-widget-render.test.mts"
+  ]
+}

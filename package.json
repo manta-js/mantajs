@@ -14,15 +14,15 @@
   "workspaces": [
     "packages/dashboard",
     "packages/core",
-    "packages/documents",
     "packages/quotation",
     "packages/sales-proposals"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard && npm run test:unit --workspace @b2b/documents && npm run test:unit --workspace @mantajs/quotation && npm run test:unit --workspace @mantajs/sales-proposals",
-    "lint": "eslint \"packages/**/*.{ts,tsx,js,jsx,mjs,cjs}\" \"*.{js,mjs,cjs}\" --max-warnings=0"
+    "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tsconfig.tools.json",
+    "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard && npm run test:unit --workspace @mantajs/quotation && npm run test:unit --workspace @mantajs/sales-proposals",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config \"packages/**/*.{ts,tsx,mts,cts}\" \"*.{mts,cts}\" --max-warnings=0",
+    "prepare": "npm run build"
   },
   "devDependencies": {
     "tsx": "^4.20.6",

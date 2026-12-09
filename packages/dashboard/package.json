@@ -60,13 +60,14 @@
     "dist",
     "AGENTS.md",
     "llms.txt",
-    "docs"
+    "docs",
+    "scripts/tool-data.mjs"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "node --test tests/*.test.mjs",
-    "scan": "node scripts/cli.mjs scan",
-    "typecheck": "tsc --noEmit -p tsconfig.build.json"
+    "build": "node scripts/build.mts",
+    "test": "node --test tests/*.test.mts",
+    "scan": "node scripts/cli.mts scan",
+    "typecheck": "tsc --noEmit -p tsconfig.build.json && tsc --noEmit -p tsconfig.tools.json && tsc --noEmit -p tsconfig.config.json && tsc --noEmit -p tsconfig.tests.json"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.15",
@@ -123,7 +124,11 @@
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "@medusajs/ui-preset": "2.23.1",
-    "@tailwindcss/postcss": "4.3.5"
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/semver": "7.8.0",
+    "@medusajs/draft-order": "2.23.1",
+    "vite": "7.3.7",
+    "rollup": "4.68.8"
   },
   "engines": {
     "node": ">=22.22.0"
@@ -138,13 +143,13 @@
     "url": "git+https://github.com/manta-js/mantajs.git",
     "directory": "packages/dashboard"
   },
+  "homepage": "https://mantajs.com/docs/dashboard/",
+  "bugs": {
+    "url": "https://github.com/manta-js/mantajs/issues"
+  },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/",
     "tag": "latest"
-  },
-  "homepage": "https://mantajs.com/docs/dashboard/",
-  "bugs": {
-    "url": "https://github.com/manta-js/mantajs/issues"
   }
 }

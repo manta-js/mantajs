@@ -6,3 +6,23 @@ dist/
 .env.*
 !.env.example
 npm-debug.log*
+
+# Product build outputs: regenerate from TypeScript, never track in Git.
+.tools-build/
+.config-build/
+packages/dashboard/scripts/*.mjs
+packages/dashboard/config/index.js
+packages/dashboard/config/index.mjs
+packages/dashboard/config/index.d.ts
+packages/dashboard/build/ui-preset.cjs
+packages/*/build/copy-migration-assets.mjs
+packages/*/docs/recipes/negotiation.mjs
+packages/core/src/admin/commerce/draft-source.mjs
+packages/core/src/admin/commerce/screens.js
+packages/core/src/admin/commerce/commerce-permissions.ts
+packages/core/src/admin/components/native-combobox.tsx
+packages/dashboard/src/extensions/draft-order/admin.mjs
+packages/quotation/src/admin/shared/commerce/screens.js
+packages/quotation/src/admin/shared/commerce/PROVENANCE.json
+packages/sales-proposals/src/admin/shared/commerce/screens.js
+packages/sales-proposals/src/admin/shared/commerce/PROVENANCE.json

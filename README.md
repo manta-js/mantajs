@@ -1,38 +1,45 @@
-# Manta
+# Manta B2B plugins
 
-Source packages for Medusa2.23.1. Install the published packages in your Medusa application; this repository does not include a demo backend, storefront or starter.
+Open-source TypeScript plugins for Medusa2.23.1. This repository contains the sources of Core, Dashboard, Quotation and Sales Proposals, their tests and public documentation. It contains no example applications, templates or precompiled plugin bundles.
 
-| Package | npm version |
+| Package | Published npm version |
 | --- | --- |
 | @mantajs/core | 1.0.5 |
 | @mantajs/dashboard | 1.0.4 |
 | @mantajs/quotation | 1.0.0 |
 | @mantajs/sales-proposals | 1.0.0 |
-| Documents (source name @b2b/documents) | Not published |
+
+Documents is a generic plugin maintained separately: [medusa-plugin-documents](https://github.com/manta-js/medusa-plugin-documents), future npm name @mantajs/documents (not published). It is not a workspace of this B2B repository.
+
+## Install published packages
 
 ```sh
 npm install --strict-peer-deps @mantajs/core@1.0.5
-# Optional packages:
 npm install --strict-peer-deps @mantajs/dashboard@1.0.4 @mantajs/quotation@1.0.0 @mantajs/sales-proposals@1.0.0
 ```
 
-See each package's README and docs for prerequisites, registration, migrations, public APIs and support boundaries. The [documentation](https://mantajs.com/) complements the [Medusa documentation](https://docs.medusajs.com/). Documents is retained as source, without a public npm installation claim. Package versions are independent.
+See each package's README/docs for prerequisites, registration, migrations, public APIs and support boundaries. The [documentation sources](docs/README.md) include all current public FR/EN guides and agent guidance; package-specific contracts live alongside each package. The website is [mantajs.com](https://mantajs.com/).
 
-## Build the source
+## Build from a clean source checkout
 
 Use Node24.14.1 and npm11.21.3.
 
 ```sh
 npm ci --strict-peer-deps
+# npm ci runs the root prepare build. If install scripts were disabled:
 npm run build
 npm run typecheck
 npm run lint
 npm test
 ```
 
-The build compiles the checked-in product sources and includes migration snapshots. Generated Admin sources and their MIT notices are included. Internal source generators, applications and integration environments are maintained separately. Dashboard's package-local build and customer installation tools remain part of the package.
+Dashboard's TypeScript bootstrap emits its configuration and CLI JavaScript and adapts the hash-pinned official Medusa Draft Order dependency. Core and the two facades regenerate their Admin screens from public TypeScript sources and guarded adapters. No private atelier or previously built file is needed. Generated JavaScript, declarations, snapshots and temporary compiler output are ignored by Git; npm archives include the executable outputs built for release. Installing the published npm packages does not require the user to build them.
 
-Only main is maintained in this public repository. npm releases are separate, explicit operations; updating main does not publish packages.
+The repository's .mts files are TypeScript ES modules, not JavaScript renamed without types. The migrated tools, tests, configuration and generation code have strict TypeScript checks. Existing upstream declaration files remain authored source contracts.
+
+## Publication
+
+Only main is maintained publicly. The packages are public/open-source; publication authorization comes from the owner's npm credentials, never from this repository. No token, npm publication command or automatic publishing workflow is distributed here. This source update does not republish npm packages or deploy the website. Synchronized versioning and main-triggered npm/documentation delivery are a separate upcoming pipeline change.
 
 ## License
 

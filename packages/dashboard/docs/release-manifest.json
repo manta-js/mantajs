@@ -6,11 +6,11 @@
   "runtimeSource": "1f650f0b3779423b81be71907e49d56f98e74cea",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/dashboard/1.0.4/r2/docs/index.md",
-  "distribution": "Source checkout after package-only layout/build cleanup; no npm publication. Website documentation at docsUrl and existing npm archives remain independently versioned.",
+  "distribution": "Source-only TypeScript and documentation checkout; generated runtime artifacts are built locally and are not tracked. No npm publication or website deployment accompanies this update.",
   "qualification": "Exact archive identity and compatibility limits are public; executed HTTP examples have their own recipe-verification receipt",
   "files": {
     "README.md": "74d8a8911d9c447fa97e431aca30e2628ecbe3f1ec0e5d605765c9e633273ef3",
-    "package.json": "553b05f7441e89af35102389ed9f95566bc37d05f484a12462ce1cbb6b4dcefa",
+    "package.json": "29413c8d769ad36b55939dfebc48d9f08a408c0c29eb6c0634994dd2c766fa79",
     "llms.txt": "4ca8971553aa726fa8c100efc842126b5dd6046295d2a2b8d9eb83bbfc4b7e84",
     "AGENTS.md": "4529ef268fbc4b0af4f2c2b6211eeda76b05beb4b8d15e3adc3dad85411f8218",
     "NOTICE.md": "fd226a669b318c133740353c3bc3bd8dae3ec1cd26fe8a10422bcfe7fe58d7fb",
@@ -38,5 +38,6 @@
     "docs/guides/en/dashboard-install.md": "0e1e4804cff697623a7e7955a13bff270758436c58aac629c04fdf03d30bf19e",
     "docs/guides/en/dashboard.md": "41d9d49e4eca902eabab36aeff4cf4ea52bb37730fa5409e5a6901ea73f17609"
   },
-  "sourceOnlyLayoutUpdate": true
+  "sourceOnlyLayoutUpdate": true,
+  "sourceOnlyTypeScriptUpdate": true
 }

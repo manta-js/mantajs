@@ -2,7 +2,31 @@ import { createMedusaContainer } from "@medusajs/framework/utils";
 import { asValue } from "@medusajs/framework/awilix";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { projectPublishedOfferDocument } from "../../src/negotiation/lib/document-integration";
+import {
+  projectPublishedOfferDocument,
+  type OfferDocumentData,
+  type PublishedOfferDocumentProjection,
+} from "../../src/negotiation/lib/document-integration";
+import type { MedusaContainer } from "@medusajs/framework/types";
+import { documentsPackageLoader } from "../../src/negotiation/lib/document-package";
+type OfferWorkflowRequest = Omit<PublishedOfferDocumentProjection, "publication_revision">;
+interface OfferJobRequest {
+  owner_scope: string;
+  source_ref: string;
+  source_revision: string;
+  provider_id: string;
+  format: "pdf" | "xlsx";
+  filename: string;
+  access: "private";
+  input: {
+    templateRef: string | null;
+    locale: "en" | "fr";
+    data: OfferDocumentData;
+    document_kind: "published-offer";
+    templateVersion: number;
+  };
+  idempotency_key: string;
+}
 function source() {
   const snapshot = {
     currency_code: "eur",
@@ -421,116 +445,69 @@ test("authorized download uses a private authenticated stream without a raw URL"
   assert.equal(f.rootRequester(), undefined);
 });
 
-test("the backend facade invokes optional Documents from only the published source and reuses its file", async () => {
-  const { createMedusaContainer } = await import("@medusajs/framework/utils");
-  const { asValue } = await import("@medusajs/framework/awilix");
-  const {
-    generatePublishedOfferDocument,
-    setupPublishedOfferDocumentTemplates,
-  } = await import("../../src/negotiation/lib/document-integration.ts");
+test("the backend facade invokes optional Documents from only the published source and reuses its file", async (t) => {
+  const { generatePublishedOfferDocument } =
+    await import("../../src/negotiation/lib/document-integration.ts");
   const p = source();
-  const templates: any[] = [];
-  const rows: any[] = [];
-  let uploads = 0;
-  const docs: any = {
-    privateStorageVerified: true,
-    documentProviders: new Map([
-      [
-        "pdfmake",
-        {
-          id: "pdfmake",
-          formats: ["pdf"],
-          generate: async (_template: any, data: any) => {
-            assert.equal(data.company_name, "Archived Company");
-            assert.equal(data.total, "€0.10");
-            assert.doesNotMatch(
-              JSON.stringify(data),
-              /DO NOT SHARE|PRIVATE NOTE|CURRENT MUTABLE/,
-            );
-            return Buffer.from("%PDF-synthetic");
-          },
-        },
-      ],
-      ["exceljs", { id: "exceljs", formats: ["xlsx"] }],
-    ]),
-    listDocumentTemplates: async (filter: any) =>
-      templates.filter(
-        (row) => row.handle === filter.handle && row.version === filter.version,
-      ),
-    createDocumentTemplates: async (input: any) => {
-      const row = { id: `tpl_${templates.length}`, ...input };
-      templates.push(row);
-      return row;
-    },
-    listGeneratedDocuments: async (filter: any) =>
-      rows.filter(
-        (row) =>
-          row.owner_scope === filter.owner_scope &&
-          row.idempotency_key === filter.idempotency_key,
-      ),
-    createGeneratedDocuments: async (input: any) => {
-      const row = { id: `doc_${rows.length}`, ...input };
-      rows.push(row);
-      return row;
-    },
-    updateGenerationAttempt: async (data: any, attempt: string) => {
-      const row = rows.find((row) => row.id === data.id);
-      assert.equal(row.attempt_id, attempt);
-      Object.assign(row, data);
-      return row;
-    },
-  };
+  const captured: OfferWorkflowRequest[] = [];
   const container = createMedusaContainer();
   container.register({
-    manta_documents: asValue(docs),
+    manta_documents: asValue({
+      documentProviders: new Map([["pdfmake", { formats: ["pdf"] }]]),
+    }),
     b2b_core: asValue({
       retrieveCompany: async (id: string) => ({
-        id,
-        status: "active",
-        name: "CURRENT MUTABLE COMPANY",
+        id, status: "active", name: "CURRENT MUTABLE COMPANY",
       }),
     }),
     b2b_proposition_management: asValue({
       negotiationFeatures: new Set(["quotation", "sales-proposals"]),
       retrieveProposition: async () => p,
     }),
-    locking: asValue({
-      execute: async (_key: string, job: () => Promise<unknown>) => job(),
-    }),
-    file: asValue({
-      createFiles: async (input: any) => {
-        assert.equal(input.access, "private");
-        return { id: `file_${++uploads}`, url: "not-exposed" };
-      },
-      deleteFiles: async () => {},
-    }),
     query: asValue({
-      graph: async () => {
-        throw new Error("Current Order/Cart must not be loaded");
-      },
-    }),
-    logger: asValue({
-      info: () => {},
-      warn: () => {},
-      debug: () => {},
-      error: () => {},
+      graph: async () => { throw new Error("Current Order/Cart must not be loaded"); },
     }),
   });
-  await setupPublishedOfferDocumentTemplates(container);
-  const first = await generatePublishedOfferDocument(container, {
-    company_id: "company_1",
-    proposition_id: "prop_1",
+  const scope = container.createScope();
+  const requester = { actor_type: "user", actor_id: "merchant_1" };
+  scope.register({ manta_document_requester: asValue(requester) });
+  t.mock.method(documentsPackageLoader, "load", (subpath = "") => {
+    assert.equal(subpath, "/workflows");
+    return {
+      generateDocumentWorkflow: (receivedScope: MedusaContainer) => {
+        assert.equal(receivedScope, scope);
+        assert.deepEqual(receivedScope.resolve("manta_document_requester"), requester);
+        return {
+          run: async ({ input }: { input: OfferWorkflowRequest }) => {
+            captured.push(structuredClone(input));
+            assert.equal(input.owner_scope, "company:company_1");
+            assert.equal(input.source_ref, "proposition:prop_1");
+            assert.equal(input.source_revision, "3");
+            assert.equal(input.access, "private");
+            assert.equal(input.data.company_name, "Archived Company");
+            assert.equal(input.data.total, "€0.10");
+            assert.doesNotMatch(JSON.stringify(input), /DO NOT SHARE|PRIVATE NOTE|CURRENT MUTABLE/);
+            return { result: { ...input, id: "doc_1", status: "ready", file_id: "file_1" } };
+          },
+        };
+      },
+    };
+  });
+  const first = await generatePublishedOfferDocument(scope, {
+    company_id: "company_1", proposition_id: "prop_1",
   });
   assert.equal(first.publication_revision, 3);
   assert.equal(first.file_id, "file_1");
   p.revision = 10;
-  const replay = await generatePublishedOfferDocument(container, {
-    company_id: "company_1",
-    proposition_id: "prop_1",
+  const replay = await generatePublishedOfferDocument(scope, {
+    company_id: "company_1", proposition_id: "prop_1",
   });
   assert.equal(replay.document_id, first.document_id);
-  assert.equal(uploads, 1);
-  assert.equal((first as any).source_ref, undefined);
+  assert.equal(replay.file_id, first.file_id);
+  assert.equal(captured.length, 2);
+  assert.deepEqual(captured[1], captured[0], "Private revision changes must preserve the published request and idempotency key");
+  assert.equal("source_ref" in first, false);
+  assert.equal(container.resolve("manta_document_requester", { allowUnregistered: true }), undefined);
 });
 
 test("async Documents capabilities require an application-owned offer profile", async () => {
@@ -560,61 +537,73 @@ test("async Documents capabilities require an application-owned offer profile", 
   });
 });
 
-test("async offer facade admits app-owned provider input from the published revision", async () => {
-  const { createMedusaContainer } = await import("@medusajs/framework/utils");
-  const { asValue } = await import("@medusajs/framework/awilix");
+test("async offer facade admits app-owned provider input from the published revision", async (t) => {
   const { generatePublishedOfferDocument } =
     await import("../../src/negotiation/lib/document-integration.ts");
   const published = source();
-  let captured: any;
+  const captured: OfferJobRequest[] = [];
+  const actors: string[] = [];
   const container = createMedusaContainer();
   container.register({
     manta_documents: asValue({
       jobProviders: new Map([["shop-pdf", { formats: ["pdf"] }]]),
-      privateStorageVerified: true,
-      admitDocumentJob: async (request: any) => {
-        captured = request;
-        return { ...request, id: "job_offer", status: "queued", file_id: null };
-      },
-      prepareDocumentJobDispatch: async () => null,
     }),
     manta_offer_document_profiles: asValue({
-      "pdf:en": {
-        provider_id: "shop-pdf",
-        templateRef: "offer-v2",
-        version: 2,
-      },
+      "pdf:en": { provider_id: "shop-pdf", templateRef: "offer-v2", version: 2 },
     }),
     b2b_core: asValue({
       retrieveCompany: async (id: string) => ({
-        id,
-        status: "active",
-        name: "CURRENT MUTABLE COMPANY",
+        id, status: "active", name: "CURRENT MUTABLE COMPANY",
       }),
     }),
     b2b_proposition_management: asValue({
       negotiationFeatures: new Set(["quotation", "sales-proposals"]),
       retrieveProposition: async () => published,
     }),
+    query: asValue({
+      graph: async () => { throw new Error("Current Order/Cart must not be loaded"); },
+    }),
   });
-  const result = await generatePublishedOfferDocument(container, {
-    company_id: "company_1",
-    proposition_id: "prop_1",
+  t.mock.method(documentsPackageLoader, "load", (subpath = "") => {
+    assert.equal(subpath, "");
+    return {
+      submitDocumentJob: async (receivedScope: MedusaContainer, request: OfferJobRequest) => {
+        const requester = receivedScope.resolve<{ actor_type: string; actor_id: string }>("manta_document_requester");
+        assert.equal(requester.actor_type, "user");
+        actors.push(requester.actor_id);
+        captured.push(structuredClone(request));
+        return { ...request, id: "job_offer", status: "queued", file_id: null };
+      },
+    };
+  });
+  const scope = container.createScope();
+  scope.register({ manta_document_requester: asValue({ actor_type: "user", actor_id: "merchant_1" }) });
+  const result = await generatePublishedOfferDocument(scope, {
+    company_id: "company_1", proposition_id: "prop_1",
   });
   assert.equal(result.template_version, 2);
   assert.equal(result.status, "queued");
   assert.equal(result.file_id, null);
   assert.equal(result.publication_revision, 3);
-  assert.equal(captured.provider_id, "shop-pdf");
-  assert.equal(captured.input.templateRef, "offer-v2");
-  assert.equal(captured.input.data.company_name, "Archived Company");
-  assert.doesNotMatch(
-    JSON.stringify(captured),
-    /DO NOT SHARE|PRIVATE NOTE|CURRENT MUTABLE/,
-  );
-  assert.equal(captured.owner_scope, "company:company_1");
-  assert.equal(captured.access, "private");
-  assert.match(captured.idempotency_key, /^published-offer:[a-f0-9]{64}$/);
+  const request = captured[0];
+  assert.ok(request);
+  assert.equal(request.provider_id, "shop-pdf");
+  assert.equal(request.input.templateRef, "offer-v2");
+  assert.equal(request.input.data.company_name, "Archived Company");
+  assert.doesNotMatch(JSON.stringify(request), /DO NOT SHARE|PRIVATE NOTE|CURRENT MUTABLE/);
+  assert.equal(request.owner_scope, "company:company_1");
+  assert.equal(request.source_ref, "proposition:prop_1");
+  assert.equal(request.source_revision, "3");
+  assert.equal(request.access, "private");
+  assert.match(request.idempotency_key, /^published-offer:[a-f0-9]{64}$/);
+  const otherScope = container.createScope();
+  otherScope.register({ manta_document_requester: asValue({ actor_type: "user", actor_id: "merchant_2" }) });
+  await generatePublishedOfferDocument(otherScope, {
+    company_id: "company_1", proposition_id: "prop_1",
+  });
+  assert.deepEqual(actors, ["merchant_1", "merchant_2"]);
+  assert.notEqual(captured[1].idempotency_key, request.idempotency_key, "Another actor must not share the private job idempotency key");
+  assert.equal(container.resolve("manta_document_requester", { allowUnregistered: true }), undefined);
 });
 
 test("offer profiles use native negotiation module options without an app-global loader", async () => {

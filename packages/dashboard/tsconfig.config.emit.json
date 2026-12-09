@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.config.json","compilerOptions":{"noEmit":false,"emitDeclarationOnly":true,"declaration":true,"noEmitOnError":true,"outDir":".config-build","rootDir":"config"},"include":["config/index.mts"]}

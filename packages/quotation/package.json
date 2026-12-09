@@ -20,7 +20,7 @@
     }
   },
   "scripts": {
-    "build": "medusa plugin:build",
+    "build": "node build/generate.mts --write && medusa plugin:build",
     "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json"
   },
@@ -53,13 +53,13 @@
     "url": "git+https://github.com/manta-js/mantajs.git",
     "directory": "packages/quotation"
   },
+  "homepage": "https://mantajs.com/docs/",
+  "bugs": {
+    "url": "https://github.com/manta-js/mantajs/issues"
+  },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/",
     "tag": "latest"
-  },
-  "homepage": "https://mantajs.com/docs/",
-  "bugs": {
-    "url": "https://github.com/manta-js/mantajs/issues"
   }
 }
