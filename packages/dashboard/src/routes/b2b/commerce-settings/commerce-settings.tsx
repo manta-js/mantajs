@@ -11,7 +11,8 @@ import { CommerceMode } from "../../../lib/commerce-space/space"
 
 /**
  * The commerce mode of the store, kept by the Manta Core plugin on the server:
- * B2B only, or B2C and B2B side by side. The menus follow it.
+ * B2B only closes native personal commerce; mixed also permits personal shopping.
+ * Company authorization remains enforced by Core. The menus follow the mode.
  */
 export const CommerceSettings = () => {
   const { t } = useTranslation()

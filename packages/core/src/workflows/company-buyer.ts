@@ -18,6 +18,8 @@ import {
 /** Privileged backend input. The caller authenticates and authorizes the actor:
  * the Admin buyers route derives `actor_id` from its session, never from JSON. */
 export type GrantCompanyBuyerInput = {
+  /** Trusted adapter only: run the existing validators without granting. */
+  validate_only?: boolean;
   company_id: string;
   customer_id: string;
   actor_id?: string | null;
@@ -59,7 +61,9 @@ const b2bValidateCompanyBuyerGrant = createStep(
 
 const b2bGrantCompanyBuyer = createStep(
   "b2b-grant-company-buyer",
-  async (grant: B2BBuyerGrantInput, { container }) => {
+  async (input: { grant: B2BBuyerGrantInput; validate_only?: boolean }, { container }) => {
+    const { grant } = input;
+    if (input.validate_only) return new StepResponse({ validated: true });
     // Locked, idempotent; emits b2b.buyer.granted only on a real transition.
     const buyer = await container
       .resolve<any>("b2b_core")
@@ -71,7 +75,8 @@ const b2bGrantCompanyBuyer = createStep(
   },
 );
 
-/** Validated Buyer activation used by the Admin buyers route.
+/** Validated Buyer activation used by the Admin buyers route and validation-only
+ * before atomic Store invitation acceptance.
  * Self-registration creates its first membership through `registerCompanyWorkflow`
  * (`validateRegistration`), not through this workflow. Direct `grantBuyer` service
  * calls and generated CRUD remain privileged and bypass these validators. */
@@ -86,7 +91,7 @@ export const grantCompanyBuyerWorkflow = createWorkflow(
     const validateCompanyBuyerGrant = createHook("validateCompanyBuyerGrant", {
       grant: transform({ grant }, ({ grant }) => hookSnapshot(grant)),
     });
-    return new WorkflowResponse(b2bGrantCompanyBuyer(grant), {
+    return new WorkflowResponse(b2bGrantCompanyBuyer(transform({ grant, input }, ({ grant, input }) => ({ grant, validate_only: input.validate_only }))), {
       hooks: [validateCompanyBuyerGrant],
     });
   },

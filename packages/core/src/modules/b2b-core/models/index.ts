@@ -1,4 +1,7 @@
 export {
+  AdmissionRequest,
+  CompanyInvitation,
+  AdmissionSetting,
   Company,
   CompanyAddress,
   Buyer,

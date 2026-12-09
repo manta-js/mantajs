@@ -1,9 +1,8 @@
+import { submitStoreAdmission } from "./admission-api";
 import { z } from "@medusajs/framework/zod";
-import { randomUUID } from "node:crypto";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { Modules, MedusaError } from "@medusajs/framework/utils";
 import { body } from "./admin";
-import { registerCompanyWorkflow } from "../workflows/company-registration";
 export const companyRegistrationSchema = z
   .object({
     name: z.string().trim().min(1).max(200),
@@ -24,8 +23,9 @@ export const companyRegistrationSchema = z
   })
   .strict();
 export async function registerCompany(req: MedusaRequest, res: MedusaResponse) {
-  const actor = (req as any).auth_context?.actor_id;
-  if (!actor)
+  const auth = (req as any).auth_context;
+  const actor = auth?.actor_id;
+  if (!actor || auth.actor_type !== "customer")
     throw new MedusaError(
       MedusaError.Types.UNAUTHORIZED,
       "Sign in to register a company",
@@ -34,13 +34,16 @@ export async function registerCompany(req: MedusaRequest, res: MedusaResponse) {
   const customer = await req.scope
     .resolve(Modules.CUSTOMER)
     .retrieveCustomer(actor);
-  if (!customer)
+  if (!customer?.email)
     throw new MedusaError(
       MedusaError.Types.FORBIDDEN,
       "Customer not available",
     );
-  const { result } = await registerCompanyWorkflow(req.scope).run({
-    input: { ...input, customer_id: actor, slug: `company-${randomUUID()}` },
-  });
-  return res.status(201).json({ company: result });
+  return submitStoreAdmission(req, res, {
+    legal_name: input.name,
+    country_code: input.billing_address.country_code,
+    currency_code: input.currency_code,
+    contact: { first_name: customer.first_name || input.billing_address.first_name || "Contact", last_name: customer.last_name || input.billing_address.last_name || "Contact", email: customer.email, phone: input.billing_address.phone },
+    billing_address: { address_1: input.billing_address.address_1, address_2: input.billing_address.address_2, city: input.billing_address.city, postal_code: input.billing_address.postal_code, country_code: input.billing_address.country_code, province: input.billing_address.province },
+  }, actor);
 }

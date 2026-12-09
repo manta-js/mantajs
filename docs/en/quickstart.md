@@ -141,7 +141,7 @@ The **Account** column reflects native `has_account`: **Registered** for true, *
 
 With Manta Dashboard installed, open **Settings → Commerce**. Select **B2C and B2B** for personal and company commerce, or **B2B only** for company purchasing. Both modes use the same Medusa catalogue, inventory, taxes and fulfilment. Core stores the mode; Dashboard uses it to organise navigation.
 
-The mode changes Admin navigation, not backend permissions or storefront access. See [Commerce modes](dashboard/commerce-modes.md).
+The mode changes Admin navigation and Store access: `b2b_only` closes the native public catalog and personal checkout while preserving identity, admission and invitation bootstrap. Company purchases still require current Buyer authorization. See [Commerce modes](dashboard/commerce-modes.md).
 
 <a id="next"></a>
 ## Next

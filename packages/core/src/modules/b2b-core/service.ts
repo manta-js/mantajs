@@ -1,3 +1,5 @@
+import { admissionSettingsValue, validateAdmissionSettings, type AdmissionSettings } from "../../lib/admission-policy";
+import * as admission from "./admission";
 import { SALES_PORTFOLIO_LOCK, type SalesCoreAdapter } from "../../sales-scope";
 import { randomUUID } from "node:crypto";
 import type { Context } from "@medusajs/framework/types";
@@ -11,6 +13,9 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils";
 import {
+  AdmissionRequest,
+  CompanyInvitation,
+  AdmissionSetting,
   Company,
   CompanyAddress,
   Buyer,
@@ -175,6 +180,9 @@ function requireHoldText(data: Record<string, unknown>, fields: string[]) {
 }
 
 export default class B2BCoreService extends MedusaService({
+  AdmissionRequest,
+  CompanyInvitation,
+  AdmissionSetting,
   Company,
   CompanyAddress,
   Buyer,
@@ -193,6 +201,52 @@ export default class B2BCoreService extends MedusaService({
   declare protected baseRepository_: {
     serialize: (value: any) => Promise<any>;
   };
+
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async submitAdmissionRequest(payload: any, customerId: string, @MedusaContext() context: Context = {}) {
+    return admission.submitAdmission(this, payload, customerId, context);
+  }
+
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async reviewAdmissionRequest(id: string, input: any, @MedusaContext() context: Context = {}) {
+    return admission.reviewAdmission(this, id, input, context);
+  }
+
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async issueCompanyInvitation(companyId: string, email: string, actor: string, hours: number, @MedusaContext() context: Context = {}) {
+    return admission.issueInvitation(this, companyId, email, actor, hours, context);
+  }
+
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async changeCompanyInvitation(id: string, action: "retry" | "revoke", @MedusaContext() context: Context = {}) {
+    return admission.changeInvitation(this, id, action, context);
+  }
+
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async acceptCompanyInvitation(token: string, customer: { id: string; email: string }, @MedusaContext() context: Context = {}) {
+    return admission.acceptInvitation(this, token, customer, context);
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async saveAdmissionSettings(input: Partial<AdmissionSettings>, @MedusaContext() context: Context = {}) {
+    await (context.transactionManager as any).execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", ["b2b-admission-settings"]);
+    const internal = this.__container__.b2bAdmissionSettingService;
+    const [existing] = await internal.list({ id: "default" }, { take: 1 }, context);
+    const validated = validateAdmissionSettings({ ...admissionSettingsValue(existing), ...input });
+    const [row] = existing ? await internal.update([{ id: "default", ...validated }], context) : await internal.create([{ id: "default", ...validated }], context);
+    return this.baseRepository_.serialize(row);
+  }
 
   /** Extensions of this module instance only (no global registry). */
   readonly extensions: B2BExtensionRegistry;
@@ -283,7 +337,7 @@ export default class B2BCoreService extends MedusaService({
     return serialized;
   }
 
-  /** Self-registration: Company, billing and Buyer commit in one transaction. */
+  /** Trusted legacy backend entry point only; the public Store route now submits admission. */
   @InjectManager()
   @EmitEvents()
   @InjectTransactionManager()
@@ -622,24 +676,28 @@ export default class B2BCoreService extends MedusaService({
   ): Promise<void> {
     const audit = auditOf(context);
     await (context.transactionManager as any).execute(
+      "select id from b2b_company where id = ? and deleted_at is null for update", [companyId],
+    );
+    await (context.transactionManager as any).execute(
       "select pg_advisory_xact_lock(hashtextextended(?, 0))",
       [`b2b-buyer:${companyId}:${customerId}`],
     );
     const service = this.__container__.b2bBuyerService;
     const rows = await service.list(
-      { company_id: companyId, customer_id: customerId, active: true },
+      { company_id: companyId, customer_id: customerId },
       { take: null },
       context,
     );
+    const previouslyActive = rows.filter((row: any) => row.active);
     if (rows.length)
       await service.update(
         rows.map((row: any) => ({
           selector: { id: row.id },
-          data: { active: false },
+          data: { active: false, revoked_at: new Date() },
         })),
         context,
       );
-    for (const row of rows)
+    for (const row of previouslyActive)
       recordBusinessEvent(
         context,
         B2BEvents.BUYER_REVOKED,

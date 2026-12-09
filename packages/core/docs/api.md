@@ -37,14 +37,14 @@ In the tables, `C = /store/b2b/companies/:company_id`.
 | Method / path | Input | Response / effect |
 | --- | --- | --- |
 | GET `/store/b2b/me/companies` | Page | `{companies,count,limit,offset}`, active companies of the active Buyer. |
-| POST `/store/b2b/me/companies` | `{name,currency_code,billing_address}` below | 201 `{company}`; creates and links only the current Customer in the same transaction. |
+| POST `/store/b2b/me/companies` | `{name,currency_code,billing_address}` below | 202 `{admission_request}` in review; 201 `{admission_request,company,buyer}` in immediate; 403 in invitation-only. |
 | GET `C` | — | `{company}`. |
 | GET `C/products` | Catalog context + native product parameters | `{products,count,limit,offset}` and native prices. |
 | GET `C/products/:product_id` | Catalog context + `fields?` | `{product}`. |
 | GET `C/product-variants` | Catalog context + native variant parameters | `{variants,count,limit,offset}`. |
 | GET `C/product-variants/:variant_id` | Catalog context + `fields?` | `{variant}`. |
 
-Store registration: trimmed `name` 1–200, `currency_code` three lowercase letters, strict `billing_address` with `address_1` 1–200, `city` 1–100, `postal_code` 1–30, `country_code` two lowercase letters; optional names ≤100 (default empty), optional `address_2` ≤200, province ≤100, phone ≤50. The server generates the slug; no `customer_id`, status, group or metadata is accepted. Registration does not grant professional pricing. An admission-only portal must explicitly block this entry point if its contract requires it.
+Store registration: trimmed `name` 1–200, `currency_code` three lowercase letters, strict `billing_address` with `address_1` 1–200, `city` 1–100, `postal_code` 1–30, `country_code` two lowercase letters; optional names ≤100 (default empty), optional `address_2` ≤200, province ≤100, phone ≤50. The server generates the slug; no `customer_id`, status, group or metadata is accepted. Admission mode is derived from persisted server policy; request fields cannot choose it. The default review path grants no Company access.
 
 Catalog context: required `region_id`, with the Company's currency; `sales_channel_id` must be covered by the key. It is inferred only if the key covers one channel; multiple channels without a choice = 400. `cart_id?` must belong to the same Company/region/channel. Medusa normalizes permitted native filters/expansions; the guard rejects forbidden commerce expansions. The native catalog is retained rather than a separate B2B product list.
 
@@ -160,7 +160,7 @@ Audience: `company_ids` and `company_group_ids` arrays ≤100 each, default `[]`
 
 ## Admin: commerce mode and global search
 
-`GET /admin/b2b/settings/commerce` requires native `store` read; `POST` requires `store` update with the strict body `{mode:"mixed"|"b2b_only"}`. Both return `{commerce:{mode}}`. The default is `mixed`, persisted store-wide. It changes Dashboard presentation, never purchasing rights or server segmentation.
+`GET /admin/b2b/settings/commerce` requires native `store` read; `POST` requires `store` update with the strict body `{mode:"mixed"|"b2b_only"}`. Both return `{commerce:{mode}}`. The default is `mixed`, persisted store-wide. `b2b_only` also closes native personal Store commerce, including the public catalog and personal checkout, for anonymous and signed-in Customers. Buying uses Company routes and requires current Company/Buyer authorization. Identity, admission and reference-data bootstrap remain available under their own native authentication and publishable-key checks. See [the Store access policy](segmentation.md#commerce-mode).
 
 `GET /admin/b2b/search` reuses native Search query validation and authentication. It returns `{results:[{entity,data,count,offset,limit}]}` with private/no-store caching. Orders, buyers, price lists and promotions are filtered to B2B before count/pagination; unreadable entities are omitted. Companies are searched from the Companies list rather than a new global-search entity. Other configured entities retain native handling. See [segmentation](segmentation.md#global-search) for entity selection, indexed versus graph behavior and the native B2C `/admin/search` counterpart.
 
@@ -251,3 +251,10 @@ Idempotency is scoped by Company, cart, merchant and key. Mode and optional `cus
 A historical `ready` without a server-side draft completion receipt v1 also returns 409 `needs_recovery`. The historical status alone does not establish workflow completion. No client-supplied receipt field is accepted; these older results are not migrated automatically.
 
 For these recovery refusals, **HTTP 409 is the transport contract** and `needs_recovery` is the persisted preparation state to inspect. Do not expect a JSON `code` or `error_code` field with that value: Medusa’s native error handler controls the response envelope. Error messages are human diagnostics, not stable client protocol. Read the authorized preparation listing and reconcile the native state before deciding an action.
+
+## Reviewed company admission (1.1 candidate)
+
+See [admission and employee invitations](admission.md) for the Store/Admin contracts, state transitions and native notification template. POST `/store/b2b/me/companies` follows persisted registration policy, with review as default. The existing registration workflow preserves its validation hooks for both Store admission adapters.
+
+
+Admission policy: anonymous `GET /store/b2b/admission-settings` returns only registration mode and issuance enablement. Intake returns 202 in review, 201 with Company/Buyer in immediate mode, and 403 in invitation-only mode. `POST /store/b2b/invitations/claim` accepts only `{token}` with native authenticated unregistered Customer bearer identity; it reuses a guest Customer or creates a native account without consuming the invitation. Re-login, then explicitly accept. See [the admission contract](admission.md) for settings, hooks and revocation semantics.

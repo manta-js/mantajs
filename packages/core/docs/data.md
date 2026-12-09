@@ -13,7 +13,7 @@ The module resolves as `b2b_core`. The twelve models have Medusa IDs, timestamps
 | OrderContext (`b2b_order_context`, `boctx`) | Unique `order_id`, `company_id`, nullable `customer_id`, `origin`, nullable `placed_by_actor_type/id`, `snapshot_version`, `snapshot`. One assignment per order. |
 | CompanyGroup (`b2b_company_group`, `bcgrp`) | `name`, nullable description/metadata; nonunique name, static audience. |
 | CompanyGroupMembership (`b2b_company_group_membership`, `bcgmem`) | `company_id`, `company_group_id`; unique live pair, Companies can belong to several groups. |
-| CommerceSetting (`b2b_commerce_setting`, `bcset`) | Unique `scope` and `mode=mixed/b2b_only`; persistent store setting granting no permissions. |
+| CommerceSetting (`b2b_commerce_setting`, `bcset`) | Unique `scope` and `mode=mixed/b2b_only`; persistent Store access policy and Admin presentation setting; it grants no Company permissions. |
 | OrderPlacement (`b2b_order_placement`, `bplace`) | `company_id`, nullable historical `customer_id`, nullable `cart_id`/`order_id`, `origin`. Durable Company provenance journal; the order link remains live after success. |
 | CartDraftPreparation (`b2b_cart_draft_preparation`, `bcdp`) | Company, cart, merchant, unique reserved native draft ID, request hash, `copy/transfer` mode, state and source snapshot. See preparation below. |
 | CartHold (`b2b_cart_hold`, `bchold`) | Unique live `cart_id`, indexed `company_id`, `holder_module`, `holder_ref`, `state=pending/committed/released` (default pending), `held_at`, nullable `committed_at`/`released_at`. One row per cart; see [purchase hold](#cart-purchase-hold). |

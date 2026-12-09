@@ -45,6 +45,7 @@ export const suitePolicyWorkflows: ReadonlySet<string> = new Set([
   "b2b-create-company-cart-payment",
   "b2b-cart-transfer",
   "b2b-grant-company-buyer",
+  "b2b-claim-company-invitation",
   "b2b-create-company-buyer",
   "b2b-update-commerce-settings",
   "b2b-export-scoped-customers",

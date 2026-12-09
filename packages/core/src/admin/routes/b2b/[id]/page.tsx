@@ -496,6 +496,7 @@ const CompanyDetail = () => {
             enableSearch={false}
             actions={
               <div className="flex gap-x-2">
+                <Link to={`/b2b/invitations?company_id=${company.id}`} className="text-ui-fg-interactive hover:underline">Invite employee</Link>
                 <Button
                   size="small"
                   variant="secondary"

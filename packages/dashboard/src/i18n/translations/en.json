@@ -4103,14 +4103,14 @@
     },
     "settings": {
       "domain": "Commerce",
-      "description": "Choose whether the store sells to businesses only or to both consumers and businesses. The menus follow this choice for every user.",
+      "description": "Choose who can shop. This store-wide setting changes Store API access and the Admin menus as soon as it is saved.",
       "b2bOnly": {
         "label": "B2B only",
-        "description": "One B2B menu. Consumer orders, customers, price lists and promotions lead to their B2B counterparts."
+        "description": "Close the public catalog and personal checkout. Buying requires an active company membership. Sign-in, registration and company admission remain available."
       },
       "mixed": {
         "label": "B2C and B2B",
-        "description": "Separate B2C and B2B sections share the catalog."
+        "description": "Keep the public catalog and personal checkout alongside company purchases. The Admin has separate B2C and B2B sections."
       },
       "saved": "Commerce mode saved",
       "forbidden": "You don't have access to the commerce settings.",

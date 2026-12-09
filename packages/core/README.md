@@ -1,4 +1,4 @@
-> Published runtime: `@mantajs/core@1.0.5`. Documentation revision2. [Distribution identity](https://mantajs.com/releases/core/1.0.5/r2/distribution.json). Install the runtime from npm. These docs describe that runtime and do not install or activate another plugin.
+> Unreleased `main` candidate: `@mantajs/core@1.1.0`. Company admission, invitation identity linking and B2B-only Store enforcement described here belong to this candidate. This work has not been published. The older 1.0.5 distribution manifests remain historical references, not the identity of this candidate.
 
 # Manta Core
 
@@ -72,3 +72,7 @@ Read the [reference](docs/index.md) before extending a flow. See the [1.0.5 rele
 ## License
 
 [MIT](LICENSE). Native-derived Admin components retain the [Medusa license and source records](upstream/README.md).
+
+### Candidate 1.1: reviewed company access
+
+This unpublished candidate introduces [company admission and employee invitations](docs/admission.md). Store self-registration creates a pending request by default, with no Company or active Buyer. Merchant approval prepares an invitation; native Customer authentication and explicit acceptance activate membership. Settings also support immediate access to a new Company or merchant invitations only. Email delivery is disabled until a native provider, template and acceptance URL are configured. Consumers of POST `/store/b2b/me/companies` must handle policy-dependent 202 `{admission_request}` or 201 `{admission_request,company,buyer}`; invitation-only policy refuses new intake. Invited recipients can claim an existing native guest Customer before logging in and explicitly accepting.

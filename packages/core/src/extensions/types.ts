@@ -115,7 +115,8 @@ export type B2BExtension = {
     context: B2BExtensionContext,
   ) => void | Promise<void>;
   /** Throw to refuse activating a Buyer through `grantCompanyBuyerWorkflow`
-   * (the Admin buyers route). Not called by self-registration (see
+   * (the Admin buyers route and validation before Store invitation acceptance).
+   * Not called by self-registration (see
    * `validateRegistration`) nor by direct privileged service/CRUD writes. */
   readonly validateBuyerGrant?: (
     input: B2BBuyerGrantInput,

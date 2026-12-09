@@ -11,6 +11,7 @@ import {
   validateAndTransformBody,
 } from "@medusajs/framework/http";
 import { nativeGuard } from "../lib/guard";
+import { guardStoreCommerceMode, isPublicStoreBootstrap, isInvitationIdentityClaim } from "../lib/store-access";
 import { guardCoreWorkflowMutation } from "../lib/workflow-http";
 import {
   guardOrderProvenance,
@@ -168,6 +169,22 @@ const b2bPriceListMiddlewares = mirrorOnB2B(
       }
     : route,
 );
+
+const storeCustomerAuth = authenticate("customer", ["session", "bearer"]);
+const invitationIdentityAuth = authenticate("customer", ["bearer"], {
+  allowUnregistered: true,
+});
+
+function authenticateB2BStore(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction,
+) {
+  if (isPublicStoreBootstrap(req)) return next();
+  return isInvitationIdentityClaim(req)
+    ? invitationIdentityAuth(req, res, next)
+    : storeCustomerAuth(req, res, next);
+}
 
 export default defineMiddlewares({
   routes: [
@@ -534,10 +551,19 @@ export default defineMiddlewares({
       method: ["POST"],
       middlewares: [guardB2CCustomerGroupMembers],
     },
-    { matcher: "/store/*", middlewares: [nativeGuard] },
+    ...["admission-requests", "admission-settings", "invitations"].flatMap((resource) => [{
+      matcher: new RegExp(`^/admin/b2b/${resource}(?:/|$)`, "i"),
+      method: ["GET" as const],
+      middlewares: [authorize([{ resource: "b2b_company", operation: "read" }])],
+    }, {
+      matcher: new RegExp(`^/admin/b2b/${resource}(?:/|$)`, "i"),
+      method: ["POST" as const],
+      middlewares: [authorize([{ resource: "b2b_company", operation: "update" }])],
+    }]),
+    { matcher: "/store/*", middlewares: [guardStoreCommerceMode, nativeGuard] },
     {
       matcher: "/store/b2b/*",
-      middlewares: [authenticate("customer", ["session", "bearer"])],
+      middlewares: [authenticateB2BStore],
     },
     {
       matcher: "/admin/b2b/*",

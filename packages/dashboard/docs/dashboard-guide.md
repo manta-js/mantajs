@@ -60,7 +60,9 @@ settings answer 404 and the dashboard shows the native menu.
 
 **Commerce mode.** **Settings → Commerce** stores the mode on the server through
 `/admin/b2b/settings/commerce`. The browser keeps no copy outside the query
-cache.
+cache. Core applies `b2b_only` to the Store API immediately: public catalog and
+personal checkout close, while sign-in, registration and company admission remain
+available. Company purchases require an active Buyer membership.
 
 | Mode             | Menu                                                                                                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |

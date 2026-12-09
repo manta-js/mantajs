@@ -27,9 +27,13 @@ const b2bValidateCompanyRegistration = createStep(
 const b2bRegisterCompany = createStep(
   "b2b-register-company",
   async (input: any, { container }) => {
-    const company = await container
-      .resolve<any>("b2b_core")
-      .registerCompanyForCustomer(input);
+    const svc = container.resolve<any>("b2b_core");
+    // Admission commands are constructed by trusted HTTP adapters, never taken
+    // from request JSON. They reuse the existing validation hook and frozen DTO.
+    if (input.validate_only) return new StepResponse({ validated: true });
+    const company = input.admission_command === "submit"
+      ? await svc.submitAdmissionRequest(input.admission_payload, input.customer_id)
+      : await svc.registerCompanyForCustomer(input);
     return new StepResponse(company);
   },
 );

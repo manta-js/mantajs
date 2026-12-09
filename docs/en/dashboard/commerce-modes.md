@@ -10,12 +10,12 @@ markdownURL: "https://mantajs.com/docs/dashboard/commerce-modes.md"
 
 Source: https://mantajs.com/docs/dashboard/commerce-modes/
 
-Choose the merchant menu for your store: company purchasing only, or both personal and company purchasing. Set the mode in Settings → Commerce, then check the resulting navigation below. This setting organises the Admin; the backend still checks each user’s access.
+Choose who can shop: company purchasing only, or both personal and company purchasing. Set the mode in Settings → Commerce. Core enforces this policy on the Store API immediately; the Admin menus follow the setting. Company purchases still require an active Buyer membership.
 
 <a id="the-setting"></a>
 ## The setting
 
-In **Settings → Commerce**, choose **B2C and B2B** (`mixed`) or **B2B only** (`b2b_only`). Core persists the setting through `/admin/b2b/settings/commerce`; it changes navigation, not permissions.
+In **Settings → Commerce**, choose **B2C and B2B** (`mixed`) or **B2B only** (`b2b_only`). Core persists the setting through `/admin/b2b/settings/commerce`; it controls Store access and Admin navigation. In `b2b_only`, the native public catalog and personal checkout are closed even for signed-in Customers. Purchases use Company routes with their existing authorization. Sign-in, Customer registration, company admission, invitations and region selection remain available under their own authentication.
 
 A new installation defaults to **B2C and B2B** (`mixed`).
 
@@ -24,7 +24,7 @@ A new installation defaults to **B2C and B2B** (`mixed`).
 | `mixed` | Shared catalogue, then B2C and B2B sections. B2B **Orders** contains **Draft Orders**; **Companies** includes **Buyers** and **Company groups**; **Promotions** contains **Campaigns**, alongside **Price Lists**, when Core registers these pages. |
 | `b2b_only` | The shared catalogue, then the B2B entries. B2C pages for orders, draft orders, customers, price lists and promotions redirect to their B2B page; customer groups redirect to company groups. |
 
-> A commerce mode is a store setting, not a permission. A visible link grants nothing; a hidden one removes nothing.
+> The mode is read from the database on each request. Company permissions remain mandatory. Public assets hosted outside the Store API remain public; this setting does not protect image storage.
 
 <a id="when-the-setting-can-t-be-read"></a>
 ## When the setting can’t be read

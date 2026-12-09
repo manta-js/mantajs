@@ -10,12 +10,12 @@ markdownURL: "https://mantajs.com/fr/docs/dashboard/commerce-modes.md"
 
 Source: https://mantajs.com/fr/docs/dashboard/commerce-modes/
 
-Choisissez le menu marchand de votre boutique : achats entreprise uniquement, ou achats personnels et entreprise. Réglez le mode dans Settings → Commerce, puis vérifiez la navigation décrite ci-dessous. Ce réglage organise l’Admin ; le backend contrôle toujours les droits de chaque utilisateur.
+Choisissez qui peut acheter : achats entreprise uniquement, ou achats personnels et entreprise. Réglez le mode dans Settings → Commerce. Core applique immédiatement cette règle aux accès de la boutique ; les menus Admin suivent le réglage. Les achats entreprise exigent toujours un rattachement acheteur actif.
 
 <a id="the-setting"></a>
 ## Le réglage
 
-Dans **Settings → Commerce**, choisissez **B2C and B2B** (`mixed`) ou **B2B only** (`b2b_only`). Core conserve ce réglage via `/admin/b2b/settings/commerce` ; il modifie la navigation, pas les droits.
+Dans **Settings → Commerce**, choisissez **B2C and B2B** (`mixed`) ou **B2B only** (`b2b_only`). Core conserve ce réglage via `/admin/b2b/settings/commerce` ; il contrôle les accès de la boutique et la navigation Admin. En `b2b_only`, le catalogue public natif et les achats personnels sont fermés, même pour les clients connectés. Les achats passent par les routes entreprise avec leurs autorisations existantes. La connexion, l’inscription client, les demandes d’admission, les invitations et le choix de région restent disponibles selon leur propre authentification.
 
 Une nouvelle installation utilise **B2C and B2B** (`mixed`) par défaut.
 
@@ -24,7 +24,7 @@ Une nouvelle installation utilise **B2C and B2B** (`mixed`) par défaut.
 | `mixed` | Catalogue partagé, puis sections B2C et B2B. **Orders** B2B contient **Draft Orders** ; **Companies** regroupe **Buyers** et **Company groups** ; **Promotions** contient **Campaigns**, à côté de **Price Lists**, lorsque Core fournit ces pages. |
 | `b2b_only` | Le catalogue partagé, puis les entrées B2B. Les pages B2C de commandes, brouillons de commande, clients, listes de prix et promotions redirigent vers leur page B2B ; les groupes clients redirigent vers les groupes d’entreprises. |
 
-> Un mode de commerce est un réglage de la boutique, pas une permission. Un lien visible n’accorde rien ; un lien masqué ne retire rien.
+> Le serveur relit le mode en base à chaque requête. Les droits entreprise restent obligatoires. Les ressources publiques hébergées hors de l’API Store restent publiques ; ce réglage ne protège pas le stockage des images.
 
 <a id="when-the-setting-can-t-be-read"></a>
 ## Lorsque le réglage ne peut pas être lu

@@ -4110,5 +4110,22 @@
       "update": "Modifier",
       "delete": "Supprimer"
     }
+  },
+  "b2b": {
+    "settings": {
+      "domain": "Commerce",
+      "description": "Choisissez qui peut acheter. Ce réglage global modifie les accès de la boutique et les menus Admin dès son enregistrement.",
+      "b2bOnly": {
+        "label": "B2B uniquement",
+        "description": "Fermer le catalogue public et les achats personnels. Acheter exige un rattachement actif à une entreprise. La connexion, l’inscription et les demandes d’admission restent accessibles."
+      },
+      "mixed": {
+        "label": "B2C et B2B",
+        "description": "Conserver le catalogue public et les achats personnels à côté des achats en entreprise. L’Admin présente deux espaces B2C et B2B."
+      },
+      "saved": "Mode de commerce enregistré",
+      "forbidden": "Vous n’avez pas accès aux réglages de commerce.",
+      "unavailable": "Les réglages de commerce nécessitent le plugin Manta Core sur le serveur."
+    }
   }
 }

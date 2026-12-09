@@ -66,6 +66,7 @@ export const Buyer = model
     }),
     customer_id: model.text().index(),
     active: model.boolean().default(true),
+    revoked_at: model.dateTime().nullable(),
   })
   .indexes([{ on: ["company_id", "customer_id"], unique: true }]);
 export const CartContext = model.define("b2b_cart_context", {
@@ -183,3 +184,38 @@ export const CampaignContext = model.define("b2b_campaign_context", {
   campaign_id: model.text(),
   commerce_type: model.enum(["b2b", "b2c"]),
 }).indexes([{ name: "IDX_b2b_campaign_context_campaign", on: ["campaign_id"], unique: true, where: "deleted_at IS NULL" }]);
+
+/** Intake is separate from Company and Buyer: pending rows confer no membership. */
+export const AdmissionRequest = model.define("b2b_admission_request", {
+  id: model.id({ prefix: "badm" }).primaryKey(),
+  customer_id: model.text().index(),
+  fingerprint: model.text().index(),
+  status: model.enum(["pending", "approved", "rejected"]).default("pending"),
+  payload: model.json(),
+  company_id: model.text().nullable(),
+  reviewed_by: model.text().nullable(),
+  reviewed_at: model.dateTime().nullable(),
+  reason: model.text().nullable(),
+}).indexes([{ on: ["fingerprint"], unique: true, where: "status = 'pending' AND deleted_at IS NULL" }]);
+export const CompanyInvitation = model.define("b2b_company_invitation", {
+  id: model.id({ prefix: "binv" }).primaryKey(),
+  company_id: model.text().index(),
+  email: model.text(),
+  token_hash: model.text().unique(),
+  token_issued_at: model.dateTime(),
+  status: model.enum(["pending", "accepted", "revoked", "expired"]).default("pending"),
+  expires_at: model.dateTime(),
+  created_by: model.text(),
+  accepted_customer_id: model.text().nullable(),
+  accepted_at: model.dateTime().nullable(),
+  delivery_status: model.enum(["not_sent", "sent", "failed"]).default("not_sent"),
+  delivery_attempts: model.number().default(0),
+  delivery_error: model.text().nullable(),
+});
+export const AdmissionSetting = model.define("b2b_admission_setting", {
+  id: model.id({ prefix: "badms" }).primaryKey(),
+  registration_mode: model.enum(["review", "immediate", "invitation_only"]).default("review"),
+  invitations_enabled: model.boolean().default(true),
+  enabled: model.boolean().default(false),
+  accept_url: model.text().nullable(),
+});
