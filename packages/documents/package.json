@@ -25,8 +25,9 @@
     "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
   },
   "scripts": {
-    "build": "medusa plugin:build && tsc -p tsconfig.types.json && node ../../scripts/copy-module-snapshots.mjs",
-    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts"
+    "build": "medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mjs",
+    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json"
   },
   "peerDependencies": {
     "@medusajs/framework": "2.23.1",

@@ -261,7 +261,7 @@ For application-specific logic (only one handler per Medusa hook, therefore rese
 
 A replay without changes (granting an active Buyer, identical status, adding an existing Company member) emits no business event. CRUD events `b2b_core.*` are still emitted. Delivery occurs **after commit** of the transaction opened by the business method itself (including registration: Company + Buyer in one transaction); rollback of that transaction emits nothing. Limitation: if the caller supplies its own `transactionManager` in context, the native `@EmitEvents` decorator delivers events when the method returns, therefore **before** the caller's commit, and a later caller rollback does not retract them; treat the event as a signal and reread state. No outbox or exactly-once guarantee: a crash between DB commit and bus receipt can lose an event even with a durable bus; durability protects already queued messages, and a provider may redeliver. Subscribers must be idempotent by `event_id` and must not call SaaS within a Core transaction. Direct CRUD writes (`updateCompanies`, `createBuyers`…) remain privileged and emit no business event.
 
-Complete example (refusal, commercial attribute, idempotent subscriber, two extensions): `examples/b2b-extensions` in the source repository (not included in the archive).
+The extension contracts and code snippets above are the public integration reference. No standalone example application is distributed in this source repository.
 
 ## Optional native Company draft operation policies
 

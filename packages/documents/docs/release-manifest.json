@@ -6,7 +6,7 @@
   "runtimeSource": "cab4c0febffaa4a36b189f824c10ac57ed7cba03",
   "medusaVersion": "2.23.1",
   "docsUrl": null,
-  "distribution": "Release candidate; registry publication is not asserted",
+  "distribution": "Source checkout after package-only layout/build cleanup; no npm publication. Website documentation at docsUrl and existing npm archives remain independently versioned.",
   "qualification": "Consult the delivery receipt for the exact archive and tested composition",
   "files": {
     "AGENTS.md": "e77e6dab335fab6da5b93d18ea298b423631f2e6cf7941adbb33dfbd5c0232f8",
@@ -29,5 +29,6 @@
     "docs/security.md": "8fa6736ba5630f3eea1db30e2900f604b14a4f17bace147e565d104747672ddf",
     "docs/use-cases.md": "70cd8d8cc5ceb6ae47ab8786aea0669a3f668df61101a596a8135db798041b66",
     "llms.txt": "4082b1d18f5762f18ede9c6c1a1bc5918018cf83f88d56426824b9db479efe9e"
-  }
+  },
+  "sourceOnlyLayoutUpdate": true
 }

@@ -1,7 +1,0 @@
-# Migrations, recovery and operations
-
-Run migrations and required link-constraint installer before attachment. Namespaced `Migration20261028180001Consignment` handles the historical Bank Transfer migration-name collision, retaining earlier migrations; bridge rollback is deliberately nondestructive. Other downs can drop custom operation/audit tables or constraints: no guaranteed lossless downgrade. Preserve native inventory quantities **and metadata**, reservations, module links, orders/fulfillments and custom operation tables in a consistent backup. Restore together and inspect pending effect/correlation facts before resuming writes.
-
-Recovery persists intent/fingerprint, writes native quantity plus receipt together, then marks custom applied. Retry recognizes own receipt; missing/ambiguous correlation or externally altered contents refuses. This is not a cross-module transaction or power-failure guarantee. Complete interrupted sales/logistics before counting. A shared distributed Locking provider is required across every process/writer; local in-memory tests cannot certify multi-node safety. Store variant search can scan many pages; no indexed-search performance guarantee. No carrier/notification/payment service or periodic job is bundled.
-
-No measured performance or production/SLA claim is made by this reference. Set workload-specific budgets and test fresh install, upgrade, concurrent writes and interrupted requests in the target composition. See [compatibility](compatibility.md).

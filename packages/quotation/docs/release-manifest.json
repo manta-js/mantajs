@@ -6,11 +6,11 @@
   "runtimeSource": "e56e7f807f676ffe684de188432e15a956791d75",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/quotation/1.0.0/r2/docs/index.md",
-  "distribution": "Published npm runtime; this is a separately maintained documentation revision",
+  "distribution": "Source checkout after package-only layout/build cleanup; no npm publication. Website documentation at docsUrl and existing npm archives remain independently versioned.",
   "qualification": "Exact archive identity and compatibility limits are public; executed HTTP examples have their own recipe-verification receipt",
   "files": {
     "README.md": "8bb03dc7226fa12452dead7918b41b004744912c66060b6cddf75b709e054c93",
-    "package.json": "5d16c3131c83257bd742f189fcc004bb52f4b44d184464f94485c08f89cfd883",
+    "package.json": "e398ee835cb6ddedd17bd632169d7a2f762ebe1ad52fa6b288258e774f9c594d",
     "llms.txt": "d11a81e500b19b3cea704916eae15652e236fddc6ab34ec28a4ba4e07d9d7f18",
     "AGENTS.md": "b9ba1bd9283a08d934ae04f9e97d35bf4315f1e0d4ce4c253e843e2b6d121693",
     "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
@@ -32,5 +32,6 @@
     "docs/recipes/negotiation.mjs": "8e03b445aa255475dd6a7dfd27d9896f3d6cb3ec9d234875cbb9caac39a6676f",
     "docs/history/release-manifest.medusa-2.23.0.json": "cce726831d608455ec393c11b04913fc7537dc15c8351780f8cf8abc5fab0a84",
     "docs/images/admin.png": "08169151ee1af4f8125a86f9f4ccb2f8b9d58517e8c1493a5930f1b22167542d"
-  }
+  },
+  "sourceOnlyLayoutUpdate": true
 }

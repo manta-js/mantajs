@@ -20,8 +20,9 @@
     }
   },
   "scripts": {
-    "build": "node ../../scripts/build-commercial-commerce.mjs --package quotation --write && medusa plugin:build",
-    "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.ts"
+    "build": "medusa plugin:build",
+    "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json"
   },
   "dependencies": {
     "@mantajs/core": "^1.0.4",

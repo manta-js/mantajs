@@ -7,9 +7,6 @@ import reactHooks from "eslint-plugin-react-hooks";
 // the upstream preset's exclusions; test files must not inherit its ignores.
 const languageFiles = [
   "packages/**/*.{ts,tsx,js,jsx,mjs,cjs}",
-  "starters/tests/**/*.{ts,tsx,js,jsx,mjs,cjs}",
-  "tests/**/*.{ts,tsx,js,jsx,mjs,cjs}",
-  "scripts/**/*.{ts,tsx,js,jsx,mjs,cjs}",
   "*.{js,mjs,cjs}",
 ];
 const testIgnores = new Set([
