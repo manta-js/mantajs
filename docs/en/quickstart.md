@@ -20,7 +20,7 @@ If you already have this installation, open its storefront and Admin in separate
 
 Create a customer account or sign in with the supplied customer. Authentication uses native Medusa Customer identity. Request a company using synthetic details such as Atelier Rivage. With the default review admission policy, the request remains pending until the merchant accepts it. A signed in Customer is not automatically an authorised company Buyer.
 
-![Carbon confirms the company application is awaiting merchant review.](../assets/core/02-request-awaiting-review.png)
+![Manta confirms the company application is awaiting merchant review.](../assets/core/02-request-awaiting-review.png)
 
 The request is recorded; company access is still pending. English interface in a synthetic test environment; private values are masked. [Open full size](../assets/core/02-request-awaiting-review.png).
 

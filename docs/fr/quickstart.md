@@ -20,7 +20,7 @@ Si vous disposez déjà de cette installation, ouvrez la boutique et l’Admin d
 
 Créez un compte client ou connectez-vous avec le compte fourni. L’authentification utilise l’identité Customer native de Medusa. Demandez une entreprise avec des données synthétiques, par exemple Atelier Rivage. Avec la politique d’admission review par défaut, la demande reste en attente jusqu’à acceptation par le marchand. Un Customer connecté ne devient pas automatiquement Buyer autorisé de l’entreprise.
 
-![Carbon confirme que la demande entreprise attend la revue du marchand.](../assets/core/02-request-awaiting-review.png)
+![Manta confirme que la demande entreprise attend la revue du marchand.](../assets/core/02-request-awaiting-review.png)
 
 La demande est enregistrée ; l’accès entreprise reste en attente. Interface anglaise dans un environnement de test synthétique ; valeurs privées masquées. [Voir en taille réelle](../assets/core/02-request-awaiting-review.png).
 
