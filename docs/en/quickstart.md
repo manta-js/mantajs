@@ -38,8 +38,10 @@ The merchant checks the application before approval and invitation preparation. 
 
 From the company workspace, invite a second synthetic customer using an inbox controlled by the trial operator. Every active Buyer can invite; this does not depend on a company administrator role. Open the invitation in a separate customer session, authenticate with its intended email and accept. The colleague joins the same company. If trial email is unavailable, ask the maintainer to supply the invitation through the test environment.
 
-<a id="purchase"></a>
+<a id="4-first-company-order"></a>
 ## 4. Choose the company and order
+
+Following an older bookmark for the published packages? Use the [preserved first company order recipe](quickstart/published-packages.md#4-first-company-order). The steps below use the prepared application candidate.
 
 Choose Atelier Rivage in the workspace selector, open the catalogue and add an available product to its company cart. Verify the company, quantity, delivery address and price before using the supplied test payment method. The resulting order is a native Medusa Order linked to the company; confirm it in the storefront and Admin. Company carts and orders are shared with authorised colleagues.
 
@@ -53,3 +55,5 @@ Camille can open two authorised company workspaces or return to the personal acc
 ## Understand and develop
 
 Continue with [Manta concepts](manta/concepts.md), [invitations](manta/invitations.md), [purchasing](manta/purchasing.md) and [application development](manta/development.md). Keep the test order identifier when asking the maintainer for help; clean up synthetic accounts and orders according to the trial environment procedure.
+
+[Published package quickstart](quickstart/published-packages.md) preserves the complete manual setup and first company order recipe.

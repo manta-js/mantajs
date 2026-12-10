@@ -11,7 +11,7 @@ Share a company workspace through an invitation that each colleague accepts with
 <a id="before"></a>
 ## Before inviting
 
-Select the company workspace in Carbon and open **Team**. You must be an active Buyer and the Company must be active. The merchant must enable invitation issuance and configure the storefront acceptance URL. There are no Buyer roles to choose.
+Select the company workspace in Manta and open **Team**. You must be an active Buyer and the Company must be active. The merchant must enable invitation issuance and configure the storefront acceptance URL. There are no Buyer roles to choose.
 
 <a id="invite"></a>
 ## Create and share an invitation

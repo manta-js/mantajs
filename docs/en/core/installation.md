@@ -88,7 +88,7 @@ Core’s company pages, such as **Companies**, appear in the Admin menu. Dashboa
 
 The Quickstart walks you through creating a company, adding a buyer and placing its first order.
 
-[Follow the first company order walkthrough](../quickstart.md#4-first-company-order)
+[Follow the first company order walkthrough](../quickstart/published-packages.md#4-first-company-order)
 
 <a id="connect-your-storefront"></a>
 ## Connect your storefront

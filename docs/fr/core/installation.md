@@ -88,7 +88,7 @@ Les pages entreprise de Core, comme **Companies**, apparaissent dans le menu de 
 
 Le démarrage rapide vous accompagne pour créer une entreprise, ajouter un acheteur et passer sa première commande.
 
-[Suivre le parcours de première commande entreprise](../quickstart.md#4-first-company-order)
+[Suivre le parcours de première commande entreprise](../quickstart/published-packages.md#4-first-company-order)
 
 <a id="connect-your-storefront"></a>
 ## Raccorder votre boutique

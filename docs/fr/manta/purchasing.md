@@ -11,7 +11,7 @@ Sélectionnez un espace entreprise, préparez son panier et suivez sa commande. 
 <a id="prepare"></a>
 ## Préparer l’achat
 
-1. Connectez-vous et sélectionnez l’entreprise dans le sélecteur d’espace Carbon. Vérifiez son nom avant d’ajouter des produits.
+1. Connectez-vous et sélectionnez l’entreprise dans le sélecteur d’espace Manta. Vérifiez son nom avant d’ajouter des produits.
 2. Choisissez les produits et les quantités. Les prix du catalogue entreprise suivent les règles Medusa de cette entreprise et de ses groupes.
 3. Ouvrez le panier et vérifiez l’adresse de livraison, l’e-mail de contact, le téléphone et la devise. Les adresses entreprise sont partagées ; une adresse propre au panier ne réécrit pas le carnet de l’entreprise.
 4. Poursuivez avec la livraison et le paiement, vérifiez les totaux et passez la commande. Le fournisseur de paiement configuré dans votre environnement détermine cette étape.

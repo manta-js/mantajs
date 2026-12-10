@@ -21,7 +21,16 @@ Documents is a generic plugin maintained separately: [medusa-plugin-documents](h
 
 ```sh
 npm install --strict-peer-deps @mantajs/core@1.0.5
-npm install --strict-peer-deps @mantajs/dashboard@1.0.4 @mantajs/quotation@1.0.0 @mantajs/sales-proposals@1.0.0
+npm install --strict-peer-deps @mantajs/dashboard@1.0.4
+```
+
+Quotation and Sales Proposals are optional extensions. Add only the extension your project needs, after checking its compatibility guide.
+
+```sh
+# Optional buyer quote requests
+npm install --strict-peer-deps @mantajs/quotation@1.0.0
+# Optional merchant offers
+npm install --strict-peer-deps @mantajs/sales-proposals@1.0.0
 ```
 
 See each package's README/docs for prerequisites, registration, migrations, public APIs and support boundaries. The [documentation sources](docs/README.md) include all current public FR/EN guides and agent guidance; package-specific contracts live alongside each package. The website is [mantajs.com](https://mantajs.com/).

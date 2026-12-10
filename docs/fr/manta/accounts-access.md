@@ -32,9 +32,9 @@ Dans la liste actuelle de l’Admin, invitation_only porte le libellé « Mercha
 <a id="professional-form"></a>
 ## Le formulaire professionnel
 
-Carbon recueille les données de connexion et de contact de la personne ainsi que les informations légales et de facturation de l’entreprise dans le même parcours. L’application fournit la devise depuis sa configuration de région. Une demande en attente ne crée aucun rattachement entreprise actif.
+Manta recueille les données de connexion et de contact de la personne ainsi que les informations légales et de facturation de l’entreprise dans le même parcours. L’application fournit la devise depuis sa configuration de région. Une demande en attente ne crée aucun rattachement entreprise actif.
 
-![Camille saisit les informations légales et de facturation d’Atelier Rivage dans le formulaire professionnel Carbon.](../../assets/core/01-business-registration.png)
+![Camille saisit les informations légales et de facturation d’Atelier Rivage dans le formulaire professionnel Manta.](../../assets/core/01-business-registration.png)
 
 Le formulaire réel distingue les données personnelles et celles de l’entreprise. Le mot de passe est masqué. Interface anglaise dans un environnement de test synthétique ; valeurs privées masquées. [Voir en taille réelle](../../assets/core/01-business-registration.png).
 
@@ -55,7 +55,7 @@ Avant d’approuver, activez l’émission d’invitations et configurez l’URL
 <a id="existing-company"></a>
 ## Ajouter un accès à une entreprise existante
 
-Le marchand peut créer directement une entreprise dans **Companies**, compléter sa fiche et inviter des contacts sans fabriquer une demande d’admission. Les acheteurs existants utilisent **Team** dans Carbon pour inviter leurs collègues. [Suivre le parcours d’invitation](invitations.md).
+Le marchand peut créer directement une entreprise dans **Companies**, compléter sa fiche et inviter des contacts sans fabriquer une demande d’admission. Les acheteurs existants utilisent **Team** dans Manta pour inviter leurs collègues. [Suivre le parcours d’invitation](invitations.md).
 
 Le marchand peut aussi accorder un rattachement Buyer à un Customer existant par les contrôles Admin autorisés. **Create buyer** peut créer un contact Customer invité sans connexion ; cette action ne crée aucun mot de passe et n’envoie aucune invitation. Utilisez le parcours d’invitation pour donner à cette personne un accès Store.
 

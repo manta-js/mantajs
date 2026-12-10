@@ -13,6 +13,23 @@ Composez backend, Admin et boutique facultative, puis étendez la solution avec 
 
 Le CLI candidat assemble un monorepo client versionné avec backend Medusa et Admin. Il propose deux modes de commerce, B2B et mixte, et une boutique facultative. Il ne propose actuellement aucun choix de starter ou de plugin. La boutique possède un dépôt canonique par starter : manta-js/starter-manta est le premier. L’accès à ses sources suit la visibilité et la licence réelles du dépôt. Le CLI candidat n’est pas encore disponible via npm.
 
+## Créer et personnaliser un projet candidat
+
+Obtenez auprès du mainteneur l’archive préparée create-manta-app-0.3.0-fork.0.tgz et placez-la dans votre dossier de travail. Elle contient le snapshot applicatif épinglé et les packages candidats ; cet essai utilise une archive locale, pas une publication npm. Préparez Node 24.x, npm, Git 2.28 ou supérieur et une instance PostgreSQL locale démarrée. Le créateur interactif demande le nom du projet, le mode B2B ou mixte, la boutique facultative, l’email marchand et la configuration de la base. Choisissez une base de test isolée.
+
+```bash
+npx --package ./create-manta-app-0.3.0-fork.0.tgz create-manta-app my-shop
+# After stopping the initial development servers, restart them with:
+cd my-shop
+npm run dev
+```
+
+Le créateur installe et initialise le projet, puis démarre les serveurs de développement sélectionnés. Avec la boutique choisie, ouvrez http://localhost:8000 et l’Admin marchand sur http://localhost:9000/app. L’invitation marchande privée se trouve dans apps/backend/.starter/admin-invitation.txt. Utilisez-la pour définir le mot de passe marchand, puis suivez [le parcours d’essai](../quickstart.md). Après arrêt des serveurs initiaux, lancez npm run dev depuis le projet généré pour les redémarrer. Le téléchargement des dépendances et la disponibilité de la base influent sur la durée initiale.
+
+Pour une première personnalisation de la boutique, modifiez le titre et la description metadata dans apps/storefront/src/app/layout.tsx, puis rechargez le navigateur et vérifiez le titre de la page. La composition de la boutique se trouve dans apps/storefront/src/components/storefront.tsx ; l’entrée de route est apps/storefront/src/app/[[...slug]]/page.tsx. Ces chemins existent lorsque la boutique facultative est incluse. Conservez les contrôles d’autorisation et de contexte entreprise en personnalisant l’interface.
+
+Si l’installation échoue, conservez le projet généré, vérifiez apps/backend/.env et suivez le README généré pour rejouer l’étape concernée : npm ci avec un lock, npm run setup, puis npm run dev. Les mainteneurs construisent l’archive depuis les sources backend de mantajs et le dépôt starter-manta épinglé séparément ; le [README du créateur](https://github.com/manta-js/mantajs/tree/main/packages/create-manta-app#maintainer-packaging) décrit la procédure réelle d’assemblage des deux dépôts.
+
 <a id="components"></a>
 ## Comprendre les composants
 

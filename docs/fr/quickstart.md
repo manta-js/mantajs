@@ -38,8 +38,10 @@ Le marchand vérifie la demande avant l’approbation et la préparation de l’
 
 Depuis l’espace entreprise, invitez un second client synthétique avec une boîte contrôlée par l’opérateur de l’essai. Tout Buyer actif peut inviter ; cela ne dépend pas d’un rôle d’administrateur d’entreprise. Ouvrez l’invitation dans une autre session client, authentifiez-vous avec l’adresse attendue et acceptez. Le collègue rejoint la même entreprise. Si l’email de test n’est pas disponible, demandez au mainteneur l’invitation via l’environnement de test.
 
-<a id="purchase"></a>
+<a id="4-first-company-order"></a>
 ## 4. Choisir l’entreprise et commander
+
+Vous suivez un ancien favori pour les packages publiés ? Retrouvez [la recette conservée de première commande entreprise](quickstart/published-packages.md#4-first-company-order). Les étapes ci-dessous utilisent l’application candidate préparée.
 
 Choisissez Atelier Rivage dans le sélecteur d’espace, ouvrez le catalogue et ajoutez un produit disponible à son panier entreprise. Vérifiez entreprise, quantité, adresse de livraison et prix avant d’utiliser le paiement de test fourni. La commande résultante est un Order Medusa natif lié à l’entreprise ; retrouvez-le dans la boutique et l’Admin. Paniers et commandes entreprise sont partagés avec les collègues autorisés.
 
@@ -53,3 +55,5 @@ Camille peut ouvrir deux espaces entreprise autorisés ou revenir au compte pers
 ## Comprendre et développer
 
 Poursuivez avec [les concepts Manta](manta/concepts.md), [les invitations](manta/invitations.md), [les achats](manta/purchasing.md) et [le développement applicatif](manta/development.md). Conservez l’identifiant de commande de test pour demander de l’aide au mainteneur ; nettoyez comptes et commandes synthétiques selon la procédure de l’environnement d’essai.
+
+[Le démarrage des packages publiés](quickstart/published-packages.md) conserve la configuration manuelle complète et la recette de première commande entreprise.

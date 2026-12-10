@@ -11,7 +11,7 @@ Partagez un espace entreprise grâce à une invitation que chaque collègue acce
 <a id="before"></a>
 ## Avant d’inviter
 
-Sélectionnez l’espace entreprise dans Carbon et ouvrez **Team**. Votre rattachement Buyer et la Company doivent être actifs. Le marchand doit activer l’émission d’invitations et configurer l’URL d’acceptation de la boutique. Aucun rôle Buyer n’est à choisir.
+Sélectionnez l’espace entreprise dans Manta et ouvrez **Team**. Votre rattachement Buyer et la Company doivent être actifs. Le marchand doit activer l’émission d’invitations et configurer l’URL d’acceptation de la boutique. Aucun rôle Buyer n’est à choisir.
 
 <a id="invite"></a>
 ## Créer et partager une invitation

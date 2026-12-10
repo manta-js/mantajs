@@ -32,9 +32,9 @@ The current Admin dropdown calls invitation_only “Merchant invitations only”
 <a id="professional-form"></a>
 ## The professional application form
 
-Carbon collects the person’s login/contact details and the company’s legal and billing details in the same journey. The application supplies currency from its region configuration. A pending submission creates no active company membership.
+Manta collects the person’s login/contact details and the company’s legal and billing details in the same journey. The application supplies currency from its region configuration. A pending submission creates no active company membership.
 
-![Camille enters Atelier Rivage’s legal and billing details in Carbon’s professional registration form.](../../assets/core/01-business-registration.png)
+![Camille enters Atelier Rivage’s legal and billing details in Manta’s professional registration form.](../../assets/core/01-business-registration.png)
 
 The real form keeps personal and company details separate. The password is masked. English interface in a synthetic test environment; private values are masked. [Open full size](../../assets/core/01-business-registration.png).
 
@@ -55,7 +55,7 @@ Before approving, enable invitation issuance and configure the storefront accept
 <a id="existing-company"></a>
 ## Add access to an existing company
 
-The merchant can create a company directly in **Companies**, complete its details and invite contacts without creating an artificial admission request. Existing buyers can use **Team** in Carbon to invite their colleagues. [Follow the invitation walkthrough](invitations.md).
+The merchant can create a company directly in **Companies**, complete its details and invite contacts without creating an artificial admission request. Existing buyers can use **Team** in Manta to invite their colleagues. [Follow the invitation walkthrough](invitations.md).
 
 The merchant can also grant an existing Customer a Buyer membership through authorised Admin controls. **Create buyer** may create a guest Customer contact without a login; that action creates no password and sends no invitation. Use the invitation journey to give that person Store access.
 

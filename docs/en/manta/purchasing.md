@@ -11,7 +11,7 @@ Select a company workspace, prepare its cart and follow its order. Manta preserv
 <a id="prepare"></a>
 ## Prepare the purchase
 
-1. Sign in and select the company in Carbon’s workspace selector. Confirm the company name before adding products.
+1. Sign in and select the company in Manta’s workspace selector. Confirm the company name before adding products.
 2. Choose products and quantities. Company catalogue prices follow Medusa’s rules for that company and its groups.
 3. Open the cart and check its shipping address, contact email, phone and currency. Company addresses are shared; a cart-specific address does not rewrite the company address book.
 4. Continue through shipping and payment, review the final totals and place the order. Your environment’s configured payment provider determines the payment step.

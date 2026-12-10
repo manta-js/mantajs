@@ -8,6 +8,7 @@ The solution entry and trial guide describe the candidate Manta application. Pub
 | --- | --- | --- |
 | Manta documentation | [Manta documentation](en/index.md) | [Documentation Manta](fr/index.md) |
 | Quickstart | [Quickstart](en/quickstart.md) | [Démarrage rapide](fr/quickstart.md) |
+| Published package setup | [Manual setup and first company order](en/quickstart/published-packages.md) | [Configuration manuelle et première commande entreprise](fr/quickstart/published-packages.md) |
 | Understand Manta | [Understand Manta](en/manta/concepts.md) | [Comprendre Manta](fr/manta/concepts.md) |
 | Accounts and admission | [Accounts and admission](en/manta/accounts-access.md) | [Comptes et admission](fr/manta/accounts-access.md) |
 | Invite colleagues | [Invite colleagues](en/manta/invitations.md) | [Inviter des collègues](fr/manta/invitations.md) |
