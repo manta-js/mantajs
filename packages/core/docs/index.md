@@ -14,7 +14,7 @@ Read [what Core provides and when to adopt it](adoption.md), then [the domain an
 
 ## Try: see one complete journey
 
-[Try Manta in five minutes](guides/en/try-manta.md): submit a business application, approve it as the merchant, accept the invitation, and open the company workspace. Creating a login, approving an application and granting company access are three different events.
+[Try Manta in five minutes](guides/en/try-manta.md): submit a business application, approve it as the merchant, and open the company workspace. Creating a login precedes company access; approval grants the authenticated applicant an active Buyer membership.
 
 ## Understand: choose your question
 

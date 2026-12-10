@@ -69,7 +69,6 @@ export async function submitAdmission(owner: any, payload: any, customerId: stri
   return { admission_request: await owner.baseRepository_.serialize(request) };
 }
 export async function reviewAdmission(owner: any, id: string, input: { decision: string; actor: string; company_id?: string; reason?: string }, context: any) {
-  if (input.decision === "approve") assertInvitationIssuance(await admissionSettings(owner, context));
   await lock(owner, "b2b_admission_request", id, context);
   const request = await one(owner, "b2bAdmissionRequestService", { id }, context);
   if (request.status !== "pending") conflict("This request has already been reviewed");
@@ -91,17 +90,18 @@ export async function reviewAdmission(owner: any, id: string, input: { decision:
       metadata: { legal_name: payload.legal_name, vat_number: payload.vat_number ?? null, country_code: payload.country_code, admission_request_id: id },
       billing_address: { ...payload.billing_address, first_name: payload.contact.first_name, last_name: payload.contact.last_name, phone: payload.contact.phone ?? null },
     }, { actor: { type: "user", id: input.actor }, origin: "admin" }, context);
-    // Native create persists into the UnitOfWork. Invitation's plain company_id
-    // is a database FK, not an ORM relation, so flush its parent first without
+    // Persist the Company before grantBuyer acquires its row lock, without
     // committing or leaving this admission transaction.
     await context.transactionManager.flush();
     // Re-read the persisted entity in the same transaction so database defaults
     // (notably status) are hydrated. The creation helper returned a pre-flush DTO.
     company = await one(owner, "b2bCompanyService", { id: company.id }, context);
   }
-  const invitation = await createInvitation(owner, company.id, payload.contact.email, input.actor, 72, context);
+  const buyer = await owner.grantBuyer(company.id, request.customer_id, {
+    ...context, actor: { type: "user", id: input.actor }, origin: "admin",
+  });
   const [updated] = await service(owner, "b2bAdmissionRequestService").update([{ id, status: "approved", company_id: company.id, ...decision }], context);
-  return { admission_request: await owner.baseRepository_.serialize(updated), company: await owner.baseRepository_.serialize(company), ...invitation };
+  return { admission_request: await owner.baseRepository_.serialize(updated), company: await owner.baseRepository_.serialize(company), buyer };
 }
 export async function issueInvitation(owner: any, companyId: string, email: string, actor: string, hours: number, context: any, teamCustomerId?: string) {
   assertInvitationIssuance(await admissionSettings(owner, context));

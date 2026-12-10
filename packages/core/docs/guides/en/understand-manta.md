@@ -38,9 +38,9 @@ Company Store requests require a signed-in Customer, an active Buyer linking tha
 
 1. **Create or recover a login:** establish the person's native Customer identity.
 2. **Admit the business:** apply the merchant's registration policy to a new application.
-3. **Activate membership:** grant access through explicit invitation acceptance, immediate-mode registration or an authorized merchant membership operation.
+3. **Activate membership:** grant access through merchant application approval, immediate-mode registration, explicit invitation acceptance or an authorized merchant membership operation.
 
-In default review, a pending application has no Company or Buyer. Approval creates or explicitly selects the Company and prepares an invitation. The applicant becomes a Buyer after accepting with the matching authenticated email. [Follow the states](company-access.md#follow-the-default-review-journey).
+In default review, a pending application has no Company or Buyer. Approval creates or explicitly selects an active Company and activates the application's recorded Customer as a Buyer in the same transaction. The first applicant can then open its workspace. Invitations remain the entry path for additional people. [Follow the states](company-access.md#follow-the-default-review-journey).
 
 ## Equal company access in Core
 

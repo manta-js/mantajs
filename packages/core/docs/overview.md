@@ -18,7 +18,7 @@ A person can buy personally and represent several companies. Company retains add
 
 Active members of an active Company share its carts and history. A colleague can take over a cart; its historical creator is retained. Revocation blocks subsequent buyer calls with the existing session. It erases neither history nor a financial operation already in progress.
 
-Core provides [Company applications, merchant review and employee invitations](admission.md). Review is the default: an application creates neither a Company nor a Buyer. Merchant approval prepares an invitation; the recipient signs in natively and explicitly accepts before gaining membership. Immediate and invitation-only registration are persisted merchant settings. Every active Buyer of an active Company can view the team and invite colleagues to that Company, with no Buyer roles.
+Core provides [Company applications, merchant review and employee invitations](admission.md). Review is the default: an application creates neither a Company nor a Buyer. Merchant approval activates the recorded authenticated applicant as a Buyer in the same transaction. Invitations for additional people require native sign-in and explicit acceptance. Immediate and invitation-only registration are persisted merchant settings. Every active Buyer of an active Company can view the team and invite colleagues to that Company, with no Buyer roles.
 
 Company has one billing address and several shipping addresses. The phone number is address/transaction data; the order email is explicit. Company has no general `email`/`phone` fields. Addresses copied to Cart/Order and snapshots do not follow later address-book changes.
 

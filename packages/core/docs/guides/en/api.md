@@ -14,7 +14,7 @@ curl --fail-with-body "$MEDUSA_BACKEND_URL/store/b2b/me/companies" \
   -H "x-publishable-api-key: $MEDUSA_PUBLISHABLE_KEY"
 ```
 
-Company applications use [review by default](../../admission.md): submitting a request does not create active membership. Approval prepares an invitation; explicit authenticated acceptance grants access. All active Buyers have the same company access, without Buyer roles.
+Company applications use [review by default](../../admission.md): submitting a request does not create active membership. Approval activates the authenticated applicant as a Buyer. Invitations for additional people retain their explicit authenticated acceptance flow. All active Buyers have the same company access, without Buyer roles.
 
 ## Admin API
 
