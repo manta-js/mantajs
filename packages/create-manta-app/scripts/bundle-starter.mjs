@@ -22,7 +22,8 @@ const sourceTree=value(root,['rev-parse',`HEAD:${prefix}application`]);
 // never enter an archive. Each source repository remains independent.
 async function exportTree(cwd,revision,dest,subdirectory='') {
  await mkdir(dest,{recursive:true});
- const archive=git(cwd,['archive','--format=tar',subdirectory?`${revision}:${subdirectory}`:revision],null);
+ const repository=value(cwd,['rev-parse','--show-toplevel']);
+ const archive=git(repository,['archive','--format=tar',subdirectory?`${revision}:${subdirectory}`:revision],null);
  execFileSync('tar',['-xf','-','-C',dest],{input:archive});
 }
 const work=await mkdtemp(path.join(root,'.bundle-'));

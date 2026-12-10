@@ -8,10 +8,10 @@ const source=new URL('../',import.meta.url).pathname;
 test('assembles backend source and pinned independent storefront; rejects mismatch, runtime and tampering',async()=>{
  const root=await mkdtemp(path.join(tmpdir(),'manta-bundle-'));
  try {
-  const frontend=path.join(root,'storefront'),cli=path.join(root,'creator'),application=path.join(cli,'application');
+  const frontend=path.join(root,'storefront'),repository=path.join(root,'monorepo'),cli=path.join(repository,'packages/creator'),application=path.join(cli,'application');
   const git=(cwd,args)=>{const r=spawnSync('git',['-C',cwd,...args],{encoding:'utf8'});assert.equal(r.status,0,r.stderr);return r.stdout.trim();};
   const commit=cwd=>{git(cwd,['add','.']);git(cwd,['-c','user.name=Local Test','-c','user.email=test@example.test','commit','-qm','fixture']);return git(cwd,['rev-parse','HEAD']);};
-  await mkdir(frontend);await mkdir(cli);
+  await mkdir(frontend);await mkdir(cli,{recursive:true});
   for(const name of ['src','scripts','package.json'])await cp(path.join(source,name),path.join(cli,name),{recursive:true});
   await mkdir(path.join(application,'apps/backend'),{recursive:true});
   await writeFile(path.join(application,'package.json'),'{}');await writeFile(path.join(application,'apps/backend/package.json'),'{}');
@@ -20,7 +20,7 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   await writeFile(path.join(frontend,'.gitignore'),'node_modules/\n');
   git(frontend,['init','-q']);const revision=commit(frontend);
   await writeFile(path.join(cli,'storefront-source.json'),JSON.stringify({repository:'https://example.test/storefront.git',commit:revision}));
-  git(cli,['init','-q']);commit(cli);
+  git(repository,['init','-q']);commit(cli);
   const run=(file,args=[])=>spawnSync(process.execPath,[path.join(cli,'scripts',file),...args],{encoding:'utf8'});
   assert.notEqual(run('verify-bundle.mjs').status,0,'source checkout is not silently packable');
   const bundled=run('bundle-starter.mjs',[frontend]);assert.equal(bundled.status,0,bundled.stderr);
