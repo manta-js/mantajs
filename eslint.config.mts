@@ -41,6 +41,13 @@ export default [
     },
     rules: languageRules,
   },
+  // The application template is an independent consumer: configuration and
+  // guarded seed invariants use ordinary errors rather than HTTP errors.
+  // Keep the shared language checks; Core retains its Medusa error rule.
+  {
+    files: ["packages/create-manta-app/application/**"],
+    rules: { "@medusajs/use-medusa-error-not-generic-error": "off" },
+  },
   {
     files: ["**/*.cjs"],
     languageOptions: { sourceType: "commonjs", parserOptions: { sourceType: "commonjs" } },
