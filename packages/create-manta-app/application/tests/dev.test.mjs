@@ -11,11 +11,14 @@ test('dev stops server process groups even if npm exits before a server ignores 
 const dir=mkdtempSync(path.join(tmpdir(),'manta-dev-'));
 let child;const pids=[];
 try {
+ mkdirSync(path.join(dir,'scripts'));
+ for(const name of ['backend','storefront']){mkdirSync(path.join(dir,'apps',name),{recursive:true});writeFileSync(path.join(dir,'apps',name,'package.json'),'{}');}
+ cpSync(fileURLToPath(new URL('../scripts/dev.mjs',import.meta.url)),path.join(dir,'scripts/dev.mjs'));
  const pidFile=path.join(dir,'pids');
  const ignored=path.join(dir,'server.mjs');
  writeFileSync(ignored,`import fs from 'node:fs';process.on('SIGTERM',()=>{});fs.appendFileSync(${JSON.stringify(pidFile)},process.pid+'\\n');setInterval(()=>{},1000);`);
  writeFileSync(path.join(dir,'npm'),`#!${process.execPath}\nimport {spawn} from 'node:child_process';spawn(process.execPath,[${JSON.stringify(ignored)}],{stdio:'ignore'});setInterval(()=>{},1000);`,{mode:0o755});
- child=spawn(process.execPath,[fileURLToPath(new URL('../scripts/dev.mjs',import.meta.url))],{env:{...process.env,PATH:dir+':'+process.env.PATH},stdio:'ignore'});
+ child=spawn(process.execPath,[path.join(dir,'scripts/dev.mjs')],{env:{...process.env,PATH:dir+':'+process.env.PATH},stdio:'ignore'});
  const exit=new Promise(resolve=>child.once('exit',resolve));
  for(let i=0;i<80;i++) {if(existsSync(pidFile)){const found=readFileSync(pidFile,'utf8').trim().split('\n').map(Number);if(found.length===2){pids.push(...found);break;}}await delay(25);}
  assert.equal(pids.length,2,'both child servers started');child.kill('SIGTERM');await exit;
