@@ -1,0 +1,153 @@
+{
+  "native_build_config": {
+    "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/tsconfig.json",
+    "sha256": "954f14c3e77fc906e0acfc9910b69fa5cfc8de7f9da9262015439ceffdaf8b36",
+    "config": {
+      "compilerOptions": {
+        "target": "ES2021",
+        "esModuleInterop": true,
+        "module": "Node16",
+        "moduleResolution": "Node16",
+        "emitDecoratorMetadata": true,
+        "experimentalDecorators": true,
+        "skipLibCheck": true,
+        "skipDefaultLibCheck": true,
+        "declaration": false,
+        "sourceMap": false,
+        "inlineSourceMap": true,
+        "outDir": "./.medusa/server",
+        "rootDir": "./",
+        "jsx": "react-jsx",
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true,
+        "checkJs": false,
+        "strictNullChecks": true,
+        "strict": false,
+        "types": [
+          "*"
+        ]
+      },
+      "ts-node": {
+        "swc": true
+      },
+      "include": [
+        "**/*",
+        ".medusa/types/*"
+      ],
+      "exclude": [
+        "node_modules",
+        ".medusa/server",
+        ".medusa/admin",
+        "src/admin",
+        ".cache",
+        "jest.config.js"
+      ]
+    }
+  },
+  "version": "2.23.1",
+  "source": {
+    "version": "2.23.1",
+    "retrieved_at": "2026-12-02T15:02:31.678404+00:00",
+    "files": [
+      {
+        "path": "src/modules/cloud/index.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/modules/cloud/index.ts",
+        "sha256": "f50515eb0bf616e41ddd1b373449c97878e86dc38d6287c3944c60f906b42dbb",
+        "bytes": 204
+      },
+      {
+        "path": "src/modules/cloud/service.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/modules/cloud/service.ts",
+        "sha256": "883751dd0d9a11e515a5438937109343c7c049aeb304a7314f53c9eee94c6934",
+        "bytes": 7086
+      },
+      {
+        "path": "src/modules/cloud/models/cloud-announcement-preference.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/modules/cloud/models/cloud-announcement-preference.ts",
+        "sha256": "8750491d54ab12c02a85f548599cfa9e2eb16848ab95663b66f494a6d8e7897d",
+        "bytes": 354
+      },
+      {
+        "path": "src/types/index.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/types/index.ts",
+        "sha256": "45744b38e3f600a52c5f5d1c7a0a13f5b91a80758276eb58ef0a43faf4f96c1f",
+        "bytes": 2071
+      },
+      {
+        "path": "LICENSE",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/LICENSE",
+        "sha256": "cf67cc556c17e0b00dc0c74a3d71db8dec9aae98af747a2503803a640fba9bb5",
+        "bytes": 1402
+      },
+      {
+        "path": "src/types/rbac.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/types/rbac.ts",
+        "sha256": "502ee4dfa245da99dbe77270889c7215c4be5b918d87a05bd55cf7c204b60815",
+        "bytes": 182
+      }
+    ]
+  },
+  "compiler": {
+    "version": "6.0.3",
+    "options": {
+      "target": 8,
+      "module": 100,
+      "moduleResolution": 3,
+      "esModuleInterop": true,
+      "skipLibCheck": true,
+      "strictNullChecks": true,
+      "strict": false,
+      "noImplicitAny": false,
+      "useUnknownInCatchVariables": false,
+      "declaration": true,
+      "emitDeclarationOnly": true,
+      "rootDir": "src",
+      "outDir": "declarations"
+    }
+  },
+  "comparison": "TypeScript transpilation of official sources vs installed JS; AST printer removes comments/formatting only",
+  "runtime": [
+    {
+      "source": "src/modules/cloud/index.ts",
+      "installed": ".medusa/server/src/modules/cloud/index.js",
+      "installed_sha256": "f8558606945f6320f00443e62afe048cb043323347bc57cb922517a3cb6203a7",
+      "canonical_js_sha256": "5a6807e09a9c748099f776866960e41110e22accb12d28fc6575e690988157ca",
+      "equal": true
+    },
+    {
+      "source": "src/modules/cloud/service.ts",
+      "installed": ".medusa/server/src/modules/cloud/service.js",
+      "installed_sha256": "4fd291997c6a6e3123927e64378a713d9c7ca7a34fb84ebf5411abe580afc64d",
+      "canonical_js_sha256": "b6df5a8fc16f6aed536ec601d381454e1ec4ae4eddb94571db119d8edab2c549",
+      "equal": true
+    },
+    {
+      "source": "src/modules/cloud/models/cloud-announcement-preference.ts",
+      "installed": ".medusa/server/src/modules/cloud/models/cloud-announcement-preference.js",
+      "installed_sha256": "85ea1a1873c6f5f2c824d3c17305073a8223bb29a919f9fa5c9af2ab6c232a6d",
+      "canonical_js_sha256": "870aea7cb5248e0571442c4a648616695f44cb852386a645032eb3c9bfa5d121",
+      "equal": true
+    },
+    {
+      "source": "src/types/index.ts",
+      "installed": ".medusa/server/src/types/index.js",
+      "installed_sha256": "3724352306b2557197df289561e4108985c412b4a93c547da378b27c466f381d",
+      "canonical_js_sha256": "6d4657f4439c91c8e480cacf55b40d4261caddbc4524f0dfb4d9f5d1949973eb",
+      "equal": true
+    },
+    {
+      "source": "src/types/rbac.ts",
+      "installed": ".medusa/server/src/types/rbac.js",
+      "installed_sha256": "bbf750d471859ba9eb6d5614ea8095345bb8944b62e622d011754680e61e867d",
+      "canonical_js_sha256": "7564e1a2868990aee492394c9d40cc3eca0f91b29fbb6f161e09dcc234ad6d4e",
+      "equal": true
+    }
+  ],
+  "declarations": {
+    "modules/cloud/index.d.ts": "14fd2bde44b6977a27be48a27f912035eb556452a9b24e41d2a95ec01751c9a4",
+    "modules/cloud/models/cloud-announcement-preference.d.ts": "23758a2a4cf4e0849df78b396f6b6183403d03d28735da4b2972ca93a4353d61",
+    "modules/cloud/service.d.ts": "f6b95fb1841cc6ec79a8bc51092618c2f6a8214642b169c2904db326e448b5fa",
+    "types/index.d.ts": "9c3650587352de00b575d94c353bd845d76ece4b7f3c5fd19844cac095c7eb6c",
+    "types/rbac.d.ts": "0d096a09c136b455cb4d5542919b97aa18388e2a7c3ec2c9c5782b502aa32b45"
+  }
+}

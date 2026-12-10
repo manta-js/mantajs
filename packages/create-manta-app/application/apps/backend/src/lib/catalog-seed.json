@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "brand": "manta\u00ae",
+  "currency": "eur",
+  "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+  "editorial": "manta-editorial.webp",
+  "products": [
+    {
+      "id": "essential-tee",
+      "name": "The essential tee",
+      "collection": "The essentials",
+      "category": "T shirts",
+      "image": "manta-tee-black.webp",
+      "color": "Black",
+      "price": 39,
+      "tradePrice": 26,
+      "badge": "Essential"
+    },
+    {
+      "id": "studio-sweatshirt",
+      "name": "The studio sweatshirt",
+      "collection": "Studio 09",
+      "category": "Sweatshirts",
+      "image": "manta-sweatshirt.webp",
+      "color": "Charcoal",
+      "price": 89,
+      "tradePrice": 58,
+      "badge": "New"
+    },
+    {
+      "id": "white-tee",
+      "name": "The white tee",
+      "collection": "The essentials",
+      "category": "T shirts",
+      "image": "manta-tee-white.webp",
+      "color": "White",
+      "price": 39,
+      "tradePrice": 26
+    },
+    {
+      "id": "everyday-jogger",
+      "name": "The everyday jogger",
+      "collection": "The essentials",
+      "category": "Trousers",
+      "image": "manta-jogger.webp",
+      "color": "Grey",
+      "price": 74,
+      "tradePrice": 48
+    }
+  ]
+}

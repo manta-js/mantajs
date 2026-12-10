@@ -1,0 +1,20 @@
+{
+  "name": "manta-application-template",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "apps/backend",
+    "apps/storefront"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test:starter --workspace apps/backend && npm test --workspace apps/storefront",
+    "start": "npm run start --workspace apps/backend"
+  }
+}

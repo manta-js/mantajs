@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/medusajs/medusa",
+  "package": "packages/cli/create-medusa-app",
+  "version": "2.23.1",
+  "tag": "v2.23.1",
+  "commit": "c2e715d7ee2aafae72bf7d4866b8795536e968c5",
+  "license": "MIT; see retained upstream LICENSE",
+  "activeFork": {
+    "src/medusa/create-db.mjs": [
+      "src/utils/create-db.ts",
+      "src/utils/postgres-client.ts",
+      "src/utils/format-connection-string.ts"
+    ],
+    "src/medusa/project-paths.mjs": [
+      "src/utils/project-paths.ts"
+    ],
+    "src/manta-project-creator.mjs": [
+      "src/utils/project-creator/medusa-project-creator.ts"
+    ],
+    "src/process.mjs": [
+      "src/utils/process-manager.ts"
+    ]
+  },
+  "changes": [
+    "ESM JavaScript port with pg directly; no @medusajs/deps dependency",
+    "Manta phases, bundled/pinned template and full Manta composition",
+    "Manta merchant invitation, seed and storefront configuration through root setup",
+    "Local/external/Docker PostgreSQL; optional Redis and Docker Redis",
+    "No telemetry, upstream fact boxes or agent-plugin installation prompts",
+    "Private environment, bounded process groups and explicit failure/replay safeguards"
+  ],
+  "scope": "Targeted source fork/port, not an unchanged full clone of every upstream package. Retained raw files are provenance, active modules implement the fork.",
+  "rawSources": {
+    "src/utils/create-db.ts.txt": {
+      "source": "src/utils/create-db.ts",
+      "gitBlobSha": "fa891361bb27d04b8778af9c3589ab441509baa0",
+      "sha256": "280823c1880ce88fbccb32aa3634dd0110f6f2d428260980711a280356b64f2e"
+    },
+    "src/utils/project-paths.ts.txt": {
+      "source": "src/utils/project-paths.ts",
+      "gitBlobSha": "d01ac3db2fefdfd79e0f71c72b00e192434b22c2",
+      "sha256": "7dbaa198c5ba5748b9cbaf06a48ca34646a58bc4a3db821f4beb75768b972987"
+    },
+    "src/utils/project-creator/medusa-project-creator.ts.txt": {
+      "source": "src/utils/project-creator/medusa-project-creator.ts",
+      "gitBlobSha": "092474fc58ea4aaab0cb366ea91956cbc3e6829b",
+      "sha256": "a232696c017105d7b2933fb890b61dede1d6ddc8c502aa2b0b90a14271ad95af"
+    },
+    "src/utils/process-manager.ts.txt": {
+      "source": "src/utils/process-manager.ts",
+      "gitBlobSha": "33ced20595e48906941e2fd8ea6a5e59a92aea8e",
+      "sha256": "5fb7f6995c7b419d9dd46bda851434d64c6c70813cda65936061efb9c2c65e8e"
+    },
+    "src/utils/format-connection-string.ts.txt": {
+      "source": "src/utils/format-connection-string.ts",
+      "gitBlobSha": "af59ec39fd16ef6513c1a45289ea91b257370a27",
+      "sha256": "a6f970eb62d709c89a147681b55af9fd1632581e7d4cfabfbce933ca79e6d8f4"
+    },
+    "src/utils/postgres-client.ts.txt": {
+      "source": "src/utils/postgres-client.ts",
+      "gitBlobSha": "de924d0b6b357aebb2b259a65878623743edbe00",
+      "sha256": "a803f1946a269ad8e3dc3c1fa9c463ce980d8d23b5f5454a14005905df04e53f"
+    },
+    "LICENSE": {
+      "source": "LICENSE",
+      "gitBlobSha": "2bc747bf4b0a88864584b033fdeab86012a44c79",
+      "sha256": "cf67cc556c17e0b00dc0c74a3d71db8dec9aae98af747a2503803a640fba9bb5"
+    }
+  },
+  "snapshotNote": "TypeScript source snapshots use .ts.txt to avoid accidental compilation; bytes match the upstream Git blobs exactly."
+}

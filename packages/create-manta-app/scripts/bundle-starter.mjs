@@ -1,0 +1,101 @@
+import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile, mkdtemp } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkTemplate } from '../src/project.mjs';
+const storefront=process.argv[2];
+if(!storefront)throw new Error('Usage: node scripts/bundle-starter.mjs /path/to/starter-manta [/path/to/qualified-package-archives]');
+const root=fileURLToPath(new URL('../',import.meta.url));
+const absolute=path.resolve(storefront);
+const git=(cwd,args,encoding='utf8')=>execFileSync('git',['-C',cwd,...args],{encoding,maxBuffer:64*1024*1024});
+const value=(cwd,args)=>git(cwd,args).trim();
+const pin=JSON.parse(await readFile(path.join(root,'storefront-source.json'),'utf8'));
+if(!/^[a-f0-9]{40}$/.test(pin.commit)||!pin.repository)throw new Error('Missing pinned storefront provenance.');
+if(value(absolute,['rev-parse','HEAD'])!==pin.commit)throw new Error('Storefront HEAD differs from storefront-source.json. Check out the pinned commit.');
+if(value(absolute,['status','--porcelain','--untracked-files=all']))throw new Error('Commit or remove storefront changes before bundling.');
+const prefix=value(root,['rev-parse','--show-prefix']);
+const sourceCommit=value(root,['rev-parse','HEAD']);
+if(value(root,['status','--porcelain','--untracked-files=all','--','application','storefront-source.json']))throw new Error('Commit the backend sources and storefront pin before bundling.');
+const sourceTree=value(root,['rev-parse',`HEAD:${prefix}application`]);
+// Export tracked content only: ignored local dependencies and configuration can
+// never enter an archive. Each source repository remains independent.
+async function exportTree(cwd,revision,dest,subdirectory='') {
+ await mkdir(dest,{recursive:true});
+ const archive=git(cwd,['archive','--format=tar',subdirectory?`${revision}:${subdirectory}`:revision],null);
+ execFileSync('tar',['-xf','-','-C',dest],{input:archive});
+}
+const work=await mkdtemp(path.join(root,'.bundle-'));
+try {
+ const dest=path.join(work,'application');
+ await exportTree(root,sourceCommit,dest,`${prefix}application`);
+ try {await lstat(path.join(dest,'apps/storefront'));throw new Error('Backend source must not maintain a storefront mirror.');}catch(e){if(e.code!=='ENOENT')throw e;}
+ await exportTree(absolute,pin.commit,path.join(dest,'apps/storefront'));
+ await checkTemplate(dest);
+ try {
+  const target=path.join(dest,'SOURCE.json');
+  const origin=JSON.parse(await readFile(target,'utf8'));
+  origin.composition={backend:{repository:'https://github.com/manta-js/mantajs.git',commit:sourceCommit,sourcePath:`${prefix}application`,tree:sourceTree},storefront:{...pin,tree:value(absolute,['rev-parse','HEAD^{tree}'])}};
+  await writeFile(target,JSON.stringify(origin,null,2)+'\n');
+ }catch(error){if(error.code!=='ENOENT')throw error;}
+
+ // The standalone storefront's package metadata differs from the original
+ // workspace extraction. Preserve it and update the composed lock metadata.
+ const frontend=JSON.parse(await readFile(path.join(dest,'apps/storefront/package.json'),'utf8'));
+ for(const name of ['manta.json','manta-backend.json']) {
+  const target=path.join(dest,'locks',name);
+  try {
+   const lock=JSON.parse(await readFile(target,'utf8'));
+   if(name==='manta.json') {
+    const entry=lock.packages?.['apps/storefront'];
+    if(!entry)throw new Error('Composition lock is missing the storefront workspace.');
+    for(const field of ['dependencies','devDependencies','optionalDependencies','peerDependencies']) {
+     if(JSON.stringify(entry[field]||{})!==JSON.stringify(frontend[field]||{}))throw new Error(`Storefront ${field} differs from the qualified lock; refresh and qualify it before bundling.`);
+    }
+    for(const field of ['name','version','license','engines']) {
+     if(frontend[field]===undefined)delete entry[field];else entry[field]=frontend[field];
+    }
+    // npm identifies workspace links by the standalone package's current name.
+    for(const [key,entry] of Object.entries(lock.packages))if(key.startsWith('node_modules/')&&entry.link&&entry.resolved==='apps/storefront')delete lock.packages[key];
+    lock.packages[`node_modules/${frontend.name}`]={resolved:'apps/storefront',link:true};
+   }
+   await writeFile(target,JSON.stringify(lock,null,2)+'\n');
+  }catch(error){if(error.code!=='ENOENT')throw error;}
+ }
+ const transforms=[];
+ async function prepareIgnores(dir,prefix=''){
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+   const relative=path.posix.join(prefix,entry.name),target=path.join(dir,entry.name);
+   if(entry.isDirectory())await prepareIgnores(target,relative);
+   else if(entry.name==='.gitignore'){
+    try {await lstat(path.join(dir,'gitignore'));throw new Error('Starter contains duplicate gitignore files.');}catch(error){if(error.code!=='ENOENT')throw error;}
+    await rename(target,path.join(dir,'gitignore'));transforms.push({source:relative,bundled:path.posix.join(prefix,'gitignore')});
+   }
+  }
+ }
+ await prepareIgnores(dest);
+ const files={};
+ async function hash(dir,prefix=''){
+  for(const entry of (await readdir(dir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))){
+   const relative=path.posix.join(prefix,entry.name),target=path.join(dir,entry.name);
+   if(entry.isDirectory())await hash(target,relative);
+   else files[relative]=createHash('sha256').update(await readFile(target)).digest('hex');
+  }
+ }
+ await hash(dest);
+ const archives=process.argv[3],vendor=path.join(work,'vendor');
+ if(archives){
+  await mkdir(vendor);
+  for(const name of ['mantajs-core-1.1.0.tgz','mantajs-dashboard-1.0.5.tgz']){
+   const source=path.join(path.resolve(archives),name);
+   if(!(await lstat(source)).isFile())throw new Error('Candidate package must be a regular archive file.');
+   await cp(source,path.join(vendor,name));files[`../vendor/${name}`]=createHash('sha256').update(await readFile(path.join(vendor,name))).digest('hex');
+  }
+ }
+ // Replace the previous generated snapshot only after validating both sources.
+ await rm(path.join(root,'templates/application'),{recursive:true,force:true});await mkdir(path.join(root,'templates'),{recursive:true});
+ await rename(dest,path.join(root,'templates/application'));await rm(path.join(root,'vendor'),{recursive:true,force:true});
+ if(archives)await rename(vendor,path.join(root,'vendor'));
+ await writeFile(path.join(root,'starter-source.json'),JSON.stringify({repository:'https://github.com/manta-js/mantajs.git',commit:sourceCommit,applicationTemplate:{repository:'https://github.com/manta-js/mantajs.git',commit:sourceCommit,sourcePath:`${prefix}application`,tree:sourceTree},storefront:{...pin,snapshotTree:value(absolute,['rev-parse','HEAD^{tree}']),sourcePath:'.'},template:'application',transforms,files},null,2)+'\n');
+ console.log(`Bundled backend ${sourceCommit} and storefront ${pin.commit}: ${Object.keys(files).length} files.`);
+}finally{await rm(work,{recursive:true,force:true});}

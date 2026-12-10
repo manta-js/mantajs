@@ -26,3 +26,9 @@ packages/quotation/src/admin/shared/commerce/screens.js
 packages/quotation/src/admin/shared/commerce/PROVENANCE.json
 packages/sales-proposals/src/admin/shared/commerce/screens.js
 packages/sales-proposals/src/admin/shared/commerce/PROVENANCE.json
+
+# Generated CLI release composition; sources live in application/ and starter-manta.
+packages/create-manta-app/templates/
+packages/create-manta-app/starter-source.json
+packages/create-manta-app/vendor/
+*.tgz

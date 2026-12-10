@@ -1,0 +1,143 @@
+import { execFileSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
+import { randomBytes } from 'node:crypto';
+import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
+export const versions = { core:'1.1.0', dashboard:'1.0.5' };
+export const json = (value) => `${JSON.stringify(value,null,2)}\n`;
+export function validate(options) {
+  if (!options.name || options.name.length>100 || !/^[a-z0-9][a-z0-9-]*$/.test(options.name)) throw new Error('Use a lowercase project name with letters, numbers and hyphens.');
+  if (!['mixed','b2b'].includes(options.mode)) throw new Error('Mode must be b2b or mixed. Manta creates B2B commerce.');
+  if (!['local','docker','external'].includes(options.database)) throw new Error('Database must be local, docker or external.');
+  if (!Number.isInteger(options.dbPort) || options.dbPort<1024 || options.dbPort>65535 || [8000,9000].includes(options.dbPort)) throw new Error('Choose a database port from 1024 to 65535, other than 8000 or 9000.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(options.adminEmail)) throw new Error('Provide a valid admin email.');
+  if(options.dbName && !/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,62}$/.test(options.dbName))throw new Error('Database name must contain at most 63 letters, digits, underscores or hyphens.');
+  if(options.redisPort!==undefined && (!Number.isInteger(options.redisPort)||options.redisPort<1024||options.redisPort>65535||[8000,9000,options.dbPort].includes(options.redisPort)))throw new Error('Choose a distinct Redis port from 1024 to 65535.');
+  if(options.redisUrl){let url;try{url=new URL(options.redisUrl);}catch{throw new Error('Redis URL must use redis:// or rediss://.');}if(!['redis:','rediss:'].includes(url.protocol)||!url.hostname||url.hash||/[\r\n\0]/.test(options.redisUrl))throw new Error('Redis URL must use redis:// or rediss://.');options.redisUrl=url.href.replace(/[\\"']/g,char=>`%${char.charCodeAt(0).toString(16).toUpperCase()}`);}
+  if (options.databaseUrl) {
+    let url;
+    try { url = new URL(options.databaseUrl); } catch { throw new Error('DATABASE_URL must be a PostgreSQL connection URL.'); }
+    if (!['postgres:','postgresql:'].includes(url.protocol) || !url.hostname || url.pathname.length<2 || /[\r\n\0]/.test(options.databaseUrl)) throw new Error('DATABASE_URL must identify a PostgreSQL host and database.');
+    options.databaseUrl=url.href.replace(/[\\"']/g,char=>`%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+  }
+  if(options.database==='external' && !options.databaseUrl && options.install && !options.skipDb) throw new Error('Set DATABASE_URL for an existing dedicated database, or use --skip-db / --no-install.');
+}
+export async function assertNewDestination(dest) {
+  try { await lstat(dest); } catch(e) { if(e.code==='ENOENT') return; throw e; }
+  throw new Error('Destination already exists. Choose a new project directory.');
+}
+async function checkTree(dir,root=dir) {
+  for(const entry of await readdir(dir,{withFileTypes:true})) {
+    const target=path.join(dir,entry.name);
+    if(dir===root && entry.name==='.git' && entry.isDirectory())continue;
+    if(entry.isSymbolicLink()) throw new Error('Starter must not contain symbolic links.');
+    if(['.git','node_modules','.next','.medusa','.starter'].includes(entry.name) || (entry.name.startsWith('.env') && !['.env.example','.env.template'].includes(entry.name))) throw new Error('Starter contains runtime files; use a clean bundled starter.');
+    if(entry.isDirectory()) await checkTree(target,root);
+  }
+}
+export async function checkTemplate(template) {
+  try {
+    for(const dir of [getBackendDirectory(template),getStorefrontDirectory(template)]) JSON.parse(await readFile(path.join(dir,'package.json'),'utf8'));
+    JSON.parse(await readFile(path.join(template,'package.json'),'utf8'));
+    await checkTree(template);
+  } catch(e) {
+    if(e.code==='ENOENT') throw new Error('Manta starter is missing. Use a bundled CLI archive or --template-dir /path/to/application-template.');
+    throw e;
+  }
+}
+export async function checkPackages(options) {
+  if(!options.packagesDir) return;
+  for(const [name,version] of Object.entries(versions)) {
+    const stat=await lstat(path.join(options.packagesDir,`mantajs-${name}-${version}.tgz`));
+    if(!stat.isFile()) throw new Error('Local package archive must be a regular file.');
+  }
+}
+async function restoreGitignores(dir) {
+  for(const entry of await readdir(dir,{withFileTypes:true})) {
+    const target=path.join(dir,entry.name);
+    if(entry.isDirectory())await restoreGitignores(target);
+    else if(entry.name==='gitignore') {
+      try {await lstat(path.join(dir,'.gitignore'));throw new Error('Starter contains duplicate gitignore files.');}
+      catch(error){if(error.code!=='ENOENT')throw error;}
+      await rename(target,path.join(dir,'.gitignore'));
+    }
+  }
+}
+export async function scaffold(options) {
+  validate(options);
+  await checkTemplate(options.template);
+  await checkPackages(options);
+  const dest=path.resolve(options.cwd,options.name);
+  await assertNewDestination(dest);
+  await mkdir(dest,{mode:0o755}); // exclusive reservation, never overwrite another creator
+  try {
+    await cp(options.template,dest,{recursive:true,filter:source=>path.basename(source)!=='.git'});
+    if(options.storefront===false)await rm(getStorefrontDirectory(dest),{recursive:true,force:true});
+    await restoreGitignores(dest);
+    const root=JSON.parse(await readFile(path.join(dest,'package.json'),'utf8'));
+    root.name=options.name;
+    if(options.storefront===false)root.workspaces=root.workspaces.filter(workspace=>workspace!=='apps/storefront');
+    root.scripts ||= {};
+    root.scripts.test='npm run test:starter --workspace apps/backend'+(options.storefront===false?'':' && npm test --workspace apps/storefront');
+    await writeFile(path.join(dest,'package.json'),json(root));
+    const backendPath=path.join(getBackendDirectory(dest),'package.json');
+    const backend=JSON.parse(await readFile(backendPath,'utf8'));
+    for(const [name,version] of Object.entries(versions)) {
+      const key=`@mantajs/${name}`;
+      if(options.packagesDir) {
+        const filename=`mantajs-${name}-${version}.tgz`;
+        await mkdir(path.join(dest,'vendor'),{recursive:true});
+        await cp(path.join(options.packagesDir,filename),path.join(dest,'vendor',filename));
+        backend.dependencies[key]=`file:../../vendor/${filename}`;
+      } else backend.dependencies[key]=version;
+    }
+    await writeFile(backendPath,json(backend));
+    // Each supported local composition carries its own npm-generated lock.
+    let releaseLock;
+    if(options.packagesDir) {
+      try { releaseLock=JSON.parse(await readFile(path.join(options.template,'locks',options.storefront===false?'manta-backend.json':'manta.json'),'utf8')); }
+      catch(error) {if(error.code!=='ENOENT')throw error;}
+    }
+    if(releaseLock) {
+      if(!isDeepStrictEqual(releaseLock.packages?.['apps/backend']?.dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
+      releaseLock.name=options.name;releaseLock.packages[''].name=options.name;
+      releaseLock.packages[''].workspaces=root.workspaces;
+      await writeFile(path.join(dest,'package-lock.json'),json(releaseLock));
+    } else await rm(path.join(dest,'package-lock.json'),{force:true});
+    await rm(path.join(dest,'locks'),{recursive:true,force:true});
+    const secret=()=>randomBytes(32).toString('hex');
+    const postgresPassword=secret();
+    const databaseUrl=options.database==='docker' ? `postgres://manta:${postgresPassword}@127.0.0.1:${options.dbPort}/manta` : options.databaseUrl||'';
+    const env={DATABASE_URL:databaseUrl,JWT_SECRET:secret(),COOKIE_SECRET:secret(),PORT:'9000',FRONTEND_PORT:'8000',MANTA_PROFILE:options.mode,COMMERCE_MODE:options.mode==='b2b'?'b2b_only':'mixed',MANTA_COMPOSITION:'core',MANTA_DASHBOARD:'true',STARTER_BACKEND_URL:'http://localhost:9000',STARTER_STOREFRONT_URL:'http://localhost:8000',STORE_CORS:'http://localhost:8000',AUTH_CORS:'http://localhost:8000,http://localhost:9000',ADMIN_CORS:'http://localhost:9000'};
+    if(options.storefront===false){delete env.FRONTEND_PORT;delete env.STARTER_STOREFRONT_URL;env.STORE_CORS='';env.AUTH_CORS='http://localhost:9000';}
+    if(options.redisUrl)env.REDIS_URL=options.redisUrl;
+    else if(options.database==='docker')env.REDIS_URL=`redis://127.0.0.1:${options.redisPort||6379}`;
+    await writeFile(path.join(getBackendDirectory(dest),'.env'),Object.entries(env).map(([k,v])=>`${k}=${JSON.stringify(v)}`).join('\n')+'\n',{mode:0o600});
+    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:'starter-manta',storefront:options.storefront!==false,release:'0.3.0-fork.0',databaseName:options.dbName||null}));
+    if(options.database==='docker') {
+      await writeFile(path.join(dest,'.env'),`MANTA_PROJECT_ID=manta-${options.name}-${randomBytes(4).toString('hex')}\nPOSTGRES_PASSWORD=${postgresPassword}\nPOSTGRES_PORT=${options.dbPort}\nREDIS_PORT=${options.redisPort||6379}\n`,{mode:0o600});
+    } else await rm(path.join(dest,'compose.yaml'),{force:true});
+    let ignore='';
+    try { ignore=await readFile(path.join(dest,'.gitignore'),'utf8'); } catch(e) {if(e.code!=='ENOENT')throw e;}
+    await writeFile(path.join(dest,'.gitignore'),ignore+'\n.env\n.env.*\n!.env.example\n!.env.template\nnode_modules/\n.next/\n.medusa/\n.starter/\n');
+    return dest;
+  } catch(e) { await rm(dest,{recursive:true,force:true}); throw e; }
+}
+
+export function checkGit() {
+  try {
+    const output=execFileSync('git',['--version'],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
+    const version=output.match(/git version (\d+)\.(\d+)/);
+    if(!version||Number(version[1])<2||(Number(version[1])===2&&Number(version[2])<28))throw new Error('Unsupported Git version');
+  } catch {throw new Error('Git >=2.28 is required before creating a database or project. Install or update Git and rerun the creator.');}
+}
+export function versionProject(dest) {
+  try {
+    execFileSync('git',['init','--quiet','--initial-branch=main'],{cwd:dest,stdio:'pipe'});
+    execFileSync('git',['add','.'],{cwd:dest,stdio:'pipe'});
+    execFileSync('git',['-c','commit.gpgsign=false','-c','user.name=Manta Creator','-c','user.email=creator@example.test','commit','--quiet','-m','Create Manta application'],{cwd:dest,stdio:'pipe'});
+  } catch {
+    throw new Error('Git initialization failed. Your database and project, including private apps/backend/.env, are preserved. In the generated project run: git init && git add . && git commit -m "Create Manta application". Then resume npm ci and npm run setup; do not recreate the database.');
+  }
+}
