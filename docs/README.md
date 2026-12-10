@@ -2,12 +2,18 @@
 
 `en/` and `fr/` are the canonical, editable Markdown sources for the current public guides. They include the published installation examples, APIs, concepts, compatibility and release notes. Each page records its language and public URL in frontmatter. Root-relative documentation links have been adapted for reading the sources in the repository; published media remain linked to mantajs.com.
 
-This initial import preserves the documentation published on mantajs.com on December 9, 2026. The introduction also retains the architecture labels shown in the HTML page. Planned products mentioned in that published roadmap are not part of this repository’s four-package distribution.
+The solution entry and trial guide describe the candidate Manta application. Published package installation and API references retain their existing contracts. Updating these source files does not deploy mantajs.com. Start by discovering Manta, trying a prepared installation, understanding the customer journey, then developing its components.
 
 | Guide | English | Français |
 | --- | --- | --- |
 | Manta documentation | [Manta documentation](en/index.md) | [Documentation Manta](fr/index.md) |
 | Quickstart | [Quickstart](en/quickstart.md) | [Démarrage rapide](fr/quickstart.md) |
+| Understand Manta | [Understand Manta](en/manta/concepts.md) | [Comprendre Manta](fr/manta/concepts.md) |
+| Accounts and admission | [Accounts and admission](en/manta/accounts-access.md) | [Comptes et admission](fr/manta/accounts-access.md) |
+| Invite colleagues | [Invite colleagues](en/manta/invitations.md) | [Inviter des collègues](fr/manta/invitations.md) |
+| Personal and company contexts | [Personal and company contexts](en/manta/commerce-modes.md) | [Contextes personnel et entreprise](fr/manta/commerce-modes.md) |
+| Catalogue, carts and orders | [Catalogue, carts and orders](en/manta/purchasing.md) | [Catalogue, paniers et commandes](fr/manta/purchasing.md) |
+| Develop and compose | [Develop and compose](en/manta/development.md) | [Développer et composer](fr/manta/development.md) |
 | Manta Core | [Manta Core](en/core.md) | [Manta Core](fr/core.md) |
 | Install Core | [Install Core](en/core/installation.md) | [Installer Core](fr/core/installation.md) |
 | Core concepts | [Core concepts](en/core/concepts.md) | [Les concepts de Core](fr/core/concepts.md) |

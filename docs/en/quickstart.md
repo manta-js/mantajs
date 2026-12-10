@@ -1,170 +1,55 @@
 ---
-title: "Quickstart"
-lang: "en"
-publicURL: "https://mantajs.com/docs/quickstart/"
-sourceRevision: "633cdd3444384a2425907e6d635c57c5abead8ed"
-markdownURL: "https://mantajs.com/docs/quickstart.md"
+title: "Try Manta"
+lang: en
+status: candidate-preview
 ---
 
-# Quickstart
+# Try Manta
 
-Source: https://mantajs.com/docs/quickstart/
+Follow a first company purchase on a prepared candidate installation. Allow about five minutes once the application and test accounts are ready.
 
-Install Core in your Medusa application, optionally add Dashboard, then create a company, authorise a buyer and place a first order from the merchant Admin.
+<a id="availability"></a>
+## Prepare your trial
 
-<a id="before-you-start"></a>
-## Before you start
+The project creator is not published on npm yet. The candidate pairs Core 1.1.0 and Dashboard 1.0.5 with the Manta storefront. Request a prepared B2B or mixed installation from the maintainer: storefront URL, Admin URL, synthetic customer and merchant credentials, test catalogue and test payment method. Use only its test data. There is no public demo or production setup promised by this guide.
 
-You need a working Medusa application. If you haven’t created one yet, follow [Create Medusa App](https://docs.medusajs.com/resources/create-medusa-app). Check the [supported versions](compatibility.md) before installing.
+If you already have this installation, open its storefront and Admin in separate browser sessions. To integrate the published packages into an existing Medusa project instead, use [Core installation](core/installation.md) and [Dashboard installation](dashboard/installation.md). Those references describe the published versions, not this application candidate.
 
-<a id="1-install-core"></a>
-## 1. Install Core
+<a id="account"></a>
+## 1. Sign in and request a company
 
-<a id="1-install-core-0"></a>
-### Install the package
+Create a customer account or sign in with the supplied customer. Authentication uses native Medusa Customer identity. Request a company using synthetic details such as Atelier Rivage. With the default review admission policy, the request remains pending until the merchant accepts it. A signed in Customer is not automatically an authorised company Buyer.
 
-In your Medusa application directory, run:
+![Carbon confirms the company application is awaiting merchant review.](../assets/core/02-request-awaiting-review.png)
 
-```bash
-npm install @mantajs/core@1.0.5
-```
+The request is recorded; company access is still pending. English interface in a synthetic test environment; private values are masked. [Open full size](../assets/core/02-request-awaiting-review.png).
 
-<a id="1-install-core-3"></a>
-### Register Core
+<a id="review"></a>
+## 2. Admit the company in the Admin
 
-In `medusa-config.ts`, add Core to the `plugins` array inside `defineConfig`. Create the array if needed and keep your other entries. Core has no mandatory configuration options. The excerpt below shows where it belongs; merge it into your existing configuration.
+Sign in to the Admin with the merchant User account. Find the pending company request and approve it. Approval prepares the company and invitation. In the customer session, open that invitation, authenticate with its intended email and accept it to activate Buyer membership. Refresh the company workspace: the admitted company and its active Buyer can now purchase. If the installation uses immediate, admission is immediate; invitation_only requires an invitation. Read [accounts and access](manta/accounts-access.md) for these policies.
 
-medusa-config.ts
+![Merchant view of Atelier Rivage’s admission request in the native Medusa Admin.](../assets/core/03-merchant-request-review.png)
 
-```typescript
-// medusa-config.ts
-import { defineConfig } from "@medusajs/framework/utils"
+The merchant checks the application before approval and invitation preparation. English interface in a synthetic test environment; private values are masked. [Open full size](../assets/core/03-merchant-request-review.png).
 
-module.exports = defineConfig({
-  // Keep your existing application configuration here.
-  plugins: [
-    // Keep your other plugins here.
-    { resolve: "@mantajs/core", options: {} },
-  ],
-})
-```
+<a id="invite"></a>
+## 3. Invite a colleague
 
-<a id="1-install-core-6"></a>
-### Run the migrations
+From the company workspace, invite a second synthetic customer using an inbox controlled by the trial operator. Every active Buyer can invite; this does not depend on a company administrator role. Open the invitation in a separate customer session, authenticate with its intended email and accept. The colleague joins the same company. If trial email is unavailable, ask the maintainer to supply the invitation through the test environment.
 
-Before the first migration of an existing database, back it up, restore it in isolation and test the migration on that copy. Preserve the application configuration and other plugins.
+<a id="purchase"></a>
+## 4. Choose the company and order
 
-Create Core’s database tables and module links (relationships between Core records and native Medusa records):
+Choose Atelier Rivage in the workspace selector, open the catalogue and add an available product to its company cart. Verify the company, quantity, delivery address and price before using the supplied test payment method. The resulting order is a native Medusa Order linked to the company; confirm it in the storefront and Admin. Company carts and orders are shared with authorised colleagues.
 
-```bash
-npx medusa db:migrate
-```
+In mixed mode, switch back to personal shopping and verify its separate cart. In B2B mode, the personal area offers profile and company access, without a personal purchasing journey. An unapproved or revoked Buyer must not regain company purchasing through a saved link. If checkout fails, verify admission, the selected company, stock and test payment configuration before retrying.
 
-Core supplies the private `b2b_company` index for the Companies directory. Medusa 2.23.1 enables PostgreSQL Search by default: normal `db:migrate` creates the index, then shared/worker startup fills it in the background. No additional Core-specific configuration or first-install reindex script is required. Keep Search enabled and check initialization errors; disabling it breaks the directory. This private Admin index must not be exposed through Store.
+![Atelier Rivage’s company catalogue with the workspace selector open.](../assets/core/05-company-catalog.png)
 
-<a id="2-install-dashboard"></a>
-## 2. Install Dashboard (optional)
-
-Dashboard is optional: Core’s company pages also work in the native Medusa Admin. Install Dashboard for its B2B or mixed navigation.
-
-<a id="2-install-dashboard-1"></a>
-### Install the package
-
-```bash
-npm install @mantajs/dashboard@1.0.4
-```
-
-<a id="2-install-dashboard-3"></a>
-### Configure the Admin
-
-Import `withB2BDashboard` in `medusa-config.ts`. This configuration function takes your existing `admin` options and selects Manta Dashboard for the build. Pass those options inside `defineConfig`, keeping any Vite function, `backendUrl` and `storefrontUrl`. If there is no `admin` property, add `admin: withB2BDashboard({})`.
-
-medusa-config.ts
-
-```typescript
-// medusa-config.ts
-import { defineConfig } from "@medusajs/framework/utils"
-import { withB2BDashboard } from "@mantajs/dashboard/config"
-
-module.exports = defineConfig({
-  // Keep your existing application configuration and plugins here.
-  admin: withB2BDashboard({
-    // Keep your existing admin options here.
-  }),
-})
-```
-
-Dashboard replaces the Admin during the build. Do not add it to `plugins`; it has no database migration.
-
-Use the Dashboard version matching your Core version; see [compatibility](compatibility.md).
-
-<a id="3-build-and-start"></a>
-## 3. Build and start
-
-Build the application, then start the development server:
-
-```bash
-npx medusa build
-npx medusa develop
-```
-
-Open your usual Medusa Admin URL (`http://localhost:9000/app` with the default local setup) and sign in. Core’s company pages, such as **Companies**, appear in the Admin menu. Dashboard organises these entries according to the commerce mode.
-
-<a id="4-first-company-order"></a>
-## 4. First company order
-
-Your store needs its usual Medusa settings: a region and currency, a sales channel, priced products with stock, shipping and payment. If needed, use the [Medusa Merchant Guide](https://docs.medusajs.com/user-guide).
-
-In the default native Admin without Dashboard, product creation has an [accessibility limitation](core/compatibility.md); pointer-based creation remains possible.
-
-> These screenshots use Dashboard’s B2B navigation. Without Dashboard, open Core’s own Companies entry in the native Admin.
-
-![Unfiltered Companies list showing Company A and Company B, with the Employees column and Create company button.](https://mantajs.com/docs/images/core-companies-1.0.3-dashboard.png)
-
-Companies directory with synthetic Company A and Company B. Manta Core 1.0.3 and Dashboard 1.0.3 on Medusa 2.23.1. The list retains its **Employees** column.
-
-1. Open Core’s **Companies** entry in the Admin and create a company with its billing address and currency. Choose the currency of an existing region. With Dashboard, Companies appears in the B2B navigation.
-2. On the company page, open **Buyers** and choose **Add existing customers**. Search for and select the customer who already has a store account. This adds their buyer membership for the company.
-3. Open Core’s **Draft Orders** entry and create a draft for this company. With Dashboard, drafts are under B2B **Orders**. Choose a region in the company’s currency and a sales channel, add an in-stock priced variant, then select shipping.
-4. Enter a contact email and delivery phone number, then convert the draft into an order. Open the order and check its company and totals. Continue with Medusa’s usual payment and fulfilment steps.
-
-**Create buyer** creates a guest contact, not a store login or invitation. To authorise an existing store account, use **Add existing customers**. Registering later with the same email does not automatically transfer the guest contact’s membership.
-
-![Company A details with Buyers, Create buyer, Add existing customers, a registered buyer and shared shipping address.](https://mantajs.com/docs/images/core-company-buyers-1.0.3-dashboard.png)
-
-Company A with the **Buyers** card and its **Create buyer** and **Add existing customers** actions. Manta Core 1.0.3 and Dashboard 1.0.3 on Medusa 2.23.1; synthetic data.
-
-The **Account** column reflects native `has_account`: **Registered** for true, **No store account** for false, and — when absent. Adding a guest contact does not create authentication credentials. Company membership is managed on this Company page, without a separate membership widget on the Customer profile.
-
-<a id="5-choose-your-commerce-mode"></a>
-## If you installed Dashboard: choose a commerce mode
-
-With Manta Dashboard installed, open **Settings → Commerce**. Select **B2C and B2B** for personal and company commerce, or **B2B only** for company purchasing. Both modes use the same Medusa catalogue, inventory, taxes and fulfilment. Core stores the mode; Dashboard uses it to organise navigation.
-
-The mode changes Admin navigation and Store access: `b2b_only` closes the native public catalog and personal checkout while preserving identity, admission and invitation bootstrap. Company purchases still require current Buyer authorization. See [Commerce modes](dashboard/commerce-modes.md).
+Camille can open two authorised company workspaces or return to the personal account. English interface in a synthetic test environment; private values are masked. [Open full size](../assets/core/05-company-catalog.png).
 
 <a id="next"></a>
-## Next
+## Understand and develop
 
-[Understand companies and buyers](core/concepts.md)
-
-[Connect your storefront with the Core API](core/api.md)
-
-[Configure Dashboard commerce modes](dashboard/commerce-modes.md)
-
-<a id="build-with-agents"></a>
-## Develop with AI
-
-Connect your development assistant to the Manta MCP to use the documentation while you build. Your assistant can find installation guides, APIs and examples for your integration.
-
-In your assistant’s MCP settings, add an HTTP server named `manta` with this URL:
-
-Manta MCP
-
-```text
-https://mantajs.com/mcp
-```
-
-Once connected, ask it for example:
-
-“Help me install Manta Core in my Medusa application using the Manta documentation.”
+Continue with [Manta concepts](manta/concepts.md), [invitations](manta/invitations.md), [purchasing](manta/purchasing.md) and [application development](manta/development.md). Keep the test order identifier when asking the maintainer for help; clean up synthetic accounts and orders according to the trial environment procedure.
