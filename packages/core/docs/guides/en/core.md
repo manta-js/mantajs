@@ -1,31 +1,21 @@
 # Core overview
 
-Learn how companies, buyers, groups and commerce contexts fit together.
+[Discover Manta Core](../../index.md), [try company access in five minutes](try-manta.md), then [understand people and companies](understand-manta.md).
 
-@mantajs/core 1.0.5 · Medusa 2.23.1
+These guides describe the **unreleased Core 1.1.0 candidate** for Medusa 2.23.1. Historical npm1.0.5 installation instructions do not provide the new admission and invitation journeys.
 
 ## Company, Customer, Buyer
 
-A Company is a purchasing account. A Customer is an individual. A Buyer links a Customer to a Company and determines their access to that company’s resources. A Company Group groups companies for commercial conditions.
+A Company is a purchasing account. A native Customer is a person. A Buyer links one Customer to one Company; membership and Company must be active. One person can represent several companies. CompanyGroups define commercial audiences, without inherited access.
 
-## Create a buyer or authorize an account
+## Create a contact or grant access
 
-From a Company’s **Buyers** section, **Create buyer** creates a guest contact without a store account or login. Use **Add existing customers** to authorize an existing registered Customer account. Later Store registration does not automatically claim the guest membership. **Account** displays the native account status when available. See [Buyer contracts](../../api.md#buyer-contact-and-store-account) for the distinction and duplicate-email refusal.
+In a Company's Buyers section, Create buyer creates a guest Customer contact without a login. Add existing customers grants membership to an existing Customer. Neither action creates a password or sends an invitation by itself.
+
+Normal registration does not automatically claim a guest identity. The [invited identity claim](../../admission.md) supports the unambiguous single guest Customer through native email/password authentication. The recipient then signs in and explicitly accepts; claim alone creates no Buyer.
 
 ## Personal and company purchases
 
-Personal shopping uses Medusa’s Store APIs. Company shopping starts in a company-scoped Store route. Keep the company context per cart and per browser tab. The server checks membership and carries the attribution into the order.
+The application offers personal shopping in mixed mode and company shopping through company-scoped APIs. Core checks current membership and preserves attribution. B2B-only enforces its separate public-shopping policy. See [commerce modes](commerce-and-orders.md).
 
-## Install Core
-
-Start with a working Medusa 2.23.1 application. Run `npm install @mantajs/core@1.0.5`, add this entry to the existing `plugins` array in `medusa-config.ts`, keeping the other entries, then run `npx medusa db:migrate`.
-
-```ts
-{ resolve: "@mantajs/core", options: {} }
-```
-
-## References
-
-- [Installation](../../installation.md)
-- [Data](../../data.md)
-- [Compatibility](../../compatibility.md)
+For technical setup of existing applications, use the separate [installation reference](../../installation.md) and [compatibility](../../compatibility.md).

@@ -11,7 +11,8 @@ Write down four elements for the need: **expected outcome**, **actor** (buyer Cu
 | Need | Entry point to choose | Contract / example |
 | --- | --- | --- |
 | Personal purchase | Native Store routes without B2B markers; no artificial Company attachment. | [Native route effects](api.md), [personal/A/B](use-cases.md). |
-| Open an account from the Store | Authenticated Customer: `POST /store/b2b/me/companies`, then use the returned Company. Registration attaches only the current Customer. | [Account and catalog](api.md), [first registration and checkout](use-cases.md). |
+| Apply for a Company from the Store | Authenticated native Customer: `POST /store/b2b/admission-requests` (or the historical `/store/b2b/me/companies` body). Default review returns only a pending request; after merchant approval, explicitly accept the invitation before using the Company. Immediate mode returns Company/Buyer; invitation-only refuses intake. | [Admission policy and lifecycle](admission.md), [first registration and checkout](use-cases.md). |
+| Invite a colleague | Any active Buyer of an active Company: `POST /store/b2b/companies/:company_id/invitations`; the recipient signs in natively and explicitly accepts the private link. | [Team contracts](admission.md#company-team-in-the-storefront); no Buyer role required. |
 | Prepare a Company by merchant decision | Authorized User: `POST /admin/b2b/companies`, then `POST /admin/b2b/companies/:company_id/buyers` with an existing native Customer. | [Admin API](api.md), [quickstart](index.md). |
 | Find the Customer’s accounts | Paginated `GET /store/b2b/me/companies`; choose a returned ID for the journey. | [API](api.md). |
 | Buy for an existing Company | `/store/b2b/companies/:company_id` routes: products → cart → items → shipping → payment session → complete → Order detail. | [Complete Store journey](use-cases.md), [API](api.md) schemas. |
@@ -29,7 +30,7 @@ Write down four elements for the need: **expected outcome**, **actor** (buyer Cu
 ## Minimum sequence for the outcome
 
 1. Install the exact archive, align peers, migrate and start as described in [installation](installation.md). Prepare only the native resources the journey needs: region/currency, channel/key, product/stock, shipping/provider for checkout.
-2. For the merchant journey, follow the [README](index.md): Company → Buyer → Order. For the Store journey, follow the [Store example](use-cases.md): Company registration → catalog → Cart → shipping/payment → Order. If the account exists, start with `GET /store/b2b/me/companies`; do not recreate it.
+2. For the merchant journey, follow the [README](index.md): Company → Buyer → Order. For the default Store journey, follow the [Store example](use-cases.md): application → merchant review → invitation acceptance → Company catalog → Cart → shipping/payment → Order. If membership already exists, start with `GET /store/b2b/me/companies`; do not recreate the account.
 3. Verify Order details and native effects, then third-party, other-Company and revocation refusals with a retained token. Also verify the native personal path and affected lists/exports.
 4. Add only the requested policy or extension. Replay its direct access, lists, mutations, payments and exports; checking the screen alone does not close competing APIs.
 

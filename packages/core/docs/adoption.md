@@ -16,10 +16,10 @@ These names identify test compositions, not plugin options. The [verification st
 
 | Use case | Core provides | Application or add-on responsibility |
 | --- | --- | --- |
-| Public + Company (`company-shop`) | Native personal purchasing, Company registration by an authenticated Customer, colleagues and shared resources. | The same public price may still apply. Membership implies neither professional approval nor a discount; the application chooses its interface. |
-| Private reseller portal (`reseller-portal`) | Company, members, commercial groups and pricing/promotion context. | Admission, reseller approval, catalog access and closing public/native paths. Also protect Store Company registration; a channel alone does not make the portal private. |
+| Public + Company (`company-shop`) | Native personal purchasing, Company applications with merchant review by default, employee invitations and shared resources. | Build the application and acceptance interface. The same public price may still apply; membership grants no automatic discount. |
+| Private reseller portal (`reseller-portal`) | Company, reviewed or invitation-only admission, members, commercial groups, pricing/promotion context and persisted `b2b_only` commerce mode. | Choose admission criteria, configure the acceptance URL and catalog policy, and verify application/native access paths. A channel alone does not make the portal private. |
 | Retail and professional (`retail-reseller`) | One person buys in both contexts without turning their personal group into Company pricing. | Context selection, channels/catalogs and commercial audiences, separate caches; verify competing native paths. |
-| Supplier with quotations (`professional-supplier`) | Business accounts, native terms and assigned Draft Orders. | Bilateral negotiation with publication, revision and expiration uses Proposition Management. Company Payment Options and Bank Transfer complement terms/payments as needed; Core alone does not provide these features. |
+| Supplier with quotations (`professional-supplier`) | Business accounts, assigned native Draft Orders and the shared bilateral negotiation backend with publication, revision and expiration. | Quotation and Sales Proposals activate their origins and supply business UI. Payment terms and bank transfer need their own integrations and qualification. |
 | Mixed commerce (`complete-commerce`) | The same Company attribution and B2C/B2B boundaries within the composition. | Assemble the necessary add-ons and qualify their journeys together. This name promises neither every B2B business model nor Weight Shipping/Consignment interfaces. |
 
 Concrete recipes and their refusals are in [use cases](use-cases.md). The [integration map](integration-recipes.md) identifies public entry points.
@@ -29,10 +29,10 @@ Concrete recipes and their refusals are in [use cases](use-cases.md). The [integ
 | Layer | Responsibility |
 | --- | --- |
 | Native Medusa | Customer/User, catalog, Pricing, Promotion, taxes, stock, payments, fulfillment, Order and the Draft engine. Core passes commercial context and preserves their calculations/workflows. |
-| Core | Company/addresses, Buyer, commercial CompanyGroups, durable Cart/Order attribution, creator/actor, sharing, Company protections and list/export segmentation. Admin provides B2B spaces and reuses native details/actions. |
-| Application policy | Private admission, professional approval, account-selection interface, catalog visibility, chosen commercial terms, providers and backend-integration authorization. Core does not decide who deserves a discount. |
-| Add-ons | Bilateral quotations, Company payment terms, bank transfer, weight-based shipping or consignment according to their contracts and qualified compositions. Installing an add-on does not automatically qualify all its journeys. |
-| Required extension | Invitations, distinct buyer roles, author/department restrictions, Company purchasing budgets, approvals, holding/subsidiaries or inheritance. Define permissions, data, bypass paths and recovery before announcing them. |
+| Core | Company/addresses, Buyer, commercial CompanyGroups, admission requests/review, employee invitations, durable Cart/Order attribution, creator/actor, sharing, Company protections and list/export segmentation. Admin provides B2B spaces and reuses native details/actions. |
+| Application policy | Admission criteria and registration setting, application/acceptance and account-selection interfaces, catalog visibility, chosen commercial terms, native notification provider/template and backend-integration authorization. Core does not decide who deserves a discount. |
+| Add-ons | Quotation/Sales Proposals UI and origin activation, Company payment terms, bank transfer, weight-based shipping or consignment according to their contracts and qualified compositions. Installing an add-on does not automatically qualify all its journeys. |
+| Required extension | Distinct buyer roles, author/department restrictions, Company purchasing budgets, purchase approvals, holding/subsidiaries or inheritance. Define permissions, data, bypass paths and recovery before announcing them. |
 
 ## Reasons to adopt or rule out Core
 
@@ -42,7 +42,7 @@ Rule out Core when the need is limited to a personal CustomerGroup discount with
 
 ## Constraints to accept before integration
 
-- **Versions**: Medusa 2.23.1/UI 4.3.1, npm installation and Medusa registration, and requalification on version changes. See [installation](installation.md).
+- **Versions**: Medusa 2.23.1/UI 4.3.1 and requalification on version changes. The public npm installation remains Core 1.0.5; the admission/team capabilities here belong to the unreleased 1.1.0 candidate. See [installation](installation.md).
 - **Effect on native consumers**: `GET /admin/orders` and `POST /admin/orders/export` become B2C; use `/admin/b2b/orders` for B2B. Company details and actions use `/admin/b2b/orders/:id` and `/admin/b2b/draft-orders/:id`; native detail/action routes return 404 for a Company order. Personal Store lists exclude B2B.
 - **Sharing**: active members access shared Company resources; the historical creator is not an exclusive owner. CompanyGroup is an audience without hierarchy or inherited permissions.
 - **Integration**: the plugin does not replace the storefront. Company routes are explicit, backend helpers are privileged and Core-owned hooks must be composed without duplicate registration.

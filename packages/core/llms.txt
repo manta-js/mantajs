@@ -1,29 +1,23 @@
-# Manta Core 1.0.5
+# Manta Core
 
-Reference for `@mantajs/core` 1.0.5, targeting Medusa 2.23.1 and UI 4.3.1.
+Functional documentation for the unreleased 1.1.0 main candidate, targeting Medusa 2.23.1. Historical 1.0.5 archive manifests do not distribute this candidate. Do not promise availability of admission/invitation features from npm 1.0.5.
 
-[Online documentation](https://mantajs.com/docs/core/).
-
-- [Current reference](docs/index.md)
-- [Release manifest](docs/release-manifest.json)
-- [overview](docs/overview.md)
-- [installation](docs/installation.md)
-- [data](docs/data.md)
-- [api](docs/api.md)
-- [extensions](docs/extensions.md)
-- [use-cases](docs/use-cases.md)
-- [security](docs/security.md)
-- [operations](docs/operations.md)
-- [compatibility](docs/compatibility.md)
-- [release](docs/release.md)
-
-## Guides
-
-- [English start](docs/guides/en/start.md)
-- [Integration paths](docs/integration-recipes.md)
-- [Agent entry](docs/agents.md)
-- [Native contracts](docs/native-api.md)
+- [Start here: scope and reading paths](docs/index.md)
+- [Try company access in five minutes](docs/guides/en/try-manta.md)
+- [Customer, Buyer, Company, User](docs/guides/en/understand-manta.md)
+- [Company registration and admission](docs/guides/en/company-access.md)
+- [Invitations and membership](docs/guides/en/invite-colleagues.md)
+- [Commerce modes and orders](docs/guides/en/commerce-and-orders.md)
+- [Admission and identity technical contract](docs/admission.md)
+- [Data model](docs/data.md)
+- [HTTP API](docs/api.md)
 - [Route inventory](docs/api-route-inventory.md)
+- [Security](docs/security.md)
+- [Operations](docs/operations.md)
+- [Compatibility](docs/compatibility.md)
+- [Installation reference and historical npm instructions](docs/installation.md)
+- [Extension mechanisms](docs/extensions.md)
+- [Agent entry](docs/agents.md)
+- [Historical 1.0.5 distribution manifest](docs/release-manifest.json)
 
-- [This web edition](https://mantajs.com/releases/core/1.0.5/r2/docs/index.md)
-- [Runtime archive identity](https://mantajs.com/releases/core/1.0.5/r2/distribution.json)
+Native Medusa owns authentication/passwords; Buyer membership authorizes a Customer for one Company. Default review approval prepares an invitation, not an active Buyer. All active Buyers have equal company access; there are no Buyer roles or financial approval chains. Never infer cross-company access from a CompanyGroup.

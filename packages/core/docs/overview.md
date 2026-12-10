@@ -6,7 +6,7 @@ A person can buy personally and represent several companies. Company retains add
 
 | Term | Meaning |
 | --- | --- |
-| Customer | Authenticated person; their B2C purchases remain personal. |
+| Customer | Native Medusa customer record; authentication and passwords remain native. A guest contact may have no store account. Personal purchases remain personal. |
 | Company | Active/suspended purchasing business account with a currency. |
 | Buyer | Active/revoked membership between a Customer and a Company. |
 | User | Native merchant identity, authenticated and authorized through Medusa mechanisms. |
@@ -18,6 +18,8 @@ A person can buy personally and represent several companies. Company retains add
 
 Active members of an active Company share its carts and history. A colleague can take over a cart; its historical creator is retained. Revocation blocks subsequent buyer calls with the existing session. It erases neither history nor a financial operation already in progress.
 
+Core provides [Company applications, merchant review and employee invitations](admission.md). Review is the default: an application creates neither a Company nor a Buyer. Merchant approval prepares an invitation; the recipient signs in natively and explicitly accepts before gaining membership. Immediate and invitation-only registration are persisted merchant settings. Every active Buyer of an active Company can view the team and invite colleagues to that Company, with no Buyer roles.
+
 Company has one billing address and several shipping addresses. The phone number is address/transaction data; the order email is explicit. Company has no general `email`/`phone` fields. Addresses copied to Cart/Order and snapshots do not follow later address-book changes.
 
 Pricing and promotions receive current `company_id`, `company_group_ids`, `commerce_type` and the effective channel. Personal CustomerGroups are excluded from B2B calculations without changing persisted identity. Global native rules still apply; Core introduces no “company > group > public” priority. Company membership alone implies neither a discount nor professional approval.
@@ -26,13 +28,13 @@ The Admin provides Companies, CompanyGroups, B2B orders and audiences. Details, 
 
 ## Boundaries
 
-Core provides no holding/subsidiary structure, inherited permissions, Company purchasing budgets, buyer roles, approval process, departments or restrictive sales portfolios. Sharing a CompanyGroup grants no access to other Companies’ orders. A parent/child hierarchy requires an explicit contract and a tested extension.
+Core provides no holding/subsidiary structure, inherited permissions, Company purchasing budgets, buyer roles, purchase approval process, departments or restrictive sales portfolios. Sharing a CompanyGroup grants no access to other Companies’ orders. A parent/child hierarchy requires an explicit contract and a tested extension.
 
-Invitations, PDF invoices, credit, payment schedules and real PSPs are not provided by Core alone. A tax identifier in metadata creates no exemption. A channel distributes products; knowing it does not authorize Company access. A private portal adds its server policy to native and Company paths.
+The application supplies the invitation acceptance page and native email provider/template; Core supplies the invitation lifecycle and optional native notification calls. PDF invoices, credit, payment schedules and real PSPs require their own integrations. A tax identifier in metadata creates no exemption. A channel distributes products; knowing it does not authorize Company access. A private portal combines Core's commerce/admission settings with its catalog and application policies.
 
 The [five use cases and adoption decision](adoption.md) distinguish Core, application policy and add-ons. Compositions requiring qualification and historical evidence are distinguished in [compatibility](compatibility.md). A native capability or hook does not certify every provider or journey variant.
 
 
 ## Negotiation and promotions
 
-Core owns the shared negotiation backend, native Draft/Order guards, Company promotion audience context and shipping promotion refresh. Quotation and Sales Proposals reuse that engine; native Medusa calculates discounts, taxes and totals. A personal CustomerGroup or client-supplied group cannot grant a Company discount. Current Core 1.0.5 adds retained cancelled RFQs, reversible pending native editing and a separate native payment display; see [negotiation](negotiation/index.md). Exact runtime archives and their bounded qualification are identified by this edition; the earlier Core1.0.3 receipts remain historical.
+Core owns the shared negotiation backend, native Draft/Order guards, Company promotion audience context and shipping promotion refresh. Quotation and Sales Proposals reuse that engine; native Medusa calculates discounts, taxes and totals. A personal CustomerGroup or client-supplied group cannot grant a Company discount. The published Core 1.0.5 edition added retained cancelled RFQs, reversible pending native editing and a separate native payment display; see [negotiation](negotiation/index.md). This source documents the unreleased Core 1.1.0 candidate; published manifests and earlier receipts retain their historical scope.

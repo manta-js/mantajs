@@ -2,6 +2,8 @@
 
 [Reference](index.md) · [Installation](installation.md) · [Compatibility](compatibility.md)
 
+These are the historical published Core 1.0.5 release notes. The current source is the unreleased 1.1.0 candidate; its [Company admission and invitations](admission.md) extend this baseline. The 1.0.5 release identity and receipts below do not describe or certify a 1.1.0 publication.
+
 This release updates Company, Buyer and native commerce Admin journeys while retaining the public `@mantajs/core` scope and `/admin/b2b` and `/store/b2b` APIs. Core provides its pages with or without Manta Dashboard. The source layout and embedded notices use `upstream/`; applications continue to install the public npm package.
 
 ## Maintenance changes from 1.0.4

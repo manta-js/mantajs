@@ -2,6 +2,8 @@
 
 [Reference](index.md) · [Compatibility](compatibility.md) · [Operations](operations.md)
 
+This npm walkthrough installs the published Core 1.0.5 edition. The current source also documents the unreleased Core 1.1.0 candidate: its [admission, invitations and team access](admission.md) are not installed by the command below. For an authorized candidate build, retain its exact source/archive identity and apply its additional [migrations](operations.md#migrate-a-fresh-or-existing-database); historical release manifests describe 1.0.5 only.
+
 The only prerequisite for installing Core is a working Medusa application. The supported Medusa version is **2.23.1**. To prepare that application, use the official Medusa guides: [installation](https://docs.medusajs.com/resources/create-medusa-app) and [configuration](https://docs.medusajs.com/learn/configurations/medusa-config).
 
 ## Install and register Core

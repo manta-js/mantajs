@@ -1,4 +1,4 @@
-# Core 1.0.5 compatibility
+# Core candidate compatibility
 
 [Reference](index.md) · [Installation](installation.md) · [Verification](verification.md)
 
@@ -17,9 +17,9 @@
 
 ## Qualification and compositions
 
-Core1.0.5 is published on npm. Its archive identity and bounded runtime qualification are recorded in distribution.json. Historical counts and screenshots remain tied to their own versions.
+This source documents the unreleased Core 1.1.0 candidate, including [admission and team invitations](admission.md). Core 1.0.5 is the historical npm release; its distribution identity, release manifest, counts and screenshots remain tied to that version and do not certify this candidate.
 
-Core provides its pages in the native Medusa Admin. Dashboard 1.0.4 is optional and requires its own tested composition. The `company-shop`, `reseller-portal`, `retail-reseller`, `professional-supplier` and `complete-commerce` scenarios describe test recipes, not enabled Core modes or implicit qualification of every business model. Each add-on/provider retains its own version and scenarios.
+Core provides its pages, including Admission requests, Invitations and company commerce settings, in the native Medusa Admin. Dashboard is optional: 1.0.4 belongs to the published composition, while 1.0.5 is an unreleased candidate requiring its own tested composition. The `company-shop`, `reseller-portal`, `retail-reseller`, `professional-supplier` and `complete-commerce` scenarios describe test recipes, not enabled Core modes or implicit qualification of every business model. Each add-on/provider retains its own version and scenarios.
 
 ## Limits to preserve
 
@@ -27,7 +27,7 @@ Core provides its pages in the native Medusa Admin. Dashboard 1.0.4 is optional 
 - PostgreSQL Search does not qualify Medusa Cloud Search.
 - The community profile does not prove a licensed Enterprise/RBAC integration; native rules still require configuration and testing.
 - Dashboard retains native 2.23.1 Admin RBAC, SSO and audit integrations. Using them requires the corresponding backend services and licenses; this profile does not qualify them.
-- CompanyGroups are commercial audiences without hierarchy or inherited permissions. Company purchasing budgets, departments and approvals require an extension.
+- CompanyGroups are commercial audiences without hierarchy or inherited permissions. Company purchasing budgets, departments and purchase approvals require an extension; merchant review of Company applications is included.
 - Recovery of a partial Cart→Draft operation is not automatic: [operations](operations.md#cartdraftpreparation-diagnose-a-partial-operation).
 
 ## Native Admin product creation limitation

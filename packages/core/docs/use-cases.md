@@ -6,13 +6,20 @@ These recipes describe expected results for your installation. The [verified bas
 
 ## Prepare the application
 
-Install according to [installation](installation.md). Prepare an EUR region, a channel and a publishable key restricted to it, a published variant with price/stock, a shipping option and a test payment provider. Create Alice, Karim and Bob (native Customers), a merchant User and two Companies A/B with a billing address containing a phone number. Give A to Alice/Karim and B to Alice; Bob belongs to neither. Obtain tokens through native authentication and keep them in the local environment.
+Install according to [installation](installation.md), retaining the distinction between published 1.0.5 and the candidate build required for admission/team recipes. Prepare an EUR region, a channel and a publishable key restricted to it, a published variant with price/stock, a shipping option and a test payment provider. Create Alice, Karim and Bob (native Customers), a merchant User and two Companies A/B with a billing address containing a phone number. Give A to Alice/Karim and B to Alice; Bob belongs to neither. Obtain tokens through native authentication and keep them in the local environment.
 
 Retain IDs and initial stock quantities. Define expected prices/taxes in fixtures before calling, rather than deriving them from returned totals. No real PSP, email recipient or customer data is needed. Backend, worker, provider and browser startup must use the same isolated scope.
 
 ## First Company registration and Store checkout
 
-Save this Node JavaScript example as `company-checkout.mjs` and run `node company-checkout.mjs` with Alice’s Customer token and a publishable key. Replace environment variables with application resources. The script creates a third Company for Alice, separate from Companies A/B used below. `PAYMENT_PROVIDER_ID` must identify the configured test provider; this code must never be used to collect real payment.
+Use the default review policy to prepare a third Company for Alice, separate from Companies A/B used below:
+
+1. Configure the storefront acceptance URL and leave native email delivery disabled for this synthetic recipe. Keep invitation issuance enabled.
+2. With Alice's native Customer session/token and publishable key, submit the [application example](admission.md#store-application) using her matching email. Expect 202 with a pending `admission_request`, no Company or Buyer, and no new membership in `GET /store/b2b/me/companies`. The historical `POST /store/b2b/me/companies` follows this same policy.
+3. As the authorized merchant User, approve the request through the native **Admission requests** page or `POST /admin/b2b/admission-requests/:id/approve` with `{}`. Expect Company/billing and a pending invitation, with no active Buyer. Copy the private link deliberately; keep its secret out of logs.
+4. As Alice, explicitly accept with `POST /store/b2b/invitations/accept` and `{token}`. Read the resulting membership through `GET /store/b2b/me/companies` and retain its Company ID as `COMPANY_ID`. Existing-account login and the invited guest identity-claim alternative are described in [admission](admission.md).
+
+Save this Node JavaScript example as `company-checkout.mjs` and run `node company-checkout.mjs` with Alice's native Customer token, publishable key and admitted `COMPANY_ID`. Replace environment variables with application resources. `PAYMENT_PROVIDER_ID` must identify the configured test provider; this code must never be used to collect real payment. The script starts from the active membership; it does not resubmit the application after approval.
 
 ```js
 const base = process.env.MEDUSA_BACKEND_URL;
@@ -22,7 +29,8 @@ const region = process.env.REGION_ID;
 const channel = process.env.SALES_CHANNEL_ID;
 const variant = process.env.VARIANT_ID;
 const provider = process.env.PAYMENT_PROVIDER_ID;
-if ([base, customerToken, key, region, channel, variant, provider].some((v) => !v)) {
+const companyId = process.env.COMPANY_ID;
+if ([base, customerToken, key, region, channel, variant, provider, companyId].some((v) => !v)) {
   throw new Error("Set the application URL, credentials, resource IDs and test provider");
 }
 async function store(path, data) {
@@ -44,10 +52,7 @@ const address = {
   city: "Lyon", postal_code: "69001", country_code: "fr", phone: "+33000000000",
 };
 const { customer } = await store("/store/customers/me");
-const { company } = await store("/store/b2b/me/companies", {
-  name: "Example Workshop", currency_code: "eur", billing_address: address,
-});
-const c = `/store/b2b/companies/${company.id}`;
+const c = `/store/b2b/companies/${encodeURIComponent(companyId)}`;
 await store(`${c}/products?region_id=${encodeURIComponent(region)}&sales_channel_id=${encodeURIComponent(channel)}&limit=20&offset=0`);
 const { cart } = await store(`${c}/carts`, {
   region_id: region, sales_channel_id: channel,
@@ -60,16 +65,18 @@ if (!shipping_options.length) throw new Error("Prepare an eligible shipping opti
 await store(`${p}/shipping-methods`, { option_id: shipping_options[0].id });
 await store(`${p}/payment-sessions`, { provider_id: provider });
 const { order } = await store(`${p}/complete`, {});
-console.log({ company_id: company.id, cart_id: cart.id, order_id: order.id });
+console.log({ company_id: companyId, cart_id: cart.id, order_id: order.id });
 ```
 
-Then verify `GET /store/b2b/companies/:company_id/orders/:order_id`: expected Company, explicit contact, variant/quantity, currency, native price/discount/tax/shipping, reservations and placement actor. This Company registration grants no professional discount. Also verify that a native personal call cannot retrieve this order.
+Then verify `GET /store/b2b/companies/:company_id/orders/:order_id`: expected Company, explicit contact, variant/quantity, currency, native price/discount/tax/shipping, reservations and placement actor. Admission grants no automatic professional discount. Also verify that a native personal call cannot retrieve this order.
 
 ## Acceptance scenarios
 
 | Case | Actions and assertions |
 | --- | --- |
 | Personal + A + B | Run guest/personal checkout through native Store, then A and B through Company routes. Open two A/B tabs; every Cart/Order retains its attribution, prices and cache. Personal history excludes A/B. |
+| Admission modes | Default review creates only a pending request; approval prepares an invitation without Buyer activation. Explicit matching-identity acceptance grants membership. Separately test immediate intake (201 Company/Buyer) and invitation-only intake refusal (403); changing modes preserves older pending requests. |
+| Team invitations | Alice and Karim can each list A's team and invite a colleague without roles. Lists contain no token/link; retry rotates the secret. Test revoked/foreign Buyer refusal, paused issuance, expired/wrong-identity links and old tokens after Buyer revocation. An accepted invitation cannot remove membership through revoke. |
 | Shared cart | Alice creates for A; Karim reads/edits and finalizes. CartContext retains Alice, placement actor = Karim, exactly one Order/reservation and a consistent snapshot. |
 | Revocation | Revoke Alice from B through Admin and retain her existing token. B calls are refused; personal and A continue. Karim can take over Alice’s A cart if his own membership remains active. |
 | Third party and crossed IDs | Bob and a B member attempt to access A’s address/cart/item/session/Order. Refusal without persisted mutation, including native paths and generic workflow execution. |

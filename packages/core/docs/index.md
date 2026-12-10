@@ -1,35 +1,36 @@
-# Manta Core 1.0.5 — reference
+# Manta Core: company commerce with Medusa
 
-Reference for Medusa **2.23.1**, UI **4.3.1** and React **19.3.1**. Core assigns purchasing resources to a Company while preserving personal Customer accounts. This reference describes the published runtime. The distribution identity links its exact npm archive; this web revision changes documentation only.
+Let one person buy for themselves and several businesses, let colleagues share their company's purchases, and let the merchant control who joins. **Manta Core** supplies the company commerce engine; Medusa keeps its catalogue, pricing, payments, stock and order engines. In the complete Manta application, the **storefront** is the customer's website and the **Admin** is the merchant team's workspace.
 
-## Integrate
+This documentation describes the unreleased **Core 1.1.0 candidate**, including admission and invitations. The npm 1.0.5 documentation and its [immutable distribution manifest](release-manifest.json) remain historical; installing 1.0.5 does not provide these new journeys. The guides below assume an already running Manta application with the Carbon storefront and Admin. They do not depend on a project-creation CLI being available.
 
-1. Decide the scope with [adoption](adoption.md) and [compatibility](compatibility.md).
-2. Install the package using [installation](installation.md).
-3. Choose [an integration path](integration-recipes.md), then the [APIs](api.md) and [recipes](use-cases.md).
+## Discover: is this the right foundation?
 
-## Extend and operate
+- **A mixed shop:** Camille places a personal order, then switches to Atelier Rivage to buy for work. Her personal history stays separate.
+- **A professional portal:** Atelier Rivage requests access. The merchant reviews it before inviting Camille to activate her membership.
+- **A purchasing team:** Camille invites Noa. Noa accepts using their own account, finishes a shared company cart, and the company keeps the order when Camille leaves.
 
-- [Domain](overview.md), [data and invariants](data.md).
-- [Shared negotiation engine](negotiation/index.md), [business facades and native editor contracts](negotiation/api.md).
-- [Services, workflows and events](extensions.md), [security boundaries](security.md).
-- [Delegated native contracts](native-api.md), [routes](routes.md) and [inventory](api-route-inventory.md).
-- [B2C/B2B Admin segmentation](segmentation.md).
-- [Migrations, recovery and diagnostics](operations.md).
-- [Version 1.0.5 and upgrading](release.md), [verification status](verification.md).
-- [Agent entry point](agents.md), [documentation manifest](release-manifest.json).
+Read [what Core provides and when to adopt it](adoption.md), then [the domain and responsibilities](overview.md). CompanyGroups are commercial audiences, such as resellers or wholesale customers; they do not form a parent/subsidiary permission hierarchy.
 
-The native Medusa Admin uses Core pages. Manta Dashboard is an optional navigation layer; it grants no permissions and replaces no backend rules. The application owns the storefront, its journeys and its providers.
+## Try: see one complete journey
 
-## Documentation revision2
+[Try Manta in five minutes](guides/en/try-manta.md): submit a business application, approve it as the merchant, accept the invitation, and open the company workspace. Creating a login, approving an application and granting company access are three different events.
 
-[Published runtime identity](https://mantajs.com/releases/core/1.0.5/r2/distribution.json). This maintained web edition corrects pre-publication wording. [The original npm documentation](https://mantajs.com/releases/core/1.0.5/r1/docs/index.md) remains unchanged.
+## Understand: choose your question
 
-## Complete HTTP recipes
+| Your question | Guide |
+| --- | --- |
+| Who signs in, who owns the purchases, and who can act? | [People, companies and access](guides/en/understand-manta.md) |
+| Should a new business wait for review, enter immediately, or require an invitation? | [Company registration and admission](guides/en/company-access.md) |
+| How do colleagues join, sign in, recover access and leave? | [Invitations and membership](guides/en/invite-colleagues.md) |
+| What changes in B2C, mixed and B2B-only shops? | [Commerce modes and company purchasing](guides/en/commerce-and-orders.md) |
 
-These HTTP recipes passed on the exact published Core1.0.5 and facade1.0.0 archives; read the [execution receipt](recipe-verification.json) for checks and limits.
+## Build and operate: precise contracts
 
-- [Customer RFQ](recipes/customer-rfq.md)
-- [Merchant Sales Proposal](recipes/merchant-sales-proposal.md)
+- **Access:** [admission and identity linking](admission.md), [security](security.md), [HTTP routes](api-route-inventory.md).
+- **Commerce:** [data model](data.md), [segmentation](segmentation.md), [native contracts](native-api.md), [API](api.md), [use cases](use-cases.md).
+- **Integration:** [entry-point map](integration-recipes.md), [extensions](extensions.md), [negotiation engine and its optional business plugins](negotiation/index.md).
+- **Existing applications:** [installation reference](installation.md), [compatibility](compatibility.md), [operations](operations.md), [historical release notes](release.md).
+- **Automation:** [agent instructions](agents.md), [verification scope](verification.md).
 
-These scripts use only public HTTP routes. Replay and refusal checks do not imply real interrupted-transfer recovery or external provider qualification.
+Core does not define buyer roles, purchasing budgets or a financial approval chain. Every active member of an active company has the same company access, including inviting colleagues when issuance is enabled. Merchant admission review approves entry to a company; it does not approve each purchase.
