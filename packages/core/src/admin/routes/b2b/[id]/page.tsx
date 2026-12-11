@@ -3,7 +3,8 @@ import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, inv
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../commerce/company-metadata";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
-import { CustomerAccountCell, CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
+import { BuyerLifecycleStatus } from "../../../components/buyer-lifecycle";
+import { CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
 import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -272,12 +273,8 @@ const CompanyDetail = () => {
         cell: ({ row }) => <CustomerNameCell firstName={row.original.customer?.first_name} lastName={row.original.customer?.last_name} />,
       }),
       column.display({
-        id: "account", header: () => coreLabel("Account"),
-        cell: ({ row }) => <CustomerAccountCell hasAccount={row.original.customer?.has_account} />,
-      }),
-      column.accessor("invitation_status", {
-        header: () => coreLabel("Invitation"),
-        cell: ({ getValue }) => <InvitationStatusCell status={getValue()} />,
+        id: "account", header: () => coreLabel("Status"),
+        cell: ({ row }) => <BuyerLifecycleStatus customer={row.original.customer ?? {}} invitationStatus={row.original.invitation_status} />,
       }),
       column.display({
         id: "created_at", header: () => coreLabel("First seen"),

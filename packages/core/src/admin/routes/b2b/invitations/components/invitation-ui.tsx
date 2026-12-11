@@ -17,8 +17,9 @@ export type InvitationsContext = {
   settings: { loading: boolean; error: string; refresh: () => void; config?: { invitations_enabled?: boolean; accept_url?: string | null } };
 };
 export const useInvitations = () => useOutletContext<InvitationsContext>();
-export function InvitationAvailability() {
-  const { settings } = useInvitations();
+export function InvitationAvailability({ settings: suppliedSettings }: { settings?: InvitationsContext["settings"] } = {}) {
+  const context = useInvitations();
+  const settings = suppliedSettings ?? context.settings;
   if (settings.loading) return <Text size="small" role="status">{coreLabel("Loading invitation settings…")}</Text>;
   if (settings.error) return <div className="flex flex-col gap-y-2"><Text size="small" role="alert" className="text-ui-fg-error">{coreLabel("Invitation settings could not be loaded.")}</Text><div><Button type="button" size="small" variant="secondary" onClick={settings.refresh}>{coreLabel("Retry")}</Button></div></div>;
   if (!settings.config?.invitations_enabled) return <Text size="small" className="text-ui-fg-subtle">{coreLabel("Invitations are turned off.")} <Link className="text-ui-fg-interactive" to="/settings/company-access">{coreLabel("Company access")}</Link></Text>;

@@ -1,3 +1,8 @@
+import { validateAndTransformQuery } from "@medusajs/framework";
+import { z } from "@medusajs/framework/zod";
+import { AdminCustomersParams } from "@medusajs/medusa/api/admin/customers/validators";
+import { listTransformQueryConfig } from "@medusajs/medusa/api/admin/customers/query-config";
+import { buyerLifecycleStatuses } from "./buyer-lifecycle";
 import { withSalesFilter } from "../sales-scope";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { adminCustomerRoutesMiddlewares } from "@medusajs/medusa/api/admin/customers/middlewares";
@@ -70,6 +75,7 @@ export const buyerRouteMiddlewares = adminCustomerRoutesMiddlewares
   .filter((route) => {
     const matcher = String(route.matcher);
     const methods = [route.method ?? []].flat();
+    if (matcher === "/admin/customers/{*splat}") return true;
     if (matcher === "/admin/customers") return methods.includes("GET");
     if (!matcher.startsWith("/admin/customers/:id")) return false;
     if (matcher.includes("/customer-groups")) return false;
@@ -77,6 +83,10 @@ export const buyerRouteMiddlewares = adminCustomerRoutesMiddlewares
   })
   .map((route) => ({
     ...route,
+    ...(route.matcher === "/admin/customers" ? { middlewares: [
+      ...(route.middlewares ?? []).slice(0, -1),
+      validateAndTransformQuery(AdminCustomersParams.extend({ lifecycle: z.enum(buyerLifecycleStatuses).optional() }), listTransformQueryConfig),
+    ] } : {}),
     matcher: String(route.matcher).replace(
       "/admin/customers",
       "/admin/b2b/buyers",

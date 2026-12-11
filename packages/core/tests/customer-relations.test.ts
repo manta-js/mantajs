@@ -109,7 +109,7 @@ function database() {
                 listBuyers: async () => [],
                 listCompanies: async () => [],
               }
-            : { graph },
+            : { graph, raw: async () => ({ rows: [] }) },
     } as any,
   };
 }
@@ -452,9 +452,9 @@ test("Buyer directory active membership predicate is applied before native count
     assert.match(rawSql(args.filters), /buyer\.active = true/);
     const active = rows.filter(row => row.active && row.has_account === args.filters.has_account);
     return { rows: active.slice(args.skip, args.skip + args.take).map(({ active: _, ...customer }) => customer), metadata: { count: active.length, skip: args.skip, take: args.take } };
-  } : { listBuyers: async () => [], listCompanies: async () => [] } };
+  } : { listBuyers: async () => [], listCompanies: async () => [], raw: async () => ({ rows: [] }) } };
   const result = await call(listCustomers(buyerSegment), { scope, filterableFields: { has_account: false }, queryConfig: { fields: ["id", "email", "has_account"], pagination: { skip: 0, take: 1 } } });
   assert.equal(args.filters.has_account, false);
   assert.equal(result.body.count, 1); assert.equal(result.body.offset, 0);
-  assert.deepEqual(result.body.customers, [{ id: "guest", email: "guest@example.test", has_account: false, b2b_companies: [] }]);
+  assert.deepEqual(result.body.customers, [{ id: "guest", email: "guest@example.test", has_account: false, b2b_companies: [], b2b_lifecycle: "not_invited" }]);
 });

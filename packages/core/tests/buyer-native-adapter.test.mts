@@ -46,3 +46,17 @@ test('Buyer general and edit omit personal company while native B2C keeps it',()
  assert.match(adapted('routes/customers/customer-edit/customer-edit.tsx'),/b2b.buyers.editHeader/);
  assert.match(adapted('hooks/table/filters/use-customer-table-filters.tsx'),/const isGroupsExcluded = true/);
 });
+
+
+test('Buyer lifecycle overrides the generated copy while native B2C account badges and filters stay intact',()=>{
+ const columns='hooks/table/columns/use-customer-table-columns.tsx';
+ assert.match(adapted(columns), /BuyerLifecycleStatus customer=\{row.original\}/);
+ assert.doesNotMatch(adapted(columns), /<AccountCell/);assert.match(source(columns), /<AccountCell/);
+ const filters='hooks/table/filters/use-customer-table-filters.tsx';
+ assert.match(adapted(filters), /key: "lifecycle"/);assert.doesNotMatch(adapted(filters), /customers\.guest|customers\.registered/);
+ assert.match(source(filters), /customers\.guest/);
+ const query=adapted('hooks/table/query/use-customer-table-query.tsx');assert.match(query,/    lifecycle,/);assert.doesNotMatch(query,/has_account:/);
+ const general=adapted('routes/customers/customer-detail/components/customer-general-section/customer-general-section.tsx');
+ assert.match(general, /Heading level="h1"/);assert.match(general, /BuyerInviteAction customer=\{customer\}/);
+ assert.doesNotMatch(general,/customers\.fields\.guest|customers\.fields\.registered/);
+});

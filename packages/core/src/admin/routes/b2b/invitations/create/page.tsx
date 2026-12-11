@@ -6,16 +6,17 @@ import { AdmissionCompanyPicker } from "../../../../components/admission-company
 import { coreLabel, useCoreLocale } from "../../../../i18n/core-labels";
 import { api } from "../../../../lib/api";
 import { invitationErrorMessage } from "../../../../lib/invitation-error-message";
-import { InvitationAvailability, InvitationReceiptView, useInvitations, type InvitationReceipt } from "../components/invitation-ui";
+import { InvitationAvailability, InvitationReceiptView, useInvitations, type InvitationReceipt, type InvitationsContext } from "../components/invitation-ui";
 
-export const InviteForm = () => {
+export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "", initialCompany = "" }: { context?: InvitationsContext; onClose?: () => void; initialEmail?: string; initialCompany?: string } = {}) => {
   useCoreLocale();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const context = useInvitations();
+  const outletContext = useInvitations();
+  const context = suppliedContext ?? outletContext;
   const prompt = usePrompt();
-  const [company, setCompany] = useState(params.get("company_id") || "");
-  const [email, setEmail] = useState("");
+  const [company, setCompany] = useState(initialCompany || params.get("company_id") || "");
+  const [email, setEmail] = useState(initialEmail);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const [receipt, setReceipt] = useState<InvitationReceipt | null>(null);
@@ -23,6 +24,7 @@ export const InviteForm = () => {
     if (busy) return;
     if (!receipt && email.trim() && !(await prompt({ title: coreLabel("Discard invitation?"), description: coreLabel("Your invitation has not been sent."), confirmText: coreLabel("Discard"), cancelText: coreLabel("Cancel") }))) return;
     setReceipt(null); context.clearReceipt();
+    if (onClose) { onClose(); return; }
     navigate({ pathname: "/b2b/invitations", search: params.toString() });
   };
   return <Drawer open onOpenChange={open => { if (!open) void close(); }}>
@@ -42,7 +44,7 @@ export const InviteForm = () => {
           {receipt ? <><Text size="small" role="status">{coreLabel("Invitation prepared")}</Text><InvitationReceiptView receipt={receipt} /></> : <>
             <div className="flex flex-col gap-y-2"><Label htmlFor="invite-company">{coreLabel("Company")}</Label><AdmissionCompanyPicker id="invite-company" value={company} onChange={setCompany} disabled={busy} /></div>
             <div className="flex flex-col gap-y-2"><Label htmlFor="invite-email">{coreLabel("Email")}</Label><Input id="invite-email" type="email" autoComplete="off" required maxLength={254} placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} disabled={busy} /></div>
-            <InvitationAvailability />
+            <InvitationAvailability settings={context.settings} />
           </>}
           {failure && <Text size="small" role="alert" className="text-ui-fg-error">{failure}</Text>}
         </Drawer.Body>

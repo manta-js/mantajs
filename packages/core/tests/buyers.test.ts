@@ -11,6 +11,8 @@ test("Buyer prefix mirrors native customer validation without delete or groups",
   const has = (matcher: string, method: string) =>
     routes.some(([m, methods]) => m === matcher && methods.includes(method));
   assert.ok(has("/admin/b2b/buyers", "GET"));
+  const wildcard = buyerRouteMiddlewares.find(route => route.matcher === "/admin/b2b/buyers/{*splat}");
+  assert.ok(wildcard?.middlewares?.some((middleware: any) => middleware.policies?.some((policy: any) => policy.resource === "customer" && policy.operation === "read")), "native Customer read policy guards direct Buyer detail routes");
   assert.ok(!has("/admin/b2b/buyers", "POST"), "Buyers are created through a Company");
   assert.ok(has("/admin/b2b/buyers/:id", "GET"));
   assert.ok(has("/admin/b2b/buyers/:id", "POST"));
