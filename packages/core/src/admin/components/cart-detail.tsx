@@ -35,7 +35,7 @@ export function CartActivity({ cart }: { cart: Row }) {
     return { id: event.id || `${event.kind}:${event.at}`, title: t(`b2b.cartDetail.${labels[event.kind] || "unknown"}`), timestamp: event.at, children: <div className="flex flex-col gap-y-2 text-ui-fg-subtle">
       {event.recorded ? <div className="flex items-center gap-x-2 text-sm"><Text size="small">{t("fields.by")}</Text>{name ? <IdentityLink name={name} to={actorPath} /> : <Text size="small">{t(`b2b.cartDetail.${event.actor?.type === "customer" ? "buyer" : event.actor?.type === "user" ? "merchant" : "unknownActor"}`)}</Text>}</div> : <Text size="small">{t("b2b.cartDetail.historicalMilestone")}</Text>}
       {event.details?.items?.map((line: any, index: number) => {
-        const product = cart.items?.find((item: any) => item.id === line.item_id || line.variant_id && item.variant_id === line.variant_id);
+        const product = cart.items?.find((item: any) => item.id === line.item_id) ?? (line.variant_id ? cart.items?.find((item: any) => item.variant_id === line.variant_id) : undefined);
         const label = line.label || product?.title || product?.product_title || t("b2b.cartDetail.item");
         return <Text key={line.item_id || line.variant_id || index} size="small">{label}{line.before_quantity !== undefined && line.after_quantity !== undefined ? ` · ${line.before_quantity} → ${line.after_quantity}` : line.quantity !== undefined ? ` × ${line.quantity}` : ""}</Text>;
       })}

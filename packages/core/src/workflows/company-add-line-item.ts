@@ -235,7 +235,7 @@ const b2bAddCompanyCartLineItemsWorkflow = createWorkflow(
       eventName: CartWorkflowEvents.UPDATED,
       data: transform({ cart, refreshed }, ({ cart }) => ({ id: cart.id })),
     });
-    const activity = recordCartActionStep(transform({ input, emitted, created, updated, cart }, ({ input, created, updated, cart }) => ({ ...input, action: "items_added" as const, details: { items: [...created, ...updated].map((line: any) => cartActionLine(line, Number(cart.items?.find((old: any) => old.id === line.id || old.variant_id === line.variant_id)?.quantity || 0), Number(line.quantity))) } })));
+    const activity = recordCartActionStep(transform({ input, emitted, created, updated, cart }, ({ input, created, updated, cart }) => ({ ...input, action: "items_added" as const, details: { items: [...created, ...updated].map((line: any) => cartActionLine(line, Number(cart.items?.find((old: any) => old.id === line.id)?.quantity || 0), Number(line.quantity))) } })));
     releaseLockStep({
       key: transform({ activity, cart, emitted }, ({ cart }) => cart.id),
     });
