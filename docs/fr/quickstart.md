@@ -27,16 +27,18 @@ La demande est enregistrée ; l’accès entreprise reste en attente. Interface 
 <a id="review"></a>
 ## 2. Admettre l’entreprise dans l’Admin
 
-Connectez-vous à l’Admin avec le User marchand. Retrouvez la demande d’entreprise en attente et approuvez-la. L’approbation prépare l’entreprise et son invitation. Dans la session client, ouvrez cette invitation, authentifiez-vous avec l’adresse attendue et acceptez pour activer le rattachement Buyer. Actualisez l’espace entreprise : l’entreprise admise et son Buyer actif peuvent acheter. Si l’installation utilise immediate, l’admission est immédiate ; invitation_only exige une invitation. Consultez [les comptes et accès](manta/accounts-access.md) pour ces politiques.
+Connectez-vous à l’Admin avec le User marchand. Ouvrez **Companies → Access requests**, sélectionnez la demande en attente puis **Approve and grant access**. L’approbation crée l’entreprise et active le rattachement Buyer du demandeur enregistré. Dans sa session client existante, actualisez le sélecteur d’espace puis ouvrez l’entreprise : les achats sont accessibles directement, sans invitation ni nouvelle acceptation. Si l’installation utilise immediate, l’admission est immédiate ; invitation_only exige une invitation. Consultez [les comptes et accès](manta/accounts-access.md) pour ces politiques.
 
-![Vue marchande de la demande d’admission d’Atelier Rivage dans l’Admin Medusa natif.](../assets/core/03-merchant-request-review.png)
+![Vue marchande historique de la demande d’admission d’Atelier Rivage dans l’Admin Medusa natif.](../assets/core/03-merchant-request-review.png)
 
-Le marchand vérifie la demande avant l’approbation et la préparation de l’invitation. Interface anglaise dans un environnement de test synthétique ; valeurs privées masquées. [Voir en taille réelle](../assets/core/03-merchant-request-review.png).
+Capture historique de l’ancien parcours d’approbation par invitation. L’action actuelle **Approve and grant access** active directement le rattachement du demandeur. Interface anglaise dans un environnement de test synthétique ; valeurs privées masquées. [Voir en taille réelle](../assets/core/03-merchant-request-review.png).
 
 <a id="invite"></a>
 ## 3. Inviter un collègue
 
 Depuis l’espace entreprise, invitez un second client synthétique avec une boîte contrôlée par l’opérateur de l’essai. Tout Buyer actif peut inviter ; cela ne dépend pas d’un rôle d’administrateur d’entreprise. Ouvrez l’invitation dans une autre session client, authentifiez-vous avec l’adresse attendue et acceptez. Le collègue rejoint la même entreprise. Si l’email de test n’est pas disponible, demandez au mainteneur l’invitation via l’environnement de test.
+
+Dans l’Admin, ouvrez **Buyers → Team invitations** puis sélectionnez cette entreprise. Vérifiez l’émetteur membre, l’état de l’invitation et son état d’envoi. Les invitations émises par le marchand apparaissent dans la même liste.
 
 <a id="4-first-company-order"></a>
 ## 4. Choisir l’entreprise et commander

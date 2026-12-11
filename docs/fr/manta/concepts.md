@@ -25,7 +25,9 @@ La personne se connecte ; chaque rattachement Buyer autorise un contexte entrepr
 <a id="access"></a>
 ## De la demande au rattachement
 
-Camille fait une demande pour Atelier Rivage. Avec revue, la demande d’admission en attente n’est ni une entreprise ni un rattachement. Le marchand l’approuve et prépare une invitation. Camille se connecte et accepte explicitement : l’invitation crée ou réactive alors le rattachement Buyer. Le mode immédiat suit un autre parcours, décrit dans [Comptes et accès](accounts-access.md).
+Camille fait une demande pour Atelier Rivage en étant connecté. Avec revue, la demande reste en attente sans accès entreprise. Le marchand ouvre **Companies → Access requests** et l’approuve : la Company est créée ou explicitement sélectionnée, puis le rattachement Buyer de Camille devient actif. Camille peut actualiser la boutique et ouvrir directement son espace entreprise. Le mode immédiat active le premier rattachement pendant la demande, comme décrit dans [Comptes et accès](accounts-access.md).
+
+Les invitations permettent à des collègues supplémentaires de rejoindre l’entreprise. Le collègue invité se connecte avec l’e-mail prévu et accepte le lien pour activer son rattachement. Le marchand suit les invitations émises par les marchands et les membres d’entreprise dans **Buyers → Team invitations**.
 
 <a id="equal-access"></a>
 ## Les mêmes accès dans l’entreprise

@@ -25,7 +25,9 @@ The person signs in; each Buyer membership authorises one company context. The c
 <a id="access"></a>
 ## From application to membership
 
-Camille applies for Atelier Rivage. In review mode, the application is a pending admission request, not a company or membership. The merchant approves it and prepares an invitation. Camille signs in and explicitly accepts: only then does the invitation create or reactivate the Buyer membership. Immediate mode uses a different path, described in [accounts and access](accounts-access.md).
+Camille applies for Atelier Rivage while signed in. In review mode, the application remains pending without company access. The merchant opens **Companies → Access requests** and approves it: the Company is created or explicitly selected, and Camille’s Buyer membership becomes active. Camille can refresh the storefront and open its company workspace directly. Immediate mode activates the first membership during application, as described in [accounts and access](accounts-access.md).
+
+Invitations bring additional colleagues into a company. An invited colleague signs in with the intended email and accepts the link to activate their membership. The merchant follows invitations issued by merchants and company members under **Buyers → Team invitations**.
 
 <a id="equal-access"></a>
 ## Equal access in the company
