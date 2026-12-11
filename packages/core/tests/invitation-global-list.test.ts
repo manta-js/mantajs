@@ -56,7 +56,7 @@ function fixture(query: any = {}, visible?: string[]) {
     listBuyers: async (filters: any, config: any) => select("buyers", buyers, filters, config)[0],
   };
   const modules: any = {
-    b2b_core: svc,
+    b2b_core: svc, logger: { info() {}, warn() {}, error() {}, debug() {} },
     [Modules.USER]: { listUsers: async (filters: any, config: any) => select("users", [{ id: "merchant", first_name: "Merchant", email: "merchant@example.test", metadata: { password: "PRIVATE_PROFILE" } }], filters, config)[0] },
     [Modules.CUSTOMER]: { listCustomers: async (filters: any, config: any) => select("customers", [{ id: "member", first_name: "Retained member", email: "member@example.test", phone: "PRIVATE_PHONE" }], filters, config)[0] },
     [SALES_SCOPE_KEY]: { actor_id: "merchant", restricted: true, user_ids: visible },
