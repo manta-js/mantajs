@@ -114,7 +114,7 @@ export async function deliverCompanyInvitation(req: MedusaRequest, result: any) 
     try {
       const company = await core(req).retrieveCompany(result.invitation.company_id);
       const content = await invitationEmailContent({ companyName: company.name, invitationUrl: invitation_url, expiresAt: new Date(result.invitation.expires_at).toISOString() });
-      await req.scope.resolve(Modules.NOTIFICATION).createNotifications({ to: result.invitation.email, channel: "email", template: "manta-company-invitation", content, data: { invitation_id: result.invitation.id, company_id: result.invitation.company_id, invitation_url, expires_at: result.invitation.expires_at } });
+      await req.scope.resolve(Modules.NOTIFICATION).createNotifications({ to: result.invitation.email, channel: "email", template: "manta-company-invitation", content, data: { invitation_id: result.invitation.id, company_id: result.invitation.company_id, expires_at: result.invitation.expires_at } });
       delivery = { delivery_status: "sent", delivery_error: "" };
     } catch { delivery = { delivery_status: "failed", delivery_error: "notification_provider_failed" }; }
   }

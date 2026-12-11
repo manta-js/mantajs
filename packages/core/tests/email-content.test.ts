@@ -43,7 +43,7 @@ test("native invitation notification contains rendered subject/html and retains 
     const req: any = { scope: { resolve: (name: string) => name === "b2b_core" ? service : { createNotifications: async (input: any) => { sent.push(input); } } } };
     await deliverCompanyInvitation(req, { invitation: row, token: "opaque-token" });
     assert.equal(sent.length, enabled ? 1 : 0);
-    if (enabled) { assert.equal(sent[0].template, "manta-company-invitation"); assert.match(sent[0].content.subject, /Company & Sons/); assert.match(sent[0].content.html, /Company &amp; Sons/); assert.match(sent[0].data.invitation_url, /opaque-token/); }
+    if (enabled) { assert.equal(sent[0].template, "manta-company-invitation"); assert.match(sent[0].content.subject, /Company & Sons/); assert.match(sent[0].content.html, /Company &amp; Sons/); assert.match(sent[0].content.html, /opaque-token/); assert.doesNotMatch(JSON.stringify(sent[0].data), /opaque-token|invitation_url/); assert.deepEqual(Object.keys(sent[0].data).sort(), ["company_id", "expires_at", "invitation_id"]); }
   }
 });
 
