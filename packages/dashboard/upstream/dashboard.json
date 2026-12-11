@@ -8770,17 +8770,17 @@
     {
       "path": "i18n/translations/$schema.json",
       "upstream_sha256": "9793a2791c5229245d63f2a393f9deaf7f7369b05050a180b2bdbc332f2517d7",
-      "manta_sha256": "cb138cd718607f88d2504876fd6d8985afed4c84a35fbee667cf1beef8b0d0b9"
+      "manta_sha256": "84dcdb824aca349314e4e4b422c21112b16931e69942b455553238ba68eb1d65"
     },
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "9d81f737d1a59b77393096b087e414fa3165cdbb44cf88ddfe0d377d5b9dac45"
+      "manta_sha256": "ea9bb22b8a1d00ed404bcb45887f454e17a79c5ad480d7018d7f0b7273c0cfd5"
     },
     {
       "path": "i18n/translations/fr.json",
       "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
-      "manta_sha256": "2df14400c16216109037df0a2a45a9f354171c451a733918f8bf7aac8aa79727"
+      "manta_sha256": "b133ad6c271006751a0614d227e7c5168644669390e569bce38ff34134e43fe0"
     },
     {
       "path": "i18n/translations/index.ts",
@@ -8801,6 +8801,11 @@
       "path": "lib/commerce-space/offer-audience.ts",
       "upstream_sha256": null,
       "manta_sha256": "2f86a0891ed260ed209d4253e1a89ad2e5969cddebb35cd957c28d50d632d2b2"
+    },
+    {
+      "path": "lib/commerce-space/price-list-configuration.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "4a2b022ecc91345d3a26ccf9e031a12da4dd79aa2945110916f9a6ea42d70596"
     },
     {
       "path": "lib/commerce-space/promotion-rule-commit.ts",
@@ -9181,7 +9186,7 @@
     {
       "path": "routes/price-lists/price-list-configuration/components/price-list-configuration-form/price-list-configuration-form.tsx",
       "upstream_sha256": "57a3841d6055310f591623657beaf8289d24dbcca0f986a54831f39f596f4393",
-      "manta_sha256": "26c0460152173c9b01a3d9cc70a7896312c4d4ca1242cd5955e2d1ecff32f470"
+      "manta_sha256": "845a6c40157414ac6e9cb1937bc569ccb7cc3a5422e814d15132724804429f1c"
     },
     {
       "path": "routes/price-lists/price-list-configuration/price-list-configuration.tsx",
@@ -9261,7 +9266,7 @@
     {
       "path": "routes/promotions/common/edit-rules/components/edit-rules-wrapper/edit-rules-wrapper.tsx",
       "upstream_sha256": "132bf9dd8ec9156651d5c4d755f339d149b3b6794d29d4fe9c640eb7d29c7f98",
-      "manta_sha256": "a969985e142f3a7c6eedf597997729f6ee11bdacf58377f61b3d6df8148d7bdc"
+      "manta_sha256": "85ea7fdbc825d57718435f439ce859ef4de2a205e33d7b2f3f44c7a5ae38d213"
     },
     {
       "path": "routes/promotions/common/edit-rules/components/rule-value-form-field/rule-value-form-field.tsx",
