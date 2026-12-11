@@ -245,9 +245,10 @@ Pricing's denormalized `rules_count` is recalculated. Promotion general-rule
 links are replaced per promotion, preserving shared rule objects and buy/target
 method links. Campaign budgets and historical Orders are not rewritten.
 
-Legacy Promotion Company rules must use `in` and nonempty values; legacy price
+Legacy Promotion Company rules must use `in` and nonempty values; scalar
+`company_id` also accepts `eq` (equivalent for a single acting Company). Legacy price
 Company rules must contain nonempty string arrays. Unsupported operators such
-as `ne`, `eq` or handwritten empty rules stop the migration transaction with an
+as `ne`, array `company_group_ids` with `eq`, or handwritten empty rules stop the migration transaction with an
 explicit error. Export and repair these rules deliberately before retrying;
 they are never silently widened. Back up the database before upgrading.
 

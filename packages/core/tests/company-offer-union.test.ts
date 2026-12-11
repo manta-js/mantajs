@@ -81,8 +81,19 @@ test("union migration preserves a checked rollback and recalculates native prici
   await Migration20261211120000.prototype.up.call({ addSql: (sql: string) => up.push(sql) } as any);
   await Migration20261211120000.prototype.down.call({ addSql: (sql: string) => down.push(sql) } as any);
   assert.match(up.join("\n"), /set rules_count=/);
-  assert.match(up.join("\n"), /r.operator <> 'in'/);
+  assert.match(up.join("\n"), /r.attribute='company_id' and r.operator='eq'/);
   assert.ok(up.findIndex(sql => sql.includes("before_state) values")) < up.findIndex(sql => sql.startsWith("insert into price_list_rule")));
   assert.ok(down.findIndex(sql => sql.includes("rollback refused")) < down.findIndex(sql => sql.startsWith("delete")));
   assert.doesNotMatch(up.join("\n"), /delete from promotion_rule(?:\s|;)/, "shared legacy rule objects and method ownership remain intact");
+});
+
+test("legacy EQ is equivalent to IN for scalar Company, not for current group arrays", () => {
+  const eq = (attribute: string, values: string[]) => ({ ...rule(attribute, values), operator: "eq" });
+  for (const id of ["A", "B"]) assert.equal(
+    areRulesValidForContext([eq("company_id", ["A"])], { company_id: id }),
+    areRulesValidForContext([rule("company_id", ["A"])], { company_id: id }),
+  );
+  const context = { company_group_ids: ["resellers", "other-group"] };
+  assert.equal(areRulesValidForContext([eq("company_group_ids", ["resellers"])], context), false);
+  assert.equal(areRulesValidForContext([rule("company_group_ids", ["resellers"])], context), true);
 });
