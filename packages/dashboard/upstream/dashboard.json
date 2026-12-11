@@ -8765,7 +8765,7 @@
     {
       "path": "hooks/use-offer-targeting.tsx",
       "upstream_sha256": null,
-      "manta_sha256": "0d2b1d1f41f731263eb94cae7456039b27b60482215d60457c195f21b0a1270d"
+      "manta_sha256": "62234e109f5084d7be1e768dbb050f1946923d21e329a83ba611489ed365f816"
     },
     {
       "path": "hooks/use-order-change-intent.ts",
@@ -8805,12 +8805,12 @@
     {
       "path": "lib/commerce-space/offer-audience.ts",
       "upstream_sha256": null,
-      "manta_sha256": "2f86a0891ed260ed209d4253e1a89ad2e5969cddebb35cd957c28d50d632d2b2"
+      "manta_sha256": "493875f4f4df0e1bbfa790a66f69a63b84d3dbd20aca6698292e2902e888ba95"
     },
     {
       "path": "lib/commerce-space/price-list-configuration.ts",
       "upstream_sha256": null,
-      "manta_sha256": "4a2b022ecc91345d3a26ccf9e031a12da4dd79aa2945110916f9a6ea42d70596"
+      "manta_sha256": "6890f7a5e3388de0dfe5e8237bf2b30ea3432b4a91db4f9063f7711833f0eefe"
     },
     {
       "path": "lib/commerce-space/promotion-rule-commit.ts",
@@ -8820,7 +8820,7 @@
     {
       "path": "lib/commerce-space/promotion-targeting.ts",
       "upstream_sha256": null,
-      "manta_sha256": "16c7f6b3713485a9e46d593e3deb1676ef66e58763dc5db7a2524f10c7e17823"
+      "manta_sha256": "cad23a5852ba4e5eb2b94174a397875806f50e6b4d4108b26e68b582617c4db2"
     },
     {
       "path": "lib/commerce-space/rule-value-query.ts",
