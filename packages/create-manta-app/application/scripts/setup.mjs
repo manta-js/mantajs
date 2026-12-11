@@ -23,18 +23,18 @@ export function writeStorefrontEnv(project, manifest, { file, env = process.env 
   }
   if (existsSync(file)) return false;
   const values = {
-    MANTA_BACKEND_URL: env.STARTER_BACKEND_URL || 'http://localhost:9000',
+    MEDUSA_BACKEND_URL: env.STARTER_BACKEND_URL || 'http://localhost:9000',
     MANTA_PUBLIC_ORIGIN: env.STARTER_STOREFRONT_URL || 'http://localhost:8000',
-    MANTA_PUBLISHABLE_KEY: manifest.publishable_key,
-    MANTA_REGION_ID: manifest.region_id,
-    MANTA_SALES_CHANNEL_ID: manifest.sales_channel_id,
+    NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: manifest.publishable_key,
+    MEDUSA_REGION_ID: manifest.region_id,
+    MEDUSA_SALES_CHANNEL_ID: manifest.sales_channel_id,
     MANTA_COMMERCE_MODE: project.mode,
     MANTA_COOKIE_SECRET: randomBytes(48).toString('base64url'),
     MANTA_COOKIE_SECURE: 'false',
   };
-  for (const key of ['MANTA_BACKEND_URL', 'MANTA_PUBLIC_ORIGIN']) {
+  for (const key of ['MEDUSA_BACKEND_URL', 'MANTA_PUBLIC_ORIGIN']) {
     const url = new URL(values[key]);
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('Starter URLs must be HTTP(S) URLs without credentials, query or fragment');
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error(`${key} must be an HTTP(S) URL without credentials, query or fragment`);
   }
   writeFileSync(file, Object.entries(values).map(([key, value]) => `${key}=${JSON.stringify(value)}`).join('\n') + '\n', {mode:0o600, flag:'wx'});
   return true;

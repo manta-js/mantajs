@@ -12,6 +12,7 @@ import { setup, writeStorefrontEnv } from '../scripts/setup.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, statSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { parseEnv } from 'node:util';
 
 test('setup forwards mode to each process, configures real seed IDs and stores the invitation privately',()=>{
 const rootDir=mkdtempSync(path.join(tmpdir(),'manta-setup-'));
@@ -26,7 +27,16 @@ try {
  assert.equal(calls.length,5);assert.ok(calls.every(call=>call.options.env.DATABASE_URL==='postgres://localhost/dedicated'));assert.ok(calls.every(call=>call.options.env.MANTA_PROFILE==='mixed'));
  const invitation=path.join(rootDir,'apps/backend/.starter/admin-invitation.txt');
  assert.match(readFileSync(invitation,'utf8'),/token=private/);assert.equal(statSync(invitation).mode&0o777,0o600);
- assert.match(readFileSync(path.join(rootDir,'apps/storefront/.env.local'),'utf8'),/reg_real/);
+ const storefrontEnv=parseEnv(readFileSync(path.join(rootDir,'apps/storefront/.env.local'),'utf8'));
+ assert.equal(storefrontEnv.MEDUSA_BACKEND_URL,'http://localhost:9000');
+ assert.equal(storefrontEnv.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY,'pk_real');
+ assert.equal(storefrontEnv.MEDUSA_REGION_ID,'reg_real');
+ assert.equal(storefrontEnv.MEDUSA_SALES_CHANNEL_ID,'sc_real');
+ for (const key of ['MANTA_BACKEND_URL','MANTA_PUBLISHABLE_KEY','MANTA_REGION_ID','MANTA_SALES_CHANNEL_ID']) assert.equal(Object.hasOwn(storefrontEnv,key),false);
+ assert.equal(storefrontEnv.MANTA_COMMERCE_MODE,'mixed');
+ assert.equal(storefrontEnv.MANTA_PUBLIC_ORIGIN,'http://localhost:8000');
+ assert.equal(storefrontEnv.MANTA_COOKIE_SECURE,'false');
+ assert.ok(storefrontEnv.MANTA_COOKIE_SECRET.length>=48);
  assert.equal(statSync(path.join(rootDir,'apps/storefront/.env.local')).mode&0o777,0o600);
  const existing=readFileSync(path.join(rootDir,'apps/storefront/.env.local'),'utf8');
  assert.equal(writeStorefrontEnv({mode:'mixed'},manifest,{file:path.join(rootDir,'apps/storefront/.env.local')}),false);
@@ -58,4 +68,19 @@ test('backend-only setup and replay create merchant invitation without a storefr
   assert.ok(existsSync(path.join(rootDir,'apps/backend/.starter/admin-invitation.txt')));
   assert.equal(existsSync(path.join(rootDir,'apps/storefront')),false);
  } finally {rmSync(rootDir,{recursive:true,force:true});}
+});
+
+
+test('standard backend connection URL is validated before creating storefront configuration',()=>{
+ const dir=mkdtempSync(path.join(tmpdir(),'manta-setup-url-'));
+ try {
+  const file=path.join(dir,'.env.local');
+  const manifest={region_id:'reg_real',sales_channel_id:'sc_real',publishable_key:'pk_real'};
+  for(const url of ['ftp://backend.example.test','https://user:password@backend.example.test','https://backend.example.test?secret=1','https://backend.example.test#fragment']) {
+   assert.throws(()=>writeStorefrontEnv({mode:'mixed'},manifest,{file,env:{STARTER_BACKEND_URL:url}}),/MEDUSA_BACKEND_URL/);
+   assert.equal(existsSync(file),false);
+  }
+  assert.equal(writeStorefrontEnv({mode:'b2b'},manifest,{file,env:{STARTER_BACKEND_URL:'https://backend.example.test'}}),true);
+  assert.equal(parseEnv(readFileSync(file,'utf8')).MEDUSA_BACKEND_URL,'https://backend.example.test');
+ } finally {rmSync(dir,{recursive:true,force:true});}
 });
