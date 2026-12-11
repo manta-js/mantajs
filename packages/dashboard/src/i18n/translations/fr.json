@@ -4146,7 +4146,7 @@
     },
     "offers": {
       "title": "Disponibilité par entreprise",
-      "hint": "Les conditions d’entreprise et de groupe d’entreprises doivent toutes deux être satisfaites, avec les autres conditions de l’offre.",
+      "hint": "L’offre s’applique à une entreprise sélectionnée ou membre d’un des groupes sélectionnés. Les autres conditions de l’offre restent applicables. Les membres des groupes sont masqués dans la recherche d’entreprises ; les sélections existantes restent visibles jusqu’à leur retrait explicite.",
       "companies": "Entreprises",
       "groups": "Groupes d’entreprises",
       "context": "Contexte d’achat",

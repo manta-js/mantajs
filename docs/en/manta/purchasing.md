@@ -28,9 +28,13 @@ A held or transferred cart can remain readable while changes are refused. Refres
 <a id="prices-and-promotions"></a>
 ## Set company prices and promotions
 
-As the merchant, open Core’s **Price Lists** or **Promotions** entry in the Admin. In **Create**, search **Companies** or **Company groups** and select the intended audience. Complete the native Medusa steps, save, then reopen **Company audience** to verify the targeting. A Buyer membership grants no discount by itself.
+As the merchant, open Core’s **Price Lists** or **Promotions** entry in the Admin. In **Create**, search **Companies** or **Company groups** and select the intended audience. Complete the native Medusa steps, save, then reopen the price list’s **Configuration** or the promotion’s **Conditions** to verify **Company availability**. A Buyer membership grants no discount by itself.
 
-If you supply both Company and Company group conditions, both must match. Personal Customer groups remain separate; Medusa’s global rules still apply. Removing a Company from a group affects future pricing, not orders already placed.
+A Company qualifies when it is selected directly **or** belongs to any selected Company group. Other Medusa offer conditions must still match. Personal Customer groups remain separate. Removing a Company from a group affects future pricing, not orders already placed.
+
+Company search and pagination hide Companies already selected directly or covered by a selected group. Removing a group makes its Companies available again, except those still covered by another selected group. Existing selected Companies, including older duplicates with a group, stay visible as chips until you explicitly remove them; opening the form does not change the saved audience.
+
+Groups remain selectable when their current Companies are already selected directly: a group also targets its future members, while individual selections target only those Companies. The picker therefore does not hide a group based on a snapshot of its membership. Directory permissions are required to change these selectors; native dates and other conditions remain editable with the offer’s own permissions.
 
 For promotional campaigns, use Core’s **Campaigns** entry or Dashboard’s B2B **Promotions → Campaigns**. Set the native dates and promotional budget, then attach business-only promotions. Each promotion carries its own audience; the campaign does not propagate targeting. This promotional budget is separate from company purchasing limits.
 

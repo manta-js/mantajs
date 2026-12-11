@@ -28,9 +28,13 @@ Un panier bloqué ou transféré peut rester consultable alors que ses modificat
 <a id="prices-and-promotions"></a>
 ## Définir les prix et promotions entreprise
 
-En tant que marchand, ouvrez **Price Lists** ou **Promotions** de Core dans l’Admin. Dans **Create**, recherchez **Companies** ou **Company groups** et sélectionnez l’audience. Terminez les étapes Medusa natives, enregistrez, puis rouvrez **Company audience** pour vérifier le ciblage. Le rattachement Buyer n’accorde aucune remise à lui seul.
+En tant que marchand, ouvrez **Price Lists** ou **Promotions** de Core dans l’Admin. Dans **Create**, recherchez **Companies** ou **Company groups** et sélectionnez l’audience. Terminez les étapes Medusa natives, enregistrez, puis rouvrez **Configuration** de la liste de prix ou **Conditions** de la promotion pour vérifier **Company availability**. Le rattachement Buyer n’accorde aucune remise à lui seul.
 
-Si vous renseignez à la fois des conditions Company et Company group, les deux doivent correspondre. Les Customer groups personnels restent distincts ; les règles globales Medusa continuent de s’appliquer. Retirer une Company d’un groupe affecte les prix futurs, pas les commandes passées.
+Une entreprise est éligible si elle est sélectionnée directement **ou** appartient à un des groupes sélectionnés. Les autres conditions Medusa de l’offre doivent toujours correspondre. Les Customer groups personnels restent distincts. Retirer une entreprise d’un groupe affecte les prix futurs, pas les commandes passées.
+
+La recherche et la pagination des entreprises masquent celles déjà sélectionnées directement ou couvertes par un groupe sélectionné. Retirer un groupe rend ses entreprises de nouveau disponibles, sauf celles encore couvertes par un autre groupe sélectionné. Les entreprises déjà sélectionnées, y compris les anciens doublons avec un groupe, restent visibles sous forme de pastilles jusqu’à leur retrait explicite ; ouvrir le formulaire ne modifie pas l’audience enregistrée.
+
+Les groupes restent sélectionnables lorsque leurs entreprises actuelles sont déjà sélectionnées directement : un groupe cible aussi ses futurs membres, tandis que les sélections individuelles ciblent uniquement ces entreprises. Le sélecteur ne masque donc pas un groupe à partir d’un instantané de ses membres. Les droits d’annuaire sont nécessaires pour modifier ces sélecteurs ; les dates et autres conditions natives restent modifiables avec les seuls droits de l’offre.
 
 Pour les campagnes promotionnelles, utilisez **Campaigns** de Core ou **Promotions → Campaigns** B2B dans Dashboard. Définissez les dates et le budget promotionnel natifs, puis associez des promotions entreprise. Chaque promotion porte sa propre audience ; la campagne ne propage pas le ciblage. Ce budget promotionnel est distinct des limites d’achat entreprise.
 

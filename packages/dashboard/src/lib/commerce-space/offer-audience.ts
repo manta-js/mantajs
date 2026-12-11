@@ -30,3 +30,12 @@ export function refreshOfferTargets(selected: CompanyTarget[], fresh: { value: s
   if (!selected.some(target => names.has(target.id) && names.get(target.id) !== target.name)) return selected
   return selected.map(target => names.has(target.id) ? { ...target, name: names.get(target.id)! } : target)
 }
+
+/** Fixed exclusions are part of the server query and cache key. Neither paging
+ * nor searching can accidentally restore a Company already covered by a group. */
+export function offerCompanyOptionQuery(params: { q?: string; limit?: number; offset?: number }, groupIds: string[], selectedCompanyIds: string[]) {
+  return { ...params,
+    exclude_company_group_ids: JSON.stringify([...new Set(groupIds)].sort()),
+    exclude_company_ids: JSON.stringify([...new Set(selectedCompanyIds)].sort()),
+  }
+}

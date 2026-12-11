@@ -11,6 +11,6 @@ export function priceListConfigurationRules(
   const rules = { ...current }
   if (space === "b2c" && customerGroupIds.length) rules["customer.groups.id"] = customerGroupIds
   else delete rules["customer.groups.id"]
-  for (const key of ["company_id", "company_group_ids", "commerce_type"]) delete rules[key]
+  for (const key of ["company_id", "company_group_ids", "company_audience", "commerce_type"]) delete rules[key]
   return rules
 }

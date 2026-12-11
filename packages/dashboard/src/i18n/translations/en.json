@@ -4132,7 +4132,7 @@
     },
     "offers": {
       "title": "Company availability",
-      "hint": "Company and Company group conditions both apply, together with the other offer conditions.",
+      "hint": "The offer applies to a selected Company or a member of any selected Company group. Other offer conditions still apply. Group members are hidden from Company search; existing selections remain until you remove them.",
       "companies": "Companies",
       "groups": "Company groups",
       "context": "Purchase context",

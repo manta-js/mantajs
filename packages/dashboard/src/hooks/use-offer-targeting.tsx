@@ -8,18 +8,23 @@ import { useTranslation } from "react-i18next"
 import { usePermissions } from "../providers/permissions-provider"
 import { useCommerceSpace } from "../providers/commerce-space-provider"
 
-import { loadOfferAudience, offerAudienceSelection, MAX_OFFER_TARGETS, withinOfferTargetLimit, refreshOfferTargets, type CompanyTarget as Target } from "../lib/commerce-space/offer-audience"
-function TargetPicker({ collection, label, value, onChange, readOnly }: {
+import { loadOfferAudience, offerAudienceSelection, offerCompanyOptionQuery, MAX_OFFER_TARGETS, withinOfferTargetLimit, refreshOfferTargets, type CompanyTarget as Target } from "../lib/commerce-space/offer-audience"
+const noGroupExclusions: string[] = []
+export function TargetPicker({ collection, label, value, onChange, readOnly, excludedGroupIds = noGroupExclusions }: {
   collection: "companies" | "company_groups"; label: string;
-  value: Target[]; onChange: (value: Target[]) => void; readOnly: boolean
+  value: Target[]; onChange: (value: Target[]) => void; readOnly: boolean; excludedGroupIds?: string[]
 }) {
   const { sdk, scope } = useCommerceSpace()
   const { t } = useTranslation()
-  const path = `/admin/b2b/${collection.replace("_", "-")}`
+  const isCompanies = collection === "companies"
+  const overLimit = value.length > MAX_OFFER_TARGETS
+  const exclusions = offerCompanyOptionQuery({}, excludedGroupIds, value.map(row => row.id))
+  const path = isCompanies ? "/admin/b2b/offer-company-options" : "/admin/b2b/company-groups"
   const data = useComboboxData({
-    queryKey: scope(["company-target-options", collection]),
-    enabled: !readOnly,
-    queryFn: (params) => sdk.client.fetch<Record<string, any> & { count: number; offset: number; limit: number }>(path, { query: params }),
+    queryKey: scope(["company-target-options", collection, ...(isCompanies ? [exclusions] : [])]),
+    enabled: !readOnly && !overLimit,
+    keepPreviousOptions: !isCompanies,
+    queryFn: (params) => sdk.client.fetch<Record<string, any> & { count: number; offset: number; limit: number }>(path, { query: isCompanies ? offerCompanyOptionQuery(params, excludedGroupIds, value.map(row => row.id)) : params }),
     getOptions: (data) => (data[collection] as Target[]).map((row) => ({ value: row.id, label: row.name })),
   })
   const options = [...new Map([...value.map((row) => ({ value: row.id, label: row.name })), ...data.options].map((row) => [row.value, row])).values()]
@@ -30,11 +35,11 @@ function TargetPicker({ collection, label, value, onChange, readOnly }: {
   const denied = (data.error as { status?: number } | null)?.status === 403
   return <div className="flex flex-col gap-y-2">
     <Label>{label}</Label>
-    <Combobox disabled={readOnly || data.isError} aria-label={label}
+    <Combobox disabled={readOnly || data.isError || (data.isPending && !overLimit)} aria-label={label}
       searchValue={data.searchValue} onSearchValueChange={data.onSearchValueChange}
       fetchNextPage={data.hasNextPage && !data.isFetchingNextPage ? () => { void data.fetchNextPage() } : undefined}
       isFetchingNextPage={data.isFetchingNextPage}
-      options={data.options.map(option => ({ ...option, disabled: value.length >= MAX_OFFER_TARGETS && !value.some(row => row.id === option.value) }))}
+      options={data.options.filter(option => !value.some(row => row.id === option.value)).map(option => ({ ...option, disabled: value.length >= MAX_OFFER_TARGETS }))}
       selectedOptions={value.map((row) => ({ value: row.id, label: options.find(option => option.value === row.id)?.label || row.name }))}
       value={value.map((row) => row.id)} displayMode="chips" placeholder={t("b2b.offers.select", { label })}
       onChange={(ids) => {
@@ -42,7 +47,7 @@ function TargetPicker({ collection, label, value, onChange, readOnly }: {
         if (next.length > MAX_OFFER_TARGETS && next.length >= value.length) return
         onChange(next.map((id) => ({ id, name: options.find((row) => row.value === id)?.label || id })))
       }}
-      noResultsPlaceholder={data.isPending ? t("b2b.offers.loading") : t("b2b.offers.noResults")} />
+      noResultsPlaceholder={overLimit ? t("b2b.offers.tooMany", { limit: MAX_OFFER_TARGETS }) : data.isPending ? t("b2b.offers.loading") : t("b2b.offers.noResults")} />
     <Text size="small" className="text-ui-fg-subtle">{t("b2b.offers.limit", { count: value.length, limit: MAX_OFFER_TARGETS })}</Text>
     {(readOnly || denied) && <Text size="small" className="text-ui-fg-subtle">{t("b2b.offers.readOnly")}</Text>}
     {!readOnly && data.isError && !denied && <div><Text size="small" className="text-ui-fg-error" role="alert">{data.error.message}</Text><Button type="button" size="small" variant="secondary" onClick={() => data.refetch()}>{t("b2b.offers.retry")}</Button></div>}
@@ -122,7 +127,7 @@ export function useOfferTargeting(offer?: Offer) {
       <Heading level="h2">{t("b2b.offers.title")}</Heading>
       <Text size="small" className="text-ui-fg-subtle">{t("b2b.offers.hint")}</Text>
       {editing && <OfferPurchaseContext commerce={commerce} onChange={setCommerce} />}
-      <TargetPicker collection="companies" label={t("b2b.offers.companies")} value={companies} onChange={setCompanies} readOnly={!canReadCompanies} />
+      <TargetPicker collection="companies" label={t("b2b.offers.companies")} value={companies} onChange={setCompanies} readOnly={!canReadCompanies || (!!groups.length && !canReadGroups) || groups.length > MAX_OFFER_TARGETS} excludedGroupIds={groups.map(group => group.id)} />
       <TargetPicker collection="company_groups" label={t("b2b.offers.groups")} value={groups} onChange={setGroups} readOnly={!canReadGroups} />
     </div> : null,
     payload: space === "b2b" ? { additional_data: { b2b_audience: {

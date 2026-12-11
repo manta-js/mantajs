@@ -1,4 +1,5 @@
 import { AdminGetB2BCampaignsParams } from "./admin/b2b/campaigns/validators";
+import { offerCompanyOptionsMiddlewares } from "../lib/offer-company-options";
 import { listTransformQueryConfig as campaignListQueryConfig } from "@medusajs/medusa/api/admin/campaigns/query-config";
 import { adminCampaignRoutesMiddlewares } from "@medusajs/medusa/api/admin/campaigns/middlewares";
 import { campaignList, campaignResource, campaignResponse, promotionResponse, commercialIdentityFields, promotionCampaign, campaignPromotions } from "../lib/campaign-segmentation";
@@ -392,6 +393,7 @@ export default defineMiddlewares({
       method: ["POST" as const],
       middlewares: [authorize([{ resource, operation: "update" }])],
     }]),
+    ...offerCompanyOptionsMiddlewares,
     // Company order lists: native list validator and query config, Company scope in SQL.
     ...companyOrderListMiddlewares.map(withGlobalAdminContext),
     {

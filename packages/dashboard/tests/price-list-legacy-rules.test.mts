@@ -2,6 +2,10 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { priceListConfigurationRules } from "../src/lib/commerce-space/price-list-configuration.ts"
 
+test("the native rules form never round-trips the managed union audience token", () => {
+  assert.deepEqual(priceListConfigurationRules("b2b", { "customer.groups.id": ["legacy"], company_audience: ["company:A", "group:G"], commerce_type: ["b2b"], region_id: ["region"] }, [], true), { region_id: ["region"] })
+})
+
 const legacy = { "customer.groups.id": ["personal_group"], company_id: ["company"], commerce_type: ["b2b"], "sales_channel_id": ["channel"] }
 test("a business dates or Company availability edit does not replace existing price-list rules", () => {
   assert.equal(priceListConfigurationRules("b2b", legacy, [], false), undefined)
