@@ -135,3 +135,9 @@ test("legacy company bootstrap delegates GET and POST to Core admission without 
   }
   for (const path of ["/store/products", "/store/carts", "/store/carts/cart_1/complete", "/store/orders/order_1"]) assert.equal(storeAccess("b2b_only", "POST", path).allowed, false, path)
 })
+
+
+test("B2B Bank path exemptions remain exact and leave ownership to Bank controllers",()=>{
+ for(const [method,path]of [["GET","/store/payment-providers"],["GET","/store/bank-transfer-settings"],["GET","/store/bank-transfers/carts/cart_a"],["GET","/store/bank-transfers/orders/order_a"],["POST","/store/bank-transfers/carts/cart_a/proof"],["GET","/store/bank-transfers/orders/order_a/proof/proof_a/download"],["POST","/store/bank-transfers/carts/cart_a/payment-session"]])assert.equal(storeAccess("b2b_only",method,path).allowed,true,`${method} ${path}`)
+ for(const [method,path]of [["POST","/store/payment-providers"],["GET","/store/bank-transfer-settings/extra"],["POST","/store/bank-transfers/orders/order_a/payment-session"],["GET","/store/bank-transfers/orders"],["GET","/store/bank-transfers/orders/order_a/proof/proof_a/download/extra"],["GET","/store/bank-transfers/carts/cart_a%2f../order_a"]])assert.equal(storeAccess("b2b_only",method,path).allowed,false,`${method} ${path}`)
+})

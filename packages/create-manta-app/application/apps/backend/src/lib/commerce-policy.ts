@@ -61,6 +61,14 @@ export function storeAccess(
   if (verb === "GET" && /^\/store\/(regions|locales)(\/[^/]+)?$/.test(path)) {
     return { allowed: true, identityOnly: false }
   }
+  // These optional Bank controllers perform their own native-owner/current
+  // Buyer checks. A path exemption grants no resource access and does not open
+  // native personal Cart/Order CRUD in B2B-only mode.
+  if(verb==="GET"&&["/store/payment-providers","/store/bank-transfer-settings"].includes(path))return {allowed:true,identityOnly:false}
+  if(/^\/store\/bank-transfers\/(?:carts|orders)\/[a-z0-9_-]+$/.test(path)&&verb==="GET")return {allowed:true,identityOnly:false}
+  if(/^\/store\/bank-transfers\/(?:carts|orders)\/[a-z0-9_-]+\/proof$/.test(path)&&verb==="POST")return {allowed:true,identityOnly:false}
+  if(/^\/store\/bank-transfers\/(?:carts|orders)\/[a-z0-9_-]+\/proof\/[a-z0-9_-]+\/download$/.test(path)&&verb==="GET")return {allowed:true,identityOnly:false}
+  if(/^\/store\/bank-transfers\/carts\/[a-z0-9_-]+\/payment-session$/.test(path)&&verb==="POST")return {allowed:true,identityOnly:false}
   const identityOnly =
     (path === "/store/customers/me" && ["GET", "POST"].includes(verb)) ||
     (path === "/store/customers" && verb === "POST")
