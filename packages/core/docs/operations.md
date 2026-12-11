@@ -226,8 +226,14 @@ Journals from older versions may show `ready` without a v1 server completion rec
 
 `Migration20261211120000` is an explicit business change from the historical
 Company AND Company-group intersection to Company OR Company-group targeting.
-Run it after native Pricing and Promotion migrations, with commercial writes
-stopped, before serving the new Core. This applies to existing audiences as well
+For an existing native Pricing/Promotion schema, run with commercial writes
+stopped before serving the new Core. Medusa's default fresh-install order runs
+plugin migrations before native Pricing/Promotion. When **all** relevant native
+tables are absent, this migration records an explicit fresh-install marker and
+empty state; no legacy offers exist to convert. Native modules then create their
+own empty tables, and new writes use the union attribute. A partially present
+native schema is refused; finish native migrations and retry rather than skip
+legacy offers. No migration write is deferred to application startup. This applies to existing audiences as well
 as new ones; there is no selectable legacy intersection mode.
 
 The native managed attribute `company_audience` holds `company:<id>` and

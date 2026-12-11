@@ -25,10 +25,25 @@ export default async function ({ container }: any) {
   await db.transaction(async (trx: any) => {
     const schema = `offer_union_${randomUUID().replaceAll("-", "")}`;
     await trx.raw(`create schema "${schema}"`);
-    await trx.raw(`set local search_path to "${schema}",public`);
+    await trx.raw(`set local search_path to "${schema}"`);
+    const run = async (statements: string[]) => { for (const sql of statements) await trx.raw(sql); };
+    await run(up);
+    assert.equal((await trx.raw("select native_schema_absent from b2b_offer_audience_union_upgrade")).rows[0].native_schema_absent, true);
+    await run(down); // Core reverted before native tables exist.
+    await trx.raw("savepoint partial_schema");
+    await trx.raw("create table price_list (like public.price_list including all)");
+    await assert.rejects(run(up), /partial native Pricing\/Promotion schema/);
+    await trx.raw("rollback to savepoint partial_schema");
+    await run(up); // Real fresh order: Core first, then native table creation.
     for (const table of ["price_list", "price_list_rule", "promotion_rule", "promotion_rule_value", "promotion_promotion_rule", "application_method_target_rules", "application_method_buy_rules", "price", "price_rule"]) {
       await trx.raw(`create table "${table}" (like public."${table}" including all)`);
     }
+    await trx.raw("savepoint fresh_write");
+    await trx.raw(`insert into price_list(id,title,description,rules_count) values('new','Fresh union','Fresh',1)`);
+    await trx.raw(`insert into price_list_rule(id,price_list_id,attribute,value) values('new-rule','new','company_audience','["company:C"]')`);
+    await assert.rejects(run(down), /rollback refused/);
+    await trx.raw("rollback to savepoint fresh_write");
+    await run(down); // Empty new native tables still match the fresh marker.
     await trx.raw(`insert into price_list(id,title,description,status,rules_count) values('list','Legacy','Migration test','active',5)`);
     await trx.raw(`insert into price_list_rule(id,price_list_id,attribute,value) values
       ('direct','list','company_id','["C","A"]'),('group','list','company_group_ids','["resellers"]'),
@@ -42,7 +57,6 @@ export default async function ({ container }: any) {
     await trx.raw(`insert into price(id,price_set_id,price_list_id,currency_code,amount,raw_amount,rules_count) values('price','set','list','eur',100,'{"value":"100","precision":20}',0)`);
     const state = async () => (await trx.raw(offerAudienceStateSql)).rows[0].jsonb_build_object;
     const before = await state();
-    const run = async (statements: string[]) => { for (const sql of statements) await trx.raw(sql); };
     await run(up);
     const prices = (await trx.raw(`select attribute,value from price_list_rule where price_list_id='list' and deleted_at is null order by attribute`)).rows;
     assert.deepEqual(prices.map((r: any) => r.attribute), ["commerce_type", "company_audience", "region_id", "sales_channel_id"]);
@@ -90,5 +104,5 @@ export default async function ({ container }: any) {
     await trx.raw("rollback to savepoint unsupported_array_eq");
     await trx.raw(`drop schema "${schema}" cascade`);
   });
-  console.log("Company audience native SQL migration: union, shared owners, rollback, drift refusal and unsupported operator PASS");
+  console.log("Company audience native SQL migration: fresh/partial/native-first orders, union, real Pricing, shared owners, rollback, drift refusal and unsupported operator PASS");
 }

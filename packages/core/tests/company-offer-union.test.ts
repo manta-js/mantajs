@@ -82,8 +82,10 @@ test("union migration preserves a checked rollback and recalculates native prici
   await Migration20261211120000.prototype.down.call({ addSql: (sql: string) => down.push(sql) } as any);
   assert.match(up.join("\n"), /set rules_count=/);
   assert.match(up.join("\n"), /r.attribute='company_id' and r.operator='eq'/);
-  assert.ok(up.findIndex(sql => sql.includes("before_state) values")) < up.findIndex(sql => sql.startsWith("insert into price_list_rule")));
-  assert.ok(down.findIndex(sql => sql.includes("rollback refused")) < down.findIndex(sql => sql.startsWith("delete")));
+  assert.ok(up.join("\n").indexOf("before_state) values") < up.join("\n").indexOf("insert into price_list_rule"));
+  assert.ok(down.join("\n").indexOf("rollback refused") < down.join("\n").indexOf("delete from"));
+  assert.match(up.join("\n"), /native_schema_absent/);
+  assert.match(up.join("\n"), /partial native Pricing\/Promotion schema/);
   assert.doesNotMatch(up.join("\n"), /delete from promotion_rule(?:\s|;)/, "shared legacy rule objects and method ownership remain intact");
 });
 
