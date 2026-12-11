@@ -8939,6 +8939,11 @@
       "manta_sha256": "d481a1cd8199fafa0115a0b80b6f2637253ddb758a0c4df1526030e7ff5f3489"
     },
     {
+      "path": "routes/campaigns/common/components/create-campaign-form-fields/create-campaign-form-fields.tsx",
+      "upstream_sha256": "7f907b6251f2f0c7091e8ccbbcb84e8146a66572755bb04abf78ecd79fafa27b",
+      "manta_sha256": "6de875c692b0f1bbc3698952e956e9358d9594118f1e8c7d5339239a32a1056c"
+    },
+    {
       "path": "routes/categories/category-list/components/category-list-table/use-category-table-columns.tsx",
       "upstream_sha256": "16c0792c4d4ad5d47a874021b2dab6ba8548426c21c63ddbbc2ea68c1bcd50b5",
       "manta_sha256": "3c232870d958dddeabff8f691d7f4041b86ca878c788659d219d96f4264f5540"
@@ -9136,7 +9141,7 @@
     {
       "path": "routes/orders/order-detail/components/order-summary-section/order-summary-section.tsx",
       "upstream_sha256": "52189f6f77c8ed6b0b8233f3031164f5cc5aeaef9b0a9a02966a6762b545ce80",
-      "manta_sha256": "6f5e3e3a7448c0e3585938706d9b8413510b9e35bece3cad8d07d3bf86c853be"
+      "manta_sha256": "8a8080835dce466e3dd67787da5e4cea86a34e676a9fcaddfba21e1c1d575ff5"
     },
     {
       "path": "routes/orders/order-detail/loader.ts",
@@ -9271,7 +9276,7 @@
     {
       "path": "routes/promotions/common/edit-rules/components/rule-value-form-field/rule-value-form-field.tsx",
       "upstream_sha256": "43317a8c9045493c27e0455e2e92d657054b069e0df2f1e1be05a2726e9536c5",
-      "manta_sha256": "3af36b5623cac3020794fbb80803998d1d97f1e486c829c0a4ad11d8ee06c267"
+      "manta_sha256": "ecf8c3bb1a924d1a4497351e3ee7696247bcccca94a17b908ec87a5a7e67da3a"
     },
     {
       "path": "routes/promotions/common/edit-rules/components/rules-form-field/rules-form-field.tsx",
