@@ -31,6 +31,7 @@ export async function listOrderCompanies(fetchPage: (offset: number) => Promise<
     const page = await fetchPage(offset);
     for (const company of page.companies) options.set(company.id, { value: company.id, label: company.name });
     offset += page.companies.length;
+    if (options.size < offset) throw Error("Company filter options are incomplete. Reload the page.");
     if (offset >= page.count) return [...options.values()];
     if (!page.companies.length || offset > 100000) throw Error("Company filter options are incomplete. Reload the page.");
   }

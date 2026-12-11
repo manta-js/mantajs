@@ -15,5 +15,10 @@ test("Company filter includes later pages and refuses no-progress responses", as
   const options=await listOrderCompanies(async (offset) => {calls.push(offset);return {companies:offset ? [{id:"later",name:"Later"}] : Array.from({length:100},(_,i)=>({id:String(i),name:String(i)})),count:101};});
   assert.deepEqual(calls,[0,100]);assert.equal(options.at(-1)?.value,"later");
   await assert.rejects(listOrderCompanies(async()=>({companies:[],count:1})),/incomplete/i);
+  await assert.rejects(listOrderCompanies(async()=>({companies:[{id:"duplicate",name:"Duplicate"}],count:2})),/incomplete/i);
   await assert.rejects(listOrderCompanies(async()=>{throw Error("Denied")}),/Denied/);
+});
+test("linked transaction contact takes precedence over a different delivery addressee", () => {
+  const result=companyOrderIdentity({email:"alex@example.test",customer:{first_name:"Alex",last_name:"Buyer",email:"ALEX@example.test"},shipping_address:{first_name:"Delivery",last_name:"Desk"},company:{id:"live"},b2b_context:{company_id:"bound"}});
+  assert.equal(result.contactName,"Alex Buyer");assert.equal(result.companyLink,"/b2b/companies/bound");
 });

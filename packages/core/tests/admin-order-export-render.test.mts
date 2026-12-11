@@ -30,6 +30,7 @@ async function bundle(entry: string) {
     builder.onResolve({filter:/api\/sales-channels$/},()=>({path:"channels",namespace:"boundary"}));
     builder.onResolve({filter:/lib\/client$/},()=>({path:"client",namespace:"boundary"}));
     builder.onResolve({filter:/use-resource-permissions$/},()=>({path:"permissions",namespace:"boundary"}));
+    builder.onResolve({filter:/^[^./]/},args=>({path:args.path.startsWith("node:")?args.path:pathToFileURL(require.resolve(args.path)).href,external:true}));
     builder.onLoad({filter:/(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx)$/},async args=>({contents:adaptCoreOrders(args.path,await readFile(args.path,"utf8"),core),loader:"tsx",resolveDir:path.dirname(args.path)}));
     builder.onLoad({filter:/.*/,namespace:"boundary"},args=>({loader:"js",contents:
       args.path==="query" ? 'export const keepPreviousData=x=>x; export const useQuery=()=>({data:[{value:"company_later",label:"Later Company"}]});'
