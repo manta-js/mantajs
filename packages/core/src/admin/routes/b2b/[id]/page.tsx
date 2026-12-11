@@ -468,7 +468,7 @@ const CompanyDetail = () => {
             path={base + "/buyers"}
             collection="buyers"
             title={coreLabel("Buyers")}
-            description={coreLabel("Adding a buyer grants company access immediately.")}
+            description={coreLabel("Registered customers receive access. New customers receive an invitation.")}
             columns={employeeColumns}
             refreshKey={revision}
             actions={
@@ -478,7 +478,7 @@ const CompanyDetail = () => {
                   variant="secondary"
                   asChild
                 >
-                  <Link to={`/b2b/companies/${company.id}/buyers/create`}>{coreLabel("Create buyer and grant access")}</Link>
+                  <Link to={`/b2b/companies/${company.id}/buyers/create`}>{coreLabel("Add buyer")}</Link>
                 </Button></PermissionGuard>
                 <PermissionGuard permission="b2b_company:update"><PermissionGuard permission="customer:read"><Button
                   size="small"

@@ -7,7 +7,7 @@ export const invitationStatusColor = (status: unknown): "green" | "orange" | "re
   status === "accepted" ? "green" : status === "pending" ? "orange" : status === "revoked" ? "red" : "grey";
 export const invitationStatusLabels: Record<string, string> = { pending: "Pending", accepted: "Accepted", expired: "Expired", revoked: "Revoked" };
 export function InvitationStatusCell({ status }: { status?: string | null }) {
-  return status ? <StatusBadge color={invitationStatusColor(status)}>{coreLabel(invitationStatusLabels[status] || "Unknown")}</StatusBadge> : <>—</>;
+  return status ? <StatusBadge className="whitespace-nowrap" color={invitationStatusColor(status)}>{coreLabel(invitationStatusLabels[status] || "Unknown")}</StatusBadge> : <>—</>;
 }
 export function InvitationActorCell({ actor, at, compact = false }: { actor: any; at?: string | Date | null; compact?: boolean }) {
   const issuedAt = at ? new Date(at) : null;
