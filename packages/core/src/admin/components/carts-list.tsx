@@ -30,7 +30,7 @@ export function CartsList() {
               const contact = cartContact(row.original);
               return <div className="flex flex-col">
                 <Link className="font-medium hover:underline" to={`/b2b/carts/${row.original.id}`}>{contact.name}</Link>
-                {contact.email && <Text size="small" className="text-ui-fg-subtle">{contact.email}</Text>}
+                {contact.email && contact.email !== contact.name && <Text size="small" className="text-ui-fg-subtle">{contact.email}</Text>}
               </div>;
             },
           }),
