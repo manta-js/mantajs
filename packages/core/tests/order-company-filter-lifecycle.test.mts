@@ -11,10 +11,11 @@ const bundled = await build({
   entryPoints: [fileURLToPath(new URL("../src/admin/commerce/use-order-company-filter.ts", import.meta.url))],
   bundle: true, write: false, format: "esm", platform: "node",
   plugins: [{ name: "hook-public-boundaries", setup(builder) {
-    builder.onResolve({ filter: /^(react|react-i18next|@medusajs\/dashboard\/hooks)$/ }, args => ({ path: args.path, namespace: "boundary" }));
+    builder.onResolve({ filter: /^(react|react-router-dom|react-i18next|@medusajs\/dashboard\/hooks)$/ }, args => ({ path: args.path, namespace: "boundary" }));
     builder.onResolve({ filter: /^\.\/company-order-scope$/ }, () => ({ path: "company-scope", namespace: "boundary" }));
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
       args.path === "react" ? "export const useState=value=>globalThis.__companyFilterHost.useState(value);export const useEffect=(effect,deps)=>globalThis.__companyFilterHost.useEffect(effect,deps);"
+      : args.path === "react-router-dom" ? "export const useSearchParams=()=>[globalThis.__companyFilterHost.params];"
       : args.path === "react-i18next" ? "export const useTranslation=()=>{const host=globalThis.__companyFilterHost;return {t:key=>host.translate(key)}};"
       : args.path === "company-scope" ? "export const useCompanyOrderScope=()=>globalThis.__companyFilterHost.fixedCompanyId;"
       : "export const usePermissions=()=>{const host=globalThis.__companyFilterHost;return {hasPermission:permission=>host.permissions.includes(permission)}};",
@@ -27,6 +28,7 @@ stop();
 type Effect = { deps: unknown[]; run: () => void | (() => void); cleanup?: () => void };
 class HookHost {
   permissions = ["b2b_company:read"];
+  params = new URLSearchParams();
   fixedCompanyId: string | undefined;
   language = "en";
   calls: string[] = [];
@@ -41,7 +43,8 @@ class HookHost {
     this.client = { fetch: async <T>(path: string) => { this.calls.push(path); return await fetch(path) as T; } };
   }
   translate(key: string) {
-    assert.equal(key, "b2b.orders.company");
+    assert.ok(["b2b.orders.company", "b2b.orders.selectedCompany"].includes(key));
+    if(key === "b2b.orders.selectedCompany") return this.language === "fr" ? "Entreprise sélectionnée" : "Selected Company";
     return this.language === "fr" ? "Entreprise" : "Company";
   }
   useState(initial: unknown) {
@@ -160,3 +163,17 @@ test("revoking Company read permission clears options and ignores the earlier in
   assert.equal(host.calls.length, 1);
   host.unmount();
 });
+
+test("an incoming Company filter remains visible and removable without directory rights",async()=>{
+ const host=new HookHost(async()=>{throw Error("No directory request is permitted")});host.permissions=[];host.params.set("company_id","restricted_company")
+ const active=host.mount();assert.equal(active.key,"company_id");assert.deepEqual(active.options,[{value:"restricted_company",label:"Selected Company"}]);await settle();assert.equal(host.calls.length,0)
+ host.params.delete("company_id");assert.equal(host.render(),undefined);host.unmount()
+})
+test("a failing directory cannot turn an incoming Company filter into a hidden predicate",async()=>{
+ const host=new HookHost(async()=>{throw Error("Directory unavailable")});host.params.set("company_id","selected_company");host.language="fr";host.mount();await settle()
+ assert.deepEqual(host.render().options,[{value:"selected_company",label:"Entreprise sélectionnée"}]);host.params.delete("company_id");assert.equal(host.render(),undefined);host.unmount()
+})
+test("revoked directory rights cannot reuse previously loaded names for an active URL filter",async()=>{
+ const host=new HookHost(async()=>({companies:[{id:"selected",name:"Old directory label"},{id:"other",name:"Other company"}],count:2}));host.mount();await settle();host.params.set("company_id","selected");host.permissions=[]
+ assert.deepEqual(host.render().options,[{value:"selected",label:"Selected Company"}],"only a removable generic selection remains before effects run");host.commitEffects();host.unmount()
+})
