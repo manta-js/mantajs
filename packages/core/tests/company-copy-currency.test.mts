@@ -30,7 +30,14 @@ const result = await build({
 });
 const loaded=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));stop();
 // Keep an explicitly initialized instance, not the global host of other tests.
-const translation=i18next.createInstance();await translation.init({lng:"fr",fallbackLng:"en",interpolation:{escapeValue:false},resources:{en:{translation:{b2b:{core:coreTranslations.en}}},fr:{translation:{b2b:{core:coreTranslations.fr}}}});
+const translation = i18next.createInstance();
+await translation.init({
+  lng: "fr", fallbackLng: "en", interpolation: { escapeValue: false },
+  resources: {
+    en: { translation: { b2b: { core: coreTranslations.en } } },
+    fr: { translation: { b2b: { core: coreTranslations.fr } } },
+  },
+});
 test("Company mutation roles without Store read can supply the native three-letter currency without a forbidden Store request",()=>{
  globalThis.__companyCopy={storeRead:false,calls:[],i18n:translation};
  const html=renderToStaticMarkup(React.createElement(loaded.CurrencySelect,{id:"currency",value:"eur",onChange(){}}));
