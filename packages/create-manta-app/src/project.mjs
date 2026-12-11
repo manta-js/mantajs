@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
@@ -68,6 +68,19 @@ export async function planProject(options) {
  let releaseLock;
  if(options.packagesDir){try{releaseLock=JSON.parse(await readFile(path.join(options.template,'locks',lockName(options)),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}}
  if(releaseLock&&!isDeepStrictEqual(releaseLock.packages?.['apps/backend']?.dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
+ if(releaseLock){
+  // Matching names/versions are insufficient: rebuilt local candidates can have
+  // different bytes. Refuse stale/missing lock integrity before creating a DB.
+  for(const [name,version]of Object.entries(selectedVersions(options))){
+   const pkg=`@mantajs/${name}`,suffix=`node_modules/${pkg}`;
+   const entries=Object.entries(releaseLock.packages??{}).filter(([location])=>location===suffix||location.endsWith('/'+suffix));
+   const archive=await readFile(path.join(options.packagesDir,`mantajs-${name}-${version}.tgz`));
+   const integrity='sha512-'+createHash('sha512').update(archive).digest('base64');
+   if(!entries.length||entries.some(([,entry])=>typeof entry.integrity!=='string'||!entry.integrity.trim().split(/\s+/).includes(integrity)))
+    throw new Error(`Local ${pkg}@${version} archive integrity does not match ${lockName(options)}. Regenerate and qualify the lock against these exact archives before creating the project.`);
+  }
+ }
+
  return{backend,releaseLock};
 }
 async function restoreGitignores(dir) {

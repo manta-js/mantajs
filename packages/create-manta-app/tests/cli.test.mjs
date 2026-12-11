@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import {createHash} from 'node:crypto';
 import {versions} from '../src/project.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, cp, writeFile, readFile, lstat, symlink, readdir } from 'node:fs/promises';
@@ -160,7 +161,7 @@ test('selects the candidate dependency lock, renames it and uses npm ci',async()
   for(const name of Object.entries(versions).map(([name,version])=>`mantajs-${name}-${version}.tgz`))await writeFile(path.join(archives,name),'fixture');
   await mkdir(path.join(template,'locks'));
   const dependencies={'@mantajs/core':'file:../../vendor/mantajs-core-1.1.0.tgz','@mantajs/dashboard':'file:../../vendor/mantajs-dashboard-1.0.5.tgz'};
-  await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({name:'original',lockfileVersion:3,packages:{'':{name:'original'},'apps/backend':{dependencies}}}));
+  await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({name:'original',lockfileVersion:3,packages:{'':{name:'original'},'apps/backend':{dependencies},...Object.fromEntries(['core','dashboard'].map(name=>[`node_modules/@mantajs/${name}`,{integrity:'sha512-'+createHash('sha512').update('fixture').digest('base64')}]))}}));
   const r=cli(cwd,['shop','--composition','core','--template-dir',template,'--packages-dir',archives,'--skip-db','--yes'],env);
   assert.equal(r.status,0,r.stderr);
   assert.equal(JSON.parse(await readFile(path.join(cwd,'shop/package-lock.json'))).name,'shop');
@@ -277,3 +278,13 @@ test('mismatched qualified lock is rejected before creating a local database',as
  const result=cli(cwd,['shop','--database','local','--composition','core','--packages-dir',archives,'--template-dir',template,'--yes'],env);
  assert.notEqual(result.status,0);assert.match(result.stderr,/lock does not match/);assert.equal(existsSync(env.TRACE),false);assert.equal(existsSync(path.join(cwd,'shop')),false);
 })
+
+test('rebuilt same-version local archives fail integrity preflight before database creation',async()=>{
+ const {cwd,template}=await fixture();const env=await failingGitAfterDatabase(cwd),archives=path.join(cwd,'archives');await mkdir(archives);
+ const dependencies={};const entries={};
+ for(const name of ['core','dashboard']){const version=versions[name],file=`mantajs-${name}-${version}.tgz`;await writeFile(path.join(archives,file),'qualified bytes');dependencies[`@mantajs/${name}`]=`file:../../vendor/${file}`;entries[`node_modules/@mantajs/${name}`]={version,resolved:`file:vendor/${file}`,integrity:'sha512-'+createHash('sha512').update('qualified bytes').digest('base64')};}
+ await mkdir(path.join(template,'locks'));await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({packages:{'apps/backend':{dependencies},...entries}}));
+ await writeFile(path.join(archives,`mantajs-core-${versions.core}.tgz`),'rebuilt bytes, same version');
+ const result=cli(cwd,['shop','--database','local','--composition','core','--packages-dir',archives,'--template-dir',template,'--yes'],env);
+ assert.notEqual(result.status,0);assert.match(result.stderr,/@mantajs\/core.*integrity/);assert.equal(existsSync(env.TRACE),false,'No prerequisite process or DB command should run');assert.equal(existsSync(path.join(cwd,'shop')),false);
+});
