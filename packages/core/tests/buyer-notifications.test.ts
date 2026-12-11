@@ -7,21 +7,23 @@ import { asValue } from "@medusajs/framework/awilix";
 import companyBuyerGranted from "../src/subscribers/company-buyer-granted";
 import { buyerNoticeDeliveries, buyerNoticeKey, BUYER_NOTICE_TEMPLATE } from "../src/lib/buyer-notifications";
 const envelope:any={event_id:"grant-one",schema_version:1,occurred_at:"2026-12-11T12:00:00Z",company_id:"company",resource:{type:"buyer",id:"buyer"},customer_id:"customer",origin:"admin",action:"granted",actor:{type:"user",id:"merchant"},from:{active:false},to:{active:true}};
-function fixture(provider: "ready"|"missing"|"failed"="ready") {
+function fixture(provider: "ready"|"missing"|"failed"="ready", enabled=true) {
  const records:any[]=[],sent:any[]=[],warnings:string[]=[],locks:string[]=[];let active=true,registered=true;
  const container=createMedusaContainer();container.register({
   logger:asValue({warn:(message:string)=>warnings.push(message)}),
   [Modules.LOCKING]:asValue({execute:async(key:string,work:()=>Promise<any>)=>{locks.push(key);return work();}}),
-  b2b_core:asValue({listBuyers:async(filter:any)=>{assert.deepEqual(filter,{id:"buyer",company_id:"company",customer_id:"customer",active:true});return active?[{id:"buyer"}]:[];},retrieveCompany:async()=>({id:"company",name:"Atelier Opaline Angers"})}),
+  b2b_core:asValue({listAdmissionSettings:async()=>[{enabled}],listBuyers:async(filter:any)=>{assert.deepEqual(filter,{id:"buyer",company_id:"company",customer_id:"customer",active:true});return active?[{id:"buyer"}]:[];},retrieveCompany:async()=>({id:"company",name:"Atelier Opaline Angers"})}),
   [Modules.CUSTOMER]:asValue({retrieveCustomer:async()=>({id:"customer",has_account:registered,email:"owned@example.test",first_name:"Noémie",last_name:"Petit"})}),
   [Modules.NOTIFICATION]:asValue({createNotifications:async(input:any)=>{const existing=records.find(row=>row.idempotency_key===input.idempotency_key);if(existing?.status==="success")return existing;const row=existing||{...input,id:`notice-${records.length}`,created_at:new Date()};if(!existing)records.push(row);row.provider_id=provider==="missing"?null:"native-email-provider";row.status=provider==="ready"?"success":"failure";if(provider!=="ready")throw Error("provider_secret raw failure must not escape");sent.push(input);return row;}}),
  });
  return{container,records,sent,warnings,locks,revoke:()=>{active=false;},guest:()=>{registered=false;}};
 }
 const invoke=(f:ReturnType<typeof fixture>,data=envelope)=>companyBuyerGranted({container:f.container,event:{name:"b2b.buyer.granted",data}} as any);
+test("the existing disabled email preference suppresses privileged notices without requiring an acceptance URL",async()=>{const f=fixture("ready",false);await invoke(f);assert.deepEqual(f.records,[]);});
 test("real BuyerGranted subscriber uses native notification resource/idempotency and canonical names, with no acceptance URL dependency",async()=>{
  const f=fixture();await invoke(f);await invoke(f);assert.equal(f.sent.length,1);assert.equal(f.records.length,1);
  const row=f.sent[0];assert.equal(row.template,BUYER_NOTICE_TEMPLATE);assert.equal(row.resource_id,"buyer");assert.equal(row.resource_type,"b2b_buyer");assert.equal(row.receiver_id,"customer");assert.equal(row.idempotency_key,buyerNoticeKey(envelope.event_id));
+ assert.match(row.content.subject,/Atelier Opaline Angers/);assert.match(row.content.html,/Company access added/);
  assert.deepEqual(row.data,{companyId:"company",companyName:"Atelier Opaline Angers",customerId:"customer",customerName:"Noémie Petit"});assert.ok(!JSON.stringify(row.data).includes("token"));
  await invoke(f,{...envelope,event_id:"grant-after-revoke"});assert.equal(f.sent.length,2);assert.notEqual(f.records[0].idempotency_key,f.records[1].idempotency_key);
 });

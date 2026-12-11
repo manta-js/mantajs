@@ -2,12 +2,15 @@ import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { B2BEvents, type B2BBuyerGrantedPayload } from "../extensions/events";
 import { BUYER_NOTICE_TEMPLATE, buyerNoticeKey } from "../lib/buyer-notifications";
-/** Administrative grants notify registered accounts independently of invitation
- * email preferences. Native Notification persists failures, including absent
+import { memberAddedEmailContent } from "../emails";
+/** Privileged administrative grants respect the existing email enabled switch.
+ * Native Notification persists failures, including absent
  * providers. Its per-event idempotency key distinguishes revoke/regrant. */
 export default async function companyBuyerGranted({ event: { data }, container }: SubscriberArgs<B2BBuyerGrantedPayload>) {
   if (data?.schema_version !== 1 || data.origin !== "admin" || data.actor?.type !== "user" || !data.actor.id || data.resource?.type !== "buyer" || !data.resource.id || data.action !== "granted" || !data.event_id) return;
   const service = container.resolve<any>("b2b_core");
+  const [settings] = await service.listAdmissionSettings({ id: "default" }, { take: 1 });
+  if (settings?.enabled !== true) return;
   const [buyer] = await service.listBuyers({ id: data.resource.id, company_id: data.company_id, customer_id: data.customer_id, active: true }, { take: 1 });
   if (!buyer) return;
   let customer;
@@ -23,6 +26,7 @@ export default async function companyBuyerGranted({ event: { data }, container }
         to: customer.email!, channel: "email", template: BUYER_NOTICE_TEMPLATE,
         trigger_type: B2BEvents.BUYER_GRANTED, resource_type: "b2b_buyer", resource_id: buyer.id, receiver_id: customer.id,
         idempotency_key: buyerNoticeKey(data.event_id),
+        content: await memberAddedEmailContent({ companyName: company.name, customerName: [customer.first_name, customer.last_name].filter(Boolean).join(" ") }),
         data: { companyId: company.id, companyName: company.name, customerId: customer.id, customerName: [customer.first_name, customer.last_name].filter(Boolean).join(" ") },
       });
     } catch {

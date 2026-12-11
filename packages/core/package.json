@@ -38,6 +38,10 @@
     "./negotiation/*": {
       "types": "./.medusa/server/src/negotiation/*.d.ts",
       "default": "./.medusa/server/src/negotiation/*.js"
+    },
+    "./notification-resend": {
+      "types": "./.medusa/server/src/notification-resend/index.d.ts",
+      "default": "./.medusa/server/src/notification-resend/index.js"
     }
   },
   "scripts": {
@@ -105,7 +109,8 @@
     "react-currency-input-field": "^4.0.14",
     "react-hook-form": "7.92.0",
     "react-i18next": "18.0.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@react-email/render": "2.3.2"
   },
   "license": "MIT",
   "repository": {
