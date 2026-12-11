@@ -1,3 +1,4 @@
+import type {} from "../../../types/rbac";
 import { Button, StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
