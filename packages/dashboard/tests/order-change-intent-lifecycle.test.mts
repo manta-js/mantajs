@@ -39,7 +39,7 @@ const result = await build({
       : args.path === "returns" ? "export const useInitiateReturn=()=>{const host=globalThis.__rmaIntentHost;return {mutateAsync:body=>host.create('return_request',body)}};export const useReturn=(id,_,options)=>({return:id&&options.enabled?{id}:undefined});"
       : args.path === "claims" ? "export const useCreateClaim=()=>{const host=globalThis.__rmaIntentHost;return {mutateAsync:body=>host.create('claim',body)}};export const useClaim=(id,_,options)=>({claim:id&&options.enabled?{id,return_id:id+'_return'}:undefined});"
       : args.path === "exchanges" ? "export const useCreateExchange=()=>{const host=globalThis.__rmaIntentHost;return {mutateAsync:body=>host.create('exchange',body)}};export const useExchange=(id,_,options)=>({exchange:id&&options.enabled?{id,return_id:id+'_return'}:undefined});"
-      : args.path === "order-edits" ? "export const useCreateOrderEdit=()=>{const host=globalThis.__rmaIntentHost;return {mutateAsync:body=>host.create('edit',body)}};"
+      : args.path === "order-edits" ? "export const useCreateOrderEdit=()=>{const host=globalThis.__rmaIntentHost;return {mutateAsync:async body=>{const result=await host.create('edit',body);if(host.order.id===body.order_id)host.preview={id:body.order_id,order_change:{change_type:'edit',id:'change_'+body.order_id}};return result}}};"
       : args.path === "modal" ? "export const RouteFocusModal='RouteFocusModal';"
       : args.path === "forms" ? "export const ReturnCreateForm='ReturnCreateForm';export const ClaimCreateForm='ClaimCreateForm';export const ExchangeCreateForm='ExchangeCreateForm';export const OrderEditCreateForm='OrderEditCreateForm';"
       : args.path === "constants" ? "export const DEFAULT_FIELDS='native-fields';"

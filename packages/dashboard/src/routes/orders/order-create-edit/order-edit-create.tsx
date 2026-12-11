@@ -49,7 +49,7 @@ export const OrderEditCreate = () => {
 
   return (
     <RouteFocusModal>
-      {preview && order && (
+      {isFetchedAfterMount && !isFetching && preview?.order_change?.change_type === "edit" && order && (
         <OrderEditCreateForm order={order} preview={preview} />
       )}
     </RouteFocusModal>
