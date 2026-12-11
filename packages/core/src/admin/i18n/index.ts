@@ -17,7 +17,7 @@ export default {
             "company": "Company",
             "companyHint": "Choose the Company the draft is for.",
             "buyer": "Buyer",
-            "buyerHint": "Choose a registered buyer of the Company, if the contact has an account.",
+            "buyerHint": "Choose a buyer of the Company, or enter a contact email below.",
             "contact": "Contact",
             "contactHint": "Enter the email of the person the order is placed with.",
             "address": "Company address",
@@ -37,6 +37,22 @@ export default {
   "fr": { "translation": { "b2b": {
     "menu": { "buyers": "Acheteurs" }, "core": coreTranslations.fr, "offers": offerTranslations.fr,
     "buyers": { ...buyerTranslations.fr, "companies": "Entreprise", "companiesTitle": "Entreprises", "access": "Accès", "active": "Actif", "inactive": "Inactif", "noMemberships": "Aucune appartenance à une entreprise.", "editHeader": "Modifier l’acheteur" },
+    "drafts": {
+      "create": {
+        "title": "Créer un brouillon de commande",
+        "description": "Créez un brouillon de commande pour préparer un achat au nom d’une entreprise.",
+        "company": "Entreprise",
+        "companyHint": "Choisissez l’entreprise concernée par ce brouillon.",
+        "buyer": "Acheteur",
+        "buyerHint": "Choisissez un acheteur de l’entreprise ou saisissez une adresse e-mail de contact ci-dessous.",
+        "contact": "Contact",
+        "contactHint": "Indiquez l’adresse e-mail du contact pour cette commande.",
+        "address": "Adresse de l’entreprise",
+        "addressHint": "Choisissez l’adresse de livraison de l’entreprise. Son adresse de facturation sera utilisée pour la facturation.",
+        "regionHint": "Choisissez une région utilisant la devise de l’entreprise.",
+        "salesChannelHint": "Choisissez le canal de vente de ce brouillon."
+      }
+    },
     "orders": { ...orderTranslations.fr, "company": "Entreprise", "contact": "Contact" }
   } } },
 };
