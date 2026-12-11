@@ -30,7 +30,7 @@ const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stri
  builder.onLoad({filter:/.*/,namespace:'boundary'},args=>({loader:'js',contents:args.path==='portfolio'?`export const hasPortfolioList=()=>false; export const useSalesPortfolio=()=>({loading:false});export const salesPortfolioColumns=()=>[];export const SalesPortfolioFilter=()=>null;`:`export const api=async()=>({});export const query=()=>'';export const money=(v,c)=>String(v)+' '+String(c);export const date=v=>v||'—';export const useResource=path=>({data:path?.includes('/carts/')?{cart:globalThis.__cartIdentity}:{carts:[globalThis.__cartIdentity],count:1},refresh(){},loading:false});`}));
 }}]});
 const components=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));stop();
-const fixture={id:'cart_private_identifier',company_id:'company_1',company:{id:'company_1',name:'Atelier Rivage'},customer:{id:'cus_1',first_name:'Alex',last_name:'Martin',email:'account@example.test'},email:'checkout@example.test',creator:{id:'cus_1',first_name:'Alex',last_name:'Martin',email:'account@example.test'},created_at:'2026-12-11T12:00:00Z',last_activity_at:'2026-12-11T13:00:00Z',activity:[],currency_code:'eur',total:120,items:[],purchase_state:{state:'open'}};
+const fixture={id:'cart_private_identifier',company_id:'company_1',company:{id:'company_1',name:'Atelier Rivage'},customer:{id:'cus_1',first_name:'Alex',last_name:'Martin',email:'account@example.test'},email:'checkout@example.test',buyer:{id:'cus_1',first_name:'Alex',last_name:'Martin',email:'account@example.test'},creator:null,created_at:'2026-12-11T12:00:00Z',last_activity_at:'2026-12-11T13:00:00Z',activity:[],currency_code:'eur',total:120,items:[],purchase_state:{state:'open'}};
 function render(component:string,cart:Record<string,unknown>=fixture,permissions=["customer:read","b2b_company:read","b2b_company:update","order:create"]){globalThis.__cartContactPermissions=permissions;globalThis.__cartIdentity=cart;return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(TooltipProvider,{children:React.createElement(components[component],component==='CartDetail'?{cart}:undefined)})));}
 const text=(html:string)=>html.replace(/<[^>]*>/g,'');
 test('cart table leads with linked Company and Buyer name without email',()=>{
@@ -47,19 +47,19 @@ test('cart detail names Company and contact without exposing raw cart id as head
  assert.ok(!visible.includes('Copy to draft'));assert.ok(!visible.includes('Transfer to draft'));assert.ok(visible.includes('Items'));
 });
 test('anonymous carts use a readable contact fallback rather than a database identifier',()=>{
- const cart={...fixture,customer:null,creator:null,email:null};
- for(const component of ['CartsList','CartDetail']){const visible=text(render(component,cart));assert.ok(visible.includes(component==='CartDetail'?'Creator unavailable':'—'));assert.ok(!visible.includes('cart_private_identifier'));}
+ const cart={...fixture,customer:null,buyer:null,creator:null,email:null};
+ for(const component of ['CartsList','CartDetail']){const visible=text(render(component,cart));assert.ok(visible.includes(component==='CartDetail'?'Buyer unavailable':'—'));assert.ok(!visible.includes('cart_private_identifier'));}
 });
 
 test('email-only contacts have one readable email, never Unknown contact or a duplicated secondary email',()=>{
- const cart={...fixture,customer:null,creator:null,email:'email-only@example.test'};
+ const cart={...fixture,customer:null,buyer:null,creator:null,email:'email-only@example.test'};
  assert.deepEqual(cartContact(cart),{name:'email-only@example.test',email:'email-only@example.test'});
  assert.deepEqual(cartContact({...cart,email:null}),{name:'—',email:null});
  assert.ok(!text(render('CartsList',cart)).includes('email-only@example.test'));
  assert.equal(text(render('CartDetail',cart)).split('email-only@example.test').length-1,1);
 });
 
-test('Cart creator and checkout contact require Customer read while draft actions stay absent',()=>{
+test('Linked Buyer and checkout contact require Customer read while draft actions stay absent',()=>{
  for(const component of ['CartsList','CartDetail']){
   const visible=text(render(component,fixture,['b2b_company:read','order:create']))
   assert.ok(visible.includes('Atelier Rivage'));assert.ok(!visible.includes('Alex Martin'));assert.ok(!visible.includes('checkout@example.test'))
@@ -70,11 +70,20 @@ test('Cart creator and checkout contact require Customer read while draft action
 test('detail uses the native two-column layout and timestamps without labeling a validation workflow',()=>{
  const html=render('CartDetail');const visible=text(html);
  assert.ok(html.includes('xl:grid-cols-[minmax(0,1fr)_440px]'));
- assert.ok(visible.includes('Created by'));assert.ok(visible.includes('Last recorded activity'));
+ assert.ok(visible.includes('Buyer'));assert.ok(!visible.includes('Created by'));assert.ok(visible.includes('Last recorded activity'));
  assert.ok(!visible.includes('Approved'));assert.ok(!visible.includes('Awaiting validation'));
 });
 test('a generic Cart update never attributes the edit to its original creator',()=>{
  globalThis.__cartContactPermissions=['customer:read'];
  const html=renderToStaticMarkup(React.createElement(components.CartActivity,{cart:{...fixture,activity:[{kind:'updated',at:'2026-12-11T13:00:00Z'}]}}));
  assert.ok(html.includes('Cart updated'));assert.ok(!html.includes('Alex Martin'));
+});
+
+test('an Admin-origin cart displays the linked Buyer without claiming that Buyer created it',()=>{
+ const html=render('CartDetail',{...fixture,creator:null,activity:[{kind:'created',at:'2026-12-11T12:00:00Z'}]});
+ assert.ok(text(html).includes('Buyer'));assert.ok(text(html).includes('Alex Martin'));
+ assert.ok(!text(html).includes('Created by'));
+ globalThis.__cartContactPermissions=['customer:read'];
+ const activity=renderToStaticMarkup(React.createElement(components.CartActivity,{cart:{...fixture,creator:null,activity:[{kind:'created',at:'2026-12-11T12:00:00Z'}]}}));
+ assert.ok(activity.includes('Cart created'));assert.ok(!activity.includes('Alex Martin'));
 });

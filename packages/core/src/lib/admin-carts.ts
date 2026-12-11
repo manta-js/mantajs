@@ -69,25 +69,27 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
   const cart: any = data.find((row: any) => row.id === ctx.cart_id);
   if (!cart) notFound();
   const svc = core(req.scope);
-  const canReadCreator = !!ctx.customer_id && await cartDetailAllows(req, "customer");
-  const [purchase_state, holds, creatorResult, checkout] = await Promise.all([
+  const canReadBuyer = !!ctx.customer_id && await cartDetailAllows(req, "customer");
+  const [purchase_state, holds, buyerResult, checkout] = await Promise.all([
     getCartPurchaseState(req.scope, ctx.cart_id),
     svc.listCartHolds({ cart_id: ctx.cart_id }, { take: 1 }),
-    canReadCreator ? req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+    canReadBuyer ? req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
       entity: "customer", fields: ["id", "first_name", "last_name", "email"],
       filters: { id: ctx.customer_id }, pagination: { take: 1 },
     }) : Promise.resolve({ data: [] }),
     cartCheckoutFact(req, ctx.cart_id, ctx.company_id),
   ]);
-  const creator = creatorResult.data.find((row: any) => row.id === ctx.customer_id);
-  const activity = cartMilestones(cart, { customer_id: canReadCreator ? ctx.customer_id : null }, holds.find(hold => hold.cart_id === ctx.cart_id), checkout);
+  const person = buyerResult.data.find((row: any) => row.id === ctx.customer_id);
+  const buyer = person ? { id: person.id, first_name: person.first_name ?? null, last_name: person.last_name ?? null, email: person.email ?? null } : null;
+  const activity = cartMilestones(cart, { customer_id: canReadBuyer ? ctx.customer_id : null, origin: ctx.origin }, holds.find(hold => hold.cart_id === ctx.cart_id), checkout);
   return {
     ...cart,
     company: await core(req.scope).retrieveCompany(ctx.company_id),
     company_id: ctx.company_id,
     purchase_state,
     contact: cart.email ?? cart.customer?.email ?? null,
-    creator: creator ? { id: creator.id, first_name: creator.first_name ?? null, last_name: creator.last_name ?? null, email: creator.email ?? null } : null,
+    buyer,
+    creator: ctx.origin === "store" ? buyer : null,
     activity,
     last_activity_at: activity[0]?.at ?? null,
     checkout,

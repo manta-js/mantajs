@@ -9,7 +9,9 @@ export function cartMilestones(cart: any, context: any, hold: any, checkout?: { 
     if (Number.isNaN(timestamp.getTime())) return;
     facts.push({ kind, at: timestamp.toISOString(), ...(actor_id ? { actor_id } : {}) });
   };
-  add("created", cart.created_at, context.customer_id);
+  // The linked Buyer is not an author for Admin/import/system/legacy carts.
+  // Only the Store creation hook binds the authenticated Customer as creator.
+  add("created", cart.created_at, context.origin === "store" ? context.customer_id : null);
   if (cart.updated_at && new Date(cart.updated_at).getTime() !== new Date(cart.created_at).getTime()) add("updated", cart.updated_at);
   add("held", hold?.held_at);
   add("released", hold?.released_at);
