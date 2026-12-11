@@ -101,8 +101,17 @@ test("approval preserves registration validation for new companies and buyer val
     f.req.auth_context = { actor_type: "user", actor_id: "merchant" };
     f.req.params = { id: "request" }; f.req.body = existing ? { company_id: "company" } : {};
     refuseRegistration = !existing; refuseBuyer = existing;
-    try { await assert.rejects(approveAdmission(f.req, f.res), /native (registration|buyer) refused/); }
+    try { await assert.rejects(approveAdmission(f.req, f.res), (error: any) => { assert.match(error.message, /native (registration|buyer) refused/); return true; }); }
     finally { refuseRegistration = false; refuseBuyer = false; }
     assert.deepEqual(f.writes, []);
   }
+});
+
+test("an access request whose native applicant was deleted cannot create an orphan company membership", async () => {
+  const f = fixture();
+  f.req.auth_context = { actor_type: "user", actor_id: "merchant" };
+  f.req.params = { id: "request" }; f.req.body = {};
+  f.req.scope.resolve(Modules.CUSTOMER).retrieveCustomer = async () => { throw new Error("Customer no longer exists"); };
+  await assert.rejects(approveAdmission(f.req, f.res), /Customer no longer exists/);
+  assert.deepEqual(f.writes, []);
 });

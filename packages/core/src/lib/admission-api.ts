@@ -106,6 +106,9 @@ export async function approveAdmission(req: MedusaRequest, res: MedusaResponse) 
   assertGlobalAdminContext(req); noStore(res);
   const input = body(z.object({ company_id: z.string().min(1).optional() }).strict(), req);
   const request = await core(req).retrieveAdmissionRequest(req.params.id);
+  // A pending request may outlive its native Customer. Never approve an orphan
+  // membership merely because the request retained the historical actor ID.
+  await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(request.customer_id);
   if (input.company_id) {
     await grantCompanyBuyerWorkflow(req.scope).run({ input: {
       company_id: input.company_id, customer_id: request.customer_id,
