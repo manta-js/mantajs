@@ -143,7 +143,7 @@ const result = await build({
   plugins: [{
     name: "standalone-core-host",
     setup(builder) {
-      builder.onLoad({ filter: /(?:buyer-companies\.tsx|customer-list-table\.tsx|customer-detail\.tsx|customers\/customer-detail\/loader\.ts|customer-order-section\.tsx|customer-general-section\.tsx|edit-customer-form\.tsx|customer-edit\.tsx|use-customer-table-filters\.tsx|hooks\/api\/customers\.tsx)$/ }, async ({ path: source }) => ({
+      builder.onLoad({ filter: /(?:buyer-companies\.tsx|customer-list-table\.tsx|customer-detail\.tsx|customers\/customer-detail\/loader\.ts|customer-order-section\.tsx|customer-general-section\.tsx|edit-customer-form\.tsx|customer-edit\.tsx|use-customer-table-filters\.tsx|use-customer-table-columns\.tsx|use-customer-table-query\.tsx|hooks\/api\/customers\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptCoreBuyers(source, await readFile(source, "utf8"), core),
         loader: source.endsWith(".tsx") ? "tsx" : "ts", resolveDir: path.dirname(source),
       }))

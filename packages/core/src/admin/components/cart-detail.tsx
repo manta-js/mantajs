@@ -27,7 +27,8 @@ export function CartActivity({ cart }: { cart: Row }) {
   useEffect(() => { if (data) setActions(previous => [...new Map([...previous, ...data.activity].map(row => [row.id, row])).values()]); }, [data]);
   const persisted = [...new Map([...actions, ...(data?.activity || [])].map(row => [row.id, row])).values()];
   const kinds = new Set(persisted.map(row => row.kind));
-  const milestones = (cart.activity || []).filter((row: any) => !kinds.has(row.kind) && !(persisted.length && row.kind === "updated") && !(kinds.has("completed") && row.kind === "ordered"));
+  const fullHistoryLoaded = !!data && persisted.length >= data.count;
+  const milestones = (fullHistoryLoaded ? cart.activity || [] : []).filter((row: any) => !kinds.has(row.kind) && !(persisted.length && row.kind === "updated") && !(kinds.has("completed") && row.kind === "ordered"));
   const events = [...persisted, ...milestones].sort((a: any, b: any) => b.at.localeCompare(a.at));
   const activities = events.map((event: any) => {
     const name = cartPersonName(event.actor);
