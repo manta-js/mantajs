@@ -11,7 +11,7 @@ Choose how professional customers join your store, review their requests and kee
 <a id="registration-policy"></a>
 ## Choose how new companies join
 
-In **Buyers → Team invitations → Admission and invitation settings**, select **Company registration**. Registration controls new intake; it is separate from the storefront’s commerce mode.
+In **Settings → Company access**, select **Company registration**. Registration controls new intake; it is separate from the storefront’s commerce mode.
 
 | Registration mode | Customer experience |
 | --- | --- |

@@ -40,7 +40,9 @@ test("merchant sees team issuers, lifecycle, acceptance and delivery state", () 
   ]);
   for (const text of ["Team invitations", "Company member", "Alex Buyer", "alex@example.test", "Merchant", "merchant@example.test", "Unknown issuer", "accepted-date", "accepted", "revoked", "sent", "failed", "notification_provider_failed"]) assert.ok(html.includes(text), text);
   assert.equal(loaded.config.label, "Team invitations"); assert.equal(loaded.config.icon, undefined);
-  assert.ok(html.includes("Admission and invitation settings"));
+  assert.ok(html.includes("<table"));
+  assert.ok(html.includes('href="/settings/company-access"'));
+  assert.ok(!html.includes("Admission and invitation settings"));
   assert.ok(html.includes("Prepare invitation"));
   assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/companies/company/invitations?limit=20&offset=0"));
 });

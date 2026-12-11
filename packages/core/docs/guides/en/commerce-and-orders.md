@@ -12,7 +12,7 @@ Manta separates **what kind of shopping the application offers** from **which co
 | B2C + B2B (mixed) | Browses public products/prices and can order as guest. Professional registration follows admission policy. | Chooses personal context or any active company membership. A pending request does not unlock company access. |
 | B2B only | Arrives at login/professional access, not an anonymous shopping catalogue. | Chooses among active company memberships. Without one, follows admission/invitation or sees waiting/access state. |
 
-Core persists `mixed` or `b2b_only`. In Admin use **Settings → Company commerce**, or the equivalent commerce setting in the assembled Dashboard. Carbon's B2C profile is a personal-commerce composition; it is not a third Core `registration_mode`. The deployment's storefront profile and backend commerce setting must agree.
+Core persists `mixed` or `b2b_only`. In Admin use **Settings → Commerce**, in either native Medusa Admin or Manta Dashboard. Carbon's B2C profile is a personal-commerce composition; it is not a third Core `registration_mode`. The deployment's storefront profile and backend commerce setting must agree.
 
 In B2B-only mode, Core enforces a server-side policy on native public shopping paths, beyond hiding storefront links. Authentication, admission and invitation entry points remain available so new people can join. Company routes still require active membership and an active company. Do not interpret B2B-only as removing every `/store` endpoint: onboarding and identity recovery need their own routes. See [native route policy](../../native-api.md) and [security](../../security.md).
 

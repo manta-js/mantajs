@@ -6,6 +6,7 @@ import { Row, date } from "../../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
 const columns = [
   helper.accessor("payload", { header: "Company", cell: ({ row }) => <Link className="font-medium hover:underline" to={`/b2b/admission-requests/${row.original.id}`}>{row.original.payload.legal_name}</Link> }),
+  helper.accessor("payload.contact", { header: "Applicant", cell: ({ row }) => <div><div>{[row.original.payload.contact.first_name, row.original.payload.contact.last_name].filter(Boolean).join(" ") || row.original.payload.contact.email}</div><div className="text-ui-fg-subtle">{row.original.payload.contact.email}</div></div> }),
   helper.accessor("status", { header: "Review status" }),
   helper.accessor("created_at", { header: "Requested", cell: ({ getValue }) => date(getValue()) }),
 ];

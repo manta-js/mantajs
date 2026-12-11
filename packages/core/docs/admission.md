@@ -21,7 +21,7 @@ Approval activates the request's recorded authenticated Customer as an active Bu
 
 Mode changes affect new intake only. Existing Buyers, pending requests, and previously issued links are preserved; changing to immediate never approves old pending requests automatically. Pending requests continue to require explicit review after a mode change; approval activates their recorded applicant even while invitation issuance is paused.
 
-Core supplies a standalone native Admin page at `/settings/company-commerce` for the persisted `mixed` / `b2b_only` commerce mode. It uses the existing `/admin/b2b/settings/commerce` API and links to `/b2b/invitations` for company registration and invitation settings. Dashboard is optional.
+Core supplies a standalone native Admin page at `/settings/company-commerce` for the persisted `mixed` / `b2b_only` commerce mode. It uses the existing `/admin/b2b/settings/commerce` API and links to `/settings/company-access` for company registration and invitation settings. Dashboard is optional.
 
 ## Store application
 

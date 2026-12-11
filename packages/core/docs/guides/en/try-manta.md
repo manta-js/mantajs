@@ -8,7 +8,7 @@ Use the customer storefront and merchant Admin to admit a business and activate 
 
 Start with **Manta already running**: Core 1.1 candidate, Carbon storefront and Admin connected to the same backend. Have merchant access and a test customer email ready. Use a disposable business such as **Atelier Rivage**, with separate customer and merchant browser sessions.
 
-In **B2B → Invitations**, the merchant selects **Review requests (default)**. Approval activates the applicant without any invitation, acceptance URL or email provider. Invitation settings apply when inviting additional people. [Settings explained](company-access.md#choose-an-admission-policy).
+In **Settings → Company access**, the merchant selects **Review requests (default)**. Approval activates the applicant without any invitation, acceptance URL or email provider. Invitation settings apply when inviting additional people. [Settings explained](company-access.md#choose-an-admission-policy).
 
 The five-minute target covers an already prepared application's access journey. Preparing a catalogue, payment provider or deployment is a separate task.
 

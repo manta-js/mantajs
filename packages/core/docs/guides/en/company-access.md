@@ -6,7 +6,7 @@ The merchant chooses how **new company applications** become purchasing accounts
 
 ## Choose an admission policy
 
-In **B2B → Invitations → Admission and invitation settings**, select **Company registration**. The technical setting is `registration_mode`.
+In **Settings → Company access**, select **Company registration**. The technical setting is `registration_mode`.
 
 | Policy | On submission | When the applicant gains company access |
 | --- | --- | --- |

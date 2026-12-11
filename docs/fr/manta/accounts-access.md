@@ -11,7 +11,7 @@ Choisissez comment vos clients professionnels rejoignent la boutique, examinez l
 <a id="registration-policy"></a>
 ## Choisir l’admission des nouvelles entreprises
 
-Dans **Buyers → Team invitations → Admission and invitation settings**, sélectionnez **Company registration**. L’admission contrôle les nouvelles demandes ; elle est distincte du mode de commerce de la boutique.
+Dans **Settings → Company access**, sélectionnez **Company registration**. L’admission contrôle les nouvelles demandes ; elle est distincte du mode de commerce de la boutique.
 
 | Mode d’admission | Expérience client |
 | --- | --- |
