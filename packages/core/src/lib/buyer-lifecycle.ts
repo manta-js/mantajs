@@ -39,7 +39,7 @@ export async function withBuyerLifecycle<T extends { id: string }>(scope: Medusa
   const descriptor = buyerLifecycleSql(scope, "customer");
   const { rows } = await scope.resolve(ContainerRegistrationKeys.PG_CONNECTION).raw(
     `select customer.id, ${descriptor.sql} as status from customer where customer.id = any(?::text[]) and customer.deleted_at is null`,
-    [...descriptor.bindings, customers.map(customer => customer.id)],
+    [...descriptor.bindings, customers.map(customer => customer.id)] as any[],
   );
   const byId = new Map(rows.map((row: any) => [row.id, row.status]));
   return customers.map(customer => ({ ...customer, b2b_lifecycle: byId.get(customer.id) ?? "not_invited" }));
