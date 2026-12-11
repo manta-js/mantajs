@@ -33,7 +33,6 @@ const CreateCompany = () => {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const close = () => {
-  useCoreLocale();
     if (!busy) navigate("/b2b/companies");
   };
   async function submit(event: React.FormEvent) {

@@ -227,7 +227,6 @@ const CompanyDetail = () => {
     [busy, setBusy] = useState(false),
     [revision, setRevision] = useState(0);
   const refresh = () => {
-  useCoreLocale();
     companyResource.refresh();
     billingResource.refresh();
     setRevision((value) => value + 1);
