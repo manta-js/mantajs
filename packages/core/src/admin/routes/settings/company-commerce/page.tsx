@@ -1,7 +1,6 @@
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { Button, Container, Heading, RadioGroup, Text } from "@medusajs/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -49,7 +48,7 @@ const CompanyCommerce = () => {
   };
   return <div className="flex flex-col gap-y-4"><Container className="divide-y p-0">
     <div className="px-6 py-4">
-      <Heading level="h1">{coreLabel("Commerce")}</Heading>
+      <Heading level="h1">{coreLabel("Commerce type")}</Heading>
       <Text size="small" className="text-ui-fg-subtle">{coreLabel("Choose who can buy from your store.")}</Text>
     </div>
     <div className="px-6 py-4">
@@ -66,9 +65,9 @@ const CompanyCommerce = () => {
     </>}
     </div>
     <div className="flex justify-end px-6 py-4"><Button hidden={!canUpdate} size="small" disabled={loading || !!loadError || saving || !mode || mode === persisted} isLoading={saving} onClick={() => void save()}>{coreLabel("Save")}</Button></div>
-  </Container><PermissionGuard permission="b2b_company:read"><Container className="divide-y p-0"><div className="px-6 py-4"><Heading level="h2">{coreLabel("Company access")}</Heading><Text size="small" className="text-ui-fg-subtle">{coreLabel("Manage company registration and invitations to join a team.")}</Text></div><div className="px-6 py-4"><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Manage company access")}</Link></Button></div></Container></PermissionGuard></div>;
+  </Container></div>;
 };
 const GuardedPage = () => <PermissionGuard permission="store:read"><CompanyCommerce /></PermissionGuard>;
 export default GuardedPage;
-export const config = defineRouteConfig({ label: "b2b.core.commerce", translationNs: "translation", permissions: ["store:read"] });
-export const handle = { breadcrumb: () => coreLabel("Commerce") };
+export const config = defineRouteConfig({ label: "b2b.core.commerce_type", translationNs: "translation", permissions: ["store:read"] });
+export const handle = { breadcrumb: () => coreLabel("Commerce type") };

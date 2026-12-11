@@ -103,7 +103,7 @@ export function CartDetail() {
           </div>
         </div>
         <PermissionGuard permission="customer:read"><div className="grid grid-cols-2 gap-4 px-6 py-4">
-          <Text size="small" className="text-ui-fg-subtle">{t("b2b.orders.contact")}</Text>
+          <Text size="small" className="text-ui-fg-subtle">{t("b2b.orders.buyer")}</Text>
           <div>
             <Text size="small" weight="plus">{contact.name}</Text>
             {contact.email && contact.email !== contact.name && <Text size="small" className="text-ui-fg-subtle">{contact.email}</Text>}

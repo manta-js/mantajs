@@ -1,13 +1,17 @@
-/** Core owns the Commerce page in both Admins. Dashboard only places its
- * registered extension entry in General, without a second form or route. */
+/** Core owns the settings pages in both Admins. Dashboard only groups the
+ * permitted entries, leaving Medusa's General and unrelated extensions intact. */
 export function placeCommerceSettings<T extends { to: string }>(
   general: T[],
   extensions: T[],
-): { general: T[]; extensions: T[] } {
-  const isCommerce = (entry: T) => entry.to.replace(/\/+$/, "") === "/settings/company-commerce"
-  const commerce = extensions.find(isCommerce)
+): { general: T[]; b2b: T[]; extensions: T[] } {
+  const path = (entry: T) => entry.to.replace(/\/+$/, "")
+  const isB2B = (entry: T) => ["/settings/company-commerce", "/settings/company-access"].includes(path(entry)) || path(entry).startsWith("/settings/b2b/")
+  const entries = [...extensions, ...general].filter(isB2B)
+  const unique = [...new Map(entries.map(entry => [path(entry), entry])).values()]
+  const rank = (entry: T) => path(entry) === "/settings/company-commerce" ? 0 : path(entry) === "/settings/company-access" ? 1 : 2
   return {
-    general: commerce ? [commerce, ...general.filter((entry) => !isCommerce(entry))] : general,
-    extensions: extensions.filter((entry) => !isCommerce(entry)),
+    general: general.filter(entry => !isB2B(entry)),
+    b2b: unique.sort((a, b) => rank(a) - rank(b)),
+    extensions: extensions.filter(entry => !isB2B(entry)),
   }
 }

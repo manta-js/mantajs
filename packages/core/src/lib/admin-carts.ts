@@ -89,8 +89,14 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
     const term = `%${input.q}%`;
     const predicate = raw(
       (alias) =>
-        `(${alias}.cart_id ilike ? or exists (select 1 from b2b_company c where c.id = ${alias}.company_id and c.deleted_at is null and c.name ilike ?) or exists (select 1 from cart c where c.id = ${alias}.cart_id and c.deleted_at is null and c.email ilike ?))`,
-      [term, term, term],
+        `(${alias}.cart_id ilike ? or exists (select 1 from b2b_company company where company.id = ${alias}.company_id and company.deleted_at is null and company.name ilike ?) or exists (
+          select 1 from cart c left join customer buyer on buyer.id = c.customer_id and buyer.deleted_at is null
+          where c.id = ${alias}.cart_id and c.deleted_at is null and (
+            c.email ilike ? or buyer.email ilike ? or buyer.first_name ilike ? or buyer.last_name ilike ?
+            or concat_ws(' ', buyer.first_name, buyer.last_name) ilike ?
+          )
+        ))`,
+      [term, term, term, term, term, term, term],
     );
     filters[predicate.toString()] = [];
   }

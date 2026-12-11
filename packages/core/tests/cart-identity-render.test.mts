@@ -28,12 +28,12 @@ const components=await import('data:text/javascript;base64,'+Buffer.from(result.
 const fixture={id:'cart_private_identifier',company_id:'company_1',company:{id:'company_1',name:'Atelier Rivage'},customer:{id:'cus_1',first_name:'Alex',last_name:'Martin',email:'account@example.test'},email:'checkout@example.test',currency_code:'eur',total:120,items:[],purchase_state:{state:'open'}};
 function render(component:string,cart:Record<string,unknown>=fixture,permissions=["customer:read","b2b_company:read","b2b_company:update","order:create"]){globalThis.__cartContactPermissions=permissions;globalThis.__cartIdentity=cart;return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(TooltipProvider,{children:React.createElement(components[component])})));}
 const text=(html:string)=>html.replace(/<[^>]*>/g,'');
-test('cart table leads with linked Company and named Contact with secondary email',()=>{
+test('cart table leads with linked Company and Buyer name without email',()=>{
  const html=render('CartsList');const visible=text(html);
- assert.ok(visible.indexOf('Company')<visible.indexOf('Contact'));
+ assert.ok(visible.indexOf('Company')<visible.indexOf('Buyer'));
  assert.match(html,/href="\/b2b\/companies\/company_1"[^>]*>Atelier Rivage/);
  assert.match(html,/href="\/b2b\/carts\/cart_private_identifier"[^>]*>Alex Martin/);
- assert.ok(visible.includes('checkout@example.test'));assert.ok(!visible.includes('cart_private_identifier'));
+ assert.ok(!visible.includes('checkout@example.test'));assert.ok(!visible.includes('cart_private_identifier'));
 });
 test('cart detail names Company and contact without exposing raw cart id as heading',()=>{
  const html=render('CartDetail');const visible=text(html);
@@ -50,7 +50,8 @@ test('email-only contacts have one readable email, never Unknown contact or a du
  const cart={...fixture,customer:null,email:'email-only@example.test'};
  assert.deepEqual(cartContact(cart),{name:'email-only@example.test',email:'email-only@example.test'});
  assert.deepEqual(cartContact({...cart,email:null}),{name:'—',email:null});
- for(const component of ['CartsList','CartDetail']){const visible=text(render(component,cart));assert.equal(visible.split('email-only@example.test').length-1,1);assert.ok(!visible.includes('Unknown contact'));}
+ assert.ok(!text(render('CartsList',cart)).includes('email-only@example.test'));
+ assert.equal(text(render('CartDetail',cart)).split('email-only@example.test').length-1,1);
 });
 
 test('Cart contact presentation requires Customer read and copy/transfer require both backend policies',()=>{

@@ -46,7 +46,7 @@ function render(invitations: unknown[], url = "/b2b/invitations?company_id=compa
 const first = { id: "one", company_id: "company", company: {id:"company",name:"Atelier"}, email: "invited@example.test", status: "accepted", expires_at: "2026-12-20T12:00:00Z", expires_in_hours: 72, accepted_at: "2026-12-18T12:00:00Z", delivery_status: "sent", delivery_attempts: 1, issuer: { type: "company_member", name: "Alex Buyer", email: "alex@example.test" }, last_issuer: { type: "merchant", name: "Renewal Merchant", email: "renewal@example.test" }, token_issued_at: "2026-12-17T12:00:00Z", created_at: "2026-12-16T12:00:00Z" };
 test("merchant gets one native global table, six compact columns and an Invite action without an email form", () => {
   const html = render([first], "/b2b/invitations");
-  for (const text of ["Team invitations", "Email", "Company", "Status", "Sent by", "Delivery", "Created", "Alex Buyer", "Company member", "Atelier", "Accepted", "Sent"]) assert.ok(html.includes(text), text);
+  for (const text of ["Invitations", "Email", "Company", "Status", "Sent by", "Delivery", "Created", "Alex Buyer", "Company member", "Atelier", "Accepted", "Sent"]) assert.ok(html.includes(text), text);
   assert.equal((html.match(/<table/g)||[]).length,1);
   assert.ok(html.includes('href="/b2b/invitations/create"'));
   assert.ok(html.includes('aria-label="Actions for invited@example.test"'));
@@ -54,9 +54,9 @@ test("merchant gets one native global table, six compact columns and an Invite a
   assert.ok(!html.includes("Last issued")); assert.ok(!html.includes("72 hours"));
   for(const hidden of ["alex@example.test","renewal@example.test","Private link to copy","Prepare invitation","Access settings"]) assert.ok(!html.includes(hidden),hidden);
   assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/invitations?limit=20&offset=0"));
-  assert.equal(loaded.config.label, "b2b.core.team_invitations"); assert.equal(loaded.config.translationNs, "translation");
+  assert.equal(loaded.config.label, "b2b.core.invitations"); assert.equal(loaded.config.translationNs, "translation");
   assert.deepEqual(loaded.config.permissions, ["b2b_company:read"]); assert.equal(loaded.config.icon,undefined);
-  assert.equal(coreTranslations.fr.team_invitations,"Invitations d’équipe");
+  assert.equal(coreTranslations.fr.invitations,"Invitations");
   assert.ok(globalThis.__invitationMonitoring.guards.includes("b2b_company:read"));
   assert.ok(globalThis.__invitationMonitoring.permissionChecks.includes("b2b_company:update"));
 });

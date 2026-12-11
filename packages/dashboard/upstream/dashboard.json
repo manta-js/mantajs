@@ -8405,7 +8405,7 @@
     {
       "path": "components/layout/settings-layout/settings-layout.tsx",
       "upstream_sha256": "b59405c8909b8d855676ce8d643274e35f18f14c049a1926b5adbc0809a5ec98",
-      "manta_sha256": "ca563e89c6e464f051e070e98e864103fdf9eb3de46d2d867452d7fccf5f2ba5"
+      "manta_sha256": "3f45e36b1919eae7f9ac3de4c61e0c2e48b87594054cc4ef43c0a383af57c6c1"
     },
     {
       "path": "components/layout/shell/breadcrumb-context.ts",
@@ -8780,12 +8780,12 @@
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "ba635ddc12fe1b299ad9477ad653bf6aded80a3b3500fee67a8efe5dd790ef4d"
+      "manta_sha256": "bb7ce3663535e68d496aaa50a200d30a00d4d7a4906b3ba533abf379a950abd5"
     },
     {
       "path": "i18n/translations/fr.json",
       "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
-      "manta_sha256": "6f2078c8d91b6e63db18ab1b4b81a9fc7225055f5a959d0e1de98ae89fcdc126"
+      "manta_sha256": "b23a101c45e3b40b4838accfc183a62fbd17a0c5f4b4d510f032c4554fa9e69a"
     },
     {
       "path": "i18n/translations/index.ts",
@@ -8830,7 +8830,7 @@
     {
       "path": "lib/commerce-space/settings-navigation.ts",
       "upstream_sha256": null,
-      "manta_sha256": "8c5cd4bd1f8094db6fd4601cbb63f9f1bb45b3269ec238862781c409b4265e90"
+      "manta_sha256": "8799108eb015ef2ac177cc8b2efe8771229dce50478e9fbe49d6704edeedc79d"
     },
     {
       "path": "lib/commerce-space/space.ts",
@@ -9412,6 +9412,16 @@
       "path": "hooks/use-combobox-data.tsx",
       "manta_sha256": "f75dff3bdfa7c83e330255625020b1bc6ab21f747cdd691e2c70feebe1eb8b3b",
       "reason": "Allow Company offer selectors to discard prior query placeholders when selected Companies or groups change; native default behavior is preserved for other Combobox consumers."
+    },
+    {
+      "path": "components/layout-composer/core-layouts.tsx",
+      "upstream_sha256": "c46ee8a79cfecf6391e56041482224add778172a42be5f8d5d28c6fbe96a0eb5",
+      "manta_sha256": "bfcc26bc5dd8a024ab257156565a969f8190e9ac65135700b8ea666788a85f76"
+    },
+    {
+      "path": "components/layout/settings-layout/settings-sidebar-layout-component.tsx",
+      "upstream_sha256": "794975f2c05c4e27f122a6a3c193392ee0585fa811a3fbbf257fc55311afd213",
+      "manta_sha256": "7e3a36e0ab0bc9703de01d568cd9e115fb14bd90e185777adf00a21465c41343"
     }
   ]
 }

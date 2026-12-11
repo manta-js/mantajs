@@ -74,7 +74,7 @@ export const Invitations = () => {
   return <>
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between px-6 py-4">
-        <Heading level="h1">{coreLabel("Team invitations")}</Heading>
+        <Heading level="h1">{coreLabel("Invitations")}</Heading>
         {canUpdate && <Button size="small" variant="secondary" asChild><Link to={{ pathname: "/b2b/invitations/create", search: params.toString() }}>{coreLabel("Invite")}</Link></Button>}
       </div>
       {invitations.error ? <ErrorState message={invitations.error} retry={invitations.refresh} /> : <NativeInvitationTable
@@ -101,5 +101,5 @@ export const Invitations = () => {
 };
 const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><Invitations /></PermissionGuard>;
 export default GuardedPage;
-export const config = defineRouteConfig({ label: "b2b.core.team_invitations", translationNs: "translation", permissions: ["b2b_company:read"], rank: 6 });
-export const handle = { breadcrumb: () => coreLabel("Team invitations") };
+export const config = defineRouteConfig({ label: "b2b.core.invitations", translationNs: "translation", permissions: ["b2b_company:read"], rank: 6 });
+export const handle = { breadcrumb: () => coreLabel("Invitations") };

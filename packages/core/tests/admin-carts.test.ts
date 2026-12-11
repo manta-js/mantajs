@@ -265,7 +265,7 @@ test("pagination order and bound search filters stay on the contexts query", asy
   assert.equal(fragments.length, 2);
   assert.match(fragments[0]!.sql, /c.deleted_at is null/);
   assert.ok(!fragments[1]!.sql.includes(q));
-  assert.deepEqual(fragments[1]!.params, Array(3).fill(`%${q}%`));
+  assert.deepEqual(fragments[1]!.params, Array(7).fill(`%${q}%`));
 });
 
 test("detail retains its existing individual projection", async () => {

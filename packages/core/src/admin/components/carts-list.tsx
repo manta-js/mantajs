@@ -1,13 +1,13 @@
 import { usePermissions } from "@medusajs/dashboard/hooks";
 import { useTranslation } from "react-i18next";
-import { Text, createDataTableColumnHelper } from "@medusajs/ui";
+import { createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { RemoteTable } from "./table";
-import { cartContact } from "../lib/cart-contact";
+import { cartBuyerName } from "../lib/cart-contact";
 import { date, money, type Row } from "../lib/api";
 export function CartsList() {
   const navigate = useNavigate();
-  const canReadContact = usePermissions().hasPermission("customer:read");
+  const canReadBuyer = usePermissions().hasPermission("customer:read");
   const { t } = useTranslation();
   const helper = createDataTableColumnHelper<Row>();
   return (
@@ -27,15 +27,11 @@ export function CartsList() {
               </Link>
             ),
           }),
-          ...(canReadContact ? [
+          ...(canReadBuyer ? [
           helper.accessor("customer", {
-            header: t("b2b.orders.contact"),
+            header: t("b2b.orders.buyer"),
             cell: ({ row }) => {
-              const contact = cartContact(row.original);
-              return <div className="flex flex-col">
-                <Link className="font-medium hover:underline" to={`/b2b/carts/${row.original.id}`}>{contact.name}</Link>
-                {contact.email && contact.email !== contact.name && <Text size="small" className="text-ui-fg-subtle">{contact.email}</Text>}
-              </div>;
+              return <Link className="font-medium hover:underline" to={`/b2b/carts/${row.original.id}`}>{cartBuyerName(row.original)}</Link>;
             },
           })
           ] : []),

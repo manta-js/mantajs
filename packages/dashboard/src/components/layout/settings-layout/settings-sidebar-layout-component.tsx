@@ -54,6 +54,10 @@ export const SettingsSidebarLayoutComponent = ({
       <CollapsibleGroup label={t("app.nav.settings.general")}>
         {sections["general"]}
       </CollapsibleGroup>
+      {hasContent(sections["b2b"]) && <Fragment>
+        <GroupDivider />
+        <CollapsibleGroup label="B2B">{sections["b2b"]}</CollapsibleGroup>
+      </Fragment>}
       <GroupDivider />
       <CollapsibleGroup label={t("app.nav.settings.developer")}>
         {sections["developer"]}

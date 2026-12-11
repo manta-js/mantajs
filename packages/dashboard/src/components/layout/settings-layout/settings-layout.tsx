@@ -305,7 +305,7 @@ const SettingsSidebar = () => {
   const nativeRoutes = useSettingRoutes()
   const developerRoutes = useDeveloperRoutes()
   const myAccountRoutes = useMyAccountRoutes()
-  const { general: routes, extensions: extensionRoutes } = placeCommerceSettings(
+  const { general: routes, b2b: b2bRoutes, extensions: extensionRoutes } = placeCommerceSettings(
     nativeRoutes,
     usePermittedNavItems(getMenu("settingsExtensions")),
   )
@@ -329,6 +329,7 @@ const SettingsSidebar = () => {
             controlSize="small"
             sections={{
               general: toNavEntries(routes),
+              b2b: toNavEntries(b2bRoutes),
               developer: toNavEntries(developerRoutes),
               myAccount: toNavEntries(myAccountRoutes),
               extensions: toNavEntries(extensionRoutes),
