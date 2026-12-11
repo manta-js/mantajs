@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import * as actualApi from "../src/admin/shared/lib/api";
+
+// Real Medusa DataTable SSR, with server data and current permissions supplied
+// at their public boundaries. This does not substitute for the browser recipe.
+function render(row: Record<string, any>, permissions = ["b2b_company:read", "user:read", "order:create"], query = "") {
+  const calls: string[] = [];
+  const directory = new URL("../src/admin/shared/components/", import.meta.url);
+  function load(name: string) {
+    const file = new URL(name + ".tsx", directory);
+    const nativeRequire = createRequire(file);
+    const exports: any = {};
+    const context = vm.createContext({ exports, console, Date, URLSearchParams, require(id: string) {
+      if (id === "react-i18next") return { useTranslation: () => ({ t: (_key: string, value: any) => typeof value === "string" ? value : String(value.defaultValue).replaceAll("{{title}}", value.title) }) };
+      if (id === "@medusajs/dashboard/hooks") return { usePermissions: () => ({ hasPermission: (permission: string) => permissions.includes(permission) }) };
+      if (id === "@mantajs/core/admin-sales") return { hasPortfolioList: () => false, useSalesPortfolio: () => ({ loading: false }), SalesPortfolioFilter: () => null, salesPortfolioColumns: () => [] };
+      if (id === "../lib/api") return { ...actualApi, useResource: (path: string | null) => {
+        if (path) calls.push(path);
+        return { data: path?.includes("/admin/users/") ? { user: { first_name: "Robin", last_name: "Marchand" } } : { sales_proposals: [row], count: 100 }, loading: false, refresh() {} };
+      } };
+      if (id === "./table") return load("table");
+      return nativeRequire(id);
+    } });
+    vm.runInContext(ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, context);
+    return exports;
+  }
+  const { TooltipProvider } = createRequire(import.meta.url)("@medusajs/ui");
+  const component = createElement(load("negotiation-list").NegotiationList, { kind: "sales-proposals" });
+  const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/b2b/sales-proposals" + query] }, createElement(TooltipProvider, {}, component)));
+  return { html, visible: html.replace(/<[^>]*>/g, ""), calls };
+}
+const fixture = { id: "private_proposition", company_id: "company_1", company: { name: "Atelier Rivage" }, display_id: 42, status: "published", revision: 1, assignee_user_id: "user_1", draft_order: { email: "alex@example.test", shipping_address: { first_name: "Alex", last_name: "Martin" }, currency_code: "eur", total: 10 } };
+test("negotiation tables show native numbering, linked company and named contact with secondary email", () => {
+  const { html, visible } = render(fixture);
+  assert.match(visible, /#42/);
+  assert.match(html, /href="\/b2b\/companies\/company_1"[^>]*>Atelier Rivage/);
+  assert.match(html, /Alex Martin<\/span><span[^>]*>alex@example.test/);
+  assert.ok(!visible.includes("private_proposition"));
+  assert.ok(!visible.includes("company_1"));
+  assert.ok(visible.includes("Create proposal"));
+});
+test("restricted roles retain row navigation but receive no company link or inaccessible create action", () => {
+  const { html, visible, calls } = render(fixture, []);
+  assert.ok(visible.includes("Atelier Rivage"));
+  assert.doesNotMatch(html, /href="\/b2b\/companies\//);
+  assert.match(html, /href="\/b2b\/sales-proposals\/private_proposition"/);
+  assert.ok(!visible.includes("Create proposal"));
+  assert.ok(!calls.some(path => path.startsWith("/admin/users/")));
+});
+test("email-only and missing negotiation identities never expose identifiers as names", () => {
+  const { visible } = render({ ...fixture, company: undefined, display_id: undefined, draft_order: undefined, contact: "email-only@example.test" });
+  assert.equal(visible.split("email-only@example.test").length - 1, 1);
+  assert.ok(!visible.includes("private_proposition"));
+  assert.ok(!visible.includes("company_1"));
+});
+test("negotiation table applies restored URL query state to the server read", () => {
+  const query = "?" + new URLSearchParams({ "table:sales_proposals": JSON.stringify({ pageIndex: 2, search: "Rivage", sorting: { id: "created_at", desc: true }, filtering: { status: ["published"] } }) }).toString();
+  const { calls } = render(fixture, [], query);
+  const url = new URL(calls.find(path => path.startsWith("/admin/b2b/sales-proposals"))!, "http://test.invalid");
+  assert.equal(url.searchParams.get("offset"), "40");
+  assert.equal(url.searchParams.get("limit"), "20");
+  assert.equal(url.searchParams.get("q"), "Rivage");
+  assert.equal(url.searchParams.get("status"), "published");
+  assert.equal(url.searchParams.get("order"), "-created_at");
+});
