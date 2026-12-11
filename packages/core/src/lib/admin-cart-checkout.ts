@@ -7,9 +7,9 @@ import { core } from "./context";
  * expansions. Refusal omits the expansion, never the authorized Cart itself. */
 export async function cartDetailAllows(req: MedusaRequest, resource: "order" | "customer" | "user") {
   let allowed = false;
-  try { await authorizeAdmin([{ resource, operation: "read" }])(req, {} as any, () => { allowed = true; }); }
+  try { await authorizeAdmin([{ resource, operation: "read" }])(req, {} as any, (error?: unknown) => { allowed = !error; }); }
   catch (error) {
-    if (["forbidden", "unauthorized"].includes((error as { type?: string }).type || "")) return false;
+    if (["forbidden", "unauthorized", "not_allowed"].includes((error as { type?: string }).type || "")) return false;
     throw error;
   }
   return allowed;

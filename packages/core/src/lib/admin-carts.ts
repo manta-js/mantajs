@@ -82,6 +82,8 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
   const person = buyerResult.data.find((row: any) => row.id === ctx.customer_id);
   const buyer = person ? { id: person.id, first_name: person.first_name ?? null, last_name: person.last_name ?? null, email: person.email ?? null } : null;
   const activity = cartMilestones(cart, { customer_id: canReadBuyer ? ctx.customer_id : null, origin: ctx.origin }, holds.find(hold => hold.cart_id === ctx.cart_id), checkout);
+  // Cart read retains native checkout fields (email/customer/addresses).
+  // customer:read protects the separate immutable Buyer profile expansion.
   return {
     ...cart,
     company: await core(req.scope).retrieveCompany(ctx.company_id),
@@ -199,7 +201,7 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
 }
 export async function cartDetail(req: MedusaRequest, res: MedusaResponse) {
   const [ctx] = await core(req.scope).listCartContexts(
-    { cart_id: req.params.id },
+    withSalesFilter(req.scope, { cart_id: req.params.id }, "owned"),
     { take: 1 },
   );
   if (!ctx || ctx.cart_id !== req.params.id) notFound();

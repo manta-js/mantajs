@@ -80,3 +80,15 @@ test("checkout activity uses the recorded typed placement actor, never the Cart 
   req.rbac_context.permissions = ["order:read"];
   assert.deepEqual((await cartCheckoutFact(req, "cart", "company"))?.actor, { type: "user", name: null }, "Order read does not grant User profile read");
 });
+
+test("Cart detail applies the same selected Company portfolio as its collection",async()=>{
+  let received:any;
+  const req:any={params:{id:"cart"},scope:{hasRegistration:(key:string)=>["manta_sales_request_scope","sales_representative"].includes(key),resolve:(key:string)=>{
+    if(key==="manta_sales_request_scope")return{user_ids:[]};
+    if(key==="sales_representative")return{portfolioQuery:{}};
+    return{listCartContexts:async(filters:any)=>{received=filters;return[];}};
+  }}};
+  await assert.rejects(cartDetail(req,{json(){}} as any),error=>(error as any).type==="not_found");
+  assert.equal(received.$and[0].cart_id,"cart");
+  assert.ok(Object.keys(received.$and[1]).some(key=>key.includes("false")));
+});

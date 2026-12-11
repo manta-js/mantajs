@@ -11,4 +11,4 @@ const Page = () => {
   return <PermissionGuard permission="b2b_company:read"><CartDetail cart={data.cart} onRefresh={() => revalidator.revalidate()} refreshing={revalidator.state === "loading"} /></PermissionGuard>;
 };
 export default Page;
-export const handle = { breadcrumb: ({ loaderData }: UIMatch<CartData>) => loaderData?.cart.company?.name || getI18n()?.t("b2b.cartDetail.unavailableCompany", { defaultValue: "Company unavailable" }) || "Company unavailable" };
+export const handle = { breadcrumb: ({ loaderData }: UIMatch<CartData>) => loaderData?.cart?.company?.name || getI18n()?.t("b2b.cartDetail.unavailableCompany", { defaultValue: "Company unavailable" }) || "Company unavailable" };
