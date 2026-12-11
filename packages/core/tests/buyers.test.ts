@@ -129,7 +129,7 @@ test("Buyer decoration preserves native account state without inferring it from 
 });
 
 test("Company member invitation projection is bounded, Company-scoped and separate from account registration", async () => {
-  const { buyers } = await import("../src/lib/admin");
+  const { buyers } = await import("../src/lib/admin.ts");
   const calls: any[] = [];
   const customer = { id: "guest", email: " Guest@Example.test ", first_name: "Guest", last_name: "Buyer", has_account: false, created_at: "2026-01-01" };
   const scope = { resolve: (key: string) => key === "b2b_core" ? {
@@ -150,7 +150,7 @@ test("Company member invitation projection is bounded, Company-scoped and separa
   assert.equal(response.count, 11); assert.equal(response.limit, 1); assert.equal(response.offset, 2);
 });
 test("expired pending member invitation is shown as expired and an empty page avoids the database", async () => {
-  const { buyerInvitationStatuses } = await import("../src/lib/buyer-invitation-status");
+  const { buyerInvitationStatuses } = await import("../src/lib/buyer-invitation-status.ts");
   let calls = 0;
   const scope = { resolve: () => ({ raw: async () => { calls++; return { rows: [{ customer_id: "guest", status: "pending", expires_at: new Date(0) }] }; } }) } as any;
   const statuses = await buyerInvitationStatuses(scope, "company", [{ id: "guest", email: "guest@example.test" }]);

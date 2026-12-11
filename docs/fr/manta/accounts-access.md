@@ -68,3 +68,13 @@ Révoquez le rattachement Buyer dans l’Admin pour retirer l’accès d’une p
 
 Révoquer une invitation en attente bloque ce lien. Retirer un membre ayant accepté passe par les contrôles d’accès Buyer. Les anciennes invitations émises avant la révocation d’un Buyer ne rétablissent pas son accès : un lien renouvelé après révocation constitue une nouvelle autorisation explicite.
 
+
+## Suivre les acheteurs et leurs rattachements
+
+L’annuaire Buyers reprend le tableau Customers natif : Email, Name, Account et First seen, avec une Company compacte (la première entreprise active puis +N). Il liste les personnes ayant au moins un rattachement Buyer actif. Les rattachements inactifs restent visibles dans l’historique de leur fiche. Account indique Registered ou Guest selon Customer.has_account ; ce n’est ni un état d’invitation ni un rôle dans l’entreprise.
+
+La fiche Buyer conserve l’éditeur de contact natif, un tableau Companies, les commandes B2B auxquelles la personne a participé, JSON et Metadata. Les adresses personnelles restent dans la vue particulière ; les adresses partagées appartiennent à la Company.
+
+La fiche Company présente ses Company groups, son tableau Orders natif, ses membres actifs et ses invitations. Les états pending, accepted, expired et revoked sont distincts de l’inscription du compte. Une invitation seule ne crée ni Buyer actif ni compte Customer. Team invitations présente son auteur et le suivi d’envoi.
+
+Core possède Settings → Commerce et Settings → Company access dans les deux Admins. Dashboard organise seulement la navigation et redirige son ancienne URL. Orders conserve les colonnes natives et leur ordre, avec Company juste avant Customer ; le détail place Company en premier et son contact de transaction en dessous.

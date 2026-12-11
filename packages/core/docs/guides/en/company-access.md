@@ -64,3 +64,13 @@ The legacy technical field `enabled` controls automatic **email delivery**, not 
 Admission answers **how a new company joins**. Commerce mode answers **whether personal and/or company purchasing is offered**. B2B-only and mixed shops can each choose any admission policy. See [commerce modes](commerce-and-orders.md#choose-the-commerce-mode).
 
 API payloads, response statuses and transaction/recovery boundaries: [admission reference](../../admission.md). These settings do not introduce buyer roles or purchase approval workflows.
+
+## Review buyers and memberships
+
+The Buyers directory reuses the native Customer table: Email, Name, Account and First seen, with compact Company context (the first active company and a +N count). It lists people with at least one active Buyer membership. Inactive memberships remain visible in their detail history. The native Account label is Registered or Guest; it describes Customer.has_account, not an invitation or a Company role.
+
+A Buyer detail keeps the native contact editor, a Companies table, the B2B orders in which that person participated, JSON and Metadata. Personal Customer addresses belong to the personal commerce view; shared company addresses stay in the Company profile.
+
+The Company profile shows Company groups, its native Orders table, active members and invitations. Invitation state (pending, accepted, expired or revoked) is independent of native account registration. An invitation alone does not create an active Buyer or a Customer account. Team invitations shows who issued the link and its delivery state.
+
+Core owns Settings → Commerce and Settings → Company access in both Admins. Dashboard only arranges navigation and redirects its historical settings URL. Orders retain the native columns and order, with Company immediately before Customer; detail shows Company first and the transaction contact beneath it.

@@ -68,3 +68,13 @@ Revoke the Buyer membership in the Admin to remove one person’s access to that
 
 Revoking a pending invitation blocks that link. Removing an accepted member requires Buyer access controls. Old invitations issued before a Buyer revocation cannot restore access: a renewed link after revocation is an explicit new authorisation.
 
+
+## Review buyers and memberships
+
+The Buyers directory reuses the native Customer table: Email, Name, Account and First seen, with compact Company context (the first active company and a +N count). It lists people with at least one active Buyer membership. Inactive memberships remain visible in their detail history. The native Account label is Registered or Guest; it describes Customer.has_account, not an invitation or a Company role.
+
+A Buyer detail keeps the native contact editor, a Companies table, the B2B orders in which that person participated, JSON and Metadata. Personal Customer addresses belong to the personal commerce view; shared company addresses stay in the Company profile.
+
+The Company profile shows Company groups, its native Orders table, active members and invitations. Invitation state (pending, accepted, expired or revoked) is independent of native account registration. An invitation alone does not create an active Buyer or a Customer account. Team invitations shows who issued the link and its delivery state.
+
+Core owns Settings → Commerce and Settings → Company access in both Admins. Dashboard only arranges navigation and redirects its historical settings URL. Orders retain the native columns and order, with Company immediately before Customer; detail shows Company first and the transaction contact beneath it.
