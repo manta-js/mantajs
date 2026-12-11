@@ -40,3 +40,23 @@ This application is generated from backend and orchestration sources in `manta-j
 Generated all-composition applications include Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer. Core-only generation is available with `--composition core`; commerce mode remains B2B or mixed. Explicit backend `MANTA_PURCHASE_RULES`, `MANTA_COMPANY_CREDIT` and `MANTA_BANK_TRANSFER` flags control registration. Purchase auto-registers its validator; Bank/Credit lifecycle objects are registered once in Core options.
 
 Configure Bank receiving instructions in native Admin and enable its provider for the target region before offering it. No fictitious instructions or balances are supplied. Keep the generated dedicated BANK_TRANSFER_CONTEXT_SECRET private and separate from JWT. Provider setup and actual loaded capabilities govern availability; historical records remain readable after feature deactivation. Run the normal Medusa db:migrate setup after adding/removing modules on owned disposable data first.
+
+## Native dependency security policies
+
+The generated application root ships these npm overrides for the Medusa 2.23.1 dependency graph:
+
+```json
+{
+  "overrides": {
+    "@medusajs/cloud": { "dompurify": "3.5.0" },
+    "@rushstack/node-core-library": { "ajv": "8.20.0" },
+    "glob@14.0.2": "14.0.6"
+  }
+}
+```
+
+These policies belong to the application that installs Medusa. npm ignores overrides declared by a leaf plugin. For an existing Medusa 2.23.1 host, merge the same policies into its installation-root package.json, regenerate its lock with strict peer checks, and run production/full audits plus application tests. Preserve any other deliberate host policies. Installing a Manta plugin alone does not apply these host corrections.
+
+DOMPurify 3.4.17 is pinned by Medusa Cloud; its SAFE_FOR_TEMPLATES bypass requires sanitized output to be reparsed. Glob 14.0.2 is pinned by Medusa CLI/framework/admin-bundler; its advisories concern ignore-pattern expansion and brace-containing root/cwd paths. Rushstack pins AJV ~8.13.0; the AJV advisory requires the $data option. These dependency advisories do not by themselves establish that a specific application route exposes the prerequisite. See [DOMPurify](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j), [Glob](https://github.com/advisories/GHSA-qxr8-q827-836c), and [AJV](https://github.com/advisories/GHSA-2g4f-4pwh-qvx6).
+
+The scoped Glob policy leaves older Glob versions used only by the Jest development toolchain unchanged. Check the full audit separately from the production audit; do not infer a clean development graph from a clean production graph.

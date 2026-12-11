@@ -16,5 +16,14 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test:starter --workspace apps/backend && npm test --workspace apps/storefront",
     "start": "npm run start --workspace apps/backend"
+  },
+  "overrides": {
+    "@medusajs/cloud": {
+      "dompurify": "3.5.0"
+    },
+    "@rushstack/node-core-library": {
+      "ajv": "8.20.0"
+    },
+    "glob@14.0.2": "14.0.6"
   }
 }
