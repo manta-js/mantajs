@@ -10,6 +10,7 @@ const tokenHash = (token: string) => createHash("sha256").update(token).digest("
 export default async function ({ container }: any) {
   assert(readFileSync("/proc/self/cgroup", "utf8").includes("factory-jobs.slice"));
   assert.equal(process.env.MANTA_ADMISSION_TEST, "1");
+  const sourceCommit=process.env.QA_BACKEND_SOURCE;assert.match(sourceCommit??"",/^[a-f0-9]{40}$/, "QA_BACKEND_SOURCE must identify the exact installed candidate before fixture writes");
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
   assert.equal((await db.raw("select current_database() as name")).rows[0].name, "medusa_admission_test");
   const require = createRequire(path.join(process.cwd(), "package.json"));
@@ -146,6 +147,6 @@ export default async function ({ container }: any) {
       await svc.updateCompany(company.id, { status: "active" });
     }
   }
-  if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(path.join(path.dirname(process.env.INVITATION_CLAIM_RECEIPT), "INVITATION_CLAIM_LATE_OWNERSHIP.json"), JSON.stringify({ status: "passed", build_commit: "9bf1dd7b710828ed25e3f035b9776b70b8602366", scope: "Private test-only extension of the committed 9bf fixture; installed Core archive unchanged", proofs: lateOwnershipProofs }, null, 2));
-  if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(process.env.INVITATION_CLAIM_RECEIPT, JSON.stringify({ status: "passed", checks, scope: "Native Auth/Customer/workflows/PostgreSQL; synthetic identities, no HTTP JWT or password authentication and no email sent" }, null, 2));
+  if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(path.join(path.dirname(process.env.INVITATION_CLAIM_RECEIPT), "INVITATION_CLAIM_LATE_OWNERSHIP.json"), JSON.stringify({ status: "passed", build_commit: sourceCommit, scope: "Actual installed candidate: distinct native account, untouched same-email Guest, owned binding and newly created account compensation", proofs: lateOwnershipProofs }, null, 2));
+  if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(process.env.INVITATION_CLAIM_RECEIPT, JSON.stringify({ status: "passed", source_commit: sourceCommit, checks, scope: "Native Auth/Customer/workflows/PostgreSQL; synthetic identities, no HTTP JWT or password authentication and no email sent" }, null, 2));
 }
