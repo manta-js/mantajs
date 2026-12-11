@@ -8,7 +8,10 @@ import { build, stop } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import resources from "../src/admin/i18n/index";
+import importedResources from "../src/admin/i18n/index.ts";
+// Match the existing Company draft test: Node CJS may wrap the Admin default
+// export; product bundling consumes its language map directly.
+const resources: typeof importedResources = Reflect.get(importedResources, "default") ?? importedResources;
 const require=createRequire(import.meta.url);
 const i18next=require("i18next");
 const {TooltipProvider,createDataTableColumnHelper}=require("@medusajs/ui");
