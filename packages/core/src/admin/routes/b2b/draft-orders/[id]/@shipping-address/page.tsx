@@ -62,4 +62,4 @@ const EditShippingAddress = () => {
 
 const Page = () => <PermissionGuard permission="order:update"><PermissionGuard permission="b2b_company:read"><EditShippingAddress /></PermissionGuard></PermissionGuard>;
 export default Page;
-export const handle = { requiredPermission: "order:update" };
+export const handle = { permissions: ["order:update", "b2b_company:read"], requireAll: true };

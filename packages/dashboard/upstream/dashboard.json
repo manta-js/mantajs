@@ -8385,17 +8385,17 @@
     {
       "path": "components/layout/main-layout/main-layout.tsx",
       "upstream_sha256": "55caf01fff82223cd9050d0b8c6497532dda83214662f5bed14a92e3e8e2be27",
-      "manta_sha256": "a2d8952136de8f9715c5d1efd412a2f4bcf0fda44503822c7f56befb9f5d43a4"
+      "manta_sha256": "c6fef1422013f63f753e5f2b87702e2551c5c15930a6df830bbc6ff24aa105c8"
     },
     {
       "path": "components/layout/nav-item/nav-item.tsx",
       "upstream_sha256": "854ccf2a8a2ddba7faeedcd32a16ca7957f9dc1d5041aa47357fba175bcb4f08",
-      "manta_sha256": "97dd1542d10872dfe3ae05b3bf55b01b1ca606a6f3c17f188fba6663ab907fe0"
+      "manta_sha256": "5a3a02690f4825a669b3c36a0392babe39b7506bb09552e956c1459cefc5b065"
     },
     {
       "path": "components/layout/nav-item/nav-rules.ts",
       "upstream_sha256": null,
-      "manta_sha256": "5da7a1abe425cd046887871a2664a0fcc3e001415eca5a966df3cdec90c8cfdf"
+      "manta_sha256": "5d93e985f6343e059d5b9c6f925b65ad717fc61122ab1e0f9d88b28020be6ef5"
     },
     {
       "path": "components/layout/nav-item/use-permitted-nav-items.ts",
@@ -8765,24 +8765,22 @@
     {
       "path": "hooks/use-offer-targeting.tsx",
       "upstream_sha256": null,
-      "manta_sha256": "dd8acc24314f4c729a3d69428f9a314647943916f091e4462f79042441f437a5"
+      "manta_sha256": "82ab2fb0ab6df03c33c3532ca753ab49fe76350e3b8358519d68e20734e43778"
     },
     {
       "path": "i18n/translations/$schema.json",
       "upstream_sha256": "9793a2791c5229245d63f2a393f9deaf7f7369b05050a180b2bdbc332f2517d7",
-      "manta_sha256": "9b1c55ea273b9370e281ab082590e58906debc57d18ce2882faa4c3a07cd1177"
+      "manta_sha256": "cb138cd718607f88d2504876fd6d8985afed4c84a35fbee667cf1beef8b0d0b9"
     },
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "e603649398fa3643b1a06fab5ece53aa97418a84eea53eb99ae27534a48af19d",
-      "reason": "Company access policy: only b2b.settings description, b2bOnly.description and mixed.description explain immediate Store API enforcement and preserved account/admission bootstrap."
+      "manta_sha256": "9d81f737d1a59b77393096b087e414fa3165cdbb44cf88ddfe0d377d5b9dac45"
     },
     {
       "path": "i18n/translations/fr.json",
       "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
-      "manta_sha256": "5168503a9116a5f95dcb30ba98dc1857896748f8a24d4a68cbd2b5d24414c265",
-      "reason": "Company access policy: add only b2b.settings French labels and descriptions for server Store access, company authorization and preserved account/admission bootstrap."
+      "manta_sha256": "2df14400c16216109037df0a2a45a9f354171c451a733918f8bf7aac8aa79727"
     },
     {
       "path": "i18n/translations/index.ts",
@@ -8802,7 +8800,12 @@
     {
       "path": "lib/commerce-space/offer-audience.ts",
       "upstream_sha256": null,
-      "manta_sha256": "b38f364fad3f075fcf3a8e0b1255b9c91ebb23094075a3ece8368eb015179823"
+      "manta_sha256": "2f86a0891ed260ed209d4253e1a89ad2e5969cddebb35cd957c28d50d632d2b2"
+    },
+    {
+      "path": "lib/commerce-space/promotion-rule-commit.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "015ebf261633b5c7afa2cf92abdd8017e07dda45445abbdb5fec76bfd4604000"
     },
     {
       "path": "lib/commerce-space/promotion-targeting.ts",
@@ -9178,7 +9181,7 @@
     {
       "path": "routes/price-lists/price-list-configuration/components/price-list-configuration-form/price-list-configuration-form.tsx",
       "upstream_sha256": "57a3841d6055310f591623657beaf8289d24dbcca0f986a54831f39f596f4393",
-      "manta_sha256": "000ababdc2c27c2a03a993dc7d34a3858371d89e61717a1bcb2dc95a3843c184"
+      "manta_sha256": "26c0460152173c9b01a3d9cc70a7896312c4d4ca1242cd5955e2d1ecff32f470"
     },
     {
       "path": "routes/price-lists/price-list-configuration/price-list-configuration.tsx",
@@ -9188,7 +9191,7 @@
     {
       "path": "routes/price-lists/price-list-create/components/price-list-create-form/price-list-create-form.tsx",
       "upstream_sha256": "53fd1aa2f00c9c91f339519868af05f94218a92c457a2dc55612ca33a8726379",
-      "manta_sha256": "e351b6c46100300d703a919b87d1e76317354f0163494815049346ccd6d0d8f7"
+      "manta_sha256": "5c520d06797bec57db3b93be2581a78932901ddf79da94f76a6c0554c2d21742"
     },
     {
       "path": "routes/price-lists/price-list-create/components/price-list-create-form/price-list-details-form.tsx",
@@ -9248,7 +9251,7 @@
     {
       "path": "routes/promotions/common/edit-rules/components/edit-rules-form/edit-rules-form.tsx",
       "upstream_sha256": "daac6d9ee7494bd21e9146880a980ad3caefa335860c278d4e79fc5bf37a1ef5",
-      "manta_sha256": "75e997ff01de40e450c1877f21214fdc2c677c1ea234cf2c107693c64ee503df"
+      "manta_sha256": "38abdbf2b237bd2fbcb1f2588c7c1c06878e28998092ba11a278e5530b0ecd5f"
     },
     {
       "path": "routes/promotions/common/edit-rules/components/edit-rules-form/form-schema.ts",
@@ -9258,12 +9261,17 @@
     {
       "path": "routes/promotions/common/edit-rules/components/edit-rules-wrapper/edit-rules-wrapper.tsx",
       "upstream_sha256": "132bf9dd8ec9156651d5c4d755f339d149b3b6794d29d4fe9c640eb7d29c7f98",
-      "manta_sha256": "52c4191d14131d12a4cb8a8b0fab50c31618b958a7b93e599834812fe15a1a0e"
+      "manta_sha256": "a969985e142f3a7c6eedf597997729f6ee11bdacf58377f61b3d6df8148d7bdc"
     },
     {
       "path": "routes/promotions/common/edit-rules/components/rule-value-form-field/rule-value-form-field.tsx",
       "upstream_sha256": "43317a8c9045493c27e0455e2e92d657054b069e0df2f1e1be05a2726e9536c5",
       "manta_sha256": "3af36b5623cac3020794fbb80803998d1d97f1e486c829c0a4ad11d8ee06c267"
+    },
+    {
+      "path": "routes/promotions/common/edit-rules/components/rules-form-field/rules-form-field.tsx",
+      "upstream_sha256": "ba4963a6147a30adff0465c6496e0d8aa0975b50392a24ccfcdc88fee30ea2dd",
+      "manta_sha256": "f816ed8165371e39387e53df70f9504b7c316d1ce9c968f8e9c7a6a7cd00de29"
     },
     {
       "path": "routes/promotions/promotion-add-campaign/components/add-campaign-promotion-form/add-campaign-promotion-form.tsx",
@@ -9273,7 +9281,7 @@
     {
       "path": "routes/promotions/promotion-create/components/create-promotion-form/create-promotion-form.tsx",
       "upstream_sha256": "cb34681c8daba71b45fa5ad68ae04d0959ff25e31eb4fb4033a7cd1704080bc9",
-      "manta_sha256": "80d2ef612bb6fd328537ae400b213672abfbd042ab6ffb1df92b80760aee7495"
+      "manta_sha256": "3eb78d1c01eb575b4e7f1aec3eb6572b21393d4740edbdea60e6f7e6796e28c9"
     },
     {
       "path": "routes/promotions/promotion-create/components/create-promotion-form/form-schema.ts",
