@@ -12,8 +12,8 @@ const idList = z.preprocess(value => {
 }, z.array(z.string().trim().min(1).max(255)).max(100)).default([]);
 const querySchema = z.object({
   q: z.string().trim().max(255).optional(),
-  limit: z.union([z.number(), z.string().regex(/^\d+$/)]).pipe(z.coerce.number().int().min(1).max(100)).default(10),
-  offset: z.union([z.number(), z.string().regex(/^\d+$/)]).pipe(z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER)).default(0),
+  limit: z.union([z.number(), z.string().regex(/^\d+$/)]).transform(value => Number(value)).pipe(z.number().int().min(1).max(100)).default(10),
+  offset: z.union([z.number(), z.string().regex(/^\d+$/)]).transform(value => Number(value)).pipe(z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)).default(0),
   exclude_company_group_ids: idList,
   exclude_company_ids: idList,
 }).strict();
