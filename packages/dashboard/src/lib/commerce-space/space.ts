@@ -374,6 +374,7 @@ export type MenuLink = {
 
 export type MenuIcon =
   | "orders"
+  | "carts"
   | "products"
   | "inventory"
   | "customers"
@@ -461,7 +462,7 @@ function b2bLinks(routes: readonly string[]): MenuLink[] {
     : [...available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts), ...proposalLinks]
   return [
     ...group({ ...link("orders.domain", B2B_PLUGIN_PAGES.orders), icon: "orders" }, orderChildren),
-    ...group({ ...link("b2b.menu.carts", B2B_PLUGIN_PAGES.carts), icon: "orders" },
+    ...group({ ...link("b2b.menu.carts", B2B_PLUGIN_PAGES.carts), icon: "carts" },
       available("b2b.menu.quotations", B2B_PLUGIN_PAGES.quoteRequests)),
     ...group({ ...link("b2b.menu.buyers", B2B_PLUGIN_PAGES.buyers), icon: "customers" },
       available("b2b.menu.teamInvitations", B2B_PLUGIN_PAGES.invitations)),

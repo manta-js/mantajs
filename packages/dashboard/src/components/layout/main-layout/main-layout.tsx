@@ -8,6 +8,7 @@ import {
   EllipsisHorizontal,
   MagnifyingGlass,
   OpenRectArrowOut,
+  Receipt,
   ReceiptPercent,
   ShoppingCart,
   SquaresPlus,
@@ -233,7 +234,8 @@ const menuPermissions = (to: string): Permission[] | undefined => {
 }
 
 const MENU_ICONS: Record<MenuIcon, ReactNode> = {
-  orders: <ShoppingCart />,
+  orders: <Receipt />,
+  carts: <ShoppingCart />,
   products: <Tag />,
   inventory: <Buildings />,
   customers: <Users />,

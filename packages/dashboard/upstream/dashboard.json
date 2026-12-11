@@ -8385,7 +8385,7 @@
     {
       "path": "components/layout/main-layout/main-layout.tsx",
       "upstream_sha256": "55caf01fff82223cd9050d0b8c6497532dda83214662f5bed14a92e3e8e2be27",
-      "manta_sha256": "9fa1a881d34481c31ab16fb0912e182a85769d46cad355e7d0aef54ee0b48194"
+      "manta_sha256": "23adb6413960b8b398ae50038885479580d4efe7433e71264c302f75bf14a30a"
     },
     {
       "path": "components/layout/nav-item/nav-item.tsx",
@@ -8835,7 +8835,7 @@
     {
       "path": "lib/commerce-space/space.ts",
       "upstream_sha256": null,
-      "manta_sha256": "23ca899033a3e5e8f1b5bbf3fca0a8a91b57e86e75a0c11dfb416cfd388e8788"
+      "manta_sha256": "200f0d9845b4273a6da531a03ff74be6adea92121753e3c15643732c50aff9e0"
     },
     {
       "path": "lib/search/search-query.ts",
