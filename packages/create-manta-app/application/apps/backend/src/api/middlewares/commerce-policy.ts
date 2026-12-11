@@ -1,3 +1,4 @@
+import { registerBankTransferAccess } from "../../lib/bank-transfer-registration"
 import type {
   MedusaNextFunction,
   MedusaRequest,
@@ -14,6 +15,13 @@ export async function enforceCommercePolicy(
   next: MedusaNextFunction
 ) {
   if (process.env.MANTA_PROFILE === "b2c") return next()
+  registerBankTransferAccess(req.scope, req.method, req.originalUrl || req.path, {
+    create: (scope) => {
+      const { createBankTransferAccess } = require("../../lib/bank-transfer-access")
+      return createBankTransferAccess(scope)
+    },
+    value: (adapter) => require("@medusajs/framework/awilix").asValue(adapter),
+  })
   const { readCommerceSettings } = require("@mantajs/core/lib/commerce-settings")
   const { mode } = await readCommerceSettings(req.scope.resolve("b2b_core"))
   const decision = storeAccess(
