@@ -15,12 +15,11 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const core = path.join(root,"packages/core/src/admin/commerce");
 const native = path.join(root,"packages/dashboard/src");
-declare global { var __ordersParity: { query?: any; table?: any; space: "b2b"|"b2c"; permissions?: string[]; companyQueryEnabled?: boolean; companyError?: unknown } }
+declare global { var __ordersParity: { query?: any; table?: any; space: "b2b"|"b2c"; permissions?: string[];  } }
 async function bundle(entry: string) {
   const result = await build({entryPoints:[entry],bundle:true,write:false,format:"esm",platform:"node",jsx:"automatic",plugins:[{name:"native-boundaries",setup(builder){
     builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/}, args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
     builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:"host-permissions",namespace:"boundary"}));
-    builder.onResolve({filter:/^@tanstack\/react-query$/},()=>({path:"query",namespace:"boundary"}));
     builder.onResolve({filter:/react-i18next/},()=>({path:"translation",namespace:"boundary"}));
     builder.onResolve({filter:/commerce-space-provider/},()=>({path:"space",namespace:"boundary"}));
     builder.onResolve({filter:/components\/table\/data-table\/data-table$/},()=>({path:"table",namespace:"boundary"}));
@@ -34,8 +33,7 @@ async function bundle(entry: string) {
     builder.onResolve({filter:/^[^./]/},args=>({path:args.path.startsWith("node:")?args.path:pathToFileURL(require.resolve(args.path)).href,external:true}));
     builder.onLoad({filter:/(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx)$/},async args=>({contents:adaptCoreOrders(args.path,await readFile(args.path,"utf8"),core),loader:"tsx",resolveDir:path.dirname(args.path)}));
     builder.onLoad({filter:/.*/,namespace:"boundary"},args=>({loader:"js",contents:
-      args.path==="query" ? 'export const keepPreviousData=x=>x; export const useQuery=options=>{globalThis.__ordersParity.companyQueryEnabled=options.enabled;return {data:[{value:"company_later",label:"Later Company"}],error:globalThis.__ordersParity.companyError};};'
-      :args.path==="host-permissions" ? 'export const usePermissions=()=>({hasPermission:p=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(p)});export const PermissionGuard=({children,permission})=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(permission)?children:null;'
+      args.path==="host-permissions" ? 'export const usePermissions=()=>({hasPermission:p=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(p)});export const PermissionGuard=({children,permission})=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(permission)?children:null;'
       :args.path==="translation" ? 'export const useTranslation=()=>({t:key=>({"actions.export":"Export","orders.domain":"Orders"}[key]||key),i18n:{language:"en"}});'
       :args.path==="space" ? 'export const useCommerceSpace=()=>({space:globalThis.__ordersParity.space});export const useSpacePath=()=>path=>"/b2b"+path;'
       :args.path==="table" ? 'export const _DataTable=props=>{globalThis.__ordersParity.table=props;return null;};'
@@ -52,8 +50,8 @@ async function bundle(entry: string) {
 const list = await bundle(path.join(native,"routes/orders/order-list/components/order-list-table/order-list-table.tsx"));
 const query = await bundle(path.join(native,"hooks/table/query/use-order-table-query.tsx"));
 stop();
-function render(url:string, permissions?: string[], companyError?: unknown) {
-  globalThis.__ordersParity={space:"b2b",permissions,companyError};
+function render(url:string, permissions?: string[]) {
+  globalThis.__ordersParity={space:"b2b",permissions};
   return renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[url]},React.createElement(Routes,null,React.createElement(Route,{path:"/b2b/orders",element:React.createElement(list.OrderListTable)}))));
 }
 test("B2B list retains native toolbar filters and adds Company within the same filter set",()=>{
@@ -63,7 +61,10 @@ test("B2B list retains native toolbar filters and adds Company within the same f
   assert.deepEqual(state.query.company_id,"company_later");assert.deepEqual(state.query.region_id,["reg_A"]);assert.deepEqual(state.query.sales_channel_id,["channel_A"]);
   assert.deepEqual(state.query.created_at,{$gte:"2026-01-01"});assert.deepEqual(state.query.status,["pending"]);assert.equal(state.query.q,"Canvas");
   assert.deepEqual(state.table.columns.map((column:any)=>column.accessorKey||column.id),["display_id","created_at","company","customer","sales_channel","payment_status","fulfillment_status","total","country"]);
-  assert.equal(state.table.columns.find((column:any)=>column.id==="company").meta.disableRowLink,true);
+  const skipRowLink = state.table.columns.find((column:any)=>column.id==="company").meta.disableRowLink;
+  assert.equal(typeof skipRowLink,"function");
+  assert.equal(skipRowLink({original:{company:{id:"company_A",name:"Atelier Rivage"}}}),true);
+  assert.equal(skipRowLink({original:{}}),false);
   assert.equal(state.table.search,true);assert.equal(state.table.pagination,true);assert.equal(state.table.pageSize,20);
   assert.deepEqual(state.table.orderBy.map((sort:any)=>sort.key),["display_id","created_at","updated_at"]);
   assert.doesNotMatch(html,/Company purchases only|Filter by company|Create order/);
@@ -87,13 +88,12 @@ test("Company column/filter do not require native Customer read permission",()=>
   render("/b2b/orders",["order:read","b2b_company:read"]);
   assert.ok(globalThis.__ordersParity.table.columns.some((column:any)=>column.id==="company"));
   assert.ok(globalThis.__ordersParity.table.filters.some((filter:any)=>filter.key==="company_id"));
-  assert.equal(globalThis.__ordersParity.companyQueryEnabled,true);
 });
-test("orders-only roles skip the Company directory query/filter and a directory403 does not remove Orders",()=>{
+test("orders-only roles retain native Orders columns and row navigation without an unavailable Company filter",()=>{
   render("/b2b/orders",["order:read"]);
-  assert.equal(globalThis.__ordersParity.companyQueryEnabled,false);
   assert.ok(!globalThis.__ordersParity.table.filters.some((filter:any)=>filter.key==="company_id"));
-  assert.ok(globalThis.__ordersParity.table.columns.some((column:any)=>column.id==="company"));
-  assert.doesNotThrow(()=>render("/b2b/orders",["order:read","b2b_company:read"],{status:403}));
-  assert.ok(!globalThis.__ordersParity.table.filters.some((filter:any)=>filter.key==="company_id"));
+  const companyColumn = globalThis.__ordersParity.table.columns.find((column:any)=>column.id==="company");
+  assert.ok(companyColumn);
+  assert.equal(companyColumn.meta.disableRowLink({original:{company:{id:"company_A"}}}),false);
+  assert.equal(globalThis.__ordersParity.table.navigateTo({original:{id:"order_A"}}),"/b2b/orders/order_A");
 });
