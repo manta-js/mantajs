@@ -18,7 +18,7 @@ function harness(size: number, query: Record<string, unknown> = {}) {
   const carts = contexts.map((ctx, i) => ({
     id: ctx.cart_id,
     email: i % 3 === 0 ? "cart@example.test" : null,
-    customer: i % 3 === 1 ? { id: "cus", email: "buyer@example.test" } : null,
+    customer: i % 3 === 1 ? { id: `cus_${i}`, email: "buyer@example.test", first_name: `Buyer ${i}`, last_name: "Contact" } : null,
     total: new BigNumber("123.45"),
     subtotal: 100,
     shipping_total: 20,
@@ -185,7 +185,10 @@ for (const size of [1, 20, 100])
       "item_subtotal",
       "shipping_subtotal",
       "discount_total",
-      "customer.*",
+      "customer.id",
+      "customer.email",
+      "customer.first_name",
+      "customer.last_name",
       "items.*",
       "items.variant.*",
       "items.variant.product.*",
@@ -292,3 +295,20 @@ for (const query of [
     assert.equal(h.body(), undefined);
   });
 }
+
+test("cart list and detail project native contact names only for selected cart contexts", async () => {
+  const h = harness(2);
+  const foreign = { ...h.carts[1], id: "foreign-cart", customer: { id: "foreign", email: "private@example.test", first_name: "Private", last_name: "Contact" } };
+  const graph = h.graph.graph;
+  h.graph.graph = async (args: any) => ({ data: [...(await graph(args)).data, foreign] });
+  await cartsCollection(h.req, h.res);
+  assert.equal(h.body().carts.length, 2);
+  assert.equal(h.body().carts[1].customer.first_name, "Buyer 1");
+  assert.equal(JSON.stringify(h.body()).includes("private@example.test"), false);
+  assert.equal(h.calls.graph[0].fields.includes("customer.*"), false);
+  h.req.params.id = "cart_1";
+  h.svc.listCartContexts = async () => [h.contexts[1]];
+  await cartDetail(h.req, h.res);
+  assert.equal(h.body().cart.customer.last_name, "Contact");
+  assert.equal(h.calls.graph[1].fields.includes("customer.*"), false);
+});

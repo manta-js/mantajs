@@ -1,6 +1,7 @@
-import { createDataTableColumnHelper } from "@medusajs/ui";
+import { Text, createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { RemoteTable } from "./table";
+import { cartContact } from "../lib/cart-contact";
 import { date, money, type Row } from "../lib/api";
 export function CartsList() {
   const navigate = useNavigate();
@@ -15,18 +16,24 @@ export function CartsList() {
         pageSize={20}
         enableColumnVisibility
         columns={[
-          helper.accessor("id", {
-            header: "Cart",
-            cell: ({ getValue }) => (
-              <Link to={`/b2b/carts/${getValue()}`}>{getValue()}</Link>
-            ),
-          }),
           helper.accessor("company_id", {
             header: "Company",
-            cell: ({ row }) =>
-              row.original.company?.name || row.original.company_id,
+            cell: ({ row }) => (
+              <Link className="font-medium hover:underline" to={`/b2b/companies/${row.original.company_id}`}>
+                {row.original.company?.name || "Unknown company"}
+              </Link>
+            ),
           }),
-          helper.accessor("email", { header: "Contact" }),
+          helper.accessor("customer", {
+            header: "Contact",
+            cell: ({ row }) => {
+              const contact = cartContact(row.original);
+              return <div className="flex flex-col">
+                <Link className="font-medium hover:underline" to={`/b2b/carts/${row.original.id}`}>{contact.name}</Link>
+                {contact.email && <Text size="small" className="text-ui-fg-subtle">{contact.email}</Text>}
+              </div>;
+            },
+          }),
           helper.accessor("total", {
             header: "Total",
             cell: ({ row }) =>

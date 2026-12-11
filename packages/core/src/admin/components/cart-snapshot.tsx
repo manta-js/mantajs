@@ -8,9 +8,9 @@ export function CommercialSnapshot({
   snapshot: Row | Record<string, any>;
 }) {
   return (
-    <Container>
-      <Heading level="h2">Items</Heading>
-      <Table>
+    <Container className="divide-y p-0">
+      <div className="px-6 py-4"><Heading level="h2">Items</Heading></div>
+      <div className="overflow-x-auto"><Table>
         <Table.Header>
           <Table.Row>
             <Table.HeaderCell>Item</Table.HeaderCell>
@@ -35,8 +35,8 @@ export function CommercialSnapshot({
             </Table.Row>
           ))}
         </Table.Body>
-      </Table>
-      <div className="mt-4 flex flex-col gap-2">
+      </Table></div>
+      <div className="flex flex-col gap-2 px-6 py-4">
         <Text>
           Subtotal:{" "}
           {money(
