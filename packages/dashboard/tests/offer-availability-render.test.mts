@@ -42,9 +42,9 @@ const loaded = record(await import(`data:text/javascript;base64,${Buffer.from(re
 callable(loaded.PriceListConfigurationForm)
 const Form = loaded.PriceListConfigurationForm as React.ComponentType<{ priceList: unknown; customerGroups: unknown[] }>
 stop()
-function render(space: "b2b" | "b2c") {
+function render(space: "b2b" | "b2c", rules: Record<string, string[]> = {}) {
   globalThis.__offerAvailabilitySpace = space
-  return renderToStaticMarkup(React.createElement(Form, { priceList: { id: "list", rules: {}, starts_at: null, ends_at: null }, customerGroups: [] }))
+  return renderToStaticMarkup(React.createElement(Form, { priceList: { id: "list", rules, starts_at: null, ends_at: null }, customerGroups: [] }))
 }
 test("business configuration edits companies in the native availability slot", () => {
   const html = render("b2b")
@@ -57,4 +57,12 @@ test("personal configuration retains the native customer-group availability edit
   assert.doesNotMatch(html, /data-company-availability|Company availability/)
   assert.ok(html.includes("priceLists.fields.customerAvailability.label"))
   for (const label of ["priceLists.fields.startsAt.label", "priceLists.fields.endsAt.label", "actions.cancel", "actions.save"]) assert.ok(html.includes(label), label)
+})
+
+test("a business legacy personal condition is visible and requires explicit removal", () => {
+  const html = render("b2b", { "customer.groups.id": ["private-group-id"] })
+  assert.ok(html.includes("b2b.offers.legacyTitle"))
+  assert.ok(html.includes("b2b.offers.legacyHint"))
+  assert.ok(html.includes("actions.remove"))
+  assert.ok(!html.includes("private-group-id"), "an internal group ID is not a readable label")
 })
