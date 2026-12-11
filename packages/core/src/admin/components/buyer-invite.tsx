@@ -3,7 +3,7 @@ import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { Button } from "@medusajs/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { InviteForm } from "../routes/b2b/invitations/create/page";
+import { InviteForm } from "../routes/b2b/invitations/components/invite-form";
 import { useResource } from "../lib/api";
 import type { InvitationsContext } from "../routes/b2b/invitations/components/invitation-ui";
 export function BuyerInviteAction({ customer, companyId, onRefresh }: { onRefresh?: () => void; companyId?: string; customer?: { email?: string; b2b_companies?: { company_id: string; active: boolean; available?: boolean }[] } }) {
