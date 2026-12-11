@@ -158,6 +158,8 @@ Optional Company VAT is stored at `metadata.vat_number`: a trimmed string up to5
 
 Group name trimmed 1–200, nullable trimmed description ≤2000, nullable metadata. Sort by name/created_at/updated_at, default `-created_at`. The per-call addition limit does not limit total membership.
 
+Audience reads require the native offer's read permission. They include only assigned Company/group IDs and their names, with at most 100 names per family and the active Sales portfolio applied. This bounded offer content does not require Company/group directory read rights; it grants no directory browsing or Company detail access. Writes and creation validate every selected target within the same active Sales portfolio. An inaccessible or deleted assignment remains an ID in the read DTO so opening a native dates/rules form cannot silently erase it; an audience change must resolve all such targets before it can be saved.
+
 Audience: `company_ids` and `company_group_ids` arrays ≤100 each, default `[]`; deduplicated IDs of existing entities; `commerce_types?` array of 1–2 `b2c`/`b2b` values. Company/group arrays replace the corresponding Core audiences; other native rules are retained. Omitting commerce_types retains its existing rule; GET without a rule returns both commerce types. Values within a family are alternative audience members; different families are combined by the native engine, with no implicit Company/group OR. Sending `[]` removes that family's targeting and can widen an audience: reread before changing.
 
 ## Admin: commerce mode and global search

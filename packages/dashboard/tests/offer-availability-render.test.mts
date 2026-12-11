@@ -10,7 +10,7 @@ import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { record, callable } from "./helpers.mts"
 
-declare global { var __offerAvailabilitySpace: "b2b" | "b2c" }
+declare global { var __offerAvailabilitySpace: "b2b" | "b2c"; var __offerAvailabilityRemoveLegacy: boolean }
 const require = createRequire(import.meta.url)
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../src")
 const url = (specifier: string) => pathToFileURL(require.resolve(specifier)).href
@@ -19,8 +19,10 @@ const result = await build({
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   plugins: [{ name: "native-form-boundaries", setup(builder) {
     builder.onResolve({ filter: /^file:\/\// }, args => ({ path: args.path, external: true }))
-    builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-hook-form|@medusajs\/ui|@medusajs\/icons|zod|@hookform\/resolvers\/zod)$/ }, args => ({ path: url(args.path), external: true }))
+    builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|@medusajs\/ui|@medusajs\/icons|zod|@hookform\/resolvers\/zod)$/ }, args => ({ path: url(args.path), external: true }))
+    builder.onResolve({ filter: /^react-hook-form$/ }, args => ({ path: args.path, namespace: "hook-form" }))
     builder.onResolve({ filter: /react-i18next$|providers\/commerce-space-provider$|hooks\/use-offer-targeting$|hooks\/api\/price-lists$|components\/modals$|stacked-drawer$|stacked-modal-provider$|keybound-form$|price-list-customer-group-rule-form$/ }, args => ({ path: args.path, namespace: "boundary" }))
+    builder.onLoad({ filter: /.*/, namespace: "hook-form" }, () => ({loader:"js",contents:`export * from ${JSON.stringify(url("react-hook-form"))}; import {useForm as Native} from ${JSON.stringify(url("react-hook-form"))}; export const useForm=options=>Native({...options,defaultValues:{...options.defaultValues,remove_legacy_customer_group_rule:!!globalThis.__offerAvailabilityRemoveLegacy}});`}))
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => {
       const imports = `import React from ${JSON.stringify(url("react"))}; import {FormProvider} from ${JSON.stringify(url("react-hook-form"))};`
       const div = "const Div=({children})=>React.createElement('div',null,children);"
@@ -42,7 +44,8 @@ const loaded = record(await import(`data:text/javascript;base64,${Buffer.from(re
 callable(loaded.PriceListConfigurationForm)
 const Form = loaded.PriceListConfigurationForm as React.ComponentType<{ priceList: unknown; customerGroups: unknown[] }>
 stop()
-function render(space: "b2b" | "b2c", rules: Record<string, string[]> = {}) {
+function render(space: "b2b" | "b2c", rules: Record<string, string[]> = {}, removeLegacy = false) {
+  globalThis.__offerAvailabilityRemoveLegacy = removeLegacy
   globalThis.__offerAvailabilitySpace = space
   return renderToStaticMarkup(React.createElement(Form, { priceList: { id: "list", rules, starts_at: null, ends_at: null }, customerGroups: [] }))
 }
@@ -65,4 +68,12 @@ test("a business legacy personal condition is visible and requires explicit remo
   assert.ok(html.includes("b2b.offers.legacyHint"))
   assert.ok(html.includes("actions.remove"))
   assert.ok(!html.includes("private-group-id"), "an internal group ID is not a readable label")
+})
+
+test("a pending legacy removal stays visible with Undo until the native form is saved", () => {
+  const html = render("b2b", { "customer.groups.id": ["private-group-id"] }, true)
+  for(const key of ["b2b.offers.legacyTitle","b2b.offers.legacyGroupCount","b2b.offers.legacyRemovalPending","b2b.offers.undoRemoval"]) assert.ok(html.includes(key),key)
+  assert.ok(!html.includes("private-group-id"))
+  const restored = render("b2b", {"customer.groups.id":["private-group-id"]})
+  assert.ok(restored.includes("b2b.offers.legacyHint"));assert.ok(!restored.includes("b2b.offers.legacyRemovalPending"))
 })

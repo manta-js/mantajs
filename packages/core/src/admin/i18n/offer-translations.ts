@@ -1,6 +1,9 @@
 // Offer strings shared by the Core-owned native screen adapters.
 export const offerTranslations = {
   "en": {
+    "legacyRemovalPending": "This condition will be removed when you save.",
+    "undoRemoval": "Undo removal",
+    "legacyPersonalHint": "This existing offer targets personal purchases. Choose a business context before changing Company availability.",
     "title": "Company availability",
     "hint": "Company and Company group conditions both apply, together with the other offer conditions.",
     "companies": "Companies",
@@ -28,6 +31,9 @@ export const offerTranslations = {
     "legacyHint": "This existing condition still applies. It is read only for business offers; remove it explicitly to stop applying it."
   },
   "fr": {
+    "legacyRemovalPending": "Cette condition sera supprimée lors de l’enregistrement.",
+    "undoRemoval": "Annuler le retrait",
+    "legacyPersonalHint": "Cette offre existante cible les achats personnels. Choisissez un contexte professionnel avant de modifier sa disponibilité par entreprise.",
     "title": "Disponibilité par entreprise",
     "hint": "Les conditions d’entreprise et de groupe d’entreprises doivent toutes deux être satisfaites, avec les autres conditions de l’offre.",
     "companies": "Entreprises",

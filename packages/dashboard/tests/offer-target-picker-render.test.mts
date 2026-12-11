@@ -16,7 +16,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../src"
 // Share the ESM context used by the fixture's imported QueryClientProvider.
 const url = (specifier: string) => specifier === "@tanstack/react-query" ? import.meta.resolve(specifier) : pathToFileURL(require.resolve(specifier)).href
 const result = await build({
-  stdin: { contents: `import {useOfferTargeting} from ${JSON.stringify(path.join(root, "hooks/use-offer-targeting.tsx"))}; export const Fixture=()=>useOfferTargeting().fields;`, resolveDir: root, loader: "tsx" },
+  stdin: { contents: `import {useOfferTargeting} from ${JSON.stringify(path.join(root, "hooks/use-offer-targeting.tsx"))}; export const Fixture=()=>useOfferTargeting().fields; export {OfferPurchaseContext} from ${JSON.stringify(path.join(root, "hooks/use-offer-targeting.tsx"))};`, resolveDir: root, loader: "tsx" },
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   plugins: [{ name: "query-boundary", setup(builder) {
     builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|@tanstack\/react-query|@medusajs\/ui|@medusajs\/icons|@ariakit\/react|match-sorter)$/ }, args => ({ path: url(args.path), external: true }))
@@ -59,4 +59,13 @@ test("directory permissions keep the native pickers read only without a form err
     assert.ok(html.includes("b2b.offers.readOnly"))
     assert.ok(!html.includes('role="alert"'))
   } finally { globalThis.__offerPickerCanRead = true }
+})
+
+test("a reachable personal-only legacy offer shows its persisted context without changing it", () => {
+  callable(loaded.OfferPurchaseContext)
+  const Context=loaded.OfferPurchaseContext as React.ComponentType<{commerce:string;onChange:(value:string)=>void}>
+  const changes:string[]=[]
+  const html=renderToStaticMarkup(React.createElement(Context,{commerce:"b2c",onChange:value=>changes.push(value)}))
+  assert.ok(html.includes("b2b.offers.personal"));assert.ok(html.includes("b2b.offers.legacyPersonalHint"))
+  assert.deepEqual(changes,[],"rendering an existing context is not a request to normalize it")
 })

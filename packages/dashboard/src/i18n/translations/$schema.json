@@ -17784,6 +17784,15 @@
             },
             "legacyGroupCount_other": {
               "type": "string"
+            },
+            "legacyRemovalPending": {
+              "type": "string"
+            },
+            "undoRemoval": {
+              "type": "string"
+            },
+            "legacyPersonalHint": {
+              "type": "string"
             }
           },
           "required": [

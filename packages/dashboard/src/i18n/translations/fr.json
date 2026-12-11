@@ -4169,7 +4169,10 @@
       "legacyTitle": "Ancienne condition de groupe de clients",
       "legacyHint": "Cette condition existante reste active. Elle est en lecture seule pour les offres professionnelles ; supprimez-la explicitement pour ne plus l’appliquer.",
       "legacyGroupCount_one": "{{count}} groupe de clients existant",
-      "legacyGroupCount_other": "{{count}} groupes de clients existants"
+      "legacyGroupCount_other": "{{count}} groupes de clients existants",
+      "legacyRemovalPending": "Cette condition sera supprimée lors de l’enregistrement.",
+      "undoRemoval": "Annuler le retrait",
+      "legacyPersonalHint": "Cette offre existante cible les achats personnels. Choisissez un contexte professionnel avant de modifier sa disponibilité par entreprise."
     },
     "buyers": {
       "companies": "Entreprise",

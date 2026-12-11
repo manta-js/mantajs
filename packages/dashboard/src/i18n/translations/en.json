@@ -4155,7 +4155,10 @@
       "legacyTitle": "Legacy Customer group condition",
       "legacyHint": "This existing condition still applies. It is read only for business offers; remove it explicitly to stop applying it.",
       "legacyGroupCount_one": "{{count}} existing Customer group",
-      "legacyGroupCount_other": "{{count}} existing Customer groups"
+      "legacyGroupCount_other": "{{count}} existing Customer groups",
+      "legacyRemovalPending": "This condition will be removed when you save.",
+      "undoRemoval": "Undo removal",
+      "legacyPersonalHint": "This existing offer targets personal purchases. Choose a business context before changing Company availability."
     }
   }
 }

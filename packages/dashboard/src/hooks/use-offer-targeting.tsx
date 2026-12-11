@@ -49,6 +49,24 @@ function TargetPicker({ collection, label, value, onChange, readOnly }: {
   </div>
 }
 
+/** Legacy Company-scoped offers can still carry a personal-only rule. Display
+ * it faithfully; only an explicit merchant choice changes that persisted value. */
+export function OfferPurchaseContext({ commerce, onChange }: { commerce: string; onChange: (value: string) => void }) {
+  const { t } = useTranslation()
+  return <div className="flex flex-col gap-y-2">
+    <Label>{t("b2b.offers.context")}</Label>
+    <Select value={commerce} onValueChange={onChange}>
+      <Select.Trigger><Select.Value>{commerce === "b2c" ? t("b2b.offers.personal") : undefined}</Select.Value></Select.Trigger>
+      <Select.Content>
+        {commerce === "b2c" && <Select.Item value="b2c" disabled>{t("b2b.offers.personal")}</Select.Item>}
+        <Select.Item value="both">{t("b2b.offers.both")}</Select.Item>
+        <Select.Item value="b2b">{t("b2b.offers.business")}</Select.Item>
+      </Select.Content>
+    </Select>
+    {commerce === "b2c" && <Text size="small" className="text-ui-fg-subtle">{t("b2b.offers.legacyPersonalHint")}</Text>}
+  </div>
+}
+
 type Offer = { kind: "price-lists" | "promotions"; id: string }
 export function useOfferTargeting(offer?: Offer) {
   const { space, sdk, scope } = useCommerceSpace()
@@ -103,7 +121,7 @@ export function useOfferTargeting(offer?: Offer) {
     fields: space === "b2b" ? loading ? <Text size="small" role="status">{t("b2b.offers.loading")}</Text> : loadError ? <div role="alert"><Text size="small">{loadError.message}</Text><Button type="button" size="small" variant="secondary" onClick={() => resource.refetch()}>{t("b2b.offers.retry")}</Button></div> : <div className="flex flex-col gap-y-4">
       <Heading level="h2">{t("b2b.offers.title")}</Heading>
       <Text size="small" className="text-ui-fg-subtle">{t("b2b.offers.hint")}</Text>
-      {editing && <div className="flex flex-col gap-y-2"><Label>{t("b2b.offers.context")}</Label><Select value={commerce} onValueChange={setCommerce}><Select.Trigger><Select.Value /></Select.Trigger><Select.Content><Select.Item value="both">{t("b2b.offers.both")}</Select.Item><Select.Item value="b2b">{t("b2b.offers.business")}</Select.Item></Select.Content></Select></div>}
+      {editing && <OfferPurchaseContext commerce={commerce} onChange={setCommerce} />}
       <TargetPicker collection="companies" label={t("b2b.offers.companies")} value={companies} onChange={setCompanies} readOnly={!canReadCompanies} />
       <TargetPicker collection="company_groups" label={t("b2b.offers.groups")} value={groups} onChange={setGroups} readOnly={!canReadGroups} />
     </div> : null,

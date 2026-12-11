@@ -38,13 +38,13 @@ async function validateCompanyTargets<T extends z.infer<typeof companyTargetSche
   const [companies, groups] = await Promise.all([
     audience.company_ids.length
       ? svc.listCompanies(
-          { id: audience.company_ids },
+          withSalesFilter(req.scope, { id: audience.company_ids }, "company"),
           { take: audience.company_ids.length, select: ["id"] },
         )
       : [],
     audience.company_group_ids.length
       ? svc.listCompanyGroups(
-          { id: audience.company_group_ids },
+          withSalesFilter(req.scope, { id: audience.company_group_ids }, "group"),
           { take: audience.company_group_ids.length, select: ["id"] },
         )
       : [],

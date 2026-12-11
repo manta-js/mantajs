@@ -237,7 +237,7 @@ export const usePromotionAddRules = (
   id: string,
   ruleType: string,
   options?: UseMutationOptions<
-    HttpTypes.AdminPromotionResponse,
+    HttpTypes.AdminPromotionRuleBatchResponse,
     FetchError,
     HttpTypes.BatchAddPromotionRulesReq
   >
@@ -245,7 +245,11 @@ export const usePromotionAddRules = (
   const { sdk } = useCommerceSpace()
   return useMutation({
     mutationFn: (payload) =>
-      sdk.admin.promotion.addRules(id, ruleType, payload),
+      // Medusa2.23.1's addRules SDK alias is typed as AdminPromotionResponse,
+      // but its native batch handler returns AdminPromotionRuleBatchResponse.
+      sdk.client.fetch<HttpTypes.AdminPromotionRuleBatchResponse>(`/admin/promotions/${encodeURIComponent(id)}/${ruleType}/batch`, {
+        method: "POST", body: { create: payload.rules },
+      }),
     ...options,
     onSuccess: (data, variables, context, mutationContext) => {
       queryClient.invalidateQueries({ queryKey: promotionsQueryKeys.all })

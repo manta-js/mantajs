@@ -194,11 +194,11 @@ export const PriceListConfigurationForm = ({
           <Divider />
           {space === "b2b" ? <>
             {targeting.fields}
-            {legacyGroupCount > 0 && !removeLegacy && <div className="flex flex-col gap-y-2 rounded-xl border border-ui-border-base bg-ui-bg-subtle px-4 py-3">
+            {legacyGroupCount > 0 && <div className="flex flex-col gap-y-2 rounded-xl border border-ui-border-base bg-ui-bg-subtle px-4 py-3">
               <Text size="small" weight="plus">{t("b2b.offers.legacyTitle")}</Text>
               <Text size="small">{t("b2b.offers.legacyGroupCount", { count: legacyGroupCount })}</Text>
-              <Text size="small" className="text-ui-fg-subtle">{t("b2b.offers.legacyHint")}</Text>
-              <div><Button type="button" size="small" variant="secondary" onClick={() => form.setValue("remove_legacy_customer_group_rule", true, { shouldDirty: true })}>{t("actions.remove")}</Button></div>
+              <Text size="small" className="text-ui-fg-subtle">{t(removeLegacy ? "b2b.offers.legacyRemovalPending" : "b2b.offers.legacyHint")}</Text>
+              <div><Button type="button" size="small" variant="secondary" onClick={() => form.setValue("remove_legacy_customer_group_rule", !removeLegacy, { shouldDirty: true })}>{t(removeLegacy ? "b2b.offers.undoRemoval" : "actions.remove")}</Button></div>
             </div>}
           </> : (
           <Form.Field

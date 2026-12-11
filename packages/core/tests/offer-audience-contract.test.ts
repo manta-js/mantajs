@@ -1,6 +1,8 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { DatabaseSync } from "node:sqlite";
+import { RawQueryFragment } from "@medusajs/framework/mikro-orm/core";
 import { priceListAudience, promotionAudience, validatePriceListAudience, validatePromotionAudience, getCreateCompanyRules } from "../src/lib/audiences";
 import { SALES_SCOPE_KEY } from "../src/sales-scope";
 
@@ -79,23 +81,51 @@ test("preflight rejects deleted targets through the same existence validation as
   await assert.rejects(validatePriceListAudience(f.req, f.res), /Choose existing companies/);
 });
 
+/** Execute the actual bound Sales predicates; no JS target allowlist replaces
+ * the filter produced by the public validation handler. */
+function scopedTargets(calls: ReturnType<typeof fixture>["calls"]) {
+  const db=new DatabaseSync(":memory:")
+  db.exec(`create table b2b_company(id text);create table b2b_company_group(id text);
+    create table b2b_company_group_membership(company_id text,company_group_id text,deleted_at text);
+    insert into b2b_company values('company'),('outside-company');
+    insert into b2b_company_group values('group'),('outside-group');
+    insert into b2b_company_group_membership values('company','group',null),('outside-company','outside-group',null);`)
+  const compile=(filters:Record<string,any>,alias:string):{sql:string;bindings:any[]}=>{
+    const clauses:string[]=[],bindings:any[]=[]
+    for(const[key,value] of Object.entries(filters)){
+      if(key==="$and")for(const item of value){const part=compile(item,alias);clauses.push(`(${part.sql})`);bindings.push(...part.bindings)}
+      else{
+        const fragment=RawQueryFragment.getKnownFragment(key,false)
+        if(fragment){clauses.push(fragment.sql.replaceAll("[::alias::]",alias));bindings.push(...fragment.params)}
+        else{assert.equal(key,"id");const ids=Array.isArray(value)?value:[value];clauses.push(`${alias}.id in (${ids.map(()=>"?").join(",")})`);bindings.push(...ids)}
+      }
+    }
+    return{sql:clauses.join(" and ")||"1=1",bindings}
+  }
+  const list=(collection:string,table:string)=>(filters:any,config:any)=>{
+    calls.push({collection,filters,config})
+    const part=compile(filters,"target")
+    return Promise.resolve(db.prepare(`select target.id from ${table} target where ${part.sql}`).all(...part.bindings))
+  }
+  return{service:{listCompanies:list("company","b2b_company"),listCompanyGroups:list("group","b2b_company_group")},close:()=>db.close()}
+}
 for (const kind of ["price-lists", "promotions"] as const) test(`${kind} validation rejects targets outside the merchant Sales scope`, async () => {
   for (const outside of ["company", "group"]) {
     const f = fixture("POST", {company_ids: outside === "company" ? ["outside-company"] : [],company_group_ids:outside === "group" ? ["outside-group"] : []})
-    const resolve = f.req.scope.resolve
-    f.req.scope.resolve = (key: string) => key === "b2b_core" ? {
-      listCompanies: async (filters: any, config: any) => { f.calls.push({collection:"company",filters,config}); return filters.$and ? [] : [{id:"outside-company"}] },
-      listCompanyGroups: async (filters: any, config: any) => { f.calls.push({collection:"group",filters,config}); return filters.$and ? [] : [{id:"outside-group"}] },
-    } : resolve(key)
-    await assert.rejects((kind === "price-lists" ? validatePriceListAudience : validatePromotionAudience)(f.req,f.res), /Choose existing companies/)
-    assert.equal(f.calls.length,1)
-    assert.equal(f.calls[0].filters.$and.length,2)
-    assert.deepEqual(f.calls[0].config.select,["id"])
+    const resolve = f.req.scope.resolve, targets=scopedTargets(f.calls)
+    f.req.scope.resolve = (key: string) => key === "b2b_core" ? targets.service : resolve(key)
+    try{
+      await assert.rejects((kind === "price-lists" ? validatePriceListAudience : validatePromotionAudience)(f.req,f.res), /Choose existing companies/)
+      assert.equal(f.calls.length,1);assert.deepEqual(f.calls[0].config.select,["id"])
+      f.req.body={company_ids:["company"],company_group_ids:["group"]}
+      await (kind === "price-lists" ? validatePriceListAudience : validatePromotionAudience)(f.req,f.res)
+      assert.deepEqual(f.result(),{company_ids:["company"],company_group_ids:["group"]})
+    }finally{targets.close()}
   }
 })
 test("offer creation uses the same scoped target validation", async () => {
   const f = fixture("POST", {additional_data:{b2b_audience:{company_ids:["outside-company"],company_group_ids:[]}}})
-  const resolve = f.req.scope.resolve
-  f.req.scope.resolve = (key:string) => key === "b2b_core" ? {listCompanies:async(filters:any)=>filters.$and ? [] : [{id:"outside-company"}]} : resolve(key)
-  await assert.rejects(getCreateCompanyRules(f.req),/Choose existing companies/)
+  const resolve = f.req.scope.resolve,targets=scopedTargets(f.calls)
+  f.req.scope.resolve = (key:string) => key === "b2b_core" ? targets.service : resolve(key)
+  try{await assert.rejects(getCreateCompanyRules(f.req),/Choose existing companies/)}finally{targets.close()}
 })

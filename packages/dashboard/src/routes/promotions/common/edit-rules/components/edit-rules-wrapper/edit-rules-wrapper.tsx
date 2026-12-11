@@ -18,7 +18,7 @@ import { RuleWithFormAttributes } from "../rules-form-field"
 import { useOfferTargeting } from "../../../../../../hooks/use-offer-targeting"
 import { useCommerceSpace } from "../../../../../../providers/commerce-space-provider"
 import { useState } from "react"
-import type { CreatedRule, RuleCommit } from "../../../../../../lib/commerce-space/promotion-rule-commit"
+import type { RuleCommit } from "../../../../../../lib/commerce-space/promotion-rule-commit"
 
 type EditPromotionFormProps = {
   promotion: AdminPromotion
@@ -108,7 +108,7 @@ export const EditRulesWrapper = ({
             } as any
           }),
         })
-        if (trackCommit) commit({ created: (result as unknown as { created: CreatedRule[] }).created ?? [] })
+        if (trackCommit) commit({ created: result.created })
       }
 
       if (rulesToRemove?.length) {
