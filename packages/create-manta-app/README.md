@@ -118,7 +118,7 @@ Bank capability `enabled` preserves the native plugin setting; `extensionEnabled
 
 The final local source references are Manta
 `22c3ffd561dd2f1351cffe738d21c4fe628483ef` and Forge
-`f4c352fd23a3bd58f314a8b82c58a4ea9fe4a7f0`. These source pins and generated
+`832b6fae6e8cc0dd07f9f97cdd514d4aadf2d3a5`. These source pins and generated
 bundles do not claim that the commits are anonymously available or published.
 Quotation/Sales Proposals are pinned to1.0.1; the other candidate versions are
 listed in src/project.mjs. Core-only installs Core/Dashboard and omits all five
