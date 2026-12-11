@@ -52,6 +52,7 @@ export function InvitationActions({ invitation, onDetails, onAction, canUpdate, 
  * put the private URL in the route, router history, storage or a GET request. */
 export function InvitationReceiptView({ receipt }: { receipt: InvitationReceipt }) {
   return <div className="flex flex-col gap-y-4">
+    <Text size="small" weight="plus" className="break-all">{receipt.invitation.email}</Text>
     <div className="flex items-center justify-between gap-4"><Text size="small" className="text-ui-fg-subtle">{coreLabel("Delivery")}</Text><InvitationDelivery status={receipt.invitation.delivery_status} /></div>
     {receipt.invitation.delivery_error && <Text size="small" className="text-ui-fg-subtle">{deliveryMessage(receipt.invitation.delivery_error)}</Text>}
     {receipt.invitation_url && <div className="flex flex-col gap-y-2">
