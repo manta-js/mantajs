@@ -18,7 +18,7 @@ const result=await build({stdin:{contents:`import React from "react"; import {us
 }}]});
 const components=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));stop();
 const companies=[{buyer_id:'one',company_id:'company/a',name:'First Company',status:'active',active:true},{buyer_id:'two',company_id:'two',name:'Second Company',status:'active',active:true},{buyer_id:'old',company_id:'old',name:'Inactive company',status:'active',active:false}];
-function render(component:string,customer:Record<string,unknown>){return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(TooltipProvider,{},React.createElement(components[component],{customer}))));}
+function render(component:string,customer:Record<string,unknown>){return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(TooltipProvider,{children:React.createElement(components[component],{customer})})));}
 test('native Customer columns render Email, Name and native account state without invitation inference',()=>{
  for(const [has_account,status] of [[true,'Registered'],[false,'Unregistered']] as const){
   const html=render('NativeColumns',{id:'customer',email:'buyer@example.test',first_name:'Alex',last_name:'Martin',has_account,invitation_status:'pending'});
