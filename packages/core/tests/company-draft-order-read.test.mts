@@ -41,7 +41,7 @@ async function read({ draft = true, linked = true, binding = true, optional = tr
 }
 test("the Orders endpoint actually used by native Draft detail returns its authoritative management context", async () => {
   const { response, inputs, lookups } = await read();
-  assert.deepEqual(inputs[0].fields, ["id", "email", "is_draft_order"]);
+  assert.deepEqual(Array.from(inputs[0].fields), ["id", "email", "is_draft_order"]);
   assert.equal(response.order.is_draft_order, true);
   assert.deepEqual(response.order.draft_management, { bound: true, locked: false, path: "/b2b/sales-proposals/proposal_A" });
   assert.deepEqual(response.order.company, { id: "company_A", name: "Atelier Rivage" });

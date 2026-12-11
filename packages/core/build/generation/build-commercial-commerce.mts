@@ -1,3 +1,5 @@
+import { adaptCoreDraftIdentity } from "./adapt-core-draft-identity.mts";
+import { adaptCompanyContactMenu } from "./commercial-draft-contact-menu.mts";
 import { adaptNativeDraftDeletion } from "./native-draft-deletion.mts";
 import { adaptNativeDraftItemsSave } from "./native-draft-items-save.mts";
 import { adaptNativeDraftPromotions } from "./native-draft-promotions.mts";
@@ -20,21 +22,7 @@ const facades = selected === -1
   : [process.argv[selected + 1] ?? ""];
 if (facades.some((name) => !["quotation", "sales-proposals"].includes(name)))
   throw Error("--package must name quotation or sales-proposals");
-// Company owns the billing identity; bound negotiation routes intentionally
-// expose neither billing-address editing nor customer ownership transfer.
-function adaptCompanyContactMenu(source: string) {
-  const start = source.indexOf("var Header = () => {");
-  const end = source.indexOf("var ID$1 =", start);
-  const header = source.slice(start, end);
-  if (start < 0 || end < start || createHash("sha256").update(header).digest("hex") !==
-      "bdb73cc1775ba2e6b33d707d3ae058f72f37a93aa61c08bcd8501ffa86a8b44e")
-    throw Error("Native Customer actions changed; review negotiation Company routes");
-  const adapted = header.replace(
-    "const canTransfer = hasAllPermissions(TRANSFER_DRAFT_ORDER_PERMISSIONS);",
-    "const canTransfer = false;",
-  ).replace(/, \{\n\t\t\tlabel: "Edit billing address",[\s\S]*?jsx\(CurrencyDollar, \{\}\)\n\t\t\}/, "");
-  return source.slice(0, start) + adapted + source.slice(end);
-}
+
 for (const facade of facades) {
 const product = path.join(root, "packages", facade, "src/admin/shared/commerce");
 const source = path.join(
@@ -87,6 +75,7 @@ const result = await build({
           contents = adaptBoundNegotiationDraft(contents);
           contents = adaptNativeDraftDeletion(contents);
           contents = adaptCompanyContactMenu(contents);
+          contents = adaptCoreDraftIdentity(contents, path.join(root, "packages/core/src/admin/commerce"));
           contents = adaptNativeActivityActorDisclosure(contents);
           contents = adaptNativeDraftEditInitiation(contents);
           contents = adaptNativeDraftPromotions(contents);

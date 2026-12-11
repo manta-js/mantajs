@@ -1,3 +1,4 @@
+import { attributedCompany } from "../../steps/company-resources";
 import {
   assertGlobalAdminContext,
   requireGlobalAdminContext,
@@ -95,7 +96,7 @@ export function nativeNegotiationOperation(operation: string): Handler {
       const binding = await requireCompanyDraft(req.scope, req.params.id);
       assertNativeDraftIdentity(p, req.params.id, binding);
       assertNegotiationOrigin(req.scope, p.origin);
-      await b2b(req.scope).retrieveCompany(p.company_id);
+      const company = await b2b(req.scope).retrieveCompany(p.company_id);
       await assertPropositionTransferComplete(req.scope, p);
       if (req.method !== "GET") {
         const bodies = [...new Set([req.body, req.validatedBody])].filter(
@@ -148,6 +149,7 @@ export function nativeNegotiationOperation(operation: string): Handler {
                 order: {
                   ...value.order,
                   company_id: p.company_id,
+                  company: attributedCompany(binding, { name: company.name }),
                   b2b_context: binding,
                 },
               }

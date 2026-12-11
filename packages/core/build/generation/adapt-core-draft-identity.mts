@@ -3,7 +3,7 @@ const once = (source: string, before: string, after: string) => {
   if (source.split(before).length !== 2) throw Error("Native draft Company identity boundary changed");
   return source.replace(before, after);
 };
-/** Change only Core's B2B copy; keep the native container, actions and addresses. */
+/** Shared by the three generated B2B Draft pages; native B2C stays intact. */
 export function adaptCoreDraftIdentity(source: string, core: string) {
   const start = source.indexOf("// src/admin/components/draft-orders/customer-section.tsx\n");
   const end = source.indexOf("// src/admin/components/draft-orders/general-section.tsx", start);
