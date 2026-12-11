@@ -91,7 +91,7 @@ test('an Admin-origin cart displays the linked Buyer without claiming that Buyer
 
 test('Cart Products counts product lines, independently from their quantities',()=>{
  const html=render('CartsList',{...fixture,items:[{id:'one',quantity:1},{id:'two',quantity:2},{id:'three',quantity:3}]});
- assert.ok(text(html).includes('Products'));
+ assert.ok(text(html).includes('References'));
  assert.match(html,/<td>3<\/td>/);
  assert.doesNotMatch(html,/href="\/b2b\/companies\//);
 });

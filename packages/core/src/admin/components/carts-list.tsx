@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { createDataTableColumnHelper } from "@medusajs/ui";
 import { Outlet } from "react-router-dom";
 import { RemoteTable } from "./table";
+import { cartProductCounts } from "../lib/cart-product-counts";
 import { cartBuyerName } from "../lib/cart-contact";
 import { useOrderCompanyFilter } from "../commerce/use-order-company-filter";
 import { api, date, money, type Row } from "../lib/api";
@@ -39,8 +40,13 @@ export function CartsList() {
           })
           ] : []),
           helper.accessor("items", {
-            header: t("fields.products"),
-            cell: ({ row }) => row.original.items?.length ?? 0,
+            header: t("b2b.orders.productReferences"),
+            cell: ({ row }) => cartProductCounts(row.original.items).references,
+          }),
+          helper.display({
+            id: "quantity",
+            header: t("b2b.orders.totalQuantity"),
+            cell: ({ row }) => cartProductCounts(row.original.items).quantity,
           }),
           helper.accessor("total", {
             header: t("b2b.orders.total"),
