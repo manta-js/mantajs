@@ -70,5 +70,5 @@ const CompanyCommerce = () => {
 };
 const GuardedPage = () => <PermissionGuard permission="store:read"><CompanyCommerce /></PermissionGuard>;
 export default GuardedPage;
-export const config = defineRouteConfig({ label: coreLabel("Commerce"), permissions: ["store:read"] });
-export const handle = { breadcrumb: () => "Commerce" };
+export const config = defineRouteConfig({ label: "b2b.core.commerce", translationNs: "translation", permissions: ["store:read"] });
+export const handle = { breadcrumb: () => coreLabel("Commerce") };

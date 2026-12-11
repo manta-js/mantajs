@@ -67,8 +67,8 @@ const CompanyGroups = () => {
 };
 const GuardedPage = () => <PermissionGuard permission="b2b_company_group:read"><CompanyGroups /></PermissionGuard>;
 export default GuardedPage;
-export const config = defineRouteConfig({ label: coreLabel("Company groups"), rank: 4 });
+export const config = defineRouteConfig({ label: "b2b.core.company_groups", translationNs: "translation", permissions: ["b2b_company_group:read"], rank: 4 });
 export const handle = {
-  breadcrumb: () => "Company groups",
-  seo: () => ({ title: "Company groups" }),
+  breadcrumb: () => coreLabel("Company groups"),
+  seo: () => ({ title: coreLabel("Company groups") }),
 };

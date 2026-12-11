@@ -195,6 +195,6 @@ const GuardedPage = () => <PermissionGuard permission="b2b_company:create"><Crea
 export default GuardedPage;
 
 export const handle = {
-  breadcrumb: () => "Create company",
-  seo: () => ({ title: "Create company" }),
+  breadcrumb: () => coreLabel("Create company"),
+  seo: () => ({ title: coreLabel("Create company") }),
 };

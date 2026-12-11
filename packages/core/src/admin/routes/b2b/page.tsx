@@ -153,5 +153,5 @@ export default GuardedPage;
 export const config = defineRouteConfig({ label: "B2B", icon: Buildings });
 export const handle = {
   breadcrumb: () => "B2B",
-  seo: () => ({ title: "Companies" }),
+  seo: () => ({ title: coreLabel("Companies") }),
 };

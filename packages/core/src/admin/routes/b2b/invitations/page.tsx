@@ -80,5 +80,5 @@ const Invitations = () => {
 const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><Invitations /></PermissionGuard>;
 export default GuardedPage;
 
-export const config = defineRouteConfig({ label: coreLabel("Team invitations"), rank: 6 });
-export const handle = { breadcrumb: () => "Team invitations" };
+export const config = defineRouteConfig({ label: "b2b.core.team_invitations", translationNs: "translation", permissions: ["b2b_company:read"], rank: 6 });
+export const handle = { breadcrumb: () => coreLabel("Team invitations") };

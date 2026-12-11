@@ -56,5 +56,5 @@ const CompanyAccess = () => {
 
 const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><CompanyAccess /></PermissionGuard>;
 export default GuardedPage;
-export const config = defineRouteConfig({ label: coreLabel("Company access"), permissions: ["b2b_company:read"] });
-export const handle = { breadcrumb: () => "Company access" };
+export const config = defineRouteConfig({ label: "b2b.core.company_access", translationNs: "translation", permissions: ["b2b_company:read"] });
+export const handle = { breadcrumb: () => coreLabel("Company access") };

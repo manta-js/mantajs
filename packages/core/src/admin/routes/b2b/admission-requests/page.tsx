@@ -19,5 +19,5 @@ const Admissions = () => {
 const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><Admissions /></PermissionGuard>;
 export default GuardedPage;
 
-export const config = defineRouteConfig({ label: coreLabel("Access requests"), rank: 5 });
-export const handle = { breadcrumb: () => "Access requests" };
+export const config = defineRouteConfig({ label: "b2b.core.access_requests", translationNs: "translation", permissions: ["b2b_company:read"], rank: 5 });
+export const handle = { breadcrumb: () => coreLabel("Access requests") };
