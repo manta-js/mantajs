@@ -36,7 +36,7 @@ export async function buyerCompanyLinks(
     links.get(buyer.customer_id)?.push({
       buyer_id: buyer.id,
       company_id: buyer.company_id,
-      name: company?.name ?? buyer.company_id,
+      name: company?.name ?? "Company unavailable",
       status: company?.status ?? "active",
       active: buyer.active,
     });

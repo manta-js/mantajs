@@ -12,3 +12,9 @@ export const screens: Record<string, {
   promotionsLoader?: (client: QueryClient) => LoaderFunction;
   handle?: { breadcrumb?: (match: UIMatch) => ReactNode; permissions?: ComponentProps<typeof PermissionGuard>["permissions"]; requireAll?: boolean };
 }>;
+
+export const customerCells: {
+  AccountCell: ComponentType<{ hasAccount: boolean }>;
+  NameCell: ComponentType<{ firstName?: string | null; lastName?: string | null }>;
+  FirstSeenCell: ComponentType<{ createdAt?: string | Date | null }>;
+};

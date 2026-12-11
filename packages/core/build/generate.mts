@@ -1,3 +1,4 @@
+import { adaptCoreBuyers } from "./generation/adapt-core-buyers.mts"
 import { adaptCoreOrders, adaptCompanyOrdersSource } from "./generation/adapt-core-orders.mts"
 import { adaptCoreDraftRuntime } from "./generation/adapt-core-draft-runtime.mts"
 import { readCommercePermissions } from "./generation/core-commerce-permissions.mts"
@@ -37,6 +38,10 @@ if (process.argv.includes("--write")) await writeFile(nativeComboboxPath, native
 if (process.argv.includes("--check") && await readFile(nativeComboboxPath, "utf8") !== nativeCombobox)
   throw Error("Core native combobox is stale. Regenerate it with --write.")
 const entries = {
+  customerList: "customers/customer-list",
+  customerDetail: "customers/customer-detail",
+  customerEdit: "customers/customer-edit",
+  customerMetadata: "customers/customer-metadata",
   orderList: "orders/order-list",
   orderExport: "orders/order-export",
   orderDetail: "orders/order-detail",
@@ -96,6 +101,10 @@ const permissionSource = [
   "",
 ].join("\n")
 const content = [
+  `import * as accountCells from ${JSON.stringify(path.join(native, "components/table/table-cells/customer/account-cell/account-cell"))};`,
+  `import * as nameCells from ${JSON.stringify(path.join(native, "components/table/table-cells/common/name-cell/name-cell"))};`,
+  `import * as firstSeenCells from ${JSON.stringify(path.join(native, "components/table/table-cells/customer/first-seen-cell/first-seen-cell"))};`,
+  `export const customerCells = { ...accountCells, ...nameCells, ...firstSeenCells };`,
   ...Object.entries(entries).map(([key, source]) => `import * as ${key} from ${JSON.stringify(path.join(native,"routes",source))};`),
   `import draftExtension from ${JSON.stringify(path.join(core,"draft-source.mjs"))};`,
   `const draftRoutes = draftExtension.routeModule.routes.flatMap(route => [route, ...route.children ?? []]);`,
@@ -124,6 +133,10 @@ const result = await build({
   plugins: [{
     name: "standalone-core-host",
     setup(builder) {
+      builder.onLoad({ filter: /(?:buyer-companies\.tsx|customer-list-table\.tsx|customer-detail\.tsx|customers\/customer-detail\/loader\.ts|customer-order-section\.tsx|hooks\/api\/customers\.tsx)$/ }, async ({ path: source }) => ({
+        contents: adaptCoreBuyers(source, await readFile(source, "utf8"), core),
+        loader: source.endsWith(".tsx") ? "tsx" : "ts", resolveDir: path.dirname(source),
+      }))
       builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx|order-detail\.tsx|data-table-root\.tsx|order-list-table\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptCoreOrders(source, await readFile(source, "utf8"), core),
         loader: "tsx", resolveDir: path.dirname(source),

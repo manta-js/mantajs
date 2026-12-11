@@ -197,7 +197,7 @@ export const nativeCustomerSegment: CustomerSegment = {
 /** /admin/b2b/buyers: Company orders and the Buyer's Company links. */
 export const buyerSegment: CustomerSegment = {
   attribution: { type: "company" },
-  filter: buyerCustomerFilter,
+  filter: () => buyerCustomerFilter(true),
   decorate: withBuyerCompanies,
   notFound: () => "Buyer not found",
 };

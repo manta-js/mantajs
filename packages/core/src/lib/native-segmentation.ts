@@ -145,9 +145,9 @@ export async function restrictNativeDraftOrderList(
   return next();
 }
 
-const buyerLink = (alias: string) => `exists (
+const buyerLink = (alias: string, activeOnly = false) => `exists (
       select 1 from b2b_buyer buyer
-      where buyer.customer_id = ${alias}.id and buyer.deleted_at is null
+      where buyer.customer_id = ${alias}.id and buyer.deleted_at is null${activeOnly ? " and buyer.active = true" : ""}
     )`;
 
 /**
@@ -167,9 +167,10 @@ export function b2bCustomerFilter() {
   return { [predicate.toString()]: [] };
 }
 
-/** Customer linked to at least one Company, whatever the link state. */
-export function buyerCustomerFilter() {
-  const predicate = raw((alias) => buyerLink(alias));
+/** Resource guards retain membership history; directories request active links
+ * in this SQL predicate before native count and pagination. */
+export function buyerCustomerFilter(activeOnly = false) {
+  const predicate = raw((alias) => buyerLink(alias, activeOnly));
   return { [predicate.toString()]: [] };
 }
 

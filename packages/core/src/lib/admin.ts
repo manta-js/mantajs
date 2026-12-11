@@ -1,3 +1,4 @@
+import { buyerInvitationStatuses } from "./buyer-invitation-status";
 import {
   enrichSalesContext,
   hasSalesSelection,
@@ -362,15 +363,17 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
           { id: rows.map((b) => b.customer_id) },
           {
             take: rows.length,
-            select: ["id", "email", "first_name", "last_name", "has_account"],
+            select: ["id", "email", "first_name", "last_name", "has_account", "created_at"],
           },
         )
       : [];
     const byId = new Map(customers.map((c: any) => [c.id, c]));
+    const invitations = await buyerInvitationStatuses(req.scope, company_id, customers);
     return res.json({
       buyers: rows.map((row) => ({
         ...row,
         customer: byId.get(row.customer_id) || null,
+        invitation_status: invitations.get(row.customer_id) ?? null,
       })),
       count,
       limit,
