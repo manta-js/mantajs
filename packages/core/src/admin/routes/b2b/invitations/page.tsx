@@ -29,8 +29,8 @@ const Invitations = () => {
       <div className="flex items-center gap-x-3"><Button size="small" variant="secondary" disabled={busy || !company.trim()} onClick={() => { setSelected(company.trim()); setOffset(0); setDelivery(null); refresh(); }}>Load invitations</Button><Link className="text-ui-fg-interactive text-small" to="/b2b/companies">Find a company</Link></div>
       </div>
       {selected && <form className="flex flex-col gap-y-3 px-6 py-4" onSubmit={event => { event.preventDefault(); void act(`/admin/b2b/companies/${encodeURIComponent(selected)}/invitations`, { email }); }}>
-        <Label htmlFor="invitation-email">Employee email</Label><Input id="invitation-email" type="email" required value={email} onChange={event => setEmail(event.target.value)} />
-        <div><Button size="small" type="submit" disabled={busy || !issuanceReady}>Prepare invitation</Button></div>
+        <Label htmlFor="invitation-email">Employee email</Label><Input id="invitation-email" type="email" value={email} onChange={event => setEmail(event.target.value)} />
+        <div><Button size="small" type="submit" disabled={busy || !issuanceReady || !email.trim()}>Prepare invitation</Button></div>
       </form>}
       {(error || failure) && <div className="px-6 py-4"><Text size="small" role="alert">{failure || error}</Text></div>}
       {settings.error && <div className="flex items-center justify-between gap-4 px-6 py-4"><Text size="small" role="alert">Unable to load invitation settings: {settings.error}</Text><Button size="small" variant="secondary" onClick={settings.refresh}>Retry settings</Button></div>}
