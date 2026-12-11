@@ -9432,6 +9432,12 @@
       "path": "lib/promotions.ts",
       "upstream_sha256": "90419a3bcb1597bcad0a4d881948e1dbc1659ac4c91b178a63c85a0b0ba98942",
       "manta_sha256": "e437eed72ce82cdca8adb9533fe09c0783cbe7be4285dc907f073620dde4e9f3"
+    },
+    {
+      "path": "lib/__tests__/promotions.spec.ts",
+      "upstream_sha256": "e1d879f993064c6629817b414c7a4b8ef9ba53e56d7d2c87f9ff1de445248d43",
+      "manta_sha256": "49b73bfb5e87e0992282ea605894c93f931db7b7d008e8307ecd6aba13660d5d",
+      "reason": "Clarify that promotion status locale labels resolve through getters at assertion time."
     }
   ]
 }
