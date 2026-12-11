@@ -18,8 +18,8 @@ for(const lng of ["en","fr"] as const)test(`${lng}: only the actual pending-invi
  const instance=i18next.createInstance();await instance.init({lng,resources,fallbackLng:false});globalThis.__invitationErrorLocale=instance;
  const error=Object.assign(new Error(known),{status:409});
  assert.equal(invitationErrorMessage(error.message),lng==="en"
-  ?"A pending invitation is still valid for this company and email. Renew or revoke that invitation instead."
-  :"Une invitation en attente est encore valide pour cette entreprise et cet e-mail. Renouvelez ou révoquez cette invitation.");
+  ?"A pending invitation is still valid for this company and email. Renew or revoke the pending invitation."
+  :"Une invitation en attente est encore valide pour cette entreprise et cet e-mail. Renouvelez ou révoquez l’invitation en attente.");
  for(const message of ["Another resource conflicts",`${known}!`,"Invitation expired","Provider unavailable",""]){
   const other=Object.assign(new Error(message),{status:409});assert.equal(invitationErrorMessage(other.message),message);
  }
