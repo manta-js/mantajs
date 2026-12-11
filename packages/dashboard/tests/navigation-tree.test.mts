@@ -1,3 +1,4 @@
+import type {} from "../src/types/company-rbac.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { filterPermittedNavItems, getIsOpen } from "../src/components/layout/nav-item/nav-rules.ts"
