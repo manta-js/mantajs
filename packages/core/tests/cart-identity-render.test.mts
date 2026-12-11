@@ -29,7 +29,7 @@ const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stri
  builder.onLoad({filter:/.*/,namespace:'cart-ui'},args=>({loader:'js',contents:args.path==='filter'?'export const useOrderCompanyFilter=()=>undefined;':`import React from ${JSON.stringify(pathToFileURL(require.resolve('react')).href)};`+(args.path==='items'?"export const CartItemsSection=()=>React.createElement('div',null,'Items');":"export const RemoteTable=({columns})=>React.createElement('table',null,React.createElement('thead',null,React.createElement('tr',null,columns.map((column,i)=>React.createElement('th',{key:i},typeof column.header==='string'?column.header:'')))),React.createElement('tbody',null,React.createElement('tr',null,columns.map((column,i)=>React.createElement('td',{key:i},column.cell?React.createElement(column.cell,{row:{original:globalThis.__cartIdentity},getValue:()=>globalThis.__cartIdentity[column.accessorKey]}):'')))));")}));
  builder.onResolve({filter:/lib\/api$/},()=>({path:'api',namespace:'boundary'}));
  builder.onResolve({filter:/lib\/sales-portfolio$/},()=>({path:'portfolio',namespace:'boundary'}));
- builder.onLoad({filter:/.*/,namespace:'boundary'},args=>({loader:'js',contents:args.path==='portfolio'?`export const hasPortfolioList=()=>false; export const useSalesPortfolio=()=>({loading:false});export const salesPortfolioColumns=()=>[];export const SalesPortfolioFilter=()=>null;`:`export const api=async()=>({});export const query=()=>'';export const money=(v,c)=>String(v)+' '+String(c);export const date=v=>v||'—';export const useResource=path=>({data:path?.includes('/activity?')?{activity:globalThis.__cartIdentity.action_events||[],count:0,limit:20,offset:0}:path?.includes('/carts/')?{cart:globalThis.__cartIdentity}:{carts:[globalThis.__cartIdentity],count:1},refresh(){},loading:false});`}));
+ builder.onLoad({filter:/.*/,namespace:'boundary'},args=>({loader:'js',contents:args.path==='portfolio'?`export const hasPortfolioList=()=>false; export const useSalesPortfolio=()=>({loading:false});export const salesPortfolioColumns=()=>[];export const SalesPortfolioFilter=()=>null;`:`export const api=async()=>({});export const query=()=>'';export const money=(v,c)=>String(v)+' '+String(c);export const date=v=>v||'—';export const useResource=path=>({data:path?.includes('/activity?')?{activity:globalThis.__cartIdentity.action_events||[],count:globalThis.__cartIdentity.action_count??(globalThis.__cartIdentity.action_events||[]).length,limit:20,offset:0}:path?.includes('/carts/')?{cart:globalThis.__cartIdentity}:{carts:[globalThis.__cartIdentity],count:1},refresh(){},loading:false});`}));
 }}]});
 const components=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));stop();
 const fixture={id:'cart_private_identifier',company_id:'company_1',company:{id:'company_1',name:'Atelier Rivage'},customer:{id:'cus_1',first_name:'Alex',last_name:'Martin',email:'account@example.test'},email:'checkout@example.test',buyer:{id:'cus_1',first_name:'Alex',last_name:'Martin',email:'account@example.test'},creator:null,created_at:'2026-12-11T12:00:00Z',last_activity_at:'2026-12-11T13:00:00Z',activity:[],currency_code:'eur',total:120,items:[],purchase_state:{state:'open'}};
@@ -108,4 +108,12 @@ test('refresh changes activity identity after payment mutation even when Cart up
  assert.equal(cart.updated_at,refreshed.updated_at);
  assert.notEqual(components.cartActivityKey(cart),components.cartActivityKey(refreshed));
  assert.equal(components.cartActivityKey(refreshed),components.cartActivityKey({...refreshed}));
+});
+
+test('Cart does not call an author unknown while the recorded creation remains on a later page',()=>{
+ const cart={...fixture,action_count:21,action_events:Array.from({length:20},(_,i)=>({id:`action-${i}`,kind:'item_updated',at:'2026-12-11T14:00:00Z',recorded:true,actor:{id:'colleague',type:'customer',first_name:'Other',last_name:'Colleague'}})),activity:[{kind:'created',at:'2026-12-11T12:00:00Z'}]};
+ const html=render('CartDetail',cart);
+ assert.ok(text(html).includes('Other Colleague'));
+ assert.ok(!text(html).includes('Actor not recorded'));
+ assert.ok(!text(html).includes('Cart created'));
 });
