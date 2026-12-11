@@ -77,7 +77,7 @@ test("Company access uses only business controls and preserves the exact technic
   assert.equal(loaded.companyAccessPayload({...current,accept_url:null}).accept_url,null);
 });
 test("company selection, empty list and resource errors remain visible", () => {
-  assert.ok(render([]).includes("Invitations sent by merchants or company members will appear here."));
+  assert.ok(render([], "/b2b/invitations").includes("Invitations sent by merchants or company members will appear here."));
   assert.ok(render([], "/b2b/invitations", "Cannot load invitations").includes("Cannot load invitations"));
   assert.ok(!globalThis.__invitationMonitoring.calls.some(path => path?.includes("/companies/")));
 });
