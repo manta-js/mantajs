@@ -14,11 +14,11 @@ const require = createRequire(import.meta.url);
 const { TooltipProvider } = require("@medusajs/ui") as typeof import("@medusajs/ui");
 declare global { var __invitationMonitoring: { invitations: unknown[]; error?: string; calls: (string | null)[]; guards: string[]; permissionChecks: string[] }; }
 const result = await build({
-  entryPoints: [fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url))],
+  stdin: { contents: `export * from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {default} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {InvitationAudit} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-audit.tsx", import.meta.url)))}; export {InvitationReceiptView} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-ui.tsx", import.meta.url)))}; export {default as CompanyAccess,companyAccessPayload} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/settings/company-access/page.tsx", import.meta.url)))};`, loader: "tsx" },
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   plugins: [{ name: "resource-boundary", setup(builder) {
     builder.onResolve({ filter: /^file:\/\// }, args => ({ path: args.path, external: true }));
-    builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/ }, args => ({ path: pathToFileURL(require.resolve(args.path)).href, external: true }));
+    builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui|@medusajs\/icons)$/ }, args => ({ path: pathToFileURL(require.resolve(args.path)).href, external: true }));
     builder.onResolve({ filter: /^@medusajs\/dashboard\/hooks$/ }, () => ({ path: "permissions", namespace: "boundary" }));
     builder.onResolve({ filter: /^react-i18next$/ }, () => ({ path: "translation", namespace: "boundary" }));
     builder.onResolve({ filter: /^@medusajs\/admin-sdk$/ }, () => ({ path: "config", namespace: "boundary" }));
@@ -39,26 +39,38 @@ function render(invitations: unknown[], url = "/b2b/invitations?company_id=compa
   globalThis.__invitationMonitoring = { invitations, calls: [], error, guards: [], permissionChecks: [] };
   return renderToStaticMarkup(React.createElement(TooltipProvider, { children: React.createElement(MemoryRouter, { initialEntries: [url] }, React.createElement(loaded.default)) }));
 }
-test("merchant sees team issuers, lifecycle, acceptance and delivery state", () => {
-  const html = render([
-    { id: "one", email: "invited@example.test", status: "accepted", expires_at: "expiry", accepted_at: "accepted-date", delivery_status: "sent", delivery_attempts: 1, issuer: { type: "company_member", name: "Alex Buyer", email: "alex@example.test" }, last_issuer: { type: "merchant", name: "Renewal Merchant", email: "renewal@example.test" }, token_issued_at: "issued-date", created_at: "created-date" },
-    { id: "two", email: "other@example.test", status: "pending", expires_at: "expiry", delivery_status: "failed", delivery_attempts: 2, delivery_error: "notification_provider_failed", issuer: { type: "merchant", name: null, email: "merchant@example.test" } },
-    { id: "three", status: "revoked", delivery_status: "not_sent", delivery_attempts: 0, delivery_error: "notifications_disabled", issuer: { type: "unknown", name: null, email: null } },
-  ]);
-  for (const text of ["Team invitations", "Created by", "Last issued", "Renewal Merchant", "renewal@example.test", "issued-date", "created-date", "Company member", "Alex Buyer", "alex@example.test", "Merchant", "merchant@example.test", "Unknown issuer", "accepted-date", "Accepted", "Revoked", "Pending", "Sent", "Failed", "Not sent", "Email delivery is disabled.", "The email provider could not deliver this invitation.", "Renew invitation"]) assert.ok(html.includes(text), text);
-  assert.equal(loaded.config.label, "b2b.core.team_invitations");
-  assert.equal(loaded.config.translationNs, "translation");
-  assert.deepEqual(loaded.config.permissions, ["b2b_company:read"]);
-  assert.equal(coreTranslations.en.team_invitations, "Team invitations");
-  assert.equal(coreTranslations.fr.team_invitations, "Invitations d’équipe");
-  assert.equal(loaded.config.icon, undefined);
+const first = { id: "one", company_id: "company", company: {id:"company",name:"Atelier"}, email: "invited@example.test", status: "accepted", expires_at: "2026-12-20T12:00:00Z", expires_in_hours: 72, accepted_at: "2026-12-18T12:00:00Z", delivery_status: "sent", delivery_attempts: 1, issuer: { type: "company_member", name: "Alex Buyer", email: "alex@example.test" }, last_issuer: { type: "merchant", name: "Renewal Merchant", email: "renewal@example.test" }, token_issued_at: "2026-12-17T12:00:00Z", created_at: "2026-12-16T12:00:00Z" };
+test("merchant gets one native global table, six compact columns and an Invite action without an email form", () => {
+  const html = render([first], "/b2b/invitations");
+  for (const text of ["Team invitations", "Email", "Company", "Status", "Sent by", "Delivery", "Created", "Alex Buyer", "Company member", "Atelier", "Accepted", "Sent"]) assert.ok(html.includes(text), text);
+  assert.equal((html.match(/<table/g)||[]).length,1);
+  assert.ok(html.includes('href="/b2b/invitations/create"'));
+  assert.ok(html.includes('aria-label="Actions for invited@example.test"'));
+  assert.ok(!html.includes('type="email"'));
+  assert.ok(!html.includes("Last issued")); assert.ok(!html.includes("72 hours"));
+  for(const hidden of ["alex@example.test","renewal@example.test","Private link to copy","Prepare invitation","Access settings"]) assert.ok(!html.includes(hidden),hidden);
+  assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/invitations?limit=20&offset=0"));
+  assert.equal(loaded.config.label, "b2b.core.team_invitations"); assert.equal(loaded.config.translationNs, "translation");
+  assert.deepEqual(loaded.config.permissions, ["b2b_company:read"]); assert.equal(loaded.config.icon,undefined);
+  assert.equal(coreTranslations.fr.team_invitations,"Invitations d’équipe");
   assert.ok(globalThis.__invitationMonitoring.guards.includes("b2b_company:read"));
   assert.ok(globalThis.__invitationMonitoring.permissionChecks.includes("b2b_company:update"));
-  assert.ok(html.includes("<table"));
-  assert.ok(html.includes('href="/settings/company-access"'));
-  assert.ok(!html.includes("Admission and invitation settings"));
-  assert.ok(html.includes("Prepare invitation"));
-  assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/companies/company/invitations?limit=20&offset=0"));
+});
+test("the details audit retains issuer, latest issuer, expiry, TTL, revoker and delivery issues without actor emails", () => {
+  const row = {...first,status:"revoked",revoked_at:"2026-12-19T13:20:00Z",revoker:{type:"merchant",name:null,email:"revoker@example.test"},delivery_status:"failed",delivery_attempts:3,delivery_error:"notification_provider_failed"};
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter,null,React.createElement(loaded.InvitationAudit,{invitation:row})));
+  for(const text of ["Created by","Last issued","Revoked by","Renewal Merchant","Alex Buyer","Merchant","72 hours","Attempts","3","The email provider could not deliver this invitation.","2026-12-20T12:00:00.000Z","2026-12-18T12:00:00.000Z"]) assert.ok(html.includes(text),text);
+  for(const hidden of ["alex@example.test","renewal@example.test","revoker@example.test","token_hash"]) assert.ok(!html.includes(hidden),hidden);
+});
+test("Company access uses only business controls and preserves the exact technical URL in writes", () => {
+  globalThis.__invitationMonitoring = {invitations:[],calls:[],guards:[],permissionChecks:[]};
+  const html=renderToStaticMarkup(React.createElement(TooltipProvider,{children:React.createElement(MemoryRouter,null,React.createElement(loaded.CompanyAccess))}));
+  for(const text of ["New company accounts","Allow invitations","Send invitations by email"]) assert.ok(html.includes(text),text);
+  assert.equal((html.match(/role="switch"/g)||[]).length,2);
+  for(const hidden of ['type="url"','invitation-accept-url',"Storefront acceptance URL","Medusa email provider","template"]) assert.ok(!html.includes(hidden),hidden);
+  const current={registration_mode:"review",invitations_enabled:true,enabled:false,accept_url:"https://shop.example/accept/"};
+  assert.deepEqual(loaded.companyAccessPayload({...current,registration_mode:"immediate",enabled:true}),{...current,registration_mode:"immediate",enabled:true});
+  assert.equal(loaded.companyAccessPayload({...current,accept_url:null}).accept_url,null);
 });
 test("company selection, empty list and resource errors remain visible", () => {
   assert.ok(render([]).includes("No invitations yet"));
@@ -68,7 +80,7 @@ test("company selection, empty list and resource errors remain visible", () => {
 
 test("invitation selection and pagination restore from the shareable URL", () => {
  render([], `/b2b/invitations?company_id=second-company&table:invitations=${encodeURIComponent(JSON.stringify({pageIndex:2}))}`);
- assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/companies/second-company/invitations?limit=20&offset=40"));
+ assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/invitations?company_id=second-company&limit=20&offset=40"));
  render([], `/b2b/invitations?company_id=second-company&table:invitations=${encodeURIComponent(JSON.stringify({pageIndex:-1}))}`);
- assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/companies/second-company/invitations?limit=20&offset=0"));
+ assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/invitations?company_id=second-company&limit=20&offset=0"));
 });

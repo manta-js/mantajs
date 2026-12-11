@@ -56,6 +56,8 @@ export function RemoteTable({
   enableColumnVisibility = false,
   pageSize = 10,
   emptyState,
+  toolbar,
+  headingLevel = "h2",
 }: {
   path: string;
   collection: string;
@@ -71,6 +73,9 @@ export function RemoteTable({
   enableColumnVisibility?: boolean;
   pageSize?: number;
   emptyState?: { heading: string; description: string };
+  /** Compact, route-specific controls in the native toolbar. */
+  toolbar?: ReactNode;
+  headingLevel?: "h1" | "h2";
 }) {
   const portfolioEnabled = hasPortfolioList(path);
   const portfolio = useSalesPortfolio(portfolioEnabled);
@@ -202,7 +207,7 @@ export function RemoteTable({
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between gap-4 px-6 py-4">
         <div>
-          <Heading level="h2">{coreLabel(title)}</Heading>
+          <Heading level={headingLevel}>{coreLabel(title)}</Heading>
           {description && (
             <Text size="small" className="text-ui-fg-subtle">
               {description}
@@ -231,8 +236,9 @@ export function RemoteTable({
           {(enableSearch ||
             filters ||
             enableSorting ||
-            enableColumnVisibility) && (
+            enableColumnVisibility || toolbar) && (
             <DataTable.Toolbar translations={{ clearAll: coreLabel("Clear all"), sort: coreLabel("Sort"), columns: coreLabel("Columns") }}>
+              {toolbar}
               {filters && <DataTable.FilterMenu tooltip={coreLabel("Filter")} />}
               {enableSorting && <DataTable.SortingMenu tooltip={coreLabel("Sort")} />}
               {enableSearch && (

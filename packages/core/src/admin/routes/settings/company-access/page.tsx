@@ -2,10 +2,15 @@ import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { useState } from "react";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
-import { Button, Container, Heading, Input, Label, Select, Skeleton, Switch, Text } from "@medusajs/ui";
+import { Button, Container, Heading, Label, Select, Skeleton, Switch, Text } from "@medusajs/ui";
 import { api, useResource } from "../../../lib/api";
 
 type Settings = { registration_mode: "review" | "immediate" | "invitation_only"; invitations_enabled: boolean; enabled: boolean; accept_url: string | null };
+/** Technical delivery configuration is not editable in this merchant form. */
+export const companyAccessPayload = (current: Settings): Settings => ({
+  registration_mode: current.registration_mode, invitations_enabled: current.invitations_enabled,
+  enabled: current.enabled, accept_url: current.accept_url,
+});
 
 const CompanyAccess = () => {
   useCoreLocale();
@@ -22,10 +27,7 @@ const CompanyAccess = () => {
     if (!canUpdate || !current || saving) return;
     setSaving(true); setFailure(""); setSaved(false);
     try {
-      const result = await api("/admin/b2b/admission-settings", "POST", {
-        registration_mode: current.registration_mode, invitations_enabled: current.invitations_enabled,
-        enabled: current.enabled, accept_url: current.accept_url?.trim() || null,
-      });
+      const result = await api("/admin/b2b/admission-settings", "POST", companyAccessPayload(current));
       setAcknowledged({ previous: persisted, current: result.admission_settings });
       setDraft(null); refresh(); setSaved(true);
     } catch (cause) { setFailure((cause as Error).message); }
@@ -33,20 +35,20 @@ const CompanyAccess = () => {
   };
   return <form className="flex flex-col gap-y-4" onSubmit={event => { event.preventDefault(); void save(); }}>
     <Container className="divide-y p-0">
-      <div className="px-6 py-4"><Heading level="h1">{coreLabel("Company access")}</Heading><Text size="small" className="text-ui-fg-subtle">{coreLabel("Choose how businesses join your store and invite their team.")}</Text></div>
+      <div className="px-6 py-4"><Heading level="h1">{coreLabel("Company access")}</Heading><Text size="small" className="text-ui-fg-subtle">{coreLabel("Choose how companies join your store.")}</Text></div>
       {loading && <div className="px-6 py-4"><Skeleton className="h-40 w-full" /></div>}
       {error && <div className="px-6 py-4"><Text role="alert">{error}</Text><Button size="small" variant="secondary" type="button" onClick={refresh}>{coreLabel("Retry")}</Button></div>}
       {current && <>
-        <div className="flex flex-col gap-y-3 px-6 py-4"><Label htmlFor="registration-mode">{coreLabel("Company registration")}</Label>
+        <div className="flex flex-col gap-y-3 px-6 py-4"><Label htmlFor="registration-mode">{coreLabel("New company accounts")}</Label>
           <Select value={current.registration_mode} disabled={!canUpdate || saving} onValueChange={value => change({ registration_mode: value as Settings["registration_mode"] })}>
             <Select.Trigger id="registration-mode"><Select.Value /></Select.Trigger><Select.Content>
-              <Select.Item value="review">{coreLabel("Review access requests, then grant access")}</Select.Item><Select.Item value="immediate">{coreLabel("Immediate access to a new company")}</Select.Item><Select.Item value="invitation_only">{coreLabel("Invitation only")}</Select.Item>
+              <Select.Item value="review">{coreLabel("After approval")}</Select.Item><Select.Item value="immediate">{coreLabel("Immediate access")}</Select.Item><Select.Item value="invitation_only">{coreLabel("Invitation only")}</Select.Item>
             </Select.Content>
-          </Select><Text size="small" className="text-ui-fg-subtle">{coreLabel("Approval adds the applicant to the company. Colleagues join by accepting their own invitation.")}</Text>
+          </Select>
         </div>
-        <div className="flex items-center justify-between gap-6 px-6 py-4"><div><Label htmlFor="invitations-enabled">{coreLabel("Allow team invitations")}</Label><Text size="small" className="text-ui-fg-subtle">{coreLabel("Merchants and active company members can invite colleagues and renew links.")}</Text></div><Switch id="invitations-enabled" checked={current.invitations_enabled} disabled={!canUpdate || saving} onCheckedChange={value => change({ invitations_enabled: value })} /></div>
-        <div className="flex flex-col gap-y-3 px-6 py-4"><Label htmlFor="invitation-accept-url">{coreLabel("Storefront acceptance URL")}</Label><Input id="invitation-accept-url" type="url" placeholder="https://shop.example/business/invitations/accept" value={current.accept_url ?? ""} disabled={!canUpdate || saving} onChange={event => change({ accept_url: event.target.value })} /><Text size="small" className="text-ui-fg-subtle">{coreLabel("Required to prepare or renew an invitation. Approving access requests remains available without it.")}</Text></div>
-        <div className="flex items-center justify-between gap-6 px-6 py-4"><div><Label htmlFor="invitation-notifications">{coreLabel("Send invitation emails")}</Label><Text size="small" className="text-ui-fg-subtle">{coreLabel("Use your configured Medusa email provider and invitation template. Otherwise, share the private link yourself.")}</Text></div><Switch id="invitation-notifications" checked={current.enabled} disabled={!canUpdate || saving} onCheckedChange={value => change({ enabled: value })} /></div>
+        <div className="flex items-center justify-between gap-6 px-6 py-4"><div><Label htmlFor="invitations-enabled">{coreLabel("Allow invitations")}</Label><Text size="small" className="text-ui-fg-subtle">{coreLabel("Invite colleagues to company accounts.")}</Text></div><Switch id="invitations-enabled" checked={current.invitations_enabled} disabled={!canUpdate || saving} onCheckedChange={value => change({ invitations_enabled: value })} /></div>
+        <div className="flex items-center justify-between gap-6 px-6 py-4"><div><Label htmlFor="invitation-notifications">{coreLabel("Send invitations by email")}</Label><Text size="small" className="text-ui-fg-subtle">{coreLabel("Send an email when an invitation is created or renewed.")}</Text></div><Switch id="invitation-notifications" checked={current.enabled} disabled={!canUpdate || saving} onCheckedChange={value => change({ enabled: value })} /></div>
+        {current.invitations_enabled && !current.accept_url && <div className="px-6 py-4"><Text size="small" className="text-ui-fg-subtle">{coreLabel("Invitations are not configured. Contact your administrator.")}</Text></div>}
       </>}
       {(failure || saved) && <div className="px-6 py-4">{failure && <Text role="alert">{failure}</Text>}{saved && <Text role="status">{coreLabel("Company access settings saved.")}</Text>}</div>}
       <div className="flex justify-end px-6 py-4"><Button hidden={!canUpdate} size="small" type="submit" isLoading={saving} disabled={loading || !!error || saving || !current || !draft}>{coreLabel("Save")}</Button></div>

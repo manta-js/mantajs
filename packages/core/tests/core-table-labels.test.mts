@@ -65,7 +65,7 @@ const expected = {
   Companies: { en: ["Company", "Status", "Currency", "Created"], fr: ["Entreprise", "Statut", "Devise", "Créé le"] },
   Groups: { en: ["Company group", "Created"], fr: ["Groupe d’entreprises", "Créé le"] },
   Reservations: { en: ["Quantity", "Created"], fr: ["Quantité", "Créé le"] },
-  Invitations: { en: ["Recipient", "Last issued", "Expires", "Accepted", "Revoked by"], fr: ["Destinataire", "Dernière émission", "Expire le", "Acceptée", "Révoquée par"] },
+  Invitations: { en: ["Email", "Created"], fr: ["E-mail", "Créé le"] },
   CompanyGroupsSection: { en: ["Name", "Created"], fr: ["Nom", "Créé le"] },
 };
 for (const [component, labels] of Object.entries(expected)) {
@@ -89,13 +89,15 @@ for (const [component, labels] of Object.entries(expected)) {
     }
   });
 }
-test("invitation identities retain complete accessible names/emails and separate readable timestamp lines", () => {
+test("invitation actors retain complete names and readable timestamps while emails are reserved for recipients", () => {
   state("fr");
   const name = "A deliberately long merchant contact name to preserve in full";
   const email = "a.deliberately.long.member.address.for.audit.monitoring@example.test";
   const html = render("InvitationActorCell", { actor: { type: "merchant", name, email }, at: "2026-12-11T05:12:07.000Z" });
-  assert.ok(html.includes(`title="${name}"`)); assert.ok(html.includes(`title="${email}"`));
-  assert.ok(html.includes(name) && html.includes(email));
+  assert.ok(html.includes(`title="${name}"`));
+  assert.ok(html.includes(name)); assert.ok(!html.includes(email));
+  const unnamed = render("InvitationActorCell", { actor: { type: "merchant", name: email, email } });
+  assert.ok(unnamed.includes("Marchand")); assert.ok(!unnamed.includes(email));
   assert.ok(html.includes('dateTime="2026-12-11T05:12:07.000Z"') || html.includes('datetime="2026-12-11T05:12:07.000Z"'));
   assert.match(html, /11 déc\. 2026/); assert.ok(html.includes("05:12:07"));
   assert.ok(html.includes("truncate"), "Long visible identity text is clipped, its full text remains accessible");
