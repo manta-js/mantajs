@@ -1,5 +1,5 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework";
-import { MedusaError, Modules } from "@medusajs/framework/utils";
+import { MedusaError, Modules, ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { B2BEvents, type B2BBuyerGrantedPayload } from "../extensions/events";
 import { BUYER_NOTICE_TEMPLATE, buyerNoticeKey } from "../lib/buyer-notifications";
 import { memberAddedEmailContent } from "../emails";
@@ -33,7 +33,7 @@ export default async function companyBuyerGranted({ event: { data }, container }
       // Native Notification records failure before throwing. Access already
       // stands; email failure must never masquerade as an invitation failure.
       // No raw provider error or credential-bearing payload is logged here.
-      container.resolve<any>("logger").warn("Company access granted; the native email notice could not be sent. Review its Native Notification record.");
+      container.resolve<any>(ContainerRegistrationKeys.LOGGER).warn("Company access granted; the native email notice could not be sent. Review its Native Notification record.");
     }
   }, { timeout: 10 });
 }

@@ -1,3 +1,4 @@
+import { MedusaError } from "@medusajs/framework/utils";
 import { createElement as h, type ReactElement } from "react";
 import { render } from "@react-email/render";
 
@@ -11,7 +12,7 @@ function layout(title: string, children: ReactElement[]) {
 }
 export function CompanyInvitationEmail({ companyName, invitationUrl, expiresAt }: { companyName: string; invitationUrl: string; expiresAt: string }) {
   const url = new URL(invitationUrl);
-  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new Error("Invalid invitation URL");
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid invitation URL");
   return layout("You are invited", [
     h("p", { key: "intro" }, `You have been invited to join ${companyName}. Sign in or create your account to accept this invitation.`),
     h("p", { key: "button" }, h("a", { href: url.href, style: { display: "inline-block", backgroundColor: "#171717", color: "#ffffff", padding: "12px 20px", textDecoration: "none" } }, "Accept invitation")),

@@ -1,4 +1,4 @@
-import { AbstractNotificationProviderService } from "@medusajs/framework/utils";
+import { AbstractNotificationProviderService, MedusaError } from "@medusajs/framework/utils";
 import type { ProviderSendNotificationDTO, ProviderSendNotificationResultsDTO } from "@medusajs/framework/types";
 
 export type ResendOptions = { api_key: string; from: string; timeout_ms?: number };
@@ -8,26 +8,26 @@ export class ResendNotificationProvider extends AbstractNotificationProviderServ
   private readonly options: Required<ResendOptions>;
   constructor(_container: Record<string, unknown>, options: ResendOptions) {
     super();
-    if (!options?.api_key?.trim() || !options?.from?.trim() || /[\r\n]/.test(options.from)) throw new Error("Resend provider requires api_key and from");
+    if (!options?.api_key?.trim() || !options?.from?.trim() || /[\r\n]/.test(options.from)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Resend provider requires api_key and from");
     const timeout = options.timeout_ms ?? 10_000;
-    if (!Number.isInteger(timeout) || timeout < 100 || timeout > 30_000) throw new Error("Resend timeout must be between 100 and 30000 ms");
+    if (!Number.isInteger(timeout) || timeout < 100 || timeout > 30_000) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Resend timeout must be between 100 and 30000 ms");
     this.options = { ...options, timeout_ms: timeout };
   }
   async send(notification: ProviderSendNotificationDTO): Promise<ProviderSendNotificationResultsDTO> {
     const id = (notification as ProviderSendNotificationDTO & { id?: string }).id;
     const content = notification.content;
-    if (notification.channel !== "email" || !id || !/^[A-Za-z0-9_-]{1,200}$/.test(id) || !content?.subject || !content.html || /[\r\n]/.test(content.subject)) throw new Error("Resend requires an email notification ID and rendered content");
-    if (notification.attachments?.length) throw new Error("Resend attachments are not supported by this provider");
+    if (notification.channel !== "email" || !id || !/^[A-Za-z0-9_-]{1,200}$/.test(id) || !content?.subject || !content.html || /[\r\n]/.test(content.subject)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Resend requires an email notification ID and rendered content");
+    if (notification.attachments?.length) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Resend attachments are not supported by this provider");
     try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST", signal: AbortSignal.timeout(this.options.timeout_ms), redirect: "error",
         headers: { Authorization: `Bearer ${this.options.api_key}`, "Content-Type": "application/json", "Idempotency-Key": id },
         body: JSON.stringify({ from: this.options.from, to: [notification.to], subject: content.subject, html: content.html, ...(content.text ? { text: content.text } : {}) }),
       });
-      if (!response.ok) throw new Error("Resend delivery failed");
+      if (!response.ok) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Resend delivery failed");
       const result = await response.json() as { id?: unknown };
-      if (typeof result.id !== "string" || !/^[A-Za-z0-9_-]{1,200}$/.test(result.id)) throw new Error("Resend delivery failed");
+      if (typeof result.id !== "string" || !/^[A-Za-z0-9_-]{1,200}$/.test(result.id)) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Resend delivery failed");
       return { id: result.id };
-    } catch { throw new Error("Resend delivery failed; review provider configuration and retry the native notification"); }
+    } catch { throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Resend delivery failed; review provider configuration and retry the native notification"); }
   }
 }

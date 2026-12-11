@@ -18,6 +18,7 @@ test("privileged grant workflow, decorated module and local bus carry the actual
  const previousModuleType=(B2BCoreService as any).__type;(B2BCoreService as any).__type=MedusaModuleType;
  const core=new B2BCoreService({event_bus:bus,baseRepository:{getFreshManager:()=>({}),serialize:async(value:any)=>value,transaction:async(work:any)=>work({execute:async()=>[]})},b2bCompanyService:{list:async()=>[{id:"company",name:"Company"}]},b2bBuyerService:{list:async(filter:any)=>buyers.filter(b=>Object.entries(filter).every(([key,value])=>b[key]===value)),create:async(rows:any[])=>{const row={id:"buyer",...rows[0]};buyers.push(row);return[row];}}}as any);
  (core as any).retrieveCompany=async()=>({id:"company",name:"Company"});
+ (core as any).listAdmissionSettings=async()=>[{enabled:true}];
  (core as any).listBuyers=async(filter:any)=>buyers.filter(b=>Object.entries(filter).every(([key,value])=>b[key]===value));
  container.register({b2b_core:asValue(core)});
  let delivered:Promise<void>|undefined;

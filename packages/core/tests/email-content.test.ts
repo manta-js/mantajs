@@ -62,5 +62,7 @@ test("optional Resend provider maps rendered content and stable native notificat
     globalThis.fetch = async () => { throw Error("private-key transport secret"); };
     await assert.rejects(provider.send(notification), error => { assert.doesNotMatch(String(error), /private-key|transport secret/); return true; });
     await assert.rejects(provider.send({ ...notification, id: undefined } as any), /notification ID/);
+    await assert.rejects(provider.send({ ...notification, content: undefined }), /rendered content/);
+    await assert.rejects(provider.send({ ...notification, content: { subject: "Injected\r\nBcc: other", html: "<p>Hello</p>" } }), /rendered content/);
   } finally { globalThis.fetch = original; }
 });
