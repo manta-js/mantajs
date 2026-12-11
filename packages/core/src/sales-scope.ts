@@ -128,17 +128,13 @@ export function salesResourceSql(
       ? "b2b_order_context"
       : kind === "cart"
         ? "b2b_cart_context"
-        : kind === "customer"
-          ? "b2b_buyer"
-          : companyGroupMembershipRelation.table;
+        : companyGroupMembershipRelation.table;
   const foreign =
     kind === "order"
       ? "order_id"
       : kind === "cart"
         ? "cart_id"
-        : kind === "customer"
-          ? "customer_id"
-          : "company_group_id";
+        : "company_group_id";
   const assignedGroup =
     kind === "group" && currentSalesScope(scope)?.user_ids
       ? salesCapability(scope)!.portfolioQuery.groupPredicate(
@@ -147,7 +143,7 @@ export function salesResourceSql(
         )
       : undefined;
   return {
-    sql: `(${assignedGroup ? `(${assignedGroup.sql}) or ` : ""}exists (select 1 from ${relation} sales_company where sales_company.${foreign} = ${alias}.id and sales_company.deleted_at is null ${kind === "customer" ? "and sales_company.active = true" : ""} and (${predicate.sql})))`,
+    sql: `(${assignedGroup ? `(${assignedGroup.sql}) or ` : ""}exists (select 1 from ${relation} sales_company where sales_company.${foreign} = ${alias}.id and sales_company.deleted_at is null and (${predicate.sql})))`,
     bindings: [...(assignedGroup?.bindings ?? []), ...predicate.bindings],
   };
 }
