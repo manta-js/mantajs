@@ -307,3 +307,29 @@ test('scaffolding preserves the shipped root security policies for native Medusa
  assert.equal(generated.packageManager,'npm@11.21.3');
  assert.deepEqual(generated.workspaces,['apps/backend']);
 });
+
+async function bundledArchives(cwd,template) {
+ const vendor=path.join(cwd,'.creator/vendor');await mkdir(vendor,{recursive:true});
+ for(const [name,version]of Object.entries(versions))await writeFile(path.join(vendor,`mantajs-${name}-${version}.tgz`),'preview archive');
+ await mkdir(path.join(template,'vendor'),{recursive:true});await writeFile(path.join(template,'vendor/preview.tgz'),'unused preview');
+ await mkdir(path.join(template,'apps/backend/vendor/medusa-cloud-types'),{recursive:true});await writeFile(path.join(template,'apps/backend/vendor/medusa-cloud-types/index.d.ts'),'export {};');
+}
+test('bundled preview archives never opt the default registry project into file dependencies',async()=>{
+ const {cwd,template}=await fixture();await bundledArchives(cwd,template);const env=await processes(cwd);
+ const result=cli(cwd,['shop','--template-dir',template,'--no-install','--yes'],env);
+ assert.equal(result.status,0,result.stderr);
+ const deps=JSON.parse(await readFile(path.join(cwd,'shop/apps/backend/package.json'))).dependencies;
+ for(const [name,version]of Object.entries(versions))assert.equal(deps[`@mantajs/${name}`],version);
+ assert.equal(existsSync(path.join(cwd,'shop/vendor')),false);
+ assert.equal(existsSync(path.join(cwd,'shop/apps/backend/vendor/medusa-cloud-types/index.d.ts')),true);
+ assert.equal(existsSync(env.TRACE),false,'no-install must not invoke npm or Docker');
+ const dry=cli(cwd,['planned','--dry-run','--yes'],env);assert.equal(dry.status,0,dry.stderr);
+ assert.equal(existsSync(path.join(cwd,'planned')),false);assert.equal(existsSync(env.TRACE),false);
+});
+test('bundled archives do not bypass registry availability failure before project or database writes',async()=>{
+ const {cwd,template}=await fixture();await bundledArchives(cwd,template);const env=await processes(cwd,`view @mantajs/core@${versions.core} version`);
+ const result=cli(cwd,['shop','--template-dir',template,'--yes'],env);
+ assert.notEqual(result.status,0);assert.equal(existsSync(path.join(cwd,'shop')),false);
+ const calls=(await readFile(env.TRACE,'utf8')).trim().split('\n').map(JSON.parse);
+ assert.deepEqual(calls.map(x=>[x.command,x.args]),[['npm',['--version']],['npm',['view',`@mantajs/core@${versions.core}`,'version']]]);
+});

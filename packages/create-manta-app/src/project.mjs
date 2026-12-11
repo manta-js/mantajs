@@ -103,6 +103,7 @@ export async function scaffold(options) {
   await mkdir(dest,{mode:0o755}); // exclusive reservation, never overwrite another creator
   try {
     await cp(options.template,dest,{recursive:true,filter:source=>path.basename(source)!=='.git'});
+    if(!options.packagesDir)await rm(path.join(dest,'vendor'),{recursive:true,force:true});
     if(options.storefront===false)await rm(getStorefrontDirectory(dest),{recursive:true,force:true});
     await restoreGitignores(dest);
     const root=JSON.parse(await readFile(path.join(dest,'package.json'),'utf8'));

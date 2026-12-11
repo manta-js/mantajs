@@ -53,7 +53,7 @@ my-manta/
     backend/       # Medusa + Manta Core and Dashboard, seed and private env
     storefront/    # optional Manta storefront, configured from actual seeded region/channel/key
   scripts/         # setup and common dev supervision
-  vendor/          # exact local candidate archives in preview editions
+  vendor/          # only with explicit --packages-dir preview archives
   compose.yaml     # Docker mode only
 ```
 
@@ -100,9 +100,9 @@ This source candidate is not an available public npm command or hosted release. 
 
 Maintain the fork by reviewing upstream changes against the recorded commit, preserving the Manta-specific difference set and replaying the two-profile, database, seed, interruption and onboarding recipes. Download time, compilation and infrastructure readiness affect startup; no thirty-second or production qualification is claimed by this prototype.
 
-Generated applications are initialized as clean Git repositories with a first commit. Secrets and runtime output remain ignored. Composition-specific npm locks are selected for the bundled candidate packages and unused lock sources are removed from the generated application. Without local candidate archives, the source-only registry path intentionally defers lock creation to npm install; these preview package versions must become available first.
+Generated applications are initialized as clean Git repositories with a first commit. Secrets and runtime output remain ignored. By default, the creator uses exact pinned npm registry versions, even when its own archive includes preview packages. Registry generation removes root vendor archives and defers lock creation to npm install; installation first checks every selected version on npm before creating the project or database. `--no-install` and `--dry-run` perform no registry requests. Explicit `--packages-dir /path/to/archives` selects local preview archives and their matching composition-specific locks; unused lock sources are removed.
 
-For Medusa Cloud, see the generated starter README: Node 24.x, backend path `apps/backend`, optional separate storefront `apps/storefront`, package-local builds, and runtime assets inside the backend. Root vendor tarballs remain an unqualified Cloud pruning/distribution constraint. No Cloud deployment has been run.
+For Medusa Cloud, see the generated starter README: Node 24.x, backend path `apps/backend`, optional separate storefront `apps/storefront`, package-local builds, and runtime assets inside the backend. The default registry composition does not use root vendor tarballs. Explicit `--packages-dir` previews retain root vendor tarballs, whose Cloud pruning/distribution remains unqualified. No Cloud deployment has been run.
 
 Git is checked before database creation. If Git initialization or the first commit later fails, the generated project and its private database configuration are preserved; run the recovery Git command shown in the error from that directory, then continue `npm ci` and `npm run setup`. Do not rerun creation against the already-created database.
 

@@ -1,4 +1,3 @@
-import {existsSync} from 'node:fs';
 import {parseArgs} from 'node:util';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -54,7 +53,7 @@ export async function main(args=process.argv.slice(2)){
   if(major<22||(major===22&&(minor<23||minor===23&&patch<4)))throw new Error('Node >=22.23.4 is required.');
   if(v.storefront&&v['no-storefront'])throw new Error('Choose --storefront or --no-storefront, not both.');
   const database=v.database||(process.env.DATABASE_URL?'external':'local');
-  let o={name:positionals[0],mode:v.mode||'b2b',starter:v.starter||'manta',composition:v.composition||'all',storefront:!v['no-storefront'],database,adminEmail:v['admin-email']||'admin@example.test',dbHost:v['db-host']||'127.0.0.1',dbUser:v['db-user']||'postgres',dbName:v['db-name'],dbPort:Number(v['db-port']||(database==='docker'?5433:5432)),redisPort:Number(v['redis-port']||6379),databaseUrl:process.env.DATABASE_URL||'',redisUrl:v['redis-url']||process.env.REDIS_URL||'',cwd:process.cwd(),install:!v['no-install'],skipDb:Boolean(v['skip-db']),noStart:Boolean(v['no-start']),noBrowser:Boolean(v['no-browser']),interactive:!v.yes&&Boolean(process.stdin.isTTY),template:path.resolve(v['template-dir']||fileURLToPath(new URL(v.starter==='forge'?'../templates/application-forge':'../templates/application',import.meta.url))),packagesDir:v['packages-dir']?path.resolve(v['packages-dir']):(existsSync(fileURLToPath(new URL('../vendor',import.meta.url)))?fileURLToPath(new URL('../vendor',import.meta.url)):null)};
+  let o={name:positionals[0],mode:v.mode||'b2b',starter:v.starter||'manta',composition:v.composition||'all',storefront:!v['no-storefront'],database,adminEmail:v['admin-email']||'admin@example.test',dbHost:v['db-host']||'127.0.0.1',dbUser:v['db-user']||'postgres',dbName:v['db-name'],dbPort:Number(v['db-port']||(database==='docker'?5433:5432)),redisPort:Number(v['redis-port']||6379),databaseUrl:process.env.DATABASE_URL||'',redisUrl:v['redis-url']||process.env.REDIS_URL||'',cwd:process.cwd(),install:!v['no-install'],skipDb:Boolean(v['skip-db']),noStart:Boolean(v['no-start']),noBrowser:Boolean(v['no-browser']),interactive:!v.yes&&Boolean(process.stdin.isTTY),template:path.resolve(v['template-dir']||fileURLToPath(new URL(v.starter==='forge'?'../templates/application-forge':'../templates/application',import.meta.url))),packagesDir:v['packages-dir']?path.resolve(v['packages-dir']):null};
   if(o.interactive&&!v['dry-run'])o=await collect(o,v);
   if(!v['template-dir'])o.template=fileURLToPath(new URL(o.starter==='forge'?'../templates/application-forge':'../templates/application',import.meta.url));
   if(!v['db-port'])o.dbPort=o.database==='docker'?5433:5432;
