@@ -46,7 +46,7 @@ function fixture(options: { account?: boolean; bound?: boolean; wrongEmail?: boo
     b2b_core: asValue({ listCompanyInvitations: async () => [invitation], retrieveCompany: async () => { companyReads++; if (options.concurrentBinding && companyReads >= 3) identity.app_metadata = { customer_id: "concurrent-customer", merchant_note: "preserved" }; return { id: "company", status: options.finalFailure && companyReads >= 3 ? "suspended" : "active" }; }, listBuyers: async () => [] }),
     [Modules.AUTH]: asValue(nativeAuth),
     [Modules.CUSTOMER]: asValue({
-      listCustomers: async (filter:any) => customers.filter(c => (!filter.has_account || c.has_account===true) && (!filter.email || c.email.toLowerCase()===filter.email.$ilike.replaceAll("\\", "").toLowerCase())).map(c=>structuredClone(c)),
+      listCustomers: async (filter:any) => customers.filter(c => (!filter.has_account || c.has_account===true) && (!filter.email || c.email.toLowerCase()===(typeof filter.email==="string"?filter.email:filter.email.$ilike.replaceAll("\\", "")).toLowerCase())).map(c=>structuredClone(c)),
       createCustomers: async ([input]:any[]) => {writes.push("create");const created={...input,id:"created"};customers.push(created);return[structuredClone(created)];},
       deleteCustomers: async(ids:string[]) => {writes.push("delete");assert.deepEqual(ids,["created"]);const index=customers.findIndex(c=>c.id==="created");if(index>=0)customers.splice(index,1);},
       retrieveCustomer: async(id:string) => {const row=customers.find(c=>c.id===id);assert(row);return structuredClone(row);},
