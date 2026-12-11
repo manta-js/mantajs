@@ -8815,7 +8815,7 @@
     {
       "path": "lib/commerce-space/promotion-rule-commit.ts",
       "upstream_sha256": null,
-      "manta_sha256": "015ebf261633b5c7afa2cf92abdd8017e07dda45445abbdb5fec76bfd4604000"
+      "manta_sha256": "d665c1866f2cba7cff94dc4130cede606e15c77b8c31995f0e9843685a422d0a"
     },
     {
       "path": "lib/commerce-space/promotion-targeting.ts",
