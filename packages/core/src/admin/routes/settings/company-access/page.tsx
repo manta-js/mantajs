@@ -8,18 +8,20 @@ type Settings = { registration_mode: "review" | "immediate" | "invitation_only";
 const CompanyAccess = () => {
   const { data, loading, error, refresh } = useResource("/admin/b2b/admission-settings");
   const [draft, setDraft] = useState<Settings | null>(null);
+  const [acknowledged, setAcknowledged] = useState<{ previous: Settings | undefined; current: Settings } | null>(null);
   const [saving, setSaving] = useState(false), [failure, setFailure] = useState(""), [saved, setSaved] = useState(false);
   const persisted = data?.admission_settings as Settings | undefined;
-  const current = draft ?? persisted;
+  const current = draft ?? (acknowledged && acknowledged.previous === persisted ? acknowledged.current : persisted);
   const change = (patch: Partial<Settings>) => { if (current) { setDraft({ ...current, ...patch }); setSaved(false); } };
   const save = async () => {
     if (!current || saving) return;
     setSaving(true); setFailure(""); setSaved(false);
     try {
-      await api("/admin/b2b/admission-settings", "POST", {
+      const result = await api("/admin/b2b/admission-settings", "POST", {
         registration_mode: current.registration_mode, invitations_enabled: current.invitations_enabled,
         enabled: current.enabled, accept_url: current.accept_url?.trim() || null,
       });
+      setAcknowledged({ previous: persisted, current: result.admission_settings });
       setDraft(null); refresh(); setSaved(true);
     } catch (cause) { setFailure((cause as Error).message); }
     finally { setSaving(false); }

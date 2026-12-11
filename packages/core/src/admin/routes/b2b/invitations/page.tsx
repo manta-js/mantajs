@@ -25,7 +25,7 @@ const Invitations = () => {
         <Text size="small" className="text-ui-fg-subtle">Follow invitations sent by merchants and company members. Access starts when the invited customer accepts.</Text></div><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">Access settings</Link></Button>
       </div>
       <div className="flex flex-col gap-y-3 px-6 py-4">
-      <Label htmlFor="invitation-company">Company</Label><AdmissionCompanyPicker id="invitation-company" value={company} onChange={value => { setCompany(value); setSelected(""); setOffset(0); setDelivery(null); setFailure(""); }} />
+      <Label htmlFor="invitation-company">Company</Label><AdmissionCompanyPicker disabled={busy} id="invitation-company" value={company} onChange={value => { setCompany(value); setSelected(""); setOffset(0); setDelivery(null); setFailure(""); }} />
       <div className="flex items-center gap-x-3"><Button size="small" variant="secondary" disabled={busy || !company.trim()} onClick={() => { setSelected(company.trim()); setOffset(0); setDelivery(null); refresh(); }}>Load invitations</Button><Link className="text-ui-fg-interactive text-small" to="/b2b/companies">Find a company</Link></div>
       </div>
       {selected && <form className="flex flex-col gap-y-3 px-6 py-4" onSubmit={event => { event.preventDefault(); void act(`/admin/b2b/companies/${encodeURIComponent(selected)}/invitations`, { email }); }}>

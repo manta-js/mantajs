@@ -34,7 +34,7 @@ const AdmissionReview = () => {
     {row.reason && <SectionRow title="Decision" value={row.reason} />}
     {row.status === "pending" && <div className="flex flex-col gap-y-4 px-6 py-4">
       <Label htmlFor="existing-company">Existing company (optional)</Label>
-      <AdmissionCompanyPicker id="existing-company" value={companyId} onChange={setCompanyId} />
+      <AdmissionCompanyPicker disabled={busy} id="existing-company" value={companyId} onChange={setCompanyId} />
       <Text size="small" className="text-ui-fg-subtle">Leave empty to create the company. Select an existing company only after checking its legal identity. Approval gives the applicant access as an active buyer.</Text>
       <div><Button size="small" disabled={busy} onClick={() => review("approve")}>Approve and grant access</Button></div>
       <Label htmlFor="admission-reason">Reason for rejection (visible to the requester)</Label>

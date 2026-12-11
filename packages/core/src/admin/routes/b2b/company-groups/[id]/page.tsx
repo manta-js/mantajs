@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   Link,
   useNavigate,
+  useRevalidator,
   useParams,
   type LoaderFunctionArgs,
   type UIMatch,
@@ -33,6 +34,7 @@ const CompanyGroupDetail = () => {
   const base = `/admin/b2b/company-groups/${id}`;
   const resource = useResource(base);
   const navigate = useNavigate();
+  const revalidator = useRevalidator();
   const prompt = usePrompt();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -185,6 +187,7 @@ const CompanyGroupDetail = () => {
           onSaved={() => {
             setEditing(false);
             resource.refresh();
+            void revalidator.revalidate();
           }}
         />
       )}
