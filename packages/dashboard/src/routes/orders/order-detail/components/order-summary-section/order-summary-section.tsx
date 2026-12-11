@@ -633,7 +633,7 @@ const Cost = ({
   tooltip?: ReactNode
 }) => (
   <div className="grid grid-cols-3 items-center">
-    <Text size="small" leading="compact">
+    <Text as="div" size="small" leading="compact">
       {label} {tooltip}
     </Text>
     <div className="text-right">
