@@ -449,8 +449,10 @@ export function OrderReceiveReturnForm({
                 {t("actions.cancel")}
               </Button>
             </RouteDrawer.Close>
+            {/* Blur may enqueue a write between pointer-down and click. Keep Save
+                clickable; its submit already waits for that queue before confirm. */}
             {canConfirm && (
-              <Button size="small" type="submit" isLoading={isSubmitting} disabled={pendingWrites > 0 || isSubmitting}>
+              <Button size="small" type="submit" isLoading={isSubmitting} disabled={isSubmitting} aria-busy={pendingWrites > 0 || isSubmitting}>
                 {t("actions.save")}
               </Button>
             )}
