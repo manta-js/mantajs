@@ -4,6 +4,7 @@ import { Button, Container, Copy, Heading, StatusBadge, Text } from "@medusajs/u
 import { Link } from "react-router-dom";
 import type { Row } from "../lib/api";
 import { CartItemsSection } from "../commerce/cart-items-section";
+import { IdentityLink } from "../commerce/identity-link";
 
 export function CartTimestamp({ value }: { value?: string | Date | null }) {
   if (!value) return <>—</>;
@@ -39,7 +40,7 @@ export function CartDetail({ cart, onRefresh, refreshing = false }: { cart: Row;
   return <div className="flex w-full flex-col items-start gap-x-4 gap-y-3 xl:grid xl:grid-cols-[minmax(0,1fr)_440px]">
     <div className="flex w-full min-w-0 flex-col gap-y-3">
       <Container className="flex items-center justify-between gap-4 px-6 py-4">
-        <div className="flex min-w-0 flex-col gap-y-1"><Heading level="h1"><Link className="hover:underline" to={`/b2b/companies/${encodeURIComponent(cart.company_id)}`}>{cart.company?.name || t("b2b.cartDetail.unavailableCompany")}</Link></Heading><Text size="small" className="text-ui-fg-subtle">{t("b2b.cartDetail.created")} · <CartTimestamp value={cart.created_at} /></Text></div>
+        <div className="flex min-w-0 flex-col gap-y-1"><Heading level="h1">{cart.company?.name || t("b2b.cartDetail.unavailableCompany")}</Heading><Text size="small" className="text-ui-fg-subtle">{t("b2b.cartDetail.created")} · <CartTimestamp value={cart.created_at} /></Text></div>
         <div className="flex items-center gap-x-3"><StatusBadge color={state === "completed" ? "green" : state === "held" ? "orange" : "grey"}>{t(`b2b.cartDetail.${state}`)}</StatusBadge>{onRefresh && <Button size="small" variant="secondary" disabled={refreshing} onClick={onRefresh}>{t("b2b.cartDetail.refresh")}</Button>}</div>
       </Container>
       <CartItemsSection cart={cart} />
@@ -47,9 +48,9 @@ export function CartDetail({ cart, onRefresh, refreshing = false }: { cart: Row;
     <div className="flex w-full flex-col gap-y-3 xl:mt-0">
       <Container className="divide-y p-0">
         <div className="px-6 py-4"><Heading level="h2">{t("b2b.cartDetail.company")}</Heading></div>
-        <div className="px-6 py-4"><Link className="text-small text-ui-fg-interactive hover:underline" to={`/b2b/companies/${encodeURIComponent(cart.company_id)}`}>{cart.company?.name || t("b2b.cartDetail.unavailableCompany")}</Link></div>
+        <div className="px-6 py-4"><IdentityLink name={cart.company?.name || t("b2b.cartDetail.unavailableCompany")} to={`/b2b/companies/${encodeURIComponent(cart.company_id)}`} /></div>
         <PermissionGuard permission="customer:read"><div className="flex flex-col gap-y-2 px-6 py-4"><Text size="small" weight="plus">{t("b2b.cartDetail.buyer")}</Text>{cart.buyer ? <>
-          <Link className="text-small text-ui-fg-interactive hover:underline" to={`/b2b/buyers/${encodeURIComponent(cart.buyer.id)}`}>{name || t("b2b.cartDetail.unknownBuyer")}</Link>
+          <IdentityLink name={name || t("b2b.cartDetail.unknownBuyer")} to={`/b2b/buyers/${encodeURIComponent(cart.buyer.id)}`} />
           {cart.buyer.email && <div className="flex min-w-0 items-center justify-between gap-x-2"><Text size="small" className="break-all text-ui-fg-subtle">{cart.buyer.email}</Text><Copy content={cart.buyer.email} /></div>}
         </> : <Text size="small" className="text-ui-fg-subtle">{t("b2b.cartDetail.unknownBuyer")}</Text>}</div></PermissionGuard>
         {(cart.contact || cart.email) && (cart.contact || cart.email) !== cart.buyer?.email && <PermissionGuard permission="customer:read"><div className="flex flex-col gap-y-2 px-6 py-4"><Text size="small" weight="plus">{t("b2b.cartDetail.contact")}</Text><Text size="small" className="break-all text-ui-fg-subtle">{cart.contact || cart.email}</Text></div></PermissionGuard>}
