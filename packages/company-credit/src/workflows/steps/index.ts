@@ -80,7 +80,7 @@ export const prepareCreditSelectionStep = createStep(
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This company has no credit account in the cart currency");
     if (ownCreditLines(cart.credit_lines).some((line) => line.reference_id !== account.id))
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Remove the company credit from this cart first");
-    const plan = planCreditSelection({ available: account.balance, cart, requested: input.amount });
+    const plan = planCreditSelection({ available: account.balance, cart, requested: input.amount, checkout_registry: container.resolve<{ extensions?: unknown }>("b2b_core").extensions });
     return new StepResponse({ account_id: account.id, ...plan });
   },
 );

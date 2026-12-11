@@ -1,4 +1,5 @@
 import type { B2BExtensionContext } from "@mantajs/core/extensions";
+import { assertCreditLifecycleRegistered, COMPANY_CREDIT_REFERENCE } from "../lib/cart-credit";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
   checkoutAccountIdOf,
@@ -40,6 +41,8 @@ const validatePurchase: CompanyCreditExtension["validatePurchase"] = async (inpu
     reference_id: line.reference_id ?? null,
     amount: toNumber(line.amount as Amount),
   }));
+  if (credit_lines.some(line => line.reference === COMPANY_CREDIT_REFERENCE))
+    assertCreditLifecycleRegistered(container.resolve<{ extensions?: unknown }>("b2b_core").extensions);
   await checkoutInput(container, {
     company_id: input.company_id,
     currency_code: input.currency_code ?? cart.currency_code,

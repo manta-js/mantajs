@@ -2,11 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   COMPANY_CREDIT_REFERENCE,
+  assertCreditLifecycleRegistered,
   assertNoLivePaymentSession,
   ownCreditLines,
   planCreditSelection,
   quoteCartCredit,
 } from "../src/lib/cart-credit";
+
+const registeredLifecycle = () => {
+  const callbacks = { prepareCheckout() {}, completeCheckout() {}, compensateCheckout() {} };
+  return { ...callbacks, list: () => [{ id: "mantajs.company-credit", ...callbacks }] };
+};
 
 const own = (id: string, amount: number) => ({
   id,
@@ -52,27 +58,27 @@ test("only this plugin's credit lines are owned; foreign lines are never selecte
 
 test("selection replaces only the own line, holds nothing and keeps foreign lines", () => {
   const cart = { total: 95, subtotal: 200, credit_lines: [own("ccl_1", 100), foreign] };
-  assert.deepEqual(planCreditSelection({ available: 20, cart, requested: undefined }), {
+  assert.deepEqual(planCreditSelection({ checkout_registry: registeredLifecycle(), available: 20, cart, requested: undefined }), {
     delete_line_ids: ["ccl_1"],
     amount: 20,
   });
-  assert.deepEqual(planCreditSelection({ available: 500, cart, requested: undefined }), {
+  assert.deepEqual(planCreditSelection({ checkout_registry: registeredLifecycle(), available: 500, cart, requested: undefined }), {
     delete_line_ids: ["ccl_1"],
     amount: 195,
   });
   // The previous own line is no reserve: requesting beyond available is refused.
-  assert.throws(() => planCreditSelection({ available: 20, cart, requested: 100 }), /available/);
+  assert.throws(() => planCreditSelection({ checkout_registry: registeredLifecycle(), available: 20, cart, requested: 100 }), /available/);
 });
 
 test("selection refuses amounts above payable or available and empty credit", () => {
   const cart = { total: 200, subtotal: 200, credit_lines: [] };
-  assert.throws(() => planCreditSelection({ available: 120, cart, requested: 150 }), /available/);
+  assert.throws(() => planCreditSelection({ checkout_registry: registeredLifecycle(), available: 120, cart, requested: 150 }), /available/);
   assert.throws(
-    () => planCreditSelection({ available: 500, cart, requested: 250 }),
+    () => planCreditSelection({ checkout_registry: registeredLifecycle(), available: 500, cart, requested: 250 }),
     /exceeds the amount due/,
   );
-  assert.throws(() => planCreditSelection({ available: 0, cart, requested: undefined }), /No company credit/);
-  assert.equal(planCreditSelection({ available: 120, cart, requested: 40 }).amount, 40);
+  assert.throws(() => planCreditSelection({ checkout_registry: registeredLifecycle(), available: 0, cart, requested: undefined }), /No company credit/);
+  assert.equal(planCreditSelection({ checkout_registry: registeredLifecycle(), available: 120, cart, requested: 40 }).amount, 40);
 });
 
 test("credit cannot change a cart whose payment session is live", () => {
@@ -80,4 +86,19 @@ test("credit cannot change a cart whose payment session is live", () => {
   assert.doesNotThrow(() => assertNoLivePaymentSession([]));
   for (const status of ["pending", "requires_more", "authorized", "captured"])
     assert.throws(() => assertNoLivePaymentSession([{ status }]), /payment session/);
+});
+
+test("selection refuses old Core or an unregistered/partial company credit lifecycle", () => {
+  const hooks = { prepareCheckout() {}, completeCheckout() {}, compensateCheckout() {} };
+  const extension = { id: "mantajs.company-credit", ...hooks };
+  const valid = { ...hooks, list: () => [extension] };
+  assert.doesNotThrow(() => assertCreditLifecycleRegistered(valid));
+  for (const registry of [undefined, {}, { list: () => [extension] }, { ...hooks, list: () => [] },
+    { ...hooks, list: () => [{ id: "another-extension", ...hooks }] },
+    { ...hooks, list: () => [{ id: extension.id, prepareCheckout() {} }] }])
+    assert.throws(() => assertCreditLifecycleRegistered(registry), /checkout lifecycle.*registered/i);
+});
+
+test("the selection boundary refuses a missing lifecycle before producing a native credit line plan", () => {
+  assert.throws(() => planCreditSelection({ available: 120, cart: { total: 200, subtotal: 200, credit_lines: [] }, requested: undefined, checkout_registry: undefined }), /checkout lifecycle.*registered/i);
 });

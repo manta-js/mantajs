@@ -47,11 +47,14 @@ export const planCreditSelection = ({
   available,
   cart,
   requested,
+  checkout_registry,
 }: {
   available: unknown;
   cart: CartLike;
   requested: number | undefined;
+  checkout_registry: unknown;
 }) => {
+  assertCreditLifecycleRegistered(checkout_registry);
   const own = ownCreditLines(cart.credit_lines);
   const applied = ownAmount(cart);
   const payable = MathBN.add(cart.total as any, applied);
@@ -74,4 +77,17 @@ const RETIRED_SESSION = new Set(["canceled", "error"]);
 export const assertNoLivePaymentSession = (sessions: Array<{ status?: string | null }> | null | undefined) => {
   if ((sessions ?? []).some((session) => !RETIRED_SESSION.has(String(session?.status))))
     notAllowed("Cancel the cart payment session before changing company credit");
+};
+
+/** Refuse new selections when the host cannot actually settle this extension. */
+export const assertCreditLifecycleRegistered = (registry: unknown): void => {
+  const lifecycle = ["prepareCheckout", "completeCheckout", "compensateCheckout"] as const;
+  const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+  const hasLifecycle = (value: unknown) => record(value) && lifecycle.every(key => typeof value[key] === "function");
+  const registered = record(registry) && typeof registry.list === "function"
+    ? (registry.list as () => unknown).call(registry) : null;
+  const own = Array.isArray(registered) ? registered.find(value => record(value) && value.id === "mantajs.company-credit") : undefined;
+  if (!hasLifecycle(registry) || !hasLifecycle(own))
+    throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE,
+      "Company credit checkout lifecycle is not registered. Configure companyCreditExtension on compatible Manta Core.");
 };
