@@ -1,6 +1,7 @@
 import RuleLists from "./rule-lists";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import {
+  Switch,
   Container,
   Heading,
   Text,
@@ -41,6 +42,51 @@ async function request(url: string, options: RequestInit = {}) {
 }
 const labels = { shop: "Store", company: "Company", cart: "Cart exception" };
 const PurchaseRulesPage = () => {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [featureSaving, setFeatureSaving] = useState(false);
+  const [featureError, setFeatureError] = useState<string | null>(null);
+  const [featureReload, setFeatureReload] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    setFeatureError(null);
+    request("/admin/b2b/purchase-rules/settings", { signal: abort.signal })
+      .then((value) => {
+        if (typeof value.enabled !== "boolean")
+          throw new Error("Purchase Rules setting is unavailable");
+        if (!abort.signal.aborted) setEnabled(value.enabled);
+      })
+      .catch((error) => {
+        if (!abort.signal.aborted) setFeatureError(error.message);
+      });
+    return () => abort.abort();
+  }, [featureReload]);
+  const toggle = async (value: boolean) => {
+    if (enabled === null || featureSaving) return;
+    setFeatureSaving(true);
+    setFeatureError(null);
+    try {
+      const result = await request("/admin/b2b/purchase-rules/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: value }),
+      });
+      if (typeof result.enabled !== "boolean")
+        throw new Error("Purchase Rules setting is unavailable");
+      setEnabled(result.enabled);
+      setReload((n) => n + 1);
+      toast.success(
+        result.enabled ? "Purchase Rules enabled" : "Purchase Rules disabled",
+      );
+    } catch (error) {
+      setFeatureError(
+        error instanceof Error
+          ? error.message
+          : "Unable to update Purchase Rules",
+      );
+    } finally {
+      setFeatureSaving(false);
+    }
+  };
   const [scope, setScope] = useState<Scope>("shop");
   const [target, setTarget] = useState("default");
   const [currency, setCurrency] = useState("eur");
@@ -90,7 +136,14 @@ const PurchaseRulesPage = () => {
     return () => abort.abort();
   }, [scope, target, currency, reload]);
   const save = async () => {
-    if (!data || !data.enabled || loadedKey !== selectedKey || saving) return;
+    if (
+      !data ||
+      !data.enabled ||
+      loadedKey !== selectedKey ||
+      saving ||
+      featureSaving
+    )
+      return;
     setSaving(true);
     setError(null);
     const key = requestKey ?? crypto.randomUUID();
@@ -121,7 +174,41 @@ const PurchaseRulesPage = () => {
   };
   return (
     <div className="flex flex-col gap-y-3">
-      <RuleLists />
+      <Container>
+        <Heading>Purchase rules</Heading>
+        <div className="flex items-center gap-3 py-4">
+          <Switch
+            id="purchase-rules-enabled"
+            checked={enabled ?? false}
+            disabled={enabled === null || featureSaving}
+            onCheckedChange={(value) => void toggle(value)}
+          />
+          <Label htmlFor="purchase-rules-enabled">Enable Purchase Rules</Label>
+        </div>
+        <Text>
+          Product quantities and Company order minimums apply while enabled.
+          Deactivation preserves rules and change history, neutralizes minimums,
+          and prevents new rule changes until re-enabled.
+        </Text>
+        {enabled === null && !featureError && (
+          <Text>Loading activation setting…</Text>
+        )}
+        {featureError && (
+          <div>
+            <Text role="alert" className="text-ui-fg-error">
+              {featureError}
+            </Text>
+            <Button
+              variant="secondary"
+              disabled={featureSaving}
+              onClick={() => setFeatureReload((n) => n + 1)}
+            >
+              Reload activation setting
+            </Button>
+          </div>
+        )}
+      </Container>
+      <RuleLists key={String(enabled)} />
       <Container>
         <Heading>Order defaults and cart exceptions</Heading>
         {data?.enabled === false && (
@@ -240,7 +327,7 @@ const PurchaseRulesPage = () => {
               <Button
                 onClick={save}
                 isLoading={saving}
-                disabled={!reason.trim() || !data.enabled}
+                disabled={!reason.trim() || !data.enabled || featureSaving}
               >
                 Save minimum
               </Button>

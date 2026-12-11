@@ -10,6 +10,24 @@ export default defineMiddlewares({
       middlewares: [guardPurchaseRulesWorkflow],
     },
     {
+      matcher: "/admin/b2b/purchase-rules/settings",
+      method: ["GET"],
+      middlewares: [
+        authenticate("user", ["session", "bearer", "api-key"]),
+        authorizePurchaseRulesAdmin([{ resource: "store", operation: "read" }]),
+      ],
+    },
+    {
+      matcher: "/admin/b2b/purchase-rules/settings",
+      method: ["POST"],
+      middlewares: [
+        authenticate("user", ["session", "bearer", "api-key"]),
+        authorizePurchaseRulesAdmin([
+          { resource: "store", operation: "update" },
+        ]),
+      ],
+    },
+    {
       matcher: "/admin/b2b/purchase-rules",
       method: ["GET"],
       middlewares: [
