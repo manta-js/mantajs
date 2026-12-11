@@ -1,3 +1,4 @@
+import { adaptCoreOrders } from "./generation/adapt-core-orders.mts"
 import { adaptCoreDraftRuntime } from "./generation/adapt-core-draft-runtime.mts"
 import { readCommercePermissions } from "./generation/core-commerce-permissions.mts"
 import { assertCoreDashboardHooks, adaptCoreDraftSource } from "./generation/adapt-core-draft-order.mts"
@@ -36,6 +37,7 @@ if (process.argv.includes("--write")) await writeFile(nativeComboboxPath, native
 if (process.argv.includes("--check") && await readFile(nativeComboboxPath, "utf8") !== nativeCombobox)
   throw Error("Core native combobox is stale. Regenerate it with --write.")
 const entries = {
+  orderList: "orders/order-list",
   orderExport: "orders/order-export",
   orderDetail: "orders/order-detail",
   orderCreateFulfillment: "orders/order-create-fulfillment",
@@ -121,8 +123,9 @@ const result = await build({
   plugins: [{
     name: "standalone-core-host",
     setup(builder) {
-      builder.onResolve({ filter: /\/hooks\/use-offer-targeting$/ }, () => ({
-        path: path.join(core, "use-offer-targeting.tsx"),
+      builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx)$/ }, async ({ path: source }) => ({
+        contents: adaptCoreOrders(source, await readFile(source, "utf8"), core),
+        loader: "tsx", resolveDir: path.dirname(source),
       }))
       builder.onLoad({ filter: /\/lib\/client\/client\.ts$/ }, () => ({
         contents: `

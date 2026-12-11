@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { adaptCoreOrders } from "../build/generation/adapt-core-orders.mts";
+const file = new URL("../../dashboard/src/routes/orders/order-detail/components/order-customer-section/order-customer-section.tsx", import.meta.url);
+const source = await readFile(file, "utf8");
+test("Company identity replaces native Customer rows inside the existing native section, retaining addresses and permitted actions", () => {
+  const adapted = adaptCoreOrders(file.pathname, source, "/core");
+  assert.ok(adapted.includes("<OrderCompanyIdentity order={order} />"));
+  assert.ok(!adapted.includes("<CustomerInfo.ID"));
+  for (const token of ['<CustomerInfo.Addresses data={order} />', 'permission="customer_address:read"', 'to: "shipping-address"', 'to: "billing-address"', 'to: `email`', 'if (canUpdateOrders)', 'const canTransfer = false']) assert.ok(adapted.includes(token), token);
+});
+test("native drift refuses generation and unrelated screens are unchanged", () => {
+  assert.throws(() => adaptCoreOrders(file.pathname, "changed native source", "/core"), /Native Orders adaptation changed/);
+  assert.equal(adaptCoreOrders("/native/routes/promotions/detail.tsx", source, "/core"), source);
+});
