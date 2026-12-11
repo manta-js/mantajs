@@ -80,7 +80,7 @@ export function RemoteTable({
   const pageIndex = Number(saved.pageIndex);
   const pagination = { pageIndex: Number.isSafeInteger(pageIndex) && pageIndex >= 0 && pageIndex <= Math.floor(Number.MAX_SAFE_INTEGER / pageSize) ? pageIndex : 0, pageSize };
   const search = enableSearch && typeof saved.search === "string" ? saved.search : "";
-  const sorting: DataTableSortingState | null = enableSorting && saved.sorting && typeof saved.sorting.id === "string" && columns.some(column => column.id === saved.sorting.id && column.enableSorting) ? { id: saved.sorting.id, desc: saved.sorting.desc === true } : null;
+  const sorting: DataTableSortingState | null = enableSorting && saved.sorting && typeof saved.sorting.id === "string" && columns.some(column => (column.id ?? ("accessorKey" in column ? column.accessorKey : undefined)) === saved.sorting.id && column.enableSorting) ? { id: saved.sorting.id, desc: saved.sorting.desc === true } : null;
   const allowedFilters = new Set((filters || []).map(filter => filter.id));
   const filtering: DataTableFilteringState = saved.filtering && !Array.isArray(saved.filtering) && typeof saved.filtering === "object"
     ? Object.fromEntries(Object.entries(saved.filtering).filter(([key]) => allowedFilters.has(key))) : {};

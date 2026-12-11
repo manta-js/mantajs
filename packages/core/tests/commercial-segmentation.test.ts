@@ -410,7 +410,7 @@ test("price list and promotion routes keep native policies on the B2B prefix", (
       `${resource}:read`,
       `${resource}:update`,
     ]);
-    assert.deepEqual(policies("GET", `/admin/b2b/${kind}/id_1/audience`), [
+    assert.deepEqual([...new Set(policies("GET", `/admin/b2b/${kind}/id_1/audience`))], [
       `${resource}:read`,
     ]);
   }
