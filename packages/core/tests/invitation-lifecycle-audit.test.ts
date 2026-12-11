@@ -11,7 +11,7 @@ function lifecycle() {
   const owner: any = { baseRepository_: { serialize: async (value: any) => value }, __container__: {
     b2bCompanyService: { list: async () => [{ id: "company", status: "active" }] },
     b2bAdmissionSettingService: { list: async () => [{ registration_mode: "review", invitations_enabled: true, accept_url: "https://shop.example/accept" }] },
-    b2bCompanyInvitationService: { list: async () => [row], update: async ([value]: any[]) => { writes.push(value); Object.assign(row, value); return [row]; }, create: async ([value]: any[]) => { writes.push(value); return [{ id: "new", ...value }]; } },
+    b2bCompanyInvitationService: { list: async (filters: any) => typeof filters.id === "string" && filters.id === row.id ? [row] : [], update: async ([value]: any[]) => { writes.push(value); Object.assign(row, value); return [row]; }, create: async ([value]: any[]) => { writes.push(value); return [{ id: "new", ...value }]; } },
     b2bBuyerService: { list: async () => [{ company_id: "company", customer_id: "member", active: true }] },
   } };
   const context: any = { transactionManager: { execute: async () => [{ id: "invite", company_id: "company" }] } };

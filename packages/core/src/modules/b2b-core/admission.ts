@@ -134,6 +134,14 @@ export async function changeInvitation(owner: any, id: string, action: "retry" |
     return { invitation: await owner.baseRepository_.serialize(invitation) };
   }
   if (previous.status === "revoked") conflict("Create a new invitation after revocation");
+  // issueInvitation and retry both already hold the same Company FOR UPDATE
+  // lock through their transaction. Check after that lock, not just the old
+  // invitation lock: an expired link may have been replaced by a newer one.
+  const other = await one(owner, "b2bCompanyInvitationService", {
+    company_id: previous.company_id, email: normalizeInvitationEmail(previous.email),
+    status: "pending", expires_at: { $gt: new Date() }, id: { $ne: id },
+  }, context);
+  if (other) conflict("A pending invitation already exists; retry or revoke it");
   const secret = invitationToken(), issuedAt = new Date();
   const legacyHours = (new Date(previous.expires_at).getTime() - new Date(previous.token_issued_at ?? previous.created_at).getTime()) / 3600000;
   const storedHours = Number(previous.expires_in_hours ?? Math.round(legacyHours));
