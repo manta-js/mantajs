@@ -133,7 +133,7 @@ test("Buyer decoration preserves native account state without inferring it from 
 test("expired pending member invitation is shown as expired and an empty page avoids the database", async () => {
   const { buyerInvitationStatuses } = await import("../src/lib/buyer-invitation-status.ts");
   let calls = 0;
-  const scope = { resolve: () => ({ raw: async (sql: string) => { calls++; assert.match(sql,/join customer on customer.id = target.customer_id and customer.deleted_at is null/); assert.match(sql,/customer.has_account = true and status <> 'accepted' and email = target.email/); assert.match(sql,/status = 'accepted' and accepted_customer_id = target.customer_id/); return { rows: [{ customer_id: "guest", status: "pending", expires_at: new Date(0) }] }; } }) } as any;
+  const scope = { resolve: () => ({ raw: async (sql: string) => { calls++; assert.match(sql,/join customer on customer.id = target.customer_id and customer.deleted_at is null/); assert.doesNotMatch(sql,/target.email|has_account|lower/); assert.match(sql,/accepted_customer_id = target.customer_id/); return { rows: [{ customer_id: "guest", status: "pending", expires_at: new Date(0) }] }; } }) } as any;
   const statuses = await buyerInvitationStatuses(scope, "company", [{ id: "guest", email: "guest@example.test" }]);
   assert.equal(statuses.get("guest"), "expired");
   await buyerInvitationStatuses(scope, "company", []); assert.equal(calls, 1);

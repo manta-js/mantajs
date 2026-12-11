@@ -252,33 +252,7 @@ function response() {
   };
 }
 
-test("Admin POST buyers runs the validated workflow with the session actor", async () => {
-  reset();
-  const registry = new B2BExtensionRegistry().register({
-    id: "observer",
-    validateBuyerGrant: () => void sequence.push("extension"),
-  });
-  const { container, grants } = scope(registry);
-  const res = response();
-  await buyers(
-    {
-      method: "POST",
-      params: { company_id: "A" },
-      body: { customer_id: "bob" },
-      auth_context: { actor_type: "user", actor_id: "user_42" },
-      scope: container,
-    } as any,
-    res as any,
-  );
-  assert.equal(res.statusCode, 201);
-  assert.equal(res.data.buyer.id, "buyer_1");
-  assert.ok(sequence.includes("extension"), "the route must go through the workflow");
-  assert.ok(sequence.includes("native-hook"));
-  assert.deepEqual(grants[0].slice(0,2), ["A","bob"]);
-  assertNativeGrantContext(grants[0][2], { actor: { type: "user", id: "user_42" }, origin: "admin" });
-});
-
-test("Admin POST buyers refuses a JSON actor and a refusing extension blocks the route", async () => {
+test("Admin POST buyers refuses a JSON actor and privileged grant retains extension validation", async () => {
   reset();
   const { container, grants } = scope(new B2BExtensionRegistry());
   await assert.rejects(
@@ -306,17 +280,8 @@ test("Admin POST buyers refuses a JSON actor and a refusing extension blocks the
     }),
   );
   await assert.rejects(
-    buyers(
-      {
-        method: "POST",
-        params: { company_id: "A" },
-        body: { customer_id: "bob" },
-        auth_context: { actor_type: "user", actor_id: "user_42" },
-        scope: refusing.container,
-      } as any,
-      response() as any,
-    ),
-    (error: any) => { assert.match(error.message, /quota reached/); return true; },
+    grantCompanyBuyerWorkflow(refusing.container).run({input}),
+    (error:any)=>{assert.match(error.message,/quota reached/);return true;},
   );
   assert.deepEqual(refusing.grants, []);
 });

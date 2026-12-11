@@ -19,7 +19,7 @@ function fixture(options: { customer?: "registered" | "guest"; disabled?: boolea
     [Modules.EVENT_BUS]: asValue({ emit: async () => {}, clearGroupedEvents: async () => {}, releaseGroupedEvents: async () => {} }),
     [Modules.NOTIFICATION]: asValue({ createNotifications: async () => { throw Error("No notification may be sent synchronously by onboarding"); } }),
     [Modules.CUSTOMER]: asValue({
-      listCustomers: async (filter: any) => customers.filter(c => (!filter.has_account || c.has_account === true) && (!filter.email || c.email.toLowerCase() === filter.email.$ilike.replaceAll("\\", "").toLowerCase())),
+      listCustomers: async () => { throw Error("No automatic email-to-identity lookup before consent"); },
       createCustomers: async () => { customerCreates++; throw Error("Do not precreate a Guest"); },
       retrieveCustomer: async (id: string) => { const c = customers.find(c => c.id === id); if (!c) throw Error("Customer not found"); return c; },
     }),
@@ -37,40 +37,30 @@ function fixture(options: { customer?: "registered" | "guest"; disabled?: boolea
     }),
   });
   let response: any, status = 0;
-  const req: any = { scope: container, method: "POST", params: { company_id: "company" }, body: { email: " Buyer@Example.test ", first_name: "Do not overwrite", last_name: "Canonical account" }, auth_context: { actor_id: "merchant", actor_type: "user" } };
+  const req: any = { scope: container, method: "POST", params: { company_id: "company" }, body: { email: " Buyer@Example.test " }, auth_context: { actor_id: "merchant", actor_type: "user" } };
   const res: any = { status(code: number) { status=code;return this; }, json(value: any) { response=value;return this; } };
   return { req, res, customers, buyers, invitations, grants, locks, settings, response:()=>response, status:()=>status, customerCreates:()=>customerCreates };
 }
-test("registered email receives validated access even when invitations are off and no URL exists, without overwriting profile", async () => {
-  const f=fixture({customer:"registered",disabled:true,noUrl:true});await admin.createBuyer(f.req,f.res);
-  assert.equal(f.status(),201);assert.equal(f.response().mode,"granted");assert.equal(f.response().buyer.customer_id,"existing");assert.deepEqual(f.response().customer,{id:"existing",has_account:true});
-  assert.equal(f.grants[0].audit.actor.id,"merchant");assert.equal(f.grants[0].audit.origin,"admin");assert.equal(f.customers[0].first_name,"Canonical");
-  assert.equal(f.customerCreates(),0);assert.equal(f.invitations.length,0);assert.equal(f.response().delivery.status,"pending");
-  assert.ok(!JSON.stringify(f.response()).includes("Canonical"));assert.equal(f.locks[0],"acquire");assert.equal(f.locks.at(-1),"release");
-  await admin.createBuyer(f.req,f.res);assert.equal(f.response().already_active,true);assert.equal(f.grants.length,1);
-});
-for(const customer of [undefined,"guest"] as const)test(`${customer||"new email"} creates a real pending invitation and no Guest or active membership`,async()=>{
+for(const customer of [undefined,"guest","registered"] as const)test(`${customer||"new email"} always receives a pending invitation without Customer creation or active membership`,async()=>{
  const f=fixture({customer});await admin.createBuyer(f.req,f.res);const result=f.response();
- assert.equal(f.status(),201);assert.equal(result.mode,"invited");assert.equal(result.invitation.status,"pending");assert.equal(result.invitation.created_by,"merchant");assert.equal(f.customerCreates(),0);assert.equal(f.customers.length,customer?1:0);assert.deepEqual(f.buyers,[]);
- assert.equal(result.delivery.status,"not_sent");assert.ok(result.invitation_url.startsWith("https://owned-store.test/account/invite?token="));assert.ok(!("token" in result));assert.ok(!("token_hash" in result.invitation));assert.equal(tokenHash(new URL(result.invitation_url).searchParams.get("token")!),f.invitations[0].token_hash);
+ assert.equal(f.status(),201);assert.equal(result.mode,"invited");assert.equal(result.invitation.status,"pending");assert.equal(result.invitation.created_by,"merchant");assert.equal(result.buyer,undefined);assert.equal(result.customer,undefined);assert.equal(f.customerCreates(),0);assert.equal(f.customers.length,customer?1:0);assert.deepEqual(f.buyers,[]);assert.deepEqual(f.grants,[]);
+ assert.equal(result.delivery.status,"not_sent");assert.ok(result.invitation_url.startsWith("https://owned-store.test/account/invite?token="));assert.ok(!("token"in result));assert.ok(!("token_hash"in result.invitation));assert.equal(tokenHash(new URL(result.invitation_url).searchParams.get("token")!),f.invitations[0].token_hash);
+ if(customer)assert.equal(f.customers[0].first_name,"Canonical");
  await admin.createBuyer(f.req,f.res);assert.equal(f.status(),409);assert.equal(f.response().code,PENDING_INVITATION_CONFLICT_CODE);assert.equal(f.invitations.length,1);
 });
-test("selected native Guest stays an invitation target even if a different registered identity has the same email",async()=>{
- const f=fixture({customer:"guest"});f.customers.push({id:"other-account",email:"buyer@example.test",has_account:true});f.req.body={customer_id:"existing"};await admin.buyers(f.req,f.res);
- assert.equal(f.response().mode,"invited");assert.equal(f.grants.length,0);assert.equal(f.customers.length,2);
+for(const customer of ["guest","registered"] as const)test(`selected native ${customer} supplies only canonical email without editing or granting`,async()=>{
+ const f=fixture({customer});f.customers.push({id:"other-account",email:"buyer@example.test",has_account:true});f.req.body={customer_id:"existing"};await admin.buyers(f.req,f.res);
+ assert.equal(f.response().mode,"invited");assert.equal(f.response().invitation.email,"buyer@example.test");assert.equal(f.grants.length,0);assert.equal(f.customers.length,2);assert.equal(f.customers[0].first_name,"Canonical");
 });
-test("selected registered native Customer grants directly with no invitation prerequisites",async()=>{
- const f=fixture({customer:"registered",disabled:true,noUrl:true});f.req.body={customer_id:"existing"};await admin.buyers(f.req,f.res);assert.equal(f.response().mode,"granted");assert.equal(f.response().buyer.customer_id,"existing");
+test("all invitees including registered accounts require enabled issuance and configured links",async()=>{
+ for(const customer of [undefined,"guest","registered"] as const)for(const options of [{disabled:true},{noUrl:true}]){const f=fixture({...options,customer});await assert.rejects(admin.createBuyer(f.req,f.res),{message:/issuance is paused/});assert.equal(f.customerCreates(),0);assert.deepEqual(f.buyers,[]);assert.deepEqual(f.invitations,[]);}
 });
-test("unregistered onboarding with disabled issuance or missing URL refuses without identity/membership writes",async()=>{
- for(const options of [{disabled:true},{noUrl:true}]){const f=fixture(options);await assert.rejects(admin.createBuyer(f.req,f.res),{message:/issuance is paused/});assert.equal(f.customerCreates(),0);assert.deepEqual(f.buyers,[]);assert.deepEqual(f.invitations,[]);}
-});
-test("registered membership validator refusal cannot create an invitation as a fallback",async()=>{
- const f=fixture({customer:"registered",refuse:true});await assert.rejects(admin.createBuyer(f.req,f.res),{message:/grant refused/});assert.deepEqual(f.grants,[]);assert.deepEqual(f.invitations,[]);assert.equal(f.customerCreates(),0);
+test("inviting a registered account does not invoke activation validators before acceptance",async()=>{
+ const f=fixture({customer:"registered",refuse:true});await admin.createBuyer(f.req,f.res);assert.equal(f.response().mode,"invited");assert.deepEqual(f.grants,[]);assert.equal(f.invitations.length,1);
 });
 test("both endpoints reject actor/Company injection and mutually exclusive targets before mutations",async()=>{
  for(const body of [{email:"buyer@example.test",actor_id:"forged"},{email:"buyer@example.test",company_id:"other"},{customer_id:"existing",email:"buyer@example.test"}]){const f=fixture({customer:"registered"});f.req.body=body;await assert.rejects(admin.buyers(f.req,f.res));assert.deepEqual(f.buyers,[]);}
- for(const extra of [{actor_id:"forged"},{customer_id:"other"},{email:"bad"}]){const f=fixture();Object.assign(f.req.body,extra);await assert.rejects(admin.createBuyer(f.req,f.res));assert.deepEqual(f.buyers,[]);assert.equal(f.customerCreates(),0);}
+ for(const extra of [{actor_id:"forged"},{customer_id:"other"},{email:"bad"},{first_name:"Overwrite"},{last_name:"Overwrite"},{phone:"Overwrite"}]){const f=fixture();Object.assign(f.req.body,extra);await assert.rejects(admin.createBuyer(f.req,f.res));assert.deepEqual(f.buyers,[]);assert.equal(f.customerCreates(),0);}
 });
 test("missing Company refuses before invitation or identity writes",async()=>{
  const f=fixture();f.req.scope.resolve("b2b_core").retrieveCompany=async()=>{throw Error("Company not found");};await assert.rejects(admin.createBuyer(f.req,f.res),{message:/Company not found/});assert.deepEqual(f.invitations,[]);assert.equal(f.customerCreates(),0);

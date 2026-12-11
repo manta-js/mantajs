@@ -10,9 +10,7 @@ export async function companyBuyerDirectory(scope: MedusaContainer, companyId: s
   const from = `from customer c
     left join lateral (select id, active from b2b_buyer where company_id = ? and customer_id = c.id and deleted_at is null order by active desc, created_at desc, id desc limit 1) membership on true
     left join lateral (select id, status, expires_at, delivery_status from b2b_company_invitation
-      where company_id = ? and deleted_at is null and (
-        (c.has_account = true and status <> 'accepted' and lower(trim(email)) = lower(trim(c.email)))
-        or (status = 'accepted' and accepted_customer_id = c.id))
+      where company_id = ? and deleted_at is null and accepted_customer_id = c.id
       order by coalesce(token_issued_at, created_at) desc, id desc limit 1) invitation on true
     where c.deleted_at is null and (membership.id is not null or invitation.id is not null)
     ${search ? "and (c.email ilike ? or c.first_name ilike ? or c.last_name ilike ?)" : ""}`;

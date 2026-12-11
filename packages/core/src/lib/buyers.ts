@@ -34,9 +34,7 @@ export async function buyerCompanyLinks(
   const { rows: invitations } = await scope.resolve(ContainerRegistrationKeys.PG_CONNECTION).raw(`
     select distinct on (customer.id, invitation.company_id) customer.id as customer_id,
       invitation.id, invitation.company_id, invitation.status, invitation.expires_at, invitation.delivery_status
-    from customer join b2b_company_invitation invitation on (
-      (customer.has_account = true and invitation.status <> 'accepted' and lower(trim(invitation.email)) = lower(trim(customer.email)))
-      or (invitation.status = 'accepted' and invitation.accepted_customer_id = customer.id))
+    from customer join b2b_company_invitation invitation on invitation.accepted_customer_id = customer.id
     join b2b_company company on company.id = invitation.company_id and company.deleted_at is null
     where customer.id = any(?::text[]) and customer.deleted_at is null and invitation.deleted_at is null
       ${portfolio ? `and (${portfolio.sql})` : ""}

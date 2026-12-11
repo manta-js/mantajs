@@ -376,7 +376,7 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
     return res.status(201).json(await buyerOnboardingResponse(req, result));
   } catch (error) { return invitationConflictResponse(error, res); }
 }
-/** Native create-form entry into the same registered-account/invitation flow. */
+/** Native create-form entry into the same consent-based invitation flow. */
 export async function createBuyer(req: MedusaRequest, res: MedusaResponse) {
   await assertSalesCompany(req.scope, req.params.company_id);
   res.setHeader?.("Cache-Control", "private, no-store");
@@ -389,9 +389,6 @@ export async function createBuyer(req: MedusaRequest, res: MedusaResponse) {
           .email()
           .max(254)
           .transform((value) => value.toLowerCase()),
-        first_name: z.string().trim().max(255).optional(),
-        last_name: z.string().trim().max(255).optional(),
-        phone: z.string().trim().max(255).optional(),
       })
       .strict(),
     req,
