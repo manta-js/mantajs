@@ -7,8 +7,8 @@ import { build, stop } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { TooltipProvider } from "@medusajs/ui";
 const require=createRequire(import.meta.url);
+const { TooltipProvider } = require("@medusajs/ui") as typeof import("@medusajs/ui");
 declare global { var __cartIdentity: Record<string, unknown>; }
 const dir=fileURLToPath(new URL('../src/admin/components/',import.meta.url));
 const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stringify(dir+'carts-list.tsx')}; export { CartDetail } from ${JSON.stringify(dir+'cart-detail.tsx')};`,resolveDir:dir,loader:'tsx'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',plugins:[{name:'resource-boundary',setup(builder){
