@@ -1,4 +1,5 @@
 import { MedusaError } from "@medusajs/framework/utils";
+import { isDeepStrictEqual } from "node:util";
 import type {
   B2BCommercialAttributes,
   B2BCommercialInput,
@@ -55,7 +56,7 @@ function serializableReceipt(id: string, receipt: unknown): B2BCheckoutReceipt {
   } catch {
     copy = undefined;
   }
-  if (copy === undefined || JSON.stringify(copy) !== JSON.stringify(receipt))
+  if (copy === undefined || !isDeepStrictEqual(copy, receipt))
     throw new MedusaError(
       MedusaError.Types.UNEXPECTED_STATE,
       `B2B extension "${id}" returned a checkout receipt that is not JSON-serializable`,
@@ -100,6 +101,14 @@ export class B2BExtensionRegistry {
       );
     if (this.#extensions.some((e) => e.id === id))
       invalid(`B2B extension "${id}" is already registered`);
+    for (const route of extension.storeRoutes ?? []) {
+      if (
+        !/^\/store\/[a-z][a-z0-9-]*(?:\/[a-z0-9_-]+)*$/.test(route.path) ||
+        !Array.isArray(route.methods) || !route.methods.length ||
+        route.methods.some((method) => !["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(method)) ||
+        (route.prefix !== undefined && typeof route.prefix !== "boolean")
+      ) invalid(`B2B extension "${id}" declares an invalid Store route`);
+    }
     if (
       extension.order !== undefined &&
       (typeof extension.order !== "number" || !Number.isFinite(extension.order))
@@ -141,7 +150,12 @@ export class B2BExtensionRegistry {
       );
     for (const key of keys) this.#keys.set(key, id);
     this.#extensions.push(
-      Object.freeze({ ...extension, commercial_keys: Object.freeze(keys) }),
+      Object.freeze({
+        ...extension,
+        commercial_keys: Object.freeze(keys),
+        ...(extension.storeRoutes ? { storeRoutes: Object.freeze(extension.storeRoutes.map((route) =>
+          Object.freeze({ ...route, methods: Object.freeze([...route.methods]) }))) } : {}),
+      }),
     );
     this.#extensions.sort(
       (a, b) =>
@@ -202,9 +216,12 @@ export class B2BExtensionRegistry {
           protectedCopy(input),
           context,
         );
+        // An optional extension can be installed without participating in this
+        // cart (for example no credit selected or another payment provider).
+        if (receipt === undefined) continue;
         receipts[extension.id] = serializableReceipt(
           extension.id,
-          receipt === undefined ? null : receipt,
+          receipt,
         );
       } catch (error) {
         await this.compensateCheckout(receipts, input.idempotency_key, context);

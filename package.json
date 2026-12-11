@@ -16,7 +16,9 @@
     "packages/core",
     "packages/quotation",
     "packages/sales-proposals",
-    "packages/create-manta-app"
+    "packages/create-manta-app",
+    "packages/purchase-rules",
+    "packages/company-credit"
   ],
   "scripts": {
     "build": "npm run build --workspaces",

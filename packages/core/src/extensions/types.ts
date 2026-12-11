@@ -96,26 +96,14 @@ export type B2BCheckoutCompensateInput = {
   readonly idempotency_key: string;
 };
 
-/** Container contract an optional Bank transfer package resolves. Core provides
- * it (`createBankTransferAccess`) and never imports Bank. `company_id` is a hint:
- * the authority is the persisted Core attribution of the resource. */
-export type BankTransferAccess = {
-  assertResourceAccess(input: {
-    customer_id: string;
-    resource_type: "cart" | "order";
-    resource_id: string;
-    company_id?: string;
-  }): Promise<void>;
-};
-
-/** Settings > B2B features row of an installed extension. */
+/** Optional feature descriptor owned and persisted by its extension. */
 export type B2BExtensionFeature = {
   /** /^[a-z][a-z0-9_-]{0,63}$/, unique. */
   readonly key: string;
   readonly label: string;
   /** Reads the extension's own persisted setting. Absent: enabled when installed. */
   readonly isEnabled?: (context: B2BExtensionContext) => boolean | Promise<boolean>;
-  /** Called only by the authenticated Admin features command. Absent: not toggleable. */
+  /** Called by the extension’s own authenticated Admin settings. Absent: not toggleable. */
   readonly setEnabled?: (
     enabled: boolean,
     context: B2BExtensionContext,
@@ -177,6 +165,13 @@ export type B2BExtensionContext = {
 export type B2BExtension = {
   /** Unique, stable id: /^[a-z0-9][a-z0-9_.-]*$/. Also used in refusal messages. */
   readonly id: string;
+  /** Store routes owned by this extension that support Company commerce in
+   * B2B-only mode. This bypasses only the mode gate, never route authorization. */
+  readonly storeRoutes?: readonly {
+    readonly path: string;
+    readonly methods: readonly string[];
+    readonly prefix?: boolean;
+  }[];
   /** Ascending execution order; ties are broken by id. Default 0. */
   readonly order?: number;
   /** Commercial attribute keys this extension owns. Required to return attributes. */

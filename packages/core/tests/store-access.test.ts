@@ -4,11 +4,12 @@ import { test } from "node:test";
 import { guardStoreCommerceMode, isPublicStoreBootstrap, isInvitationIdentityClaim } from "../src/lib/store-access";
 import middlewares from "../src/api/middlewares";
 import { nativeGuard } from "../src/lib/guard";
+import { B2BExtensionRegistry } from "../src/extensions/registry";
 
-function fixture(mode: string | null = "b2b_only") {
+function fixture(mode: string | null = "b2b_only", extensions?: B2BExtensionRegistry) {
   let current = mode;
   let calls = 0;
-  const service = { listCommerceSettings: async () => { calls++; return current ? [{ id: "mode", mode: current }] : []; } };
+  const service = { extensions, listCommerceSettings: async () => { calls++; return current ? [{ id: "mode", mode: current }] : []; } };
   return {
     setMode(value: string) { current = value; },
     calls: () => calls,
@@ -21,6 +22,23 @@ function fixture(mode: string | null = "b2b_only") {
     },
   };
 }
+
+test("only a registered addon declares its supported Company Store namespace and methods", async () => {
+  const extensions = new B2BExtensionRegistry().register({
+    id: "optional-addon",
+    storeRoutes: [{ path: "/store/optional-addon", prefix: true, methods: ["GET", "POST"] }],
+  });
+  const enabled = fixture("b2b_only", extensions);
+  assert.equal(await enabled.request("GET", "/store/optional-addon/orders/one"), true);
+  assert.equal(await enabled.request("POST", "/store/optional-addon/cart/one"), true);
+  for (const [method, path] of [
+    ["DELETE", "/store/optional-addon/orders/one"],
+    ["GET", "/store/optional-addon-foreign/orders/one"],
+    ["GET", "/store/optional-addon%2forders/one"],
+    ["GET", "/store/products"],
+  ]) await assert.rejects(enabled.request(method, path), /company-scoped|invalid/i);
+  await assert.rejects(fixture().request("GET", "/store/optional-addon/orders/one"), /company-scoped/i);
+});
 
 test("B2B-only closes native catalogue and personal commerce for anonymous and authenticated Customers", async () => {
   const store = fixture();
@@ -45,6 +63,7 @@ test("B2B-only preserves identity, regions and explicitly scoped Company resourc
     ["GET", "/store/customers/me/addresses"], ["POST", "/store/customers/me/addresses"],
     ["DELETE", "/store/customers/me/addresses/address_one"], ["GET", "/store/regions"],
     ["GET", "/store/regions/region_one"], ["GET", "/store/currencies"], ["GET", "/store/locales"],
+    ["GET", "/store/payment-providers?region_id=region_one"],
     ["GET", "/store/b2b/me/companies"], ["POST", "/store/b2b/admission-requests"],
     ["POST", "/store/b2b/invitations/accept"], ["GET", "/store/b2b/admission-settings"],
     ["GET", "/store/b2b/starter-capabilities"],

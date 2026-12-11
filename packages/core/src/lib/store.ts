@@ -39,6 +39,7 @@ import {
   requirePurchasableCart,
 } from "./cart-hold";
 import { body } from "./admin";
+import { companyCartItemsBody } from "./company-cart-items";
 import {
   checkoutEmail,
   checkoutShippingAddress,
@@ -188,19 +189,14 @@ export async function addItem(req: MedusaRequest, res: MedusaResponse) {
     req.params.cart_id,
     actor(req),
   );
-  const item = body(
-    z
-      .object({ variant_id: id, quantity: z.number().int().min(1).max(10000) })
-      .strict(),
-    req,
-  );
+  const { items } = body(companyCartItemsBody, req);
   allowedChannels(req, cart.sales_channel_id);
   await addCompanyCartLineItemsWorkflow(req.scope).run({
     input: {
       company_id: req.params.company_id,
       customer_id: actor(req)!,
       cart_id: cart.id,
-      items: [item],
+      items,
     },
   });
   return res.json({ cart: await getCart(req.scope, cart.id) });

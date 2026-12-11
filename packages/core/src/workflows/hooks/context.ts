@@ -87,7 +87,7 @@ completeCartWorkflow.hooks.validate(
       // Runs under the native cart_id lock, also for processPayment completions.
       // A replay whose order already exists keeps returning it; a held Cart has no order.
       const replay = await cartHasOrder(container, cart);
-      if (replay) return new StepResponse();
+      if (replay) return new StepResponse<undefined, CheckoutHold>();
       await assertCartPurchasable(container, cart.id);
       await pricingContext(container, cart.id);
       const currentCart = await getCart(container, cart.id);
@@ -101,19 +101,21 @@ completeCartWorkflow.hooks.validate(
       registry?.has("validatePurchase") ||
       registry?.has("prepareCheckout")
     ) {
-      if (await cartHasOrder(container, cart)) return new StepResponse();
+      if (await cartHasOrder(container, cart))
+        return new StepResponse<undefined, CheckoutHold>();
       await validateNativeCheckoutPurchase(
         container,
         await getCart(container, cart.id),
       );
     }
     // Last step before native order writes: every validation above has passed.
-    if (!registry?.has("prepareCheckout")) return new StepResponse();
+    if (!registry?.has("prepareCheckout"))
+      return new StepResponse<undefined, CheckoutHold>();
     const hold = await prepareNativeCheckout(
       container,
       await getCart(container, cart.id),
     );
-    return new StepResponse(undefined, hold);
+    return new StepResponse<undefined, CheckoutHold>(undefined, hold);
   },
   async (hold: CheckoutHold | undefined, { container }: any) =>
     releaseCheckout(hold, container),

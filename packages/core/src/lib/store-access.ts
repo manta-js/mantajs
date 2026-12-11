@@ -3,6 +3,7 @@ import { MedusaError } from "@medusajs/framework/utils";
 import { core, fail } from "./context";
 import { readCommerceSettings } from "./commerce-settings";
 import { normalizeStorePath } from "./policy";
+import { extensionRegistry } from "./extension-runtime";
 
 /** Only these public GETs bypass the B2B customer-authentication middleware.
  * Keep static paths literal: encoded aliases must never expand an auth exception.
@@ -20,6 +21,8 @@ export function isInvitationIdentityClaim(req: Pick<MedusaRequest, "method" | "o
 }
 
 function identityBootstrap(method: string, path: string): boolean {
+  // Shared provider discovery exposes no personal cart or Company resource.
+  if (method === "GET" && /^\/store\/payment-providers\/?$/i.test(path)) return true;
   if (method === "POST" && /^\/store\/customers\/?$/i.test(path)) return true;
   if (["GET", "POST"].includes(method) && /^\/store\/customers\/me\/?$/i.test(path)) return true;
   if (["GET", "POST"].includes(method) && /^\/store\/customers\/me\/addresses\/?$/i.test(path)) return true;
@@ -45,5 +48,13 @@ export async function guardStoreCommerceMode(
   // Company controllers retain authentication, Buyer and resource checks.
   // Literal namespace matching cannot turn an encoded path into an exemption.
   if (/^\/store\/b2b(?:\/|$)/i.test(rawPath) || identityBootstrap(req.method, rawPath)) return next();
+  const path = rawPath.replace(/\/$/, "").toLowerCase();
+  const declared = extensionRegistry(req.scope)?.list().some((extension) =>
+    extension.storeRoutes?.some((route) => route.methods.includes(req.method) &&
+      (path === route.path || (route.prefix && path.startsWith(route.path + "/")))),
+  );
+  // Plugins still own authentication and current Company/resource checks.
+  // An absent plugin never creates an exception in the mode boundary.
+  if (declared) return next();
   fail("Use the company-scoped Store API in B2B-only mode");
 }

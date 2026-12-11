@@ -73,6 +73,20 @@ test("a non-serializable receipt is refused", async () => {
   await assert.rejects(() => r.prepareCheckout(input(), ctx));
 });
 
+test("an installed extension returning no receipt does not participate in settlement", async () => {
+  const log: string[] = [];
+  const r = new B2BExtensionRegistry().register(
+    lifecycle(log, "unused-credit", {
+      prepareCheckout: async () => undefined,
+    }) as any,
+  );
+  const receipts = await r.prepareCheckout(input(), ctx);
+  assert.deepEqual(receipts, {});
+  await r.completeCheckout(receipts, "order_1", "k", ctx);
+  await r.compensateCheckout(receipts, "k", ctx);
+  assert.deepEqual(log, []);
+});
+
 test("a refusal releases receipts already obtained, in reverse order", async () => {
   const log: string[] = [];
   const r = new B2BExtensionRegistry()

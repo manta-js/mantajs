@@ -1,7 +1,7 @@
 {
   "name": "@mantajs/quotation",
-  "version": "1.0.0",
-  "description": "Buyer quote requests for Manta Core ^1.0.4 and Medusa 2.23.1",
+  "version": "1.0.1",
+  "description": "Buyer quote requests for Manta Core ^1.1.0 and Medusa 2.23.1",
   "files": [
     ".medusa/server",
     "README.md",
@@ -25,11 +25,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json"
   },
   "dependencies": {
-    "@mantajs/core": "^1.0.4",
+    "@mantajs/core": "^1.1.0",
     "@tanstack/react-query": "5.107.1"
   },
   "peerDependencies": {
-    "@mantajs/core": "^1.0.4",
+    "@mantajs/core": "^1.1.0",
     "@medusajs/framework": "2.23.1",
     "@medusajs/medusa": "2.23.1",
     "@medusajs/admin-sdk": "2.23.1",
