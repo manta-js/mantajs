@@ -1,3 +1,4 @@
+import { core } from "@mantajs/core/lib/context";
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils";
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -133,10 +134,7 @@ export const openAccountStep = createStep(
 export const assertCompanyExistsStep = createStep(
   "company-credit-assert-company",
   async (input: { company_id: string; currency_code: string }, { container }) => {
-    const { data } = await container
-      .resolve(ContainerRegistrationKeys.QUERY)
-      .graph({ entity: "company", fields: ["id", "currency_code"], filters: { id: input.company_id } });
-    const company = data[0] as { id: string; currency_code?: string | null } | undefined;
+    const company = await core(container).retrieveCompany(input.company_id);
     if (!company) throw new MedusaError(MedusaError.Types.NOT_FOUND, `Company ${input.company_id} was not found`);
     const canonical = typeof company.currency_code === "string" ? company.currency_code.toLowerCase() : "";
     if (!canonical || canonical !== input.currency_code.toLowerCase())
