@@ -1,6 +1,6 @@
 import type { Permission } from "../../../lib/permissions/types.ts"
 
-export type NavBranch = { to: string; items?: NavBranch[]; permissions?: Permission[] }
+export type NavBranch = { to: string; items?: NavBranch[]; permissions?: Permission[]; containerOnly?: boolean }
 
 // Prefix match that respects path-segment boundaries, so that a route like
 // "/inventory-sources" is not considered a match for "/inventory". This keeps
@@ -23,6 +23,9 @@ export const getIsOpen = (
 /** Preserve the tree while filtering denied branches at every depth. */
 export const filterPermittedNavItems = <T extends NavBranch>(
   items: T[], hasAllPermissions: (permissions: Permission[]) => boolean
-): T[] => items
-  .filter(item => !item.permissions?.length || hasAllPermissions(item.permissions))
-  .map(item => ({ ...item, ...(item.items ? { items: filterPermittedNavItems(item.items, hasAllPermissions) } : {}) }))
+): T[] => items.flatMap(item => {
+  const children = item.items ? filterPermittedNavItems(item.items, hasAllPermissions) : undefined
+  const permitted = !item.permissions?.length || hasAllPermissions(item.permissions)
+  if (!permitted && !children?.length) return []
+  return [{ ...item, ...(!permitted ? { containerOnly: true } : {}), ...(children ? { items: children } : {}) }]
+})

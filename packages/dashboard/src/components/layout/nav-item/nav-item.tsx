@@ -17,6 +17,7 @@ import { DotsSix, Eye, EyeSlash } from "@medusajs/icons"
 import { IconButton, Kbd, Text, clx } from "@medusajs/ui"
 import { Collapsible as RadixCollapsible } from "radix-ui"
 import {
+  ComponentProps,
   PropsWithChildren,
   ReactNode,
   useCallback,
@@ -45,6 +46,7 @@ export type INavItem = {
   /**
    * The permissions the user must all hold to see the item.
    */
+  containerOnly?: boolean
   permissions?: Permission[]
 }
 
@@ -54,6 +56,15 @@ const ACTIVE_NAV_LINK_CLASSES =
   "bg-ui-bg-base shadow-elevation-card-rest text-ui-fg-base hover:bg-ui-bg-base"
 const NESTED_NAV_LINK_CLASSES = "pl-[34px] pr-2 py-1 w-full text-ui-fg-muted"
 const SETTING_NAV_LINK_CLASSES = "pl-2 py-1"
+
+/** A denied parent can group authorized children without linking its resource. */
+const NavDestination = ({ containerOnly, onContainerClick, ...props }: ComponentProps<typeof NavLink> & { containerOnly?: boolean; onContainerClick?: () => void }) => {
+  if (!containerOnly) return <NavLink {...props} />
+  const state = { isActive: false, isPending: false, isTransitioning: false }
+  return <button type="button" onClick={onContainerClick} className={typeof props.className === "function" ? props.className(state) : props.className}>
+    {typeof props.children === "function" ? props.children(state) : props.children}
+  </button>
+}
 
 const NavItemTooltip = ({
   to,
@@ -121,7 +132,9 @@ const SubItemLink = ({
   }, [pathname, item.to, item.items])
   const link = (
     <NavItemTooltip to={item.to}>
-      <NavLink
+      <NavDestination
+        containerOnly={item.containerOnly}
+        onContainerClick={() => setOpen(value => !value)}
         to={getLinkTarget(item.to)}
         end
         className={({ isActive }) => {
@@ -138,7 +151,7 @@ const SubItemLink = ({
         <Text size="small" weight="plus" leading="compact">
           {itemLabel}
         </Text>
-      </NavLink>
+      </NavDestination>
     </NavItemTooltip>
   )
   if (!item.items?.length) return link
@@ -319,6 +332,7 @@ export const NavItem = ({
   type = "core",
   from,
   translationNs,
+  containerOnly,
 }: INavItem) => {
   const { t } = useTranslation(translationNs as any)
   const { pathname, search } = useLocation()
@@ -375,7 +389,9 @@ export const NavItem = ({
   return (
     <div>
       <NavItemTooltip to={to}>
-        <NavLink
+        <NavDestination
+          containerOnly={containerOnly}
+          onContainerClick={() => setOpen(value => !value)}
           to={getLinkTarget(to)}
           end={items?.some((i) => i.to === pathname)}
           state={
@@ -399,7 +415,7 @@ export const NavItem = ({
           <Text size="small" weight="plus" leading="compact">
             {displayLabel}
           </Text>
-        </NavLink>
+        </NavDestination>
       </NavItemTooltip>
       {items && items.length > 0 && (
         <RadixCollapsible.Root open={editMode || open} onOpenChange={setOpen}>
@@ -419,7 +435,7 @@ export const NavItem = ({
           <RadixCollapsible.Content>
             <div className="flex flex-col gap-y-0.5 pb-2 pt-0.5">
               <ul className="flex flex-col gap-y-0.5">
-                <li className="flex w-full items-center gap-x-1 lg:hidden">
+                {!containerOnly && <li className="flex w-full items-center gap-x-1 lg:hidden">
                   <NavItemTooltip to={to}>
                     <NavLink
                       to={getLinkTarget(to)}
@@ -440,7 +456,7 @@ export const NavItem = ({
                       </Text>
                     </NavLink>
                   </NavItemTooltip>
-                </li>
+                </li>}
                 <NavSubItems
                   parentTo={to}
                   items={items}

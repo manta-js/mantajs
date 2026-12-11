@@ -1,4 +1,5 @@
-import { ReactNode, useEffect, useState } from "react";
+import { coreLabel } from "../i18n/core-labels";
+import { ReactNode, useEffect } from "react";
 import {
   Button,
   Container,
@@ -11,6 +12,8 @@ import {
   type DataTableFilteringState,
   type DataTableSortingState,
 } from "@medusajs/ui";
+import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { query, Row, useResource } from "../lib/api";
 import {
   hasPortfolioList,
@@ -71,13 +74,27 @@ export function RemoteTable({
 }) {
   const portfolioEnabled = hasPortfolioList(path);
   const portfolio = useSalesPortfolio(portfolioEnabled);
-  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize });
-  const [search, setSearch] = useState("");
-  const [sorting, setSorting] = useState<DataTableSortingState | null>(null);
-  const [columnVisibility, setColumnVisibility] = useState<
-    Record<string, boolean>
-  >({});
-  const [filtering, setFiltering] = useState<DataTableFilteringState>({});
+  useTranslation();
+  const [urlParams, setUrlParams] = useSearchParams();
+  const stateKey = `table:${collection}`;
+  let saved: Record<string, any> = {};
+  try { const value = JSON.parse(urlParams.get(stateKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) saved = value; } catch { /* malformed URL uses defaults */ }
+  const pagination = { pageIndex: Math.max(0, Number(saved.pageIndex) || 0), pageSize };
+  const search = typeof saved.search === "string" ? saved.search : "";
+  const sorting: DataTableSortingState | null = saved.sorting && typeof saved.sorting.id === "string" ? saved.sorting : null;
+  const filtering: DataTableFilteringState = saved.filtering && !Array.isArray(saved.filtering) && typeof saved.filtering === "object" ? saved.filtering : {};
+  const columnVisibility: Record<string, boolean> = saved.columns && !Array.isArray(saved.columns) && typeof saved.columns === "object" ? saved.columns : {};
+  const patchState = (patch: Record<string, unknown>) => setUrlParams(previous => {
+    let state: Record<string, unknown> = {};
+    try { const value = JSON.parse(previous.get(stateKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) state = value; } catch { /* defaults */ }
+    const next = new URLSearchParams(previous);
+    next.set(stateKey, JSON.stringify({ ...state, ...patch }));
+    return next;
+  }, { replace: true });
+  const setPagination = (value: typeof pagination | ((previous: typeof pagination) => typeof pagination)) => {
+    const next = typeof value === "function" ? value(pagination) : value;
+    patchState({ pageIndex: next.pageIndex });
+  };
   const activeParams = {
     q: search,
     ...(portfolioEnabled ? portfolio.query : {}),
@@ -133,8 +150,7 @@ export function RemoteTable({
           search: {
             state: search,
             onSearchChange: (value: string) => {
-              setSearch(value);
-              setPagination((p) => ({ ...p, pageIndex: 0 }));
+              patchState({ search: value, pageIndex: 0 });
             },
           },
         }
@@ -145,8 +161,7 @@ export function RemoteTable({
           filtering: {
             state: filtering,
             onFilteringChange: (value: DataTableFilteringState) => {
-              setFiltering(value);
-              setPagination((p) => ({ ...p, pageIndex: 0 }));
+              patchState({ filtering: value, pageIndex: 0 });
             },
           },
         }
@@ -156,8 +171,7 @@ export function RemoteTable({
           sorting: {
             state: sorting,
             onSortingChange: (value: DataTableSortingState) => {
-              setSorting(value);
-              setPagination((p) => ({ ...p, pageIndex: 0 }));
+              patchState({ sorting: value, pageIndex: 0 });
             },
           },
         }
@@ -166,7 +180,7 @@ export function RemoteTable({
       ? {
           columnVisibility: {
             state: columnVisibility,
-            onColumnVisibilityChange: setColumnVisibility,
+            onColumnVisibilityChange: value => patchState({ columns: value }),
           },
         }
       : {}),
@@ -185,7 +199,7 @@ export function RemoteTable({
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between gap-4 px-6 py-4">
         <div>
-          <Heading level="h2">{title}</Heading>
+          <Heading level="h2">{coreLabel(title)}</Heading>
           {description && (
             <Text size="small" className="text-ui-fg-subtle">
               {description}
@@ -216,16 +230,16 @@ export function RemoteTable({
             enableSorting ||
             enableColumnVisibility) && (
             <DataTable.Toolbar>
-              {filters && <DataTable.FilterMenu tooltip="Filter" />}
-              {enableSorting && <DataTable.SortingMenu tooltip="Sort" />}
+              {filters && <DataTable.FilterMenu tooltip={coreLabel("Filter")} />}
+              {enableSorting && <DataTable.SortingMenu tooltip={coreLabel("Sort")} />}
               {enableSearch && (
                 <DataTable.Search
-                  placeholder={`Search ${title.toLowerCase()}`}
+                  placeholder={`${coreLabel("Search")} ${coreLabel(title).toLowerCase()}`}
                 />
               )}
               {enableColumnVisibility && (
                 <div className="ml-auto">
-                  <DataTable.ColumnVisibilityMenu tooltip="Columns" />
+                  <DataTable.ColumnVisibilityMenu tooltip={coreLabel("Columns")} />
                 </div>
               )}
             </DataTable.Toolbar>
@@ -238,8 +252,8 @@ export function RemoteTable({
                   description: `New ${title.toLowerCase()} will appear here.`,
                 },
                 filtered: {
-                  heading: "No results",
-                  description: "Try a different search or filter.",
+                  heading: coreLabel("No results"),
+                  description: coreLabel("Try a different search or filter."),
                 },
               }}
             />

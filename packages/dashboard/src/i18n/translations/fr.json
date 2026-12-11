@@ -4132,7 +4132,17 @@
       "carts": "Paniers",
       "quotations": "Devis",
       "teamInvitations": "Invitations de l’équipe",
-      "accessRequests": "Demandes d’accès"
+      "accessRequests": "Demandes d’accès",
+      "buyers": "Acheteurs",
+      "companies": "Entreprises",
+      "companyGroups": "Groupes d’entreprises",
+      "drafts": "Brouillons",
+      "b2cHeading": "Vente aux particuliers",
+      "b2bHeading": "Vente aux entreprises",
+      "invitations": "Invitations d’équipe",
+      "admissionRequests": "Demandes d’accès",
+      "orders": "Commandes",
+      "quoteRequests": "Demandes de devis"
     },
     "offers": {
       "title": "Disponibilité par entreprise",
@@ -4158,6 +4168,19 @@
       "groupCount_other": "{{count}} groupes d’entreprises",
       "legacyTitle": "Ancienne condition de groupe de clients",
       "legacyHint": "Cette condition existante reste active. Elle est en lecture seule pour les offres professionnelles ; supprimez-la explicitement pour ne plus l’appliquer."
+    },
+    "buyers": {
+      "companies": "Entreprise",
+      "companiesTitle": "Entreprises",
+      "access": "Accès",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "noMemberships": "Aucune appartenance à une entreprise.",
+      "editHeader": "Modifier l’acheteur"
+    },
+    "orders": {
+      "company": "Entreprise",
+      "contact": "Contact"
     }
   }
 }

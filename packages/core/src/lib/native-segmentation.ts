@@ -151,12 +151,12 @@ const buyerLink = (alias: string, activeOnly = false) => `exists (
     )`;
 
 /**
- * B2C customer: no Buyer link, or at least one personal (non-Company) order.
+ * B2C customer: no active Buyer link, or at least one personal (non-Company) order.
  * Create at the database call boundary; never persist the raw key.
  */
 export function b2bCustomerFilter() {
   const predicate = raw(
-    (alias) => `(not ${buyerLink(alias)} or exists (
+    (alias) => `(not ${buyerLink(alias, true)} or exists (
       select 1 from "order" personal_order
       where personal_order.customer_id = ${alias}.id
         and personal_order.deleted_at is null

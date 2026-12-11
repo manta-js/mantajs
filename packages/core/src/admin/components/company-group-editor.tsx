@@ -1,3 +1,4 @@
+import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { useState } from "react";
 import {
   Button,
@@ -18,6 +19,7 @@ export function CompanyGroupEditor({
   onClose: () => void;
   onSaved: (group: Row) => void;
 }) {
+  useCoreLocale();
   const [name, setName] = useState(group?.name || "");
   const [description, setDescription] = useState(group?.description || "");
   const [busy, setBusy] = useState(false);
@@ -54,7 +56,7 @@ export function CompanyGroupEditor({
       <Drawer.Content>
         <Drawer.Header>
           <Drawer.Title>
-            {group ? "Edit company group" : "Create company group"}
+            {coreLabel(group ? "Edit company group" : "Create company group")}
           </Drawer.Title>
           <Drawer.Description>
             Group companies to target native price lists and promotions.
@@ -72,7 +74,7 @@ export function CompanyGroupEditor({
               </Text>
             )}
             <div className="flex flex-col gap-y-2">
-              <Label htmlFor="company-group-name">Name</Label>
+              <Label htmlFor="company-group-name">{coreLabel("Name")}</Label>
               <Input
                 id="company-group-name"
                 value={name}
@@ -83,7 +85,7 @@ export function CompanyGroupEditor({
               />
             </div>
             <div className="flex flex-col gap-y-2">
-              <Label htmlFor="company-group-description">Description</Label>
+              <Label htmlFor="company-group-description">{coreLabel("Description")}</Label>
               <Textarea
                 id="company-group-description"
                 value={description}
@@ -101,7 +103,7 @@ export function CompanyGroupEditor({
             disabled={busy}
             onClick={onClose}
           >
-            Cancel
+            {coreLabel("Cancel")}
           </Button>
           <Button
             size="small"

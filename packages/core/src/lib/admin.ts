@@ -1,3 +1,4 @@
+import { raw } from "@medusajs/framework/mikro-orm/core";
 import { buyerInvitationStatuses } from "./buyer-invitation-status";
 import {
   enrichSalesContext,
@@ -353,9 +354,14 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
     company_id = req.params.company_id;
   await svc.retrieveCompany(company_id);
   if (req.method === "GET") {
-    const { limit, offset } = pagination(req);
+    const { limit, offset } = pagination(req.query);
+    const search = String(req.query.q || "").trim();
+    const matchingCustomer = search ? raw(alias => `exists (
+      select 1 from customer c where c.id = ${alias}.customer_id and c.deleted_at is null
+      and (c.email ilike ? or c.first_name ilike ? or c.last_name ilike ?)
+    )`, Array(3).fill(`%${search}%`)) : null;
     const [rows, count] = await svc.listAndCountBuyers(
-      { company_id, active: true },
+      { company_id, active: true, ...(matchingCustomer ? { [matchingCustomer.toString()]: [] } : {}) },
       { take: limit, skip: offset, order: { created_at: "ASC" } },
     );
     const customers = rows.length

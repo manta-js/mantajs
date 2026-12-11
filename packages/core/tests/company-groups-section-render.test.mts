@@ -30,9 +30,9 @@ const result = await build({
 });
 const loaded = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 stop();
-function render(resource: Record<string, unknown>, allow = true) {
+function render(resource: Record<string, unknown>, allow = true, entry = "/") {
   globalThis.__companyGroups = { allow, calls: [], resource };
-  return renderToStaticMarkup(React.createElement(TooltipProvider, null, React.createElement(MemoryRouter, null, React.createElement(loaded.CompanyGroupsSection, { companyId: "Company/One" }))));
+  return renderToStaticMarkup(React.createElement(TooltipProvider, null, React.createElement(MemoryRouter, { initialEntries: [entry] }, React.createElement(loaded.CompanyGroupsSection, { companyId: "Company/One" }))));
 }
 test("Company profile groups show native table columns and linked membership results", () => {
   const html = render({ data: { company_groups: [{ id: "wholesale", name: "Wholesale", description: "Trade clients", created_at: "2026-12-11" }], count: 1 }, loading: false });
@@ -51,4 +51,22 @@ test("Company profile groups retain native empty, loading and retryable error st
 test("read-denied Company groups mount neither table nor membership request", () => {
   assert.equal(render({}, false), "");
   assert.deepEqual(globalThis.__companyGroups.calls, []);
+});
+
+test("remote Company tables restore search, filtering, sorting and page from their URL", () => {
+ const state = encodeURIComponent(JSON.stringify({pageIndex: 2, search: "Wholesale", filtering: {status: "active"}, sorting: {id: "name", desc: true}}));
+ render({ data: {company_groups: [], count: 40}, loading: false}, true, `/?table:company_groups=${state}`);
+ const url = new URL(globalThis.__companyGroups.calls[0], "http://test");
+ assert.equal(url.searchParams.get("q"), "Wholesale");
+ assert.equal(url.searchParams.get("offset"), "20");
+ assert.equal(url.searchParams.get("status"), "active");
+ assert.equal(url.searchParams.get("order"), "-name");
+});
+
+test("malformed remote table URL state falls back to native defaults", () => {
+ for (const value of ['null', '[1]', '{invalid']) {
+  assert.doesNotThrow(() => render({data:{company_groups:[],count:0}}, true, `/?table:company_groups=${encodeURIComponent(value)}`));
+  const url = new URL(globalThis.__companyGroups.calls[0], "http://test");
+  assert.equal(url.searchParams.get("offset"), "0");
+ }
 });

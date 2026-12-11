@@ -53,3 +53,10 @@ test("layout editing exposes hidden descendants and their own reorder/hide contr
   assert.ok(html.includes('aria-label="actions.show"'))
   assert.ok((html.match(/aria-label="layout.dragToReorder"/g) || []).length >= 3)
 })
+
+test("a parent container has no denied resource link while its child stays navigable", () => {
+ globalThis.__navigationLayout = { editMode: false, hidden: [], reverse: false }
+ const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ["/b2b/invitations"] }, React.createElement(loaded.NavItem, { label: "Buyers", to: "/b2b/buyers", containerOnly: true, items: [{label: "Team invitations", to: "/b2b/invitations"}] })))
+ assert.doesNotMatch(html, /href="\/b2b\/buyers"/)
+ assert.match(html, /href="\/b2b\/invitations"/)
+})

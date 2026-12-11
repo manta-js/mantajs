@@ -258,9 +258,10 @@ test("native draft order list keeps native filters and adds the personal predica
   assert.match(sql, /b2b_order_context/);
 });
 
-test("B2C customer predicate: no Buyer link, or at least one personal order", () => {
+test("B2C customer predicate: no active Buyer link, or at least one personal order", () => {
   const sql = fragment(b2bCustomerFilter()).sql;
   assert.match(sql, /^\(/);
+  assert.match(sql, /buyer.active = true/);
   assert.match(sql, /not exists \(\s*select 1 from b2b_buyer/);
   assert.match(sql, / or exists \(\s*select 1 from "order"/);
   assert.match(sql, /is_draft_order = false/);

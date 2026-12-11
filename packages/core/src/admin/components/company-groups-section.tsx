@@ -1,3 +1,4 @@
+import { coreLabel } from "../i18n/core-labels";
 import { Link } from "react-router-dom";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { createDataTableColumnHelper } from "@medusajs/ui";
@@ -7,12 +8,12 @@ import { date, type Row } from "../lib/api";
 const column = createDataTableColumnHelper<Row>();
 const columns = [
   column.accessor("name", {
-    header: "Name",
+    header: () => coreLabel("Name"),
     enableSorting: true,
     cell: ({ row }) => <Link className="text-ui-fg-interactive hover:underline" to={`/b2b/company-groups/${encodeURIComponent(row.original.id)}`}>{row.original.name}</Link>,
   }),
-  column.accessor("description", { header: "Description", cell: ({ getValue }) => getValue() || "—", enableSorting: false }),
-  column.accessor("created_at", { header: "Created", enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
+  column.accessor("description", { header: () => coreLabel("Description"), cell: ({ getValue }) => getValue() || "—", enableSorting: false }),
+  column.accessor("created_at", { header: () => coreLabel("Created"), enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
 ];
 
 export function CompanyGroupsSection({ companyId, refreshKey = 0 }: { companyId: string; refreshKey?: number }) {
@@ -21,7 +22,7 @@ export function CompanyGroupsSection({ companyId, refreshKey = 0 }: { companyId:
       key={companyId}
       path={`/admin/b2b/company-groups?company_id=${encodeURIComponent(companyId)}`}
       collection="company_groups"
-      title="Company groups"
+      title={coreLabel("Company groups")}
       description="Commercial groups this company belongs to."
       columns={columns}
       enableSorting

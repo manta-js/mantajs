@@ -157,3 +157,23 @@ test("expired pending member invitation is shown as expired and an empty page av
   assert.equal(statuses.get("guest"), "expired");
   await buyerInvitationStatuses(scope, "company", []); assert.equal(calls, 1);
 });
+
+test("Company Buyer search reaches the database before count and pagination", async () => {
+ const { buyers } = await import("../src/lib/admin");
+ const { RawQueryFragment } = await import("@medusajs/framework/mikro-orm/core");
+ let response: any;
+ await buyers({ method: "GET", params: { company_id: "company_A" }, query: { q: "Alex", limit: "10", offset: "20" }, scope: { resolve: () => ({
+  retrieveCompany: async () => ({id: "company_A"}),
+  listAndCountBuyers: async (filters: any, config: any) => {
+   assert.equal(filters.company_id, "company_A"); assert.equal(filters.active, true);
+   const key = Object.keys(filters).find(key => RawQueryFragment.getKnownFragment(key, false));
+   assert.ok(key);
+   const fragment = RawQueryFragment.getKnownFragment(key!, false)!;
+   assert.match(fragment.sql, /c.id = .*customer_id/); assert.match(fragment.sql, /c.email ilike \?/);
+   assert.deepEqual(fragment.params, ["%Alex%", "%Alex%", "%Alex%"]);
+   assert.equal(config.take, 10); assert.equal(config.skip, 20);
+   return [[], 23];
+  }
+ }) } } as any, { json: (body: any) => response = body } as any);
+ assert.equal(response.count, 23); assert.equal(response.offset, 20); assert.deepEqual(response.buyers, []);
+});

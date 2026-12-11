@@ -1,3 +1,5 @@
+import { coreLabel, useCoreLocale } from "../../i18n/core-labels";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { Buildings } from "@medusajs/icons";
 import { getFormattedCountry } from "@medusajs/dashboard/lib";
@@ -13,7 +15,7 @@ import { date, Row, useResource } from "../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
 const columns = [
   helper.accessor("name", {
-    header: "Company",
+    header: () => coreLabel("Company"),
     enableSorting: true,
     cell: ({ row }) => (
       <Link
@@ -25,43 +27,43 @@ const columns = [
     ),
   }),
   helper.accessor("status", {
-    header: "Status",
+    header: () => coreLabel("Status"),
     enableSorting: true,
     cell: ({ getValue }) => (
       <StatusBadge color={getValue() === "active" ? "green" : "orange"}>
-        {getValue() === "active" ? "Active" : "Suspended"}
+        {coreLabel(getValue() === "active" ? "Active" : "Suspended")}
       </StatusBadge>
     ),
   }),
   helper.accessor("country_code", {
-    header: "Country",
+    header: () => coreLabel("Country"),
     cell: ({ getValue }) =>
       getFormattedCountry(getValue()?.toLowerCase()) || "—",
   }),
   helper.accessor("city", {
-    header: "City",
+    header: () => coreLabel("City"),
     cell: ({ getValue }) => getValue() || "—",
   }),
   helper.accessor("currency_code", {
-    header: "Currency",
+    header: () => coreLabel("Currency"),
     enableSorting: true,
     cell: ({ getValue }) => String(getValue()).toUpperCase(),
   }),
   helper.accessor("buyer_count", {
-    header: "Employees",
+    header: () => coreLabel("Employees"),
     align: "right",
     cell: ({ getValue }) => getValue() ?? 0,
   }),
   helper.accessor("order_count", {
-    header: "Orders",
+    header: () => coreLabel("Orders"),
     align: "right",
     cell: ({ getValue }) => getValue() ?? 0,
   }),
   helper.accessor("created_at", {
-    header: "Created",
+    header: () => coreLabel("Created"),
     enableSorting: true,
-    sortAscLabel: "Oldest first",
-    sortDescLabel: "Newest first",
+    sortAscLabel: coreLabel("Oldest first"),
+    sortDescLabel: coreLabel("Newest first"),
     cell: ({ getValue }) => date(getValue()),
   }),
 ];
@@ -71,6 +73,7 @@ type FilterOptions = {
   currencies: string[];
 };
 const CompaniesPage = () => {
+  useCoreLocale();
   const navigate = useNavigate();
   const options = useResource<FilterOptions>(
     "/admin/b2b/companies/filter-options",
@@ -79,10 +82,10 @@ const CompaniesPage = () => {
     {
       id: "status",
       type: "radio",
-      label: "Status",
+      label: coreLabel("Status"),
       options: [
-        { label: "Active", value: "active" },
-        { label: "Suspended", value: "suspended" },
+        { label: coreLabel("Active"), value: "active" },
+        { label: coreLabel("Suspended"), value: "suspended" },
       ],
     },
     ...(options.data
@@ -90,7 +93,7 @@ const CompaniesPage = () => {
           {
             id: "country_code",
             type: "radio" as const,
-            label: "Country",
+            label: coreLabel("Country"),
             options: options.data.countries.map((value) => ({
               value,
               label: getFormattedCountry(value.toLowerCase()),
@@ -99,7 +102,7 @@ const CompaniesPage = () => {
           {
             id: "city",
             type: "radio" as const,
-            label: "City",
+            label: coreLabel("City"),
             options: options.data.cities.map((value) => ({
               value,
               label: value,
@@ -108,7 +111,7 @@ const CompaniesPage = () => {
           {
             id: "currency_code",
             type: "radio" as const,
-            label: "Currency",
+            label: coreLabel("Currency"),
             options: options.data.currencies.map((value) => ({
               value,
               label: value.toUpperCase(),
@@ -128,7 +131,7 @@ const CompaniesPage = () => {
       <RemoteTable
         path="/admin/b2b/companies"
         collection="companies"
-        title="Companies"
+        title={coreLabel("Companies")}
         description="Search by company, employee, email or city. Location filters use the billing address."
         columns={columns}
         filters={filters}
@@ -137,15 +140,16 @@ const CompaniesPage = () => {
         pageSize={20}
         onRowClick={(row) => navigate(`/b2b/companies/${row.id}`)}
         actions={
-          <Button size="small" variant="secondary" asChild>
-            <Link to="/b2b/companies/create">Create company</Link>
-          </Button>
+          <PermissionGuard permission="b2b_company:create"><Button size="small" variant="secondary" asChild>
+            <Link to="/b2b/companies/create">{coreLabel("Create company")}</Link>
+          </Button></PermissionGuard>
         }
       />
     </div>
   );
 };
-export default CompaniesPage;
+const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><CompaniesPage /></PermissionGuard>;
+export default GuardedPage;
 export const config = defineRouteConfig({ label: "B2B", icon: Buildings });
 export const handle = {
   breadcrumb: () => "B2B",

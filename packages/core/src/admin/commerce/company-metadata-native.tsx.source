@@ -1,0 +1,35 @@
+import { useState } from "react";
+import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
+import { MetadataForm } from "@manta/native-metadata-form";
+import { MetadataSection } from "@manta/native-metadata-section";
+import { JsonViewSection } from "@medusajs/dashboard/components";
+import { api, Row, useResource } from "../lib/api";
+
+export const CompanyMetadataSections = ({ data, canUpdate }: { data: Row; canUpdate: boolean }) => {
+  const { t } = useTranslation();
+  return <>
+    {canUpdate ? <MetadataSection data={data} /> : <JsonViewSection title={t("metadata.header")} data={data.metadata || {}} />}
+    <JsonViewSection data={data} />
+  </>;
+};
+
+export const CompanyMetadataEditor = ({ kind }: { kind: "companies" | "company-groups" }) => {
+  const { id } = useParams();
+  const path = `/admin/b2b/${kind}/${encodeURIComponent(id || "")}`;
+  const resource = useResource(path);
+  const record = resource.data?.[kind === "companies" ? "company" : "company_group"];
+  const [busy, setBusy] = useState(false);
+  if (resource.error) throw new Error(resource.error);
+  return <PermissionGuard permission={kind === "companies" ? "b2b_company:update" : "b2b_company_group:update"}>
+    <MetadataForm metadata={record?.metadata} isPending={resource.loading} isMutating={busy} hook={async (input, callbacks) => {
+      setBusy(true);
+      try {
+        const result = await api(path, "POST", input);
+        resource.refresh(); callbacks.onSuccess(); return result;
+      } catch (error) { callbacks.onError(error as any); throw error; }
+      finally { setBusy(false); }
+    }} />
+  </PermissionGuard>;
+};

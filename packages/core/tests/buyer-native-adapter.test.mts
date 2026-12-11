@@ -15,7 +15,7 @@ test('Buyer directory keeps native customer fields, account controls and compact
  assert.ok(columns.indexOf('id: "name"')<columns.indexOf('accessor("has_account"'));
  assert.match(columns,/<AccountCell hasAccount={getValue\(\)}/);
  const list=adapted('routes/customers/customer-list/components/customer-list-table/customer-list-table.tsx');
- assert.match(list,/columns\.slice\(0, 3\)/);assert.match(list,/header: "Company"/);assert.match(list,/columns\.slice\(3\)/);
+ assert.match(list,/columns\.slice\(0, 3\)/);assert.match(list,/header: t\("b2b.buyers.companies"\)/);assert.match(list,/columns\.slice\(3\)/);
  for(const field of ['email','first_name','last_name','has_account','created_at','updated_at']) assert.ok(list.includes(`key: "${field}"`));
  assert.match(list,/CustomerActions/);assert.match(list,/useCustomerTableFilters/);
 });
@@ -32,9 +32,16 @@ test('Buyer detail retains native general, Orders, Companies and native Metadata
 });
 test('Buyer edit and metadata use original native validators/forms and scoped cache invalidation',()=>{
  const edit='routes/customers/customer-edit/components/edit-customer-form/edit-customer-form.tsx';
- assert.equal(adapted(edit),source(edit));assert.match(source(edit),/zodResolver\(EditCustomerSchema\)/);
+ assert.doesNotMatch(adapted(edit),/company_name/);assert.match(source(edit),/zodResolver\(EditCustomerSchema\)/);
  assert.match(source(edit),/disabled={customer.has_account}/);
  const metadata='routes/customers/customer-metadata/customer-metadata.tsx';assert.equal(adapted(metadata),source(metadata));
  const hooks=adapted('hooks/api/customers.tsx');assert.match(hooks,/queryKey: scope\(customersQueryKeys\.detail\(id\)\)/);
  assert.match(hooks,/queryKey: scope\(customersQueryKeys\.lists\(\)\)/);
+});
+
+test('Buyer general and edit omit personal company while native B2C keeps it',()=>{
+ const general='routes/customers/customer-detail/components/customer-general-section/customer-general-section.tsx';
+ assert.doesNotMatch(adapted(general),/customer.company_name/);assert.match(source(general),/customer.company_name/);
+ assert.match(adapted('routes/customers/customer-edit/customer-edit.tsx'),/b2b.buyers.editHeader/);
+ assert.match(adapted('hooks/table/filters/use-customer-table-filters.tsx'),/const isGroupsExcluded = true/);
 });

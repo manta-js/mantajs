@@ -1,3 +1,5 @@
+import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { useState } from "react";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { Button, createDataTableColumnHelper } from "@medusajs/ui";
@@ -8,7 +10,7 @@ import { date, Row } from "../../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
 const columns = [
   helper.accessor("name", {
-    header: "Company group",
+    header: () => coreLabel("Company group"),
     enableSorting: true,
     cell: ({ row }) => (
       <Link
@@ -20,22 +22,23 @@ const columns = [
     ),
   }),
   helper.accessor("description", {
-    header: "Description",
+    header: () => coreLabel("Description"),
     cell: ({ getValue }) => getValue() || "—",
   }),
   helper.accessor("created_at", {
-    header: "Created",
+    header: () => coreLabel("Created"),
     enableSorting: true,
     cell: ({ getValue }) => date(getValue()),
   }),
 ];
 const CompanyGroups = () => {
+  useCoreLocale();
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
   return (
     <div className="flex flex-col gap-y-4">
       <RemoteTable
-        title="Company groups"
+        title={coreLabel("Company groups")}
         description="Group companies to target price lists and promotions."
         path="/admin/b2b/company-groups"
         collection="company_groups"
@@ -44,13 +47,13 @@ const CompanyGroups = () => {
         pageSize={20}
         onRowClick={(row) => navigate(`/b2b/company-groups/${row.id}`)}
         actions={
-          <Button
+          <PermissionGuard permission="b2b_company_group:create"><Button
             size="small"
             variant="secondary"
             onClick={() => setCreating(true)}
           >
-            Create company group
-          </Button>
+            {coreLabel("Create company group")}
+          </Button></PermissionGuard>
         }
       />
       {creating && (
@@ -62,8 +65,9 @@ const CompanyGroups = () => {
     </div>
   );
 };
-export default CompanyGroups;
-export const config = defineRouteConfig({ label: "Company groups", rank: 4 });
+const GuardedPage = () => <PermissionGuard permission="b2b_company_group:read"><CompanyGroups /></PermissionGuard>;
+export default GuardedPage;
+export const config = defineRouteConfig({ label: coreLabel("Company groups"), rank: 4 });
 export const handle = {
   breadcrumb: () => "Company groups",
   seo: () => ({ title: "Company groups" }),

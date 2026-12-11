@@ -19,3 +19,12 @@ test("a nested active page opens every ancestor even when child paths are unrela
   assert.equal(getIsOpen(children[0].to, children[0].items, "/b2b/proposal-drafts"), true)
   assert.equal(getIsOpen("/orders", children, "/b2b/proposal-drafts-other"), false)
 })
+
+test("Company readers retain Team invitations inside a non-navigable Buyers container", () => {
+ const tree = [{ to: "/b2b/buyers", permissions: ["customer:read" as const], items: [{to: "/b2b/invitations", permissions: ["b2b_company:read" as const]}] }]
+ const filtered = filterPermittedNavItems(tree, permissions => permissions.every(permission => permission === "b2b_company:read"))
+ assert.equal(filtered.length, 1)
+ assert.equal(filtered[0].containerOnly, true)
+ assert.deepEqual(filtered[0].items?.map(child => child.to), ["/b2b/invitations"])
+ assert.equal(filterPermittedNavItems(tree, () => false).length, 0)
+})

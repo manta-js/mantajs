@@ -1,3 +1,6 @@
+import { coreLabel, useCoreLocale } from "../../../../i18n/core-labels";
+import { CompanyMetadataSections } from "../../../../commerce/company-metadata";
+import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import {
   SalesAssignmentSection,
   useSalesPortfolio,
@@ -5,6 +8,7 @@ import {
 import { useState } from "react";
 import {
   Link,
+  Outlet,
   useNavigate,
   useRevalidator,
   useParams,
@@ -28,6 +32,9 @@ import { ErrorState, RemoteTable } from "../../../../components/table";
 import { api, date, Row, useResource } from "../../../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
 const CompanyGroupDetail = () => {
+  useCoreLocale();
+  const { hasPermission } = usePermissions();
+  const canUpdate = hasPermission("b2b_company_group:update");
   const { id } = useParams();
   const portfolio = useSalesPortfolio();
   const restricted = Boolean(portfolio.context?.restricted);
@@ -48,8 +55,8 @@ const CompanyGroupDetail = () => {
       !(await prompt({
         title: "Remove company",
         description: `Remove ${row.name} from this company group? Existing orders keep their prices and discounts.`,
-        confirmText: "Remove",
-        cancelText: "Cancel",
+        confirmText: coreLabel("Remove"),
+        cancelText: coreLabel("Cancel"),
       }))
     )
       return;
@@ -63,7 +70,7 @@ const CompanyGroupDetail = () => {
   }
   const columns = [
     helper.accessor("name", {
-      header: "Company",
+      header: () => coreLabel("Company"),
       cell: ({ row }) => (
         <Link
           className="font-medium hover:underline"
@@ -74,24 +81,24 @@ const CompanyGroupDetail = () => {
       ),
     }),
     helper.accessor("currency_code", {
-      header: "Currency",
+      header: () => coreLabel("Currency"),
       cell: ({ getValue }) => String(getValue()).toUpperCase(),
     }),
     helper.accessor("created_at", {
-      header: "Created",
+      header: () => coreLabel("Created"),
       cell: ({ getValue }) => date(getValue()),
     }),
     helper.display({
       id: "actions",
       header: "",
       cell: ({ row }) =>
-        restricted ? null : (
+        restricted || !canUpdate ? null : (
           <Button
             size="small"
             variant="transparent"
             onClick={() => remove(row.original)}
           >
-            Remove
+            {coreLabel("Remove")}
           </Button>
         ),
     }),
@@ -112,19 +119,19 @@ const CompanyGroupDetail = () => {
             className="text-sm text-ui-fg-interactive hover:underline"
             to="/b2b/company-groups"
           >
-            Back to company groups
+            {coreLabel("Back to company groups")}
           </Link>
         </div>
         {!restricted && (
           <div className="flex gap-2">
-            <Button
+            <PermissionGuard permission="b2b_company_group:update"><Button
               size="small"
               variant="secondary"
               onClick={() => setEditing(true)}
             >
-              Edit
-            </Button>
-            <Button
+              {coreLabel("Edit")}
+            </Button></PermissionGuard>
+            <PermissionGuard permission="b2b_company_group:delete"><Button
               size="small"
               variant="danger"
               onClick={async () => {
@@ -133,8 +140,8 @@ const CompanyGroupDetail = () => {
                     title: "Delete company group",
                     description:
                       "Remove this group from future price and promotion calculations? Companies and existing orders are preserved.",
-                    confirmText: "Delete",
-                    cancelText: "Cancel",
+                    confirmText: coreLabel("Delete"),
+                    cancelText: coreLabel("Cancel"),
                   }))
                 )
                   return;
@@ -147,8 +154,8 @@ const CompanyGroupDetail = () => {
                 }
               }}
             >
-              Delete
-            </Button>
+              {coreLabel("Delete")}
+            </Button></PermissionGuard>
           </div>
         )}
       </Container>
@@ -161,12 +168,12 @@ const CompanyGroupDetail = () => {
       <RemoteTable
         path={`${base}/companies`}
         collection="companies"
-        title="Companies"
+        title={coreLabel("Companies")}
         columns={columns}
         refreshKey={revision}
         enableSearch={false}
         actions={
-          restricted ? undefined : (
+          restricted || !canUpdate ? undefined : (
             <Button
               size="small"
               variant="secondary"
@@ -175,11 +182,13 @@ const CompanyGroupDetail = () => {
                 setAdding(true);
               }}
             >
-              Add companies
+              {coreLabel("Add companies")}
             </Button>
           )
         }
       />
+      <CompanyMetadataSections data={group} canUpdate={canUpdate && !restricted} />
+      <Outlet />
       {editing && (
         <CompanyGroupEditor
           group={group}
@@ -200,7 +209,7 @@ const CompanyGroupDetail = () => {
         >
           <Drawer.Content>
             <Drawer.Header>
-              <Drawer.Title>Add companies</Drawer.Title>
+              <Drawer.Title>{coreLabel("Add companies")}</Drawer.Title>
               <Drawer.Description>
                 Select companies to add to this commercial audience.
               </Drawer.Description>
@@ -214,7 +223,7 @@ const CompanyGroupDetail = () => {
               <ResourcePicker
                 path="/admin/b2b/companies"
                 collection="companies"
-                label="Companies"
+                label={coreLabel("Companies")}
                 selected={selected}
                 onChange={setSelected}
                 multiple
@@ -228,7 +237,7 @@ const CompanyGroupDetail = () => {
                 disabled={busy}
                 onClick={() => setAdding(false)}
               >
-                Cancel
+                {coreLabel("Cancel")}
               </Button>
               <Button
                 size="small"
@@ -251,7 +260,7 @@ const CompanyGroupDetail = () => {
                   }
                 }}
               >
-                Add selected companies
+                {coreLabel("Add selected companies")}
               </Button>
             </Drawer.Footer>
           </Drawer.Content>
@@ -260,7 +269,8 @@ const CompanyGroupDetail = () => {
     </div>
   );
 };
-export default CompanyGroupDetail;
+const GuardedPage = () => <PermissionGuard permission="b2b_company_group:read"><CompanyGroupDetail /></PermissionGuard>;
+export default GuardedPage;
 type CompanyGroupData = { company_group: Row };
 
 export function loader({ params }: LoaderFunctionArgs) {

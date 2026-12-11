@@ -1,3 +1,6 @@
+import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
+import { CompanyMetadataSections } from "../../../commerce/company-metadata";
+import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { CustomerAccountCell, CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
 import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
 import { useMemo, useState } from "react";
@@ -165,7 +168,7 @@ function CompanyEditor({
         </Text>
       )}
       <div className="flex flex-col gap-y-2">
-        <Label htmlFor="edit-company-name">Company name</Label>
+        <Label htmlFor="edit-company-name">{coreLabel("Company name")}</Label>
         <Input
           id="edit-company-name"
           value={name}
@@ -174,7 +177,7 @@ function CompanyEditor({
         />
       </div>
       <div className="flex flex-col gap-y-2">
-        <Label htmlFor="edit-company-slug">Identifier</Label>
+        <Label htmlFor="edit-company-slug">{coreLabel("Identifier")}</Label>
         <Input
           id="edit-company-slug"
           value={slug}
@@ -202,6 +205,10 @@ function CompanyEditor({
   );
 }
 const CompanyDetail = () => {
+  useCoreLocale();
+  const { hasPermission } = usePermissions();
+  const canUpdate = hasPermission("b2b_company:update");
+  const canReadBuyers = hasPermission("customer:read");
   const { id } = useParams();
   const revalidator = useRevalidator();
   const navigate = useNavigate(),
@@ -215,6 +222,7 @@ const CompanyDetail = () => {
     [busy, setBusy] = useState(false),
     [revision, setRevision] = useState(0);
   const refresh = () => {
+  useCoreLocale();
     companyResource.refresh();
     billingResource.refresh();
     setRevision((value) => value + 1);
@@ -241,8 +249,8 @@ const CompanyDetail = () => {
     const confirmed = await prompt({
       title,
       description,
-      confirmText: "Remove",
-      cancelText: "Cancel",
+      confirmText: coreLabel("Remove"),
+      cancelText: coreLabel("Cancel"),
     });
     if (confirmed) {
       try {
@@ -253,23 +261,23 @@ const CompanyDetail = () => {
   const employeeColumns = useMemo(
     () => [
       column.display({
-        id: "email", header: "Email",
-        cell: ({ row }) => <Link className="hover:underline" to={`/b2b/buyers/${row.original.customer_id}`}>{row.original.customer?.email || "—"}</Link>,
+        id: "email", header: () => coreLabel("Email"),
+        cell: ({ row }) => canReadBuyers ? <Link className="hover:underline" to={`/b2b/buyers/${row.original.customer_id}`}>{row.original.customer?.email || "—"}</Link> : <span>{row.original.customer?.email || "—"}</span>,
       }),
       column.display({
-        id: "name", header: "Name",
+        id: "name", header: () => coreLabel("Name"),
         cell: ({ row }) => <CustomerNameCell firstName={row.original.customer?.first_name} lastName={row.original.customer?.last_name} />,
       }),
       column.display({
-        id: "account", header: "Account",
+        id: "account", header: () => coreLabel("Account"),
         cell: ({ row }) => <CustomerAccountCell hasAccount={row.original.customer?.has_account} />,
       }),
       column.accessor("invitation_status", {
-        header: "Invitation",
-        cell: ({ getValue }) => getValue() ? <StatusBadge>{String(getValue())}</StatusBadge> : "—",
+        header: () => coreLabel("Invitation"),
+        cell: ({ getValue }) => getValue() ? <StatusBadge>{coreLabel(String(getValue()).replace(/^./, c => c.toUpperCase()))}</StatusBadge> : "—",
       }),
       column.display({
-        id: "created_at", header: "First seen",
+        id: "created_at", header: () => coreLabel("First seen"),
         cell: ({ row }) => <CustomerFirstSeenCell createdAt={row.original.customer?.created_at} />,
       }),
       column.display({
@@ -279,13 +287,13 @@ const CompanyDetail = () => {
             groups={[
               {
                 actions: [
-                  {
-                    label: "View customer",
+                  ...(canReadBuyers ? [{
+                    label: coreLabel("View buyer"),
                     icon: <Users />,
                     to: `/b2b/buyers/${row.original.customer_id}`,
-                  },
-                  {
-                    label: "Remove buyer",
+                  }] : []),
+                  ...(canUpdate ? [{
+                    label: coreLabel("Remove buyer"),
                     icon: <Trash />,
                     onClick: () =>
                       void remove(
@@ -293,7 +301,7 @@ const CompanyDetail = () => {
                         "Remove buyer?",
                         "This person will lose access to this company. Their personal account and other companies are preserved.",
                       ),
-                  },
+                  }] : []),
                 ],
               },
             ]}
@@ -301,38 +309,38 @@ const CompanyDetail = () => {
         ),
       }),
     ],
-    [base],
+    [base, canReadBuyers, canUpdate],
   );
   const addressColumns = useMemo(
     () => [
-      column.accessor("label", { header: "Name" }),
+      column.accessor("label", { header: () => coreLabel("Name") }),
       column.display({
         id: "address",
-        header: "Address",
+        header: () => coreLabel("Address"),
         cell: ({ row }) =>
           [row.original.address_1, row.original.postal_code, row.original.city]
             .filter(Boolean)
             .join(", "),
       }),
       column.accessor("country_code", {
-        header: "Country",
+        header: () => coreLabel("Country"),
         cell: ({ getValue }) => String(getValue()).toUpperCase(),
       }),
       column.display({
         id: "actions",
         cell: ({ row }) => (
-          <ActionMenu
+          <PermissionGuard permission="b2b_company:update"><ActionMenu
             groups={[
               {
                 actions: [
                   {
-                    label: "Edit address",
+                    label: coreLabel("Edit address"),
                     icon: <PencilSquare />,
                     onClick: () =>
                       setModal({ kind: "shipping", address: row.original }),
                   },
                   {
-                    label: "Delete address",
+                    label: coreLabel("Delete address"),
                     icon: <Trash />,
                     onClick: () =>
                       void remove(
@@ -344,7 +352,7 @@ const CompanyDetail = () => {
                 ],
               },
             ]}
-          />
+          /></PermissionGuard>
         ),
       }),
     ],
@@ -392,14 +400,14 @@ const CompanyDetail = () => {
                 <StatusBadge
                   color={company.status === "active" ? "green" : "orange"}
                 >
-                  {company.status === "active" ? "Active" : "Suspended"}
+                  {coreLabel(company.status === "active" ? "Active" : "Suspended")}
                 </StatusBadge>
-                <ActionMenu
+                <PermissionGuard permission="b2b_company:update"><ActionMenu
                   groups={[
                     {
                       actions: [
                         {
-                          label: "Edit company",
+                          label: coreLabel("Edit company"),
                           icon: <PencilSquare />,
                           onClick: () => setModal({ kind: "company" }),
                         },
@@ -420,7 +428,7 @@ const CompanyDetail = () => {
                                   ? "Employees will not be able to purchase for this company until it is activated again."
                                   : "Employees will be able to purchase for this company again.",
                                 confirmText: suspended ? "Suspend" : "Activate",
-                                cancelText: "Cancel",
+                                cancelText: coreLabel("Cancel"),
                               })
                             ) {
                               try {
@@ -443,36 +451,34 @@ const CompanyDetail = () => {
                       ],
                     },
                   ]}
-                />
+                /></PermissionGuard>
               </div>
             </div>
-            <SectionRow title="Identifier" value={company.slug} />
-            <SectionRow title="VAT number" value={company.metadata?.vat_number || "Not supplied"} />
+            <SectionRow title={coreLabel("Identifier")} value={company.slug} />
+            <SectionRow title={coreLabel("VAT number")} value={company.metadata?.vat_number || "Not supplied"} />
             <SectionRow
-              title="Currency"
+              title={coreLabel("Currency")}
               value={String(company.currency_code).toUpperCase()}
             />
-            <SectionRow title="Created" value={date(company.created_at)} />
+            <SectionRow title={coreLabel("Created")} value={date(company.created_at)} />
           </Container>
           <RemoteTable
             path={base + "/buyers"}
             collection="buyers"
-            title="Buyers"
+            title={coreLabel("Buyers")}
             description="Customers authorized to purchase for this company."
             columns={employeeColumns}
             refreshKey={revision}
-            enableSearch={false}
             actions={
               <div className="flex gap-x-2">
-                <Link to={`/b2b/invitations?company_id=${company.id}`} className="text-ui-fg-interactive hover:underline">Invite employee</Link>
-                <Button
+                <PermissionGuard permission="b2b_company:update"><PermissionGuard permission="customer:create"><Button
                   size="small"
                   variant="secondary"
                   asChild
                 >
-                  <Link to={`/b2b/companies/${company.id}/buyers/create`}>Create buyer</Link>
-                </Button>
-                <Button
+                  <Link to={`/b2b/companies/${company.id}/buyers/create`}>{coreLabel("Create buyer")}</Link>
+                </Button></PermissionGuard></PermissionGuard>
+                <PermissionGuard permission="b2b_company:update"><PermissionGuard permission="customer:read"><Button
                   size="small"
                   variant="secondary"
                   onClick={() => {
@@ -480,8 +486,8 @@ const CompanyDetail = () => {
                     setModal({ kind: "employees" });
                   }}
                 >
-                  Add existing customers
-                </Button>
+                  {coreLabel("Add existing customers")}
+                </Button></PermissionGuard></PermissionGuard>
               </div>
             }
           />
@@ -489,52 +495,54 @@ const CompanyDetail = () => {
           <RemoteTable
             path={base + "/invitations"}
             collection="invitations"
-            title="Team invitations"
+            title={coreLabel("Team invitations")}
             description="People who have been invited to join this company. Invitations and active memberships are tracked separately."
             pageSize={20}
             enableSearch={false}
             refreshKey={revision}
             columns={[
-              column.accessor("email", { header: "Email" }),
-              column.accessor("status", { header: "Invitation", cell: ({ getValue }) => <StatusBadge>{String(getValue())}</StatusBadge> }),
-              column.accessor("created_at", { header: "Created", cell: ({ getValue }) => date(getValue()) }),
-              column.accessor("expires_at", { header: "Expires", cell: ({ getValue }) => date(getValue()) }),
+              column.accessor("email", { header: () => coreLabel("Email") }),
+              column.display({ id: "issuer", header: () => coreLabel("Issued by"), cell: ({ row }) => <div><Text size="small">{row.original.issuer?.name || row.original.issuer?.email || "Unknown issuer"}</Text><Text size="small" className="text-ui-fg-subtle">{coreLabel(row.original.issuer?.type === "merchant" ? "Merchant" : row.original.issuer?.type === "company_member" ? "Company member" : "Unknown issuer")}</Text></div> }),
+              column.accessor("status", { header: () => coreLabel("Invitation"), cell: ({ getValue }) => <StatusBadge color={getValue() === "accepted" ? "green" : getValue() === "pending" ? "orange" : getValue() === "revoked" ? "red" : "grey"}>{coreLabel(({ pending: "Pending", accepted: "Accepted", revoked: "Revoked", expired: "Expired" } as Record<string, string>)[String(getValue())] || "Unknown")}</StatusBadge> }),
+              column.accessor("created_at", { header: () => coreLabel("Created"), cell: ({ getValue }) => date(getValue()) }),
+              column.accessor("expires_at", { header: () => coreLabel("Expires"), cell: ({ getValue }) => date(getValue()) }),
             ]}
-            actions={<Button size="small" variant="secondary" asChild><Link to={`/b2b/invitations?company_id=${company.id}`}>Manage invitations</Link></Button>}
+            actions={<Button size="small" variant="secondary" asChild><Link to={`/b2b/invitations?company_id=${company.id}`}>{coreLabel("Manage invitations")}</Link></Button>}
           />
           <RemoteTable
             path={base + "/addresses?kind=shipping"}
             collection="addresses"
-            title="Shipping addresses"
+            title={coreLabel("Shipping addresses")}
             description="Delivery locations shared by this company’s employees."
             columns={addressColumns}
             refreshKey={revision}
             enableSearch={false}
             actions={
-              <Button
+              <PermissionGuard permission="b2b_company:update"><Button
                 size="small"
                 variant="secondary"
                 onClick={() => setModal({ kind: "shipping" })}
               >
-                Add address
-              </Button>
+                {coreLabel("Add address")}
+              </Button></PermissionGuard>
             }
           />
           <CompanyOrdersSection companyId={company.id} />
+          <CompanyMetadataSections data={company} canUpdate={canUpdate} />
         </div>
         <div className="flex min-w-0 flex-col gap-y-4">
           <Container className="divide-y p-0">
             <div className="flex items-center justify-between px-6 py-4">
-              <Heading level="h2">Billing address</Heading>
-              <Button
+              <Heading level="h2">{coreLabel("Billing address")}</Heading>
+              <PermissionGuard permission="b2b_company:update"><Button
                 variant="transparent"
                 size="small"
                 onClick={() => setModal({ kind: "billing" })}
-                aria-label="Edit billing address"
+                aria-label={coreLabel("Edit billing address")}
                 disabled={billingResource.loading || !!billingResource.error}
               >
                 <PencilSquare />
-              </Button>
+              </Button></PermissionGuard>
             </div>
             <div className="px-6 py-4">
               {billingResource.error ? (
@@ -551,21 +559,7 @@ const CompanyDetail = () => {
               )}
             </div>
           </Container>
-          <Container className="divide-y p-0">
-            <div className="px-6 py-4">
-              <Heading level="h2">Company access</Heading>
-            </div>
-            <div className="flex flex-col gap-y-3 px-6 py-4">
-              <Text size="small" className="text-ui-fg-subtle">
-                Employees use their customer account to purchase for this
-                company.
-              </Text>
-              <Text size="small" className="text-ui-fg-subtle">
-                The billing address belongs to the company. Shipping addresses
-                may be shared by all its employees.
-              </Text>
-            </div>
-          </Container>
+
         </div>
       </div>
       <Drawer
@@ -677,7 +671,7 @@ const CompanyDetail = () => {
                 }
                 isLoading={busy}
               >
-                Save
+                {coreLabel("Save")}
               </Button>
             )}
           </Drawer.Footer>
@@ -687,7 +681,8 @@ const CompanyDetail = () => {
     </div>
   );
 };
-export default CompanyDetail;
+const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><CompanyDetail /></PermissionGuard>;
+export default GuardedPage;
 
 type CompanyLoaderData = { company: Row };
 export async function loader({

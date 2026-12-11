@@ -1,3 +1,5 @@
+import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { useSalesPortfolio } from "../../../lib/sales-portfolio";
 import {
   FocusModal,
@@ -19,6 +21,7 @@ import { api } from "../../../lib/api";
 import { CurrencySelect } from "../../../components/currency-select";
 
 const CreateCompany = () => {
+  useCoreLocale();
   const navigate = useNavigate();
   const portfolio = useSalesPortfolio();
   const [name, setName] = useState(""),
@@ -30,6 +33,7 @@ const CreateCompany = () => {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const close = () => {
+  useCoreLocale();
     if (!busy) navigate("/b2b/companies");
   };
   async function submit(event: React.FormEvent) {
@@ -82,7 +86,7 @@ const CreateCompany = () => {
         >
           <FocusModal.Header>
             <FocusModal.Title asChild>
-              <span className="sr-only">Create company</span>
+              <span className="sr-only">{coreLabel("Create company")}</span>
             </FocusModal.Title>
             <FocusModal.Description className="sr-only">
               Create a company and its billing address.
@@ -91,7 +95,7 @@ const CreateCompany = () => {
           <FocusModal.Body className="flex flex-1 flex-col items-center overflow-y-auto px-6 py-16">
             <div className="flex w-full max-w-[720px] flex-col gap-y-8">
               <div>
-                <Heading>Create company</Heading>
+                <Heading>{coreLabel("Create company")}</Heading>
                 <Text size="small" className="text-ui-fg-subtle">
                   Add the company details and its billing address. Employees and
                   shipping addresses can be added afterwards.
@@ -111,7 +115,7 @@ const CreateCompany = () => {
                 <Heading level="h2">Company details</Heading>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="flex flex-col gap-y-2">
-                    <Label htmlFor="company-name">Company name</Label>
+                    <Label htmlFor="company-name">{coreLabel("Company name")}</Label>
                     <Input
                       id="company-name"
                       autoFocus
@@ -133,7 +137,7 @@ const CreateCompany = () => {
                     />
                   </div>
                   <div className="flex flex-col gap-y-2">
-                    <Label htmlFor="company-slug">Identifier</Label>
+                    <Label htmlFor="company-slug">{coreLabel("Identifier")}</Label>
                     <Input
                       id="company-slug"
                       value={slug}
@@ -166,7 +170,7 @@ const CreateCompany = () => {
               </section>
               <section className="flex flex-col gap-y-4">
                 <div>
-                  <Heading level="h2">Billing address</Heading>
+                  <Heading level="h2">{coreLabel("Billing address")}</Heading>
                   <Text size="small" className="text-ui-fg-subtle">
                     One billing address per company.
                   </Text>
@@ -188,10 +192,10 @@ const CreateCompany = () => {
               disabled={busy}
               type="button"
             >
-              Cancel
+              {coreLabel("Cancel")}
             </Button>
             <Button size="small" isLoading={busy} type="submit">
-              Create company
+              {coreLabel("Create company")}
             </Button>
           </FocusModal.Footer>
         </form>
@@ -199,7 +203,8 @@ const CreateCompany = () => {
     </FocusModal>
   );
 };
-export default CreateCompany;
+const GuardedPage = () => <PermissionGuard permission="b2b_company:create"><CreateCompany /></PermissionGuard>;
+export default GuardedPage;
 
 export const handle = {
   breadcrumb: () => "Create company",

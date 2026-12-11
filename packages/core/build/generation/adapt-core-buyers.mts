@@ -9,9 +9,27 @@ export function adaptCoreBuyers(sourcePath: string, source: string, core: string
   if (file.endsWith("/routes/b2b/buyers/buyer-companies.tsx"))
     return `export { BuyerCompaniesCell, BuyerCompaniesSection } from ${JSON.stringify(path.join(core, "buyer-company-identity.tsx"))};`;
   if (file.endsWith("/customer-list-table/customer-list-table.tsx")) {
+    source = 'import { usePermissions } from "@medusajs/dashboard/hooks";\n' + source;
+    source = replace(source, "const useColumns = () => {", 'const useColumns = () => {\n  const { hasPermission } = usePermissions();\n  const canReadCompanies = hasPermission("b2b_company:read");');
+    source = replace(source, "[columns, space, t]", "[columns, space, t, canReadCompanies]");
     source = replace(source, '      ...columns,\n      ...(space === "b2b" ? [columnHelper.display({ id: "b2b_companies", header: t("b2b.buyers.companies"), cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> })] : []),',
-      '      ...columns.slice(0, 3),\n      columnHelper.display({ id: "b2b_companies", header: "Company", meta: { disableRowLink: true }, cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> }),\n      ...columns.slice(3),');
+      '      ...columns.slice(0, 3),\n      columnHelper.display({ id: "b2b_companies", header: t("b2b.buyers.companies"), meta: { disableRowLink: (row: { original: { b2b_companies?: { active: boolean }[] } }) => canReadCompanies && !!row.original.b2b_companies?.some(company => company.active) }, cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> }),\n      ...columns.slice(3),');
   }
+  if (file.endsWith("/customer-general-section/customer-general-section.tsx")) {
+    source = source.replace(/      <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle">\n        <Text size="small" leading="compact" weight="plus">\n          \{t\("fields.company"\)\}[\s\S]*?      <\/div>\n/, "");
+    if (source.includes("customer.company_name")) throw Error("Buyer Company field adaptation failed");
+  }
+  if (file.endsWith("/edit-customer-form/edit-customer-form.tsx")) {
+    source = replace(source, '  company_name: zod.string().optional(),\n', '');
+    source = replace(source, '      company_name: customer.company_name || "",\n', '');
+    source = replace(source, '        company_name: data.company_name || null,\n', '');
+    source = source.replace(/            <Form.Field\n              control=\{form.control\}\n              name="company_name"[\s\S]*?            \/>\n/, "");
+    if (source.includes("company_name")) throw Error("Buyer edit Company field adaptation failed");
+  }
+  if (file.endsWith("/customer-edit/customer-edit.tsx"))
+    source = replace(source, 't("customers.edit.header")', 't("b2b.buyers.editHeader")');
+  if (file.endsWith("/hooks/table/filters/use-customer-table-filters.tsx"))
+    source = replace(source, 'const isGroupsExcluded = exclude?.includes("groups")', 'const isGroupsExcluded = true');
   if (file.endsWith("/customers/customer-detail/customer-detail.tsx")) {
     source = replace(source, '    { fields: "+*addresses" },', '    undefined,');
     // Core shares the host PermissionGuard and its real authorization context.

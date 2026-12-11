@@ -1,3 +1,5 @@
+import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
+import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
@@ -12,6 +14,9 @@ const readMode = (result: { commerce?: { mode?: unknown } }): CommerceMode => {
   return mode;
 };
 const CompanyCommerce = () => {
+  useCoreLocale();
+  const { hasPermission } = usePermissions();
+  const canUpdate = hasPermission("store:update");
   const queryClient = useQueryClient();
   const [persisted, setPersisted] = useState<CommerceMode | null>(null);
   const [mode, setMode] = useState<CommerceMode | null>(null);
@@ -31,7 +36,7 @@ const CompanyCommerce = () => {
     return () => { current = false; };
   }, [revision]);
   const save = async () => {
-    if (!mode || loading || saving || loadError) return;
+    if (!canUpdate || !mode || loading || saving || loadError) return;
     setSaving(true); setSaveError(""); setSaved(false);
     try {
       const value = readMode(await api("/admin/b2b/settings/commerce", "POST", { mode }));
@@ -44,25 +49,26 @@ const CompanyCommerce = () => {
   };
   return <div className="flex flex-col gap-y-4"><Container className="divide-y p-0">
     <div className="px-6 py-4">
-      <Heading level="h1">Commerce</Heading>
+      <Heading level="h1">{coreLabel("Commerce")}</Heading>
       <Text size="small" className="text-ui-fg-subtle">Choose who can buy from your store.</Text>
     </div>
     <div className="px-6 py-4">
     {loading && <Text role="status">Loading commerce settings…</Text>}
-    {loadError && <><Text role="alert">{loadError}</Text><Button variant="secondary" disabled={loading} onClick={() => setRevision(value => value + 1)}>Retry settings</Button></>}
+    {loadError && <><Text role="alert">{loadError}</Text><Button variant="secondary" disabled={loading} onClick={() => setRevision(value => value + 1)}>{coreLabel("Retry settings")}</Button></>}
     {!loading && !loadError && persisted && <>
-      <RadioGroup className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Store commerce mode" value={mode ?? persisted} disabled={saving} onValueChange={value => { if (value === "mixed" || value === "b2b_only") { setMode(value); setSaved(false); } }}>
-        <RadioGroup.ChoiceBox value="b2b_only" label="B2B only" description="Only approved company members can buy." />
-        <RadioGroup.ChoiceBox value="mixed" label="B2B + B2C" description="Sell to both individuals and company members." />
+      <RadioGroup className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Store commerce mode" value={mode ?? persisted} disabled={!canUpdate || saving} onValueChange={value => { if (value === "mixed" || value === "b2b_only") { setMode(value); setSaved(false); } }}>
+        <RadioGroup.ChoiceBox value="b2b_only" label={coreLabel("B2B only")} description="Only approved company members can buy." />
+        <RadioGroup.ChoiceBox value="mixed" label={coreLabel("B2B + B2C")} description="Sell to both individuals and company members." />
       </RadioGroup>
       <Text size="small" className="mt-4 text-ui-fg-subtle">Customers can still sign in, request company access and accept team invitations in either mode.</Text>
       {saveError && <Text role="alert">{saveError}</Text>}
       {saved && <Text role="status">Commerce settings saved.</Text>}
     </>}
     </div>
-    <div className="flex justify-end px-6 py-4"><Button size="small" disabled={loading || !!loadError || saving || !mode || mode === persisted} isLoading={saving} onClick={() => void save()}>Save</Button></div>
-  </Container><Container className="divide-y p-0"><div className="px-6 py-4"><Heading level="h2">Company access</Heading><Text size="small" className="text-ui-fg-subtle">Manage company registration and invitations to join a team.</Text></div><div className="px-6 py-4"><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">Manage company access</Link></Button></div></Container></div>;
+    <div className="flex justify-end px-6 py-4"><Button hidden={!canUpdate} size="small" disabled={loading || !!loadError || saving || !mode || mode === persisted} isLoading={saving} onClick={() => void save()}>{coreLabel("Save")}</Button></div>
+  </Container><Container className="divide-y p-0"><div className="px-6 py-4"><Heading level="h2">{coreLabel("Company access")}</Heading><Text size="small" className="text-ui-fg-subtle">Manage company registration and invitations to join a team.</Text></div><div className="px-6 py-4"><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Manage company access")}</Link></Button></div></Container></div>;
 };
-export default CompanyCommerce;
-export const config = defineRouteConfig({ label: "Commerce", permissions: ["store:read"] });
+const GuardedPage = () => <PermissionGuard permission="store:read"><CompanyCommerce /></PermissionGuard>;
+export default GuardedPage;
+export const config = defineRouteConfig({ label: coreLabel("Commerce"), permissions: ["store:read"] });
 export const handle = { breadcrumb: () => "Commerce" };

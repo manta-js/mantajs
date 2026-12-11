@@ -18,3 +18,6 @@ export const customerCells: {
   NameCell: ComponentType<{ firstName?: string | null; lastName?: string | null }>;
   FirstSeenCell: ComponentType<{ createdAt?: string | Date | null }>;
 };
+
+export const CompanyMetadataSections: ComponentType<{ data: Record<string, any>; canUpdate: boolean }>;
+export const CompanyMetadataEditor: ComponentType<{ kind: "companies" | "company-groups" }>;
