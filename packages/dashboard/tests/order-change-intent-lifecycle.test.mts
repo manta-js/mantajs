@@ -305,3 +305,19 @@ test("synchronous create failure is consumed once and foreign-flow notification 
     host.unmount()
   }
 })
+
+
+test("an order still loading has no intent or active result", async () => {
+  const host = new IntentHost()
+  let calls = 0
+  for (const preview of [undefined, host.preview]) {
+    assert.doesNotThrow(() => {
+      const active = host.hook({ orderId: undefined, preview, changeType: "return_request", create: async () => { calls++; return "unexpected" }, onActiveChange() {}, onError() {} })
+      assert.equal(active, undefined)
+      host.commit()
+    })
+  }
+  await settle()
+  assert.equal(calls, 0)
+  host.unmount()
+})

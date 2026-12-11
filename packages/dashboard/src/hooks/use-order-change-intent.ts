@@ -89,5 +89,5 @@ export function useOrderChangeIntent({
     return () => { live = false }
   }, [key, orderId, preview, changeType])
 
-  return active?.key === key ? active.id : undefined
+  return active && active.key === key ? active.id : undefined
 }
