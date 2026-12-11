@@ -21,3 +21,10 @@ export const customerCells: {
 
 export const CompanyMetadataSections: ComponentType<{ data: Record<string, any>; canUpdate: boolean }>;
 export const CompanyMetadataEditor: ComponentType<{ kind: "companies" | "company-groups" }>;
+
+export const NativeInvitationTable: ComponentType<{
+  rows: Record<string, any>[]; count: number; loading: boolean;
+  columns: { id: string; header: string; render: (row: any) => ReactNode }[];
+  filters: { key: string; label: string; type: "select"; searchable?: boolean; multiple?: boolean; options: { value: string; label: string }[] }[];
+  queryObject: Record<string, unknown>; navigateTo: (row: any) => string; emptyMessage: string;
+}>;

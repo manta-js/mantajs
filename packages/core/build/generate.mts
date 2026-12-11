@@ -114,6 +114,7 @@ const content = [
   `const draftScreens = Object.fromEntries(Object.entries(${JSON.stringify(draftScreens)}).map(([name, path]) => [name, draftRoutes.find(route => route.path === path)]));`,
   `export const screens = { ${Object.keys(entries).join(", ")}, ...draftScreens };`,
   `export { CompanyOrdersSection } from ${JSON.stringify(path.join(core,"company-orders-native.tsx.source"))};`,
+  `export { NativeInvitationTable } from ${JSON.stringify(path.join(core,"invitation-table-native.tsx.source"))};`,
   `export { CompanyMetadataSections, CompanyMetadataEditor } from ${JSON.stringify(path.join(core,"company-metadata-native.tsx.source"))};`,
   `export { queryClient } from ${JSON.stringify(path.join(native,"lib/query-client"))};`,
 ].join("\n")

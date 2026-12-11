@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
-import { Button, Label, Text, createDataTableColumnHelper, toast, usePrompt } from "@medusajs/ui";
+import { Button, Container, Heading, Text, toast, usePrompt } from "@medusajs/ui";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { AdmissionCompanyPicker } from "../../../components/admission-company-picker";
-import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
-import { RemoteTable } from "../../../components/table";
+import { NativeInvitationTable } from "../../../commerce/screens";
+import { listOrderCompanies, type CompanyOptionPage } from "../../../commerce/order-identity";
+import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusLabels } from "../../../components/invitation-cells";
+import { ErrorState } from "../../../components/table";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
-import { api, useResource, date, type Row } from "../../../lib/api";
+import { api, useResource, date, query, type Row } from "../../../lib/api";
 import { invitationErrorMessage } from "../../../lib/invitation-error-message";
 import { InvitationActions, InvitationDelivery, type InvitationReceipt, type InvitationsContext } from "./components/invitation-ui";
 
-const column = createDataTableColumnHelper<Row>();
 export const Invitations = () => {
   useCoreLocale();
   const { hasPermission } = usePermissions();
@@ -20,8 +20,15 @@ export const Invitations = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const previousPath = useRef(location.pathname);
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const selected = params.get("company_id") || "";
+  const [companyOptions, setCompanyOptions] = useState<{ value: string; label: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    void listOrderCompanies(offset => api<CompanyOptionPage>(`/admin/b2b/companies?limit=100&offset=${offset}&order=name`))
+      .then(options => { if (live) setCompanyOptions(options); }).catch(() => { if (live) setCompanyOptions([]); });
+    return () => { live = false; };
+  }, []);
   const [revision, setRevision] = useState(0);
   const [receipt, setReceipt] = useState<InvitationReceipt | null>(null);
   const clearReceipt = useCallback(() => setReceipt(null), []);
@@ -54,35 +61,41 @@ export const Invitations = () => {
     finally { setBusy(false); }
   }
   const context: InvitationsContext = { refresh, revision, receipt, clearReceipt, act, busy, canUpdate, issuanceReady: !!issuanceReady, settings: { loading: settings.loading, error: settings.error, refresh: settings.refresh, config } };
+  const offset = Number(params.get("offset") || 0);
+  const activeQuery = {
+    ...(params.get("q") ? { q: params.get("q")! } : {}),
+    ...(params.get("order") ? { order: params.get("order")! } : {}),
+    ...(params.get("status") ? { status: params.get("status")! } : {}),
+    ...(selected ? { company_id: selected } : {}),
+  };
+  const invitations = useResource(`/admin/b2b/invitations?${query({ ...activeQuery, limit: 20, offset: Number.isSafeInteger(offset) && offset >= 0 ? offset : 0 })}`, revision);
+  const options = selected && !companyOptions.some(option => option.value === selected)
+    ? [...companyOptions, { value: selected, label: coreLabel("Company") }] : companyOptions;
   return <>
-    <RemoteTable title={coreLabel("Team invitations")} headingLevel="h1"
-      description={coreLabel("Follow invitations sent by merchants and company members. Access starts when the invited customer accepts.")}
-      path={selected ? `/admin/b2b/invitations?company_id=${encodeURIComponent(selected)}` : "/admin/b2b/invitations"}
-      collection="invitations" pageSize={20} refreshKey={revision} enableSorting filters={invitationStatusFilter()}
-      onRowClick={details}
-      actions={canUpdate ? <Button size="small" variant="secondary" asChild><Link to={{ pathname: "/b2b/invitations/create", search: params.toString() }}>{coreLabel("Invite")}</Link></Button> : undefined}
-      toolbar={<div className="w-56 max-w-full"><Label htmlFor="invitation-company-filter" className="sr-only">{coreLabel("Company")}</Label><AdmissionCompanyPicker id="invitation-company-filter" value={selected} onChange={value => {
-        setParams(previous => {
-          const next = new URLSearchParams(previous);
-          if (value) next.set("company_id", value); else next.delete("company_id");
-          let state: Record<string, unknown> = {};
-          try { const saved = JSON.parse(next.get("table:invitations") || "{}"); if (saved && typeof saved === "object" && !Array.isArray(saved)) state = saved; } catch { /* use initial page */ }
-          next.set("table:invitations", JSON.stringify({ ...state, pageIndex: 0 }));
-          return next;
-        }, { replace: true });
-        setReceipt(null);
-      }} /></div>}
-      emptyState={{ heading: coreLabel("No invitations yet"), description: coreLabel("Invitations sent by merchants or company members will appear here.") }}
-      columns={[
-        column.accessor("email", { header: coreLabel("Email"), enableSorting: true, cell: ({ getValue }) => <InvitationRecipientCell email={getValue()} /> }),
-        column.display({ id: "company", header: coreLabel("Company"), cell: ({ row }) => <Link className="block w-36 truncate text-ui-fg-interactive" title={row.original.company?.name} to={`/b2b/companies/${encodeURIComponent(row.original.company_id)}`}>{row.original.company?.name || coreLabel("Unavailable company")}</Link> }),
-        column.accessor("status", { header: coreLabel("Status"), cell: ({ getValue }) => <InvitationStatusCell status={getValue()} /> }),
-        column.display({ id: "issuer", header: coreLabel("Sent by"), cell: ({ row }) => <InvitationActorCell actor={row.original.issuer} compact /> }),
-        column.display({ id: "delivery", header: coreLabel("Delivery"), cell: ({ row }) => <InvitationDelivery status={row.original.delivery_status} /> }),
-        column.accessor("created_at", { header: coreLabel("Created"), enableSorting: true, cell: ({ getValue }) => <Text size="small" className="whitespace-nowrap">{date(getValue())}</Text> }),
-        column.display({ id: "actions", header: () => <span className="sr-only">{coreLabel("Actions")}</span>, cell: ({ row }) => <InvitationActions invitation={row.original} onDetails={() => details(row.original)} onAction={action => { void act(row.original, action); }} canUpdate={canUpdate} busy={busy} issuanceReady={!!issuanceReady} /> }),
-      ]}
-    />
+    <Container className="divide-y p-0">
+      <div className="flex items-center justify-between px-6 py-4">
+        <Heading level="h1">{coreLabel("Team invitations")}</Heading>
+        {canUpdate && <Button size="small" variant="secondary" asChild><Link to={{ pathname: "/b2b/invitations/create", search: params.toString() }}>{coreLabel("Invite")}</Link></Button>}
+      </div>
+      {invitations.error ? <ErrorState message={invitations.error} retry={invitations.refresh} /> : <NativeInvitationTable
+        rows={invitations.data?.invitations || []} count={invitations.data?.count || 0} loading={invitations.loading}
+        queryObject={activeQuery} navigateTo={row => `/b2b/invitations/${encodeURIComponent(row.id)}${location.search}`}
+        emptyMessage={coreLabel("Invitations sent by merchants or company members will appear here.")}
+        filters={[
+          { key: "company_id", label: coreLabel("Company"), type: "select", searchable: true, multiple: false, options },
+          { key: "status", label: coreLabel("Status"), type: "select", multiple: false, options: Object.entries(invitationStatusLabels).map(([value, label]) => ({ value, label: coreLabel(label) })) },
+        ]}
+        columns={[
+          { id: "email", header: coreLabel("Email"), render: row => <InvitationRecipientCell email={row.email} /> },
+          { id: "company", header: coreLabel("Company"), render: row => <Link className="block w-36 truncate text-ui-fg-interactive" title={row.company?.name} to={`/b2b/companies/${encodeURIComponent(row.company_id)}`}>{row.company?.name || coreLabel("Unavailable company")}</Link> },
+          { id: "status", header: coreLabel("Status"), render: row => <InvitationStatusCell status={row.status} /> },
+          { id: "issuer", header: coreLabel("Sent by"), render: row => <InvitationActorCell actor={row.issuer} compact /> },
+          { id: "delivery", header: coreLabel("Delivery"), render: row => <InvitationDelivery status={row.delivery_status} /> },
+          { id: "created_at", header: coreLabel("Created"), render: row => <Text size="small" className="whitespace-nowrap">{date(row.created_at)}</Text> },
+          { id: "actions", header: "", render: row => <InvitationActions invitation={row} onDetails={() => details(row)} onAction={action => { void act(row, action); }} canUpdate={canUpdate} busy={busy} issuanceReady={!!issuanceReady} /> },
+        ]}
+      />}
+    </Container>
     <Outlet context={context} />
   </>;
 };
