@@ -115,3 +115,26 @@ test("personal promotion rules keep the native editable Customer group update", 
   await form.handleSubmit([], () => {})({ rules: [legacy] })
   assert.deepEqual(updated[0].map(rule => rule.id), ["legacy"])
 })
+
+test("partial native batch projections refuse reconciliation without discarding results or mutating the draft", () => {
+  const draft: DraftRule[] = [{ attribute: "region_id", operator: "in", values: ["reg"] }]
+  const complete = { id: "created", attribute: "region_id", operator: "in", values: [{ value: "reg" }] }
+  for (const partial of [
+    { id: "created" },
+    { id: "created", attribute: "region_id" },
+    { id: "created", attribute: "region_id", operator: "in" },
+    { ...complete, attribute: undefined },
+    { ...complete, operator: undefined },
+    { ...complete, values: undefined },
+    { ...complete, values: [{ id: "value_id_without_value" }] },
+    { ...complete, values: null },
+    { ...complete, id: "" },
+  ]) {
+    assert.throws(() => reconcileCreatedRules(draft, [partial]), /Reload before saving/)
+    assert.equal(draft[0].id, undefined)
+    // One complete result cannot silently hide an incomplete extra result.
+    assert.throws(() => reconcileCreatedRules(draft, [complete, partial]), /Reload before saving/)
+  }
+  assert.deepEqual(reconcileCreatedRules(draft, [complete]), [{ ...draft[0], id: "created" }])
+  assert.deepEqual(draft, [{ attribute: "region_id", operator: "in", values: ["reg"] }])
+})
