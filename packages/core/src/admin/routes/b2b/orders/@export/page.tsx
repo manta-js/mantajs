@@ -3,6 +3,7 @@ import { Button, FocusModal, Heading, Text } from "@medusajs/ui";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { commerceScreen } from "../../../../commerce/screen";
 import { useSalesPortfolio } from "../../../../lib/sales-portfolio";
+import { orderExportQuery } from "../../../../lib/order-export-query";
 
 const native = commerceScreen("orderExport");
 const OrderExport = () => {
@@ -20,26 +21,7 @@ const OrderExport = () => {
     setBusy(true);
     setError("");
     try {
-      let remembered = "";
-      try {
-        remembered =
-          sessionStorage.getItem(
-            `manta:order-export:${portfolio.context?.user_id}`,
-          ) || "";
-      } catch {
-        /* Browser storage is optional. */
-      }
-      const query = new URLSearchParams(remembered);
-      params.forEach((value, key) => query.set(key, value));
-      query.delete("portfolio");
-      query.delete("sales_representative_id");
-      query.delete("unassigned");
-      Object.entries(portfolio.query).forEach(([key, value]) =>
-        query.set(key, value),
-      );
-      query.delete("limit");
-      query.delete("offset");
-      query.set("format", "csv");
+      const query = orderExportQuery(params, portfolio.query);
       const path = `/admin/b2b/orders/export?${query}`;
       const sdk = (window as any).__sdk;
       const response: Response = sdk?.client?.fetch
