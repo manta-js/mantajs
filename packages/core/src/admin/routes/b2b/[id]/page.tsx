@@ -3,6 +3,7 @@ import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
 import { useMemo, useState } from "react";
 import {
   Link,
+  Outlet,
   useNavigate,
   useParams,
   useRevalidator,
@@ -682,6 +683,7 @@ const CompanyDetail = () => {
           </Drawer.Footer>
         </Drawer.Content>
       </Drawer>
+      <Outlet />
     </div>
   );
 };
