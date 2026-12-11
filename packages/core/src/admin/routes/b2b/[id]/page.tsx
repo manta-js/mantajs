@@ -1,3 +1,4 @@
+import { InvitationActorCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../commerce/company-metadata";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
@@ -275,7 +276,7 @@ const CompanyDetail = () => {
       }),
       column.accessor("invitation_status", {
         header: () => coreLabel("Invitation"),
-        cell: ({ getValue }) => getValue() ? <StatusBadge>{coreLabel(String(getValue()).replace(/^./, c => c.toUpperCase()))}</StatusBadge> : "—",
+        cell: ({ getValue }) => <InvitationStatusCell status={getValue()} />,
       }),
       column.display({
         id: "created_at", header: () => coreLabel("First seen"),
@@ -492,14 +493,15 @@ const CompanyDetail = () => {
             title={coreLabel("Team invitations")}
             description={coreLabel("People who have been invited to join this company. Invitations and active memberships are tracked separately.")}
             pageSize={20}
-            enableSearch={false}
+            enableSorting filters={invitationStatusFilter()}
             refreshKey={revision}
             columns={[
-              column.accessor("email", { header: () => coreLabel("Email") }),
-              column.display({ id: "issuer", header: () => coreLabel("Issued by"), cell: ({ row }) => <div><Text size="small">{row.original.issuer?.name || row.original.issuer?.email || coreLabel("Unknown issuer")}</Text><Text size="small" className="text-ui-fg-subtle">{coreLabel(row.original.issuer?.type === "merchant" ? "Merchant" : row.original.issuer?.type === "company_member" ? "Company member" : "Unknown issuer")}</Text></div> }),
-              column.accessor("status", { header: () => coreLabel("Invitation"), cell: ({ getValue }) => <StatusBadge color={getValue() === "accepted" ? "green" : getValue() === "pending" ? "orange" : getValue() === "revoked" ? "red" : "grey"}>{coreLabel(({ pending: "Pending", accepted: "Accepted", revoked: "Revoked", expired: "Expired" } as Record<string, string>)[String(getValue())] || "Unknown")}</StatusBadge> }),
-              column.accessor("created_at", { header: () => coreLabel("Created"), cell: ({ getValue }) => date(getValue()) }),
-              column.accessor("expires_at", { header: () => coreLabel("Expires"), cell: ({ getValue }) => date(getValue()) }),
+              column.accessor("email", { header: () => coreLabel("Email"), enableSorting: true }),
+              column.display({ id: "issuer", header: () => coreLabel("Created by"), cell: ({ row }) => <InvitationActorCell actor={row.original.issuer} at={row.original.created_at} /> }),
+              column.accessor("token_issued_at", { header: () => coreLabel("Last issued"), enableSorting: true, cell: ({ row }) => <InvitationActorCell actor={row.original.last_issuer} at={row.original.token_issued_at} /> }),
+              column.accessor("status", { header: () => coreLabel("Invitation"), cell: ({ getValue }) => <InvitationStatusCell status={getValue()} /> }),
+              column.accessor("expires_at", { header: () => coreLabel("Expires"), enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
+              column.accessor("revoked_at", { header: () => coreLabel("Revoked by"), enableSorting: true, cell: ({ row }) => row.original.status === "revoked" ? <InvitationActorCell actor={row.original.revoker} at={row.original.revoked_at} /> : "—" }),
             ]}
             actions={<Button size="small" variant="secondary" asChild><Link to={`/b2b/invitations?company_id=${company.id}`}>{coreLabel("Manage invitations")}</Link></Button>}
           />

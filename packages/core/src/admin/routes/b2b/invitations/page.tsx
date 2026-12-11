@@ -4,9 +4,11 @@ import { AdmissionCompanyPicker } from "../../../components/admission-company-pi
 import { useState } from "react";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { useSearchParams, Link } from "react-router-dom";
-import { StatusBadge, Button, Container, Heading, Input, Label, Text, Table, usePrompt } from "@medusajs/ui";
+import { Button, Container, Heading, Input, Label, Text, createDataTableColumnHelper, usePrompt } from "@medusajs/ui";
+import { InvitationActorCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
+import { RemoteTable } from "../../../components/table";
 import { api, useResource, date } from "../../../lib/api";
-const invitationLabels: Record<string, string> = { pending: "Pending", accepted: "Accepted", expired: "Expired", revoked: "Revoked" };
+const column = createDataTableColumnHelper<any>();
 const deliveryLabels: Record<string, string> = { not_sent: "Not sent", sent: "Sent", failed: "Failed" };
 const deliveryMessages: Record<string, string> = { notifications_disabled: "Email delivery is disabled.", accept_url_required: "Set the storefront acceptance URL.", notification_provider_failed: "The email provider could not deliver this invitation." };
 const deliveryMessage = (code?: string | null) => code ? coreLabel(deliveryMessages[code] || "Check your email provider settings.") : "";
@@ -17,14 +19,8 @@ const Invitations = () => {
   const prompt = usePrompt();
   const [params, setParams] = useSearchParams();
   const selected = params.get("company_id") || "";
-  const requestedOffset = Number(params.get("invitation_offset") || 0);
-  const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0 ? requestedOffset : 0;
-  const setOffset = (value: number) => setParams(previous => {
-    const next = new URLSearchParams(previous);
-    if (value) next.set("invitation_offset", String(value)); else next.delete("invitation_offset");
-    return next;
-  }, { replace: true });
-  const { data, error, refresh } = useResource(selected ? `/admin/b2b/companies/${encodeURIComponent(selected)}/invitations?limit=20&offset=${offset}` : null);
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision(value => value + 1);
   const settings = useResource("/admin/b2b/admission-settings");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState(""), [delivery, setDelivery] = useState<any>(null);
@@ -48,7 +44,7 @@ const Invitations = () => {
         setParams(previous => {
           const next = new URLSearchParams(previous);
           if (value) next.set("company_id", value); else next.delete("company_id");
-          next.delete("invitation_offset"); return next;
+          next.delete("invitation_offset"); next.delete("table:invitations"); return next;
         }, { replace: true });
         setEmail(""); setDelivery(null); setFailure("");
       }} />
@@ -58,23 +54,30 @@ const Invitations = () => {
         <Label htmlFor="invitation-email">{coreLabel("Team member email")}</Label><Input id="invitation-email" type="email" value={email} onChange={event => setEmail(event.target.value)} />
         <div><Button size="small" type="submit" disabled={busy || !issuanceReady || !email.trim()}>{coreLabel("Prepare invitation")}</Button></div>
       </form>}
-      {(error || failure) && <div className="px-6 py-4"><Text size="small" role="alert">{failure || error}</Text></div>}
+      {failure && <div className="px-6 py-4"><Text size="small" role="alert">{failure}</Text></div>}
       {settings.error && <div className="flex items-center justify-between gap-4 px-6 py-4"><Text size="small" role="alert">{coreLabel("Unable to load invitation settings: {{message}}", { message: settings.error })}</Text><Button size="small" variant="secondary" onClick={settings.refresh}>{coreLabel("Retry settings")}</Button></div>}
       {!settings.loading && !settings.error && !issuanceReady && <div className="px-6 py-4"><Text size="small" className="text-ui-fg-subtle">{coreLabel("New invitations and link renewal are paused.")} <Link className="text-ui-fg-interactive" to="/settings/company-access">{coreLabel("Review company access settings")}</Link>.</Text></div>}
       {delivery?.invitation && <div className="flex flex-col gap-y-3 px-6 py-4"><Text size="small">{coreLabel("Delivery")}: {coreLabel(deliveryLabels[delivery.invitation.delivery_status] || "Unknown")}{delivery.invitation.delivery_error && ` · ${deliveryMessage(delivery.invitation.delivery_error)}`}</Text>{delivery.invitation_url && <><Label htmlFor="manual-invitation">{coreLabel("Private link to copy")}</Label><Input id="manual-invitation" readOnly value={delivery.invitation_url} /></>}</div>}
-      {selected && data && data.invitations.length > 0 && <div className="overflow-x-auto"><Table><Table.Header><Table.Row><Table.HeaderCell>{coreLabel("Recipient")}</Table.HeaderCell><Table.HeaderCell>{coreLabel("Issued by")}</Table.HeaderCell><Table.HeaderCell>{coreLabel("Status")}</Table.HeaderCell><Table.HeaderCell>{coreLabel("Delivery")}</Table.HeaderCell><Table.HeaderCell>{coreLabel("Expires")}</Table.HeaderCell><Table.HeaderCell>{coreLabel("Accepted")}</Table.HeaderCell><Table.HeaderCell>{coreLabel("Actions")}</Table.HeaderCell></Table.Row></Table.Header><Table.Body>
-      {data.invitations.map((row: any) => <Table.Row key={row.id}>
-        <Table.Cell><Text size="small" weight="plus">{row.email}</Text></Table.Cell>
-        <Table.Cell><Text size="small" weight="plus">{row.issuer?.name || row.issuer?.email || coreLabel("Unknown issuer")}</Text>{row.issuer?.name && row.issuer?.email && <Text size="small" className="text-ui-fg-subtle">{row.issuer.email}</Text>}<Text size="small" className="text-ui-fg-subtle">{coreLabel(row.issuer?.type === "merchant" ? "Merchant" : row.issuer?.type === "company_member" ? "Company member" : "Unknown issuer")}</Text></Table.Cell>
-        <Table.Cell><StatusBadge color={row.status === "accepted" ? "green" : row.status === "pending" ? "orange" : row.status === "revoked" ? "red" : "grey"}>{coreLabel(invitationLabels[row.status] || "Unknown")}</StatusBadge></Table.Cell>
-        <Table.Cell><Text size="small">{coreLabel(deliveryLabels[row.delivery_status] || "Unknown")}<span className="text-ui-fg-subtle"> · {coreLabel("{{count}} attempts", { count: row.delivery_attempts ?? 0 })}</span>{row.delivery_error && <span className="block text-ui-fg-subtle">{deliveryMessage(row.delivery_error)}</span>}</Text></Table.Cell>
-        <Table.Cell>{date(row.expires_at)}</Table.Cell><Table.Cell>{row.accepted_at ? date(row.accepted_at) : "—"}</Table.Cell>
-        <Table.Cell>{canUpdate && ["pending", "expired"].includes(row.status) && <div className="flex gap-x-2"><Button size="small" variant="secondary" disabled={busy || !issuanceReady} onClick={() => act(`/admin/b2b/invitations/${row.id}/retry`, {})}>{coreLabel("Renew invitation")}</Button><Button size="small" variant="secondary" disabled={busy} onClick={() => act(`/admin/b2b/invitations/${row.id}/revoke`, {})}>{coreLabel("Revoke")}</Button></div>}</Table.Cell>
-      </Table.Row>)}
-      </Table.Body></Table></div>}
-      {selected && data && !data.invitations.length && <div className="px-6 py-4"><Text size="small" className="text-ui-fg-subtle">{coreLabel("No invitations for this company.")}</Text></div>}
-      {selected && data && <div className="flex items-center gap-x-3 px-6 py-4"><Button variant="secondary" size="small" disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>{coreLabel("Previous")}</Button><Text size="small" className="text-ui-fg-subtle">{coreLabel("{{from}}–{{to}} of {{count}}", { from: offset + (data.invitations.length ? 1 : 0), to: offset + data.invitations.length, count: data.count })}</Text><Button variant="secondary" size="small" disabled={busy || offset + 20 >= data.count} onClick={() => setOffset(offset + 20)}>{coreLabel("Next")}</Button></div>}
     </Container>
+    {selected && <RemoteTable
+      key={selected}
+      title={coreLabel("Invitations")}
+      description={coreLabel("People who have been invited to join this company. Invitations and active memberships are tracked separately.")}
+      path={`/admin/b2b/companies/${encodeURIComponent(selected)}/invitations`}
+      collection="invitations" pageSize={20} refreshKey={revision}
+      enableSorting filters={invitationStatusFilter()}
+      columns={[
+        column.accessor("email", { header: () => coreLabel("Recipient"), enableSorting: true, cell: ({ getValue }) => <Text size="small" weight="plus">{getValue()}</Text> }),
+        column.display({ id: "issuer", header: () => coreLabel("Created by"), cell: ({ row }) => <InvitationActorCell actor={row.original.issuer} at={row.original.created_at} /> }),
+        column.accessor("token_issued_at", { header: () => coreLabel("Last issued"), enableSorting: true, cell: ({ row }) => <InvitationActorCell actor={row.original.last_issuer} at={row.original.token_issued_at} /> }),
+        column.accessor("status", { header: () => coreLabel("Status"), cell: ({ getValue }) => <InvitationStatusCell status={getValue()} /> }),
+        column.display({ id: "delivery", header: () => coreLabel("Delivery"), cell: ({ row }) => <Text size="small">{coreLabel(deliveryLabels[row.original.delivery_status] || "Unknown")}<span className="text-ui-fg-subtle"> · {coreLabel("{{count}} attempts", { count: row.original.delivery_attempts ?? 0 })}</span>{row.original.delivery_error && <span className="block text-ui-fg-subtle">{deliveryMessage(row.original.delivery_error)}</span>}</Text> }),
+        column.accessor("expires_at", { header: () => coreLabel("Expires"), enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
+        column.accessor("accepted_at", { header: () => coreLabel("Accepted"), enableSorting: true, cell: ({ getValue }) => getValue() ? date(getValue()) : "—" }),
+        column.accessor("revoked_at", { header: () => coreLabel("Revoked by"), enableSorting: true, cell: ({ row }) => row.original.status === "revoked" ? <InvitationActorCell actor={row.original.revoker} at={row.original.revoked_at} /> : "—" }),
+        column.display({ id: "actions", header: () => coreLabel("Actions"), cell: ({ row }) => canUpdate && ["pending", "expired"].includes(row.original.status) ? <div className="flex gap-x-2"><Button size="small" variant="secondary" disabled={busy || !issuanceReady} onClick={() => act(`/admin/b2b/invitations/${row.original.id}/retry`, {})}>{coreLabel("Renew invitation")}</Button><Button size="small" variant="secondary" disabled={busy} onClick={() => act(`/admin/b2b/invitations/${row.original.id}/revoke`, {})}>{coreLabel("Revoke")}</Button></div> : null }),
+      ]}
+    />}
   </div>;
 };
 const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><Invitations /></PermissionGuard>;

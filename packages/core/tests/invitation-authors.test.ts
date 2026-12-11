@@ -65,8 +65,47 @@ test("Customers cannot use merchant issuer monitoring and Store invitation DTO s
   const f = fixture(); f.req.auth_context = { actor_type: "customer", actor_id: "user-looking-member" };
   await assert.rejects(companyInvitations(f.req, f.res)); assert.equal(f.calls.length, 0);
   // Even an enriched internal record must pass through the Store whitelist.
-  Object.assign(f.rows[0], { issuer: { type: "merchant", name: "Private Merchant", email: "private@example.test" } });
+  Object.assign(f.rows[0], { issuer: { type: "merchant", name: "Private Merchant", email: "private@example.test" }, last_issuer: { name: "Private Latest", email: "latest@example.test" }, revoker: { name: "Private Revoker" }, last_issued_by: "private-latest", last_issued_by_type: "user", revoked_by: "private-revoker", revoked_by_type: "user", revoked_at: "2026-12-11T00:00:00Z", expires_in_hours: 24, created_by_type: "user" });
   await companyTeamInvitations(f.req, f.res);
-  for (const row of f.res.data.invitations) for (const key of ["issuer", "created_by", "token_hash"]) assert.equal(key in row, false);
+  for (const row of f.res.data.invitations) for (const key of ["issuer", "last_issuer", "revoker", "created_by", "created_by_type", "last_issued_by", "last_issued_by_type", "revoked_by", "revoked_by_type", "revoked_at", "expires_in_hours", "token_hash"]) assert.equal(key in row, false);
   assert.equal(f.calls.some(row => row[0] === "users" || row[0] === "customers"), false);
+});
+
+
+test("merchant resolves initial, latest issuer and revoker with a single bounded page lookup", async () => {
+  const f = fixture();
+  Object.assign(f.rows[1], { created_by_type: "customer", last_issued_by: "customer-looking-merchant", last_issued_by_type: "user", revoked_by: "user-looking-member", revoked_by_type: "customer", revoked_at: "2026-12-11T12:00:00Z" });
+  await companyInvitations(f.req, f.res);
+  const row = f.res.data.invitations[1];
+  assert.deepEqual(row.issuer, { type: "company_member", name: "Alex Buyer", email: "alex@example.test" });
+  assert.deepEqual(row.last_issuer, { type: "merchant", name: "Maya Merchant", email: "maya@example.test" });
+  assert.deepEqual(row.revoker, row.issuer);
+  assert.equal(row.revoked_at, "2026-12-11T12:00:00Z");
+  assert.deepEqual(f.res.data.invitations[0].last_issuer, { type: "unknown", name: null, email: null }, "legacy latest issuer is never inferred from original author");
+  for (const key of ["users", "buyers", "customers"]) assert.equal(f.calls.filter(call => call[0] === key).length, 1);
+});
+
+test("invitation search, effective expiry status and stable sort are sent to the database before count and paging", async () => {
+  const f = fixture();
+  f.req.query = { limit: "20", offset: "40", q: " invite_% ", status: "expired", order: "email" };
+  await companyInvitations(f.req, f.res);
+  const [, filters, config] = f.calls.find(call => call[0] === "invitations");
+  assert.equal(filters.company_id, "company");
+  assert.deepEqual(filters.email, { $ilike: "%invite\\_\\%%" });
+  assert.deepEqual(filters.$or[0], { status: "expired" });
+  assert.equal(filters.$or[1].status, "pending"); assert.ok(filters.$or[1].expires_at.$lte instanceof Date);
+  assert.deepEqual(config, { take: 20, skip: 40, order: { email: "ASC", id: "ASC" } });
+  assert.equal(f.res.data.count, 77);
+  f.calls.length = 0; f.req.query = { status: "pending" };
+  await companyInvitations(f.req, f.res);
+  const pending = f.calls.find(call => call[0] === "invitations")[1];
+  assert.equal(pending.status, "pending"); assert.ok(pending.expires_at.$gt instanceof Date); assert.equal(pending.$or, undefined);
+});
+
+test("invitation endpoint rejects unsupported filters and ordering before querying the page", async () => {
+  for (const query of [{ status: "hidden" }, { status: ["pending"] }, { order: "email;drop table" }, { order: ["email"] }, { q: "a".repeat(255) }, { q: ["other"] }]) {
+    const f = fixture(); f.req.query = query;
+    await assert.rejects(companyInvitations(f.req, f.res));
+    assert.equal(f.calls.some(call => call[0] === "invitations"), false);
+  }
 });

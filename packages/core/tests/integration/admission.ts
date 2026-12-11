@@ -26,7 +26,7 @@ export default async function ({ container }: any) {
   };
   const expectedColumns: Record<string, string[]> = {
     b2b_admission_request: ["id", "customer_id", "fingerprint", "status", "payload", "company_id", "reviewed_by", "reviewed_at", "reason", "created_at", "updated_at", "deleted_at"],
-    b2b_company_invitation: ["id", "company_id", "email", "token_hash", "token_issued_at", "status", "expires_at", "created_by", "accepted_customer_id", "accepted_at", "delivery_status", "delivery_attempts", "delivery_error", "created_at", "updated_at", "deleted_at"],
+    b2b_company_invitation: ["id", "company_id", "email", "token_hash", "token_issued_at", "status", "expires_at", "created_by", "created_by_type", "last_issued_by", "last_issued_by_type", "revoked_by", "revoked_by_type", "revoked_at", "expires_in_hours", "accepted_customer_id", "accepted_at", "delivery_status", "delivery_attempts", "delivery_error", "created_at", "updated_at", "deleted_at"],
     b2b_admission_setting: ["id", "registration_mode", "invitations_enabled", "enabled", "accept_url", "created_at", "updated_at", "deleted_at"],
   };
   const tables = Object.keys(expectedColumns);
@@ -101,17 +101,17 @@ export default async function ({ container }: any) {
   assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
   assert.equal(attempts.filter(result => result.status === "rejected").length, 1);
   assert.equal((await svc.listBuyers({ company_id: approved.company.id, customer_id: foreign.id })).length, 1);
-  await assert.rejects(svc.changeCompanyInvitation(employeeInvitation.invitation.id, "retry"));
+  await assert.rejects(svc.changeCompanyInvitation(employeeInvitation.invitation.id, "retry", "upgrade-merchant"));
   record("merchant_invitation_still_requires_matching_identity_and_one_time_acceptance");
   const invitation = await svc.issueCompanyInvitation(approved.company.id, foreign.email, "synthetic-global-user", 72);
   await svc.updateCompany(approved.company.id, { status: "suspended" });
-  await svc.changeCompanyInvitation(invitation.invitation.id, "revoke");
+  await svc.changeCompanyInvitation(invitation.invitation.id, "revoke", "upgrade-merchant");
   await svc.updateCompany(approved.company.id, { status: "active" });
   await assert.rejects(svc.acceptCompanyInvitation(invitation.token, foreign)); record("revocation_while_suspended_survives_reactivation");
   const expiring = await svc.issueCompanyInvitation(approved.company.id, foreign.email, "synthetic-global-user", 72);
   await svc.updateCompanyInvitations({ id: expiring.invitation.id, expires_at: new Date(0) });
   await assert.rejects(svc.acceptCompanyInvitation(expiring.token, foreign)); record("expired_invitation_does_not_grant");
-  const retry = await svc.changeCompanyInvitation(expiring.invitation.id, "retry");
+  const retry = await svc.changeCompanyInvitation(expiring.invitation.id, "retry", "upgrade-merchant");
   await assert.rejects(svc.acceptCompanyInvitation(expiring.token, foreign));
   await svc.updateCompany(approved.company.id, { status: "suspended" });
   await assert.rejects(svc.acceptCompanyInvitation(retry.token, foreign)); record("rotation_invalidates_old_token_and_suspended_company_refused");
@@ -121,9 +121,9 @@ export default async function ({ container }: any) {
   await svc.revokeBuyer(approved.company.id, foreign.id);
   await assert.rejects(svc.acceptCompanyInvitation(revocable.token, foreign));
   await svc.saveAdmissionSettings({ invitations_enabled: false });
-  await assert.rejects(svc.changeCompanyInvitation(revocable.invitation.id, "retry"));
+  await assert.rejects(svc.changeCompanyInvitation(revocable.invitation.id, "retry", "upgrade-merchant"));
   await svc.saveAdmissionSettings({ invitations_enabled: true });
-  const postRevocation = await svc.changeCompanyInvitation(revocable.invitation.id, "retry");
+  const postRevocation = await svc.changeCompanyInvitation(revocable.invitation.id, "retry", "upgrade-merchant");
   await svc.saveAdmissionSettings({ invitations_enabled: false, registration_mode: "invitation_only" });
   await svc.acceptCompanyInvitation(postRevocation.token, foreign);
   await assert.rejects(svc.submitAdmissionRequest({ ...payload, vat_number: `CLOSED${key}` }, customer.id));
@@ -229,5 +229,22 @@ export default async function ({ container }: any) {
     finally { await db.raw(`drop function if exists "${immediateFaultFunction}"()`); }
     await svc.saveAdmissionSettings({ registration_mode: "review", invitations_enabled: true });
   }
+  // Actual newly migrated model persistence and actor/lifetime transitions.
+  const memberIssued = await svc.issueCompanyTeamInvitation(approved.company.id, `member-audit-${key}@example.test`, customer.id, 24);
+  assert.equal(memberIssued.invitation.created_by, customer.id); assert.equal(memberIssued.invitation.created_by_type, "customer");
+  const merchantRenewed = await svc.changeCompanyInvitation(memberIssued.invitation.id, "retry", "audit-merchant");
+  assert.equal(merchantRenewed.invitation.created_by, customer.id); assert.equal(merchantRenewed.invitation.last_issued_by, "audit-merchant");
+  assert.equal(merchantRenewed.invitation.last_issued_by_type, "user");
+  assert.equal(+new Date(merchantRenewed.invitation.expires_at) - +new Date(merchantRenewed.invitation.token_issued_at), 24 * 3600000);
+  const merchantRevoked = await svc.changeCompanyInvitation(memberIssued.invitation.id, "revoke", "audit-merchant");
+  assert.equal(merchantRevoked.invitation.revoked_by, "audit-merchant"); assert.equal(merchantRevoked.invitation.revoked_by_type, "user"); assert(merchantRevoked.invitation.revoked_at);
+  record("member_invitation_merchant_renew_and_revoke_persist_typed_authors_without_changing_original_or_lifetime");
+  const merchantIssued = await svc.issueCompanyInvitation(approved.company.id, `merchant-audit-${key}@example.test`, "audit-merchant", 6);
+  const memberRenewed = await svc.changeCompanyTeamInvitation(approved.company.id, merchantIssued.invitation.id, "retry", customer.id);
+  assert.equal(memberRenewed.invitation.created_by, "audit-merchant"); assert.equal(memberRenewed.invitation.created_by_type, "user");
+  assert.equal(memberRenewed.invitation.last_issued_by, customer.id); assert.equal(memberRenewed.invitation.last_issued_by_type, "customer"); assert.equal(memberRenewed.invitation.expires_in_hours, 6);
+  const memberRevoked = await svc.changeCompanyTeamInvitation(approved.company.id, merchantIssued.invitation.id, "revoke", customer.id);
+  assert.equal(memberRevoked.invitation.revoked_by, customer.id); assert.equal(memberRevoked.invitation.revoked_by_type, "customer"); assert(memberRevoked.invitation.revoked_at);
+  record("merchant_invitation_member_renew_and_revoke_persist_member_attribution_with_original_merchant_retained");
   writeFileSync(process.env.ADMISSION_RECEIPT!, JSON.stringify({ status: "passed", candidate_kind: process.env.CORE_ADMISSION_SOURCE_OVERLAY_SHA256 ? "private_source_overlay" : "installed_archive", source_overlay_sha256: process.env.CORE_ADMISSION_SOURCE_OVERLAY_SHA256 || null, checks, migration_contract, fault_trigger_and_function_removed: faultCleanupComplete, scope: "Actual candidate native service + fresh PostgreSQL; no HTTP middleware/auth/UI, no email sent", customer_ids: [customer.id, foreign.id, faultCustomer.id], company_id: approved.company.id }, null, 2));
 }

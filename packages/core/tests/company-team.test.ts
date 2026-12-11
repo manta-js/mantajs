@@ -64,7 +64,7 @@ test("invitations list is paginated, scoped and excludes tokens and internal fie
   assert.equal(f.res.data.invitations[0].status, "expired");
   assert.equal(f.res.data.count, 102);
   assert.deepEqual(f.calls[0].slice(1), [{ company_id: "A" }, { take: 1, skip: 100, order: { created_at: "DESC", id: "ASC" } }]);
-  for (const field of ["token_hash", "metadata", "created_by", "token", "invitation_url"]) assert.equal(field in f.res.data.invitations[0], false);
+  for (const field of ["token_hash", "metadata", "created_by", "created_by_type", "last_issued_by", "last_issued_by_type", "revoked_by", "revoked_by_type", "revoked_at", "expires_in_hours", "token", "invitation_url"]) assert.equal(field in f.res.data.invitations[0], false);
 });
 
 test("any active Buyer issues and retries through the existing lifecycle and delivery", async () => {

@@ -226,8 +226,9 @@ export default class B2BCoreService extends MedusaService({
   @InjectManager()
   @EmitEvents()
   @InjectTransactionManager()
-  async changeCompanyInvitation(id: string, action: "retry" | "revoke", @MedusaContext() context: Context = {}) {
-    return admission.changeInvitation(this, id, action, context);
+  async changeCompanyInvitation(id: string, action: "retry" | "revoke", actorId: string, @MedusaContext() context: Context = {}) {
+    if (typeof actorId !== "string" || !actorId) throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Merchant actor required");
+    return admission.changeInvitation(this, id, action, context, undefined, { id: actorId, type: "user" });
   }
 
   /** Store actor is explicit data, never a caller-supplied Medusa manager context. */

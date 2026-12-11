@@ -138,19 +138,40 @@ export async function companyInvitations(req: MedusaRequest, res: MedusaResponse
     return res.status(201).json(await deliverCompanyInvitation(req, await svc.issueCompanyInvitation(req.params.company_id, input.email, req.auth_context.actor_id, input.expires_in_hours)));
   }
   const { limit, offset } = pagination(req.query);
-  const [rows, count] = await svc.listAndCountCompanyInvitations({ company_id: req.params.company_id }, { take: limit, skip: offset, order: { created_at: "DESC", id: "ASC" } });
+  const query = req.query || {}, filters: Record<string, any> = { company_id: req.params.company_id };
+  if (query.q !== undefined) {
+    if (typeof query.q !== "string" || query.q.length > 254) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Use an invitation email search of at most 254 characters");
+    const search = query.q.trim().replace(/[\\%_]/g, "\\$&");
+    if (search) filters.email = { $ilike: `%${search}%` };
+  }
+  if (query.status !== undefined && query.status !== "") {
+    if (typeof query.status !== "string") throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unknown invitation status");
+    const now = new Date();
+    if (query.status === "pending") Object.assign(filters, { status: "pending", expires_at: { $gt: now } });
+    else if (query.status === "expired") filters.$or = [{ status: "expired" }, { status: "pending", expires_at: { $lte: now } }];
+    else if (["accepted", "revoked"].includes(String(query.status))) filters.status = query.status;
+    else throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unknown invitation status");
+  }
+  const requested = query.order ?? "-created_at";
+  if (typeof requested !== "string") throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unsupported invitation sort field");
+  const field = requested.replace(/^-/, ""), direction = requested.startsWith("-") ? "DESC" : "ASC";
+  if (!["email", "created_at", "token_issued_at", "expires_at", "accepted_at", "revoked_at"].includes(field))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unsupported invitation sort field");
+  // Search and effective status are part of the database selection before count
+  // and paging; expired pending rows cannot leak onto a Pending result page.
+  const [rows, count] = await svc.listAndCountCompanyInvitations(filters, { take: limit, skip: offset, order: { [field]: direction, id: "ASC" } });
   return res.json({ invitations: await merchantInvitationList(req, svc, rows), count, limit, offset });
 }
 export async function revokeInvitation(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
   body(z.object({}).strict(), req);
-  const result = await core(req).changeCompanyInvitation(req.params.id, "revoke");
+  const result = await core(req).changeCompanyInvitation(req.params.id, "revoke", req.auth_context.actor_id);
   return res.json({ invitation: publicInvitation(result.invitation) });
 }
 export async function retryInvitation(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
   body(z.object({}).strict(), req);
-  return res.json(await deliverCompanyInvitation(req, await core(req).changeCompanyInvitation(req.params.id, "retry")));
+  return res.json(await deliverCompanyInvitation(req, await core(req).changeCompanyInvitation(req.params.id, "retry", req.auth_context.actor_id)));
 }
 export async function admissionSettings(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);

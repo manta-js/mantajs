@@ -31,6 +31,10 @@ export default async function ({ container }: any) {
   checks.push("migration_time_backfilled_for_all_inactive_buyers_only_without_rewriting_status_or_updated_at");
   const invitation = await svc.retrieveCompanyInvitation(state.revoked_invitation_id);
   assert.equal(invitation.status, "pending");
+  assert.equal(invitation.created_by, "synthetic-global-user");
+  for (const field of ["created_by_type", "last_issued_by", "last_issued_by_type", "revoked_by", "revoked_by_type", "revoked_at"]) assert.equal(invitation[field], null, `Legacy ${field} must stay unknown`);
+  assert.equal(invitation.expires_in_hours, 168, "Native migration retains the legacy chosen lifetime");
+  checks.push("legacy_invitation_audit_is_unknown_instead_of_fabricated_and_lifetime_is_retained");
   assert.equal(new Date(invitation.token_issued_at).getTime(), new Date(invitation.created_at).getTime());
   const revokedCustomer = await customers.retrieveCustomer(state.revoked_customer_id);
   await assert.rejects(svc.acceptCompanyInvitation(state.revoked_token, revokedCustomer), (error: any) => { assert.match(error.message, /predates access revocation/); return true; });
@@ -50,8 +54,14 @@ export default async function ({ container }: any) {
   assert.equal((await svc.retrieveCompanyInvitation(state.active_invitation_id)).status, "accepted");
   checks.push("active_buyers_and_their_earlier_pending_invitations_remain_usable");
   await svc.saveAdmissionSettings({ registration_mode: "review", invitations_enabled: true, enabled: false, accept_url: "https://shop.example.test/accept" });
-  const rotated = await svc.changeCompanyInvitation(state.revoked_invitation_id, "retry");
+  const rotated = await svc.changeCompanyInvitation(state.revoked_invitation_id, "retry", "upgrade-merchant");
   assert(rotated.token !== state.revoked_token, "Rotation must issue a new secret");
+  assert.equal(rotated.invitation.created_by, "synthetic-global-user");
+  assert.equal(rotated.invitation.created_by_type, null);
+  assert.equal(rotated.invitation.last_issued_by, "upgrade-merchant");
+  assert.equal(rotated.invitation.last_issued_by_type, "user");
+  assert.equal(rotated.invitation.expires_in_hours, 168);
+  assert.equal(+new Date(rotated.invitation.expires_at) - +new Date(rotated.invitation.token_issued_at), 168 * 3600000);
   assert(new Date(rotated.invitation.token_issued_at).getTime() > new Date(revokedBuyer.revoked_at).getTime());
   const reauthorized = await svc.acceptCompanyInvitation(rotated.token, revokedCustomer);
   assert.equal(reauthorized.buyer.id, state.revoked_buyer_id); assert.equal(reauthorized.buyer.active, true);

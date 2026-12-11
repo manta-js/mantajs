@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { admissionFingerprint, assertInvitationAcceptance, invitationToken, normalizeInvitationEmail, tokenHash, admissionSettingsValue, assertInvitationIssuance } from "../../lib/admission-policy";
 
 const conflict = (message: string): never => { throw new MedusaError(MedusaError.Types.CONFLICT, message); };
+export type InvitationActor = { id: string; type: "user" | "customer" };
 const service = (owner: any, name: string) => owner.__container__[name];
 const one = async (owner: any, name: string, filters: any, context: any) => (await service(owner, name).list(filters, { take: 1 }, context))[0];
 async function lock(owner: any, table: string, id: string, context: any) {
@@ -28,17 +29,18 @@ async function admissionSettings(owner: any, context: any) {
   await context.transactionManager.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", ["b2b-admission-settings"]);
   return admissionSettingsValue(await one(owner, "b2bAdmissionSettingService", { id: "default" }, context));
 }
-async function createInvitation(owner: any, companyId: string, email: string, actor: string, hours: number, context: any) {
+async function createInvitation(owner: any, companyId: string, email: string, actor: InvitationActor, hours: number, context: any) {
   const normalized = normalizeInvitationEmail(email);
   const existing = await service(owner, "b2bCompanyInvitationService").list({ company_id: companyId, email: normalized, status: "pending" }, { take: null }, context);
   for (const previous of existing) {
     if (new Date(previous.expires_at).getTime() > Date.now()) conflict("A pending invitation already exists; retry or revoke it");
     await service(owner, "b2bCompanyInvitationService").update([{ id: previous.id, status: "expired" }], context);
   }
-  const secret = invitationToken();
+  const secret = invitationToken(), issuedAt = new Date();
   const [invitation] = await service(owner, "b2bCompanyInvitationService").create([{
-    company_id: companyId, email: normalized, token_hash: secret.hash, token_issued_at: new Date(), status: "pending",
-    expires_at: new Date(Date.now() + hours * 3600000), created_by: actor,
+    company_id: companyId, email: normalized, token_hash: secret.hash, token_issued_at: issuedAt, status: "pending",
+    expires_at: new Date(issuedAt.getTime() + hours * 3600000), expires_in_hours: hours,
+    created_by: actor.id, created_by_type: actor.type, last_issued_by: actor.id, last_issued_by_type: actor.type,
     delivery_status: "not_sent", delivery_attempts: 0,
   }], context);
   return { invitation: await owner.baseRepository_.serialize(invitation), token: secret.token };
@@ -108,9 +110,9 @@ export async function issueInvitation(owner: any, companyId: string, email: stri
   if (!Number.isInteger(hours) || hours < 1 || hours > 168) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invitation expiry must be 1–168 hours");
   await activeCompany(owner, companyId, context);
   if (teamCustomerId !== undefined) await activeTeamBuyer(owner, companyId, teamCustomerId, context);
-  return createInvitation(owner, companyId, email, actor, hours, context);
+  return createInvitation(owner, companyId, email, { id: actor, type: teamCustomerId !== undefined ? "customer" : "user" }, hours, context);
 }
-export async function changeInvitation(owner: any, id: string, action: "retry" | "revoke", context: any, team?: { company_id: string; customer_id: string }) {
+export async function changeInvitation(owner: any, id: string, action: "retry" | "revoke", context: any, team?: { company_id: string; customer_id: string }, actor?: InvitationActor) {
   if (action !== "retry" && action !== "revoke") conflict("Unknown invitation action");
   if (action === "retry") assertInvitationIssuance(await admissionSettings(owner, context));
   const candidate = await context.transactionManager.execute("select company_id from b2b_company_invitation where id = ? and deleted_at is null", [id]);
@@ -123,13 +125,25 @@ export async function changeInvitation(owner: any, id: string, action: "retry" |
   await lock(owner, "b2b_company_invitation", id, context);
   const previous = await one(owner, "b2bCompanyInvitationService", { id }, context);
   if (previous.status === "accepted") conflict("An accepted invitation cannot be reused or revoked; revoke its Buyer separately");
+  const acting = team ? { id: team.customer_id, type: "customer" as const } : actor;
+  if (!acting?.id || !["user", "customer"].includes(acting.type)) throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Invitation actor required");
   if (action === "revoke") {
-    const [invitation] = await service(owner, "b2bCompanyInvitationService").update([{ id, status: "revoked" }], context);
+    // Repeated revocations retain the actor and time of the effective change.
+    if (previous.status === "revoked") return { invitation: await owner.baseRepository_.serialize(previous) };
+    const [invitation] = await service(owner, "b2bCompanyInvitationService").update([{ id, status: "revoked", revoked_by: acting.id, revoked_by_type: acting.type, revoked_at: new Date() }], context);
     return { invitation: await owner.baseRepository_.serialize(invitation) };
   }
   if (previous.status === "revoked") conflict("Create a new invitation after revocation");
-  const secret = invitationToken();
-  const [invitation] = await service(owner, "b2bCompanyInvitationService").update([{ id, token_hash: secret.hash, token_issued_at: new Date(), expires_at: new Date(Date.now() + 72 * 3600000), status: "pending", delivery_status: "not_sent", delivery_error: null }], context);
+  const secret = invitationToken(), issuedAt = new Date();
+  const legacyHours = (new Date(previous.expires_at).getTime() - new Date(previous.token_issued_at ?? previous.created_at).getTime()) / 3600000;
+  const storedHours = Number(previous.expires_in_hours ?? Math.round(legacyHours));
+  const hours = Number.isInteger(storedHours) && storedHours >= 1 && storedHours <= 168 ? storedHours : 72;
+  const [invitation] = await service(owner, "b2bCompanyInvitationService").update([{
+    id, token_hash: secret.hash, token_issued_at: issuedAt,
+    expires_at: new Date(issuedAt.getTime() + hours * 3600000), expires_in_hours: hours,
+    last_issued_by: acting.id, last_issued_by_type: acting.type,
+    status: "pending", delivery_status: "not_sent", delivery_error: null,
+  }], context);
   return { invitation: await owner.baseRepository_.serialize(invitation), token: secret.token };
 }
 

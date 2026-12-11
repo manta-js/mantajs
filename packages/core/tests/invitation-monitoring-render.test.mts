@@ -28,7 +28,7 @@ const result = await build({
       : args.path === "translation" ? "export const getI18n=()=>undefined;export const useTranslation=()=>({t:key=>key});"
       : args.path === "config" ? "export const defineRouteConfig = value => value;"
       : args.path === "picker" ? `import React from ${JSON.stringify(pathToFileURL(require.resolve("react")).href)}; export const AdmissionCompanyPicker = ({id,value}) => React.createElement("input", {id,defaultValue:value});`
-      : `export const api = async () => ({}); export const date = value => String(value); export const useResource = path => { const f = globalThis.__invitationMonitoring; f.calls.push(path); return { data: path?.includes("admission-settings") ? {admission_settings:{registration_mode:"review",invitations_enabled:true,accept_url:"https://shop.example/accept"}} : path ? {invitations:f.invitations,count:f.invitations.length} : undefined, error:f.error, refresh(){} }; };`,
+      : `export const query = params => { const values = new URLSearchParams(); for (const [key,value] of Object.entries(params)) if (value !== undefined && value !== null && value !== "") values.set(key,String(value)); return values.toString(); }; export const api = async () => ({}); export const date = value => String(value); export const useResource = path => { const f = globalThis.__invitationMonitoring; f.calls.push(path); return { data: path?.includes("admission-settings") ? {admission_settings:{registration_mode:"review",invitations_enabled:true,accept_url:"https://shop.example/accept"}} : path ? {invitations:f.invitations,count:f.invitations.length} : undefined, error:f.error, loading:false, refresh(){} }; };`,
     }));
   } }],
 });
@@ -40,11 +40,11 @@ function render(invitations: unknown[], url = "/b2b/invitations?company_id=compa
 }
 test("merchant sees team issuers, lifecycle, acceptance and delivery state", () => {
   const html = render([
-    { id: "one", email: "invited@example.test", status: "accepted", expires_at: "expiry", accepted_at: "accepted-date", delivery_status: "sent", delivery_attempts: 1, issuer: { type: "company_member", name: "Alex Buyer", email: "alex@example.test" } },
+    { id: "one", email: "invited@example.test", status: "accepted", expires_at: "expiry", accepted_at: "accepted-date", delivery_status: "sent", delivery_attempts: 1, issuer: { type: "company_member", name: "Alex Buyer", email: "alex@example.test" }, last_issuer: { type: "merchant", name: "Renewal Merchant", email: "renewal@example.test" }, token_issued_at: "issued-date", created_at: "created-date" },
     { id: "two", email: "other@example.test", status: "pending", expires_at: "expiry", delivery_status: "failed", delivery_attempts: 2, delivery_error: "notification_provider_failed", issuer: { type: "merchant", name: null, email: "merchant@example.test" } },
     { id: "three", status: "revoked", delivery_status: "not_sent", delivery_attempts: 0, delivery_error: "notifications_disabled", issuer: { type: "unknown", name: null, email: null } },
   ]);
-  for (const text of ["Team invitations", "Company member", "Alex Buyer", "alex@example.test", "Merchant", "merchant@example.test", "Unknown issuer", "accepted-date", "Accepted", "Revoked", "Pending", "Sent", "Failed", "Not sent", "Email delivery is disabled.", "The email provider could not deliver this invitation.", "Renew invitation"]) assert.ok(html.includes(text), text);
+  for (const text of ["Team invitations", "Created by", "Last issued", "Renewal Merchant", "renewal@example.test", "issued-date", "created-date", "Company member", "Alex Buyer", "alex@example.test", "Merchant", "merchant@example.test", "Unknown issuer", "accepted-date", "Accepted", "Revoked", "Pending", "Sent", "Failed", "Not sent", "Email delivery is disabled.", "The email provider could not deliver this invitation.", "Renew invitation"]) assert.ok(html.includes(text), text);
   assert.equal(loaded.config.label, "b2b.core.team_invitations");
   assert.equal(loaded.config.translationNs, "translation");
   assert.deepEqual(loaded.config.permissions, ["b2b_company:read"]);
@@ -60,14 +60,14 @@ test("merchant sees team issuers, lifecycle, acceptance and delivery state", () 
   assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/companies/company/invitations?limit=20&offset=0"));
 });
 test("company selection, empty list and resource errors remain visible", () => {
-  assert.ok(render([]).includes("No invitations for this company."));
+  assert.ok(render([]).includes("No invitations yet"));
   assert.ok(render([], "/b2b/invitations", "Cannot load invitations").includes("Cannot load invitations"));
-  assert.ok(globalThis.__invitationMonitoring.calls.includes(null));
+  assert.ok(!globalThis.__invitationMonitoring.calls.some(path => path?.includes("/companies/")));
 });
 
 test("invitation selection and pagination restore from the shareable URL", () => {
- render([], "/b2b/invitations?company_id=second-company&invitation_offset=40");
+ render([], `/b2b/invitations?company_id=second-company&table:invitations=${encodeURIComponent(JSON.stringify({pageIndex:2}))}`);
  assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/companies/second-company/invitations?limit=20&offset=40"));
- render([], "/b2b/invitations?company_id=second-company&invitation_offset=-20");
+ render([], `/b2b/invitations?company_id=second-company&table:invitations=${encodeURIComponent(JSON.stringify({pageIndex:-1}))}`);
  assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/companies/second-company/invitations?limit=20&offset=0"));
 });

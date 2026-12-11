@@ -2,7 +2,7 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { issueInvitation, changeInvitation } from "../src/modules/b2b-core/admission";
-import { companyInvitations, revokeInvitation, retryInvitation } from "../src/lib/admission-api";
+import { revokeInvitation, retryInvitation } from "../src/lib/admission-api";
 import { Migration20261211050000 } from "../src/modules/b2b-core/migrations/Migration20261211050000";
 
 function lifecycle() {
@@ -69,4 +69,23 @@ test("audit migration adds nullable unknown legacy actors and derives bounded li
   assert.match(text, /last_issued_by/); assert.match(text, /revoked_by_type/); assert.match(text, /expires_in_hours/);
   assert.doesNotMatch(text, /set\s+"?last_issued_by"?\s*=\s*"?created_by/i);
   assert.doesNotMatch(text, /update.*created_by\s*=/i);
+});
+
+
+test("Admin retry and revoke supply the authenticated merchant actor without trusting body attribution", async () => {
+  for (const [action, handler] of [["retry", retryInvitation], ["revoke", revokeInvitation]] as const) {
+    const calls: unknown[][] = [];
+    const row = { id: "invite", company_id: "company", email: "a@example.test", status: "pending", token_hash: "private" };
+    const svc = {
+      changeCompanyInvitation: async (...args: unknown[]) => { calls.push(args); return { invitation: row, token: "token-generation" }; },
+      listAdmissionSettings: async () => [{ registration_mode: "review", invitations_enabled: true, enabled: false, accept_url: "https://shop.example/accept" }],
+      recordInvitationDeliveryAtomic: async () => ({ applied: true, invitation: row }),
+    };
+    const req: any = { method: "POST", params: { id: "invite" }, body: {}, auth_context: { actor_id: "authenticated-merchant", actor_type: "user" }, scope: { resolve: () => svc } };
+    const res: any = { setHeader() {}, json(value: unknown) { return value; } };
+    await handler(req, res);
+    assert.deepEqual(calls, [["invite", action, "authenticated-merchant"]]);
+    req.body = { last_issued_by: "forged" };
+    await assert.rejects(handler(req, res)); assert.equal(calls.length, 1);
+  }
 });
