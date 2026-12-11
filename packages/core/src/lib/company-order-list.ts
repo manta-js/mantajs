@@ -1,3 +1,4 @@
+import { companyOrderSearchFilters } from "./company-order-search";
 import { buyerOrderListFilters, guardBuyerOrderFilter } from "./buyer-order-participation";
 import { withSalesFilter } from "../sales-scope";
 import {
@@ -100,7 +101,7 @@ export function companyOrderListQuery(req: MedusaRequest, companyId?: string) {
   const { order } = req.queryConfig.pagination;
   const sort: Record<string, any> =
     order && Object.keys(order).length ? order : { created_at: "DESC" };
-  return companyOrderListInput(companyId, req.queryConfig.fields, [buyerOrderListFilters(filters)], {
+  return companyOrderListInput(companyId, req.queryConfig.fields, [buyerOrderListFilters(companyOrderSearchFilters(req.scope, filters))], {
     skip,
     take,
     order: "id" in sort ? sort : { ...sort, id: "ASC" },

@@ -1,3 +1,4 @@
+import { orderSearchMetadata } from "./fixtures/order-search-metadata";
 import "reflect-metadata";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -93,6 +94,7 @@ test("native dashboard fields reach the order query with search, sort and Compan
     offset: "40",
     order: "-display_id",
   });
+  req.scope = orderSearchMetadata().scope;
   assert.equal(req.filterableFields.company_id, "bcomp_A");
   const input = companyOrderListQuery(req, req.filterableFields.company_id);
   for (const field of [
@@ -117,9 +119,13 @@ test("native dashboard fields reach the order query with search, sort and Compan
     take: 20,
     order: { display_id: "DESC", id: "ASC" },
   });
-  // Native search stays top level; the Company filter becomes the SQL scope.
-  assert.equal(filters.q, "acme");
-  assert.deepEqual(filters.$and[0], {});
+  // The actual native predicate factory supplies the native branch of q;
+  // the extra Company/Customer OR stays inside the same scoped SQL selection.
+  assert.equal("q" in filters, false);
+  assert.ok(filters.$and[0].$and[0].$or[0].$or.length > 0);
+  const search = companySql(filters.$and[0].$and[0].$or[1]);
+  assert.match(search.sql, /search_company\.name ilike/);
+  assert.deepEqual(search.params, Array(5).fill("%acme%"));
   const scope = companySql(filters.$and[1]);
   assert.match(scope.sql, /b2b_order_context[\s\S]*ctx\.company_id = \?/);
   assert.deepEqual(scope.params, ["bcomp_A"]);
