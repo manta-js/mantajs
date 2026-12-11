@@ -33,6 +33,12 @@ test("detail resolves the immutable context creator separately from the mutable 
   assert.ok(queries[0].fields.includes("items.variant.options.value"));
   assert.deepEqual(queries[1].filters, { id: "creator" });
   assert.equal(JSON.stringify(body).includes("secret"), false);
+  req.rbac_context.permissions = ["b2b_company:read"];
+  queries.length = 0;
+  await cartDetail(req, { json: (value: any) => { body = value; } } as any);
+  assert.equal(body.cart.creator, null);
+  assert.equal(body.cart.activity.find((fact: any) => fact.kind === "created").actor_id, undefined);
+  assert.equal(queries.some(query => query.entity === "customer"), false);
 });
 test("optional checkout expansion requires native Order read and the same Company attribution", async t => {
   t.mock.method(MedusaModule, "isInstalled", () => true);

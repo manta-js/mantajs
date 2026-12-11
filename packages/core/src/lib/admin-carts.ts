@@ -79,7 +79,7 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
     cartCheckoutFact(req, ctx.cart_id, ctx.company_id),
   ]);
   const creator = creatorResult.data.find((row: any) => row.id === ctx.customer_id);
-  const activity = cartMilestones(cart, ctx, holds.find(hold => hold.cart_id === ctx.cart_id), checkout);
+  const activity = cartMilestones(cart, { customer_id: canReadCreator ? ctx.customer_id : null }, holds.find(hold => hold.cart_id === ctx.cart_id), checkout);
   return {
     ...cart,
     company: await core(req.scope).retrieveCompany(ctx.company_id),
