@@ -1,3 +1,5 @@
+> Unpublished candidate. Public npm availability and final archive/native/browser qualification are pending. Manual install commands below apply only after registry confirmation; authorized local archive recipes are qualification-only.
+
 # Installation
 
 Unpublished candidate: install only the exact qualified archives supplied by your integrator. Do not treat the following future npm names as a publication receipt.

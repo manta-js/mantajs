@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "sections": {
+    "overview": "docs/index.md",
+    "installation": "docs/installation.md",
+    "data": "docs/api.md",
+    "api": "docs/api.md",
+    "extensions": "docs/installation.md",
+    "use-cases": "docs/operations.md",
+    "security": "docs/security.md",
+    "operations": "docs/operations.md",
+    "compatibility": "docs/compatibility.md",
+    "release": "docs/release.md"
+  }
+}

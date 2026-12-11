@@ -1,3 +1,5 @@
+> Launch candidate 1.0.5: final archive/dependency/native/browser/registry reseal is pending. Historical 1.0.4 receipts do not qualify this version. Registry availability is unverified.
+
 # Install Dashboard 1.0.4
 
 [Reference](index.md) · [Compatibility](compatibility.md)
@@ -11,7 +13,7 @@ The prerequisite is a functioning, supported **Medusa 2.23.1 application**. If n
 From the backend directory:
 
 ```sh
-npm install @mantajs/dashboard@1.0.4
+npm install @mantajs/dashboard@1.0.5
 ```
 
 Import the helper in `medusa-config.ts` and wrap the existing `admin` options inside `defineConfig`. Preserve their content, including any Vite callback, `backendUrl` and `storefrontUrl`. If there is no `admin` property yet, add `admin: withB2BDashboard({})`.
@@ -42,3 +44,5 @@ Sign in with a merchant User. With Core installed, open **Companies**, create a 
 - Read [the walkthrough](dashboard-guide.md) for extensions, source ejection and the optional configuration CLI. The helper above is sufficient for installation.
 - Read [compatibility](compatibility.md) for detailed dependency versions, the official Medusa 2.23.1 source provenance and license scope. Native feature and permission gates remain effective.
 - Read [operations](operations.md) before upgrading or removing an installation, especially if you maintain an ejected copy.
+
+This1.0.5 documentation update changes metadata only. No Dashboard JavaScript/runtime behavior was changed here; earlier exact runtime bytes must be compared separately after the metadata archive is repacked.

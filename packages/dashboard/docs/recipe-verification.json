@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "status": "pending",
+  "package": "@mantajs/dashboard",
+  "version": "1.0.5",
+  "runtime_source": "3eee0b7abe15c502f6c23f33478634781007e2c4",
+  "scope": "Candidate documentation reseal. Historical executed receipts remain in docs/history; no current archive, registry, browser or Cloud receipt is inferred.",
+  "required": "Exact final archives, dependency graphs, native/browser scenarios and registry checks must be matched by the release owner before promotion."
+}

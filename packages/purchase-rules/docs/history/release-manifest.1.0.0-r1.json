@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "package": "@mantajs/purchase-rules",
+  "version": "1.0.0",
+  "docsRevision": 1,
+  "runtimeSource": null,
+  "baseline": "362a7b05c400323de8e726f834d39d55255a8ee3",
+  "medusaVersion": "2.23.1",
+  "coreVersion": "1.1.0 with launch cart.items.update contract",
+  "docsUrl": null,
+  "distribution": "Local unpublished candidate; no registry or archive qualification claimed",
+  "qualification": "Source tests/types/lint only. Runtime, migrations, clean build and consumer archive acceptance pending.",
+  "files": {
+    "AGENTS.md": "c7242d5235d6f5010cc067710cda97fc22452d1ca00a47d112fec4f4165270a4",
+    "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
+    "README.md": "81270bfa7855f1909763ebb720abd50678a41f71e1c16c64ac50a5cfa14d2a56",
+    "docs/api-route-inventory.md": "447e633ed3a968af00f3a491c1fd5c6696159d6d6f1c434128a98fe08a85d5df",
+    "docs/api.md": "8e9d458555772c94f52124be11da3eab96425db89a196745ab988b844c045ff7",
+    "docs/compatibility.md": "220f8651f60042d89517a5f9088b6f46aa4014ffd2e8ce3c9914537ef4359ac9",
+    "docs/data.md": "f40d5b2304f60a96d38529d9fed84454f43fb667c2ae65de69b0ceea3ab2a086",
+    "docs/extensions.md": "25f9a2c90a39f3702ba53d21d8668648735877ccb94a0d78f80f42f3de467405",
+    "docs/fr.md": "639c5833f3510d755ae440b1e658248f12159434c87684bc346c1f6f3e4e04df",
+    "docs/index.md": "e1bef8a9b273393c2cd07304ca16559f9e109f8e055ad9f524b6257f23941e3f",
+    "docs/installation.md": "140caea59f0a5d646dd46b85c9b7ae816428f59d3f0fd18a4cc2e5886e5d764d",
+    "docs/manifest.json": "dcb1d3d85a26ddbfd1b85d835ba5ac1ee2cc682b2632b2f94ab610d630c88dde",
+    "docs/operations.md": "a412c54be840f59275530cac9df3509fe5c6c5954b197d15dcb087139637ff30",
+    "docs/release.md": "cb029a622831334ddc4de5daf070eba4e2a2f4282fd5e108c941ff18d1712b64",
+    "docs/security.md": "c3687b253f469c166ba20fbdc0a9d7f25c897542b054eac92d00d8861c59ed8b",
+    "docs/use-cases.md": "c5f528b4cff6d10caccdc764f06c0023fa729c55d37ee33ed025b01fea97f529",
+    "llms.txt": "5ed314f30748952bd7e8e685bf4423427b6d58deee22ce99e949ddaec4a2c315"
+  }
+}

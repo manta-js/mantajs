@@ -1,8 +1,9 @@
-# Install Core 1.0.5
+> Launch candidate 1.1.0: final archive/dependency/native/browser/registry reseal is pending. Historical 1.0.5 receipts do not qualify this version. Registry availability is unverified.
+
+# Install Core 1.1.0
 
 [Reference](index.md) · [Compatibility](compatibility.md) · [Operations](operations.md)
 
-This npm walkthrough installs the published Core 1.0.5 edition. The current source also documents the unreleased Core 1.1.0 candidate: its [admission, invitations and team access](admission.md) are not installed by the command below. For an authorized candidate build, retain its exact source/archive identity and apply its additional [migrations](operations.md#migrate-a-fresh-or-existing-database); historical release manifests describe 1.0.5 only.
 
 The only prerequisite for installing Core is a working Medusa application. The supported Medusa version is **2.23.1**. To prepare that application, use the official Medusa guides: [installation](https://docs.medusajs.com/resources/create-medusa-app) and [configuration](https://docs.medusajs.com/learn/configurations/medusa-config).
 
@@ -10,10 +11,10 @@ The only prerequisite for installing Core is a working Medusa application. The s
 
 From the backend directory:
 
-Install the published runtime from npm:
+After npm registry confirmation only:
 
 ```sh
-npm install @mantajs/core@1.0.5
+npm install @mantajs/core@1.1.0
 ```
 
 Add this entry to the `plugins` array in `defineConfig` in `medusa-config.ts`. Create the array if it does not exist. Preserve the application’s other plugins, modules, providers and options:
