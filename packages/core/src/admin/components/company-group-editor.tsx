@@ -85,7 +85,7 @@ export function CompanyGroupEditor({
                 id="company-group-name"
                 value={name}
                 maxLength={200}
-                required
+                aria-invalid={Boolean(error && !name.trim())}
                 disabled={busy}
                 onChange={(event) => setName(event.target.value)}
               />
