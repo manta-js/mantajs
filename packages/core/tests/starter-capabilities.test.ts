@@ -1,0 +1,32 @@
+import "reflect-metadata";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { GET } from "../src/api/store/b2b/starter-capabilities/route";
+import { readStarterCapabilities, starterCapabilities } from "../src/lib/starter-capabilities";
+import { isPublicStoreBootstrap } from "../src/lib/store-access";
+function scope(features: string[] = [], mode?: string, settings: Record<string,boolean> = {}) {
+  const engine = { negotiationFeatures: new Set(features), listQuoteSettings: async()=>[settings] };
+  return {resolve: (name:string)=>name==="b2b_core" ? {listCommerceSettings: async()=>mode?[{mode}]:[]} : engine} as any;
+}
+test("Core alone bootstraps existing backends without optional plugin imports or customer data",async()=>{
+ let body:any;const headers:Record<string,string>={};
+ await GET({scope:scope()} as any,{setHeader:(key:string,value:string)=>headers[key]=value,json:(value:unknown)=>body=value} as any);
+ assert.deepEqual(body,{version:1,core:true,mode:"mixed",quotation:{installed:false,read:false,canInitiate:false},salesProposals:{installed:false,read:false,canInitiate:false}});
+ assert.equal(headers["Cache-Control"],"private, no-store");assert.doesNotMatch(JSON.stringify(body),/customer_id|company_id|email|secret|token/);
+});
+test("Persisted mode and installed registry flags preserve reads when initiation is disabled",async()=>{
+ const result=await readStarterCapabilities(scope(["quotation","sales-proposals"],"b2b_only",{customer_initiated:false,merchant_initiated:false}));
+ assert.equal(result.mode,"b2b_only");assert.deepEqual(result.quotation,{installed:true,read:true,canInitiate:false});assert.deepEqual(result.salesProposals,{installed:true,read:true,canInitiate:false});
+ const quotation=await readStarterCapabilities(scope(["quotation"],"mixed",{customer_initiated:true}));assert.equal(quotation.quotation.canInitiate,true);assert.equal(quotation.salesProposals.installed,false);
+});
+test("Runtime outages or invalid registry/settings fail instead of inventing absence",async()=>{
+ await assert.rejects(readStarterCapabilities({resolve:()=>{throw Error("database unavailable")}} as any),/database unavailable/);
+ await assert.rejects(readStarterCapabilities(scope([],"invalid")),/Invalid stored commerce mode/);
+ await assert.rejects(readStarterCapabilities({resolve:(name:string)=>name==="b2b_core"?{listCommerceSettings:async()=>[]}: {}} as any),/registry/);
+ await assert.rejects(starterCapabilities(scope(),"mixed",{features:()=>({customer:true,merchant:false}),settings:async()=>{throw Error("settings unavailable")}}),/settings unavailable/);
+ await assert.rejects(starterCapabilities(scope(),"mixed",{features:()=>({customer:"false",merchant:false}) as any,settings:async()=>({customer_initiated:true,merchant_initiated:true})}),/capabilities/);
+});
+test("Only the existing literal GET bootstrap is public; metadata does not widen resource guards",()=>{
+ assert.equal(isPublicStoreBootstrap({method:"GET",originalUrl:"/store/b2b/starter-capabilities?fields=anything"}),true);
+ for(const [method,url]of [["POST","/store/b2b/starter-capabilities"],["GET","/store/b2b/starter-capabilities/companies"],["GET","/store/b2b/%73tarter-capabilities"],["GET","/store/b2b/companies"]])assert.equal(isPublicStoreBootstrap({method,originalUrl:url}),false);
+});
