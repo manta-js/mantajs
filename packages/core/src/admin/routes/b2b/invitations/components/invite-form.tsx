@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { KeyboundForm } from "@medusajs/dashboard/components";
 import { useState } from "react";
 import { Button, Drawer, Input, Label, Text, usePrompt } from "@medusajs/ui";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -30,9 +32,10 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
   };
   return <Drawer open onOpenChange={open => { if (!open) void close(); }}>
     <Drawer.Content>
-      <form className="flex h-full flex-col" onSubmit={async event => {
+      <KeyboundForm noValidate className="flex h-full flex-col" onSubmit={async event => {
         event.preventDefault();
         if (busy || receipt || !company || !email.trim()) return;
+        if (!z.string().trim().email().max(254).safeParse(email).success) { setFailure(coreLabel("Enter a valid email address.")); return; }
         setBusy(true); setFailure("");
         try {
           const result = await api<BuyerOnboardingReceipt>(`/admin/b2b/companies/${encodeURIComponent(company)}/buyers`, "POST", { email: email.trim() });
@@ -50,7 +53,7 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
           {failure && <Text size="small" role="alert" className="text-ui-fg-error">{failure}</Text>}
         </Drawer.Body>
         <Drawer.Footer><Button size="small" type="button" variant="secondary" disabled={busy} onClick={() => { void close(); }}>{coreLabel(receipt ? "Close" : "Cancel")}</Button>{!receipt && <Button size="small" type="submit" disabled={busy || !company || !email.trim() || !context.issuanceReady} isLoading={busy}>{coreLabel("Invite")}</Button>}</Drawer.Footer>
-      </form>
+      </KeyboundForm>
     </Drawer.Content>
   </Drawer>;
 };

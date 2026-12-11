@@ -4,13 +4,12 @@ import { useSearchParams } from "react-router-dom";
 import { NativeInvitationTable } from "../commerce/screens";
 import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusLabels } from "./invitation-cells";
 import { CompanyInvitationDelivery } from "./company-buyer-access";
-import { BuyerInviteAction } from "./buyer-invite";
 import { ErrorState } from "./table";
 import { coreLabel } from "../i18n/core-labels";
 import { useResource, query, date } from "../lib/api";
 /** Same native Invitation table, fixed to this Company; URL state is independent
  * of the neighbouring Buyer and address tables. Includes unbound email invites. */
-export function CompanyInvitations({ companyId, revision, onRefresh }: { companyId: string; revision: number; onRefresh?: () => void }) {
+export function CompanyInvitations({ companyId, revision }: { companyId: string; revision: number }) {
   const [params] = useSearchParams();
   const prefix = "company_invitations";
   const active = Object.fromEntries(["q", "status", "order"].flatMap(key => params.get(`${prefix}_${key}`) ? [[key, params.get(`${prefix}_${key}`)!]] : []));
@@ -21,7 +20,7 @@ export function CompanyInvitations({ companyId, revision, onRefresh }: { company
   useEffect(() => { if (resource.data) previous.current = resource.data; }, [resource.data]);
   const result = resource.data ?? previous.current;
   return <Container className="divide-y p-0">
-    <div className="flex items-center justify-between px-6 py-4"><Heading level="h2">{coreLabel("Invitations")}</Heading><BuyerInviteAction companyId={companyId} onRefresh={() => { resource.refresh(); onRefresh?.(); }} /></div>
+    <div className="flex items-center justify-between px-6 py-4"><Heading level="h2">{coreLabel("Invitations")}</Heading></div>
     {resource.error ? <ErrorState message={resource.error} retry={resource.refresh} /> : <NativeInvitationTable
       prefix={prefix} rows={result?.invitations ?? []} count={result?.count ?? 0} loading={resource.loading && !result}
       queryObject={active} navigateTo={row => `/b2b/invitations/${encodeURIComponent(row.id)}?company_id=${encodeURIComponent(companyId)}`}

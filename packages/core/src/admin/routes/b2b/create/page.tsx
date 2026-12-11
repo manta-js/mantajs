@@ -1,3 +1,4 @@
+import { KeyboundForm } from "@medusajs/dashboard/components";
 import { useUnsavedForm } from "../../../components/unsaved-form";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
@@ -82,7 +83,7 @@ const CreateCompany = () => {
     >
       <FocusModal.Content>
         {unsaved.guard}
-        <form
+        <KeyboundForm
           onSubmit={submit}
           className="flex h-full flex-col overflow-hidden"
           noValidate
@@ -190,7 +191,7 @@ const CreateCompany = () => {
               {coreLabel("Create company")}
             </Button>
           </FocusModal.Footer>
-        </form>
+        </KeyboundForm>
       </FocusModal.Content>
     </FocusModal>
   );

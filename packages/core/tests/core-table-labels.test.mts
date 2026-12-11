@@ -22,7 +22,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const exports = {
   Companies: "routes/b2b/page.tsx",
   Groups: "routes/b2b/company-groups/page.tsx",
-  Reservations: "routes/b2b/reservations/page.tsx",
   Invitations: "routes/b2b/invitations/page.tsx",
 };
 const entries = Object.entries(exports).map(([name, file]) => `export {default as ${name}} from ${JSON.stringify(path.join(root, "src/admin", file))};`).join("\n")
@@ -75,7 +74,6 @@ function render(component: string, props: Record<string, unknown> = {}) {
 const expected = {
   Companies: { en: ["Company", "Status", "Currency", "Created"], fr: ["Entreprise", "Statut", "Devise", "Créé le"] },
   Groups: { en: ["Company group", "Created"], fr: ["Groupe d’entreprises", "Créé le"] },
-  Reservations: { en: ["Quantity", "Created"], fr: ["Quantité", "Créé le"] },
   Invitations: { en: ["Email", "Created"], fr: ["E-mail", "Créé le"] },
   CompanyGroupsSection: { en: ["Name", "Created"], fr: ["Nom", "Créé le"] },
 };

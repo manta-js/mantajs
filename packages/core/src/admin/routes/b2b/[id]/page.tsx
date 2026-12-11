@@ -1,7 +1,7 @@
+import { KeyboundForm } from "@medusajs/dashboard/components";
 import { useUnsavedForm } from "../../../components/unsaved-form";
 import { CompanyInvitations } from "../../../components/company-invitations";
 import { BuyerInviteAction } from "../../../components/buyer-invite";
-import { invitationErrorMessage } from "../../../lib/invitation-error-message";
 import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../commerce/company-metadata";
@@ -83,12 +83,13 @@ function AddressEditor({
   const initial = useRef(JSON.stringify(value));
   useEffect(() => { onDirtyChange(JSON.stringify(value) !== initial.current); }, [value, onDirtyChange]);
   return (
-    <form
+    <KeyboundForm
       id="address-editor"
       className="flex flex-col gap-y-6"
       noValidate
       onSubmit={async (event) => {
         event.preventDefault();
+        if (busy) return;
         const message = addressError(value);
         if (message) {
           setError(message);
@@ -121,7 +122,7 @@ function AddressEditor({
           prefix="edit-address"
         />
       </fieldset>
-    </form>
+    </KeyboundForm>
   );
 }
 function CompanyEditor({
@@ -144,7 +145,7 @@ function CompanyEditor({
   const initial = useRef(JSON.stringify([name, slug, currency, vatNumber]));
   useEffect(() => { onDirtyChange(JSON.stringify([name, slug, currency, vatNumber]) !== initial.current); }, [name, slug, currency, vatNumber, onDirtyChange]);
   return (
-    <form
+    <KeyboundForm
       id="company-editor"
       className="flex flex-col gap-y-6"
       noValidate
@@ -213,7 +214,7 @@ function CompanyEditor({
           disabled={busy}
         />
       </div>
-    </form>
+    </KeyboundForm>
   );
 }
 const CompanyDetail = () => {
@@ -258,10 +259,10 @@ const CompanyDetail = () => {
     try {
       await fn();
       refresh();
-      toast.success(coreLabel(message));
+      toast.success(message);
       if (close) { unsaved.markSaved(); setModal(null); }
     } catch (reason) {
-      toast.error(invitationErrorMessage(reason));
+      if (!close) toast.error(reason instanceof Error ? reason.message : String(reason));
       throw reason;
     } finally {
       setBusy(false);
@@ -412,7 +413,7 @@ const CompanyDetail = () => {
                 <Text size="small" className="text-ui-fg-subtle">{coreLabel("B2B company")}</Text>
               </div>
               <div className="flex items-center gap-2">
-                <BuyerInviteAction companyId={company.id} onRefresh={() => setRevision(value => value + 1)} />
+                <BuyerInviteAction companyId={company.id} onRefresh={refresh} />
                 <StatusBadge
                   color={company.status === "active" ? "green" : "orange"}
                 >
@@ -480,12 +481,9 @@ const CompanyDetail = () => {
             description={coreLabel("The recipient must accept the invitation before gaining Company access.")}
             columns={employeeColumns}
             refreshKey={revision}
-            actions={
-              <BuyerInviteAction companyId={company.id} onRefresh={refresh} />
-            }
           />
           <CompanyGroupsSection companyId={company.id} refreshKey={revision} />
-          <CompanyInvitations companyId={company.id} revision={revision} onRefresh={refresh} />
+          <CompanyInvitations companyId={company.id} revision={revision} />
           <RemoteTable
             path={base + "/addresses?kind=shipping"}
             collection="addresses"
@@ -549,6 +547,7 @@ const CompanyDetail = () => {
         <Drawer.Content>
           <Drawer.Header>
             <Drawer.Title>{modalTitle}</Drawer.Title>
+            <Drawer.Description className="sr-only">{coreLabel("Update the company details or address, then save your changes.")}</Drawer.Description>
 
           </Drawer.Header>
           <Drawer.Body className="overflow-y-auto">

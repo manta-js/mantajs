@@ -1,3 +1,4 @@
+import { KeyboundForm } from "@medusajs/dashboard/components";
 import { useUnsavedForm } from "./unsaved-form";
 import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { useState } from "react";
@@ -67,8 +68,9 @@ export function CompanyGroupEditor({
           <Drawer.Description>{coreLabel("Group companies to target native price lists and promotions.")}</Drawer.Description>
         </Drawer.Header>
         <Drawer.Body>
-          <form
+          <KeyboundForm
             id="company-group-editor"
+            noValidate
             onSubmit={save}
             className="flex flex-col gap-y-6"
           >
@@ -98,7 +100,7 @@ export function CompanyGroupEditor({
                 onChange={(event) => setDescription(event.target.value)}
               />
             </div>
-          </form>
+          </KeyboundForm>
         </Drawer.Body>
         <Drawer.Footer>
           <Button

@@ -2,7 +2,7 @@ import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { RemoteTable } from "../../../components/table";
 import { Row, date } from "../../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
@@ -18,7 +18,8 @@ const createColumns = () => [
 ];
 const Admissions = () => {
   useCoreLocale();
-  return <RemoteTable title={coreLabel("Access requests")} description={coreLabel("Review company details before granting professional access. Approval adds the applicant to the company as an active buyer.")} path="/admin/b2b/admission-requests" collection="admission_requests" columns={createColumns()} pageSize={20} enableSearch enableSorting
+  const navigate = useNavigate();
+  return <RemoteTable onRowClick={row => navigate(`/b2b/admission-requests/${row.id}`)} title={coreLabel("Access requests")} description={coreLabel("Review company details before granting professional access. Approval adds the applicant to the company as an active buyer.")} path="/admin/b2b/admission-requests" collection="admission_requests" columns={createColumns()} pageSize={20} enableSearch enableSorting
     filters={[{ key: "status", label: coreLabel("Status"), type: "select", multiple: false, options: ["pending", "approved", "rejected"].map(value => ({ value, label: coreLabel(value[0].toUpperCase()+value.slice(1)) })) }]} />;
 };
 const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><Admissions /></PermissionGuard>;

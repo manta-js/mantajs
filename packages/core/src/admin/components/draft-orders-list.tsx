@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Button, Text, createDataTableColumnHelper } from "@medusajs/ui";
 import { usePermissions } from "@medusajs/dashboard/hooks";
 import { useTranslation } from "react-i18next";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { RemoteTable } from "./table";
 import { api, date, type Row } from "../lib/api";
 import { useOrderCompanyFilter } from "../commerce/use-order-company-filter";
@@ -12,7 +12,6 @@ import { companyOrderIdentity } from "../commerce/order-identity";
 export function DraftOrdersList() {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
-  const navigate = useNavigate();
   const location = useLocation();
   const client = useMemo(() => ({ fetch: api }), []);
   const companyFilter = useOrderCompanyFilter(client);
@@ -43,7 +42,7 @@ export function DraftOrdersList() {
         column.display({ id: "sales_channel", header: t("fields.salesChannel"), cell: ({ row }) => row.original.sales_channel?.name || "—" }),
         column.display({ id: "region", header: t("fields.region"), cell: ({ row }) => row.original.region?.name || "—" }),
       ]}
-      onRowClick={row => navigate(`${row.id}${location.search}`)}
+      navigateTo={row => `${row.id}${location.search}`}
       emptyState={{ heading: t("draftOrders.list.noRecordsMessage"), description: t("draftOrders.list.description") }}
     />
     <Outlet />

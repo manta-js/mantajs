@@ -1,3 +1,4 @@
+import { ErrorState } from "../../../../components/table";
 import { coreLabel, useCoreLocale } from "../../../../i18n/core-labels";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { AdmissionCompanyPicker } from "../../../../components/admission-company-picker";
@@ -16,7 +17,7 @@ const AdmissionReview = () => {
   const [companyId, setCompanyId] = useState(""), [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState(""), [approval, setApproval] = useState<any>(null);
   async function review(decision: string) {
-    if (!canUpdate || !(await prompt({ title: coreLabel(decision === "approve" ? "Grant company access?" : "Reject access request?"), description: decision === "approve" ? coreLabel("The applicant will immediately become an active buyer of the selected or newly created company.") : coreLabel("The applicant will see the rejection reason."), confirmText: coreLabel(decision === "approve" ? "Grant access" : "Reject"), cancelText: coreLabel("Cancel") }))) return;
+    if (busy || !canUpdate || !(await prompt({ title: coreLabel(decision === "approve" ? "Grant company access?" : "Reject access request?"), description: decision === "approve" ? coreLabel("The applicant will immediately become an active buyer of the selected or newly created company.") : coreLabel("The applicant will see the rejection reason."), confirmText: coreLabel(decision === "approve" ? "Grant access" : "Reject"), cancelText: coreLabel("Cancel") }))) return;
     setBusy(true); setFailure(""); setApproval(null);
     try {
       const result = await api(`/admin/b2b/admission-requests/${id}/${decision}`, "POST", decision === "approve" ? { ...(companyId.trim() ? { company_id: companyId.trim() } : {}) } : { reason: reason.trim() });
@@ -24,7 +25,7 @@ const AdmissionReview = () => {
     } catch (error) { setFailure((error as Error).message); refresh(); } finally { setBusy(false); }
   }
   if (loading) return <Skeleton className="h-40 w-full" />;
-  if (error || !data?.admission_request) return <Text role="alert">{error || coreLabel("Request unavailable")}</Text>;
+  if (error || !data?.admission_request) return <ErrorState message={error || coreLabel("Request unavailable")} retry={refresh} />;
   const row = data.admission_request, payload = row.payload, address = payload.billing_address;
   return <Container className="divide-y p-0">
     <div className="px-6 py-4"><div className="flex items-center justify-between gap-4"><Heading level="h1">{payload.legal_name}</Heading><StatusBadge color={row.status === "approved" ? "green" : row.status === "pending" ? "orange" : "red"}>{coreLabel(row.status === "approved" ? "Approved" : row.status === "pending" ? "Pending" : "Rejected")}</StatusBadge></div><Text size="small" className="text-ui-fg-subtle">{coreLabel("Company access request")}</Text></div>
@@ -45,10 +46,10 @@ const AdmissionReview = () => {
       <Text size="small" className="text-ui-fg-subtle">{coreLabel("Leave empty to create the company. Select an existing company only after checking its legal identity. Approval gives the applicant access as an active buyer.")}</Text>
       <div><Button size="small" disabled={busy} onClick={() => review("approve")}>{coreLabel("Approve and grant access")}</Button></div>
       <Label htmlFor="admission-reason">{coreLabel("Reason for rejection (visible to the requester)")}</Label>
-      <Textarea id="admission-reason" value={reason} onChange={event => setReason(event.target.value)} maxLength={2000} />
+      <Textarea id="admission-reason" disabled={busy} value={reason} onChange={event => setReason(event.target.value)} maxLength={2000} />
       <div><Button size="small" variant="secondary" disabled={busy || !reason.trim()} onClick={() => review("reject")}>{coreLabel("Reject request")}</Button></div>
     </div>}
-    {failure && <div className="px-6 py-4"><Text role="alert">{failure}</Text></div>}
+    {failure && <div className="px-6 py-4"><Text role="alert" className="text-ui-fg-error">{failure}</Text></div>}
     {approval?.buyer && <div className="flex flex-col gap-y-3 px-6 py-4">
       <Text role="status">{coreLabel("Access granted. The applicant can now open the company workspace.")}</Text>
       <Link to={`/b2b/companies/${approval.company.id}`}>{coreLabel("View company and buyers")}</Link>

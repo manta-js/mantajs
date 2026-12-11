@@ -1,3 +1,4 @@
+import { KeyboundForm } from "@medusajs/dashboard/components";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { useState } from "react";
@@ -26,7 +27,7 @@ const CompanyAccess = () => {
   const change = (patch: Partial<Settings>) => { if (current) { setDraft({ ...current, ...patch }); setSaved(false); } };
   const save = async () => {
     if (!canUpdate || !current || saving) return;
-    if (current.enabled && !current.accept_url) { setFailure(coreLabel("Your storefront integration must connect the invitation page before invitation emails can be sent.")); return; }
+    if (current.enabled && !current.accept_url) { setFailure(coreLabel("Connect your customer account page, or turn off invitation emails before saving.")); return; }
     setSaving(true); setFailure(""); setSaved(false);
     try {
       const result = await api("/admin/b2b/admission-settings", "POST", companyAccessPayload(current));
@@ -35,7 +36,7 @@ const CompanyAccess = () => {
     } catch (cause) { setFailure((cause as Error).message); }
     finally { setSaving(false); }
   };
-  return <form className="flex flex-col gap-y-4" onSubmit={event => { event.preventDefault(); void save(); }}>
+  return <KeyboundForm className="flex flex-col gap-y-4" onSubmit={event => { event.preventDefault(); void save(); }}>
     <Container className="divide-y p-0">
       <div className="px-6 py-4"><Heading level="h1">{coreLabel("Company access")}</Heading><Text size="small" className="text-ui-fg-subtle">{coreLabel("Choose how companies join your store.")}</Text></div>
       {loading && <div className="px-6 py-4"><Skeleton className="h-40 w-full" /></div>}
@@ -55,7 +56,7 @@ const CompanyAccess = () => {
       {(failure || saved) && <div className="px-6 py-4">{failure && <Text role="alert">{failure}</Text>}{saved && <Text role="status">{coreLabel("Company access settings saved.")}</Text>}</div>}
       <div className="flex justify-end px-6 py-4"><Button hidden={!canUpdate} size="small" type="submit" isLoading={saving} disabled={loading || !!error || saving || !current || !draft}>{coreLabel("Save")}</Button></div>
     </Container>
-  </form>;
+  </KeyboundForm>;
 };
 
 const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><CompanyAccess /></PermissionGuard>;
