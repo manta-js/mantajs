@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   companyDraftCreateSchema,
+  validateCompanyDraftSalesChannel,
   companyDraftDetailQueryConfig,
   companyDraftUpdateSchema,
   companyDraftOperation,
@@ -207,7 +208,8 @@ test("Company draft contracts reject caller identity, arbitrary addresses and at
     { metadata: "unsupported" },
     { shipping_address: {} },
     { billing_address: {} },
-    { sales_channel_id: "other" },
+    { sales_channel_id: "" },
+    { sales_channel_id: null },
   ])
     assert.equal(companyDraftUpdateSchema.safeParse(forged).success, false);
 });
@@ -295,3 +297,12 @@ test("merchant draft contact stays out of native Customer discovery", async () =
     "receiving@company.test",
   );
 });
+
+test("Company draft accepts the native sales channel payload and rejects missing or disabled channels",async()=>{
+  assert.deepEqual(companyDraftUpdateSchema.parse({sales_channel_id:"channel"}),{sales_channel_id:"channel"})
+  for(const rows of [[{id:"channel",is_disabled:false}],[],[{id:"channel",is_disabled:true}],[{id:"other",is_disabled:false}]]){
+    const scope={resolve:()=>({graph:async(input:any)=>{assert.deepEqual(input,{entity:"sales_channel",fields:["id","is_disabled"],filters:{id:"channel"}});return{data:rows}})} as any
+    if(rows.length===1&&rows[0].id==="channel"&&!rows[0].is_disabled)await validateCompanyDraftSalesChannel(scope,"channel")
+    else await assert.rejects(validateCompanyDraftSalesChannel(scope,"channel"),/active sales channel/)
+  }
+})

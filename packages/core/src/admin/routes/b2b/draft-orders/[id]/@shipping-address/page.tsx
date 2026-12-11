@@ -17,6 +17,7 @@ const EditShippingAddress = () => {
   const path = `/admin/b2b/draft-orders/${id}`;
   const { data, error, refresh } = useResource<{ draft_order: Row }>(path);
   const [addresses, setAddresses] = useState<Row[]>([]);
+  const [phone, setPhone] = useState("");
 
   if (error) return <ErrorState message={error} retry={refresh} />;
   if (!data) return <div aria-busy="true" className="bg-ui-bg-subtle h-24 animate-pulse rounded-md" />;
@@ -26,9 +27,11 @@ const EditShippingAddress = () => {
   return (
     <EditDrawer
       title={t("b2b.orders.editShippingAddress")}
+      saveDisabled={!addresses.length && !phone.trim()}
       onClose={() => navigate(`/b2b/draft-orders/${id}`)}
       onSave={async (form) => {
         const phone = String(form.get("phone") ?? "").trim();
+        if (!addresses.length && !phone) throw new Error(t("b2b.orders.draftAddressSelectionRequired"));
         await api(path, "POST", {
           ...(addresses[0] ? { shipping_address_id: addresses[0].id } : {}),
           ...(phone ? { shipping_phone: phone } : {}),
@@ -53,6 +56,8 @@ const EditShippingAddress = () => {
           id="draft-shipping-phone"
           name="phone"
           type="tel"
+          value={phone}
+          onChange={event => setPhone(event.target.value)}
           placeholder={draft.shipping_address?.phone || ""}
         />
       </div>

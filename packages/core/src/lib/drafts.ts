@@ -107,6 +107,7 @@ export const companyDraftCreateSchema = z
   .strict();
 export const companyDraftUpdateSchema = z
   .object({
+    sales_channel_id: id.optional(),
     shipping_address_id: id.optional(),
     locale: z.string().optional(),
     email: z.string().trim().email().optional(),
@@ -241,6 +242,14 @@ export async function createCompanyDraft(
     .status(201)
     .json({ draft_order: await readCompanyDraft(req.scope, result.id) });
 }
+/** Match the native selectable channels; an arbitrary or disabled ID is not a valid update. */
+export async function validateCompanyDraftSalesChannel(scope: MedusaContainer, salesChannelId: string) {
+  const { data } = await scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "sales_channel", fields: ["id", "is_disabled"], filters: { id: salesChannelId },
+  });
+  if (data.length !== 1 || data[0].id !== salesChannelId || data[0].is_disabled)
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Choose an active sales channel");
+}
 /** Only Company-owned addresses can replace draft addresses. Attribution/contact provenance stays immutable. */
 export async function updateCompanyDraft(
   req: MedusaRequest,
@@ -248,6 +257,7 @@ export async function updateCompanyDraft(
 ) {
   const binding = await requireCompanyDraft(req.scope, req.params.id);
   const input = body(companyDraftUpdateSchema, req);
+  if (input.sales_channel_id !== undefined) await validateCompanyDraftSalesChannel(req.scope, input.sales_channel_id);
   const addresses = input.shipping_address_id
     ? await companyAddresses(
         req.scope,
@@ -268,6 +278,7 @@ export async function updateCompanyDraft(
       id: req.params.id,
       user_id: (req as any).auth_context?.actor_id,
       ...addresses,
+      ...(input.sales_channel_id !== undefined ? { sales_channel_id: input.sales_channel_id } : {}),
       ...(input.email !== undefined ? { email: input.email } : {}),
       ...(input.locale !== undefined ? { locale: input.locale } : {}),
       ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),

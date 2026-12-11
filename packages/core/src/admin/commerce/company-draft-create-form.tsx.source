@@ -224,6 +224,7 @@ export const CompanyDraftCreateForm = () => {
   // A new Company resets what belongs to the previous one.
   const onCompanyChange = () => {
     form.resetField("customer_id")
+    form.resetField("email")
     form.resetField("shipping_address_id")
     form.resetField("region_id")
   }

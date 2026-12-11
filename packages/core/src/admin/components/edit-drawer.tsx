@@ -7,11 +7,13 @@ export const EditDrawer = ({
   onClose,
   onSave,
   children,
+  saveDisabled = false,
 }: {
   title: string;
   onClose: () => void;
   onSave: (data: FormData) => Promise<unknown>;
   children: ReactNode;
+  saveDisabled?: boolean;
 }) => {
   useCoreLocale();
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,7 @@ export const EditDrawer = ({
           className="flex h-full flex-col"
           onSubmit={async (event) => {
             event.preventDefault();
-            if (busy) return;
+            if (busy || saveDisabled) return;
             const data = new FormData(event.currentTarget);
             setBusy(true);
             setError("");
@@ -70,7 +72,7 @@ export const EditDrawer = ({
             >
               {coreLabel("Cancel")}
             </Button>
-            <Button type="submit" isLoading={busy}>
+            <Button type="submit" isLoading={busy} disabled={saveDisabled}>
               {coreLabel("Save")}
             </Button>
           </Drawer.Footer>

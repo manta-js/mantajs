@@ -52,7 +52,7 @@ export function CartDetail() {
             <Text size="small" className="text-ui-fg-subtle">{t("b2b.orders.companyCart")}</Text>
           </div>
           <div className="flex flex-wrap gap-2">
-            <PermissionGuard permission="order:create">{(["copy", "transfer"] as const).map((mode) => (
+            <PermissionGuard permissions={["order:create", "b2b_company:update"]} requireAll>{(["copy", "transfer"] as const).map((mode) => (
               <Button
                 key={mode}
                 size="small"
@@ -83,6 +83,9 @@ export function CartDetail() {
                       "POST",
                       { mode, idempotency_key: `${attempt}:${mode}` },
                     );
+                    // A successful copy finishes this intent. A later explicit copy
+                    // starts a new one; failed/lost responses retain the same key.
+                    if (mode === "copy") { try { sessionStorage.removeItem(`b2b:cart-draft:${id}`); } catch { /* Optional browser storage. */ } }
                     navigate(`/b2b/draft-orders/${result.draft_order_id}`);
                   } catch (cause) {
                     setError((cause as Error).message);

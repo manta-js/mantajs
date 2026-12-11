@@ -23,13 +23,14 @@ export const ReturnCreate = () => {
     fields: DEFAULT_FIELDS,
   })
 
-  const { order: preview } = useOrderPreview(id!, undefined, {})
+  const { order: preview, isFetchedAfterMount, isFetching, error: previewError } = useOrderPreview(id!, undefined, { refetchOnMount: "always" })
 
   const { mutateAsync: initiateReturn } = useInitiateReturn(order?.id ?? "")
 
   const activeReturnId = useOrderChangeIntent({
     orderId: order?.id === id ? id : undefined,
     preview,
+    previewReady: isFetchedAfterMount && !isFetching && !previewError,
     changeType: "return_request",
     create: async () => {
       const { return: orderReturn } = await initiateReturn({
@@ -52,6 +53,8 @@ export const ReturnCreate = () => {
   const { return: activeReturn } = useReturn(activeReturnId ?? "", undefined, {
     enabled: !!activeReturnId,
   })
+
+  if (previewError) throw previewError
 
   return (
     <RouteFocusModal>

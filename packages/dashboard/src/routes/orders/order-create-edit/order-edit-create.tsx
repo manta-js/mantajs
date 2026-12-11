@@ -20,12 +20,13 @@ export const OrderEditCreate = () => {
     fields: DEFAULT_FIELDS,
   })
 
-  const { order: preview } = useOrderPreview(id!)
+  const { order: preview, isFetchedAfterMount, isFetching, error: previewError } = useOrderPreview(id!, undefined, { refetchOnMount: "always" })
   const { mutateAsync: createOrderEdit } = useCreateOrderEdit(order?.id ?? "")
 
   useOrderChangeIntent({
     orderId: order?.id === id ? id : undefined,
     preview,
+    previewReady: isFetchedAfterMount && !isFetching && !previewError,
     changeType: "edit",
     create: async () => {
       await createOrderEdit({
@@ -43,6 +44,8 @@ export const OrderEditCreate = () => {
       navigate(spacePath(`/orders/${preview!.id}`), { replace: true })
     },
   })
+
+  if (previewError) throw previewError
 
   return (
     <RouteFocusModal>

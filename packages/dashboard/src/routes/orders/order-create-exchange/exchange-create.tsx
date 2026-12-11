@@ -21,12 +21,13 @@ export const ExchangeCreate = () => {
     fields: DEFAULT_FIELDS,
   })
 
-  const { order: preview } = useOrderPreview(id!)
+  const { order: preview, isFetchedAfterMount, isFetching, error: previewError } = useOrderPreview(id!, undefined, { refetchOnMount: "always" })
   const { mutateAsync: createExchange } = useCreateExchange(order?.id ?? "")
 
   const activeExchangeId = useOrderChangeIntent({
     orderId: order?.id === id ? id : undefined,
     preview,
+    previewReady: isFetchedAfterMount && !isFetching && !previewError,
     changeType: "exchange",
     create: async () => {
       const { exchange: createdExchange } = await createExchange({
@@ -53,6 +54,8 @@ export const ExchangeCreate = () => {
   const { return: orderReturn } = useReturn(exchange?.return_id!, undefined, {
     enabled: !!exchange?.return_id,
   })
+
+  if (previewError) throw previewError
 
   return (
     <RouteFocusModal>

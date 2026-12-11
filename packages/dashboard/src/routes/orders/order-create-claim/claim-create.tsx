@@ -21,12 +21,13 @@ export const ClaimCreate = () => {
     fields: DEFAULT_FIELDS,
   })
 
-  const { order: preview } = useOrderPreview(id!)
+  const { order: preview, isFetchedAfterMount, isFetching, error: previewError } = useOrderPreview(id!, undefined, { refetchOnMount: "always" })
   const { mutateAsync: createClaim } = useCreateClaim(order?.id ?? "")
 
   const activeClaimId = useOrderChangeIntent({
     orderId: order?.id === id ? id : undefined,
     preview,
+    previewReady: isFetchedAfterMount && !isFetching && !previewError,
     changeType: "claim",
     create: async () => {
       const { claim: createdClaim } = await createClaim({
@@ -53,6 +54,8 @@ export const ClaimCreate = () => {
   const { return: orderReturn } = useReturn(claim?.return_id!, undefined, {
     enabled: !!claim?.return_id,
   })
+
+  if (previewError) throw previewError
 
   return (
     <RouteFocusModal>

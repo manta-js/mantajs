@@ -35,7 +35,7 @@ const result = await build({
       : args.path === "react-router-dom" ? "export const useParams=()=>({id:globalThis.__rmaIntentHost.order.id});export const useNavigate=()=>{const host=globalThis.__rmaIntentHost;return (...args)=>host.navigate(...args)};"
       : args.path === "react-i18next" ? "export const useTranslation=()=>({t:key=>key});"
       : args.path === "@medusajs/ui" ? "export const toast={error:value=>globalThis.__rmaIntentHost.toast(value)};"
-      : args.path === "orders" ? "export const useOrder=()=>({order:globalThis.__rmaIntentHost.order});export const useOrderPreview=()=>({order:globalThis.__rmaIntentHost.preview});"
+      : args.path === "orders" ? "export const useOrder=()=>({order:globalThis.__rmaIntentHost.order});export const useOrderPreview=()=>({order:globalThis.__rmaIntentHost.preview,isFetchedAfterMount:globalThis.__rmaIntentHost.previewFetched,isFetching:globalThis.__rmaIntentHost.previewFetching});"
       : args.path === "returns" ? "export const useInitiateReturn=()=>{const host=globalThis.__rmaIntentHost;return {mutateAsync:body=>host.create('return_request',body)}};export const useReturn=(id,_,options)=>({return:id&&options.enabled?{id}:undefined});"
       : args.path === "claims" ? "export const useCreateClaim=()=>{const host=globalThis.__rmaIntentHost;return {mutateAsync:body=>host.create('claim',body)}};export const useClaim=(id,_,options)=>({claim:id&&options.enabled?{id,return_id:id+'_return'}:undefined});"
       : args.path === "exchanges" ? "export const useCreateExchange=()=>{const host=globalThis.__rmaIntentHost;return {mutateAsync:body=>host.create('exchange',body)}};export const useExchange=(id,_,options)=>({exchange:id&&options.enabled?{id,return_id:id+'_return'}:undefined});"
@@ -56,6 +56,8 @@ stop()
 class IntentHost {
   order: { id: string }
   preview: Preview | undefined
+  previewFetched = true
+  previewFetching = false
   writes = 0
   requests: { flow: Flow; body: Record<string, unknown> }[] = []
   notifications: unknown[] = []
@@ -106,7 +108,7 @@ class IntentHost {
     this.cursor = 0
     this.effectCursor = 0
     globalThis.__rmaIntentHost = this
-    return creators.useOrderChangeIntent(options)
+    return creators.useOrderChangeIntent({previewReady:true,...options})
   }
   commit() {
     for (const { index, effect } of this.pending.splice(0)) {
@@ -319,5 +321,20 @@ test("an order still loading has no intent or active result", async () => {
   }
   await settle()
   assert.equal(calls, 0)
+  host.unmount()
+})
+
+for (const current of cases) test(`${current.flow}: a warm stale preview is ignored until the mounted route receives its fresh preview`,async()=>{
+  const host=new IntentHost()
+  host.preview={id:"order_A",order_change:{change_type:current.flow,...(current.field?{[current.field]:"obsolete_change"}:{})}}
+  host.previewFetched=false;host.previewFetching=true
+  host.mount(current.component);host.replayEffects();await settle()
+  assert.equal(host.requests.length,0);assert.deepEqual(host.navigations,[])
+  assert.equal(form(host.render(current.component)),undefined)
+  host.preview={id:"order_A",order_change:null};host.previewFetched=true;host.previewFetching=false
+  host.mount(current.component);host.replayEffects();await settle()
+  assert.equal(host.requests.length,1)
+  const opened=form(host.render(current.component));assert.ok(opened)
+  if(current.entity)assert.notEqual(opened[current.entity].id,"obsolete_change")
   host.unmount()
 })

@@ -20,6 +20,7 @@ type Attempt = { result: Promise<Outcome>; notified: boolean }
 export function useOrderChangeIntent({
   orderId,
   preview,
+  previewReady,
   changeType,
   create,
   onActiveChange,
@@ -27,6 +28,7 @@ export function useOrderChangeIntent({
 }: {
   orderId?: string
   preview?: Preview | null
+  previewReady: boolean
   changeType: ChangeType
   create: () => Promise<string | void>
   onActiveChange: () => void | Promise<void>
@@ -39,7 +41,7 @@ export function useOrderChangeIntent({
   callbacks.current = { key, create, onActiveChange, onError }
 
   useEffect(() => {
-    if (!key || !preview || preview.id !== orderId) return
+    if (!key || !previewReady || !preview || preview.id !== orderId) return
     let live = true
     let attempt = attempts.current.get(key)
     if (!attempt) {
@@ -87,7 +89,7 @@ export function useOrderChangeIntent({
       // creation or leave an unhandled asynchronous rejection behind it.
     })
     return () => { live = false }
-  }, [key, orderId, preview, changeType])
+  }, [key, orderId, preview, previewReady, changeType])
 
   return active && active.key === key ? active.id : undefined
 }

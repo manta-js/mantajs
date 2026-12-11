@@ -8,7 +8,7 @@ test("Company identity replaces native Customer rows inside the existing native 
   const adapted = adaptCoreOrders(file.pathname, source, "/core");
   assert.ok(adapted.includes("<OrderCompanyIdentity order={order} />"));
   assert.ok(!adapted.includes("<CustomerInfo.ID"));
-  for (const token of ['<CustomerInfo.Addresses data={order} />', 'permissions={["customer:read", "customer_address:read"]}', 'to: "shipping-address"', 'to: "billing-address"', 'to: `email`', 'if (canUpdateOrders && canReadContact)', 'const canTransfer = false']) assert.ok(adapted.includes(token), token);
+  for (const token of ['<CustomerInfo.Addresses data={order} />', 'permissions={["customer:read", "customer_address:read"]} requireAll', 'to: "shipping-address"', 'to: "billing-address"', 'to: `email`', 'if (canUpdateOrders && canReadContact)', 'const canTransfer = false']) assert.ok(adapted.includes(token), token);
 });
 test("native drift refuses generation and unrelated screens are unchanged", () => {
   assert.throws(() => adaptCoreOrders(file.pathname, "changed native source", "/core"), /Native Orders adaptation changed/);
