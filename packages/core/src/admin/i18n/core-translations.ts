@@ -1,5 +1,9 @@
 export const coreTranslations = {
   "en": {
+    "reservations": "Reservations",
+    "inventory_item": "Inventory item",
+    "quantity": "Quantity",
+    "stock_reserved_for_company_orders": "Stock reserved for company orders.",
     "portfolio": "Portfolio",
     "my_portfolio": "My portfolio",
     "my_companies": "My companies",
@@ -269,6 +273,10 @@ export const coreTranslations = {
     "activate_company_question": "Activate company?"
   },
   "fr": {
+    "reservations": "Réservations",
+    "inventory_item": "Article en stock",
+    "quantity": "Quantité",
+    "stock_reserved_for_company_orders": "Stock réservé aux commandes des entreprises.",
     "portfolio": "Portefeuille",
     "my_portfolio": "Mon portefeuille",
     "my_companies": "Mes entreprises",

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { useSearchParams, Link } from "react-router-dom";
 import { Button, Container, Heading, Input, Label, Text, createDataTableColumnHelper, usePrompt } from "@medusajs/ui";
-import { InvitationActorCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
+import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
 import { RemoteTable } from "../../../components/table";
 import { api, useResource, date, type Row } from "../../../lib/api";
 const column = createDataTableColumnHelper<Row>();
@@ -67,15 +67,15 @@ const Invitations = () => {
       collection="invitations" pageSize={20} refreshKey={revision}
       enableSorting filters={invitationStatusFilter()}
       columns={[
-        column.accessor("email", { header: () => coreLabel("Recipient"), enableSorting: true, cell: ({ getValue }) => <Text size="small" weight="plus">{getValue()}</Text> }),
-        column.display({ id: "issuer", header: () => coreLabel("Created by"), cell: ({ row }) => <InvitationActorCell actor={row.original.issuer} at={row.original.created_at} /> }),
-        column.accessor("token_issued_at", { header: () => coreLabel("Last issued"), enableSorting: true, cell: ({ row }) => <InvitationActorCell actor={row.original.last_issuer} at={row.original.token_issued_at} /> }),
-        column.accessor("status", { header: () => coreLabel("Status"), cell: ({ getValue }) => <InvitationStatusCell status={getValue()} /> }),
-        column.display({ id: "delivery", header: () => coreLabel("Delivery"), cell: ({ row }) => <Text size="small">{coreLabel(deliveryLabels[row.original.delivery_status] || "Unknown")}<span className="text-ui-fg-subtle"> · {coreLabel("{{count}} attempts", { count: row.original.delivery_attempts ?? 0 })}</span>{row.original.delivery_error && <span className="block text-ui-fg-subtle">{deliveryMessage(row.original.delivery_error)}</span>}</Text> }),
-        column.accessor("expires_at", { header: () => coreLabel("Expires"), enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
-        column.accessor("accepted_at", { header: () => coreLabel("Accepted"), enableSorting: true, cell: ({ getValue }) => getValue() ? date(getValue()) : "—" }),
-        column.accessor("revoked_at", { header: () => coreLabel("Revoked by"), enableSorting: true, cell: ({ row }) => row.original.status === "revoked" ? <InvitationActorCell actor={row.original.revoker} at={row.original.revoked_at} /> : "—" }),
-        column.display({ id: "actions", header: () => coreLabel("Actions"), cell: ({ row }) => canUpdate && ["pending", "expired"].includes(row.original.status) ? <div className="flex gap-x-2"><Button size="small" variant="secondary" disabled={busy || !issuanceReady} onClick={() => act(`/admin/b2b/invitations/${row.original.id}/retry`, {})}>{coreLabel("Renew invitation")}</Button><Button size="small" variant="secondary" disabled={busy} onClick={() => act(`/admin/b2b/invitations/${row.original.id}/revoke`, {})}>{coreLabel("Revoke")}</Button></div> : null }),
+        column.accessor("email", { header: coreLabel("Recipient"), enableSorting: true, cell: ({ getValue }) => <InvitationRecipientCell email={getValue()} /> }),
+        column.display({ id: "issuer", header: coreLabel("Created by"), cell: ({ row }) => <InvitationActorCell actor={row.original.issuer} at={row.original.created_at} /> }),
+        column.accessor("token_issued_at", { header: coreLabel("Last issued"), enableSorting: true, cell: ({ row }) => <InvitationActorCell actor={row.original.last_issuer} at={row.original.token_issued_at} /> }),
+        column.accessor("status", { header: coreLabel("Status"), cell: ({ getValue }) => <InvitationStatusCell status={getValue()} /> }),
+        column.display({ id: "delivery", header: coreLabel("Delivery"), cell: ({ row }) => <Text size="small">{coreLabel(deliveryLabels[row.original.delivery_status] || "Unknown")}<span className="text-ui-fg-subtle"> · {coreLabel("{{count}} attempts", { count: row.original.delivery_attempts ?? 0 })}</span>{row.original.delivery_error && <span className="block text-ui-fg-subtle">{deliveryMessage(row.original.delivery_error)}</span>}</Text> }),
+        column.accessor("expires_at", { header: coreLabel("Expires"), enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
+        column.accessor("accepted_at", { header: coreLabel("Accepted"), enableSorting: true, cell: ({ getValue }) => getValue() ? date(getValue()) : "—" }),
+        column.accessor("revoked_at", { header: coreLabel("Revoked by"), enableSorting: true, cell: ({ row }) => row.original.status === "revoked" ? <InvitationActorCell actor={row.original.revoker} at={row.original.revoked_at} /> : "—" }),
+        column.display({ id: "actions", header: coreLabel("Actions"), cell: ({ row }) => canUpdate && ["pending", "expired"].includes(row.original.status) ? <div className="flex gap-x-2"><Button size="small" variant="secondary" disabled={busy || !issuanceReady} onClick={() => act(`/admin/b2b/invitations/${row.original.id}/retry`, {})}>{coreLabel("Renew invitation")}</Button><Button size="small" variant="secondary" disabled={busy} onClick={() => act(`/admin/b2b/invitations/${row.original.id}/revoke`, {})}>{coreLabel("Revoke")}</Button></div> : null }),
       ]}
     />}
   </div>;

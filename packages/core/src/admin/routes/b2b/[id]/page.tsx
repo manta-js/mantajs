@@ -1,4 +1,4 @@
-import { InvitationActorCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
+import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../commerce/company-metadata";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
@@ -496,12 +496,12 @@ const CompanyDetail = () => {
             enableSorting filters={invitationStatusFilter()}
             refreshKey={revision}
             columns={[
-              column.accessor("email", { header: () => coreLabel("Email"), enableSorting: true }),
-              column.display({ id: "issuer", header: () => coreLabel("Created by"), cell: ({ row }) => <InvitationActorCell actor={row.original.issuer} at={row.original.created_at} /> }),
-              column.accessor("token_issued_at", { header: () => coreLabel("Last issued"), enableSorting: true, cell: ({ row }) => <InvitationActorCell actor={row.original.last_issuer} at={row.original.token_issued_at} /> }),
-              column.accessor("status", { header: () => coreLabel("Invitation"), cell: ({ getValue }) => <InvitationStatusCell status={getValue()} /> }),
-              column.accessor("expires_at", { header: () => coreLabel("Expires"), enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
-              column.accessor("revoked_at", { header: () => coreLabel("Revoked by"), enableSorting: true, cell: ({ row }) => row.original.status === "revoked" ? <InvitationActorCell actor={row.original.revoker} at={row.original.revoked_at} /> : "—" }),
+              column.accessor("email", { header: coreLabel("Email"), enableSorting: true, cell: ({ getValue }) => <InvitationRecipientCell email={getValue()} /> }),
+              column.display({ id: "issuer", header: coreLabel("Created by"), cell: ({ row }) => <InvitationActorCell actor={row.original.issuer} at={row.original.created_at} /> }),
+              column.accessor("token_issued_at", { header: coreLabel("Last issued"), enableSorting: true, cell: ({ row }) => <InvitationActorCell actor={row.original.last_issuer} at={row.original.token_issued_at} /> }),
+              column.accessor("status", { header: coreLabel("Invitation"), cell: ({ getValue }) => <InvitationStatusCell status={getValue()} /> }),
+              column.accessor("expires_at", { header: coreLabel("Expires"), enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
+              column.accessor("revoked_at", { header: coreLabel("Revoked by"), enableSorting: true, cell: ({ row }) => row.original.status === "revoked" ? <InvitationActorCell actor={row.original.revoker} at={row.original.revoked_at} /> : "—" }),
             ]}
             actions={<Button size="small" variant="secondary" asChild><Link to={`/b2b/invitations?company_id=${company.id}`}>{coreLabel("Manage invitations")}</Link></Button>}
           />

@@ -1,12 +1,13 @@
+import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, useNavigate } from "react-router-dom";
 import { RemoteTable } from "../../../components/table";
 import { date, type Row } from "../../../lib/api";
 
 const helper = createDataTableColumnHelper<Row>();
-const columns = [
+const createColumns = () => [
   helper.accessor("inventory_item", {
-    header: "Inventory item",
+    header: coreLabel("Inventory item"),
     cell: ({ row }) => (
       <Link
         className="hover:underline"
@@ -18,24 +19,25 @@ const columns = [
       </Link>
     ),
   }),
-  helper.accessor("quantity", { header: "Quantity", enableSorting: true }),
-  helper.accessor("description", { header: "Description" }),
+  helper.accessor("quantity", { header: coreLabel("Quantity"), enableSorting: true }),
+  helper.accessor("description", { header: coreLabel("Description") }),
   helper.accessor("created_at", {
-    header: "Created",
+    header: coreLabel("Created"),
     enableSorting: true,
     cell: ({ getValue }) => date(getValue()),
   }),
 ];
 
 const Reservations = () => {
+  useCoreLocale();
   const navigate = useNavigate();
   return (
     <RemoteTable
       path="/admin/b2b/reservations"
       collection="reservations"
-      title="Reservations"
-      description="Stock reserved for company orders."
-      columns={columns}
+      title={coreLabel("Reservations")}
+      description={coreLabel("Stock reserved for company orders.")}
+      columns={createColumns()}
       enableSorting
       pageSize={20}
       onRowClick={(row) => navigate(`/b2b/reservations/${row.id}`)}
@@ -45,4 +47,4 @@ const Reservations = () => {
 
 export default Reservations;
 
-export const handle = { breadcrumb: () => "Reservations" };
+export const handle = { breadcrumb: () => coreLabel("Reservations") };

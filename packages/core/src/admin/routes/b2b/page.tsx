@@ -13,9 +13,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { ErrorState, RemoteTable } from "../../components/table";
 import { date, Row, useResource } from "../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
-const columns = [
+const createColumns = () => [
   helper.accessor("name", {
-    header: () => coreLabel("Company"),
+    header: coreLabel("Company"),
     enableSorting: true,
     cell: ({ row }) => (
       <Link
@@ -27,7 +27,7 @@ const columns = [
     ),
   }),
   helper.accessor("status", {
-    header: () => coreLabel("Status"),
+    header: coreLabel("Status"),
     enableSorting: true,
     cell: ({ getValue }) => (
       <StatusBadge color={getValue() === "active" ? "green" : "orange"}>
@@ -36,31 +36,31 @@ const columns = [
     ),
   }),
   helper.accessor("country_code", {
-    header: () => coreLabel("Country"),
+    header: coreLabel("Country"),
     cell: ({ getValue }) =>
       getFormattedCountry(getValue()?.toLowerCase()) || "—",
   }),
   helper.accessor("city", {
-    header: () => coreLabel("City"),
+    header: coreLabel("City"),
     cell: ({ getValue }) => getValue() || "—",
   }),
   helper.accessor("currency_code", {
-    header: () => coreLabel("Currency"),
+    header: coreLabel("Currency"),
     enableSorting: true,
     cell: ({ getValue }) => String(getValue()).toUpperCase(),
   }),
   helper.accessor("buyer_count", {
-    header: () => coreLabel("Employees"),
+    header: coreLabel("Employees"),
     align: "right",
     cell: ({ getValue }) => getValue() ?? 0,
   }),
   helper.accessor("order_count", {
-    header: () => coreLabel("Orders"),
+    header: coreLabel("Orders"),
     align: "right",
     cell: ({ getValue }) => getValue() ?? 0,
   }),
   helper.accessor("created_at", {
-    header: () => coreLabel("Created"),
+    header: coreLabel("Created"),
     enableSorting: true,
     sortAscLabel: coreLabel("Oldest first"),
     sortDescLabel: coreLabel("Newest first"),
@@ -133,7 +133,7 @@ const CompaniesPage = () => {
         collection="companies"
         title={coreLabel("Companies")}
         description={coreLabel("Search by company, employee, email or city. Location filters use the billing address.")}
-        columns={columns}
+        columns={createColumns()}
         filters={filters}
         enableSorting
         enableColumnVisibility

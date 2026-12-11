@@ -8,9 +8,9 @@ import { CompanyGroupEditor } from "../../../components/company-group-editor";
 import { RemoteTable } from "../../../components/table";
 import { date, Row } from "../../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
-const columns = [
+const createColumns = () => [
   helper.accessor("name", {
-    header: () => coreLabel("Company group"),
+    header: coreLabel("Company group"),
     enableSorting: true,
     cell: ({ row }) => (
       <Link
@@ -22,11 +22,11 @@ const columns = [
     ),
   }),
   helper.accessor("description", {
-    header: () => coreLabel("Description"),
+    header: coreLabel("Description"),
     cell: ({ getValue }) => getValue() || "—",
   }),
   helper.accessor("created_at", {
-    header: () => coreLabel("Created"),
+    header: coreLabel("Created"),
     enableSorting: true,
     cell: ({ getValue }) => date(getValue()),
   }),
@@ -42,7 +42,7 @@ const CompanyGroups = () => {
         description={coreLabel("Group companies to target price lists and promotions.")}
         path="/admin/b2b/company-groups"
         collection="company_groups"
-        columns={columns}
+        columns={createColumns()}
         enableSorting
         pageSize={20}
         onRowClick={(row) => navigate(`/b2b/company-groups/${row.id}`)}
