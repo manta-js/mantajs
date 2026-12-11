@@ -120,7 +120,7 @@ async function assertBillingAvailable(
 export async function companies(req: MedusaRequest, res: MedusaResponse) {
   const svc = core(req.scope);
   if (req.method === "GET") {
-    const { limit, offset } = pagination(req);
+    const { limit, offset } = pagination(req.query);
     const query = req.query || {},
       filters: Record<string, unknown> = {};
     if (query.status) {
@@ -296,7 +296,7 @@ export async function addresses(req: MedusaRequest, res: MedusaResponse) {
     company_id = req.params.company_id;
   await svc.retrieveCompany(company_id);
   if (req.method === "GET") {
-    const { limit, offset } = pagination(req),
+    const { limit, offset } = pagination(req.query),
       kind = req.query?.kind;
     if (kind && kind !== "billing" && kind !== "shipping")
       invalid("Unknown address kind");
@@ -352,7 +352,7 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
     company_id = req.params.company_id;
   await svc.retrieveCompany(company_id);
   if (req.method === "GET") {
-    const { limit, offset } = pagination(req);
+    const { limit, offset } = pagination(req.query);
     const [rows, count] = await svc.listAndCountBuyers(
       { company_id, active: true },
       { take: limit, skip: offset, order: { created_at: "ASC" } },

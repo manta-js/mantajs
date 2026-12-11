@@ -250,38 +250,27 @@ const CompanyDetail = () => {
   const employeeColumns = useMemo(
     () => [
       column.display({
-        id: "employee",
-        header: "Buyer",
-        cell: ({ row }) => (
-          <Link
-            to={`/b2b/buyers/${row.original.customer_id}`}
-            className="hover:underline"
-          >
-            {personName(row.original.customer)}
-          </Link>
-        ),
+        id: "email", header: "Email",
+        cell: ({ row }) => <Link className="hover:underline" to={`/b2b/buyers/${row.original.customer_id}`}>{row.original.customer?.email || "—"}</Link>,
       }),
       column.display({
-        id: "email",
-        header: "Email",
-        cell: ({ row }) => row.original.customer?.email || "—",
+        id: "name", header: "Name",
+        cell: ({ row }) => [row.original.customer?.first_name, row.original.customer?.last_name].filter(Boolean).join(" ") || "—",
       }),
       column.display({
-        id: "account",
-        header: "Account",
-        cell: ({ row }) => {
-          const registered = row.original.customer?.has_account;
-          return registered === true
-            ? "Registered"
-            : registered === false
-              ? "No store account"
-              : "—";
-        },
+        id: "account", header: "Account",
+        cell: ({ row }) => row.original.customer?.has_account === true
+          ? <StatusBadge color="green">Registered</StatusBadge>
+          : row.original.customer?.has_account === false
+            ? <StatusBadge color="orange">Guest</StatusBadge> : "—",
+      }),
+      column.accessor("invitation_status", {
+        header: "Invitation",
+        cell: ({ getValue }) => getValue() ? <StatusBadge>{String(getValue())}</StatusBadge> : "—",
       }),
       column.display({
-        id: "access",
-        header: "Access",
-        cell: () => <StatusBadge color="green">Can purchase</StatusBadge>,
+        id: "created_at", header: "First seen",
+        cell: ({ row }) => date(row.original.customer?.created_at),
       }),
       column.display({
         id: "actions",
@@ -532,6 +521,22 @@ const CompanyDetail = () => {
                 </Button>
               </div>
             }
+          />
+          <RemoteTable
+            path={base + "/invitations"}
+            collection="invitations"
+            title="Team invitations"
+            description="People who have been invited to join this company. Invitations and active memberships are tracked separately."
+            pageSize={20}
+            enableSearch={false}
+            refreshKey={revision}
+            columns={[
+              column.accessor("email", { header: "Email" }),
+              column.accessor("status", { header: "Invitation", cell: ({ getValue }) => <StatusBadge>{String(getValue())}</StatusBadge> }),
+              column.accessor("created_at", { header: "Created", cell: ({ getValue }) => date(getValue()) }),
+              column.accessor("expires_at", { header: "Expires", cell: ({ getValue }) => date(getValue()) }),
+            ]}
+            actions={<Button size="small" variant="secondary" asChild><Link to={`/b2b/invitations?company_id=${company.id}`}>Manage invitations</Link></Button>}
           />
           <RemoteTable
             path={base + "/addresses?kind=shipping"}
