@@ -22,9 +22,9 @@ export function adaptCoreDraftRuntime(source: string, native: string, core: stri
   adapted = adaptReportedDraftMutationErrors(adapted);
   adapted = adaptNativeDraftEditInitiation(adapted);
   adapted = rewriteCoreDraftHooks(adapted, native, core);
-  adapted = adaptCoreDraftManagement(adapted);
-  return adaptNativeDraftItemsSave(
+  adapted = adaptNativeDraftItemsSave(
     adapted,
     path.join(core, "draft-item-editor-context.tsx"),
   );
+  return adaptCoreDraftManagement(adapted);
 }
