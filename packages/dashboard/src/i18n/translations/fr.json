@@ -4167,7 +4167,9 @@
       "groupCount_one": "{{count}} groupe d’entreprises",
       "groupCount_other": "{{count}} groupes d’entreprises",
       "legacyTitle": "Ancienne condition de groupe de clients",
-      "legacyHint": "Cette condition existante reste active. Elle est en lecture seule pour les offres professionnelles ; supprimez-la explicitement pour ne plus l’appliquer."
+      "legacyHint": "Cette condition existante reste active. Elle est en lecture seule pour les offres professionnelles ; supprimez-la explicitement pour ne plus l’appliquer.",
+      "legacyGroupCount_one": "{{count}} groupe de clients existant",
+      "legacyGroupCount_other": "{{count}} groupes de clients existants"
     },
     "buyers": {
       "companies": "Entreprise",

@@ -23,6 +23,8 @@ export const offerTranslations = {
     "groupCount_one": "{{count}} company group",
     "groupCount_other": "{{count}} company groups",
     "legacyTitle": "Legacy Customer group condition",
+    "legacyGroupCount_one": "{{count}} existing Customer group",
+    "legacyGroupCount_other": "{{count}} existing Customer groups",
     "legacyHint": "This existing condition still applies. It is read only for business offers; remove it explicitly to stop applying it."
   },
   "fr": {
@@ -48,6 +50,8 @@ export const offerTranslations = {
     "groupCount_one": "{{count}} groupe d’entreprises",
     "groupCount_other": "{{count}} groupes d’entreprises",
     "legacyTitle": "Ancienne condition de groupe de clients",
+    "legacyGroupCount_one": "{{count}} groupe de clients existant",
+    "legacyGroupCount_other": "{{count}} groupes de clients existants",
     "legacyHint": "Cette condition existante reste active. Elle est en lecture seule pour les offres professionnelles ; supprimez-la explicitement pour ne plus l’appliquer."
   }
 } as const;

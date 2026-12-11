@@ -4153,7 +4153,9 @@
       "groupCount_one": "{{count}} company group",
       "groupCount_other": "{{count}} company groups",
       "legacyTitle": "Legacy Customer group condition",
-      "legacyHint": "This existing condition still applies. It is read only for business offers; remove it explicitly to stop applying it."
+      "legacyHint": "This existing condition still applies. It is read only for business offers; remove it explicitly to stop applying it.",
+      "legacyGroupCount_one": "{{count}} existing Customer group",
+      "legacyGroupCount_other": "{{count}} existing Customer groups"
     }
   }
 }

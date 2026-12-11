@@ -1,3 +1,4 @@
+import { priceListConfigurationRules } from "../../../../../lib/commerce-space/price-list-configuration"
 import { useCommerceSpace } from "../../../../../providers/commerce-space-provider"
 import { useOfferTargeting } from "../../../../../hooks/use-offer-targeting"
 import { useEffect } from "react"
@@ -42,6 +43,7 @@ const PriceListConfigurationSchema = z.object({
     })
   ),
   company_availability_changed: z.boolean().optional(),
+  remove_legacy_customer_group_rule: z.boolean(),
 })
 
 const STACKED_MODAL_ID = "cg"
@@ -62,6 +64,7 @@ export const PriceListConfigurationForm = ({
       starts_at: priceList.starts_at ? new Date(priceList.starts_at) : null,
       customer_group_id: customerGroups,
       company_availability_changed: false,
+      remove_legacy_customer_group_rule: false,
     },
     resolver: zodResolver(PriceListConfigurationSchema),
   })
@@ -98,30 +101,22 @@ export const PriceListConfigurationForm = ({
     setIsOpen(STACKED_MODAL_ID, false)
   }
 
+  const legacyGroupCount = priceList.rules?.["customer.groups.id"]?.length || 0
+  const removeLegacy = form.watch("remove_legacy_customer_group_rule")
   const { mutateAsync } = useUpdatePriceList(priceList.id)
 
   const handleSubmit = form.handleSubmit(async (values) => {
     const groupIds = values.customer_group_id.map((group) => group.id)
-    const rules = { ...priceList.rules } // preserve other rules set on the PL
-
-    if (groupIds.length) {
-      rules["customer.groups.id"] = groupIds
-    } else {
-      delete rules["customer.groups.id"]
-    }
-
-    // Managed Company rules are preserved server-side; never round-trip them
-    // through the generic native rule editor.
-    for (const key of ["company_id", "company_group_ids", "commerce_type"])
-      delete rules[key]
-    if (space === "b2b") delete rules["customer.groups.id"]
+    const rules = priceListConfigurationRules(
+      space, priceList.rules, groupIds, values.remove_legacy_customer_group_rule,
+    )
 
     try {
       await targeting.preflight()
       await mutateAsync({
         starts_at: values.starts_at?.toISOString() || null,
         ends_at: values.ends_at?.toISOString() || null,
-        rules: rules,
+        ...(rules === undefined ? {} : { rules }),
       })
       const destination = await targeting.save()
       toast.success(t("priceLists.configuration.edit.successToast"))
@@ -197,7 +192,15 @@ export const PriceListConfigurationForm = ({
             }}
           />
           <Divider />
-          {space === "b2b" ? targeting.fields : (
+          {space === "b2b" ? <>
+            {targeting.fields}
+            {legacyGroupCount > 0 && !removeLegacy && <div className="flex flex-col gap-y-2 rounded-xl border border-ui-border-base bg-ui-bg-subtle px-4 py-3">
+              <Text size="small" weight="plus">{t("b2b.offers.legacyTitle")}</Text>
+              <Text size="small">{t("b2b.offers.legacyGroupCount", { count: legacyGroupCount })}</Text>
+              <Text size="small" className="text-ui-fg-subtle">{t("b2b.offers.legacyHint")}</Text>
+              <div><Button type="button" size="small" variant="secondary" onClick={() => form.setValue("remove_legacy_customer_group_rule", true, { shouldDirty: true })}>{t("actions.remove")}</Button></div>
+            </div>}
+          </> : (
           <Form.Field
             control={form.control}
             name="customer_group_id"

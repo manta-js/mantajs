@@ -17778,6 +17778,12 @@
             },
             "legacyHint": {
               "type": "string"
+            },
+            "legacyGroupCount_one": {
+              "type": "string"
+            },
+            "legacyGroupCount_other": {
+              "type": "string"
             }
           },
           "required": [

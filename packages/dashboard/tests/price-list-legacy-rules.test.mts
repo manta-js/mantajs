@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { priceListConfigurationRules } from "../src/lib/commerce-space/price-list-configuration.mts"
+import { priceListConfigurationRules } from "../src/lib/commerce-space/price-list-configuration.ts"
 
 const legacy = { "customer.groups.id": ["personal_group"], company_id: ["company"], commerce_type: ["b2b"], "sales_channel_id": ["channel"] }
 test("a business dates or Company availability edit does not replace existing price-list rules", () => {
