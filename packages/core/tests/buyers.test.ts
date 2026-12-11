@@ -159,7 +159,7 @@ test("expired pending member invitation is shown as expired and an empty page av
 });
 
 test("Company Buyer search reaches the database before count and pagination", async () => {
- const { buyers } = await import("../src/lib/admin");
+ const { buyers } = await import("../src/lib/admin.js");
  const { RawQueryFragment } = await import("@medusajs/framework/mikro-orm/core");
  let response: any;
  await buyers({ method: "GET", params: { company_id: "company_A" }, query: { q: "Alex", limit: "10", offset: "20" }, scope: { resolve: () => ({
