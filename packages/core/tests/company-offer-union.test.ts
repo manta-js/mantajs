@@ -11,8 +11,8 @@ import { Migration20261211120000 } from "../src/modules/b2b-core/migrations/Migr
 
 // Evaluate the actual pinned native engine: a test implementation of OR would
 // hide an attribute/array incompatibility in Medusa's promotion evaluator.
-const require = createRequire(import.meta.url);
-const { areRulesValidForContext } = require(join(dirname(require.resolve("@medusajs/promotion")), "utils/validations/promotion-rule.js"));
+const nativeRequire = createRequire(join(process.cwd(), "package.json"));
+const { areRulesValidForContext } = nativeRequire(join(dirname(nativeRequire.resolve("@medusajs/promotion")), "utils/validations/promotion-rule.js"));
 const rule = (attribute: string, values: string[]) => ({ attribute, operator: "in", values: values.map(value => ({ value })) });
 
 function scope() {
@@ -51,11 +51,14 @@ test("cart pricing and promotion recompute group tokens after membership changes
   const f = scope();
   const cart = { ...f.cart, company_audience: ["company:forged"], metadata: { company_audience: ["company:forged"] } };
   for (const hook of [cartPricingHook, cartPromotionHook]) {
-    assert.deepEqual((await hook({ cart }, { container: f.container })).output.company_audience, ["company:A", "group:resellers"]);
+    const context = (await hook({ cart }, { container: f.container })).output;
+    assert.ok("company_audience" in context, "B2B hook must return its server-owned union context");
+    assert.deepEqual(context.company_audience, ["company:A", "group:resellers"]);
   }
   f.memberships.A = [];
   for (const hook of [cartPricingHook, cartPromotionHook]) {
     const context = (await hook({ cart }, { container: f.container })).output;
+    assert.ok("company_audience" in context, "B2B hook must keep Company targeting after the last group is removed");
     assert.deepEqual(context.company_audience, ["company:A"]);
     assert.equal(areRulesValidForContext([rule("company_audience", ["group:resellers"])], context), false);
   }
