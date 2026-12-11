@@ -8,15 +8,17 @@ declare global {
   var __salesRequests: { calls: string[]; responses: (() => Promise<unknown>)[] };
 }
 const result = await build({
-  stdin: { contents: `export {useSalesPortfolio} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/lib/sales-portfolio.tsx", import.meta.url)))};`, loader: "ts" },
+  stdin: { contents: `export {useSalesPortfolio} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/lib/sales-portfolio.tsx", import.meta.url)))};`, loader: "ts", resolveDir: fileURLToPath(new URL("../src/admin/lib/", import.meta.url)) },
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   plugins: [{ name: "session-and-http-boundaries", setup(builder) {
     builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/ }, args => ({ path: args.path, namespace: "boundary" }));
+    builder.onResolve({ filter: /i18n\/core-labels$/ }, () => ({ path: "labels", namespace: "boundary" }));
     builder.onResolve({ filter: /^\.\/api$/ }, () => ({ path: "api", namespace: "boundary" }));
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
       args.path === "react" ? "export const useState=value=>globalThis.__salesHost.useState(value);export const useEffect=(run,deps)=>globalThis.__salesHost.useEffect(run,deps);"
       : args.path === "react/jsx-runtime" ? "export const jsx=()=>null;export const jsxs=jsx;"
       : args.path === "react-router-dom" ? "export const useSearchParams=()=>[new URLSearchParams(),()=>{}];"
+      : args.path === "labels" ? "export const coreLabel=value=>value;export const useCoreLocale=()=>{};"
       : args.path === "@medusajs/ui" ? "export const Badge=()=>null;export const Text=()=>null;export const Select={};export const createDataTableColumnHelper=()=>({});"
       : "export const api=path=>{globalThis.__salesRequests.calls.push(path);const next=globalThis.__salesRequests.responses.shift();if(!next)throw Error('Unexpected request '+path);return next();};",
     }));

@@ -1,3 +1,4 @@
+import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { probeSalesCapability } from "./sales-capability";
 import { useEffect, useState } from "react";
 import { Badge, Select, Text, createDataTableColumnHelper } from "@medusajs/ui";
@@ -61,7 +62,7 @@ export function useSalesPortfolio(enabled = true) {
       .catch((cause) => {
         if (!live) return;
         if (cause.status === 404 || cause.statusCode === 404) setContext(null);
-        else setError(cause.message || "The portfolio could not be loaded.");
+        else setError(cause.message || coreLabel("The portfolio could not be loaded."));
       })
       .finally(() => live && setLoading(false));
     return () => {
@@ -111,23 +112,24 @@ export function SalesPortfolioFilter({
 }: {
   state: ReturnType<typeof useSalesPortfolio>;
 }) {
+  useCoreLocale();
   if (!state.context) return null;
-  if (state.context.restricted) return <Badge color="blue">My portfolio</Badge>;
+  if (state.context.restricted) return <Badge color="blue">{coreLabel("My portfolio")}</Badge>;
   return (
     <div className="flex items-center gap-2">
       <Text size="small" className="text-ui-fg-subtle">
-        Portfolio
+        {coreLabel("Portfolio")}
       </Text>
       <Select value={state.selected} onValueChange={state.select}>
-        <Select.Trigger className="w-56" aria-label="Portfolio">
+        <Select.Trigger className="w-56" aria-label={coreLabel("Portfolio")}>
           <Select.Value />
         </Select.Trigger>
         <Select.Content>
           {state.context.profile?.active && (
-            <Select.Item value="mine">My companies</Select.Item>
+            <Select.Item value="mine">{coreLabel("My companies")}</Select.Item>
           )}
-          <Select.Item value="all">All companies</Select.Item>
-          <Select.Item value="unassigned">Unassigned companies</Select.Item>
+          <Select.Item value="all">{coreLabel("All companies")}</Select.Item>
+          <Select.Item value="unassigned">{coreLabel("Unassigned companies")}</Select.Item>
           {state.representatives.map((row) => (
             <Select.Item key={row.user_id} value={`user:${row.user_id}`}>
               {representativeName(row.user || row)}
@@ -144,9 +146,7 @@ export function representativeName(person: Record<string, any> = {}) {
     person.name ||
     [person.first_name, person.last_name].filter(Boolean).join(" ") ||
     person.email ||
-    person.user_id ||
-    person.id ||
-    "Former representative"
+    coreLabel("Former representative")
   );
 }
 export function SalesRepresentativesCell({
@@ -156,6 +156,7 @@ export function SalesRepresentativesCell({
   row: Row;
   historical?: boolean;
 }) {
+  useCoreLocale();
   const attribution =
     row.sales_attribution || row.b2b_context?.snapshot?.sales_attribution;
   const representatives = historical
@@ -164,7 +165,7 @@ export function SalesRepresentativesCell({
   if (!Array.isArray(representatives) || !representatives.length)
     return (
       <span className="text-ui-fg-subtle">
-        {historical ? "Unknown" : "Unassigned"}
+        {coreLabel(historical ? "Unknown" : "Unassigned")}
       </span>
     );
   return (
@@ -174,8 +175,8 @@ export function SalesRepresentativesCell({
           const origins = (person.origins || [])
             .map((origin: Row) =>
               origin.type === "direct"
-                ? "Direct"
-                : `Via ${origin.name || origin.group_id}`,
+                ? coreLabel("Direct")
+                : coreLabel("Via {{name}}", { name: origin.name || coreLabel("Company group") }),
             )
             .join(", ");
           return `${representativeName(person)}${origins ? `: ${origins}` : ""}`;
@@ -193,13 +194,13 @@ export function salesPortfolioColumns(
   const helper = createDataTableColumnHelper<Row>();
   return [
     helper.accessor("sales_representatives", {
-      header: "Sales representatives",
+      header: coreLabel("Sales representatives"),
       cell: ({ row }) => <SalesRepresentativesCell row={row.original} />,
     }),
     ...(historical
       ? [
           helper.accessor("sales_attribution", {
-            header: historicalLabel,
+            header: coreLabel(historicalLabel),
             cell: ({ row }) => (
               <SalesRepresentativesCell row={row.original} historical />
             ),
@@ -217,6 +218,7 @@ export function SalesAssignmentSection({
   kind: "companies" | "company-groups";
   id: string;
 }) {
+  useCoreLocale();
   const portfolio = useSalesPortfolio();
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState("");
@@ -259,14 +261,14 @@ export function SalesAssignmentSection({
   return (
     <section
       className="bg-ui-bg-base shadow-elevation-card-rest rounded-lg"
-      aria-label="Sales representatives"
+      aria-label={coreLabel("Sales representatives")}
     >
       <div className="flex flex-col gap-2 px-6 py-4">
-        <Text weight="plus">Sales representatives</Text>
+        <Text weight="plus">{coreLabel("Sales representatives")}</Text>
         <Text size="small" className="text-ui-fg-subtle">
           {kind === "companies"
-            ? "Direct and inherited portfolio assignments."
-            : "Members of this group are included in each assigned portfolio."}
+            ? coreLabel("Direct and inherited portfolio assignments.")
+            : coreLabel("Members of this group are included in each assigned portfolio.")}
         </Text>
       </div>
       {error && (
@@ -279,7 +281,7 @@ export function SalesAssignmentSection({
             className="text-ui-fg-interactive text-sm"
             onClick={() => setVersion((n) => n + 1)}
           >
-            Retry
+            {coreLabel("Retry")}
           </button>
         </div>
       )}
@@ -292,7 +294,7 @@ export function SalesAssignmentSection({
         <div className="flex flex-col gap-3 px-6 pb-4">
           {!rows.length && (
             <Text size="small" className="text-ui-fg-subtle">
-              No representatives assigned.
+              {coreLabel("No representatives assigned.")}
             </Text>
           )}
           {rows.map((row) => {
@@ -313,8 +315,8 @@ export function SalesAssignmentSection({
                     {origins
                       .map((origin: Row) =>
                         origin.type === "direct"
-                          ? "Direct"
-                          : `Via ${origin.name || origin.group_name || origin.group_id}`,
+                          ? coreLabel("Direct")
+                          : coreLabel("Via {{name}}", { name: origin.name || origin.group_name || coreLabel("Company group") }),
                       )
                       .join(", ")}
                   </Text>
@@ -326,7 +328,7 @@ export function SalesAssignmentSection({
                     disabled={busy}
                     onClick={() => mutate(row.user_id)}
                   >
-                    Remove
+                    {coreLabel("Remove")}
                   </button>
                 )}
               </div>
@@ -337,8 +339,8 @@ export function SalesAssignmentSection({
       {!portfolio.context.restricted && (
         <div className="flex flex-wrap items-center gap-3 px-6 pb-4">
           <Select value={selected} onValueChange={setSelected}>
-            <Select.Trigger aria-label="Assign representative" className="w-56">
-              <Select.Value placeholder="Select representative" />
+            <Select.Trigger aria-label={coreLabel("Assign representative")} className="w-56">
+              <Select.Value placeholder={coreLabel("Select representative")} />
             </Select.Trigger>
             <Select.Content>
               {portfolio.representatives
@@ -356,7 +358,7 @@ export function SalesAssignmentSection({
             disabled={!selected || busy}
             onClick={() => mutate()}
           >
-            Assign representative
+            {coreLabel("Assign representative")}
           </button>
         </div>
       )}
