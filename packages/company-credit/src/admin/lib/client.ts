@@ -1,0 +1,18 @@
+type SdkFetch = <T>(path: string, init: { method: string; body?: unknown }) => Promise<T>;
+type AdminWindow = Window & { __sdk?: { client?: { fetch?: SdkFetch } } };
+
+export async function creditApi<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const fetchWithSdk = (window as AdminWindow).__sdk?.client?.fetch;
+  if (fetchWithSdk) return fetchWithSdk<T>(path, { method, ...(body ? { body } : {}) });
+  const response = await fetch(path, { method, credentials: "include", headers: { "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const data: unknown = response.status === 204 ? {} : await response.json();
+  if (!response.ok) {
+    const message = typeof data === "object" && data !== null && "message" in data ? data.message : undefined;
+    throw new Error(typeof message === "string" && message ? message : `Request failed (${response.status})`);
+  }
+  return data as T;
+}
+export function money(value: unknown, currency: string) {
+  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(Number(value ?? 0));
+}
+export const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));

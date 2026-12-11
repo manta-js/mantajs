@@ -1,0 +1,54 @@
+{
+  "name": "@mantajs/company-credit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Company credit accounts (Company + currency) settling Manta Core ^1.1.0 carts on Medusa 2.23.1",
+  "files": [
+    ".medusa/server",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./workflows": "./.medusa/server/src/workflows/index.js",
+    "./lib/extension": "./.medusa/server/src/lib/extension.js",
+    "./admin": {
+      "import": "./.medusa/server/src/admin/index.mjs",
+      "require": "./.medusa/server/src/admin/index.js",
+      "default": "./.medusa/server/src/admin/index.js"
+    },
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
+  },
+  "scripts": {
+    "build": "medusa plugin:build && tsc -p tsconfig.types.json",
+    "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json"
+  },
+  "peerDependencies": {
+    "@mantajs/core": "^1.1.0",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/dashboard": "2.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "7.18.5",
+    "@medusajs/icons": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1"
+  },
+  "devDependencies": {
+    "@medusajs/cli": "2.23.1"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/mantajs.git",
+    "directory": "packages/company-credit"
+  }
+}
