@@ -354,7 +354,7 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
     company_id = req.params.company_id;
   await svc.retrieveCompany(company_id);
   if (req.method === "GET") {
-    const { limit, offset } = pagination(req.query);
+    const { limit, offset } = pagination(req);
     const search = String(req.query.q || "").trim();
     const matchingCustomer = search ? raw(alias => `exists (
       select 1 from customer c where c.id = ${alias}.customer_id and c.deleted_at is null
