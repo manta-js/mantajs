@@ -8780,12 +8780,12 @@
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "dc6ad857be7e1bb79b31cdc478054725b31358a09fae21ca160469b7e75fe55a"
+      "manta_sha256": "ba635ddc12fe1b299ad9477ad653bf6aded80a3b3500fee67a8efe5dd790ef4d"
     },
     {
       "path": "i18n/translations/fr.json",
       "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
-      "manta_sha256": "71cc3f680521827b20a109318999c312b396b25b703c48aa18509e107e4d7307"
+      "manta_sha256": "6f2078c8d91b6e63db18ab1b4b81a9fc7225055f5a959d0e1de98ae89fcdc126"
     },
     {
       "path": "i18n/translations/index.ts",
