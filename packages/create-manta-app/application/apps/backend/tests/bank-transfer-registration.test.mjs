@@ -3,11 +3,11 @@ import test from "node:test"
 import { registerBankTransferAccess } from "../src/lib/bank-transfer-registration.ts"
 const path = "/store/bank-transfers/carts/cart_1/payment-session"
 function fixture(keys = ["b2b_core", "bank_transfer"]) {
-  const values = new Map<string, unknown>(keys.map(key => [key, {}]))
+  const values = new Map(keys.map(key => [key, {}]))
   let loads = 0
-  const scope = { hasRegistration: (key: string) => values.has(key), register: (key: string, value: unknown) => { values.set(key, value) } }
+  const scope = { hasRegistration: (key) => values.has(key), register: (key, value) => { values.set(key, value) } }
   const adapter = { assertResourceAccess: async () => {} }
-  const dependencies = { create: (seen: unknown) => { assert.equal(seen, scope); loads++; return adapter }, value: (value: unknown) => value }
+  const dependencies = { create: (seen) => { assert.equal(seen, scope); loads++; return adapter }, value: (value) => value }
   return { scope, dependencies, values, adapter, loads: () => loads }
 }
 test("Company Bank session and later checkout each receive their own adapter", () => {
