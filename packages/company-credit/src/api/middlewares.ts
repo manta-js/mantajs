@@ -5,7 +5,7 @@ const RESOURCE = "company_credit_account";
 const admin = authenticate("user", ["session", "bearer", "api-key"]);
 
 const route = (
-  matcher: string,
+  matcher: string | RegExp,
   method: "GET" | "POST",
   operation: "read" | "create" | "update",
 ): MiddlewareRoute => ({
@@ -18,10 +18,12 @@ const route = (
 // @mantajs/core; every handler still rechecks the customer actor and the active buyer.
 export default defineMiddlewares({
   routes: [
+    { matcher: "/admin/company-credits/settings", method: ["GET"], middlewares: [admin, authorizeAdmin([{ resource: "store", operation: "read" }])] },
+    { matcher: "/admin/company-credits/settings", method: ["POST"], middlewares: [admin, authorizeAdmin([{ resource: "store", operation: "update" }])] },
     route("/admin/company-credits", "GET", "read"),
     route("/admin/company-credits", "POST", "create"),
-    route("/admin/company-credits/:id", "GET", "read"),
-    route("/admin/company-credits/:id", "POST", "update"),
+    route(/^\/admin\/company-credits\/(?!settings(?:\/|$))[^/]+\/?$/, "GET", "read"),
+    route(/^\/admin\/company-credits\/(?!settings(?:\/|$))[^/]+\/?$/, "POST", "update"),
     route("/admin/company-credits/:id/transactions", "GET", "read"),
     route("/admin/company-credits/:id/transactions", "POST", "update"),
   ],

@@ -72,7 +72,9 @@ Store routes live under `/store/b2b/*` (customer authentication by Core). Every 
 | POST | `/store/b2b/companies/:company_id/carts/:cart_id/credit` | Select credit (estimate line, no hold) |
 | DELETE | `/store/b2b/companies/:company_id/carts/:cart_id/credit` | Remove this plugin's line |
 
-Admin pages: `/company-credits` and `/company-credits/:id`.
+Admin pages: `/company-credits`, `/company-credits/:id` and Settings > Company credit (`/settings/company-credit`).
+
+`GET /admin/company-credits/settings` returns `{ enabled: boolean }`; `POST` to the same route accepts exactly `{ enabled: boolean }`. Native `store.read` / `store.update` permissions apply. This is the same persistent setting read by the extension metadata, not a second flag.
 
 ## Limitations
 
