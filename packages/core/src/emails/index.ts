@@ -28,7 +28,7 @@ export async function invitationEmailContent(input: Parameters<typeof CompanyInv
 export function invitationEmailFrom(env: Readonly<Record<string, string | undefined>> = process.env): string | undefined {
   const from = env.MANTA_EMAIL_FROM;
   if (from === undefined || from === "") return undefined;
-  if (from !== from.trim() || /[\u0000-\u001f\u007f]/.test(from) || !/^[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(from) && !/^[^<>]+<[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+>$/.test(from))
+  if (from !== from.trim() || /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(from) || /[",;()\\]/.test(from) || !/^[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(from) && !/^[^<>]+<[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+>$/.test(from))
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "MANTA_EMAIL_FROM must be a sender email or Name <email> without control characters");
   return from;
 }

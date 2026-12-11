@@ -51,7 +51,7 @@ test("optional Resend provider maps rendered content and stable native notificat
   globalThis.fetch = async (url: any, init: any) => { calls.push({ url, init }); return new Response('{"id":"resend-one"}', { status: 200 }); };
   try {
     const provider = new ResendNotificationProvider({}, { api_key: "private-key", from: "Merchant <merchant@example.test>" });
-    const notification = { id: "noti_123", channel: "email", to: "member@example.test", template: "legacy-template", content: { subject: "Invitation", html: "<p>Hello</p>" } };
+    const notification = { id: "noti_123", from: "Cloud <cloud@example.test>", channel: "email", to: "member@example.test", template: "legacy-template", content: { subject: "Invitation", html: "<p>Hello</p>" } };
     assert.deepEqual(await provider.send(notification), { id: "resend-one" }); await provider.send(notification);
     assert.equal(calls[0].url, "https://api.resend.com/emails"); assert.equal(calls[0].init.headers["Idempotency-Key"], "noti_123"); assert.equal(calls[1].init.headers["Idempotency-Key"], "noti_123");
     assert.deepEqual(JSON.parse(calls[0].init.body), { from: "Merchant <merchant@example.test>", to: ["member@example.test"], subject: "Invitation", html: "<p>Hello</p>" });
@@ -70,7 +70,7 @@ test("Cloud sender is explicit, validated, and does not use Resend credentials i
   assert.equal(invitationEmailFrom({}), undefined);
   assert.equal(invitationEmailFrom({ RESEND_FROM_EMAIL: "resend@example.test" }), undefined);
   assert.equal(invitationEmailFrom({ MANTA_EMAIL_FROM: "Shop <shop@example.test>" }), "Shop <shop@example.test>");
-  for (const from of ["bad", " shop@example.test", "shop@example.test\r\nBcc: other@example.test", "https://example.test"])
+  for (const from of ["bad", " shop@example.test", "shop@example.test\r\nBcc: other@example.test", "https://example.test", "a, b <x@example.test>", "sender@example.test;other@example.test", "Shop\u2028Name <x@example.test>"])
     assert.throws(() => invitationEmailFrom({ MANTA_EMAIL_FROM: from }), /MANTA_EMAIL_FROM/);
 });
 
