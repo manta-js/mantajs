@@ -52,11 +52,9 @@ export const OrderEditCreateForm = ({
    * FORM
    */
   const form = useForm<CreateOrderEditSchemaType>({
-    defaultValues: () => {
-      return Promise.resolve({
-        note: "",
-        send_notification: false,
-      })
+    defaultValues: {
+      note: "",
+      send_notification: false,
     },
     resolver: zodResolver(OrderEditCreateSchema),
   })
