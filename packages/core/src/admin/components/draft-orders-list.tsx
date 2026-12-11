@@ -16,7 +16,7 @@ export function DraftOrdersList() {
   const location = useLocation();
   const client = useMemo(() => ({ fetch: api }), []);
   const companyFilter = useOrderCompanyFilter(client);
-  const canCreate = ["order:read", "order:create", "region:read", "sales_channel:read"].every(permission => hasPermission(permission));
+  const canCreate = (["order:read", "order:create", "region:read", "sales_channel:read"] as const).every(permission => hasPermission(permission));
   const canReadBuyer = hasPermission("customer:read");
   const column = createDataTableColumnHelper<Row>();
   return <>
@@ -38,7 +38,7 @@ export function DraftOrdersList() {
       columns={[
         column.accessor("display_id", { header: t("orders.fields.displayId"), enableSorting: true, cell: ({ getValue }) => `#${getValue()}` }),
         column.accessor("created_at", { header: t("fields.date"), enableSorting: true, cell: ({ getValue }) => <Text size="small" className="whitespace-nowrap">{date(getValue())}</Text> }),
-        column.display({ id: "company", header: t("b2b.orders.company"), cell: ({ row }) => <Text size="small" className="max-w-56 truncate">{companyOrderIdentity(row.original).company}</Text> }),
+        column.display({ id: "company", header: t("b2b.orders.company"), cell: ({ row }) => <Text size="small" className="max-w-56 truncate">{companyOrderIdentity({ company: row.original.company, b2b_context: row.original.b2b_context }).company}</Text> }),
         ...(canReadBuyer ? [column.display({ id: "customer", header: t("fields.customer"), cell: ({ row }) => <Text size="small" className="max-w-56 truncate">{[row.original.customer?.first_name, row.original.customer?.last_name].filter(Boolean).join(" ") || row.original.customer?.email || row.original.email || "—"}</Text> })] : []),
         column.display({ id: "sales_channel", header: t("fields.salesChannel"), cell: ({ row }) => row.original.sales_channel?.name || "—" }),
         column.display({ id: "region", header: t("fields.region"), cell: ({ row }) => row.original.region?.name || "—" }),
