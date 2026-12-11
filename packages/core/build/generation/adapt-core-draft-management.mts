@@ -5,6 +5,7 @@ const replaceOnce = (source: string, before: string, after: string) => {
 /** Keep preparatory drafts editable; negotiated drafts use their own editor. */
 export function adaptCoreDraftManagement(source: string) {
   let out = 'import { Navigate as CoreManagedDraftNavigate } from "react-router-dom";\n' + source;
+  out = replaceOnce(out, 'const canEditSalesChannel = hasAllPermissions(EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS);', 'const canEditSalesChannel = hasAllPermissions(EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS) && !order.draft_management?.bound;');
   out = replaceOnce(out, 'const canDelete = hasPermission("order:delete");', 'const canDelete = hasPermission("order:delete") && !order.draft_management?.bound;');
   out = replaceOnce(out, 'var Footer = ({ order }) => {', 'var Footer = ({ order }) => {\n  const canConvertCompanyDraft = usePermissions().hasPermission("order:create") && !order.draft_management?.bound;');
   const footerStart = out.indexOf('var Footer = ({ order }) => {');

@@ -15,7 +15,7 @@ test("native Customer draft columns stay in their original positions after Compa
   assert.doesNotMatch(source,/b2b_contact|columns.filter/);
 });
 test("linked draft runtime removes forbidden actions and redirects published drafts to their own editor",()=>{
-  const native='const canDelete = hasPermission("order:delete");\nvar Footer = ({ order }) => {\nreturn /* @__PURE__ */ jsx("div", {});\n};\n// src/admin/routes/draft-orders/[id]/page.tsx\n\treturn /* @__PURE__ */ jsx(LayoutComposer, {\n\t\twidgetsZonePrefix: "draft_order.details",';
+  const native='const canEditSalesChannel = hasAllPermissions(EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS);\nconst canDelete = hasPermission("order:delete");\nvar Footer = ({ order }) => {\nreturn /* @__PURE__ */ jsx("div", {});\n};\n// src/admin/routes/draft-orders/[id]/page.tsx\n\treturn /* @__PURE__ */ jsx(LayoutComposer, {\n\t\twidgetsZonePrefix: "draft_order.details",';
   const adapted=adaptCoreDraftManagement(native);
   assert.ok(adapted.includes('!order.draft_management?.bound'));
   assert.ok(adapted.includes('return !canConvertCompanyDraft ? null'));

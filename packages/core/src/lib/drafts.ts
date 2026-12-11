@@ -250,6 +250,23 @@ export async function validateCompanyDraftSalesChannel(scope: MedusaContainer, s
   if (data.length !== 1 || data[0].id !== salesChannelId || data[0].is_disabled)
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Choose an active sales channel");
 }
+/** A proposal owns its draft channel from preparation onward. This is checked
+ * inside the existing draft/proposition mutation lease on both public paths. */
+export async function assertCompanyDraftSalesChannelMutable(scope: MedusaContainer, draftId: string) {
+  if (!scope.hasRegistration("b2b_proposition_management")) return;
+  const engine = scope.resolve<{ listPropositions?: (filter: Record<string, unknown>, config: Record<string, unknown>) => Promise<{ id: string }[]> }>("b2b_proposition_management");
+  if (typeof engine?.listPropositions !== "function")
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Cannot verify draft negotiation ownership");
+  const linked = await engine.listPropositions({ draft_order_id: draftId }, { take: 1, select: ["id"] });
+  if (!Array.isArray(linked))
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Cannot verify draft negotiation ownership");
+  if (linked.length)
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "Changing a proposal sales channel is not supported; create another proposition",
+      "negotiation_sales_channel_immutable",
+    );
+}
 /** Only Company-owned addresses can replace draft addresses. Attribution/contact provenance stays immutable. */
 export async function updateCompanyDraft(
   req: MedusaRequest,
@@ -257,7 +274,10 @@ export async function updateCompanyDraft(
 ) {
   const binding = await requireCompanyDraft(req.scope, req.params.id);
   const input = body(companyDraftUpdateSchema, req);
-  if (input.sales_channel_id !== undefined) await validateCompanyDraftSalesChannel(req.scope, input.sales_channel_id);
+  if (input.sales_channel_id !== undefined) {
+    await assertCompanyDraftSalesChannelMutable(req.scope, req.params.id);
+    await validateCompanyDraftSalesChannel(req.scope, input.sales_channel_id);
+  }
   const addresses = input.shipping_address_id
     ? await companyAddresses(
         req.scope,

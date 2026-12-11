@@ -218,7 +218,7 @@ Strict DraftCreate: `company_id`, `region_id`, `sales_channel_id`; `customer_id?
 
 Editing schemas, native response envelopes and a lifecycle example are in [native contracts](native-api.md). Do not send the Company creation body to the native Draft controller: the B2B adapter restricts attribution and address updates.
 
-The Company Draft address editor selects an address owned by that Company, or changes the delivery phone. It does not accept a free-form personal address; add or edit the Company address first. Its form requires an address selection or phone change before saving. `sales_channel_id?` is also accepted by DraftUpdate when it identifies an existing active native sales channel; the Company attribution and original placement provenance remain unchanged.
+The Company Draft address editor selects an address owned by that Company, or changes the delivery phone. It does not accept a free-form personal address; add or edit the Company address first. Its form requires an address selection or phone change before saving. `sales_channel_id?` is accepted by DraftUpdate only for a draft that is not linked to a proposition and when it identifies an existing active native sales channel. A linked draft keeps its channel from preparation onward: both the direct Company Draft API and the native negotiation API reject that field, including a no-op resubmission. Create another proposition to use another channel. The Company attribution and original placement provenance remain unchanged.
 
 ### Admin transaction contacts and directory permissions
 
