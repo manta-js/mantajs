@@ -11,14 +11,14 @@ export function CommercialSnapshot({
   const { t } = useTranslation();
   return (
     <Container className="divide-y p-0">
-      <div className="px-6 py-4"><Heading level="h2">{t("b2b.orders.items", "Items")}<Heading></div>
+      <div className="px-6 py-4"><Heading level="h2">{t("b2b.orders.items", "Items")}</Heading></div>
       <div className="overflow-x-auto"><Table>
         <Table.Header>
           <Table.Row>
-            <Table.HeaderCell>{t("b2b.orders.item", "Item")}<Table.HeaderCell>
-            <Table.HeaderCell>{t("b2b.orders.quantity", "Quantity")}<Table.HeaderCell>
-            <Table.HeaderCell>{t("b2b.orders.unitPrice", "Unit price")}<Table.HeaderCell>
-            <Table.HeaderCell>{t("b2b.orders.total", "Total")}<Table.HeaderCell>
+            <Table.HeaderCell>{t("b2b.orders.item", "Item")}</Table.HeaderCell>
+            <Table.HeaderCell>{t("b2b.orders.quantity", "Quantity")}</Table.HeaderCell>
+            <Table.HeaderCell>{t("b2b.orders.unitPrice", "Unit price")}</Table.HeaderCell>
+            <Table.HeaderCell>{t("b2b.orders.total", "Total")}</Table.HeaderCell>
           </Table.Row>
         </Table.Header>
         <Table.Body>
