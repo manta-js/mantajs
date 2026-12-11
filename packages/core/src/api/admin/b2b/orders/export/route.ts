@@ -29,7 +29,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   await validateGetQuery(req, res, error => { validationError = error; });
   if (validationError) throw validationError;
   companyOrderPageBounds(req, res, () => undefined);
-  const { company_id: companyId, format, ...filters } = req.filterableFields;
+  const { company_id: selectedCompany, format, ...filters } = req.filterableFields;
+  const companyId = typeof selectedCompany === "string" ? selectedCompany : undefined;
   const page = req.queryConfig.pagination;
   const pageQuery = { limit: page.take, offset: page.skip, order: req.query.order };
   if (format !== "csv")
