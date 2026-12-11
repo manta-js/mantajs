@@ -16,9 +16,10 @@ declare global { var __invitationMonitoring: { invitations: unknown[]; error?: s
 const result = await build({
   stdin: { resolveDir: fileURLToPath(new URL(".", import.meta.url)), contents: `export * from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {default} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {InvitationAudit} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-audit.tsx", import.meta.url)))}; export {InvitationReceiptView} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-ui.tsx", import.meta.url)))}; export {default as CompanyAccess,companyAccessPayload} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/settings/company-access/page.tsx", import.meta.url)))};`, loader: "tsx" },
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
+  banner: {js: `import {createRequire as createNodeRequire} from "node:module"; const require = createNodeRequire(${JSON.stringify(import.meta.url)});`},
   plugins: [{ name: "resource-boundary", setup(builder) {
     builder.onResolve({ filter: /^file:\/\// }, args => ({ path: args.path, external: true }));
-    builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui|@medusajs\/icons)$/ }, args => ({ path: pathToFileURL(require.resolve(args.path)).href, external: true }));
+    builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui|@medusajs\/icons)$/ }, args => ({ path: args.kind === "require-call" ? require.resolve(args.path) : pathToFileURL(require.resolve(args.path)).href, external: true }));
     builder.onResolve({ filter: /^@medusajs\/dashboard\/hooks$/ }, () => ({ path: "permissions", namespace: "boundary" }));
     builder.onResolve({ filter: /^react-i18next$/ }, () => ({ path: "translation", namespace: "boundary" }));
     builder.onResolve({ filter: /^@medusajs\/admin-sdk$/ }, () => ({ path: "config", namespace: "boundary" }));
