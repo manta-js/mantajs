@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { ContainerRegistrationKeys, MedusaError, MedusaContextType, Modules } from "@medusajs/framework/utils";
-import { createStep, createWorkflow, StepResponse, transform, when, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
+import { createStep, createWorkflow, StepResponse, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
 import { acquireLockStep, releaseLockStep, createCustomerAccountWorkflow } from "@medusajs/medusa/core-flows";
 import { claimIdentityEmail, normalizeInvitationEmail } from "../lib/admission-policy";
 
@@ -26,21 +26,12 @@ const b2bPrepareClaimIdentity = createStep("b2b-prepare-claim-identity", async (
   return new StepResponse({ email, lock: `b2b-invitation-claim-email:${createHash("sha256").update(email).digest("hex")}` });
 });
 const b2bPrepareInvitationClaim = createStep("b2b-prepare-invitation-claim", async (input: ClaimCompanyInvitationInput, { container }) => {
-  // Re-read after the email lock: no second claim may select the same guest.
-  const { email, invitation } = await invitationForIdentity(container, input);
-  const customers = await container.resolve(Modules.CUSTOMER).listCustomers({ email: { $ilike: email.replace(/[\\%_]/g, "\\$&") } }, { take: 2 });
-  if (customers.length > 1) unavailable("Several Customers have this email; ask the merchant to reconcile them before claiming access");
-  const customer = customers[0] ?? null;
-  if (customer?.has_account) unavailable("A Customer account already exists; sign in to that account instead");
-  if (customer) {
-    const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
-    const bound = await db("auth_identity").whereNull("deleted_at").whereRaw("app_metadata->>'customer_id' = ?", [customer.id]).select("id");
-    if (bound.length) unavailable("This Customer is already attached to an authentication identity; sign in to its existing account");
-    const buyers = await container.resolve<any>("b2b_core").listBuyers({ company_id: invitation.company_id, customer_id: customer.id }, { take: 1 });
-    if (buyers[0]?.revoked_at && new Date(invitation.token_issued_at ?? invitation.created_at).getTime() <= new Date(buyers[0].revoked_at).getTime())
-      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This invitation predates access revocation; ask the merchant for a new invitation");
-  }
-  return new StepResponse({ email, customer });
+  // Re-read after the email lock. Existing registered accounts must log in;
+  // anonymous Guest history is never selected or converted by matching email.
+  const { email } = await invitationForIdentity(container, input);
+  const registered = await container.resolve(Modules.CUSTOMER).listCustomers({ email: { $ilike: email.replace(/[\\%_]/g, "\\$&") }, has_account: true }, { take: 2 });
+  if (registered.length) unavailable("A Customer account already exists; sign in to that account instead");
+  return new StepResponse({ email });
 });
 /** Row ownership is checked under the native Auth repository's transaction.
  * Native metadata writers use the same row lock when they update this identity.
@@ -70,12 +61,6 @@ async function writeOwnedBinding(container: any, authId: string, customerId: str
     return true;
   });
 }
-const b2bBindClaimedIdentity = createStep("b2b-bind-claimed-identity", async (input: { auth_id: string; customer_id: string }, { container }) => {
-  await writeOwnedBinding(container, input.auth_id, input.customer_id, false);
-  return new StepResponse({ bound: true }, input);
-}, async (input: { auth_id: string; customer_id: string } | undefined, { container }) => {
-  if (input) await writeOwnedBinding(container, input.auth_id, input.customer_id, true);
-});
 /** The native workflow keeps its account-creation validation hook and internal
  * rollback. Once it succeeds, only this ownership-aware parent compensates it;
  * native set-auth-app-metadata's blind compensation is not replayed by parent. */
@@ -89,24 +74,6 @@ const b2bCreateClaimedAccount = createStep("b2b-create-claimed-account", async (
   const bound = await db("auth_identity").whereNull("deleted_at").whereRaw("app_metadata->>'customer_id' = ?", [input.customer_id]).select("id");
   if (!bound.length) await container.resolve(Modules.CUSTOMER).deleteCustomers([input.customer_id]);
 });
-/** The native update-customers step's compensation omits has_account. Keep the
- * native Customer service operation, with explicit compensation for this flag. */
-const b2bClaimGuestCustomer = createStep("b2b-claim-guest-customer", async (input: { customer_id: string }, { container }) => {
-  const service = container.resolve<any>(Modules.CUSTOMER);
-  const before = await service.retrieveCustomer(input.customer_id);
-  if (before.has_account) unavailable("A Customer account already exists; sign in instead");
-  // has_account is an internal native model field, intentionally absent from
-  // the public profile update DTO; no request field is forwarded here.
-  const updated = await service.updateCustomers(input.customer_id, { has_account: true });
-  const customer = Array.isArray(updated) ? updated[0] : updated;
-  return new StepResponse(customer, { customer_id: input.customer_id });
-}, async (input: { customer_id: string } | undefined, { container }) => {
-  if (!input) return;
-  const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
-  const bound = await db("auth_identity").whereNull("deleted_at").whereRaw("app_metadata->>'customer_id' = ?", [input.customer_id]).select("id");
-  // Metadata compensation runs before this step; never erase another binding.
-  if (!bound.length) await container.resolve<any>(Modules.CUSTOMER).updateCustomers(input.customer_id, { has_account: false });
-});
 const b2bFinishInvitationClaim = createStep("b2b-finish-invitation-claim", async (input: { command: ClaimCompanyInvitationInput; customer_id: string }, { container }) => {
   const svc = container.resolve<any>("b2b_core");
   const [invitation] = await svc.listCompanyInvitations({ token_hash: input.command.token_hash }, { take: 1 });
@@ -118,7 +85,7 @@ const b2bFinishInvitationClaim = createStep("b2b-finish-invitation-claim", async
   const customer = await container.resolve(Modules.CUSTOMER).retrieveCustomer(input.customer_id);
   if (!customer.has_account || normalizeInvitationEmail(customer.email) !== normalizeInvitationEmail(invitation.email)) unavailable("The Customer changed during claim");
   if (claimIdentityEmail({ ...identity, app_metadata: {} }, input.command.auth_provider) !== normalizeInvitationEmail(invitation.email)) unavailable("The identity email changed during claim");
-  const sameEmail = await container.resolve(Modules.CUSTOMER).listCustomers({ email: { $ilike: normalizeInvitationEmail(customer.email).replace(/[\\%_]/g, "\\$&") } }, { take: 2 });
+  const sameEmail = await container.resolve(Modules.CUSTOMER).listCustomers({ email: { $ilike: normalizeInvitationEmail(customer.email).replace(/[\\%_]/g, "\\$&") }, has_account: true }, { take: 2 });
   if (sameEmail.length !== 1 || sameEmail[0].id !== customer.id) unavailable("Customer records changed during claim; ask the merchant to reconcile them");
   const buyers = await svc.listBuyers({ company_id: invitation.company_id, customer_id: customer.id }, { take: 1 });
   if (buyers[0]?.revoked_at && new Date(invitation.token_issued_at ?? invitation.created_at).getTime() <= new Date(buyers[0].revoked_at).getTime()) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Access was revoked during claim");
@@ -133,13 +100,8 @@ export const claimCompanyInvitationWorkflow = createWorkflow("b2b-claim-company-
   const identity = b2bPrepareClaimIdentity(input);
   acquireLockStep({ key: identity.lock, timeout: 10, ttl: 120, executeOnSubWorkflow: true }).config({ name: "b2b-lock-claim-email" });
   const prepared = b2bPrepareInvitationClaim(transform({ input, identity }, ({ input }) => input));
-  const existing = when("b2b-claim-existing-customer", { prepared }, ({ prepared }) => !!prepared.customer).then(() => {
-    const customer = b2bClaimGuestCustomer({ customer_id: prepared.customer!.id });
-    const metadata = b2bBindClaimedIdentity({ auth_id: input.auth_identity_id, customer_id: customer.id });
-    return transform({ customer, metadata }, ({ customer }) => customer);
-  });
-  const created = when("b2b-claim-new-customer", { prepared }, ({ prepared }) => !prepared.customer).then(() => b2bCreateClaimedAccount({ auth_id: input.auth_identity_id, email: prepared.email }));
-  const finished = b2bFinishInvitationClaim(transform({ input, existing, created }, ({ input, existing, created }) => ({ command: input, customer_id: (existing ?? created)!.id })));
+  const created = b2bCreateClaimedAccount({ auth_id: input.auth_identity_id, email: prepared.email });
+  const finished = b2bFinishInvitationClaim(transform({ input, created }, ({ input, created }) => ({ command: input, customer_id: created.id })));
   releaseLockStep({ key: transform({ finished, authLock, identity }, ({ authLock, identity }) => [identity.lock, authLock]) });
   return new WorkflowResponse(finished);
 });
