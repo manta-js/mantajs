@@ -417,9 +417,7 @@ const CompanyDetail = () => {
                             const suspended = company.status === "active";
                             if (
                               await prompt({
-                                title: suspended
-                                  ? "Suspend company?"
-                                  : "Activate company?",
+                                title: coreLabel(suspended ? "Suspend company?" : "Activate company?"),
                                 description: suspended
                                   ? coreLabel("Employees will not be able to purchase for this company until it is activated again.")
                                   : coreLabel("Employees will be able to purchase for this company again."),
