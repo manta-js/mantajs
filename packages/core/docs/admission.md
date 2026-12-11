@@ -21,7 +21,7 @@ Approval activates the request's recorded authenticated Customer as an active Bu
 
 Mode changes affect new intake only. Existing Buyers, pending requests, and previously issued links are preserved; changing to immediate never approves old pending requests automatically. Pending requests continue to require explicit review after a mode change; approval activates their recorded applicant even while invitation issuance is paused.
 
-Core supplies a standalone native Admin page at `/settings/company-commerce` for the persisted `mixed` / `b2b_only` commerce mode. It uses the existing `/admin/b2b/settings/commerce` API and links to `/settings/company-access` for company registration and invitation settings. Dashboard is optional.
+Core supplies a standalone native Admin page at `/settings/company-commerce` for the persisted `mixed` / `b2b_only` commerce mode. It uses the existing `/admin/b2b/settings/commerce` API. The separate `/settings/company-access` page controls company registration and invitations. Manta Dashboard groups both pages under B2B above Developer; the native Admin lists them under Extensions. Dashboard is optional.
 
 ## Store application
 
@@ -44,7 +44,7 @@ The contact email must match the signed-in native Customer. In the default revie
 
 ## Merchant review
 
-Core supplies native Admin pages **Access requests** and **Team invitations** even without Dashboard. A global authenticated User and native `b2b_company` read/update permissions are required. Company-scoped delegated Users cannot use these APIs.
+Core supplies native Admin pages **Access requests** and **Invitations** even without Dashboard. A global authenticated User and native `b2b_company` read/update permissions are required. Company-scoped delegated Users cannot use these APIs.
 
 Read `/admin/b2b/admission-requests` and `/:id`. POST `/:id/approve` with `{}` to create Company+billing, or `{company_id}` to explicitly reuse an existing Company after checking its legal identity. Approval returns `{admission_request,company,buyer}` and activates the request's `customer_id` as a Buyer. Existing Company selection requires an active Company and uses the recorded Customer ID, never a lookup by contact email. New Company approval reuses registration extension/native validation; existing Company approval reuses Buyer grant extension/native validation. If a matching earlier request was approved, explicitly select the existing Company instead of silently creating another. POST `/:id/reject` with `{reason}` to refuse a pending request. A processed request cannot be approved/rejected again.
 
