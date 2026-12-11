@@ -21,7 +21,7 @@ Your selected mode is `b2b` (company purchasing only) or `mixed` (B2B + B2C), re
 
 ## Application structure
 
-`apps/backend` provides the API and merchant Admin. `apps/storefront` provides Carbon. Root `scripts` orchestrates setup and local development. The optional `compose.yaml` starts PostgreSQL and Redis for development; the applications themselves run with Node. The Manta creator supplies the exact local candidate packages and matching dependency lock.
+`apps/backend` provides the API and merchant Admin. `apps/storefront` provides the selected Manta or Forge storefront. Root `scripts` orchestrates setup and local development. The optional `compose.yaml` starts PostgreSQL and Redis for development; the applications themselves run with Node. The Manta creator supplies the exact local candidate packages and matching dependency lock.
 
 Ctrl+C stops the applications. To stop Docker infrastructure and keep its data, run `docker compose stop`. Existing infrastructure and databases must be dedicated to this project before applying a demonstration seed.
 
@@ -33,7 +33,7 @@ Use Node 24.x. Configure the backend project directory as `apps/backend`; when p
 
 This unpublished preview uses Core/Dashboard tarballs in root `vendor/` with relative workspace dependencies. Their inclusion through Cloud's dependency pruning and backend build has **not** been qualified. A Cloud deployment needs an approved package distribution (or a validated build that preserves those archives). No Cloud deployment has been executed or certified here.
 
-This application is generated from backend and orchestration sources in `manta-js/mantajs`, combined with an independently versioned `manta-js/starter-manta` storefront when selected. The CLI bundle provenance records both source revisions. The storefront source remains private while its publication license is reserved.
+This application is generated from backend and orchestration sources in `manta-js/mantajs`, combined with the selected independently versioned `manta-js/starter-manta` or `manta-js/starter-forge` storefront. The creator distributes its pinned source snapshot with its MIT licence and provenance. The CLI bundle records both source revisions; public availability of those exact commits is verified separately.
 
 ## Invitation and password-reset emails
 

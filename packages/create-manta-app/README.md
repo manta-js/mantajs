@@ -80,7 +80,7 @@ Existing project directories and symlinks are refused. A generation failure remo
 
 ```sh
 # From packages/create-manta-app, with a clean committed source checkout.
-# Clone the private storefront separately, then check out its exact pin:
+# Clone the selected storefront separately, then check out its exact pin:
 git clone https://github.com/manta-js/starter-manta.git /path/to/starter-manta
 git -C /path/to/starter-manta checkout --detach <exact-commit-from-storefront-source.json>
 node scripts/bundle-starter.mjs /path/to/starter-manta /path/to/qualified-package-archives manta
@@ -96,7 +96,7 @@ Bundle clean, committed sources. The prepack check verifies the exact snapshot a
 
 Manta creator, backend template and orchestration sources belong in `manta-js/mantajs`; frontend sources remain in the independently clonable `manta-js/starter-manta` and `manta-js/starter-forge` repositories. Each keeps its own license and pinned reference. The generated snapshot, candidate tarballs and creator dependencies are ignored by Git. `starter-source.json` / `starter-forge-source.json` bind the backend source commit/tree, storefront commit/tree, transformations and all generated file/archive hashes.
 
-This source candidate is not an available public npm command or hosted release. Use the exact local archive path shown above. The release owner must qualify the exact archives, bundled sources and public registry availability before publication. This candidate is prepared for public distribution; preparation alone is not a publication receipt. The CLI's Medusa MIT notices are preserved separately from the storefront's reserved license.
+This source candidate is not an available public npm command or hosted release. Use the exact local archive path shown above. The release owner must qualify the exact archives, bundled sources and public registry availability before publication. This candidate is prepared for public distribution; preparation alone is not a publication receipt. The creator preserves Medusa's MIT notices and the MIT licences and provenance included with the Manta and Forge storefront snapshots.
 
 Maintain the fork by reviewing upstream changes against the recorded commit, preserving the Manta-specific difference set and replaying the two-profile, database, seed, interruption and onboarding recipes. Download time, compilation and infrastructure readiness affect startup; no thirty-second or production qualification is claimed by this prototype.
 
@@ -118,7 +118,7 @@ Bank capability `enabled` preserves the native plugin setting; `extensionEnabled
 
 The final local source references are Manta
 `22c3ffd561dd2f1351cffe738d21c4fe628483ef` and Forge
-`832b6fae6e8cc0dd07f9f97cdd514d4aadf2d3a5`. These source pins and generated
+`0336477b52e8a60b05aeac1ed9282352cf929cf8`. These source pins and generated
 bundles do not claim that the commits are anonymously available or published.
 Quotation/Sales Proposals are pinned to1.0.1; the other candidate versions are
 listed in src/project.mjs. Core-only installs Core/Dashboard and omits all five
