@@ -46,7 +46,7 @@ Open the Admin and sign in with a merchant User account. Core Company pages are 
 5. In **Buyers**, use **Add existing customers** to authorize an existing Customer account. **Create buyer** creates only a guest contact, without a store account or login. See [Buyer contracts](api.md#buyer-contact-and-store-account).
 6. From the company detail page, create a draft order, add products and shipping, then enter the contact email and shipping phone before converting it to an order. To connect your storefront afterward, see the [Company journey](use-cases.md#first-company-registration-and-store-checkout) and [API contracts](api.md).
 
-**Dashboard 1.0.4 is optional.** It organizes navigation for the same pages in B2B-only or mixed commerce. Follow its installation guide to wrap existing `admin` options with `withB2BDashboard`; it is not added to the `plugins` array and adds no migration.
+**Dashboard 1.0.5 is the optional matching candidate.** It organizes navigation for the same pages in B2B-only or mixed commerce. Follow its installation guide to wrap existing `admin` options with `withB2BDashboard`; it is not added to the `plugins` array and adds no migration.
 
 ## Configuration and upgrades
 

@@ -2,9 +2,9 @@
 
 The verification tool is maintained as TypeScript source (`negotiation.mts`). Building the package emits the `negotiation.mjs` executable used by the commands below; no example application or template is included.
 
-This recipe uses `@mantajs/core@1.0.5` and `@mantajs/quotation@1.0.0` on Medusa 2.23.1 / Node 24. From the built package, copy `negotiation.mjs` beside this document (TypeScript source: [negotiation.mts](negotiation.mts)); it uses Node built-ins and requires no Manta source checkout.
+This recipe uses `@mantajs/core@1.1.0` and `@mantajs/quotation@1.0.1` on Medusa 2.23.1 / Node 24. From the built package, copy `negotiation.mjs` beside this document (TypeScript source: [negotiation.mts](negotiation.mts)); it uses Node built-ins and requires no Manta source checkout.
 
-Status: **executed against exact published runtime**. The [verification receipt](../recipe-verification.json) records the script/archive hashes, 67 RFQ HTTP checks, real synthetic draft/Order identity, replay and refusal results. The tested backend also included `@mantajs/sales-proposals@1.0.0`; its separate merchant recipe passed 48 HTTP checks. This verifies the documented backend journey within the receipt's scope.
+Status: **candidate replay pending**. The [recipe status](../recipe-verification.json) must identify the exact candidate archives and executed script before this recipe is qualified. Historical published Core1.0.5/facade1.0.0 results remain in the versioned documentation and do not qualify this candidate.
 
 ## Prepare the isolated consumer
 
@@ -99,6 +99,6 @@ If `membership_restore_required:true`, re-add only the dedicated fixture Custome
 
 ## Verification scope
 
-The [verification receipt](../recipe-verification.json) identifies the exact Core 1.0.5 and unchanged facade 1.0.0 archives, the executed script hash, same native draft/Order checks, unchanged Order count during confirmation replay, foreign/revoked Buyer refusals and restored fixture membership. All five commands passed. Native integrity checks covered 6,578 files before and after the run.
+The final [verification receipt](../recipe-verification.json) must identify the exact Core1.1.0/facade1.0.1 archives and executed script, observed native draft/Order identity, replay and foreign/revoked Buyer refusals. Preserve owned fixture membership and record actual results; historical check counts are not current evidence.
 
 This was an isolated synthetic backend with local PostgreSQL/Redis, native local test providers and notification capture. No real PSP, SMTP or funds were used. Same-key/same-body transfer replay and identical confirmation replay were executed; no SIGKILL or interrupted-transfer recovery was executed by this recipe. Browser UI, enterprise roles, load/SLA and general production readiness are outside this receipt. Archive consumption used an independent transported native dependency graph; this does not add a new npm registry-resolution qualification.
