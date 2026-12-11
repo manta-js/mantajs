@@ -28,7 +28,7 @@ const result=await build({entryPoints:[source],bundle:true,write:false,format:"e
   builder.onResolve({filter:/^react-i18next$/},()=>({path:"i18n",namespace:"boundary"}));
   builder.onResolve({filter:/^[^./]/},args=>({path:args.path.startsWith("node:")?args.path:args.path==="radix-ui"?import.meta.resolve(args.path):pathToFileURL(require.resolve(args.path)).href,external:true}));
   builder.onLoad({filter:/.*/,namespace:"boundary"},args=>({loader:"js",contents:
-    args.path==="mutation" ? 'export const useCreateCompanyBuyer=()=>({isPending:false,companyName:"Atelier Rivage",companyId:"company",reset(){},mutateAsync:async(body,callbacks)=>{globalThis.__companyBuyerForm.requests.push(body);callbacks.onSuccess({mode:"granted",buyer:{id:"buyer",customer_id:"actual_customer"},customer:{id:"actual_customer",has_account:true},delivery:{status:"pending"}});}});'
+    args.path==="mutation" ? 'export const useCreateCompanyBuyer=()=>({isPending:false,companyName:"Atelier Rivage",companyId:"company",reset(){},mutateAsync:async(body,callbacks)=>{globalThis.__companyBuyerForm.requests.push(body);callbacks.onSuccess({mode:"invited",invitation:{id:"invite",status:"pending"},delivery:{status:"not_sent"}});}});'
     :args.path==="client" ? 'export const sdk={client:{}};'
     :args.path==="i18n" ? `const labels=${JSON.stringify(buyerTranslations)};export const getI18n=()=>undefined;export const useTranslation=()=>({t:(key,values={})=>{const value=labels[globalThis.__companyBuyerForm.language][key.replace(/^b2b\\.buyers\\./,"")]||key;return value.replace(/{{(\\w+)}}/g,(_,name)=>values[name]??"");}});`
     :args.path==="rhf" ? `export * from ${JSON.stringify(rhf)};import {useForm as realUseForm} from ${JSON.stringify(rhf)};export const useForm=options=>realUseForm({...options,defaultValues:globalThis.__companyBuyerForm.values});`
@@ -46,7 +46,7 @@ test("native Company form uses email-only onboarding and stays on a typed result
   const html=render("buyer@example.test");
   for(const name of ["email"])assert.ok(html.includes(`name="${name}"`),name);
   assert.doesNotMatch(html,/name="(?:company_name|first_name|last_name|phone)"|address_1|buyer-create/);
-  assert.ok(html.includes("actions.cancel"));assert.ok(html.includes("actions.create"));
+  assert.ok(html.includes("actions.cancel"));assert.ok(html.includes("Invite"));
   await globalThis.__companyBuyerForm.submit?.();
   assert.deepEqual(globalThis.__companyBuyerForm.requests,[{email:"buyer@example.test"}]);
   assert.deepEqual(globalThis.__companyBuyerForm.destinations,[]);
@@ -58,8 +58,8 @@ test("native email validation prevents a malformed identity from reaching Compan
 
 test("native Buyer creation labels identify the Company in English and French",()=>{
   const en=render("buyer@example.test","en");
-  assert.ok(en.includes("Add Buyer"));assert.ok(en.includes("Add access to Atelier Rivage"));
+  assert.ok(en.includes("Invite buyer"));assert.ok(en.includes("Access to Atelier Rivage starts only after"));
   const fr=render("buyer@example.test","fr");
-  assert.ok(fr.includes("Ajouter un acheteur"));assert.ok(fr.includes("Accordez l’accès à Atelier Rivage"));
+  assert.ok(fr.includes("Inviter un acheteur"));assert.ok(fr.includes("L’accès à Atelier Rivage commence après acceptation"));
   assert.ok(!fr.includes("customers.create"));
 });

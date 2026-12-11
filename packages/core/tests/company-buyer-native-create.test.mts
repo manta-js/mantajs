@@ -5,11 +5,12 @@ import test from "node:test";
 import { createNativeCompanyBuyer } from "../src/admin/commerce/company-buyer-create.ts";
 import { adaptCoreCompanyBuyerCreate } from "../build/generation/adapt-core-company-buyer-create.mts";
 
-test("Company create client sends one email-only command and preserves the discriminated registered/invited receipt",async()=>{
- const calls:any[]=[];const granted={mode:"granted",buyer:{id:"membership",customer_id:"actual"},customer:{id:"actual",has_account:true},delivery:{status:"pending"}};
- const client={fetch:async<T>(path:string,options:unknown)=>{calls.push({path,options});return granted as T;}};
+test("Company create client sends one email-only command and accepts only an invitation receipt for every identity",async()=>{
+ const calls:any[]=[];const invited={mode:"invited",invitation:{id:"invite",status:"pending"},delivery:{status:"not_sent"}};
+ const client={fetch:async<T>(path:string,options:unknown)=>{calls.push({path,options});return invited as T;}};
  const result=await createNativeCompanyBuyer(client,"company/a",{email:"Buyer@Example.test",first_name:"Do not overwrite",phone:"123",company_id:"forged"} as any);
- assert.equal(result,granted);assert.deepEqual(calls,[{path:"/admin/b2b/companies/company%2Fa/buyers/create",options:{method:"POST",body:{email:"Buyer@Example.test"}}}]);
+ assert.equal(result,invited);assert.deepEqual(calls,[{path:"/admin/b2b/companies/company%2Fa/buyers/create",options:{method:"POST",body:{email:"Buyer@Example.test"}}}]);
+ await assert.rejects(createNativeCompanyBuyer({fetch:async<T>()=>({mode:"granted",buyer:{customer_id:"actual"},customer:{has_account:true}}) as T},"company",{email:"registered@example.test"}),/incomplete/);
  const invitation={mode:"invited",invitation:{id:"invite",email:"new@example.test"},invitation_url:"https://owned-store.test/account?token=transient",delivery:{status:"not_sent"}};
  assert.equal(await createNativeCompanyBuyer({fetch:async<T>()=>invitation as T},"company",{email:"new@example.test"}),invitation);
 });

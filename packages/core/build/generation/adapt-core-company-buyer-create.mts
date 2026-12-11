@@ -28,6 +28,7 @@ export function adaptCoreCompanyBuyerCreate(file: string, source: string, core: 
     if ([...source.matchAll(field)].length !== 1) throw Error(`Native Company Buyer ${name} field changed`);
     source = source.replace(field, "");
   }
+  source = once(source, 't("actions.create")', 't("b2b.buyers.invite")');
   const success = /        onSuccess: \(\{ customer \}\) => \{[\s\S]*?\n        \},/;
   if (!success.test(source)) throw Error("Native Company Buyer success boundary changed");
   source = source.replace(success, '        onSuccess: (result) => { setReceipt(result); reset(); },');

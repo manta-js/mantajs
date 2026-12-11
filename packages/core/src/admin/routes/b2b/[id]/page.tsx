@@ -43,7 +43,6 @@ import {
   addressError,
   blankAddress,
 } from "../../../components/address-form";
-import { ResourcePicker } from "../../../components/resource-picker";
 import { CompanyGroupsSection } from "../../../components/company-groups-section";
 import { CompanyOrdersSection } from "../../../commerce/company-orders-section";
 import { CurrencySelect } from "../../../components/currency-select";
@@ -51,7 +50,7 @@ import { ErrorState, RemoteTable } from "../../../components/table";
 import { api, date, personName, Row, useResource } from "../../../lib/api";
 const column = createDataTableColumnHelper<Row>();
 type Modal = {
-  kind: "company" | "billing" | "shipping" | "employees";
+  kind: "company" | "billing" | "shipping";
   address?: Row;
 } | null;
 
@@ -229,7 +228,6 @@ const CompanyDetail = () => {
       setRevision((value) => value + 1);
     }
   }, [location.key, location.state?.isSubmitSuccessful, companyResource.refresh, billingResource.refresh]);
-  const [buyerSelection, setBuyerSelection] = useState<Row[]>([]);
   const [modal, setModal] = useState<Modal>(null),
     [busy, setBusy] = useState(false),
     [revision, setRevision] = useState(0);
@@ -383,12 +381,10 @@ const CompanyDetail = () => {
         <Skeleton className="h-64 w-full" />
       </div>
     );
-  const isPicker = modal?.kind === "employees";
   const modalTitles = {
     company: "Edit company",
     billing: "Edit billing address",
     shipping: modal?.address ? "Edit shipping address" : "Add shipping address",
-    employees: "Add existing customer",
   };
   const modalTitle = coreLabel(modal ? modalTitles[modal.kind] : "Company");
   return (
@@ -468,29 +464,11 @@ const CompanyDetail = () => {
             path={base + "/buyers"}
             collection="buyers"
             title={coreLabel("Buyers")}
-            description={coreLabel("Registered customers receive access. New customers receive an invitation.")}
+            description={coreLabel("The recipient must accept the invitation before gaining Company access.")}
             columns={employeeColumns}
             refreshKey={revision}
             actions={
-              <div className="flex gap-x-2">
-                <PermissionGuard permissions={["b2b_company:read", "b2b_company:update", "customer:read", "customer:create"]} requireAll><Button
-                  size="small"
-                  variant="secondary"
-                  asChild
-                >
-                  <Link to={`/b2b/companies/${company.id}/buyers/create`}>{coreLabel("Add buyer")}</Link>
-                </Button></PermissionGuard>
-                <PermissionGuard permission="b2b_company:update"><PermissionGuard permission="customer:read"><Button
-                  size="small"
-                  variant="secondary"
-                  onClick={() => {
-                    setBuyerSelection([]);
-                    setModal({ kind: "employees" });
-                  }}
-                >
-                  {coreLabel("Add existing buyer")}
-                </Button></PermissionGuard></PermissionGuard>
-              </div>
+              <BuyerInviteAction companyId={company.id} onRefresh={refresh} />
             }
           />
           <CompanyGroupsSection companyId={company.id} refreshKey={revision} />
@@ -554,7 +532,7 @@ const CompanyDetail = () => {
           if (!open && !busy) setModal(null);
         }}
       >
-        <Drawer.Content className={isPicker ? "sm:max-w-[720px]" : undefined}>
+        <Drawer.Content>
           <Drawer.Header>
             <Drawer.Title>{modalTitle}</Drawer.Title>
 
@@ -606,17 +584,6 @@ const CompanyDetail = () => {
                 }
               />
             )}
-
-            {isPicker && (
-              <ResourcePicker
-                path={base + "/buyer-candidates"}
-                collection="customers"
-                label={coreLabel("Customer")}
-                selected={buyerSelection}
-                onChange={setBuyerSelection}
-                disabled={busy}
-              />
-            )}
           </Drawer.Body>
           <Drawer.Footer>
             <Button
@@ -625,27 +592,9 @@ const CompanyDetail = () => {
               onClick={() => setModal(null)}
               disabled={busy}
             >
-              {coreLabel(isPicker ? "Done" : "Cancel")}
+              {coreLabel("Cancel")}
             </Button>
-            {isPicker && (
-              <Button
-                size="small"
-                isLoading={busy}
-                disabled={!buyerSelection.length}
-                onClick={async () => {
-                  try {
-                    await perform(
-                      () => api(base + "/buyers", "POST", {
-                        customer_id: buyerSelection[0].id,
-                      }),
-                      coreLabel("Buyer added"),
-                    );
-                  } catch {}
-                }}
-              >{coreLabel("Add customer")}</Button>
-            )}
-            {!isPicker && (
-              <Button
+            <Button
                 size="small"
                 type="submit"
                 form={
@@ -657,7 +606,6 @@ const CompanyDetail = () => {
               >
                 {coreLabel("Save")}
               </Button>
-            )}
           </Drawer.Footer>
         </Drawer.Content>
       </Drawer>
