@@ -17,16 +17,17 @@ const known="A pending invitation already exists; retry or revoke it";
 for(const lng of ["en","fr"] as const)test(`${lng}: only the actual pending-invitation conflict gains translated guidance`,async()=>{
  const instance=i18next.createInstance();await instance.init({lng,resources,fallbackLng:false});globalThis.__invitationErrorLocale=instance;
  const error=Object.assign(new Error(known),{status:409});
- assert.equal(invitationErrorMessage(error.message),lng==="en"
+ assert.equal(invitationErrorMessage(error),lng==="en"
   ?"A pending invitation is still valid for this company and email. Renew or revoke the pending invitation."
   :"Une invitation en attente est encore valide pour cette entreprise et cet e-mail. Renouvelez ou révoquez l’invitation en attente.");
+ assert.equal(invitationErrorMessage({ code: "b2b_pending_invitation_exists", message: "Transport fallback" }), invitationErrorMessage(error));
  for(const message of ["Another resource conflicts",`${known}!`,"Invitation expired","Provider unavailable",""]){
-  const other=Object.assign(new Error(message),{status:409});assert.equal(invitationErrorMessage(other.message),message);
+  const other=Object.assign(new Error(message),{status:409});assert.equal(invitationErrorMessage(other),message);
  }
 });
 test("Team invitation alerts and the Company mutation toast both apply the tested mapper",async()=>{
  const team=await readFile(new URL("../src/admin/routes/b2b/invitations/page.tsx",import.meta.url),"utf8");
  const company=await readFile(new URL("../src/admin/routes/b2b/[id]/page.tsx",import.meta.url),"utf8");
- assert.match(team,/setFailure\(invitationErrorMessage\(\(error as Error\)\.message\)\)/);
- assert.match(company,/toast\.error\(invitationErrorMessage\(\(reason as Error\)\.message\)\)/);
+ assert.match(team,/setFailure\(invitationErrorMessage\(error\)\)/);
+ assert.match(company,/toast\.error\(invitationErrorMessage\(reason\)\)/);
 });

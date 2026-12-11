@@ -1,3 +1,4 @@
+import { invitationConflictResponse } from "./invitation-error-response";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
@@ -135,7 +136,9 @@ export async function companyInvitations(req: MedusaRequest, res: MedusaResponse
   await svc.retrieveCompany(req.params.company_id);
   if (req.method === "POST") {
     const input = body(z.object({ email, expires_in_hours: z.number().int().min(1).max(168).default(72) }).strict(), req);
-    return res.status(201).json(await deliverCompanyInvitation(req, await svc.issueCompanyInvitation(req.params.company_id, input.email, req.auth_context.actor_id, input.expires_in_hours)));
+    try {
+      return res.status(201).json(await deliverCompanyInvitation(req, await svc.issueCompanyInvitation(req.params.company_id, input.email, req.auth_context.actor_id, input.expires_in_hours)));
+    } catch (error) { return invitationConflictResponse(error, res); }
   }
   const { limit, offset } = pagination(req.query);
   const query = req.query || {}, filters: Record<string, any> = { company_id: req.params.company_id };
@@ -171,7 +174,9 @@ export async function revokeInvitation(req: MedusaRequest, res: MedusaResponse) 
 export async function retryInvitation(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
   body(z.object({}).strict(), req);
-  return res.json(await deliverCompanyInvitation(req, await core(req).changeCompanyInvitation(req.params.id, "retry", req.auth_context.actor_id)));
+  try {
+    return res.json(await deliverCompanyInvitation(req, await core(req).changeCompanyInvitation(req.params.id, "retry", req.auth_context.actor_id)));
+  } catch (error) { return invitationConflictResponse(error, res); }
 }
 export async function admissionSettings(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);

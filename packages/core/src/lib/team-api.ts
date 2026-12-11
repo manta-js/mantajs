@@ -1,3 +1,4 @@
+import { invitationConflictResponse } from "./invitation-error-response";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
@@ -69,8 +70,10 @@ export async function companyTeamInvitations(req: MedusaRequest, res: MedusaResp
       email: z.string().email().max(254).transform(normalizeInvitationEmail),
       expires_in_hours: z.number().int().min(1).max(168).default(72),
     }).strict(), req);
-    const result = await svc.issueCompanyTeamInvitation(company.id, input.email, actorId, input.expires_in_hours);
-    return res.status(201).json(await delivered(req, result));
+    try {
+      const result = await svc.issueCompanyTeamInvitation(company.id, input.email, actorId, input.expires_in_hours);
+      return res.status(201).json(await delivered(req, result));
+    } catch (error) { return invitationConflictResponse(error, res); }
   }
   const { limit, offset } = pagination(req.query);
   const [rows, count] = await svc.listAndCountCompanyInvitations(
@@ -88,8 +91,10 @@ async function changeInvitation(req: MedusaRequest, res: MedusaResponse, action:
     { id: req.params.invitation_id, company_id: company.id }, { take: 1 },
   );
   if (!invitation) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invitation not found");
-  const result = await svc.changeCompanyTeamInvitation(company.id, invitation.id, action, actorId);
-  return res.json(action === "retry" ? await delivered(req, result) : { invitation: invitationDTO(result.invitation) });
+  try {
+    const result = await svc.changeCompanyTeamInvitation(company.id, invitation.id, action, actorId);
+    return res.json(action === "retry" ? await delivered(req, result) : { invitation: invitationDTO(result.invitation) });
+  } catch (error) { return invitationConflictResponse(error, res); }
 }
 
 export const retryCompanyTeamInvitation = (req: MedusaRequest, res: MedusaResponse) => changeInvitation(req, res, "retry");

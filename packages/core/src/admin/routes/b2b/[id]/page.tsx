@@ -242,7 +242,7 @@ const CompanyDetail = () => {
       toast.success(coreLabel(message));
       if (close) setModal(null);
     } catch (reason) {
-      toast.error(invitationErrorMessage((reason as Error).message));
+      toast.error(invitationErrorMessage(reason));
       throw reason;
     } finally {
       setBusy(false);
