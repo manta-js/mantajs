@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { usePermissions } from "@medusajs/dashboard/hooks";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -20,6 +21,7 @@ export function OfferDocuments({
   published: boolean;
   revision: number;
 }) {
+  const { t } = useTranslation();
   const canUpdate = usePermissions().hasPermission("order:update");
   const result = useResource(`${path}/documents`, revision);
   const [format, setFormat] = useState("pdf");
@@ -60,7 +62,7 @@ export function OfferDocuments({
       await api(`${path}/documents`, "POST", { format, locale });
       result.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Document generation failed");
+      setError(e instanceof Error ? e.message : t("b2b.negotiations.copy.documentGenerationFailed", "Document generation failed"));
     } finally {
       setBusy(false);
     }
@@ -74,7 +76,7 @@ export function OfferDocuments({
       );
       if (!response.ok)
         throw new Error(
-          "Document download is unavailable. Reload to check your access.",
+          t("b2b.negotiations.copy.documentDownloadIsUnavailableReloadToCheckYourAccess", "Document download is unavailable. Reload to check your access."),
         );
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a");
@@ -85,35 +87,28 @@ export function OfferDocuments({
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Document download failed");
+      setError(e instanceof Error ? e.message : t("b2b.negotiations.copy.documentDownloadFailed", "Document download failed"));
     } finally {
       setBusy(false);
     }
   }
   return (
     <Container>
-      <Heading level="h2" className="mb-4">
-        Offer documents
-      </Heading>
-      <Text className="mb-4" size="small">
-        Documents use the published offer. Private draft changes are included
-        after publishing a new revision.
-      </Text>
+      <Heading level="h2" className="mb-4">{t("b2b.negotiations.copy.offerDocuments", "Offer documents")}</Heading>
+      <Text className="mb-4" size="small">{t("b2b.negotiations.copy.documentsUseThePublishedOfferPrivateDraftChangesAreIncludedAfterPublishingANewRevision", "Documents use the published offer. Private draft changes are included after publishing a new revision.")}</Text>
       {result.loading ? (
         <Skeleton className="h-16 w-full" />
       ) : result.error ? (
         <>
           <Text role="alert">{result.error}</Text>
-          <Button variant="secondary" onClick={result.refresh}>
-            Retry
-          </Button>
+          <Button variant="secondary" onClick={result.refresh}>{t("b2b.negotiations.copy.retry", "Retry")}</Button>
         </>
       ) : (
         <>
           {canUpdate && published && formats.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-2">
               <Select value={format} onValueChange={setFormat}>
-                <Select.Trigger aria-label="Document format">
+                <Select.Trigger aria-label={t("b2b.negotiations.copy.documentFormat", "Document format")}>
                   <Select.Value />
                 </Select.Trigger>
                 <Select.Content>
@@ -126,21 +121,19 @@ export function OfferDocuments({
                 </Select.Content>
               </Select>
               <Select value={locale} onValueChange={setLocale}>
-                <Select.Trigger aria-label="Document language">
+                <Select.Trigger aria-label={t("b2b.negotiations.copy.documentLanguage", "Document language")}>
                   <Select.Value />
                 </Select.Trigger>
                 <Select.Content>
                   {locales.includes("en") && (
-                    <Select.Item value="en">English</Select.Item>
+                    <Select.Item value="en">{t("b2b.negotiations.copy.english", "English")}</Select.Item>
                   )}
                   {locales.includes("fr") && (
-                    <Select.Item value="fr">French</Select.Item>
+                    <Select.Item value="fr">{t("b2b.negotiations.copy.french", "French")}</Select.Item>
                   )}
                 </Select.Content>
               </Select>
-              <Button variant="secondary" isLoading={busy} onClick={generate}>
-                Generate document
-              </Button>
+              <Button variant="secondary" isLoading={busy} onClick={generate}>{t("b2b.negotiations.copy.generateDocument", "Generate document")}</Button>
             </div>
           )}
           {result.data?.documents?.length ? (
@@ -158,23 +151,21 @@ export function OfferDocuments({
                     className="flex flex-wrap items-center justify-between gap-2"
                   >
                     <Text size="small">
-                      {row.format.toUpperCase()} · Revision{" "}
-                      {row.publication_revision} · {row.status}
+                      {row.format.toUpperCase()} · {t("b2b.negotiations.revision", "Revision")}{" "}
+                      {row.publication_revision} · {t(`b2b.negotiations.values.${row.status}`, row.status)}
                     </Text>
                     <Button
                       size="small"
                       variant="secondary"
                       disabled={busy || row.status !== "ready"}
                       onClick={() => download(row.document_id, row.filename)}
-                    >
-                      Download
-                    </Button>
+                    >{t("b2b.negotiations.copy.download", "Download")}</Button>
                   </li>
                 ),
               )}
             </ul>
           ) : (
-            <Text size="small">No generated documents.</Text>
+            <Text size="small">{t("b2b.negotiations.copy.noGeneratedDocuments", "No generated documents.")}</Text>
           )}
         </>
       )}

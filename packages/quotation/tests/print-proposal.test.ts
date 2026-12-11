@@ -7,7 +7,8 @@ import { createElement } from "react";
 import vm from "node:vm";
 import ts from "typescript";
 
-function print(dto: Record<string, any>, kind = "quote-requests") {
+const translations = JSON.parse(readFileSync(new URL("../src/admin/i18n/index.ts",import.meta.url),"utf8").replace(/^export default /,"").trim().replace(/;$/, ""));
+function print(dto: Record<string, any>, kind = "quote-requests", language = "en") {
   const file = new URL(
     "../src/admin/shared/components/print-proposal.tsx",
     import.meta.url,
@@ -18,6 +19,7 @@ function print(dto: Record<string, any>, kind = "quote-requests") {
     exports,
     Date,
     require(name: string) {
+      if (name === "react-i18next") return {useTranslation:()=>({t:(key:string,fallback:string)=>key.split(".").reduce((row:any,part:string)=>row?.[part],translations[language].translation)??fallback})};
       if (name === "react-router-dom")
         return { useParams: () => ({ negotiation_id: dto.id }) };
       if (name === "../lib/api")
@@ -124,3 +126,9 @@ test("missing or invalid publication numbers and expiry dates do not produce inv
     );
   }
 });
+
+test("the printable offer uses French interface copy without changing publication semantics",()=>{
+ const html=print({...base,status:"published",revision:2},"quote-requests","fr")
+ assert.match(html,/Dernière offre publiée/);assert.match(html,/Révision publiée 2/);assert.match(html,/Imprimer \/ enregistrer en PDF/)
+ assert.match(html,/Ce document n’est pas une facture/)
+})

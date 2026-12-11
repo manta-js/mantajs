@@ -64,6 +64,8 @@ function Activity({
   readOnly?: boolean;
   onChanged?: () => void;
 }) {
+  const { t } = useTranslation();
+  const translatedLabel = (value: unknown) => t(`b2b.negotiations.values.${String(value)}`, label(value));
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -71,11 +73,11 @@ function Activity({
   const activity = useResource(`${path}?limit=20&offset=${page * 20}`);
   const rows: Row[] = activity.data?.[privateNote ? "notes" : "messages"] || [];
   return (
-    <Card title={privateNote ? "Private notes" : "Messages"}>
+    <Card title={privateNote ? t("b2b.negotiations.copy.privateNotes", "Private notes") : t("b2b.negotiations.copy.messages", "Messages")}>
       <Text size="small" className="mb-4 text-ui-fg-subtle">
         {privateNote
-          ? "Only merchants can read these notes."
-          : "Visible to the customer and your team."}
+          ? t("b2b.negotiations.copy.onlyMerchantsCanReadTheseNotes", "Only merchants can read these notes.")
+          : t("b2b.negotiations.copy.visibleToTheCustomerAndYourTeam", "Visible to the customer and your team.")}
       </Text>
       {activity.error && <Text role="alert">{activity.error}</Text>}
       {activity.loading ? (
@@ -85,7 +87,7 @@ function Activity({
           {rows.map((row) => (
             <li key={row.id}>
               <Text size="small" className="text-ui-fg-subtle">
-                {label(row.author_type || "Merchant")} · {date(row.created_at)}
+                {translatedLabel(row.author_type || t("b2b.negotiations.copy.merchant", "Merchant"))} · {date(row.created_at)}
               </Text>
               <Text className="whitespace-pre-wrap">{row.text}</Text>
             </li>
@@ -93,7 +95,7 @@ function Activity({
         </ul>
       ) : (
         <Text className="mb-4">
-          {privateNote ? "No private notes yet." : "No messages yet."}
+          {privateNote ? t("b2b.negotiations.copy.noPrivateNotesYet", "No private notes yet.") : t("b2b.negotiations.copy.noMessagesYet", "No messages yet.")}
         </Text>
       )}
       {(page > 0 || (activity.data?.count || 0) > 20) && (
@@ -103,17 +105,13 @@ function Activity({
             variant="secondary"
             disabled={!page}
             onClick={() => setPage(page - 1)}
-          >
-            Previous
-          </Button>
+          >{t("b2b.negotiations.copy.previous", "Previous")}</Button>
           <Button
             size="small"
             variant="secondary"
             disabled={(page + 1) * 20 >= (activity.data?.count || 0)}
             onClick={() => setPage(page + 1)}
-          >
-            Next
-          </Button>
+          >{t("b2b.negotiations.copy.next", "Next")}</Button>
         </div>
       )}
       <form
@@ -138,7 +136,7 @@ function Activity({
         }}
       >
         <Label htmlFor={privateNote ? "private-note" : "public-message"}>
-          {privateNote ? "Add private note" : "Write a message"}
+          {privateNote ? t("b2b.negotiations.copy.addPrivateNote", "Add private note") : t("b2b.negotiations.copy.writeAMessage", "Write a message")}
         </Label>
         <Textarea
           id={privateNote ? "private-note" : "public-message"}
@@ -161,7 +159,7 @@ function Activity({
             isLoading={busy}
             disabled={readOnly || !text.trim()}
           >
-            {privateNote ? "Add private note" : "Post message"}
+            {privateNote ? t("b2b.negotiations.copy.addPrivateNote", "Add private note") : t("b2b.negotiations.copy.postMessage", "Post message")}
           </Button>
         </div>
       </form>
@@ -178,6 +176,8 @@ function Followup({
   companyId: string;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
+  const translatedLabel = (value: unknown) => t(`b2b.negotiations.values.${String(value)}`, label(value));
   const result = useResource(path);
   const sales = useResource("/admin/b2b/sales-representative-context");
   const known = Boolean(sales.data) || sales.status === 404;
@@ -205,7 +205,7 @@ function Followup({
   const followup = result.data?.followup;
   return (
     <Card
-      title="Follow-up"
+      title={t("b2b.negotiations.copy.followUp", "Follow-up")}
       action={
         <Button
           size="small"
@@ -226,9 +226,7 @@ function Followup({
             setAction(followup.action || "");
             setOpen(true);
           }}
-        >
-          Edit
-        </Button>
+        >{t("b2b.negotiations.copy.edit", "Edit")}</Button>
       }
     >
       {result.error && <Text role="alert">{result.error}</Text>}
@@ -240,7 +238,7 @@ function Followup({
         <Skeleton className="h-24 w-full" />
       ) : (
         <dl className="grid grid-cols-2 gap-3">
-          <dt>Owner</dt>
+          <dt>{t("b2b.negotiations.copy.owner", "Owner")}</dt>
           <dd>
             {candidates.find((u: Row) => u.id === followup?.assignee_user_id)
               ? representativeName(
@@ -249,17 +247,17 @@ function Followup({
                   )!,
                 )
               : followup?.assignee_user_id
-                ? "Previous assignee"
-                : "Unassigned"}
+                ? t("b2b.negotiations.copy.previousAssignee", "Previous assignee")
+                : t("b2b.negotiations.copy.unassigned", "Unassigned")}
           </dd>
-          <dt>Next actor</dt>
-          <dd>{label(followup?.expected_actor)}</dd>
-          <dt>Next action</dt>
-          <dd>{label(followup?.action)}</dd>
-          <dt>Due</dt>
+          <dt>{t("b2b.negotiations.copy.nextActor", "Next actor")}</dt>
+          <dd>{translatedLabel(followup?.expected_actor)}</dd>
+          <dt>{t("b2b.negotiations.copy.nextAction", "Next action")}</dt>
+          <dd>{translatedLabel(followup?.action)}</dd>
+          <dt>{t("b2b.negotiations.copy.due", "Due")}</dt>
           <dd>{date(followup?.due_at)}</dd>
-          <dt>State</dt>
-          <dd>{label(followup?.state)}</dd>
+          <dt>{t("b2b.negotiations.copy.state", "State")}</dt>
+          <dd>{translatedLabel(followup?.state)}</dd>
         </dl>
       )}
       <Drawer open={open} onOpenChange={setOpen}>
@@ -288,11 +286,11 @@ function Followup({
             }}
           >
             <Drawer.Header>
-              <Drawer.Title>Edit follow-up</Drawer.Title>
+              <Drawer.Title>{t("b2b.negotiations.copy.editFollowUp", "Edit follow-up")}</Drawer.Title>
             </Drawer.Header>
             <Drawer.Body className="flex flex-col gap-4">
               <div>
-                <Label htmlFor="owner">Owner</Label>
+                <Label htmlFor="owner">{t("b2b.negotiations.copy.owner", "Owner")}</Label>
                 <Select
                   value={owner || "unassigned"}
                   onValueChange={(value) =>
@@ -303,14 +301,12 @@ function Followup({
                     <Select.Value />
                   </Select.Trigger>
                   <Select.Content>
-                    <Select.Item value="unassigned">Unassigned</Select.Item>
+                    <Select.Item value="unassigned">{t("b2b.negotiations.copy.unassigned", "Unassigned")}</Select.Item>
                     {owner &&
                       !candidates.some(
                         (person: Row) => person.id === owner,
                       ) && (
-                        <Select.Item value={owner}>
-                          Previous assignee
-                        </Select.Item>
+                        <Select.Item value={owner}>{t("b2b.negotiations.copy.previousAssignee", "Previous assignee")}</Select.Item>
                       )}
                     {candidates.map((user: Row) => (
                       <Select.Item key={user.id} value={user.id}>
@@ -321,7 +317,7 @@ function Followup({
                 </Select>
               </div>
               <div>
-                <Label htmlFor="due">Due date</Label>
+                <Label htmlFor="due">{t("b2b.negotiations.copy.dueDate", "Due date")}</Label>
                 <Input
                   id="due"
                   type="datetime-local"
@@ -331,15 +327,15 @@ function Followup({
               </div>
               {followup?.allowed_actions?.length > 0 && (
                 <div>
-                  <Label htmlFor="follow-up-action">Next action</Label>
+                  <Label htmlFor="follow-up-action">{t("b2b.negotiations.copy.nextAction", "Next action")}</Label>
                   <Select value={action || undefined} onValueChange={setAction}>
                     <Select.Trigger id="follow-up-action">
-                      <Select.Value placeholder="Select action" />
+                      <Select.Value placeholder={t("b2b.negotiations.copy.selectAction", "Select action")} />
                     </Select.Trigger>
                     <Select.Content>
                       {followup.allowed_actions.map((item: string) => (
                         <Select.Item key={item} value={item}>
-                          {label(item)}
+                          {translatedLabel(item)}
                         </Select.Item>
                       ))}
                     </Select.Content>
@@ -353,12 +349,8 @@ function Followup({
                 variant="secondary"
                 type="button"
                 onClick={() => setOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" isLoading={busy}>
-                Save
-              </Button>
+              >{t("b2b.negotiations.copy.cancel", "Cancel")}</Button>
+              <Button type="submit" isLoading={busy}>{t("b2b.negotiations.copy.save", "Save")}</Button>
             </Drawer.Footer>
           </form>
         </Drawer.Content>
@@ -369,6 +361,7 @@ function Followup({
 
 export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
   const { t } = useTranslation();
+  const translatedLabel = (value: unknown) => t(`b2b.negotiations.values.${String(value)}`, label(value));
   const { hasPermission } = usePermissions();
   const canUpdate = hasPermission("order:update");
   const prompt = usePrompt();
@@ -385,7 +378,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
     return (
       <Container>
         <Text role="alert">{result.error}</Text>
-        <Button onClick={result.refresh}>Retry</Button>
+        <Button onClick={result.refresh}>{t("b2b.negotiations.copy.retry", "Retry")}</Button>
       </Container>
     );
   const p = result.data?.proposition;
@@ -439,14 +432,14 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
       !(await prompt({
         title:
           action === "cancel"
-            ? "Cancel this request?"
+            ? t("b2b.negotiations.copy.cancelThisRequest", "Cancel this request?")
             : action === "reject"
-              ? "Reject this request?"
-              : "Withdraw this proposal?",
+              ? t("b2b.negotiations.copy.rejectThisRequest", "Reject this request?")
+              : t("b2b.negotiations.copy.withdrawThisProposal", "Withdraw this proposal?"),
         description:
           action === "cancel"
-            ? "This permanently closes the request. The native draft and its history remain available."
-            : "This closes the current offer. The native draft and its history remain available.",
+            ? t("b2b.negotiations.copy.thisPermanentlyClosesTheRequestTheNativeDraftAndItsHistoryRemainAvailable", "This permanently closes the request. The native draft and its history remain available.")
+            : t("b2b.negotiations.copy.thisClosesTheCurrentOfferTheNativeDraftAndItsHistoryRemainAvailable", "This closes the current offer. The native draft and its history remain available."),
         variant: "confirmation",
       }))
     )
@@ -467,10 +460,10 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
       setRefreshVersion((v) => v + 1);
       setNotice(
         action === "publish"
-          ? "Revision made available to the customer. No email was sent."
+          ? t("b2b.negotiations.copy.revisionMadeAvailableToTheCustomerNoEmailWasSent", "Revision made available to the customer. No email was sent.")
           : action === "delivery-requests"
-            ? "Email delivery requested. Check the delivery status below."
-            : "Negotiation updated",
+            ? t("b2b.negotiations.copy.emailDeliveryRequestedCheckTheDeliveryStatusBelow", "Email delivery requested. Check the delivery status below.")
+            : t("b2b.negotiations.copy.negotiationUpdated", "Negotiation updated"),
       );
     } catch (e) {
       setError((e as Error).message);
@@ -488,28 +481,28 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
               {negotiationIdentity(p).reference}
             </Heading>
             <div className="mt-2 flex gap-2">
-              <Badge>{label(p.status)}</Badge>
-              <Badge>Revision {p.revision}</Badge>
+              <Badge>{translatedLabel(p.status)}</Badge>
+              <Badge>{t("b2b.negotiations.revision", "Revision")} {p.revision}</Badge>
               <PaymentStatus payment={p.payment} />
-              {p.revision_in_progress && <Badge>Revision in progress</Badge>}
+              {p.revision_in_progress && <Badge>{t("b2b.negotiations.copy.revisionInProgress", "Revision in progress")}</Badge>}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="small" variant="secondary" asChild>
-              <Link to={`/b2b/${kind}`}>Back to list</Link>
+              <Link to={`/b2b/${kind}`}>{t("b2b.negotiations.copy.backToList", "Back to list")}</Link>
             </Button>
             {canEdit && (
               <Button size="small" variant="secondary" asChild>
                 <Link
                   to={`${base}/draft/${p.draft_order_id}${p.status === "draft" ? "" : "/items"}`}
                 >
-                  {p.status === "requested" ? "Prepare offer" : "Edit offer"}
+                  {p.status === "requested" ? t("b2b.negotiations.copy.prepareOffer", "Prepare offer") : t("b2b.negotiations.copy.editOffer", "Edit offer")}
                 </Link>
               </Button>
             )}
             {p.order_id && (
               <Button size="small" variant="secondary" asChild>
-                <Link to={`/b2b/orders/${p.order_id}`}>View order</Link>
+                <Link to={`/b2b/orders/${p.order_id}`}>{t("b2b.negotiations.copy.viewOrder", "View order")}</Link>
               </Button>
             )}
           </div>
@@ -530,34 +523,29 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
           <CommercialSnapshot snapshot={p.draft_order || {}} />
           {typeof p.change_request === "string" &&
             p.change_request.trim().length > 0 && (
-              <Card title="Customer requested changes">
+              <Card title={t("b2b.negotiations.copy.customerRequestedChanges", "Customer requested changes")}>
                 <Text className="whitespace-pre-wrap">{p.change_request}</Text>
               </Card>
             )}
-          <Card title="Publication">
-            <Text size="small" className="mb-4">
-              Publishing makes this revision available. Delivery by email is a
-              separate request.
-            </Text>
+          <Card title={t("b2b.negotiations.copy.publication", "Publication")}>
+            <Text size="small" className="mb-4">{t("b2b.negotiations.copy.publishingMakesThisRevisionAvailableDeliveryByEmailIsASeparateRequest", "Publishing makes this revision available. Delivery by email is a separate request.")}</Text>
             <dl className="mb-4 grid grid-cols-2 gap-3">
-              <dt>Current revision</dt>
+              <dt>{t("b2b.negotiations.copy.currentRevision", "Current revision")}</dt>
               <dd>{p.revision}</dd>
-              <dt>Expiry</dt>
+              <dt>{t("b2b.negotiations.copy.expiry", "Expiry")}</dt>
               <dd>{date(p.expires_at)}</dd>
-              <dt>Origin</dt>
+              <dt>{t("b2b.negotiations.copy.origin", "Origin")}</dt>
               <dd>
                 {p.origin === "customer"
-                  ? "Customer request"
-                  : "Merchant proposal"}
+                  ? t("b2b.negotiations.copy.customerRequest", "Customer request")
+                  : t("b2b.negotiations.copy.merchantProposal", "Merchant proposal")}
               </dd>
             </dl>
             <div className="flex flex-wrap items-end gap-3">
               {canUpdate && !closed && (
                 <>
                   <div>
-                    <Label htmlFor="publication-expiry">
-                      Expiry (optional)
-                    </Label>
+                    <Label htmlFor="publication-expiry">{t("b2b.negotiations.copy.expiryOptional", "Expiry (optional)")}</Label>
                     <Input
                       id="publication-expiry"
                       type="datetime-local"
@@ -566,9 +554,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                         setExpiry({ scope: expiryScope, value: e.target.value })
                       }
                     />
-                    <Text size="small" className="text-ui-fg-subtle">
-                      Clear the date to remove the expiry.
-                    </Text>
+                    <Text size="small" className="text-ui-fg-subtle">{t("b2b.negotiations.copy.clearTheDateToRemoveTheExpiry", "Clear the date to remove the expiry.")}</Text>
                   </div>
                   <Button
                     size="small"
@@ -584,9 +570,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                               : null,
                       })
                     }
-                  >
-                    Make available
-                  </Button>
+                  >{t("b2b.negotiations.copy.makeAvailable", "Make available")}</Button>
                   <Button
                     size="small"
                     variant="secondary"
@@ -595,7 +579,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                       act(kind === "quote-requests" ? "cancel" : "withdraw")
                     }
                   >
-                    {kind === "quote-requests" ? "Cancel request" : "Withdraw"}
+                    {kind === "quote-requests" ? t("b2b.negotiations.copy.cancelRequest", "Cancel request") : t("b2b.negotiations.copy.withdraw", "Withdraw")}
                   </Button>
                 </>
               )}
@@ -609,22 +593,15 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                       act("delivery-requests", { channel: "email" })
                     }
                     isLoading={busy}
-                  >
-                    Request email delivery
-                  </Button>
+                  >{t("b2b.negotiations.copy.requestEmailDelivery", "Request email delivery")}</Button>
                 </>
               )}
               <Button size="small" variant="secondary" asChild>
-                <Link to={`${base}/print`} target="_blank" rel="noreferrer">
-                  Print / save PDF
-                </Link>
+                <Link to={`${base}/print`} target="_blank" rel="noreferrer">{t("b2b.negotiations.copy.printSavePDF", "Print / save PDF")}</Link>
               </Button>
             </div>
             {!emailEnabled && (
-              <Text size="small" className="mt-4 text-ui-fg-subtle">
-                Email delivery is not configured. Published revisions remain
-                available for manual sharing and printing.
-              </Text>
+              <Text size="small" className="mt-4 text-ui-fg-subtle">{t("b2b.negotiations.copy.emailDeliveryIsNotConfiguredPublishedRevisionsRemainAvailableForManualSharingAndPrinting", "Email delivery is not configured. Published revisions remain available for manual sharing and printing.")}</Text>
             )}
           </Card>
           <OfferDocuments
@@ -663,14 +640,14 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
           />
         </div>
         <div className="flex flex-col gap-4">
-          <Card title="Company">
+          <Card title={t("b2b.negotiations.copy.company", "Company")}>
             {hasPermission("b2b_company:read") ? <Link className="text-ui-fg-interactive" to={`/b2b/companies/${encodeURIComponent(p.company_id)}`}>{p.company?.name || "—"}</Link> : <Text>{p.company?.name || "—"}</Text>}
             <PermissionGuard permission="customer:read"><Text className="mt-2">{negotiationIdentity(p).contact}</Text>{negotiationIdentity(p).email && <Text size="small" className="text-ui-fg-subtle">{negotiationIdentity(p).email}</Text>}</PermissionGuard>
             <Text size="small" className="mt-2 text-ui-fg-subtle">
-              {p.order_id ? "Order" : "Draft order"}
+              {p.order_id ? t("b2b.negotiations.copy.order", "Order") : t("b2b.negotiations.copy.draftOrder", "Draft order")}
               {p.draft_order?.display_id
                 ? ` #${p.draft_order.display_id}`
-                : " linked to this negotiation"}
+                : t("b2b.negotiations.copy.linkedToThisNegotiation", " linked to this negotiation")}
             </Text>
           </Card>
           <PermissionGuard permission="order:update"><Followup
@@ -700,9 +677,11 @@ function DeliveryRequests({
   path: string;
   refreshKey: number;
 }) {
+  const { t } = useTranslation();
+  const translatedLabel = (value: unknown) => t(`b2b.negotiations.values.${String(value)}`, label(value));
   const result = useResource(path, refreshKey);
   return (
-    <Card title="Delivery requests">
+    <Card title={t("b2b.negotiations.copy.deliveryRequests", "Delivery requests")}>
       {result.error ? (
         <Text role="alert">{result.error}</Text>
       ) : result.loading ? (
@@ -712,8 +691,8 @@ function DeliveryRequests({
           {result.data!.delivery_requests.map((row: Row) => (
             <li key={row.id}>
               <Text>
-                Revision {row.revision} · {label(row.channel)} ·{" "}
-                {label(row.status || row.state)}
+                {t("b2b.negotiations.revision", "Revision")} {row.revision} · {translatedLabel(row.channel)} ·{" "}
+                {translatedLabel(row.status || row.state)}
               </Text>
               <Text size="small" className="text-ui-fg-subtle">
                 {date(row.created_at)}
@@ -723,12 +702,14 @@ function DeliveryRequests({
           ))}
         </ul>
       ) : (
-        <Text>No email delivery has been requested.</Text>
+        <Text>{t("b2b.negotiations.copy.noEmailDeliveryHasBeenRequested", "No email delivery has been requested.")}</Text>
       )}
     </Card>
   );
 }
 function Journal({ path }: { path: string }) {
+  const { t } = useTranslation();
+  const translatedLabel = (value: unknown) => t(`b2b.negotiations.values.${String(value)}`, label(value));
   const [page, setPage] = useState<number | null>(null);
   const result = useResource(`${path}?limit=10&offset=${(page ?? 0) * 10}`);
   // The API is chronological. Start on its latest page, including after an
@@ -739,7 +720,7 @@ function Journal({ path }: { path: string }) {
     }
   }, [page, result.data]);
   return (
-    <Card title="Follow-up history">
+    <Card title={t("b2b.negotiations.copy.followUpHistory", "Follow-up history")}>
       {result.error ? (
         <Text role="alert">{result.error}</Text>
       ) : result.loading || page === null || !result.data ? (
@@ -749,16 +730,16 @@ function Journal({ path }: { path: string }) {
           <ul className="flex flex-col gap-3">
             {(result.data?.entries || []).map((entry: Row) => (
               <li key={entry.id}>
-                <Text size="small">{label(entry.fact || entry.kind)}</Text>
+                <Text size="small">{translatedLabel(entry.fact || entry.kind)}</Text>
                 <Text size="small" className="text-ui-fg-subtle">
-                  {date(entry.created_at)} · {label(entry.actor_type)} ·
-                  Revision {entry.revision}
+                  {date(entry.created_at)} · {translatedLabel(entry.actor_type)} ·
+                  {t("b2b.negotiations.revision", "Revision")} {entry.revision}
                 </Text>
               </li>
             ))}
           </ul>
           {!(result.data?.entries || []).length && (
-            <Text>No activity yet.</Text>
+            <Text>{t("b2b.negotiations.copy.noActivityYet", "No activity yet.")}</Text>
           )}
           <div className="mt-4 flex gap-2">
             <Button
@@ -766,9 +747,7 @@ function Journal({ path }: { path: string }) {
               variant="secondary"
               disabled={page === null || page === 0}
               onClick={() => setPage((page ?? 0) - 1)}
-            >
-              Previous
-            </Button>
+            >{t("b2b.negotiations.copy.previous", "Previous")}</Button>
             <Button
               size="small"
               variant="secondary"
@@ -776,9 +755,7 @@ function Journal({ path }: { path: string }) {
                 page === null || (page + 1) * 10 >= (result.data?.count || 0)
               }
               onClick={() => setPage((page ?? 0) + 1)}
-            >
-              Next
-            </Button>
+            >{t("b2b.negotiations.copy.next", "Next")}</Button>
           </div>
         </>
       )}
