@@ -1,5 +1,7 @@
 # Company Credit
 
+[Guide](docs/index.md) · [Install](docs/installation.md) · [API](docs/api.md) · [Security](docs/security.md) · [Operations](docs/operations.md) · [Compatibility](docs/compatibility.md) · [Release](docs/release.md)
+
 > **Candidate `@mantajs/company-credit` 0.1.0, unpublished.** No public release qualification claimed. MIT licensed as part of the Manta suite; see `NOTICE.md`.
 
 Company credit accounts for Manta Core on Medusa `2.23.1`. A buyer can explicitly settle part or all of a company cart with the company's credit. Credit is a **settlement, not a discount**: it is a native cart credit line (`total = subtotal + tax − discount − credit`), so the merchandise subtotal used by Core minimums is unchanged.
@@ -16,7 +18,7 @@ Requires `@mantajs/core`, PostgreSQL and Medusa's locking module. Checkout regis
 
 ```ts
 // medusa-config.ts
-import { companyCreditExtension } from "@mantajs/company-credit/lib/extension";
+import { companyCreditExtension } from "@mantajs/company-credit/workflows";
 
 plugins: [
   { resolve: "@mantajs/core", options: { extensions: [companyCreditExtension] } },

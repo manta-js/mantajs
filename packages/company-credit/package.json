@@ -7,7 +7,10 @@
     ".medusa/server",
     "README.md",
     "LICENSE",
-    "NOTICE.md"
+    "NOTICE.md",
+    "AGENTS.md",
+    "llms.txt",
+    "docs"
   ],
   "exports": {
     "./package.json": "./package.json",
@@ -19,7 +22,9 @@
       "require": "./.medusa/server/src/admin/index.js",
       "default": "./.medusa/server/src/admin/index.js"
     },
-    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./docs/*": "./docs/*",
+    "./llms.txt": "./llms.txt"
   },
   "scripts": {
     "build": "medusa plugin:build && tsc -p tsconfig.types.json",

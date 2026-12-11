@@ -1,0 +1,22 @@
+# Manta Company Credit
+
+> Company/currency payment credit for Manta Core and Medusa 2.23.1.
+
+- [Package guide](README.md): registration, native Admin settings, HTTP routes and limitations.
+- [Accounting contract](docs/index.md): estimates, reservation, debit, exact compensation and cancellation.
+- [Agent instructions](AGENTS.md): authorization and verification rules for contributors.
+- [Provenance](NOTICE.md): PALAS/OlivierBelaud adaptation under the Manta MIT licence.
+
+The extension is `companyCreditExtension`, exported from
+`@mantajs/company-credit/lib/extension` and `/workflows`. Register it once in
+Core options.extensions and load the Company Credit Medusa plugin. It uses
+native credit_lines to settle the amount due. Store routes are Company-scoped;
+merchant settings live at /admin/company-credits/settings. This package is a
+commerce API extension, not a documentary MCP or an operational MCP server.
+
+- [Installation](docs/installation.md)
+- [HTTP API](docs/api.md)
+- [Security](docs/security.md)
+- [Operations](docs/operations.md)
+- [Compatibility](docs/compatibility.md)
+- [Release status](docs/release.md)
