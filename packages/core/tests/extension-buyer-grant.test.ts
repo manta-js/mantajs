@@ -194,11 +194,8 @@ test("two extensions run in deterministic id order, then the hook, then the gran
     "grant",
   ]);
   assert.equal(result.id, "buyer_1");
-  assert.deepEqual(grants[0], [
-    "A",
-    "bob",
-    { actor: { type: "user", id: "user_1" }, origin: "admin" },
-  ]);
+  assert.deepEqual(grants[0].slice(0,2), ["A","bob"]);
+  assertNativeGrantContext(grants[0][2], { actor: { type: "user", id: "user_1" }, origin: "admin" });
 });
 
 test("the native hook receives only a frozen {grant} snapshot and cannot redirect the membership", async () => {
@@ -231,7 +228,7 @@ test("without a session actor the grant is attributed to an explicit unknown act
   await grantCompanyBuyerWorkflow(container).run({
     input: { company_id: "A", customer_id: "bob", origin: "admin" },
   });
-  assert.deepEqual(grants[0][2], {
+  assertNativeGrantContext(grants[0][2], {
     actor: { type: "system", id: null, unknown: true },
     origin: "admin",
   });
@@ -277,11 +274,8 @@ test("Admin POST buyers runs the validated workflow with the session actor", asy
   assert.equal(res.data.buyer.id, "buyer_1");
   assert.ok(sequence.includes("extension"), "the route must go through the workflow");
   assert.ok(sequence.includes("native-hook"));
-  assert.deepEqual(grants[0], [
-    "A",
-    "bob",
-    { actor: { type: "user", id: "user_42" }, origin: "admin" },
-  ]);
+  assert.deepEqual(grants[0].slice(0,2), ["A","bob"]);
+  assertNativeGrantContext(grants[0][2], { actor: { type: "user", id: "user_42" }, origin: "admin" });
 });
 
 test("Admin POST buyers refuses a JSON actor and a refusing extension blocks the route", async () => {
@@ -342,3 +336,11 @@ test("the generic workflow HTTP runner cannot start the Buyer grant workflow", (
   );
   assert.equal(nextCalled, false);
 });
+
+/** Native workflow context is part of the call contract, not just provenance. */
+function assertNativeGrantContext(actual:any, expected:any){
+ assert.deepEqual({actor:actual.actor,origin:actual.origin},expected);
+ assert.equal(actual.__type,"MedusaContext");
+ assert.equal(typeof actual.eventGroupId,"string");
+ assert.ok(actual.eventGroupId.length>0);
+}
