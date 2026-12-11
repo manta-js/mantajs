@@ -12,7 +12,7 @@ type Load = (id: string) => Record<string, unknown>
  * Core a structural extension object (Core never imports them). */
 const optional = [
   { flag: "MANTA_PURCHASE_RULES", resolve: "@mantajs/purchase-rules" },
-  { flag: "MANTA_COMPANY_CREDIT", resolve: "@mantajs/company-credit", extension: ["@mantajs/company-credit/lib/extension", "companyCreditExtension"] },
+  { flag: "MANTA_COMPANY_CREDIT", resolve: "@mantajs/company-credit", extension: ["@mantajs/company-credit/workflows", "companyCreditExtension"] },
   { flag: "MANTA_BANK_TRANSFER", resolve: "@mantajs/bank-transfer", extension: ["@mantajs/bank-transfer/lib/extension", "bankTransferExtension"] },
 ] as const
 

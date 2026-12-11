@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {versions} from '../src/project.mjs';
 import assert from 'node:assert/strict';
 import {cp,mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -29,6 +30,18 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   assert.equal(provenance.storefront.commit,revision);assert.equal(provenance.storefront.repository,'https://example.test/storefront.git');
   assert.equal(await readFile(path.join(cli,'templates/application/apps/storefront/LICENSE'),'utf8'),'reserved fixture license');
   assert.equal(await readFile(path.join(cli,'templates/application/apps/backend/package.json'),'utf8'),'{}');
+  // Forge exports the same canonical backend with a separate source reference.
+  await writeFile(path.join(cli,'storefront-forge-source.json'),JSON.stringify({repository:'https://example.test/forge.git',commit:revision}));commit(cli);
+  const forge=run('bundle-starter.mjs',[frontend,'-','forge']);assert.equal(forge.status,0,forge.stderr);
+  assert.equal(run('verify-bundle.mjs',['forge']).status,0);
+  const forgeSource=JSON.parse(await readFile(path.join(cli,'starter-forge-source.json'),'utf8'));assert.equal(forgeSource.storefront.repository,'https://example.test/forge.git');
+  assert.equal(await readFile(path.join(cli,'templates/application-forge/apps/backend/package.json'),'utf8'),'{}');
+  const archives=path.join(root,'archives');await mkdir(archives);
+  for(const [name,version]of Object.entries(versions))await writeFile(path.join(archives,`mantajs-${name}-${version}.tgz`),'fixture');
+  assert.equal(run('bundle-starter.mjs',[frontend,archives]).status,0);
+  const shared=run('bundle-starter.mjs',[frontend,'-','forge']);assert.equal(shared.status,0,shared.stderr);
+  assert.equal(run('verify-bundle.mjs').status,0);assert.equal(run('verify-bundle.mjs',['forge']).status,0);
+  const sharedSource=JSON.parse(await readFile(path.join(cli,'starter-forge-source.json'),'utf8'));assert.equal(Object.keys(sharedSource.files).filter(file=>file.startsWith('../vendor/')).length,Object.keys(versions).length);
   await writeFile(path.join(cli,'templates/application/extra.mjs'),'console.log(1)');
   assert.notEqual(run('verify-bundle.mjs').status,0,'unrecorded file refused');await rm(path.join(cli,'templates/application/extra.mjs'));
   await writeFile(path.join(cli,'templates/application/package.json'),'{"changed":true}');

@@ -1,6 +1,6 @@
 # Create Manta App — source candidate
 
-Create a complete Manta B2B commerce application: Core, merchant Dashboard and an optional Manta storefront (Carbon provenance preserved). Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
+Create a complete Manta B2B commerce application: Core, merchant Dashboard, five optional commerce extensions and a Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
 
 This is a source candidate, not published on npm. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
 
@@ -20,7 +20,11 @@ The interactive creator asks:
 4. Merchant account email.
 5. PostgreSQL: local, external, or Docker.
 
-Core, Dashboard and the Manta discovery seed are included automatically. Storefront installation defaults to yes; use `--no-storefront` for backend/Admin only. There is one starter and no plugin or starter picker. The local archive includes the exact unpublished Core1.1.0/Dashboard1.0.5 candidates and the small PostgreSQL client dependency. Maintainers first generate the bundled snapshot from the backend sources in this checkout and the pinned standalone storefront, then provide qualified Core/Dashboard archives. The source checkout alone has no generated application snapshot.
+Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
+
+The generated backend registers extensions only when their explicit `MANTA_*` flags are true. Purchase Rules bootstraps itself; Credit and Bank objects are passed to Core extensions. Modules come from native compiled plugin discovery; Bank's explicit module/provider configuration merges by native module key. Bank starts without receiving instructions, so its real capability remains unavailable until merchant/provider/region configuration is complete. A separate random `BANK_TRANSFER_CONTEXT_SECRET` is generated; JWT is never reused. No minimum amount or credit balance is seeded. Disabling a loaded feature preserves its readable history; removing its registration removes dependent UI.
+
+Store capabilities are read from current module registration and persisted feature state, not npm presence. Registered-module resolution or settings failures propagate. Bank reports its native registered/enabled/configured/available flags; the region-specific native payment-provider endpoint remains authoritative for checkout.
 
 ### PostgreSQL local
 
@@ -78,8 +82,9 @@ Existing project directories and symlinks are refused. A generation failure remo
 # From packages/create-manta-app, with a clean committed source checkout.
 # Clone the private storefront separately, then check out its exact pin:
 git clone https://github.com/manta-js/starter-manta.git /path/to/starter-manta
-git -C /path/to/starter-manta checkout --detach a2910e80e27c0b022436aa954c87c46687675bd9
-node scripts/bundle-starter.mjs /path/to/starter-manta /path/to/qualified-package-archives
+git -C /path/to/starter-manta checkout --detach <exact-commit-from-storefront-source.json>
+node scripts/bundle-starter.mjs /path/to/starter-manta /path/to/qualified-package-archives manta
+node scripts/bundle-starter.mjs /path/to/starter-forge /path/to/qualified-package-archives forge
 # Install the creator dependencies with the committed package-local lock first.
 npm ci --workspaces=false --ignore-scripts
 npm pack --workspaces=false --pack-destination /path/to/output
@@ -89,7 +94,7 @@ The backend and common setup/dev scripts are maintained in `application/` in thi
 
 Bundle clean, committed sources. The prepack check verifies the exact snapshot and candidate archive hashes. Neutral `gitignore` filenames prevent npm rewriting template ignores; scaffolding restores them. `pg` is bundled so an archive can run without fetching runtime creator dependencies. Installing the generated application still needs its dependency graph.
 
-Manta creator, backend template and orchestration sources belong in `manta-js/mantajs`; frontend source belongs only in the independently clonable `manta-js/starter-manta`. The storefront is private while its publication license remains reserved. The generated snapshot, candidate tarballs and creator dependencies are ignored by Git. `starter-source.json` binds the backend source commit/tree, storefront commit/tree, transformations and all generated file/archive hashes.
+Manta creator, backend template and orchestration sources belong in `manta-js/mantajs`; frontend sources remain in the independently clonable `manta-js/starter-manta` and `manta-js/starter-forge` repositories. Each keeps its own license and pinned reference. The generated snapshot, candidate tarballs and creator dependencies are ignored by Git. `starter-source.json` / `starter-forge-source.json` bind the backend source commit/tree, storefront commit/tree, transformations and all generated file/archive hashes.
 
 This source candidate is not an available public npm command or hosted release. Use the exact local archive path shown above. A future release archive or npm publication requires a separate distribution decision; the current package remains private. The CLI's Medusa MIT notices are preserved separately from the storefront's reserved license.
 
@@ -100,3 +105,11 @@ Generated applications are initialized as clean Git repositories with a first co
 For Medusa Cloud, see the generated starter README: Node 24.x, backend path `apps/backend`, optional separate storefront `apps/storefront`, package-local builds, and runtime assets inside the backend. Root vendor tarballs remain an unqualified Cloud pruning/distribution constraint. No Cloud deployment has been run.
 
 Git is checked before database creation. If Git initialization or the first commit later fails, the generated project and its private database configuration are preserved; run the recovery Git command shown in the error from that directory, then continue `npm ci` and `npm run setup`. Do not rerun creation against the already-created database.
+
+## Candidate packaging
+
+`storefront-source.json` and `storefront-forge-source.json` pin separate public baselines. Release maintainers must update them to the exact qualified/published frontend commits before packing. For isolated local qualification only, `MANTA_BUNDLE_COMMIT=<full40characterSHA>` explicitly overrides the selected pin; generated provenance records this local override and is not a publication receipt. The bundler exports tracked content only and rejects dirty sources, maintained frontend mirrors, tampering and missing exact archives. Prepack verifies both starter snapshots. No new frontend source is maintained under the application template.
+
+`--template-dir` is a supplied clean composed template and may contain either selected starter. `--no-storefront` needs only a backend template. Generated app metadata records the selected starter and composition. Locks are selected by starter and composition: `<starter>.json`, `<starter>-backend.json`, `<starter>-all.json`, `<starter>-all-backend.json`. Only the existing Manta Core locks are present; other compositions currently resolve a fresh lock with npm install. Freeze/qualify that lock in the release runner before publication. This development pass does not claim cold installation, migration execution, browser acceptance or a release archive.
+
+Bank capability `enabled` preserves the native plugin setting; `extensionEnabled` reports the effective host feature gate, and `canInitiate` requires the host gate plus native availability. A true enabled setting with configured:false never makes the method payable.

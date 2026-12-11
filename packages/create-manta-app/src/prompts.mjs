@@ -19,10 +19,12 @@ export async function collect(options,supplied) {
       options.mode=answer==='2'?'mixed':answer==='1'||!answer?'b2b':answer;
     }
     if(!supplied.storefront&&!supplied['no-storefront']) {
-      const answer=(await ask('Install the Manta storefront? [Y/n]: ')).toLowerCase();
+      const answer=(await ask('Install a storefront? [Y/n]: ')).toLowerCase();
       if(!['','y','yes','n','no'].includes(answer))throw new Error('Answer yes or no for the storefront.');
       options.storefront=!['n','no'].includes(answer);
     }
+    if(options.storefront&&!supplied.starter)options.starter=(await ask('Storefront: manta / forge [manta]: '))||'manta';
+    if(!supplied.composition)options.composition=(await ask('Commerce extensions: all / core [all]: '))||'all';
     if(!supplied['admin-email'])options.adminEmail=(await ask('Merchant account email [admin@example.test]: '))||options.adminEmail;
     if(!supplied.database)options.database=(await ask(`PostgreSQL: local / external / docker [${options.database}]: `))||options.database;
     if(options.database==='external' && !options.databaseUrl && options.install && !options.skipDb)options.databaseUrl=await ask('PostgreSQL connection URL (hidden): ',{private:true});

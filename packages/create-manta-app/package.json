@@ -22,7 +22,9 @@
     "vendor",
     "UPSTREAM.json",
     "THIRD_PARTY_NOTICES.md",
-    "upstream"
+    "upstream",
+    "templates/application-forge",
+    "starter-forge-source.json"
   ],
   "scripts": {
     "test": "node --test tests/*.test.mjs",
@@ -30,7 +32,7 @@
     "bundle-starter": "node scripts/bundle-starter.mjs",
     "build": "node scripts/check.mjs && node scripts/check-upstream.mjs",
     "typecheck": "node scripts/check.mjs && node scripts/check-upstream.mjs",
-    "prepack": "node scripts/check-upstream.mjs && node scripts/verify-bundle.mjs"
+    "prepack": "node scripts/check-upstream.mjs && node scripts/verify-bundle.mjs && node scripts/verify-bundle.mjs forge"
   },
   "engines": {
     "node": ">=22.23.4"

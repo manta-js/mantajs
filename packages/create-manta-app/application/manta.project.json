@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
   "mode": "b2b",
-  "adminEmail": "admin@example.test"
+  "adminEmail": "admin@example.test",
+  "composition": "all"
 }

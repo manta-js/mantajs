@@ -27,7 +27,7 @@ test("optional extensions are registered only when their flag is true", () => {
   const loaded = []
   const load = id => {
     loaded.push(id)
-    return { "@mantajs/company-credit/lib/extension": { companyCreditExtension: credit }, "@mantajs/bank-transfer/lib/extension": { bankTransferExtension: bank } }[id]
+    return { "@mantajs/company-credit/workflows": { companyCreditExtension: credit }, "@mantajs/bank-transfer/lib/extension": { bankTransferExtension: bank } }[id]
   }
   assert.deepEqual(mantaPlugins({}, load)[0].options.extensions, [])
   assert.deepEqual(loaded, [])

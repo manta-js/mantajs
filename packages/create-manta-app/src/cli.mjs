@@ -12,7 +12,9 @@ Create your complete Manta B2B commerce application.
 Usage: create-manta-app [project-name] [options]
 
   --mode b2b|mixed     B2B only (default) or B2B + B2C
-  --storefront        Include the Manta storefront (default)
+  --starter manta|forge  Storefront source (default manta)
+  --composition all|core  Five commerce extensions (default all) or Core alone
+  --storefront        Include the selected storefront (default)
   --no-storefront     Backend and merchant Admin only
   --admin-email EMAIL Merchant account email (default admin@example.test)
   --database local|external|docker  PostgreSQL source (default local)
@@ -27,20 +29,22 @@ Usage: create-manta-app [project-name] [options]
   --no-start          Initialize without starting development servers
   --no-browser        Start servers without opening browser tabs
   --template-dir PATH Local clean application integration template
-  --packages-dir PATH Exact local Core/Dashboard candidate archives
+  --packages-dir PATH Exact local selected package candidate archives
   --dry-run           Plan only, without writes, network or processes
   --yes               Use supplied values/defaults without questions
   --help / --version
 
 Use DATABASE_URL with --database external; PGPASSWORD for local authentication.
 Manta Core 1.1.0 / Dashboard 1.0.5 are local preview candidates, not published.
-A bundled preview archive includes them. The creator requires Node >=22.23.4, npm and Git >=2.28.
+A preview must bundle exact qualified archives; missing versions fail before project/database creation.
+Full-extension locks still require runner qualification; missing exact locks use npm install.
+The creator requires Node >=22.23.4, npm and Git >=2.28.
 Generated applications use Node 24.x.
 Docker mode supplies PostgreSQL and Redis; the applications run with Node.
 `;
 export async function main(args=process.argv.slice(2)){
   let parsed;
-  try{parsed=parseArgs({args,allowPositionals:true,strict:true,options:{help:{type:'boolean'},version:{type:'boolean'},mode:{type:'string'},database:{type:'string'},'admin-email':{type:'string'},'db-host':{type:'string'},'db-port':{type:'string'},'db-user':{type:'string'},'db-name':{type:'string'},'redis-url':{type:'string'},'redis-port':{type:'string'},'template-dir':{type:'string'},'packages-dir':{type:'string'},storefront:{type:'boolean'},'no-storefront':{type:'boolean'},'no-install':{type:'boolean'},'skip-db':{type:'boolean'},'no-start':{type:'boolean'},'no-browser':{type:'boolean'},'dry-run':{type:'boolean'},yes:{type:'boolean'}}});}
+  try{parsed=parseArgs({args,allowPositionals:true,strict:true,options:{help:{type:'boolean'},version:{type:'boolean'},mode:{type:'string'},starter:{type:'string'},composition:{type:'string'},database:{type:'string'},'admin-email':{type:'string'},'db-host':{type:'string'},'db-port':{type:'string'},'db-user':{type:'string'},'db-name':{type:'string'},'redis-url':{type:'string'},'redis-port':{type:'string'},'template-dir':{type:'string'},'packages-dir':{type:'string'},storefront:{type:'boolean'},'no-storefront':{type:'boolean'},'no-install':{type:'boolean'},'skip-db':{type:'boolean'},'no-start':{type:'boolean'},'no-browser':{type:'boolean'},'dry-run':{type:'boolean'},yes:{type:'boolean'}}});}
   catch{throw new Error('Invalid options. Use --help.');}
   const {values:v,positionals}=parsed;
   if(v.help){console.log(help);return;}if(v.version){console.log(version);return;}
@@ -50,8 +54,9 @@ export async function main(args=process.argv.slice(2)){
   if(major<22||(major===22&&(minor<23||minor===23&&patch<4)))throw new Error('Node >=22.23.4 is required.');
   if(v.storefront&&v['no-storefront'])throw new Error('Choose --storefront or --no-storefront, not both.');
   const database=v.database||(process.env.DATABASE_URL?'external':'local');
-  let o={name:positionals[0],mode:v.mode||'b2b',storefront:!v['no-storefront'],database,adminEmail:v['admin-email']||'admin@example.test',dbHost:v['db-host']||'127.0.0.1',dbUser:v['db-user']||'postgres',dbName:v['db-name'],dbPort:Number(v['db-port']||(database==='docker'?5433:5432)),redisPort:Number(v['redis-port']||6379),databaseUrl:process.env.DATABASE_URL||'',redisUrl:v['redis-url']||process.env.REDIS_URL||'',cwd:process.cwd(),install:!v['no-install'],skipDb:Boolean(v['skip-db']),noStart:Boolean(v['no-start']),noBrowser:Boolean(v['no-browser']),interactive:!v.yes&&Boolean(process.stdin.isTTY),template:path.resolve(v['template-dir']||fileURLToPath(new URL('../templates/application',import.meta.url))),packagesDir:v['packages-dir']?path.resolve(v['packages-dir']):(existsSync(fileURLToPath(new URL('../vendor',import.meta.url)))?fileURLToPath(new URL('../vendor',import.meta.url)):null)};
+  let o={name:positionals[0],mode:v.mode||'b2b',starter:v.starter||'manta',composition:v.composition||'all',storefront:!v['no-storefront'],database,adminEmail:v['admin-email']||'admin@example.test',dbHost:v['db-host']||'127.0.0.1',dbUser:v['db-user']||'postgres',dbName:v['db-name'],dbPort:Number(v['db-port']||(database==='docker'?5433:5432)),redisPort:Number(v['redis-port']||6379),databaseUrl:process.env.DATABASE_URL||'',redisUrl:v['redis-url']||process.env.REDIS_URL||'',cwd:process.cwd(),install:!v['no-install'],skipDb:Boolean(v['skip-db']),noStart:Boolean(v['no-start']),noBrowser:Boolean(v['no-browser']),interactive:!v.yes&&Boolean(process.stdin.isTTY),template:path.resolve(v['template-dir']||fileURLToPath(new URL(v.starter==='forge'?'../templates/application-forge':'../templates/application',import.meta.url))),packagesDir:v['packages-dir']?path.resolve(v['packages-dir']):(existsSync(fileURLToPath(new URL('../vendor',import.meta.url)))?fileURLToPath(new URL('../vendor',import.meta.url)):null)};
   if(o.interactive&&!v['dry-run'])o=await collect(o,v);
+  if(!v['template-dir'])o.template=fileURLToPath(new URL(o.starter==='forge'?'../templates/application-forge':'../templates/application',import.meta.url));
   if(!v['db-port'])o.dbPort=o.database==='docker'?5433:5432;
   if(o.database!=='external')o.databaseUrl='';
   if(o.database==='docker'&&!v['redis-url'])o.redisUrl='';
@@ -61,7 +66,7 @@ export async function main(args=process.argv.slice(2)){
   if(o.database==='external'&&o.databaseUrl)o.dbName=new URL(o.databaseUrl).pathname.slice(1);
   if(o.install&&!o.skipDb&&process.env.NODE_ENV==='production')throw new Error('Demo setup is unavailable in production.');
   await assertNewDestination(path.resolve(o.cwd,o.name));
-  console.log(`\nWelcome to Manta\nProject: ${o.name}\nCommerce: ${o.mode==='b2b'?'B2B only':'B2B + B2C'}\nStorefront: ${o.storefront?'Manta (Carbon provenance)':'not installed'}\nDashboard + Core: included\nPostgreSQL: ${o.database}\nMerchant: ${o.adminEmail}\nRelease: local fork preview\n`);
+  console.log(`\nWelcome to Manta\nProject: ${o.name}\nCommerce: ${o.mode==='b2b'?'B2B only':'B2B + B2C'}\nStorefront: ${o.storefront?(o.starter==='forge'?'Forge':'Manta'):'not installed'}\nDashboard + Core: included\nExtensions: ${o.composition==='all'?'Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer':'not installed'}\nPostgreSQL: ${o.database}\nMerchant: ${o.adminEmail}\nRelease: local fork preview\n`);
   if(v['dry-run']){console.log('Dry run: no files written, processes started or network access.');return;}
   await new MantaProjectCreator(o).create();
 }

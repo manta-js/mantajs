@@ -44,7 +44,7 @@ export function setup({ run = execFileSync, rootDir = root, environment = proces
   const plan = setupPlan(project);
   const backend = path.join(rootDir, 'apps/backend');
   const fileEnv = existsSync(path.join(backend, '.env')) ? parseEnv(readFileSync(path.join(backend, '.env'), 'utf8')) : {};
-  const inherited = Object.fromEntries(Object.entries(environment).filter(([key]) => !/^(?:DATABASE_URL|REDIS_URL|COMMERCE_MODE|MANTA_.*|STARTER_.*|JWT_SECRET|COOKIE_SECRET|PORT|FRONTEND_PORT|STORE_CORS|ADMIN_CORS|AUTH_CORS|MEDUSA_.*)$/.test(key)));
+  const inherited = Object.fromEntries(Object.entries(environment).filter(([key]) => !/^(?:DATABASE_URL|REDIS_URL|BANK_TRANSFER_.*|COMMERCE_MODE|MANTA_.*|STARTER_.*|JWT_SECRET|COOKIE_SECRET|PORT|FRONTEND_PORT|STORE_CORS|ADMIN_CORS|AUTH_CORS|MEDUSA_.*)$/.test(key)));
   const baseEnv = {...inherited, ...fileEnv};
   if (environment.NODE_ENV === 'production' || fileEnv.NODE_ENV === 'production') throw new Error('Demo setup is unavailable in production');
   if (!baseEnv.DATABASE_URL) throw new Error('Set apps/backend/.env DATABASE_URL to a dedicated PostgreSQL database');

@@ -1,0 +1,5 @@
+/templates/
+/vendor/
+/starter-source.json
+/starter-forge-source.json
+/.bundle-*/

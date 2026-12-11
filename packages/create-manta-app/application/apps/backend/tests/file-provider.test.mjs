@@ -48,7 +48,7 @@ function config(profile, environment) {
     if (id === "@medusajs/framework/utils") return { loadEnv() {}, defineConfig: value => value }
     if (id === "./src/lib/commerce-policy") return { getCommerceMode: () => "mixed" }
     if (id === "./src/lib/commerce-mode") return { STARTER_DEFAULT_MODE: "mixed" }
-    if (id === "./src/lib/manta-plugins") return { mantaPlugins: () => [] }
+    if (id === "./src/lib/manta-plugins") return { mantaPlugins: () => [], bankTransferModules:()=>[], enabledFlag:(_name,value)=>value==="true" }
     throw new Error(`Unexpected config dependency ${id}`)
   }
   const code = ts.transpileModule(fs.readFileSync(path.join(profile, "medusa-config.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021 } }).outputText

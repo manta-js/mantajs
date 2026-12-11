@@ -4,9 +4,14 @@ import { randomBytes } from 'node:crypto';
 import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
-export const versions = { core:'1.1.0', dashboard:'1.0.5' };
+// Candidate versions only. Registry availability is checked before any project/DB write.
+export const versions = { core:'1.1.0', dashboard:'1.0.5',quotation:'1.0.0','sales-proposals':'1.0.0','purchase-rules':'1.0.0','company-credit':'0.1.0','bank-transfer':'1.0.0' };
+export const selectedVersions = options => Object.fromEntries(Object.entries(versions).filter(([name])=>(options.composition??'all')==='all'||['core','dashboard'].includes(name)));
+export const lockName = options => `${options.starter??'manta'}${(options.composition??'all')==='all'?'-all':''}${options.storefront===false?'-backend':''}.json`;
 export const json = (value) => `${JSON.stringify(value,null,2)}\n`;
 export function validate(options) {
+  if(!['all','core'].includes(options.composition??'all'))throw new Error('Composition must be all or core.');
+  if(!['manta','forge'].includes(options.starter??'manta'))throw new Error('Starter must be manta or forge.');
   if (!options.name || options.name.length>100 || !/^[a-z0-9][a-z0-9-]*$/.test(options.name)) throw new Error('Use a lowercase project name with letters, numbers and hyphens.');
   if (!['mixed','b2b'].includes(options.mode)) throw new Error('Mode must be b2b or mixed. Manta creates B2B commerce.');
   if (!['local','docker','external'].includes(options.database)) throw new Error('Database must be local, docker or external.');
@@ -28,7 +33,9 @@ export async function assertNewDestination(dest) {
   throw new Error('Destination already exists. Choose a new project directory.');
 }
 async function checkTree(dir,root=dir) {
-  for(const entry of await readdir(dir,{withFileTypes:true})) {
+  const entries=await readdir(dir,{withFileTypes:true});
+  if(entries.some(entry=>entry.name==='gitignore')&&entries.some(entry=>entry.name==='.gitignore'))throw new Error('Starter contains duplicate gitignore files.');
+  for(const entry of entries) {
     const target=path.join(dir,entry.name);
     if(dir===root && entry.name==='.git' && entry.isDirectory())continue;
     if(entry.isSymbolicLink()) throw new Error('Starter must not contain symbolic links.');
@@ -36,9 +43,9 @@ async function checkTree(dir,root=dir) {
     if(entry.isDirectory()) await checkTree(target,root);
   }
 }
-export async function checkTemplate(template) {
+export async function checkTemplate(template,{storefront=true}={}) {
   try {
-    for(const dir of [getBackendDirectory(template),getStorefrontDirectory(template)]) JSON.parse(await readFile(path.join(dir,'package.json'),'utf8'));
+    for(const dir of [getBackendDirectory(template),...(storefront?[getStorefrontDirectory(template)]:[])]) JSON.parse(await readFile(path.join(dir,'package.json'),'utf8'));
     JSON.parse(await readFile(path.join(template,'package.json'),'utf8'));
     await checkTree(template);
   } catch(e) {
@@ -48,10 +55,20 @@ export async function checkTemplate(template) {
 }
 export async function checkPackages(options) {
   if(!options.packagesDir) return;
-  for(const [name,version] of Object.entries(versions)) {
-    const stat=await lstat(path.join(options.packagesDir,`mantajs-${name}-${version}.tgz`));
+  for(const [name,version] of Object.entries(selectedVersions(options))) {
+    let stat;try{stat=await lstat(path.join(options.packagesDir,`mantajs-${name}-${version}.tgz`));}catch(error){if(error.code==='ENOENT')throw new Error(`Missing @mantajs/${name}@${version} archive in --packages-dir`);throw error;}
     if(!stat.isFile()) throw new Error('Local package archive must be a regular file.');
   }
+}
+export async function planProject(options) {
+ const backend=JSON.parse(await readFile(path.join(getBackendDirectory(options.template),'package.json'),'utf8'));
+ backend.dependencies ||= {};
+ for(const name of Object.keys(versions))delete backend.dependencies[`@mantajs/${name}`];
+ for(const [name,version]of Object.entries(selectedVersions(options)))backend.dependencies[`@mantajs/${name}`]=options.packagesDir?`file:../../vendor/mantajs-${name}-${version}.tgz`:version;
+ let releaseLock;
+ if(options.packagesDir){try{releaseLock=JSON.parse(await readFile(path.join(options.template,'locks',lockName(options)),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}}
+ if(releaseLock&&!isDeepStrictEqual(releaseLock.packages?.['apps/backend']?.dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
+ return{backend,releaseLock};
 }
 async function restoreGitignores(dir) {
   for(const entry of await readdir(dir,{withFileTypes:true})) {
@@ -66,7 +83,7 @@ async function restoreGitignores(dir) {
 }
 export async function scaffold(options) {
   validate(options);
-  await checkTemplate(options.template);
+  await checkTemplate(options.template,{storefront:options.storefront!==false});
   await checkPackages(options);
   const dest=path.resolve(options.cwd,options.name);
   await assertNewDestination(dest);
@@ -82,8 +99,11 @@ export async function scaffold(options) {
     root.scripts.test='npm run test:starter --workspace apps/backend'+(options.storefront===false?'':' && npm test --workspace apps/storefront');
     await writeFile(path.join(dest,'package.json'),json(root));
     const backendPath=path.join(getBackendDirectory(dest),'package.json');
-    const backend=JSON.parse(await readFile(backendPath,'utf8'));
-    for(const [name,version] of Object.entries(versions)) {
+    const plan=options.plan??await planProject(options);
+    const backend=plan.backend;
+    backend.dependencies ||= {};
+    for(const name of Object.keys(versions))delete backend.dependencies[`@mantajs/${name}`];
+    for(const [name,version] of Object.entries(selectedVersions(options))) {
       const key=`@mantajs/${name}`;
       if(options.packagesDir) {
         const filename=`mantajs-${name}-${version}.tgz`;
@@ -93,12 +113,9 @@ export async function scaffold(options) {
       } else backend.dependencies[key]=version;
     }
     await writeFile(backendPath,json(backend));
-    // Each supported local composition carries its own npm-generated lock.
-    let releaseLock;
-    if(options.packagesDir) {
-      try { releaseLock=JSON.parse(await readFile(path.join(options.template,'locks',options.storefront===false?'manta-backend.json':'manta.json'),'utf8')); }
-      catch(error) {if(error.code!=='ENOENT')throw error;}
-    }
+    // Use only an exact qualified lock for this starter/composition. Missing
+    // candidate locks deliberately require npm install and remain a release gate.
+    const releaseLock=plan.releaseLock;
     if(releaseLock) {
       if(!isDeepStrictEqual(releaseLock.packages?.['apps/backend']?.dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
       releaseLock.name=options.name;releaseLock.packages[''].name=options.name;
@@ -109,12 +126,13 @@ export async function scaffold(options) {
     const secret=()=>randomBytes(32).toString('hex');
     const postgresPassword=secret();
     const databaseUrl=options.database==='docker' ? `postgres://manta:${postgresPassword}@127.0.0.1:${options.dbPort}/manta` : options.databaseUrl||'';
-    const env={DATABASE_URL:databaseUrl,JWT_SECRET:secret(),COOKIE_SECRET:secret(),PORT:'9000',FRONTEND_PORT:'8000',MANTA_PROFILE:options.mode,COMMERCE_MODE:options.mode==='b2b'?'b2b_only':'mixed',MANTA_COMPOSITION:'core',MANTA_DASHBOARD:'true',STARTER_BACKEND_URL:'http://localhost:9000',STARTER_STOREFRONT_URL:'http://localhost:8000',STORE_CORS:'http://localhost:8000',AUTH_CORS:'http://localhost:8000,http://localhost:9000',ADMIN_CORS:'http://localhost:9000'};
+    const env={DATABASE_URL:databaseUrl,JWT_SECRET:secret(),COOKIE_SECRET:secret(),PORT:'9000',FRONTEND_PORT:'8000',MANTA_PROFILE:options.mode,COMMERCE_MODE:options.mode==='b2b'?'b2b_only':'mixed',MANTA_COMPOSITION:options.composition??'all',MANTA_DASHBOARD:'true',STARTER_BACKEND_URL:'http://localhost:9000',STARTER_STOREFRONT_URL:'http://localhost:8000',STORE_CORS:'http://localhost:8000',AUTH_CORS:'http://localhost:8000,http://localhost:9000',ADMIN_CORS:'http://localhost:9000'};
+    if((options.composition??'all')==='all'){env.BANK_TRANSFER_CONTEXT_SECRET=secret();env.MANTA_PURCHASE_RULES='true';env.MANTA_COMPANY_CREDIT='true';env.MANTA_BANK_TRANSFER='true';}
     if(options.storefront===false){delete env.FRONTEND_PORT;delete env.STARTER_STOREFRONT_URL;env.STORE_CORS='';env.AUTH_CORS='http://localhost:9000';}
     if(options.redisUrl)env.REDIS_URL=options.redisUrl;
     else if(options.database==='docker')env.REDIS_URL=`redis://127.0.0.1:${options.redisPort||6379}`;
     await writeFile(path.join(getBackendDirectory(dest),'.env'),Object.entries(env).map(([k,v])=>`${k}=${JSON.stringify(v)}`).join('\n')+'\n',{mode:0o600});
-    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:'starter-manta',storefront:options.storefront!==false,release:'0.3.0-fork.0',databaseName:options.dbName||null}));
+    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:options.composition??'all',storefront:options.storefront!==false,release:'0.3.0-fork.0',databaseName:options.dbName||null}));
     if(options.database==='docker') {
       await writeFile(path.join(dest,'.env'),`MANTA_PROJECT_ID=manta-${options.name}-${randomBytes(4).toString('hex')}\nPOSTGRES_PASSWORD=${postgresPassword}\nPOSTGRES_PORT=${options.dbPort}\nREDIS_PORT=${options.redisPort||6379}\n`,{mode:0o600});
     } else await rm(path.join(dest,'compose.yaml'),{force:true});

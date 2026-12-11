@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {openExternalUrl} from './open-browser.mjs';
 import {setTimeout as pause} from 'node:timers/promises';
-import {checkPackages,checkTemplate,checkGit,scaffold,versionProject,versions} from './project.mjs';
+import {checkPackages,checkTemplate,checkGit,scaffold,versionProject,selectedVersions,planProject} from './project.mjs';
 import {prepareDatabase} from './medusa/create-db.mjs';
 import {collectDatabaseCredentials} from './prompts.mjs';
 import {run,projectEnvironment} from './process.mjs';
@@ -17,10 +17,10 @@ export class MantaProjectCreator {
   async create(){await this.initializeProject();await this.setupProject();await this.startServices();}
   async initializeProject(){
     const o=this.options;
-    await checkTemplate(o.template);await checkPackages(o);checkGit();
+    await checkTemplate(o.template,{storefront:o.storefront!==false});await checkPackages(o);o.plan=await planProject(o);checkGit();
     if(o.install){
       await run('npm',['--version'],o.cwd,'npm prerequisite check',{timeout:15000});
-      if(!o.packagesDir)for(const [name,version]of Object.entries(versions))await run('npm',['view',`@mantajs/${name}@${version}`,'version'],o.cwd,`Exact @mantajs/${name}@${version} availability (local MVP: supply --packages-dir)`,{timeout:30000});
+      if(!o.packagesDir)for(const [name,version]of Object.entries(selectedVersions(o)))await run('npm',['view',`@mantajs/${name}@${version}`,'version'],o.cwd,`Exact @mantajs/${name}@${version} availability (local MVP: supply --packages-dir)`,{timeout:30000});
       if(!o.skipDb&&o.database==='docker')await run('docker',['compose','version'],o.cwd,'Docker Compose prerequisite check',{timeout:15000});
       if(!o.skipDb&&o.database!=='docker'){
         console.log(o.database==='local'?'Preparing a dedicated Manta database on local PostgreSQL…':'Checking the supplied PostgreSQL database…');
@@ -33,7 +33,7 @@ export class MantaProjectCreator {
   async setupProject(){
     const o=this.options;
     if(!o.install){console.log(`Next: cd ${o.name}\nReview apps/backend/.env and README.md.\nInstall: npm ${existsSync(path.join(this.dest,'package-lock.json'))?'ci':'install'}\n${o.database==='docker'?'Start PostgreSQL + Redis: docker compose up -d --wait\n':'Prepare a dedicated PostgreSQL database before setup.\n'}Initialize Manta: npm run setup\nStart: npm run dev`);return;}
-    console.log(`Installing Manta Core, Dashboard${o.storefront===false?'':' and storefront'}…`);
+    console.log(`Installing Manta Core, Dashboard${(o.composition??'all')==='all'?', Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer':''}${o.storefront===false?'':' and storefront'}…`);
     await run('npm',[existsSync(path.join(this.dest,'package-lock.json'))?'ci':'install','--no-audit','--no-fund'],this.dest,'Dependency installation',{env:this.environment});
     if(o.skipDb){console.log(`Dependencies installed. Next: cd ${o.name}, configure apps/backend/.env, then npm run setup && npm run dev.`);return;}
     if(o.database==='docker'){

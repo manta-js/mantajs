@@ -1,6 +1,7 @@
-export type CapabilityScope = { resolve<T>(name: string): T }
+export type CapabilityScope = { resolve<T>(name: string): T; hasRegistration?(name:string):boolean }
 type CommerceMode = "mixed" | "b2b_only"
 type CapabilityReader = {
+  addons?(scope:CapabilityScope):Promise<Record<string,unknown>>
   features(scope: CapabilityScope): { customer: boolean; merchant: boolean }
   settings(scope: CapabilityScope): Promise<{
     customer_initiated: boolean
@@ -33,5 +34,6 @@ export async function starterCapabilities(
     core: true as const,
     quotation: capability(features.customer, settings.customer_initiated),
     salesProposals: capability(features.merchant, settings.merchant_initiated),
+    ...(reader.addons?await reader.addons(scope):{}),
   }
 }

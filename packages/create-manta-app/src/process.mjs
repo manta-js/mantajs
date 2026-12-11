@@ -17,6 +17,6 @@ export async function run(command,args,cwd,stage,{interactive=false,timeout=6000
 }
 export function projectEnvironment(input=process.env) {
   const env={...input};
-  for(const key of Object.keys(env))if(/^(DATABASE_URL|REDIS_URL|JWT_SECRET|COOKIE_SECRET|COMMERCE_MODE|PORT|FRONTEND_PORT|PGPASSWORD|PGUSER|PGHOST|PGPORT|PGDATABASE)$/.test(key)||key.startsWith('REDIS_')||key.startsWith('MANTA_')||key.startsWith('STARTER_')||key.startsWith('POSTGRES_')||key.startsWith('COMPOSE_')||key.endsWith('_CORS'))delete env[key];
+  for(const key of Object.keys(env))if(/^(DATABASE_URL|REDIS_URL|JWT_SECRET|COOKIE_SECRET|COMMERCE_MODE|PORT|FRONTEND_PORT|PGPASSWORD|PGUSER|PGHOST|PGPORT|PGDATABASE)$/.test(key)||key.startsWith('BANK_TRANSFER_')||key.startsWith('REDIS_')||key.startsWith('MANTA_')||key.startsWith('STARTER_')||key.startsWith('POSTGRES_')||key.startsWith('COMPOSE_')||key.endsWith('_CORS'))delete env[key];
   return env;
 }

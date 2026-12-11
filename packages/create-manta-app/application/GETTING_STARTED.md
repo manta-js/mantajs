@@ -33,3 +33,9 @@ New company admission uses merchant review by default. When trying your own comp
 Keep private environment and `.starter` files out of Git. The seed can be replayed with `npm run setup`; it preserves existing application data, existing invitation and storefront environment. It refuses production mode. Use only a database dedicated to this local discovery application.
 
 The development Compose file provides PostgreSQL and Redis. These are native Medusa infrastructure providers: Redis handles shared caching, auth cache, events, locks and workflows when `REDIS_URL` is configured. Without Redis, the local single-process application uses Medusa's development defaults. This Compose file does not package the backend or storefront as production containers.
+
+## Commerce extensions
+
+Generated all-composition applications include Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer. Core-only generation is available with `--composition core`; commerce mode remains B2B or mixed. Explicit backend `MANTA_PURCHASE_RULES`, `MANTA_COMPANY_CREDIT` and `MANTA_BANK_TRANSFER` flags control registration. Purchase auto-registers its validator; Bank/Credit lifecycle objects are registered once in Core options.
+
+Configure Bank receiving instructions in native Admin and enable its provider for the target region before offering it. No fictitious instructions or balances are supplied. Keep the generated dedicated BANK_TRANSFER_CONTEXT_SECRET private and separate from JWT. Provider setup and actual loaded capabilities govern availability; historical records remain readable after feature deactivation. Run the normal Medusa db:migrate setup after adding/removing modules on owned disposable data first.
