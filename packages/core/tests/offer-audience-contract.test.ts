@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { priceListAudience, promotionAudience, validatePriceListAudience, validatePromotionAudience } from "../src/lib/audiences";
+import { priceListAudience, promotionAudience, validatePriceListAudience, validatePromotionAudience, getCreateCompanyRules } from "../src/lib/audiences";
 import { SALES_SCOPE_KEY } from "../src/sales-scope";
 
 function fixture(method = "GET", body: object = {}) {
@@ -78,3 +78,24 @@ test("preflight rejects deleted targets through the same existence validation as
   f.req.scope.resolve = (key: string) => key === "b2b_core" ? { listCompanies: async () => [] } : resolve(key);
   await assert.rejects(validatePriceListAudience(f.req, f.res), /Choose existing companies/);
 });
+
+for (const kind of ["price-lists", "promotions"] as const) test(`${kind} validation rejects targets outside the merchant Sales scope`, async () => {
+  for (const outside of ["company", "group"]) {
+    const f = fixture("POST", {company_ids: outside === "company" ? ["outside-company"] : [],company_group_ids:outside === "group" ? ["outside-group"] : []})
+    const resolve = f.req.scope.resolve
+    f.req.scope.resolve = (key: string) => key === "b2b_core" ? {
+      listCompanies: async (filters: any, config: any) => { f.calls.push({collection:"company",filters,config}); return filters.$and ? [] : [{id:"outside-company"}] },
+      listCompanyGroups: async (filters: any, config: any) => { f.calls.push({collection:"group",filters,config}); return filters.$and ? [] : [{id:"outside-group"}] },
+    } : resolve(key)
+    await assert.rejects((kind === "price-lists" ? validatePriceListAudience : validatePromotionAudience)(f.req,f.res), /Choose existing companies/)
+    assert.equal(f.calls.length,1)
+    assert.equal(f.calls[0].filters.$and.length,2)
+    assert.deepEqual(f.calls[0].config.select,["id"])
+  }
+})
+test("offer creation uses the same scoped target validation", async () => {
+  const f = fixture("POST", {additional_data:{b2b_audience:{company_ids:["outside-company"],company_group_ids:[]}}})
+  const resolve = f.req.scope.resolve
+  f.req.scope.resolve = (key:string) => key === "b2b_core" ? {listCompanies:async(filters:any)=>filters.$and ? [] : [{id:"outside-company"}]} : resolve(key)
+  await assert.rejects(getCreateCompanyRules(f.req),/Choose existing companies/)
+})

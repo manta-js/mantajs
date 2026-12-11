@@ -395,3 +395,24 @@ for (const prefix of ["/admin/promotions", "/admin/b2b/promotions"]) {
     }
   });
 }
+
+for (const [name, response, body] of [
+  ["campaign", campaignResponse("b2b"), {campaign:{promotions:[{id:"promotion"}]}}],
+  ["promotion", promotionResponse("b2b"), {promotion:{campaign:{id:"campaign"}}}],
+] as const) test(`${name} response forwards an asynchronous scope failure before sending JSON`,async()=>{
+  const failure = new Error("Context query failed")
+  let queryCount=0,jsonCount=0,errorCount=0,nextCount=0,settle!:()=>void
+  const complete = new Promise<void>(resolve=>{settle=resolve})
+  const req={scope:{resolve:()=>({graph:async()=>{queryCount++;throw failure}})}} as any
+  const res={headersSent:false,json:(value:any)=>{jsonCount++;res.headersSent=true;return value}} as any
+  response(req,res,(error?:unknown)=>{
+    if(!error){nextCount++;return}
+    errorCount++;assert.equal(error,failure);assert.equal(res.headersSent,false)
+    res.json({message:"Context unavailable"});settle()
+  })
+  assert.equal(nextCount,1)
+  res.json(body)
+  assert.equal(jsonCount,0,"the original success body is not sent before scope validation")
+  await complete
+  assert.equal(errorCount,1);assert.equal(queryCount,1);assert.equal(jsonCount,1)
+})
