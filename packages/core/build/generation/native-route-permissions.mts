@@ -19,7 +19,10 @@ export function readNativeRoutePermissions(dashboardRoot: string, routes: string
     const fields = props(node), permissions = fields.get("permissions");
     if (!permissions) return {};
     const values = ts.isStringLiteral(permissions) ? [permissions.text]
-      : ts.isArrayLiteralExpression(permissions) && permissions.elements.every(ts.isStringLiteral) ? permissions.elements.map(value => value.text) : undefined;
+      : ts.isArrayLiteralExpression(permissions) ? permissions.elements.map(value => {
+        if (!ts.isStringLiteral(value)) throw Error(`Review non-literal native route permissions in ${file}`);
+        return value.text;
+      }) : undefined;
     if (!values) throw Error(`Review non-literal native route permissions in ${file}`);
     const requireAll = fields.get("requireAll");
     if (requireAll && ![ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword].includes(requireAll.kind)) throw Error("Review native route permission semantics");

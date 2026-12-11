@@ -1,3 +1,4 @@
+import { CustomerAccountCell, CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
 import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
 import { useMemo, useState } from "react";
 import {
@@ -257,14 +258,11 @@ const CompanyDetail = () => {
       }),
       column.display({
         id: "name", header: "Name",
-        cell: ({ row }) => [row.original.customer?.first_name, row.original.customer?.last_name].filter(Boolean).join(" ") || "—",
+        cell: ({ row }) => <CustomerNameCell firstName={row.original.customer?.first_name} lastName={row.original.customer?.last_name} />,
       }),
       column.display({
         id: "account", header: "Account",
-        cell: ({ row }) => row.original.customer?.has_account === true
-          ? <StatusBadge color="green">Registered</StatusBadge>
-          : row.original.customer?.has_account === false
-            ? <StatusBadge color="orange">Guest</StatusBadge> : "—",
+        cell: ({ row }) => <CustomerAccountCell hasAccount={row.original.customer?.has_account} />,
       }),
       column.accessor("invitation_status", {
         header: "Invitation",
@@ -272,7 +270,7 @@ const CompanyDetail = () => {
       }),
       column.display({
         id: "created_at", header: "First seen",
-        cell: ({ row }) => date(row.original.customer?.created_at),
+        cell: ({ row }) => <CustomerFirstSeenCell createdAt={row.original.customer?.created_at} />,
       }),
       column.display({
         id: "actions",
