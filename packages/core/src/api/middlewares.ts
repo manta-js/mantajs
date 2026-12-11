@@ -391,7 +391,7 @@ export default defineMiddlewares({
       matcher: `/admin/b2b/${path}/:id/audience/validate`,
       method: ["POST" as const],
       middlewares: [authorize([{ resource, operation: "update" }])],
-    }])),
+    }]),
     // Company order lists: native list validator and query config, Company scope in SQL.
     ...companyOrderListMiddlewares.map(withGlobalAdminContext),
     {

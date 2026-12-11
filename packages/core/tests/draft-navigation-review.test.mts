@@ -19,6 +19,7 @@ test("linked draft runtime removes forbidden actions and redirects published dra
   const adapted=adaptCoreDraftManagement(native);
   assert.ok(adapted.includes('!order.draft_management?.bound'));
   assert.ok(adapted.includes('return !canConvertCompanyDraft ? null'));
-  assert.ok(adapted.includes('order.draft_management?.locked && order.draft_management.path'));
+  assert.ok(adapted.includes('order.draft_management?.locked)'));
+  assert.ok(adapted.includes('order.draft_management.path || \"/b2b/draft-orders\"')); 
   assert.throws(()=>adaptCoreDraftManagement('changed native source'),/boundary changed/);
 });

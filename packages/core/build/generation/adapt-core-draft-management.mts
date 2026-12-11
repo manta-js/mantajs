@@ -12,6 +12,6 @@ export function adaptCoreDraftManagement(source: string) {
   if (footerStart < 0 || footerEnd < 0) throw Error("Native draft footer changed");
   const footer = out.slice(footerStart, footerEnd);
   out = out.slice(0, footerStart) + replaceOnce(footer, 'return /* @__PURE__ */ jsx("div", {', 'return !canConvertCompanyDraft ? null : /* @__PURE__ */ jsx("div", {') + out.slice(footerEnd);
-  out = replaceOnce(out, '\treturn /* @__PURE__ */ jsx(LayoutComposer, {\n\t\twidgetsZonePrefix: "draft_order.details",', '\tif (order.draft_management?.locked && order.draft_management.path) return jsx(CoreManagedDraftNavigate, { to: order.draft_management.path, replace: true });\n\treturn /* @__PURE__ */ jsx(LayoutComposer, {\n\t\twidgetsZonePrefix: "draft_order.details",');
+  out = replaceOnce(out, '\treturn /* @__PURE__ */ jsx(LayoutComposer, {\n\t\twidgetsZonePrefix: "draft_order.details",', '\tif (order.draft_management?.locked) return jsx(CoreManagedDraftNavigate, { to: order.draft_management.path || "/b2b/draft-orders", replace: true });\n\treturn /* @__PURE__ */ jsx(LayoutComposer, {\n\t\twidgetsZonePrefix: "draft_order.details",');
   return out;
 }
