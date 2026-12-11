@@ -2,6 +2,7 @@
 // translation subscription and RemoteTable mounting are explicit boundaries.
 // This is not a browser sizing or backend filtering receipt.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
@@ -13,7 +14,7 @@ import { MemoryRouter } from "react-router-dom";
 import { coreTranslations } from "../src/admin/i18n/core-translations.ts";
 
 type Column = { id?: string; accessorKey?: string; header?: unknown; enableSorting?: boolean; meta?: { ___sortMetaData?: { sortLabel?: string; sortAscLabel?: string; sortDescLabel?: string } } };
-type Table = { path: string; columns: Column[] };
+type Table = { path?: string; columns: Column[]; orderBy?: { key: string; label: string }[] };
 declare global { var __coreTablePolish: { locale: "en" | "fr"; tables: Table[]; subscriptions: number; t: (key: string, values: Record<string, unknown>) => string }; }
 const require = createRequire(import.meta.url);
 const { TooltipProvider } = require("@medusajs/ui") as typeof import("@medusajs/ui");
@@ -37,6 +38,13 @@ const result = await build({
     builder.onResolve({ filter: /^react-i18next$/ }, () => ({ path: "translation", namespace: "boundary" }));
     builder.onResolve({ filter: /(?:components\/table|^\.\/table)$/ }, () => ({ path: "table", namespace: "boundary" }));
     builder.onResolve({ filter: /components\/(?:company-group-editor|admission-company-picker)$/ }, () => ({ path: "forms", namespace: "boundary" }));
+    // Only the Invitation table adapter is evaluated. Its native table/hook
+    // leaves are capture boundaries for labels, never the whole screens bridge.
+    builder.onResolve({ filter: /commerce\/screens$/ }, () => ({ path: path.join(root, "src/admin/commerce/invitation-table-native.tsx.source") }));
+    builder.onLoad({ filter: /invitation-table-native\.tsx\.source$/ }, async args => ({ contents: await readFile(args.path, "utf8"), loader: "tsx", resolveDir: path.dirname(args.path) }));
+    builder.onResolve({ filter: /^@manta\/native-data-table$/ }, () => ({ path: "native-table", namespace: "boundary" }));
+    builder.onResolve({ filter: /^@manta\/native-use-data-table$/ }, () => ({ path: "native-table-hook", namespace: "boundary" }));
+    builder.onResolve({ filter: /components\/buyer-invite$/ }, () => ({ path: "invite-action", namespace: "boundary" }));
     builder.onResolve({ filter: /lib\/api$/ }, () => ({ path: "api", namespace: "boundary" }));
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
       args.path === "permissions" ? "export const PermissionGuard=({children})=>children;export const usePermissions=()=>({hasPermission:()=>true});"
@@ -44,8 +52,11 @@ const result = await build({
       : args.path === "config" ? "export const defineRouteConfig=value=>value;"
       : args.path === "translation" ? "export const getI18n=()=>({language:globalThis.__coreTablePolish.locale,t:globalThis.__coreTablePolish.t});export const useTranslation=()=>{globalThis.__coreTablePolish.subscriptions++;return {t:globalThis.__coreTablePolish.t};};"
       : args.path === "table" ? "export const ErrorState=()=>null;export const RemoteTable=props=>{globalThis.__coreTablePolish.tables.push(props);return null;};"
+      : args.path === "native-table" ? "export const _DataTable=props=>{globalThis.__coreTablePolish.tables.push(props);return null;};"
+      : args.path === "native-table-hook" ? "export const useDataTable=()=>({table:{}});"
+      : args.path === "invite-action" ? "export const BuyerInviteAction=()=>null;"
       : args.path === "forms" ? "export const CompanyGroupEditor=()=>null;export const AdmissionCompanyPicker=()=>null;"
-      : "export const date=value=>new Intl.DateTimeFormat(globalThis.__coreTablePolish.locale,{dateStyle:'medium'}).format(new Date(value));export const api=async()=>({});export const useResource=path=>({refresh(){},loading:false,data:path?.includes('admission-settings')?{admission_settings:{invitations_enabled:true,accept_url:'https://example.test/accept'}}:undefined});",
+      : "export const date=value=>new Intl.DateTimeFormat(globalThis.__coreTablePolish.locale,{dateStyle:'medium'}).format(new Date(value));export const query=params=>new URLSearchParams(Object.entries(params).filter(([,v])=>v!==undefined)).toString();export const api=async()=>({});export const useResource=path=>({refresh(){},loading:false,data:path?.includes('admission-settings')?{admission_settings:{invitations_enabled:true,accept_url:'https://example.test/accept'}}:undefined});",
     }));
   } }],
 });
@@ -75,11 +86,13 @@ for (const [component, labels] of Object.entries(expected)) {
       state(locale); render(component, component === "CompanyGroupsSection" ? { companyId: "company" } : {});
       assert.equal(globalThis.__coreTablePolish.tables.length, 1);
       assert.ok(globalThis.__coreTablePolish.subscriptions > 0, "The owner subscribes to host locale changes");
-      const columns = globalThis.__coreTablePolish.tables[0].columns.filter(column => column.enableSorting);
+      const table = globalThis.__coreTablePolish.tables[0];
+      const columns = table.columns.filter(column => column.enableSorting);
+      const sortLabels = table.orderBy?.map(item => item.label) ?? columns.map(column => column.header);
       // Native UI accepts literal headers (or explicit sortLabel metadata),
       // and otherwise displays the raw column ID. Never invoke React headers.
-      assert.deepEqual(columns.map(column => column.header), labels[locale]);
-      const ids = columns.map(column => String(column.accessorKey || column.id));
+      assert.deepEqual(sortLabels, labels[locale]);
+      const ids = table.orderBy?.map(item => item.key) ?? columns.map(column => String(column.accessorKey || column.id));
       if (originalIds) assert.deepEqual(ids, originalIds); else originalIds = ids;
       if (component === "Companies") {
         const created = columns.find(column => column.accessorKey === "created_at")!;
