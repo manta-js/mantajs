@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import i18next from "i18next";
-import translations from "../src/admin/i18n/index.ts";
+import importedTranslations from "../src/admin/i18n/index.ts";
+
+// Node's CommonJS interop wraps this Admin default export; the bundler does not.
+const translations: typeof importedTranslations = Reflect.get(importedTranslations, "default") ?? importedTranslations;
 
 test("every Company draft creation label used by the real form resolves directly in English and French", async () => {
   const form = await readFile(new URL("../src/admin/commerce/company-draft-create-form.tsx.source", import.meta.url), "utf8");
