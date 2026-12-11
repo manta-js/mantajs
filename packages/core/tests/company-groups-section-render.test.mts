@@ -12,6 +12,7 @@ import { MemoryRouter } from "react-router-dom";
 
 declare global { var __companyGroups: { allow: boolean; calls: string[]; resource: Record<string, unknown> }; }
 const require = createRequire(import.meta.url);
+const { TooltipProvider } = require("@medusajs/ui");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const result = await build({
   entryPoints: [path.join(root, "src/admin/components/company-groups-section.tsx")], bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
@@ -31,7 +32,7 @@ const loaded = await import(`data:text/javascript;base64,${Buffer.from(result.ou
 stop();
 function render(resource: Record<string, unknown>, allow = true) {
   globalThis.__companyGroups = { allow, calls: [], resource };
-  return renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(loaded.CompanyGroupsSection, { companyId: "Company/One" })));
+  return renderToStaticMarkup(React.createElement(TooltipProvider, null, React.createElement(MemoryRouter, null, React.createElement(loaded.CompanyGroupsSection, { companyId: "Company/One" }))));
 }
 test("Company profile groups show native table columns and linked membership results", () => {
   const html = render({ data: { company_groups: [{ id: "wholesale", name: "Wholesale", description: "Trade clients", created_at: "2026-12-11" }], count: 1 }, loading: false });
