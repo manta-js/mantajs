@@ -222,7 +222,11 @@ export default {
             "assignee_changed": "assignee changed",
             "due_changed": "due changed",
             "payment_due": "payment due"
-          }
+          },
+          "workspaceUnavailable": "The negotiation workspace is unavailable.",
+          "draftQuotationTitle": "Quotation",
+          "existingQuotation": "Manage this draft from its existing quotation.",
+          "openQuotation": "Open quotation"
         }
       }
     }
@@ -450,7 +454,11 @@ export default {
             "assignee_changed": "Responsable modifié",
             "due_changed": "Échéance modifiée",
             "payment_due": "Paiement dû"
-          }
+          },
+          "workspaceUnavailable": "L’espace de négociation est indisponible.",
+          "draftQuotationTitle": "Devis",
+          "existingQuotation": "Gérez ce brouillon depuis son devis existant.",
+          "openQuotation": "Ouvrir le devis"
         }
       }
     }

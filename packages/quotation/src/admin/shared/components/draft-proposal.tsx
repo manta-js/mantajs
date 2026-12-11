@@ -38,7 +38,14 @@ const PublishDraftProposal = ({ draftId }: { draftId: string }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const linked = observed.data?.proposition;
-  if (linked?.id) return <Container><Heading level="h2">{t("b2b.negotiations.draftProposalTitle", "Sales proposal")}</Heading><Text size="small" className="mt-2 text-ui-fg-subtle">{t("b2b.negotiations.existingProposal", "Manage this draft from its existing proposal.")}</Text><Button size="small" variant="secondary" asChild><Link to={`/b2b/sales-proposals/${encodeURIComponent(linked.id)}`}>{t("b2b.negotiations.openProposal", "Open proposal")}</Link></Button></Container>;
+  if (linked?.id && linked.stage !== "preparation") {
+    const quotation = linked.origin === "customer";
+    return <Container>
+      <Heading level="h2">{quotation ? t("b2b.negotiations.draftQuotationTitle", "Quotation") : t("b2b.negotiations.draftProposalTitle", "Sales proposal")}</Heading>
+      <Text size="small" className="mt-2 text-ui-fg-subtle">{quotation ? t("b2b.negotiations.existingQuotation", "Manage this draft from its existing quotation.") : t("b2b.negotiations.existingProposal", "Manage this draft from its existing proposal.")}</Text>
+      {linked.path ? <Button size="small" variant="secondary" asChild><Link to={linked.path}>{quotation ? t("b2b.negotiations.openQuotation", "Open quotation") : t("b2b.negotiations.openProposal", "Open proposal")}</Link></Button> : <Text size="small" className="mt-2 text-ui-fg-subtle">{t("b2b.negotiations.workspaceUnavailable", "The negotiation workspace is unavailable.")}</Text>}
+    </Container>;
+  }
   return (
     <Container>
       <div className="flex items-center justify-between gap-4">
@@ -68,7 +75,7 @@ const PublishDraftProposal = ({ draftId }: { draftId: string }) => {
                 throw new Error(
                   t("b2b.negotiations.proposalMissing", "No proposal returned. Reload the draft before trying again."),
                 );
-              navigate(`/b2b/sales-proposals/${p.id}`);
+              navigate(`/b2b/${p.origin === "customer" ? "quote-requests" : "sales-proposals"}/${encodeURIComponent(p.id)}`);
             } catch (e) {
               setError((e as Error).message);
               observed.refresh();

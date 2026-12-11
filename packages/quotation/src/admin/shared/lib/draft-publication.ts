@@ -2,7 +2,7 @@ import { api } from "./api";
 
 export type DraftPublicationObservation = {
   draft_version: number;
-  proposition: null | { id: string; revision: number; status: string };
+  proposition: null | { id: string; revision: number; status: string; stage?: string; origin?: string; path?: string };
 };
 
 /** Publish only the exact draft/revision the merchant loaded, never a newer read. */

@@ -1,3 +1,4 @@
+import { draftProposalObservation } from "./draft-proposal-observation";
 import { enrichSalesContext, withSalesFilter } from "../../sales-scope";
 import { assertNegotiationOrigin } from "./features";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
@@ -312,11 +313,5 @@ export async function companyDraftProposal(
     { draft_order_id: draft.id },
     { take: 1 },
   );
-  if (p && p.company_id !== draft.b2b_context.company_id) notFound();
-  return res.json({
-    proposition: p
-      ? { id: p.id, revision: p.revision, status: p.status }
-      : null,
-    draft_version: draft.version,
-  });
+  return res.json(draftProposalObservation(draft, p));
 }
