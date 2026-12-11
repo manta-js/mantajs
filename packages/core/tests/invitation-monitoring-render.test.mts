@@ -11,6 +11,7 @@ import { MemoryRouter } from "react-router-dom";
 import { coreTranslations } from "../src/admin/i18n/core-translations.ts";
 
 const require = createRequire(import.meta.url);
+const { TooltipProvider } = require("@medusajs/ui") as typeof import("@medusajs/ui");
 declare global { var __invitationMonitoring: { invitations: unknown[]; error?: string; calls: (string | null)[]; guards: string[]; permissionChecks: string[] }; }
 const result = await build({
   entryPoints: [fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url))],
@@ -36,7 +37,7 @@ const loaded = await import(`data:text/javascript;base64,${Buffer.from(result.ou
 stop();
 function render(invitations: unknown[], url = "/b2b/invitations?company_id=company", error?: string) {
   globalThis.__invitationMonitoring = { invitations, calls: [], error, guards: [], permissionChecks: [] };
-  return renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [url] }, React.createElement(loaded.default)));
+  return renderToStaticMarkup(React.createElement(TooltipProvider, { children: React.createElement(MemoryRouter, { initialEntries: [url] }, React.createElement(loaded.default)) }));
 }
 test("merchant sees team issuers, lifecycle, acceptance and delivery state", () => {
   const html = render([
