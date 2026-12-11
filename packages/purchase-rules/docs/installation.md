@@ -1,0 +1,22 @@
+# Installation
+
+Unpublished candidate: install only the exact qualified archives supplied by your integrator. Do not treat the following future npm names as a publication receipt.
+
+Required peers: `@mantajs/core ^1.1.0`, Medusa/framework/Admin SDK/icons2.23.1, UI4.3.1, React19.3.1 and react-router-dom7.18.5; Node>=22.22.0. Core is a peer, never a runtime dependency that installs a second copy.
+
+Preserve the host configuration and register both plugins:
+
+```ts
+plugins: [
+  { resolve: "@mantajs/core", options: {} },
+  { resolve: "@mantajs/purchase-rules", options: {} },
+]
+```
+
+Run `npx medusa db:migrate`, build and restart the host. Core's launch integration must expose operation `cart.items.update` with the complete resulting `proposed_items` under its authorization/cart lock before native add/update. Core's existing purchase validation provides checkout enforcement. Source-only tests do not qualify these runtime hooks.
+
+Workflow discovery registers the plugin extension synchronously after module construction. Do not also register the same extension in Core options. Missing registered dependencies reject startup. Module `purchase_rules` owns the two version tables. The plugin requires neither Documents nor Quotation/Sales/Company Payment Options.
+
+Admin Settings > Purchase rules (`/settings/purchase-rules`; legacy `/purchase-rules` remains accessible) provides rule lists/product defaults and legacy order defaults/cart exceptions. Select native products/company groups/companies with search and pagination, then enter values and a reason. Legacy amount/cart exceptions retain direct target IDs. The server verifies target existence. Empty minimum inherits; amount0 disables. No fictitious bank details, seeded credit or order minimum is imposed.
+
+Back up audit tables before upgrade. Qualify fresh migration and upgrade on isolated data; rollback refuses to destroy populated audit history. Uninstalling JavaScript stops enforcement but must not delete audit rows. See [operations](operations.md).

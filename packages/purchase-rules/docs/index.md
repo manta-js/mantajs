@@ -1,0 +1,11 @@
+# Purchase Rules
+
+Candidate1.0.0 for Medusa2.23.1 and Manta Core1.1.0. See [compatibility](compatibility.md) for qualification limits, [installation](installation.md), [API](api.md), [data](data.md), [security](security.md), [extensions](extensions.md), [use cases](use-cases.md), [operations](operations.md), [release](release.md), and [French overview](fr.md).
+
+Product quantities default to1 and aggregate all variants of that product. Rules target all B2B companies, company groups or explicit companies. The smallest value among applicable targeted lists wins. Product/store defaults are considered only when no targeted list has an explicit value. Group size is irrelevant. Null inherits; amount0 disables. Quantity0 is invalid.
+
+No amount rule means no order constraint. Amounts use major currency units, exact currency, and native `item_total - item_tax_total` after discounts excluding tax/shipping. Company credit is a settlement and does not change this basis. Cart merchant exceptions override amounts only and remain bound to the Company for which they were approved.
+
+B2C is unchanged. Minimums do not define price lists, promotions, steps, cartons or approval roles. Quantity checks apply on B2B cart mutations/purchase validation. Amount checks apply at Company cart checkout; negotiation/Draft conversion has no new amount minimum in this candidate.
+
+Feature activation is persisted by this plugin and exposed through its Core extension metadata. When disabled, existing rules/history remain readable, Store values become neutral with `enabled:false`, enforcement stops and new rule/exception writes are refused. Re-enable through the host B2B feature settings.
