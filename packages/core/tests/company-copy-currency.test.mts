@@ -6,7 +6,7 @@ import test from "node:test";
 import { build, stop } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { coreTranslations } from "../src/admin/i18n/core-translations";
+import { coreTranslations } from "../src/admin/i18n/core-translations.ts";
 const require = createRequire(import.meta.url);
 const i18next = require("i18next");
 declare global { var __companyCopy: { storeRead: boolean; calls: (string | null)[]; i18n: any }; }

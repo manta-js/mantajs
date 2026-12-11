@@ -8,7 +8,7 @@ import { build, stop } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { coreTranslations } from "../src/admin/i18n/core-translations";
+import { coreTranslations } from "../src/admin/i18n/core-translations.ts";
 
 const require = createRequire(import.meta.url);
 declare global { var __invitationMonitoring: { invitations: unknown[]; error?: string; calls: (string | null)[]; guards: string[]; permissionChecks: string[] }; }
