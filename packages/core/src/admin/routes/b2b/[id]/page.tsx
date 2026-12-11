@@ -1,3 +1,4 @@
+import { invitationErrorMessage } from "../../../lib/invitation-error-message";
 import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../commerce/company-metadata";
@@ -241,7 +242,7 @@ const CompanyDetail = () => {
       toast.success(coreLabel(message));
       if (close) setModal(null);
     } catch (reason) {
-      toast.error((reason as Error).message);
+      toast.error(invitationErrorMessage((reason as Error).message));
       throw reason;
     } finally {
       setBusy(false);

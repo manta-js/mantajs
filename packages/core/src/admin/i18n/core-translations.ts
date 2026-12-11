@@ -277,7 +277,8 @@ export const coreTranslations = {
     "prev": "Prev",
     "clear_all": "Clear all",
     "no_invitations_yet": "No invitations yet",
-    "invitations_sent_by_merchants_or_company_members_will_appear_here": "Invitations sent by merchants or company members will appear here."
+    "invitations_sent_by_merchants_or_company_members_will_appear_here": "Invitations sent by merchants or company members will appear here.",
+    "a_pending_invitation_is_still_valid_for_this_company_and_email_renew_or_revoke_that_invitation_instead": "A pending invitation is still valid for this company and email. Renew or revoke that invitation instead."
   },
   "fr": {
     "reservations": "Réservations",
@@ -551,12 +552,13 @@ export const coreTranslations = {
     "remove_buyer_question": "Retirer l’acheteur ?",
     "suspend_company_question": "Suspendre l’entreprise ?",
     "activate_company_question": "Activer l’entreprise ?",
-    "of": "sur",
+    "of": "de",
     "results": "résultats",
     "pages": "pages",
     "prev": "Précédent",
     "clear_all": "Tout effacer",
     "no_invitations_yet": "Aucune invitation pour le moment",
-    "invitations_sent_by_merchants_or_company_members_will_appear_here": "Les invitations envoyées par les marchands ou les membres de l’entreprise apparaîtront ici."
+    "invitations_sent_by_merchants_or_company_members_will_appear_here": "Les invitations envoyées par les marchands ou les membres de l’entreprise apparaîtront ici.",
+    "a_pending_invitation_is_still_valid_for_this_company_and_email_renew_or_revoke_that_invitation_instead": "Une invitation en attente est encore valide pour cette entreprise et cet e-mail. Renouvelez ou révoquez cette invitation."
   }
 };

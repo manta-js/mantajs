@@ -49,7 +49,7 @@ function render(language:string,empty=false,explicitInvitation=false){
 }
 for(const language of ["en","fr"] as const)test(`${language}: native RemoteTable footer and supported toolbar controls receive host translations`,()=>{
  const html=render(language);
- const expected=language==="en"?{of:"of",results:"results",pages:"pages",prev:"Prev",next:"Next"}:{of:"sur",results:"résultats",pages:"pages",prev:"Précédent",next:"Suivant"};
+ const expected=language==="en"?{of:"of",results:"results",pages:"pages",prev:"Prev",next:"Next"}:{of:"de",results:"résultats",pages:"pages",prev:"Précédent",next:"Suivant"};
  assert.deepEqual(globalThis.__remoteTableLocale.pagination,expected);
  assert.deepEqual(globalThis.__remoteTableLocale.toolbar,language==="en"?{clearAll:"Clear all",sort:"Sort",columns:"Columns"}:{clearAll:"Tout effacer",sort:"Trier",columns:"Colonnes"});
  assert.ok(html.includes(`10 ${expected.of} 30 ${expected.results}`));

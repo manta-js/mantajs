@@ -1,3 +1,4 @@
+import { invitationErrorMessage } from "../../../lib/invitation-error-message";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { AdmissionCompanyPicker } from "../../../components/admission-company-picker";
@@ -30,7 +31,7 @@ const Invitations = () => {
     if (path.endsWith("/revoke") && !(await prompt({ title: coreLabel("Revoke invitation?"), description: coreLabel("The invitation link will no longer grant access. Existing memberships are preserved."), confirmText: coreLabel("Revoke"), cancelText: coreLabel("Cancel") }))) return;
     setBusy(true); setFailure(""); setDelivery(null);
     try { const result = await api(path, "POST", input); setDelivery(result); if (!path.endsWith("/retry") && !path.endsWith("/revoke")) setEmail(""); refresh(); settings.refresh(); }
-    catch (error) { setFailure((error as Error).message); refresh(); settings.refresh(); } finally { setBusy(false); }
+    catch (error) { setFailure(invitationErrorMessage((error as Error).message)); refresh(); settings.refresh(); } finally { setBusy(false); }
   }
   const config = settings.data?.admission_settings;
   const issuanceReady = !!config?.invitations_enabled && !!config?.accept_url;
