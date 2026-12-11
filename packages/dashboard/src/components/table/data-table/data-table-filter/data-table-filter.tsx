@@ -58,6 +58,23 @@ export const DataTableFilter = ({
     getInitialFilters({ searchParams, filters, prefix })
   )
 
+  // Company directories may arrive after a URL filter has mounted. Keep the
+  // native chip and its searchable options in sync without remounting search.
+  useEffect(() => {
+    setActiveFilters(previous => {
+      let changed = false
+      const next = previous.map(active => {
+        const current = filters.find(filter => filter.key === active.key)
+        if (active.type !== "select" || current?.type !== "select") return active
+        const same = active.options.length === current.options.length && active.options.every((option, index) => option.label === current.options[index].label && option.value === current.options[index].value)
+        if (same) return active
+        changed = true
+        return { ...active, options: current.options }
+      })
+      return changed ? next : previous
+    })
+  }, [filters])
+
   const availableFilters = filters.filter(
     (f) => !activeFilters.find((af) => af.key === f.key)
   )

@@ -9422,6 +9422,11 @@
       "path": "components/layout/settings-layout/settings-sidebar-layout-component.tsx",
       "upstream_sha256": "794975f2c05c4e27f122a6a3c193392ee0585fa811a3fbbf257fc55311afd213",
       "manta_sha256": "7e3a36e0ab0bc9703de01d568cd9e115fb14bd90e185777adf00a21465c41343"
+    },
+    {
+      "path": "components/table/data-table/data-table-filter/data-table-filter.tsx",
+      "upstream_sha256": "073e49d4c8d538210660c70e7cd3ff5031ad2e46a6bf543935094cb4285533fd",
+      "manta_sha256": "1eee47432ad25e21d71f52fabf735e6a3440956d6035b5534808910c771836fc"
     }
   ]
 }

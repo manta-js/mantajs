@@ -28,7 +28,7 @@ const AdmissionReview = () => {
   const row = data.admission_request, payload = row.payload, address = payload.billing_address;
   return <Container className="divide-y p-0">
     <div className="px-6 py-4"><div className="flex items-center justify-between gap-4"><Heading level="h1">{payload.legal_name}</Heading><StatusBadge color={row.status === "approved" ? "green" : row.status === "pending" ? "orange" : "red"}>{coreLabel(row.status === "approved" ? "Approved" : row.status === "pending" ? "Pending" : "Rejected")}</StatusBadge></div><Text size="small" className="text-ui-fg-subtle">{coreLabel("Company access request")}</Text></div>
-    <SectionRow title={coreLabel("Applicant")} value={[payload.contact.first_name, payload.contact.last_name].filter(Boolean).join(" ") || payload.contact.email} />
+    <SectionRow title={coreLabel("Applicant")} value={[payload.contact.first_name, payload.contact.last_name].map(value => value?.trim()).filter(Boolean).join(" ") || coreLabel("Unnamed applicant")} />
     <SectionRow title={coreLabel("Email")} value={payload.contact.email} />
     <SectionRow title={coreLabel("Phone")} value={payload.contact.phone || "—"} />
     <SectionRow title={coreLabel("VAT number")} value={payload.vat_number || coreLabel("Not supplied")} />
