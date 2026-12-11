@@ -43,7 +43,7 @@ Configure Bank receiving instructions in native Admin and enable its provider fo
 
 ## Native dependency security policies
 
-The generated application root ships these npm overrides for the Medusa 2.23.1 dependency graph:
+Use the declared Node 24.14.1 and npm 11.21.3 toolchain when resolving this graph. The generated application root ships these npm overrides for the Medusa 2.23.1 dependency graph:
 
 ```json
 {
