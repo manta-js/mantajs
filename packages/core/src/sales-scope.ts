@@ -156,7 +156,9 @@ export function salesResourceFilter(
   // MikroORM invokes raw callbacks with its internal [::alias::] token, not
   // an SQL identifier. Build the public descriptor using a trusted identifier,
   // then let the ORM substitute only this reserved alias at the query boundary.
-  const descriptor = salesResourceSql(scope, kind, "sales_orm_scope")!;
+  const descriptor = salesResourceSql(scope, kind, "sales_orm_scope") ?? {
+    sql: "false", bindings: [],
+  };
   const predicate = raw(
     (alias) => descriptor.sql.replaceAll("sales_orm_scope.", `${alias}.`),
     descriptor.bindings as any[],
