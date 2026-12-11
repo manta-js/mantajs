@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Container, Heading, Table, Text } from "@medusajs/ui";
 import { money, type Row } from "../lib/api";
 
@@ -7,16 +8,17 @@ export function CommercialSnapshot({
 }: {
   snapshot: Row | Record<string, any>;
 }) {
+  const { t } = useTranslation();
   return (
     <Container className="divide-y p-0">
-      <div className="px-6 py-4"><Heading level="h2">Items</Heading></div>
+      <div className="px-6 py-4"><Heading level="h2">{t("b2b.orders.items", "Items")}<Heading></div>
       <div className="overflow-x-auto"><Table>
         <Table.Header>
           <Table.Row>
-            <Table.HeaderCell>Item</Table.HeaderCell>
-            <Table.HeaderCell>Quantity</Table.HeaderCell>
-            <Table.HeaderCell>Unit price</Table.HeaderCell>
-            <Table.HeaderCell>Total</Table.HeaderCell>
+            <Table.HeaderCell>{t("b2b.orders.item", "Item")}<Table.HeaderCell>
+            <Table.HeaderCell>{t("b2b.orders.quantity", "Quantity")}<Table.HeaderCell>
+            <Table.HeaderCell>{t("b2b.orders.unitPrice", "Unit price")}<Table.HeaderCell>
+            <Table.HeaderCell>{t("b2b.orders.total", "Total")}<Table.HeaderCell>
           </Table.Row>
         </Table.Header>
         <Table.Body>
@@ -38,22 +40,22 @@ export function CommercialSnapshot({
       </Table></div>
       <div className="flex flex-col gap-2 px-6 py-4">
         <Text>
-          Subtotal:{" "}
+          {t("b2b.orders.subtotal", "Subtotal")}:{" "}
           {money(
             snapshot.item_subtotal ?? snapshot.subtotal,
             snapshot.currency_code,
           )}
         </Text>
         <Text>
-          Shipping:{" "}
+          {t("b2b.orders.shipping", "Shipping")}:{" "}
           {money(snapshot.shipping_subtotal ?? snapshot.shipping_total, snapshot.currency_code)}
         </Text>
         {Number(snapshot.discount_total) > 0 && (
-          <Text>Discount: {money(-Number(snapshot.discount_total), snapshot.currency_code)}</Text>
+          <Text>{t("b2b.orders.discount", "Discount")}: {money(-Number(snapshot.discount_total), snapshot.currency_code)}</Text>
         )}
-        <Text>Tax: {money(snapshot.tax_total, snapshot.currency_code)}</Text>
+        <Text>{t("b2b.orders.tax", "Tax")}: {money(snapshot.tax_total, snapshot.currency_code)}</Text>
         <Text weight="plus">
-          Total: {money(snapshot.total, snapshot.currency_code)}
+          {t("b2b.orders.total", "Total")}: {money(snapshot.total, snapshot.currency_code)}
         </Text>
       </div>
     </Container>

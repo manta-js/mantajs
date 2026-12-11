@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import { negotiationIdentity } from "../lib/negotiation-identity";
+import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { representativeName } from "@mantajs/core/admin-sales";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -365,6 +368,9 @@ function Followup({
 }
 
 export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
+  const { t } = useTranslation();
+  const { hasPermission } = usePermissions();
+  const canUpdate = hasPermission("order:update");
   const prompt = usePrompt();
   const { negotiation_id } = useParams();
   const result = useResource(`/admin/b2b/${kind}/${negotiation_id}`);
@@ -401,7 +407,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
             .toISOString()
             .slice(0, 16)
         : "";
-  const canEdit = [
+  const canEdit = canUpdate && [
     "draft",
     "requested",
     "published",
@@ -409,7 +415,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
     "customer_rejected",
     "merchant_rejected",
   ].includes(p.status);
-  const canMessage = ![
+  const canMessage = canUpdate && ![
     "withdrawn",
     "cancelled",
     "customer_rejected",
@@ -478,8 +484,8 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <Heading>
-              {kind === "sales-proposals" ? "Sales proposal" : "Quote request"}{" "}
-              {p.display_id ? `#${p.display_id}` : p.id}
+              {t(kind === "sales-proposals" ? "b2b.negotiations.salesProposal" : "b2b.negotiations.quotation", kind === "sales-proposals" ? "Sales proposal" : "Quotation")}{" "}
+              {negotiationIdentity(p).reference}
             </Heading>
             <div className="mt-2 flex gap-2">
               <Badge>{label(p.status)}</Badge>
@@ -546,7 +552,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
               </dd>
             </dl>
             <div className="flex flex-wrap items-end gap-3">
-              {!closed && (
+              {canUpdate && !closed && (
                 <>
                   <div>
                     <Label htmlFor="publication-expiry">
@@ -593,7 +599,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                   </Button>
                 </>
               )}
-              {p.status === "published" && (
+              {canUpdate && p.status === "published" && (
                 <>
                   <Button
                     size="small"
@@ -649,6 +655,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
             path={`${scoped}/notes`}
             revision={p.revision}
             privateNote
+            readOnly={!canUpdate}
             onChanged={() => {
               result.refresh();
               setRefreshVersion((v) => v + 1);
@@ -657,15 +664,8 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
         </div>
         <div className="flex flex-col gap-4">
           <Card title="Company">
-            <Link
-              className="text-ui-fg-interactive"
-              to={`/b2b/companies/${p.company_id}`}
-            >
-              {p.company?.name || p.company_id}
-            </Link>
-            <Text className="mt-2">
-              {p.draft_order?.email || p.customer?.email || "No contact email"}
-            </Text>
+            {hasPermission("b2b_company:read") ? <Link className="text-ui-fg-interactive" to={`/b2b/companies/${encodeURIComponent(p.company_id)}`}>{p.company?.name || "—"}</Link> : <Text>{p.company?.name || "—"}</Text>}
+            <PermissionGuard permission="customer:read"><Text className="mt-2">{negotiationIdentity(p).contact}</Text>{negotiationIdentity(p).email && <Text size="small" className="text-ui-fg-subtle">{negotiationIdentity(p).email}</Text>}</PermissionGuard>
             <Text size="small" className="mt-2 text-ui-fg-subtle">
               {p.order_id ? "Order" : "Draft order"}
               {p.draft_order?.display_id
@@ -673,7 +673,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
                 : " linked to this negotiation"}
             </Text>
           </Card>
-          <Followup
+          <PermissionGuard permission="order:update"><Followup
             companyId={p.company_id}
             onChanged={() => {
               result.refresh();
@@ -681,7 +681,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
             }}
             key={`followup-${p.id}-${p.revision}-${refreshVersion}`}
             path={`${scoped}/follow-up`}
-          />
+          /></PermissionGuard>
           <Journal
             key={`journal-${p.id}-${p.revision}-${refreshVersion}`}
             path={`${scoped}/follow-up/journal`}

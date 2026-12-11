@@ -30,8 +30,9 @@ export function useOrderCompanyFilter(client: Client) {
   if (fixedCompanyId || ((!enabled || result.error) && !selectedCompany)) return undefined;
   // An incoming filter remains visible/removable without directory access or
   // while its name is loading. Do not silently filter Orders behind a hidden chip.
-  const options = selectedCompany && !result.options.some(option => option.value === selectedCompany)
-    ? [...result.options, {value: selectedCompany, label: t("b2b.orders.selectedCompany")}]
-    : result.options;
+  const visibleOptions = enabled && !result.error ? result.options : [];
+  const options = selectedCompany && !visibleOptions.some(option => option.value === selectedCompany)
+    ? [...visibleOptions, {value: selectedCompany, label: t("b2b.orders.selectedCompany")}]
+    : visibleOptions;
   return { key: "company_id", label: t("b2b.orders.company"), type: "select" as const, searchable: true, multiple: false, options };
 }

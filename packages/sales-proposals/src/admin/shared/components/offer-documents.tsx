@@ -1,3 +1,4 @@
+import { usePermissions } from "@medusajs/dashboard/hooks";
 import { useEffect, useMemo, useState } from "react";
 import {
   Button,
@@ -19,6 +20,7 @@ export function OfferDocuments({
   published: boolean;
   revision: number;
 }) {
+  const canUpdate = usePermissions().hasPermission("order:update");
   const result = useResource(`${path}/documents`, revision);
   const [format, setFormat] = useState("pdf");
   const [locale, setLocale] = useState("en");
@@ -51,6 +53,7 @@ export function OfferDocuments({
   }, [locales, locale]);
   if (!result.loading && !result.error && !result.data?.available) return null;
   async function generate() {
+    if (!canUpdate) return;
     setBusy(true);
     setError("");
     try {
@@ -107,7 +110,7 @@ export function OfferDocuments({
         </>
       ) : (
         <>
-          {published && formats.length > 0 && (
+          {canUpdate && published && formats.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-2">
               <Select value={format} onValueChange={setFormat}>
                 <Select.Trigger aria-label="Document format">

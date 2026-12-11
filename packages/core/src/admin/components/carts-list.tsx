@@ -1,3 +1,4 @@
+import { usePermissions } from "@medusajs/dashboard/hooks";
 import { useTranslation } from "react-i18next";
 import { Text, createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, Outlet, useNavigate } from "react-router-dom";
@@ -6,6 +7,7 @@ import { cartContact } from "../lib/cart-contact";
 import { date, money, type Row } from "../lib/api";
 export function CartsList() {
   const navigate = useNavigate();
+  const canReadContact = usePermissions().hasPermission("customer:read");
   const { t } = useTranslation();
   const helper = createDataTableColumnHelper<Row>();
   return (
@@ -25,6 +27,7 @@ export function CartsList() {
               </Link>
             ),
           }),
+          ...(canReadContact ? [
           helper.accessor("customer", {
             header: t("b2b.orders.contact"),
             cell: ({ row }) => {
@@ -34,7 +37,8 @@ export function CartsList() {
                 {contact.email && contact.email !== contact.name && <Text size="small" className="text-ui-fg-subtle">{contact.email}</Text>}
               </div>;
             },
-          }),
+          })
+          ] : []),
           helper.accessor("total", {
             header: t("b2b.orders.total"),
             cell: ({ row }) =>

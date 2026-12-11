@@ -28,6 +28,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
+  const canReadContact = hasPermission("customer:read");
   const canReadCompanies = hasPermission("b2b_company:read");
   const helper = createDataTableColumnHelper<Row>();
   const columns = [
@@ -59,13 +60,15 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
         </StatusBadge>
       ),
     }),
+    ...(canReadContact ? [
     helper.accessor("contact", {
       header: t("b2b.negotiations.contact", "Contact"),
       cell: ({ row }) => {
         const identity = negotiationIdentity(row.original);
         return <div className="flex flex-col"><span>{identity.contact}</span>{identity.email && <span className="text-ui-fg-subtle">{identity.email}</span>}</div>;
       },
-    }),
+    })
+    ] : []),
     helper.accessor("total", {
       header: t("b2b.negotiations.total", "Total"),
       align: "right",

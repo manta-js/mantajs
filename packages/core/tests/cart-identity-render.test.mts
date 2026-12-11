@@ -11,13 +11,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 const require=createRequire(import.meta.url);
 const { TooltipProvider } = require("@medusajs/ui") as typeof import("@medusajs/ui");
-declare global { var __cartIdentity: Record<string, unknown>; }
+declare global { var __cartIdentity: Record<string, unknown>; var __cartContactPermissions: string[]; }
 const dir=fileURLToPath(new URL('../src/admin/components/',import.meta.url));
 const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stringify(dir+'carts-list.tsx')}; export { CartDetail } from ${JSON.stringify(dir+'cart-detail.tsx')};`,resolveDir:dir,loader:'tsx'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',plugins:[{name:'resource-boundary',setup(builder){
  builder.onResolve({filter:/^react-i18next$/},()=>({path:'labels',namespace:'labels'}));
  builder.onLoad({filter:/.*/,namespace:'labels'},()=>({loader:'js',contents:`const labels=${JSON.stringify({'fields.company':'Company','actions.retry':'Retry','actions.cancel':'Cancel',...Object.fromEntries(Object.entries(orderTranslations.en).map(([key,value])=>['b2b.orders.'+key,value])),'b2b.orders.contact':'Contact'})};export const getI18n=()=>undefined;export const useTranslation=()=>({t:key=>labels[key]||key});`}));
  builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:'guards',namespace:'guards'}));
- builder.onLoad({filter:/.*/,namespace:'guards'},()=>({loader:'js',contents:'export const PermissionGuard=({children})=>children;'}));
+ builder.onLoad({filter:/.*/,namespace:'guards'},()=>({loader:'js',contents:'export const PermissionGuard=({children,permission,permissions,requireAll})=>{const granted=globalThis.__cartContactPermissions;return (permission?granted.includes(permission):requireAll?permissions.every(p=>granted.includes(p)):permissions.some(p=>granted.includes(p)))?children:null};export const usePermissions=()=>({hasPermission:p=>globalThis.__cartContactPermissions.includes(p)});'}));
  builder.onResolve({filter:/^file:\/\//},args=>({path:args.path,external:true}));
  builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/},args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
  builder.onResolve({filter:/lib\/api$/},()=>({path:'api',namespace:'boundary'}));
@@ -26,7 +26,7 @@ const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stri
 }}]});
 const components=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));stop();
 const fixture={id:'cart_private_identifier',company_id:'company_1',company:{id:'company_1',name:'Atelier Rivage'},customer:{id:'cus_1',first_name:'Alex',last_name:'Martin',email:'account@example.test'},email:'checkout@example.test',currency_code:'eur',total:120,items:[],purchase_state:{state:'open'}};
-function render(component:string,cart:Record<string,unknown>=fixture){globalThis.__cartIdentity=cart;return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(TooltipProvider,{children:React.createElement(components[component])})));}
+function render(component:string,cart:Record<string,unknown>=fixture,permissions=["customer:read","b2b_company:read","b2b_company:update","order:create"]){globalThis.__cartContactPermissions=permissions;globalThis.__cartIdentity=cart;return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(TooltipProvider,{children:React.createElement(components[component])})));}
 const text=(html:string)=>html.replace(/<[^>]*>/g,'');
 test('cart table leads with linked Company and named Contact with secondary email',()=>{
  const html=render('CartsList');const visible=text(html);
@@ -52,3 +52,11 @@ test('email-only contacts have one readable email, never Unknown contact or a du
  assert.deepEqual(cartContact({...cart,email:null}),{name:'—',email:null});
  for(const component of ['CartsList','CartDetail']){const visible=text(render(component,cart));assert.equal(visible.split('email-only@example.test').length-1,1);assert.ok(!visible.includes('Unknown contact'));}
 });
+
+test('Cart contact presentation requires Customer read and copy/transfer require both backend policies',()=>{
+ for(const component of ['CartsList','CartDetail']){
+  const visible=text(render(component,fixture,['b2b_company:read','order:create']))
+  assert.ok(visible.includes('Atelier Rivage'));assert.ok(!visible.includes('Alex Martin'));assert.ok(!visible.includes('checkout@example.test'))
+  if(component==='CartDetail'){assert.ok(!visible.includes('Copy to draft'));assert.ok(!visible.includes('Transfer to draft'))}
+ }
+})

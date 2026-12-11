@@ -41,7 +41,30 @@ export default {
             "cancelled": "Cancelled",
             "customer_rejected": "Customer rejected",
             "merchant_rejected": "Merchant rejected"
-          }
+          },
+          "items": "Items",
+          "item": "Item",
+          "quantity": "Quantity",
+          "unitPrice": "Unit price",
+          "subtotal": "Subtotal",
+          "shipping": "Shipping",
+          "discount": "Discount",
+          "tax": "Tax",
+          "draftProposalTitle": "Sales proposal",
+          "existingProposal": "Manage this draft from its existing proposal.",
+          "openProposal": "Open proposal",
+          "privateDraftDescription": "This draft is private. Make it available to start a negotiation using this same draft.",
+          "publishDraft": "Make available / share",
+          "proposalMissing": "No proposal returned. Reload the draft before trying again.",
+          "reloadDraft": "Reload draft version",
+          "publicationNoEmail": "Publishing does not send email.",
+          "viewProposals": "View sales proposals",
+          "revisionInProgressHint": "Revision in progress. Publish from the negotiation when ready.",
+          "backToNegotiation": "Back to negotiation",
+          "salesProposal": "Sales proposal",
+          "quotation": "Quotation",
+          "print": "Print",
+          "draft": "Draft"
         }
       }
     }
@@ -88,7 +111,30 @@ export default {
             "cancelled": "Annulé",
             "customer_rejected": "Refusé par le client",
             "merchant_rejected": "Refusé par le marchand"
-          }
+          },
+          "items": "Articles",
+          "item": "Article",
+          "quantity": "Quantité",
+          "unitPrice": "Prix unitaire",
+          "subtotal": "Sous-total",
+          "shipping": "Livraison",
+          "discount": "Réduction",
+          "tax": "Taxes",
+          "draftProposalTitle": "Proposition commerciale",
+          "existingProposal": "Gérez ce brouillon depuis sa proposition existante.",
+          "openProposal": "Ouvrir la proposition",
+          "privateDraftDescription": "Ce brouillon est privé. Rendez-le disponible pour commencer une négociation avec ce même brouillon.",
+          "publishDraft": "Rendre disponible / partager",
+          "proposalMissing": "Aucune proposition reçue. Rechargez le brouillon avant de réessayer.",
+          "reloadDraft": "Recharger la version du brouillon",
+          "publicationNoEmail": "La publication n’envoie pas d’email.",
+          "viewProposals": "Voir les propositions commerciales",
+          "revisionInProgressHint": "Révision en cours. Publiez-la depuis la négociation lorsqu’elle est prête.",
+          "backToNegotiation": "Retour à la négociation",
+          "salesProposal": "Proposition commerciale",
+          "quotation": "Devis",
+          "print": "Imprimer",
+          "draft": "Brouillon"
         }
       }
     }

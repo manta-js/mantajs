@@ -11,7 +11,7 @@ import * as actualApi from "../src/admin/shared/lib/api";
 
 // Real Medusa DataTable SSR, with server data and current permissions supplied
 // at their public boundaries. This does not substitute for the browser recipe.
-function render(row: Record<string, any>, permissions = ["b2b_company:read", "user:read", "order:create"], query = "") {
+function render(row: Record<string, any>, permissions = ["b2b_company:read", "customer:read", "user:read", "order:create"], query = "") {
   const calls: string[] = [];
   const directory = new URL("../src/admin/shared/components/", import.meta.url);
   function load(name: string) {
@@ -53,6 +53,8 @@ test("restricted roles retain row navigation but receive no company link or inac
   assert.doesNotMatch(html, /href="\/b2b\/companies\//);
   assert.match(html, /href="\/b2b\/sales-proposals\/private_proposition"/);
   assert.ok(!visible.includes("Create proposal"));
+  assert.ok(!visible.includes("alex@example.test"));
+  assert.ok(!visible.includes("Alex Martin"));
   assert.ok(!calls.some(path => path.startsWith("/admin/users/")));
 });
 test("email-only and missing negotiation identities never expose identifiers as names", () => {

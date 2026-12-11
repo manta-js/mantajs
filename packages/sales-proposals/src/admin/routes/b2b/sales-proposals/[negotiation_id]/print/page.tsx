@@ -1,6 +1,9 @@
+import { useTranslation } from "react-i18next";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { PrintProposal } from "../../../../../shared/public";
 const Page = () => {
-  return <PrintProposal kind="sales-proposals" />;
+  return <PermissionGuard permission="order:read"><PrintProposal kind="sales-proposals" /></PermissionGuard>;
 };
 export default Page;
-export const handle = { breadcrumb: () => "Print" };
+const Breadcrumb = () => { const { t } = useTranslation(); return <>{t("b2b.negotiations.print", "Print")}</>; };
+export const handle = { permissions: ["order:read"], requireAll: true, breadcrumb: () => <Breadcrumb /> };
