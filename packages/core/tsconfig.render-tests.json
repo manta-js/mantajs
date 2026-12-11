@@ -12,6 +12,7 @@
   },
   "include": [
     "tests/admin-order-export-render.test.mts",
-    "tests/order-company-widget-render.test.mts"
+    "tests/order-company-widget-render.test.mts",
+    "tests/invitation-monitoring-render.test.mts"
   ]
 }

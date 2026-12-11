@@ -7,6 +7,7 @@ import { assertGlobalAdminContext } from "./authorize-admin";
 import { normalizeInvitationEmail, publicAdmission, publicInvitation, tokenHash, admissionSettingsValue, validateAdmissionSettings } from "./admission-policy";
 import { registerCompanyWorkflow } from "../workflows/company-registration";
 import { grantCompanyBuyerWorkflow } from "../workflows/company-buyer";
+import { merchantInvitationList } from "./invitation-issuers";
 const core = (req: MedusaRequest): any => req.scope.resolve("b2b_core");
 const email = z.string().email().max(254).transform(normalizeInvitationEmail);
 const address = z.object({ address_1: z.string().trim().min(1).max(200), address_2: z.string().max(200).optional(), city: z.string().trim().min(1).max(100), postal_code: z.string().trim().min(1).max(30), country_code: z.string().regex(/^[a-z]{2}$/), province: z.string().max(100).optional() }).strict();
@@ -135,7 +136,7 @@ export async function companyInvitations(req: MedusaRequest, res: MedusaResponse
   }
   const { limit, offset } = pagination(req.query);
   const [rows, count] = await svc.listAndCountCompanyInvitations({ company_id: req.params.company_id }, { take: limit, skip: offset, order: { created_at: "DESC", id: "ASC" } });
-  return res.json({ invitations: rows.map(publicInvitation), count, limit, offset });
+  return res.json({ invitations: await merchantInvitationList(req, svc, rows), count, limit, offset });
 }
 export async function revokeInvitation(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
