@@ -111,6 +111,7 @@ export async function scaffold(options) {
     const databaseUrl=options.database==='docker' ? `postgres://manta:${postgresPassword}@127.0.0.1:${options.dbPort}/manta` : options.databaseUrl||'';
     const env={DATABASE_URL:databaseUrl,JWT_SECRET:secret(),COOKIE_SECRET:secret(),PORT:'9000',FRONTEND_PORT:'8000',MANTA_PROFILE:options.mode,COMMERCE_MODE:options.mode==='b2b'?'b2b_only':'mixed',MANTA_COMPOSITION:'core',MANTA_DASHBOARD:'true',STARTER_BACKEND_URL:'http://localhost:9000',STARTER_STOREFRONT_URL:'http://localhost:8000',STORE_CORS:'http://localhost:8000',AUTH_CORS:'http://localhost:8000,http://localhost:9000',ADMIN_CORS:'http://localhost:9000'};
     if(options.storefront===false){delete env.FRONTEND_PORT;delete env.STARTER_STOREFRONT_URL;env.STORE_CORS='';env.AUTH_CORS='http://localhost:9000';}
+    if(env.STARTER_STOREFRONT_URL)env.MANTA_INVITATION_ACCEPT_URL=new URL('/business-invitation',env.STARTER_STOREFRONT_URL).href;
     if(options.redisUrl)env.REDIS_URL=options.redisUrl;
     else if(options.database==='docker')env.REDIS_URL=`redis://127.0.0.1:${options.redisPort||6379}`;
     await writeFile(path.join(getBackendDirectory(dest),'.env'),Object.entries(env).map(([k,v])=>`${k}=${JSON.stringify(v)}`).join('\n')+'\n',{mode:0o600});
