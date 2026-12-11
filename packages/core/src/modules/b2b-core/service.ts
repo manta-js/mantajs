@@ -724,14 +724,29 @@ export default class B2BCoreService extends MedusaService({
       context,
     );
     const previouslyActive = rows.filter((row: any) => row.active);
-    if (rows.length)
-      await service.update(
-        rows.map((row: any) => ({
-          selector: { id: row.id },
-          data: { active: false, revoked_at: new Date() },
-        })),
-        context,
-      );
+    // A repeated DELETE must not move an established cutoff or cancel a fresh
+    // invitation deliberately issued after that revocation.
+    const transitions = rows.filter((row: any) => row.active || !row.revoked_at);
+    if (!transitions.length) return;
+    const revokedAt = new Date();
+    await service.update(
+      transitions.map((row: any) => ({
+        selector: { id: row.id },
+        data: { active: false, revoked_at: revokedAt },
+      })),
+      context,
+    );
+    const actor = audit?.actor;
+    const identified = actor?.id && (actor.type === "user" || actor.type === "customer");
+    // Cancel email credentials, never associate identities. The native email
+    // is read through the exact revoked Customer ID inside this transaction;
+    // accepted history and every other Company remain untouched.
+    await (context.transactionManager as any).execute(
+      `update b2b_company_invitation set status = 'revoked', revoked_at = ?, revoked_by = ?, revoked_by_type = ?, updated_at = ?
+       where company_id = ? and status = 'pending' and deleted_at is null
+         and lower(trim(email)) = (select lower(trim(customer.email)) from customer where customer.id = ? and customer.deleted_at is null)`,
+      [revokedAt, identified ? actor.id : null, identified ? actor.type : null, revokedAt, companyId, customerId],
+    );
     for (const row of previouslyActive)
       recordBusinessEvent(
         context,
