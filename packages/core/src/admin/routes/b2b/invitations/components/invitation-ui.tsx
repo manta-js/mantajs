@@ -22,9 +22,14 @@ export function InvitationAvailability({ settings: suppliedSettings }: { setting
   const settings = suppliedSettings ?? context.settings;
   if (settings.loading) return <Text size="small" role="status">{coreLabel("Loading invitation settings…")}</Text>;
   if (settings.error) return <div className="flex flex-col gap-y-2"><Text size="small" role="alert" className="text-ui-fg-error">{coreLabel("Invitation settings could not be loaded.")}</Text><div><Button type="button" size="small" variant="secondary" onClick={settings.refresh}>{coreLabel("Retry")}</Button></div></div>;
-  if (!settings.config?.invitations_enabled) return <Text size="small" className="text-ui-fg-subtle">{coreLabel("Invitations are turned off.")} <Link className="text-ui-fg-interactive" to="/settings/company-access">{coreLabel("Company access")}</Link></Text>;
-  if (!settings.config.accept_url) return <Text size="small" className="text-ui-fg-subtle">{coreLabel("Invitations are not configured. Contact your administrator.")}</Text>;
-  return null;
+  const paused = !settings.config?.invitations_enabled;
+  const unconfigured = !settings.config?.accept_url;
+  if (!paused && !unconfigured) return null;
+  return <div className="flex flex-col gap-y-3" role="status">
+    {paused && <Text size="small" className="text-ui-fg-subtle">{coreLabel("Invitations are turned off. Allow invitations in Company access settings.")}</Text>}
+    {unconfigured && <Text size="small" className="text-ui-fg-subtle">{coreLabel("Invitation links are not configured. Ask your administrator to connect the store's invitation page.")}</Text>}
+    {paused && <div><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Company access")}</Link></Button></div>}
+  </div>;
 }
 export const deliveryLabels: Record<string, string> = { not_sent: "Not sent", sent: "Sent", failed: "Failed" };
 const deliveryMessages: Record<string, string> = { notifications_disabled: "Email delivery is disabled.", accept_url_required: "Invitations are not configured. Contact your administrator.", notification_provider_failed: "The invitation email could not be sent." };

@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { Button, Drawer, Input, Label, Text, usePrompt } from "@medusajs/ui";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AdmissionCompanyPicker } from "../../../../components/admission-company-picker";
 import { coreLabel, useCoreLocale } from "../../../../i18n/core-labels";
 import { api } from "../../../../lib/api";
 import { invitationErrorMessage } from "../../../../lib/invitation-error-message";
-import { InvitationAvailability, InvitationReceiptView, useInvitations, type InvitationReceipt, type InvitationsContext } from "../components/invitation-ui";
+import { InvitationAvailability, InvitationReceiptView, useInvitations, type InvitationReceipt, type InvitationsContext } from "./invitation-ui";
 
 export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "", initialCompany = "" }: { context?: InvitationsContext; onClose?: () => void; initialEmail?: string; initialCompany?: string } = {}) => {
   useCoreLocale();
@@ -39,7 +38,7 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
         } catch (error) { setFailure(invitationErrorMessage(error)); context.refresh(); context.settings.refresh(); }
         finally { setBusy(false); }
       }}>
-        <Drawer.Header><Drawer.Title>{coreLabel("Invite team member")}</Drawer.Title><Drawer.Description>{coreLabel("Invite someone to join a company account.")}</Drawer.Description></Drawer.Header>
+        <Drawer.Header><Drawer.Title>{coreLabel("Invite team member")}</Drawer.Title><Drawer.Description>{coreLabel("The recipient gets access after accepting this invitation.")}</Drawer.Description></Drawer.Header>
         <Drawer.Body className="flex flex-col gap-y-6">
           {receipt ? <><Text size="small" role="status">{coreLabel("Invitation prepared")}</Text><InvitationReceiptView receipt={receipt} /></> : <>
             <div className="flex flex-col gap-y-2"><Label htmlFor="invite-company">{coreLabel("Company")}</Label><AdmissionCompanyPicker id="invite-company" value={company} onChange={setCompany} disabled={busy} /></div>
@@ -53,6 +52,3 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
     </Drawer.Content>
   </Drawer>;
 };
-const Page = () => <PermissionGuard permissions={["b2b_company:read", "b2b_company:update"]} requireAll><InviteForm /></PermissionGuard>;
-export default Page;
-export const handle = { breadcrumb: () => coreLabel("Invite") };
