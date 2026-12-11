@@ -137,7 +137,11 @@ export const RuleValueFormField = ({
               <Form.Control>
                 <Combobox
                   {...field}
-                  {...comboboxData}
+                  options={comboboxData.options}
+                  searchValue={comboboxData.searchValue}
+                  onSearchValueChange={comboboxData.onSearchValueChange}
+                  fetchNextPage={comboboxData.hasNextPage && !comboboxData.isFetchingNextPage ? () => { void comboboxData.fetchNextPage() } : undefined}
+                  isFetchingNextPage={comboboxData.isFetchingNextPage}
                   ref={ref}
                   placeholder={
                     watchOperator === "eq"
