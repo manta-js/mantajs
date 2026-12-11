@@ -5,7 +5,7 @@ import { core } from "./context";
 
 /** Additional native resource permissions remain necessary for optional detail
  * expansions. Refusal omits the expansion, never the authorized Cart itself. */
-async function permitted(req: MedusaRequest, resource: "order" | "customer") {
+export async function cartDetailAllows(req: MedusaRequest, resource: "order" | "customer" | "user") {
   let allowed = false;
   try { await authorizeAdmin([{ resource, operation: "read" }])(req, {} as any, () => { allowed = true; }); }
   catch (error) {
@@ -15,7 +15,7 @@ async function permitted(req: MedusaRequest, resource: "order" | "customer") {
   return allowed;
 }
 export async function cartCheckoutFact(req: MedusaRequest, cartId: string, companyId: string) {
-  if (!(await permitted(req, "order"))) return null;
+  if (!(await cartDetailAllows(req, "order"))) return null;
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY);
   const { data: links } = await query.graph({ entity: "order_cart", fields: ["order_id"], filters: { cart_id: cartId }, pagination: { take: 2 } });
   if (links.length !== 1 || !links[0].order_id) return null;
@@ -27,7 +27,7 @@ export async function cartCheckoutFact(req: MedusaRequest, cartId: string, compa
   if (!order) return null;
   let actor: { type: string; name: string | null } | null = context.placed_by_actor_type ? { type: context.placed_by_actor_type, name: null } : null;
   const actorId = context.placed_by_actor_id;
-  if (actorId && (context.placed_by_actor_type === "user" || context.placed_by_actor_type === "customer" && await permitted(req, "customer"))) {
+  if (actorId && (context.placed_by_actor_type === "user" && await cartDetailAllows(req, "user") || context.placed_by_actor_type === "customer" && await cartDetailAllows(req, "customer"))) {
     let person;
     try { person = context.placed_by_actor_type === "user"
       ? await req.scope.resolve(Modules.USER).retrieveUser(actorId, { select: ["id", "first_name", "last_name"] })

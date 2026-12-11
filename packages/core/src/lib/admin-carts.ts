@@ -9,7 +9,7 @@ import { z } from "@medusajs/framework/zod";
 import { core } from "./context";
 import { getCartPurchaseState } from "./cart-hold";
 import { cartMilestones } from "./admin-cart-activity";
-import { cartCheckoutFact } from "./admin-cart-checkout";
+import { cartCheckoutFact, cartDetailAllows } from "./admin-cart-checkout";
 import {
   cartPurchaseState,
   type CartPurchaseStateDTO,
@@ -68,10 +68,11 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
   const cart: any = data.find((row: any) => row.id === ctx.cart_id);
   if (!cart) notFound();
   const svc = core(req.scope);
+  const canReadCreator = !!ctx.customer_id && await cartDetailAllows(req, "customer");
   const [purchase_state, holds, creatorResult, checkout] = await Promise.all([
     getCartPurchaseState(req.scope, ctx.cart_id),
     svc.listCartHolds({ cart_id: ctx.cart_id }, { take: 1 }),
-    ctx.customer_id ? req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+    canReadCreator ? req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
       entity: "customer", fields: ["id", "first_name", "last_name", "email"],
       filters: { id: ctx.customer_id }, pagination: { take: 1 },
     }) : Promise.resolve({ data: [] }),

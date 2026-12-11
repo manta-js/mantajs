@@ -14,12 +14,13 @@ test("persisted Cart timestamps produce only known milestones and never assign a
   assert.deepEqual(cartMilestones({ created_at: "invalid", updated_at: null }, {}, {}), []);
   assert.equal(cartMilestones({ created_at: "2026-12-11T10:00:00Z", updated_at: "2026-12-11T10:00:00Z" }, {}, null).length, 1);
 });
-test("detail resolves the immutable context creator separately from the mutable checkout customer", async () => {
+test("detail resolves the immutable context creator separately from the mutable checkout customer", async t => {
+  t.mock.method(MedusaModule, "isInstalled", () => true);
   let body: any;
   const queries: any[] = [];
   const ctx = { cart_id: "cart", company_id: "company", customer_id: "creator" };
   const svc = { listCartContexts: async () => [ctx], retrieveCompany: async () => ({ id: "company", name: "Atelier" }), getPurchaseState: async () => ({ state: "open" }), listCartHolds: async () => [] };
-  const req = { params: { id: "cart" }, scope: { resolve: (key: string) => key === "b2b_core" ? svc : { graph: async (query: any) => {
+  const req = { params: { id: "cart" }, auth_context: { actor_type: "user", actor_id: "merchant" }, rbac_context: { role_ids: ["role"], permissions: ["b2b_company:read", "customer:read"] }, scope: { resolve: (key: string) => key === "b2b_core" ? svc : { graph: async (query: any) => {
     queries.push(query);
     return { data: query.entity === "customer" ? [{ id: "creator", first_name: "Original", last_name: "Buyer", email: "creator@example.test", private: "secret" }] : [{ id: "foreign", company_id: "other" }, { id: "cart", customer: { id: "checkout", first_name: "Checkout" }, created_at: "2026-12-11T10:00:00Z", updated_at: "2026-12-11T11:00:00Z" }] };
   } } } } as any;
@@ -45,7 +46,7 @@ test("optional checkout expansion requires native Order read and the same Compan
 });
 test("checkout activity uses the recorded typed placement actor, never the Cart creator", async t => {
   t.mock.method(MedusaModule, "isInstalled", () => true);
-  const req = { auth_context: { actor_type: "user", actor_id: "merchant" }, rbac_context: { role_ids: ["role"], permissions: ["order:read"] }, scope: { resolve: (key: string) => {
+  const req = { auth_context: { actor_type: "user", actor_id: "merchant" }, rbac_context: { role_ids: ["role"], permissions: ["order:read", "user:read"] }, scope: { resolve: (key: string) => {
     if (key === "b2b_core") return { listOrderContexts: async () => [{ company_id: "company", placed_by_actor_type: "user", placed_by_actor_id: "native_opaque_id" }] };
     if (key === "user") return { retrieveUser: async (id: string, config: any) => { assert.equal(id, "native_opaque_id"); assert.deepEqual(config.select, ["id", "first_name", "last_name"]); return { first_name: "Placing", last_name: "Merchant", email: "hidden@example.test" }; } };
     return { graph: async ({ entity }: any) => ({ data: entity === "order_cart" ? [{ order_id: "order" }] : [{ id: "order", display_id: 7, created_at: "2026-12-11T12:00:00Z" }] }) };
@@ -53,4 +54,6 @@ test("checkout activity uses the recorded typed placement actor, never the Cart 
   const result = await cartCheckoutFact(req, "cart", "company");
   assert.deepEqual(result?.actor, { type: "user", name: "Placing Merchant" });
   assert.ok(!JSON.stringify(result).includes("hidden@example.test"));
+  req.rbac_context.permissions = ["order:read"];
+  assert.deepEqual((await cartCheckoutFact(req, "cart", "company"))?.actor, { type: "user", name: null }, "Order read does not grant User profile read");
 });
