@@ -32,6 +32,7 @@ export function adaptCoreOrders(sourcePath: string, source: string, core: string
     source = `import { usePermissions as useOrderIdentityPermissions } from "@medusajs/dashboard/hooks";\nimport { OrderCompanyIdentity } from ${JSON.stringify(path.join(core, "order-company-identity.tsx"))};\n` + source;
     source = replace(source, '<CustomerInfo.ID data={order} />\n      <CustomerInfo.Contact data={order} />\n      <CustomerInfo.Company data={order} />', '<OrderCompanyIdentity order={order} />');
     source = replace(source, '{t("fields.customer")}', '{t("fields.company")}');
+    source = replace(source, 'permission="customer_address:read"', 'permissions={["customer:read", "customer_address:read"]}');
     source = replace(source, '  const { canUpdate: canUpdateCustomers } = useCustomerPermissions()', '  const { canUpdate: canUpdateCustomers } = useCustomerPermissions()\n  const { hasPermission } = useOrderIdentityPermissions()\n  const canReadContact = hasPermission("customer:read")');
     source = replace(source, 'const canUpdateAddresses = canUpdateOrderAddresses && canUpdateOrders', 'const canUpdateAddresses = canUpdateOrderAddresses && canUpdateOrders && canReadContact');
     source = replace(source, 'if (canUpdateOrders)', 'if (canUpdateOrders && canReadContact)');
