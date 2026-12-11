@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { cartContact } from "../src/admin/lib/cart-contact.ts";
+import { orderTranslations } from "../src/admin/i18n/order-translations.ts";
 import { build, stop } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,6 +14,10 @@ const { TooltipProvider } = require("@medusajs/ui") as typeof import("@medusajs/
 declare global { var __cartIdentity: Record<string, unknown>; }
 const dir=fileURLToPath(new URL('../src/admin/components/',import.meta.url));
 const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stringify(dir+'carts-list.tsx')}; export { CartDetail } from ${JSON.stringify(dir+'cart-detail.tsx')};`,resolveDir:dir,loader:'tsx'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',plugins:[{name:'resource-boundary',setup(builder){
+ builder.onResolve({filter:/^react-i18next$/},()=>({path:'labels',namespace:'labels'}));
+ builder.onLoad({filter:/.*/,namespace:'labels'},()=>({loader:'js',contents:`const labels=${JSON.stringify({'fields.company':'Company','actions.retry':'Retry','actions.cancel':'Cancel',...Object.fromEntries(Object.entries(orderTranslations.en).map(([key,value])=>['b2b.orders.'+key,value])),'b2b.orders.contact':'Contact'})};export const useTranslation=()=>({t:key=>labels[key]||key});`}));
+ builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:'guards',namespace:'guards'}));
+ builder.onLoad({filter:/.*/,namespace:'guards'},()=>({loader:'js',contents:'export const PermissionGuard=({children})=>children;'}));
  builder.onResolve({filter:/^file:\/\//},args=>({path:args.path,external:true}));
  builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/},args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
  builder.onResolve({filter:/lib\/api$/},()=>({path:'api',namespace:'boundary'}));
@@ -37,5 +43,12 @@ test('cart detail names Company and contact without exposing raw cart id as head
 });
 test('anonymous carts use a readable contact fallback rather than a database identifier',()=>{
  const cart={...fixture,customer:null,email:null};
- for(const component of ['CartsList','CartDetail']){const visible=text(render(component,cart));assert.ok(visible.includes('fallback@example.test') || visible.includes('—'));assert.ok(!visible.includes('cart_private_identifier'));}
+ for(const component of ['CartsList','CartDetail']){const visible=text(render(component,cart));assert.ok(visible.includes('—'));assert.ok(!visible.includes('cart_private_identifier'));}
+});
+
+test('email-only contacts have one readable email, never Unknown contact or a duplicated secondary email',()=>{
+ const cart={...fixture,customer:null,email:'email-only@example.test'};
+ assert.deepEqual(cartContact(cart),{name:'email-only@example.test',email:'email-only@example.test'});
+ assert.deepEqual(cartContact({...cart,email:null}),{name:'—',email:null});
+ for(const component of ['CartsList','CartDetail']){const visible=text(render(component,cart));assert.equal(visible.split('email-only@example.test').length-1,1);assert.ok(!visible.includes('Unknown contact'));}
 });

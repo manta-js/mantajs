@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Text, createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { RemoteTable } from "./table";
@@ -5,27 +6,27 @@ import { cartContact } from "../lib/cart-contact";
 import { date, money, type Row } from "../lib/api";
 export function CartsList() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const helper = createDataTableColumnHelper<Row>();
   return (
     <>
       <RemoteTable
-        title="Carts"
-        description="Company customer carts. A cart remains separate from a commercial negotiation."
+        title={t("b2b.orders.carts")}
         path="/admin/b2b/carts"
         collection="carts"
         pageSize={20}
         enableColumnVisibility
         columns={[
           helper.accessor("company_id", {
-            header: "Company",
+            header: t("fields.company"),
             cell: ({ row }) => (
-              <Link className="font-medium hover:underline" to={`/b2b/companies/${row.original.company_id}`}>
-                {row.original.company?.name || "Unknown company"}
+              <Link className="font-medium hover:underline" to={`/b2b/companies/${encodeURIComponent(row.original.company_id)}`}>
+                {row.original.company?.name || t("b2b.orders.companyUnavailable")}
               </Link>
             ),
           }),
           helper.accessor("customer", {
-            header: "Contact",
+            header: t("b2b.orders.contact"),
             cell: ({ row }) => {
               const contact = cartContact(row.original);
               return <div className="flex flex-col">
@@ -35,12 +36,12 @@ export function CartsList() {
             },
           }),
           helper.accessor("total", {
-            header: "Total",
+            header: t("b2b.orders.total"),
             cell: ({ row }) =>
               money(row.original.total, row.original.currency_code),
           }),
           helper.accessor("updated_at", {
-            header: "Updated",
+            header: t("b2b.orders.updated"),
             cell: ({ getValue }) => date(getValue()),
           }),
         ]}
