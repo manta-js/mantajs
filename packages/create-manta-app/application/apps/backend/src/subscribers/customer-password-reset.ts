@@ -1,6 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { Modules } from "@medusajs/framework/utils"
-import { customerPasswordResetLink } from "../lib/customer-password-reset"
+import { customerPasswordResetLink, customerPasswordResetEmailContent, customerPasswordResetEmailFrom } from "../lib/customer-password-reset"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { randomUUID } from "node:crypto"
@@ -16,8 +16,10 @@ export default async function customerPasswordReset({ event: { data }, container
     await writeFile(join(capture, randomUUID()+".json"), JSON.stringify({ to: data.entity_id, template: "customer-password-reset", url }), { flag: "wx", mode: 0o600 })
     return
   }
+  const content = customerPasswordResetEmailContent(url)
+  const from = customerPasswordResetEmailFrom(process.env)
   await container.resolve(Modules.NOTIFICATION).createNotifications({
-    to: data.entity_id, channel: "email", template: "customer-password-reset",
+    to: data.entity_id, ...(from ? { from } : {}), channel: "email", template: "customer-password-reset", content,
     data: { reset_url: url },
   })
 }
