@@ -1,0 +1,28 @@
+import type { Permission } from "../../../lib/permissions/types.ts"
+
+export type NavBranch = { to: string; items?: NavBranch[]; permissions?: Permission[] }
+
+// Prefix match that respects path-segment boundaries, so that a route like
+// "/inventory-sources" is not considered a match for "/inventory". This keeps
+// nested-route highlighting (e.g. "/inventory/123") while avoiding false
+// positives for sibling routes that merely share a string prefix.
+export const isPathActive = (pathname: string, to: string) => {
+  return pathname === to || pathname.startsWith(to + "/")
+}
+
+export const getIsOpen = (
+  to: string,
+  items: NavBranch[] | undefined,
+  pathname: string
+): boolean => {
+  return isPathActive(pathname, to) || !!items?.some((item) =>
+    getIsOpen(item.to, item.items, pathname)
+  )
+}
+
+/** Preserve the tree while filtering denied branches at every depth. */
+export const filterPermittedNavItems = <T extends NavBranch>(
+  items: T[], hasAllPermissions: (permissions: Permission[]) => boolean
+): T[] => items
+  .filter(item => !item.permissions?.length || hasAllPermissions(item.permissions))
+  .map(item => ({ ...item, ...(item.items ? { items: filterPermittedNavItems(item.items, hasAllPermissions) } : {}) }))

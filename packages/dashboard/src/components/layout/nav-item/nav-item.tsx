@@ -28,25 +28,16 @@ import { NavLink, To, useLocation } from "react-router-dom"
 import { useLayoutEdit } from "../../../hooks/use-layout-edit"
 import { useGlobalShortcuts } from "../../../providers/keybind-provider/hooks"
 import { ConditionalTooltip } from "../../common/conditional-tooltip"
+import { getIsOpen, isPathActive } from "./nav-rules"
 import type { Permission } from "../../../lib/permissions"
 
 type ItemType = "core" | "extension" | "setting"
-
-type NestedItemProps = {
-  label: string
-  to: string
-  translationNs?: string
-  /**
-   * The permissions the user must all hold to see the item.
-   */
-  permissions?: Permission[]
-}
 
 export type INavItem = {
   icon?: ReactNode
   label: string
   to: string
-  items?: NestedItemProps[]
+  items?: INavItem[]
   type?: ItemType
   from?: string
   nested?: string
@@ -63,24 +54,6 @@ const ACTIVE_NAV_LINK_CLASSES =
   "bg-ui-bg-base shadow-elevation-card-rest text-ui-fg-base hover:bg-ui-bg-base"
 const NESTED_NAV_LINK_CLASSES = "pl-[34px] pr-2 py-1 w-full text-ui-fg-muted"
 const SETTING_NAV_LINK_CLASSES = "pl-2 py-1"
-
-// Prefix match that respects path-segment boundaries, so that a route like
-// "/inventory-sources" is not considered a match for "/inventory". This keeps
-// nested-route highlighting (e.g. "/inventory/123") while avoiding false
-// positives for sibling routes that merely share a string prefix.
-const isPathActive = (pathname: string, to: string) => {
-  return pathname === to || pathname.startsWith(to + "/")
-}
-
-const getIsOpen = (
-  to: string,
-  items: NestedItemProps[] | undefined,
-  pathname: string
-) => {
-  return [to, ...(items?.map((i) => i.to) ?? [])].some((p) =>
-    isPathActive(pathname, p)
-  )
-}
 
 const NavItemTooltip = ({
   to,
@@ -120,7 +93,7 @@ const NavItemTooltip = ({
 }
 
 type SubItemLinkProps = {
-  item: NestedItemProps
+  item: INavItem
   isSetting: boolean
   navLinkClassNames: (props: {
     to: string
@@ -140,7 +113,13 @@ const SubItemLink = ({
   const { t } = useTranslation(item.translationNs as any)
   const itemLabel: string = item.translationNs ? t(item.label) : item.label
 
-  return (
+  const { pathname } = useLocation()
+  const { editMode } = useLayoutEdit()
+  const [open, setOpen] = useState(getIsOpen(item.to, item.items, pathname))
+  useEffect(() => {
+    setOpen(getIsOpen(item.to, item.items, pathname))
+  }, [pathname, item.to, item.items])
+  const link = (
     <NavItemTooltip to={item.to}>
       <NavLink
         to={getLinkTarget(item.to)}
@@ -162,11 +141,31 @@ const SubItemLink = ({
       </NavLink>
     </NavItemTooltip>
   )
+  if (!item.items?.length) return link
+  return (
+    <RadixCollapsible.Root open={editMode || open} onOpenChange={setOpen} className="w-full">
+      <div className="flex items-center">
+        {link}
+        <RadixCollapsible.Trigger
+          aria-label={itemLabel}
+          className="text-ui-fg-muted rounded-sm px-1 focus-visible:shadow-borders-focus"
+        >
+          <span aria-hidden="true">{open || editMode ? "−" : "+"}</span>
+        </RadixCollapsible.Trigger>
+      </div>
+      <RadixCollapsible.Content>
+        <ul className="ml-3 flex flex-col gap-y-0.5">
+          <NavSubItems parentTo={item.to} items={item.items} isSetting={isSetting}
+            navLinkClassNames={navLinkClassNames} getLinkTarget={getLinkTarget} />
+        </ul>
+      </RadixCollapsible.Content>
+    </RadixCollapsible.Root>
+  )
 }
 
 const NavItemSubItem = (props: SubItemLinkProps) => {
   return (
-    <li className="flex h-7 items-center">
+    <li className="flex min-h-7 items-start">
       <SubItemLink {...props} />
     </li>
   )
@@ -202,7 +201,7 @@ const SortableSubItem = ({
       ref={setNodeRef}
       style={style}
       className={clx(
-        "flex h-7 items-center gap-x-1",
+        "flex min-h-7 items-start gap-x-1",
         isDragging && "opacity-50"
       )}
     >
@@ -245,7 +244,7 @@ const NavSubItems = ({
   getLinkTarget,
 }: {
   parentTo: string
-  items: NestedItemProps[]
+  items: INavItem[]
   isSetting: boolean
   navLinkClassNames: SubItemLinkProps["navLinkClassNames"]
   getLinkTarget: SubItemLinkProps["getLinkTarget"]

@@ -264,11 +264,7 @@ const useCoreSections = (): NavSection[] | null => {
     label: t(link.label as never),
     to: link.to,
     permissions: menuPermissions(link.to),
-    items: (link.items ?? []).map((item) => ({
-      label: t(item.label as never),
-      to: item.to,
-      permissions: menuPermissions(item.to),
-    })),
+    items: (link.items ?? []).map(toItem),
   })
 
   return buildCommerceMenu(commerce.mode, {

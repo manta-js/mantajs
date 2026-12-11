@@ -4126,6 +4126,13 @@
       "saved": "Mode de commerce enregistré",
       "forbidden": "Vous n’avez pas accès aux réglages de commerce.",
       "unavailable": "Les réglages de commerce nécessitent le plugin Manta Core sur le serveur."
+    },
+    "menu": {
+      "salesProposals": "Propositions commerciales",
+      "carts": "Paniers",
+      "quotations": "Devis",
+      "teamInvitations": "Invitations de l’équipe",
+      "accessRequests": "Demandes d’accès"
     }
   }
 }

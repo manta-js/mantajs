@@ -4074,7 +4074,12 @@
       "drafts": "Drafts",
       "buyers": "Buyers",
       "companies": "Companies",
-      "companyGroups": "Company groups"
+      "companyGroups": "Company groups",
+      "salesProposals": "Sales proposals",
+      "carts": "Carts",
+      "quotations": "Quotations",
+      "teamInvitations": "Team invitations",
+      "accessRequests": "Access requests"
     },
     "orders": {
       "company": "Company",
