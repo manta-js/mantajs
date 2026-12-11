@@ -65,6 +65,7 @@ function scope(
       ? null
       : { id: "bob", email: "bob@example.test", has_account: true, ...opts.customer };
   container.register({
+    [Modules.LOCKING]: asValue({acquire:async()=>{},release:async()=>{}}),
     b2b_core: asValue({
       extensions: registry,
       retrieveCompany: async (id: string) => {

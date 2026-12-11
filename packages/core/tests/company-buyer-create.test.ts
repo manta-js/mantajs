@@ -63,17 +63,17 @@ test("selected registered native Customer grants directly with no invitation pre
  const f=fixture({customer:"registered",disabled:true,noUrl:true});f.req.body={customer_id:"existing"};await admin.buyers(f.req,f.res);assert.equal(f.response().mode,"granted");assert.equal(f.response().buyer.customer_id,"existing");
 });
 test("unregistered onboarding with disabled issuance or missing URL refuses without identity/membership writes",async()=>{
- for(const options of [{disabled:true},{noUrl:true}]){const f=fixture(options);await assert.rejects(admin.createBuyer(f.req,f.res),/issuance is paused/);assert.equal(f.customerCreates(),0);assert.deepEqual(f.buyers,[]);assert.deepEqual(f.invitations,[]);}
+ for(const options of [{disabled:true},{noUrl:true}]){const f=fixture(options);await assert.rejects(admin.createBuyer(f.req,f.res),{message:/issuance is paused/});assert.equal(f.customerCreates(),0);assert.deepEqual(f.buyers,[]);assert.deepEqual(f.invitations,[]);}
 });
 test("registered membership validator refusal cannot create an invitation as a fallback",async()=>{
- const f=fixture({customer:"registered",refuse:true});await assert.rejects(admin.createBuyer(f.req,f.res),/grant refused/);assert.deepEqual(f.grants,[]);assert.deepEqual(f.invitations,[]);assert.equal(f.customerCreates(),0);
+ const f=fixture({customer:"registered",refuse:true});await assert.rejects(admin.createBuyer(f.req,f.res),{message:/grant refused/});assert.deepEqual(f.grants,[]);assert.deepEqual(f.invitations,[]);assert.equal(f.customerCreates(),0);
 });
 test("both endpoints reject actor/Company injection and mutually exclusive targets before mutations",async()=>{
  for(const body of [{email:"buyer@example.test",actor_id:"forged"},{email:"buyer@example.test",company_id:"other"},{customer_id:"existing",email:"buyer@example.test"}]){const f=fixture({customer:"registered"});f.req.body=body;await assert.rejects(admin.buyers(f.req,f.res));assert.deepEqual(f.buyers,[]);}
  for(const extra of [{actor_id:"forged"},{customer_id:"other"},{email:"bad"}]){const f=fixture();Object.assign(f.req.body,extra);await assert.rejects(admin.createBuyer(f.req,f.res));assert.deepEqual(f.buyers,[]);assert.equal(f.customerCreates(),0);}
 });
 test("missing Company refuses before invitation or identity writes",async()=>{
- const f=fixture();f.req.scope.resolve("b2b_core").retrieveCompany=async()=>{throw Error("Company not found");};await assert.rejects(admin.createBuyer(f.req,f.res),/Company not found/);assert.deepEqual(f.invitations,[]);assert.equal(f.customerCreates(),0);
+ const f=fixture();f.req.scope.resolve("b2b_core").retrieveCompany=async()=>{throw Error("Company not found");};await assert.rejects(admin.createBuyer(f.req,f.res),{message:/Company not found/});assert.deepEqual(f.invitations,[]);assert.equal(f.customerCreates(),0);
 });
 test("generic workflow runner cannot forge onboarding actor or bypass dedicated route permissions",async()=>{
  const {guardCoreWorkflowMutation}=await import("../src/lib/workflow-http");for(const suffix of ["run","steps/success","steps/failure"])assert.throws(()=>guardCoreWorkflowMutation({originalUrl:`/admin/workflows-executions/b2b-create-company-buyer/${suffix}`} as any,{} as any,()=>{throw Error("bypass allowed");}),/dedicated B2B/);
