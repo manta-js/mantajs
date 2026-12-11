@@ -64,7 +64,8 @@ const Invitations = () => {
       title={coreLabel("Invitations")}
       description={coreLabel("People who have been invited to join this company. Invitations and active memberships are tracked separately.")}
       path={`/admin/b2b/companies/${encodeURIComponent(selected)}/invitations`}
-      collection="invitations" pageSize={20} refreshKey={revision}
+      collection="invitations"
+      emptyState={{ heading: coreLabel("No invitations yet"), description: coreLabel("Invitations sent by merchants or company members will appear here.") }} pageSize={20} refreshKey={revision}
       enableSorting filters={invitationStatusFilter()}
       columns={[
         column.accessor("email", { header: coreLabel("Recipient"), enableSorting: true, cell: ({ getValue }) => <InvitationRecipientCell email={getValue()} /> }),

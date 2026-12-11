@@ -232,7 +232,7 @@ export function RemoteTable({
             filters ||
             enableSorting ||
             enableColumnVisibility) && (
-            <DataTable.Toolbar>
+            <DataTable.Toolbar translations={{ clearAll: coreLabel("Clear all"), sort: coreLabel("Sort"), columns: coreLabel("Columns") }}>
               {filters && <DataTable.FilterMenu tooltip={coreLabel("Filter")} />}
               {enableSorting && <DataTable.SortingMenu tooltip={coreLabel("Sort")} />}
               {enableSearch && (
@@ -261,7 +261,10 @@ export function RemoteTable({
               }}
             />
           </div>
-          <DataTable.Pagination />
+          <DataTable.Pagination translations={{
+            of: coreLabel("of"), results: coreLabel("results"), pages: coreLabel("pages"),
+            prev: coreLabel("Prev"), next: coreLabel("Next"),
+          }} />
         </DataTable>
       )}
     </Container>

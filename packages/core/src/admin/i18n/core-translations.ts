@@ -270,7 +270,14 @@ export const coreTranslations = {
     "delete_shipping_address_question": "Delete shipping address?",
     "remove_buyer_question": "Remove buyer?",
     "suspend_company_question": "Suspend company?",
-    "activate_company_question": "Activate company?"
+    "activate_company_question": "Activate company?",
+    "of": "of",
+    "results": "results",
+    "pages": "pages",
+    "prev": "Prev",
+    "clear_all": "Clear all",
+    "no_invitations_yet": "No invitations yet",
+    "invitations_sent_by_merchants_or_company_members_will_appear_here": "Invitations sent by merchants or company members will appear here."
   },
   "fr": {
     "reservations": "Réservations",
@@ -526,8 +533,8 @@ export const coreTranslations = {
     "currency_code": "Code de devise",
     "enter_a_three_letter_currency_code": "Saisissez un code de devise à trois lettres.",
     "loading": "Chargement…",
-    "no_name_yet": "Aucun élément dans {{name}}",
-    "new_name_will_appear_here": "Les nouveaux éléments apparaîtront dans {{name}}.",
+    "no_name_yet": "Aucun élément à afficher",
+    "new_name_will_appear_here": "Les nouveaux éléments apparaîtront ici.",
     "select_name": "Sélectionner : {{name}}",
     "no_name_found": "Aucun résultat dans {{name}}.",
     "loading_name": "Chargement : {{name}}…",
@@ -543,6 +550,13 @@ export const coreTranslations = {
     "delete_shipping_address_question": "Supprimer l’adresse de livraison ?",
     "remove_buyer_question": "Retirer l’acheteur ?",
     "suspend_company_question": "Suspendre l’entreprise ?",
-    "activate_company_question": "Activer l’entreprise ?"
+    "activate_company_question": "Activer l’entreprise ?",
+    "of": "sur",
+    "results": "résultats",
+    "pages": "pages",
+    "prev": "Précédent",
+    "clear_all": "Tout effacer",
+    "no_invitations_yet": "Aucune invitation pour le moment",
+    "invitations_sent_by_merchants_or_company_members_will_appear_here": "Les invitations envoyées par les marchands ou les membres de l’entreprise apparaîtront ici."
   }
 };

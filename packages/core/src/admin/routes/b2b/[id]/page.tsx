@@ -490,6 +490,7 @@ const CompanyDetail = () => {
           <RemoteTable
             path={base + "/invitations"}
             collection="invitations"
+      emptyState={{ heading: coreLabel("No invitations yet"), description: coreLabel("Invitations sent by merchants or company members will appear here.") }}
             title={coreLabel("Team invitations")}
             description={coreLabel("People who have been invited to join this company. Invitations and active memberships are tracked separately.")}
             pageSize={20}
