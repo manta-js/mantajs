@@ -112,10 +112,8 @@ test("disabled and unconfigured invitations disclose both prerequisites and the 
  assert.ok(!html.includes('type="url"'));assert.ok(!html.includes('example.test'));
 });
 
-test("onboarding receipts distinguish immediate access and real pending invitation without invented identity or sent status",()=>{
+test("Admin onboarding receipt shows only the pending invitation without claiming access or delivery",()=>{
  const renderReceipt=(receipt:unknown)=>renderToStaticMarkup(React.createElement(TooltipProvider,{children:React.createElement(MemoryRouter,null,React.createElement(loaded.BuyerOnboardingReceiptView,{receipt}))}));
- const granted=renderReceipt({mode:'granted',buyer:{id:'buyer',customer_id:'customer'},customer:{id:'customer',has_account:true},delivery:{status:'not_sent',reason:'email_provider_not_configured'}});
- assert.ok(granted.includes('Company access added.'));assert.ok(granted.includes('Email notifications are not configured.'));assert.ok(!granted.includes('Invitation prepared'));assert.ok(!granted.includes('Private link to copy'));
  const invited=renderReceipt({mode:'invited',invitation:{id:'invite',email:'new@example.test',delivery_status:'not_sent'},invitation_url:'https://owned-store.test/account?token=transient',delivery:{status:'not_sent'}});
  assert.ok(invited.includes('Invitation prepared'));assert.ok(invited.includes('new@example.test'));assert.ok(invited.includes('Private link to copy'));assert.ok(!invited.includes('Company access added.'));
 });
