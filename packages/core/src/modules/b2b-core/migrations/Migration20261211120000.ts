@@ -18,10 +18,11 @@ const allNativeAbsent = nativeTables.map(table => `to_regclass('${table}') is nu
 const allNativePresent = nativeTables.map(table => `to_regclass('${table}') is not null`).join(" and ");
 const emptyState = JSON.stringify({ price_rules: [], price_lists: [], promotion_rules: [], promotion_values: [], method_target_links: [], method_buy_links: [], promotion_links: [] });
 
-/** Explicit AND -> OR business correction. Migration must run after native
- * Pricing/Promotion migrations, with commercial writes stopped. Scalar company_id eq is equivalent to in; no array
- * eq or negative operator is guessed. Shared promotion rules are detached only from general
- * offer audiences: method buy/target rules and other owners stay unchanged. */
+/** Explicit AND -> OR business correction. Existing native schemas require
+ * commercial writes stopped; a completely absent native schema is a recorded
+ * fresh install. Scalar company_id eq is equivalent to in; no array eq or
+ * negative operator is guessed. Shared promotion rules are detached only from
+ * general offer audiences: method buy/target rules and other owners stay unchanged. */
 export class Migration20261211120000 extends Migration {
   override async up(): Promise<void> {
     const statements: string[] = [];
