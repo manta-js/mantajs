@@ -11,6 +11,6 @@ cart credit selection/removal, checkout reserve/debit/compensation and full
 native order cancellation. Partial refunds and credit application to already
 placed/payable orders are not exposed.
 
-MIT licence and the PALAS/OlivierBelaud provenance appear in LICENSE and NOTICE.
+MIT licence and the OlivierBelaud’s earlier company-credit provenance appear in LICENSE and NOTICE.
 Release documentation and changelog must be finalized from the exact published
 npm bytes; old immutable documentation archives must retain their identities.

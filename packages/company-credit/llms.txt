@@ -5,7 +5,7 @@
 - [Package guide](README.md): registration, native Admin settings, HTTP routes and limitations.
 - [Accounting contract](docs/index.md): estimates, reservation, debit, exact compensation and cancellation.
 - [Agent instructions](AGENTS.md): authorization and verification rules for contributors.
-- [Provenance](NOTICE.md): PALAS/OlivierBelaud adaptation under the Manta MIT licence.
+- [Provenance](NOTICE.md): OlivierBelaud’s earlier company-credit adaptation under the Manta MIT licence.
 
 The extension is `companyCreditExtension`, exported from
 `@mantajs/company-credit/lib/extension` and `/workflows`. Register it once in
