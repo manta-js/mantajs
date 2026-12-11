@@ -1,11 +1,4 @@
-import { adaptCoreDraftIdentity } from "./adapt-core-draft-identity.mts";
-import { adaptCompanyContactMenu } from "./commercial-draft-contact-menu.mts";
-import { adaptNativeDraftDeletion } from "./native-draft-deletion.mts";
-import { adaptNativeDraftItemsSave } from "./native-draft-items-save.mts";
-import { adaptNativeDraftPromotions } from "./native-draft-promotions.mts";
-import { adaptNativeActivityActorDisclosure } from "./native-activity-actor-disclosure.mts";
-import { adaptBoundNegotiationDraft } from "./negotiation-native-draft-adapter.mts";
-import { adaptNativeDraftEditInitiation } from "./native-draft-edit-initiation.mts";
+import { adaptCommercialDraftRuntime } from "./adapt-commercial-draft-runtime.mts";
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,18 +61,7 @@ const result = await build({
       name: "scoped-negotiation-native-runtime",
       setup(builder) {
         builder.onLoad({ filter: /\/draft-source\.mjs$/ }, () => {
-          let contents = native.replace(
-            'from "@medusajs/dashboard/hooks";',
-            `from ${JSON.stringify(path.join(product, "runtime.tsx"))};`,
-          );
-          contents = adaptBoundNegotiationDraft(contents);
-          contents = adaptNativeDraftDeletion(contents);
-          contents = adaptCompanyContactMenu(contents);
-          contents = adaptCoreDraftIdentity(contents, path.join(root, "packages/core/src/admin/commerce"));
-          contents = adaptNativeActivityActorDisclosure(contents);
-          contents = adaptNativeDraftEditInitiation(contents);
-          contents = adaptNativeDraftPromotions(contents);
-          contents = adaptNativeDraftItemsSave(contents, path.join(root, "packages/core/src/admin/commerce/draft-item-editor-context.tsx"));
+          const contents = adaptCommercialDraftRuntime(native, path.join(product, "runtime.tsx"), path.join(root, "packages/core/src/admin/commerce"));
           return { contents, loader: "js", resolveDir: path.dirname(source) };
         });
       },
