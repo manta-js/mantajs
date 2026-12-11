@@ -1,5 +1,4 @@
 import { toast } from "@medusajs/ui"
-import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 
@@ -10,8 +9,7 @@ import { useReturn } from "../../../hooks/api/returns"
 import { DEFAULT_FIELDS } from "../order-detail/constants"
 import { ClaimCreateForm } from "./components/claim-create-form"
 import { useSpacePath } from "../../../providers/commerce-space-provider"
-
-let IS_REQUEST_RUNNING = false
+import { useOrderChangeIntent } from "../../../hooks/use-order-change-intent"
 
 export const ClaimCreate = () => {
   const spacePath = useSpacePath()
@@ -24,8 +22,30 @@ export const ClaimCreate = () => {
   })
 
   const { order: preview } = useOrderPreview(id!)
-  const [activeClaimId, setActiveClaimId] = useState<string>()
   const { mutateAsync: createClaim } = useCreateClaim(order?.id ?? "")
+
+  const activeClaimId = useOrderChangeIntent({
+    orderId: order?.id === id ? id : undefined,
+    preview,
+    changeType: "claim",
+    create: async () => {
+      const { claim: createdClaim } = await createClaim({
+        order_id: preview!.id,
+        type: "replace",
+      })
+      return createdClaim.id
+    },
+    onActiveChange: () => {
+      navigate(spacePath(`/orders/${preview!.id}`), { replace: true })
+      toast.error(t("orders.claims.activeChangeError"))
+    },
+    onError: error => {
+      toast.error(
+        error instanceof Error ? error.message : t("errorBoundary.defaultTitle")
+      )
+      navigate(spacePath(`/orders/${preview!.id}`), { replace: true })
+    },
+  })
 
   const { claim } = useClaim(activeClaimId!, undefined, {
     enabled: !!activeClaimId,
@@ -33,45 +53,6 @@ export const ClaimCreate = () => {
   const { return: orderReturn } = useReturn(claim?.return_id!, undefined, {
     enabled: !!claim?.return_id,
   })
-
-  useEffect(() => {
-    async function run() {
-      if (IS_REQUEST_RUNNING || !preview) {
-        return
-      }
-
-      if (preview.order_change) {
-        if (preview.order_change.change_type === "claim") {
-          setActiveClaimId(preview.order_change.claim_id)
-        } else {
-          navigate(spacePath(`/orders/${preview.id}`), { replace: true })
-          toast.error(t("orders.claims.activeChangeError"))
-        }
-
-        return
-      }
-
-      IS_REQUEST_RUNNING = true
-
-      try {
-        const { claim: createdClaim } = await createClaim({
-          order_id: preview.id,
-          type: "replace",
-        })
-
-        setActiveClaimId(createdClaim.id)
-      } catch (e) {
-        toast.error(
-          e instanceof Error ? e.message : t("errorBoundary.defaultTitle")
-        )
-        navigate(spacePath(`/orders/${preview.id}`), { replace: true })
-      } finally {
-        IS_REQUEST_RUNNING = false
-      }
-    }
-
-    run()
-  }, [preview])
 
   return (
     <RouteFocusModal>

@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from "react-router-dom"
-import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { toast } from "@medusajs/ui"
@@ -11,8 +10,7 @@ import { useOrder, useOrderPreview } from "../../../hooks/api/orders"
 import { useInitiateReturn, useReturn } from "../../../hooks/api/returns"
 import { DEFAULT_FIELDS } from "../order-detail/constants"
 import { useSpacePath } from "../../../providers/commerce-space-provider"
-
-let IS_REQUEST_RUNNING = false
+import { useOrderChangeIntent } from "../../../hooks/use-order-change-intent"
 
 export const ReturnCreate = () => {
   const spacePath = useSpacePath()
@@ -27,50 +25,33 @@ export const ReturnCreate = () => {
 
   const { order: preview } = useOrderPreview(id!, undefined, {})
 
-  const [activeReturnId, setActiveReturnId] = useState<string>()
-
   const { mutateAsync: initiateReturn } = useInitiateReturn(order?.id ?? "")
+
+  const activeReturnId = useOrderChangeIntent({
+    orderId: order?.id === id ? id : undefined,
+    preview,
+    changeType: "return_request",
+    create: async () => {
+      const { return: orderReturn } = await initiateReturn({
+        order_id: order!.id,
+      })
+      return orderReturn.id
+    },
+    onActiveChange: () => {
+      navigate(spacePath(`/orders/${order!.id}`), { replace: true })
+      toast.error(t("orders.returns.activeChangeError"))
+    },
+    onError: error => {
+      navigate(spacePath(`/orders/${order!.id}`), { replace: true })
+      toast.error(
+        error instanceof Error ? error.message : t("errorBoundary.defaultTitle")
+      )
+    },
+  })
 
   const { return: activeReturn } = useReturn(activeReturnId ?? "", undefined, {
     enabled: !!activeReturnId,
   })
-
-  useEffect(() => {
-    async function run() {
-      if (IS_REQUEST_RUNNING || !preview || !order) {
-        return
-      }
-
-      if (preview.order_change) {
-        if (preview.order_change.change_type === "return_request") {
-          setActiveReturnId(preview.order_change.return_id)
-        } else {
-          navigate(spacePath(`/orders/${order.id}`), { replace: true })
-          toast.error(t("orders.returns.activeChangeError"))
-        }
-
-        return
-      }
-
-      IS_REQUEST_RUNNING = true
-
-      try {
-        const { return: orderReturn } = await initiateReturn({
-          order_id: order.id,
-        })
-        setActiveReturnId(orderReturn.id)
-      } catch (e) {
-        navigate(spacePath(`/orders/${order.id}`), { replace: true })
-        toast.error(
-          e instanceof Error ? e.message : t("errorBoundary.defaultTitle")
-        )
-      } finally {
-        IS_REQUEST_RUNNING = false
-      }
-    }
-
-    run()
-  }, [preview])
 
   return (
     <RouteFocusModal>

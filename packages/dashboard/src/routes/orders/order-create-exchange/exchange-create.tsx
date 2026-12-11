@@ -1,5 +1,4 @@
 import { toast } from "@medusajs/ui"
-import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 
@@ -10,8 +9,7 @@ import { useReturn } from "../../../hooks/api/returns"
 import { DEFAULT_FIELDS } from "../order-detail/constants"
 import { ExchangeCreateForm } from "./components/exchange-create-form"
 import { useSpacePath } from "../../../providers/commerce-space-provider"
-
-let IS_REQUEST_RUNNING = false
+import { useOrderChangeIntent } from "../../../hooks/use-order-change-intent"
 
 export const ExchangeCreate = () => {
   const spacePath = useSpacePath()
@@ -24,8 +22,29 @@ export const ExchangeCreate = () => {
   })
 
   const { order: preview } = useOrderPreview(id!)
-  const [activeExchangeId, setActiveExchangeId] = useState<string>()
   const { mutateAsync: createExchange } = useCreateExchange(order?.id ?? "")
+
+  const activeExchangeId = useOrderChangeIntent({
+    orderId: order?.id === id ? id : undefined,
+    preview,
+    changeType: "exchange",
+    create: async () => {
+      const { exchange: createdExchange } = await createExchange({
+        order_id: preview!.id,
+      })
+      return createdExchange.id
+    },
+    onActiveChange: () => {
+      navigate(spacePath(`/orders/${preview!.id}`), { replace: true })
+      toast.error(t("orders.exchanges.activeChangeError"))
+    },
+    onError: error => {
+      toast.error(
+        error instanceof Error ? error.message : t("errorBoundary.defaultTitle")
+      )
+      navigate(spacePath(`/orders/${preview!.id}`), { replace: true })
+    },
+  })
 
   const { exchange } = useExchange(activeExchangeId!, undefined, {
     enabled: !!activeExchangeId,
@@ -34,44 +53,6 @@ export const ExchangeCreate = () => {
   const { return: orderReturn } = useReturn(exchange?.return_id!, undefined, {
     enabled: !!exchange?.return_id,
   })
-
-  useEffect(() => {
-    async function run() {
-      if (IS_REQUEST_RUNNING || !preview) {
-        return
-      }
-
-      if (preview.order_change) {
-        if (preview.order_change.change_type === "exchange") {
-          setActiveExchangeId(preview.order_change.exchange_id)
-        } else {
-          navigate(spacePath(`/orders/${preview.id}`), { replace: true })
-          toast.error(t("orders.exchanges.activeChangeError"))
-        }
-
-        return
-      }
-
-      IS_REQUEST_RUNNING = true
-
-      try {
-        const { exchange: createdExchange } = await createExchange({
-          order_id: preview.id,
-        })
-
-        setActiveExchangeId(createdExchange.id)
-      } catch (e) {
-        toast.error(
-          e instanceof Error ? e.message : t("errorBoundary.defaultTitle")
-        )
-        navigate(spacePath(`/orders/${preview.id}`), { replace: true })
-      } finally {
-        IS_REQUEST_RUNNING = false
-      }
-    }
-
-    run()
-  }, [preview])
 
   return (
     <RouteFocusModal>
