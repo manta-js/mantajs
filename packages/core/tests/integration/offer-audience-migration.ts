@@ -17,7 +17,7 @@ export default async function ({ container }: any) {
   assert(expectedDb?.endsWith("_test"), "an explicit disposable test database is required");
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
   assert.equal((await db.raw("select current_database() as name")).rows[0].name, expectedDb);
-  const require = createRequire(import.meta.url);
+  const require = createRequire(join(process.cwd(), "package.json"));
   const { PricingRepository } = require(join(dirname(require.resolve("@medusajs/pricing")), "repositories/pricing.js"));
   const up: string[] = [], down: string[] = [];
   await Migration20261211120000.prototype.up.call({ addSql: (sql: string) => up.push(sql) } as any);
