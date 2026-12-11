@@ -9301,7 +9301,7 @@
     {
       "path": "routes/promotions/promotion-create/components/create-promotion-form/create-promotion-form.tsx",
       "upstream_sha256": "cb34681c8daba71b45fa5ad68ae04d0959ff25e31eb4fb4033a7cd1704080bc9",
-      "manta_sha256": "3eb78d1c01eb575b4e7f1aec3eb6572b21393d4740edbdea60e6f7e6796e28c9"
+      "manta_sha256": "d2695000b8fa8d43dd0b8e1f4dcece9019d406373138fd246627e750c4d6950d"
     },
     {
       "path": "routes/promotions/promotion-create/components/create-promotion-form/form-schema.ts",

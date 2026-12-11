@@ -823,7 +823,7 @@ export const CreatePromotionForm = () => {
                                     min={0}
                                     max={100}
                                     {...field}
-                                    value={value}
+                                    value={value ?? ""}
                                     onChange={(e) => {
                                       onChange(
                                         e.target.value === ""
