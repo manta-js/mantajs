@@ -20,9 +20,9 @@ test("the actual native Cloud provider forwards rendered content for the Core in
   try {
     const cloud = new MedusaCloudEmailNotificationProvider({}, { api_key: "fixture-only", endpoint: "https://cloud.example" });
     const contents = [await invitationEmailContent({ companyName: "Example", invitationUrl: "https://shop.example/accept?token=fictional", expiresAt: "2026-12-20" })];
-    for (const content of contents) await cloud.send({ to: "fictional@example.test", channel: "email", template: "retained-template", data: { canonical: true }, content });
+    for (const content of contents) await cloud.send({ to: "fictional@example.test", from: "sender@example.test", channel: "email", template: "retained-template", data: { canonical: true }, content });
     assert.deepEqual(payloads.map(row => row.content), contents);
-    assert.ok(payloads.every(row => row.template === "retained-template" && row.data.canonical));
+    assert.ok(payloads.every(row => row.template === "retained-template" && row.data.canonical && row.from === "sender@example.test"));
   } finally { globalThis.fetch = original; }
 });
 
@@ -72,4 +72,16 @@ test("Cloud sender is explicit, validated, and does not use Resend credentials i
   assert.equal(invitationEmailFrom({ MANTA_EMAIL_FROM: "Shop <shop@example.test>" }), "Shop <shop@example.test>");
   for (const from of ["bad", " shop@example.test", "shop@example.test\r\nBcc: other@example.test", "https://example.test"])
     assert.throws(() => invitationEmailFrom({ MANTA_EMAIL_FROM: from }), /MANTA_EMAIL_FROM/);
+});
+
+test("native invitation carries the explicit verified Cloud sender", async (t) => {
+  const previous = process.env.MANTA_EMAIL_FROM;
+  t.after(() => { if (previous === undefined) delete process.env.MANTA_EMAIL_FROM; else process.env.MANTA_EMAIL_FROM = previous; });
+  process.env.MANTA_EMAIL_FROM = "Sender <sender@example.test>";
+  const row = { id: "inv", company_id: "company", email: "member@example.test", expires_at: "2026-12-20T00:00:00Z" };
+  let notification: any;
+  const service = { listAdmissionSettings: async () => [{ enabled: true, accept_url: "https://shop.example/accept" }], retrieveCompany: async () => ({ name: "Company" }), recordInvitationDeliveryAtomic: async () => ({ applied: true, invitation: row }) };
+  await deliverCompanyInvitation({ scope: { resolve: (name: string) => name === "b2b_core" ? service : { createNotifications: async (input: any) => { notification = input; } } } } as any, { invitation: row, token: "opaque-fixture" });
+  assert.equal(notification.from, "Sender <sender@example.test>");
+  assert.match(notification.content.html, /opaque-fixture/);
 });
