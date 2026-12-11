@@ -33,6 +33,8 @@ import {
 } from "../../../components/address-form";
 import { ResourcePicker } from "../../../components/resource-picker";
 import { BuyerCreateForm } from "../../../components/buyer-create-form";
+import { CompanyGroupsSection } from "../../../components/company-groups-section";
+import { CompanyOrdersSection } from "../../../commerce/company-orders-section";
 import { CurrencySelect } from "../../../components/currency-select";
 import { ErrorState, RemoteTable } from "../../../components/table";
 import { api, date, personName, Row, useResource } from "../../../lib/api";
@@ -350,42 +352,6 @@ const CompanyDetail = () => {
     ],
     [base],
   );
-  const orderColumns = useMemo(
-    () => [
-      column.display({
-        id: "order",
-        header: "Order",
-        cell: ({ row }) => (
-          <Link
-            to={`/b2b/orders/${row.original.id}`}
-            className="hover:underline"
-          >
-            #{row.original.display_id || row.original.id}
-          </Link>
-        ),
-      }),
-      column.accessor("created_at", {
-        header: "Date",
-        cell: ({ getValue }) => date(getValue()),
-      }),
-      column.accessor("status", {
-        header: "Status",
-        cell: ({ getValue }) => <StatusBadge>{String(getValue())}</StatusBadge>,
-      }),
-      column.display({
-        id: "total",
-        header: "Total",
-        cell: ({ row }) =>
-          typeof row.original.total === "number"
-            ? new Intl.NumberFormat("en", {
-                style: "currency",
-                currency: row.original.currency_code || "eur",
-              }).format(row.original.total)
-            : "—",
-      }),
-    ],
-    [],
-  );
   if (companyResource.error)
     return (
       <Container>
@@ -522,6 +488,7 @@ const CompanyDetail = () => {
               </div>
             }
           />
+          <CompanyGroupsSection companyId={company.id} refreshKey={revision} />
           <RemoteTable
             path={base + "/invitations"}
             collection="invitations"
@@ -556,15 +523,7 @@ const CompanyDetail = () => {
               </Button>
             }
           />
-          <RemoteTable
-            path={base + "/orders"}
-            collection="orders"
-            title="Orders"
-            columns={orderColumns}
-            refreshKey={revision}
-            enableSearch={false}
-            onRowClick={(row) => navigate(`/b2b/orders/${row.id}`)}
-          />
+          <CompanyOrdersSection companyId={company.id} />
         </div>
         <div className="flex min-w-0 flex-col gap-y-4">
           <Container className="divide-y p-0">

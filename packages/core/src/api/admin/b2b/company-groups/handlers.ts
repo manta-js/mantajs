@@ -1,4 +1,4 @@
-import { enrichSalesContext, withSalesFilter } from "../../../../sales-scope";
+import { assertSalesCompany, enrichSalesContext, withSalesFilter } from "../../../../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError } from "@medusajs/framework/utils";
 import { raw } from "@medusajs/framework/mikro-orm/core";
@@ -16,6 +16,20 @@ const groupInput = z
 
 export async function listGroups(req: MedusaRequest, res: MedusaResponse) {
   const { limit, offset } = pagination(req.query);
+  const { company_id } = body(
+    z.object({ company_id: z.string().trim().min(1).max(255).optional() }).strict(),
+    { body: { company_id: req.query.company_id } } as MedusaRequest,
+  );
+  if (company_id) await assertSalesCompany(req.scope, company_id);
+  const membership = company_id ? raw(
+    alias => `exists (
+      select 1 from b2b_company_group_membership membership
+      where membership.company_group_id = ${alias}.id
+        and membership.company_id = ?
+        and membership.deleted_at is null
+    )`,
+    [company_id],
+  ) : undefined;
   const search = String(req.query.q || "").trim();
   const requestedOrder = String(req.query.order || "-created_at");
   const field = requestedOrder.replace(/^-/, "");
@@ -29,7 +43,10 @@ export async function listGroups(req: MedusaRequest, res: MedusaResponse) {
   ).listAndCountCompanyGroups(
     withSalesFilter(
       req.scope,
-      search ? { name: { $ilike: `%${search}%` } } : {},
+      {
+        ...(search ? { name: { $ilike: `%${search}%` } } : {}),
+        ...(membership ? { [membership.toString()]: [] } : {}),
+      },
       "group",
     ),
     {

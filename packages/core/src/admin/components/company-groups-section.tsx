@@ -1,0 +1,31 @@
+import { Link } from "react-router-dom";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
+import { createDataTableColumnHelper } from "@medusajs/ui";
+import { RemoteTable } from "./table";
+import { date, type Row } from "../lib/api";
+
+const column = createDataTableColumnHelper<Row>();
+const columns = [
+  column.accessor("name", {
+    header: "Name",
+    enableSorting: true,
+    cell: ({ row }) => <Link className="text-ui-fg-interactive hover:underline" to={`/b2b/company-groups/${encodeURIComponent(row.original.id)}`}>{row.original.name}</Link>,
+  }),
+  column.accessor("description", { header: "Description", cell: ({ getValue }) => getValue() || "—", enableSorting: false }),
+  column.accessor("created_at", { header: "Created", enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
+];
+
+export function CompanyGroupsSection({ companyId, refreshKey = 0 }: { companyId: string; refreshKey?: number }) {
+  return <PermissionGuard permission="b2b_company_group:read">
+    <RemoteTable
+      key={companyId}
+      path={`/admin/b2b/company-groups?company_id=${encodeURIComponent(companyId)}`}
+      collection="company_groups"
+      title="Company groups"
+      description="Commercial groups this company belongs to."
+      columns={columns}
+      enableSorting
+      refreshKey={refreshKey}
+    />
+  </PermissionGuard>;
+}
