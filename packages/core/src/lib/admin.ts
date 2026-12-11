@@ -2,6 +2,7 @@ import { raw } from "@medusajs/framework/mikro-orm/core";
 import { companyBuyerDirectory } from "./company-buyer-directory";
 import {
   enrichSalesContext,
+  assertSalesCompany,
   hasSalesSelection,
   salesCompanySql,
   withSalesFilter,
@@ -358,6 +359,7 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
     const { limit, offset } = pagination(req);
     return res.json(await companyBuyerDirectory(req.scope, company_id, String(req.query.q || "").trim(), limit, offset));
   }
+  await assertSalesCompany(req.scope, company_id);
   res.setHeader?.("Cache-Control", "private, no-store");
   const target = body(z.union([
     z.object({ customer_id: z.string().min(1) }).strict(),
@@ -376,6 +378,7 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
 }
 /** Native create-form entry into the same registered-account/invitation flow. */
 export async function createBuyer(req: MedusaRequest, res: MedusaResponse) {
+  await assertSalesCompany(req.scope, req.params.company_id);
   res.setHeader?.("Cache-Control", "private, no-store");
   const customer = body(
     z

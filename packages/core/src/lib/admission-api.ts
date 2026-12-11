@@ -1,4 +1,5 @@
 import { effectiveAdmissionSettings } from "./invitation-configuration";
+import { assertSalesCompany } from "../sales-scope";
 import { invitationConflictResponse } from "./invitation-error-response";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
@@ -150,6 +151,7 @@ export async function rejectAdmission(req: MedusaRequest, res: MedusaResponse) {
 }
 export async function companyInvitations(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
+  await assertSalesCompany(req.scope, req.params.company_id);
   const svc = core(req);
   await svc.retrieveCompany(req.params.company_id);
   if (req.method === "POST") {

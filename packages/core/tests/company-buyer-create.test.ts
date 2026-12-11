@@ -78,3 +78,16 @@ test("missing Company refuses before invitation or identity writes",async()=>{
 test("generic workflow runner cannot forge onboarding actor or bypass dedicated route permissions",async()=>{
  const {guardCoreWorkflowMutation}=await import("../src/lib/workflow-http");for(const suffix of ["run","steps/success","steps/failure"])assert.throws(()=>guardCoreWorkflowMutation({originalUrl:`/admin/workflows-executions/b2b-create-company-buyer/${suffix}`} as any,{} as any,()=>{throw Error("bypass allowed");}),/dedicated B2B/);
 });
+
+test("Company onboarding refuses a portfolio outside the current selection before reading its target identity", async () => {
+  for (const handler of [admin.buyers, admin.createBuyer]) {
+    const f = fixture({ customer: "registered" });
+    const { SALES_SCOPE_KEY } = await import("../src/sales-scope");
+    f.req.scope.register({ [SALES_SCOPE_KEY]: asValue({ actor_id: "merchant", restricted: true, user_ids: [] }) });
+    f.req.scope.resolve("b2b_core").listCompanies = async () => [];
+    f.req.scope.resolve(Modules.CUSTOMER).retrieveCustomer = async () => { throw Error("Do not read a target identity outside the Company portfolio"); };
+    await assert.rejects(() => handler(f.req, f.res), /Company resource not found/);
+    assert.equal(f.grants.length, 0);
+    assert.equal(f.invitations.length, 0);
+  }
+});
