@@ -1,42 +1,24 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buyerLifecycleSql, withBuyerLifecycle } from "../src/lib/buyer-lifecycle";
-import { RawQueryFragment } from "@medusajs/framework/mikro-orm/core";
-
-test("Buyer directory lifecycle reaches native SQL before count and paging", async () => {
-  const { GET } = await import("../src/api/admin/b2b/buyers/route");
-  let response: any;
-  const scope = { resolve: (key: string) => key === "remoteQuery" ? async (query: any) => {
-    const variables = query.__value.customers.__args;
-    assert.equal(variables.skip, 20); assert.equal(variables.take, 20);
-    assert.equal(variables.filters.q, "Gabriel");
-    assert.equal(variables.filters.lifecycle, undefined);
-    const fragments = Object.keys(variables.filters).map(key => RawQueryFragment.getKnownFragment(key, false)).filter(Boolean);
-    const status = fragments.find(fragment => fragment!.params.includes("invited"));
-    assert.ok(status); assert.match(status.sql, /membership.active = true/);
-    assert.match(status.sql, /accepted_customer_id =/); assert.match(status.sql, /has_account/);
-    return { rows: [], metadata: { count: 41, skip: 20, take: 20 } };
-  } : {} } as any;
-  await GET({ scope, filterableFields: { q: "Gabriel", lifecycle: "invited" }, queryConfig: { fields: ["id", "email"], pagination: { skip: 20, take: 20 } } } as any,
-    { setHeader() {}, json: (body: any) => { response = body; } } as any);
-  assert.equal(response.count, 41); assert.equal(response.offset, 20); assert.deepEqual(response.customers, []);
+import { companyBuyerDirectory } from "../src/lib/company-buyer-directory";
+test("Company directory includes real identities associated by membership OR invitation before count and pagination",async()=>{
+ const calls:any[]=[];
+ const scope={resolve:()=>({raw:async(sql:string,bindings:unknown[])=>{calls.push([sql,bindings]);return sql.startsWith("select count")?{rows:[{count:24}]}:{rows:[{customer_id:"actual_native_customer",email:"native@example.test",has_account:true,buyer_id:null,active:false,invitation_id:"actual_invitation",invitation_status:"pending",delivery_status:"sent"}]};}})} as any;
+ const result=await companyBuyerDirectory(scope,"company_A","Martin",20,20);
+ assert.equal(result.count,24);assert.equal(result.offset,20);assert.equal(result.buyers[0].customer.id,"actual_native_customer");
+ assert.equal(result.buyers[0].buyer_id,null);assert.equal(result.buyers[0].active,false);assert.equal(result.buyers[0].invitation_status,"pending");
+ assert.equal(result.buyers[0].customer.has_account,true);assert.equal(result.buyers[0].delivery_status,"sent");
+ for(const [sql,bindings] of calls){assert.match(sql,/membership.id is not null or invitation.id is not null/);assert.match(sql,/status <> 'accepted' or accepted_customer_id = c.id/);assert.deepEqual(bindings.slice(0,5),["company_A","company_A","%Martin%","%Martin%","%Martin%"]);}
+ assert.match(calls[1][0],/limit \? offset \?/);assert.deepEqual(calls[1][1].slice(-2),[20,20]);
 });
-test("Buyer lifecycle projection uses persisted native accounts and actual scoped invitations", async () => {
-  let statement = ""; let bindings: unknown[] = [];
-  const scope = { resolve: () => ({ raw: async (sql: string, values: unknown[]) => {
-    statement = sql; bindings = values;
-    return { rows: [{ id: "registered", status: "account_created" }, { id: "uninvited", status: "not_invited" }, { id: "invited", status: "invited" }, { id: "accepted", status: "invitation_accepted" }] };
-  } }) } as any;
-  const rows = await withBuyerLifecycle(scope, [{ id: "registered", has_account: true }, { id: "uninvited", has_account: false }, { id: "invited", has_account: false }, { id: "accepted", has_account: false }]);
-  assert.deepEqual(rows.map(row => row.b2b_lifecycle), ["account_created", "not_invited", "invited", "invitation_accepted"]);
-  assert.equal(rows[3].has_account, false);
-  assert.match(statement, /case when customer.has_account then 'account_created'/);
-  assert.match(statement, /membership.active = true and membership.deleted_at is null/);
-  assert.match(statement, /company.deleted_at is null/);
-  assert.match(statement, /invitation.accepted_customer_id = customer.id/);
-  assert.match(statement, /order by coalesce\(invitation.token_issued_at, invitation.created_at\) desc/);
-  assert.doesNotMatch(statement, /token_hash|delivery_error/);
-  assert.deepEqual(bindings, [["registered", "uninvited", "invited", "accepted"]]);
-  assert.equal(buyerLifecycleSql(scope, "customer").bindings.length, 0);
+
+test("Buyer Companies retain pending invitations without manufacturing a membership or using personal account state",async()=>{
+ const {withBuyerCompanies}=await import("../src/lib/buyers");
+ const scope={resolve:()=>({listBuyers:async()=>[{id:"membership_A",customer_id:"native",company_id:"A",active:true}],listCompanies:async()=>[{id:"A",name:"Company A",status:"active"},{id:"B",name:"Company B",status:"active"}],raw:async(sql:string)=>{assert.match(sql,/distinct on \(customer.id, invitation.company_id\)/);assert.match(sql,/accepted_customer_id = customer.id/);return {rows:[{customer_id:"native",company_id:"A",id:"invite_A",status:"accepted",delivery_status:"sent"},{customer_id:"native",company_id:"B",id:"invite_B",status:"pending",expires_at:new Date(Date.now()+60000),delivery_status:"failed"}]};}})} as any;
+ const [customer]=await withBuyerCompanies(scope,[{id:"native",has_account:true}]);
+ assert.equal(customer.has_account,true);assert.equal(customer.b2b_companies.length,2);
+ const a=customer.b2b_companies.find(company=>company.company_id==="A")!;const b=customer.b2b_companies.find(company=>company.company_id==="B")!;
+ assert.equal(a.active,true);assert.equal(a.invitation_status,"accepted");assert.equal(b.active,false);assert.equal(b.buyer_id,null);assert.equal(b.invitation_status,"pending");assert.equal(b.delivery_status,"failed");
+ assert.equal("b2b_lifecycle" in customer,false);
 });

@@ -1,10 +1,13 @@
+import { CompanyInvitations } from "../../../components/company-invitations";
+import { BuyerInviteAction } from "../../../components/buyer-invite";
 import { invitationErrorMessage } from "../../../lib/invitation-error-message";
 import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../commerce/company-metadata";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
-import { BuyerLifecycleStatus } from "../../../components/buyer-lifecycle";
-import { CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
+import { CompanyBuyerAccess, CompanyInvitationStatus, CompanyInvitationDelivery } from "../../../components/company-buyer-access";
+import { useBuyerPersonalAccount } from "../../../components/buyer-personal-account";
+import { CustomerAccountCell, CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
 import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -262,6 +265,7 @@ const CompanyDetail = () => {
       } catch {}
     }
   };
+  const personalAccount = useBuyerPersonalAccount();
   const employeeColumns = useMemo(
     () => [
       column.display({
@@ -272,10 +276,10 @@ const CompanyDetail = () => {
         id: "name", header: () => coreLabel("Name"),
         cell: ({ row }) => <CustomerNameCell firstName={row.original.customer?.first_name} lastName={row.original.customer?.last_name} />,
       }),
-      column.display({
-        id: "account", header: () => coreLabel("Status"),
-        cell: ({ row }) => <BuyerLifecycleStatus customer={row.original.customer ?? {}} invitationStatus={row.original.invitation_status} />,
-      }),
+      ...(personalAccount ? [column.display({ id: "personal_account", header: () => coreLabel("Personal account"), cell: ({ row }) => <CustomerAccountCell hasAccount={row.original.customer?.has_account} /> })] : []),
+      column.display({ id: "access", header: () => coreLabel("Access"), cell: ({ row }) => <CompanyBuyerAccess active={!!row.original.active} hasMembership={!!row.original.buyer_id} /> }),
+      column.display({ id: "invitation", header: () => coreLabel("Invitation"), cell: ({ row }) => <CompanyInvitationStatus status={row.original.invitation_status} /> }),
+      column.display({ id: "delivery", header: () => coreLabel("Delivery"), cell: ({ row }) => <CompanyInvitationDelivery status={row.original.delivery_status} /> }),
       column.display({
         id: "created_at", header: () => coreLabel("First seen"),
         cell: ({ row }) => <CustomerFirstSeenCell createdAt={row.original.customer?.created_at} />,
@@ -292,7 +296,7 @@ const CompanyDetail = () => {
                     icon: <Users />,
                     to: `/b2b/buyers/${row.original.customer_id}`,
                   }] : []),
-                  ...(canUpdate ? [{
+                  ...(canUpdate && row.original.active && row.original.buyer_id ? [{
                     label: coreLabel("Remove buyer"),
                     icon: <Trash />,
                     onClick: () =>
@@ -309,7 +313,7 @@ const CompanyDetail = () => {
         ) : null,
       }),
     ],
-    [base, canReadBuyers, canUpdate],
+    [base, canReadBuyers, canUpdate, personalAccount],
   );
   const addressColumns = useMemo(
     () => [
@@ -386,15 +390,16 @@ const CompanyDetail = () => {
   return (
     <div className="flex flex-col gap-y-4">
       <SalesAssignmentSection kind="companies" id={id || ""} />
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-w-0 flex-col gap-y-4">
+      <div className="flex w-full flex-col items-start gap-x-4 gap-y-3 xl:grid xl:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="flex w-full min-w-0 flex-col gap-y-4">
           <Container className="divide-y p-0">
             <div className="flex items-center justify-between gap-4 px-6 py-4">
               <div>
-                <Heading>{company.name}</Heading>
+                <Heading level="h1">{company.name}</Heading>
                 <Text size="small" className="text-ui-fg-subtle">{coreLabel("B2B company")}</Text>
               </div>
               <div className="flex items-center gap-2">
+                <BuyerInviteAction companyId={company.id} onRefresh={() => setRevision(value => value + 1)} />
                 <StatusBadge
                   color={company.status === "active" ? "green" : "orange"}
                 >
@@ -459,7 +464,7 @@ const CompanyDetail = () => {
             path={base + "/buyers"}
             collection="buyers"
             title={coreLabel("Buyers")}
-            description={coreLabel("Customers authorized to purchase for this company.")}
+            description={coreLabel("Adding a buyer grants company access immediately.")}
             columns={employeeColumns}
             refreshKey={revision}
             actions={
@@ -469,7 +474,7 @@ const CompanyDetail = () => {
                   variant="secondary"
                   asChild
                 >
-                  <Link to={`/b2b/companies/${company.id}/buyers/create`}>{coreLabel("Create buyer")}</Link>
+                  <Link to={`/b2b/companies/${company.id}/buyers/create`}>{coreLabel("Create buyer and grant access")}</Link>
                 </Button></PermissionGuard>
                 <PermissionGuard permission="b2b_company:update"><PermissionGuard permission="customer:read"><Button
                   size="small"
@@ -479,31 +484,13 @@ const CompanyDetail = () => {
                     setModal({ kind: "employees" });
                   }}
                 >
-                  {coreLabel("Add existing customer")}
+                  {coreLabel("Add existing buyer")}
                 </Button></PermissionGuard></PermissionGuard>
               </div>
             }
           />
           <CompanyGroupsSection companyId={company.id} refreshKey={revision} />
-          <RemoteTable
-            path={base + "/invitations"}
-            collection="invitations"
-      emptyState={{ heading: coreLabel("No invitations yet"), description: coreLabel("Invitations sent by merchants or company members will appear here.") }}
-            title={coreLabel("Team invitations")}
-            description={coreLabel("People who have been invited to join this company. Invitations and active memberships are tracked separately.")}
-            pageSize={20}
-            enableSorting filters={invitationStatusFilter()}
-            refreshKey={revision}
-            columns={[
-              column.accessor("email", { header: coreLabel("Email"), enableSorting: true, cell: ({ getValue }) => <InvitationRecipientCell email={getValue()} /> }),
-              column.display({ id: "issuer", header: coreLabel("Created by"), cell: ({ row }) => <InvitationActorCell actor={row.original.issuer} at={row.original.created_at} /> }),
-              column.accessor("token_issued_at", { header: coreLabel("Last issued"), enableSorting: true, cell: ({ row }) => <InvitationActorCell actor={row.original.last_issuer} at={row.original.token_issued_at} /> }),
-              column.accessor("status", { header: coreLabel("Invitation"), cell: ({ getValue }) => <InvitationStatusCell status={getValue()} /> }),
-              column.accessor("expires_at", { header: coreLabel("Expires"), enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
-              column.accessor("revoked_at", { header: coreLabel("Revoked by"), enableSorting: true, cell: ({ row }) => row.original.status === "revoked" ? <InvitationActorCell actor={row.original.revoker} at={row.original.revoked_at} /> : "—" }),
-            ]}
-            actions={<Button size="small" variant="secondary" asChild><Link to={`/b2b/invitations?company_id=${company.id}`}>{coreLabel("Manage invitations")}</Link></Button>}
-          />
+          <CompanyInvitations companyId={company.id} revision={revision} />
           <RemoteTable
             path={base + "/addresses?kind=shipping"}
             collection="addresses"
@@ -525,7 +512,7 @@ const CompanyDetail = () => {
           <CompanyOrdersSection companyId={company.id} />
           <CompanyMetadataSections data={company} canUpdate={canUpdate} />
         </div>
-        <div className="flex min-w-0 flex-col gap-y-4">
+        <div className="flex w-full min-w-0 flex-col gap-y-4">
           <Container className="divide-y p-0">
             <div className="flex items-center justify-between px-6 py-4">
               <Heading level="h2">{coreLabel("Billing address")}</Heading>

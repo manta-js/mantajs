@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { TooltipProvider } = require("@medusajs/ui") as typeof import("@medusajs/ui");
 declare global { var __invitationMonitoring: { invitations: unknown[]; error?: string; calls: (string | null)[]; guards: string[]; permissionChecks: string[] }; }
 const result = await build({
-  stdin: { resolveDir: fileURLToPath(new URL(".", import.meta.url)), contents: `export * from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {default} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {InvitationAudit} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-audit.tsx", import.meta.url)))}; export {InvitationReceiptView} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-ui.tsx", import.meta.url)))}; export {default as CompanyAccess,companyAccessPayload} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/settings/company-access/page.tsx", import.meta.url)))};`, loader: "tsx" },
+  stdin: { resolveDir: fileURLToPath(new URL(".", import.meta.url)), contents: `export * from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {default} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {CompanyInvitations} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/components/company-invitations.tsx", import.meta.url)))}; export {InvitationAudit} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-audit.tsx", import.meta.url)))}; export {InvitationReceiptView} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-ui.tsx", import.meta.url)))}; export {default as CompanyAccess,companyAccessPayload} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/settings/company-access/page.tsx", import.meta.url)))};`, loader: "tsx" },
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   banner: {js: `import {createRequire as createNodeRequire} from "node:module"; const require = createNodeRequire(${JSON.stringify(import.meta.url)});`},
   plugins: [{ name: "resource-boundary", setup(builder) {
@@ -88,4 +88,12 @@ test("invitation selection and pagination restore from the shareable URL", () =>
  assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/invitations?company_id=second-company&limit=20&offset=40"));
  render([], `/b2b/invitations?company_id=second-company&offset=-20`);
  assert.ok(globalThis.__invitationMonitoring.calls.includes("/admin/b2b/invitations?company_id=second-company&limit=20&offset=0"));
+});
+
+test("Company invitations reuse the native table with fixed Company and isolated query state",()=>{
+ globalThis.__invitationMonitoring={invitations:[first],calls:[],guards:[],permissionChecks:[]};
+ const html=renderToStaticMarkup(React.createElement(TooltipProvider,{children:React.createElement(MemoryRouter,{initialEntries:["/b2b/companies/company?company_invitations_q=alex&company_invitations_status=pending&company_invitations_offset=20"]},React.createElement(loaded.CompanyInvitations,{companyId:"company/A",revision:0}))}));
+ assert.ok(html.includes("Invitations"));assert.ok(html.includes("Delivery"));assert.ok(html.includes("invited@example.test"));
+ const path=globalThis.__invitationMonitoring.calls.find(path=>path?.startsWith("/admin/b2b/invitations?"));assert.ok(path);
+ const params=new URLSearchParams(path.split("?")[1]);assert.equal(params.get("company_id"),"company/A");assert.equal(params.get("q"),"alex");assert.equal(params.get("status"),"pending");assert.equal(params.get("offset"),"20");assert.equal(params.get("limit"),"20");
 });

@@ -17,7 +17,6 @@ import {
   updateCustomersWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { refetchCustomer } from "@medusajs/medusa/api/admin/customers/helpers";
-import { withBuyerLifecycle } from "./buyer-lifecycle";
 import { withBuyerCompanies } from "./buyers";
 import {
   buyerCustomerFilter,
@@ -198,7 +197,7 @@ export const nativeCustomerSegment: CustomerSegment = {
 /** /admin/b2b/buyers: Company orders and the Buyer's Company links. */
 export const buyerSegment: CustomerSegment = {
   attribution: { type: "company" },
-  filter: () => buyerCustomerFilter(true),
-  decorate: async (scope, customers) => withBuyerLifecycle(scope, await withBuyerCompanies(scope, customers)),
+  filter: () => buyerCustomerFilter(),
+  decorate: withBuyerCompanies,
   notFound: () => "Buyer not found",
 };

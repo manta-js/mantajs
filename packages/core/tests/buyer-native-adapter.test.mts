@@ -15,7 +15,7 @@ test('Buyer directory keeps native customer fields, account controls and compact
  assert.ok(columns.indexOf('id: "name"')<columns.indexOf('accessor("has_account"'));
  assert.match(columns,/<AccountCell hasAccount={getValue\(\)}/);
  const list=adapted('routes/customers/customer-list/components/customer-list-table/customer-list-table.tsx');
- assert.match(list,/columns\.slice\(0, 3\)/);assert.match(list,/header: t\("b2b.buyers.companies"\)/);assert.match(list,/columns\.slice\(3\)/);
+ assert.match(list,/columns\.slice\(0, companyIndex\)/);assert.match(list,/header: t\("b2b.buyers.companies"\)/);assert.match(list,/columns\.slice\(companyIndex\)/);
  for(const field of ['email','first_name','last_name','has_account','created_at','updated_at']) assert.ok(list.includes(`key: "${field}"`));
  assert.match(list,/b2b\.buyers\.noRecordsMessage/);assert.doesNotMatch(list,/customers\.list\.noRecordsMessage/);
  assert.match(list,/CustomerActions/);assert.match(list,/useCustomerTableFilters/);
@@ -48,15 +48,10 @@ test('Buyer general and edit omit personal company while native B2C keeps it',()
 });
 
 
-test('Buyer lifecycle overrides the generated copy while native B2C account badges and filters stay intact',()=>{
- const columns='hooks/table/columns/use-customer-table-columns.tsx';
- assert.match(adapted(columns), /BuyerLifecycleStatus customer=\{row.original\}/);
- assert.doesNotMatch(adapted(columns), /<AccountCell/);assert.match(source(columns), /<AccountCell/);
- const filters='hooks/table/filters/use-customer-table-filters.tsx';
- assert.match(adapted(filters), /key: "lifecycle"/);assert.doesNotMatch(adapted(filters), /customers\.guest|customers\.registered/);
- assert.match(source(filters), /customers\.guest/);
- const query=adapted('hooks/table/query/use-customer-table-query.tsx');assert.match(query,/    lifecycle,/);assert.doesNotMatch(query,/has_account:/);
- const general=adapted('routes/customers/customer-detail/components/customer-general-section/customer-general-section.tsx');
- assert.match(general, /Heading level="h1"/);assert.match(general, /BuyerInviteAction customer=\{customer\}/);
- assert.doesNotMatch(general,/customers\.fields\.guest|customers\.fields\.registered/);
+test('Buyer directory keeps personal native account conditional on actual commerce mode without global lifecycle',()=>{
+ const columns=adapted('hooks/table/columns/use-customer-table-columns.tsx');
+ assert.match(columns,/personalAccount \? \[columnHelper/);assert.match(columns,/<AccountCell/);assert.match(columns,/b2b.buyers.personalAccount/);
+ const filters=adapted('hooks/table/filters/use-customer-table-filters.tsx');assert.match(filters,/personalAccount \? \[hasAccountFilter\]/);assert.doesNotMatch(filters,/key: "lifecycle"/);
+ const query=adapted('hooks/table/query/use-customer-table-query.tsx');assert.match(query,/has_account:/);assert.doesNotMatch(query,/lifecycle/);
+ const general=adapted('routes/customers/customer-detail/components/customer-general-section/customer-general-section.tsx');assert.match(general,/Heading level="h1"/);assert.match(general,/BuyerInviteAction customer=\{customer\}/);assert.match(general,/personalAccount && <StatusBadge/);
 });

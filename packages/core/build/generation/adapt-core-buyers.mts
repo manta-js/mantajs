@@ -8,34 +8,32 @@ export function adaptCoreBuyers(sourcePath: string, source: string, core: string
   const file = sourcePath.replaceAll("\\", "/");
   if (file.endsWith("/routes/b2b/buyers/buyer-companies.tsx"))
     return `export { BuyerCompaniesCell, BuyerCompaniesSection } from ${JSON.stringify(path.join(core, "buyer-company-identity.tsx"))};`;
-  const statusImport = `import { BuyerLifecycleStatus } from ${JSON.stringify(path.join(core, "../components/buyer-lifecycle.tsx"))};\n`;
+  const personalImport = `import { useBuyerPersonalAccount } from ${JSON.stringify(path.join(core, "../components/buyer-personal-account.ts"))};\n`;
   const inviteImport = `import { BuyerInviteAction } from ${JSON.stringify(path.join(core, "../components/buyer-invite.tsx"))};\n`;
   if (file.endsWith("/hooks/table/columns/use-customer-table-columns.tsx")) {
-    source = statusImport + 'import { useTranslation } from "react-i18next";\n' + source;
-    source = replace(source, '  return useMemo(', '  const { t } = useTranslation();\n  return useMemo(');
-    source = replace(source, 'header: () => <AccountHeader />,', 'header: () => t("b2b.buyers.lifecycle"),');
-    source = replace(source, 'cell: ({ getValue }) => <AccountCell hasAccount={getValue()} />,', 'cell: ({ row }) => <BuyerLifecycleStatus customer={row.original} />,');
-    source = replace(source, '    []\n', '    [t]\n');
-  }
-  if (file.endsWith("/hooks/table/query/use-customer-table-query.tsx")) {
-    source = replace(source, '      "has_account",', '      "lifecycle",');
-    source = replace(source, 'has_account, q, order', 'lifecycle, q, order');
-    source = replace(source, '  const searchParams: HttpTypes.AdminCustomerFilters = {', '  const searchParams: HttpTypes.AdminCustomerFilters & { lifecycle?: string } = {');
-    source = replace(source, '    has_account: has_account ? has_account === "true" : undefined,', '    lifecycle,');
+    source = personalImport + 'import { useTranslation } from "react-i18next";\n' + source;
+    source = replace(source, '  return useMemo(', '  const { t } = useTranslation();\n  const personalAccount = useBuyerPersonalAccount();\n  return useMemo(');
+    source = replace(source, '      columnHelper.accessor("has_account", {', '      ...(personalAccount ? [columnHelper.accessor("has_account", {');
+    source = replace(source, 'header: () => <AccountHeader />,', 'header: () => t("b2b.buyers.personalAccount"),');
+    source = replace(source, 'cell: ({ getValue }) => <AccountCell hasAccount={getValue()} />,\n      }),', 'cell: ({ getValue }) => <AccountCell hasAccount={getValue()} />,\n      })] : []),');
+    source = replace(source, '    []\n', '    [t, personalAccount]\n');
   }
   if (file.endsWith("/customer-list-table/customer-list-table.tsx")) {
-    source = inviteImport + source;
+    source = personalImport + inviteImport + source;
+    source = replace(source, '  const columns = useCustomerTableColumns()', '  const columns = useCustomerTableColumns()\n  const companyIndex = useBuyerPersonalAccount() ? 3 : 2');
+    source = replace(source, '[columns, space, t]', '[columns, space, t, companyIndex]');
+    source = replace(source, 'export const CustomerListTable = () => {', 'export const CustomerListTable = () => {\n  const personalAccount = useBuyerPersonalAccount()');
     source = replace(source, '        {!isB2B && (', '        <BuyerInviteAction />\n        {!isB2B && (');
-    source = replace(source, '          { key: "has_account", label: t("customers.hasAccount") },', '          { key: "has_account", label: t("b2b.buyers.account_created") },');
+    source = replace(source, '          { key: "has_account", label: t("customers.hasAccount") },', '          ...(personalAccount ? [{ key: "has_account", label: t("b2b.buyers.personalAccount") }] : []),');
     source = replace(source, 't("customers.list.noRecordsMessage")', 't("b2b.buyers.noRecordsMessage")');
     source = replace(source, '      ...columns,\n      ...(space === "b2b" ? [columnHelper.display({ id: "b2b_companies", header: t("b2b.buyers.companies"), cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> })] : []),',
-      '      ...columns.slice(0, 3),\n      columnHelper.display({ id: "b2b_companies", header: t("b2b.buyers.companies"), cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> }),\n      ...columns.slice(3),');
+      '      ...columns.slice(0, companyIndex),\n      columnHelper.display({ id: "b2b_companies", header: t("b2b.buyers.companies"), cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> }),\n      ...columns.slice(companyIndex),');
   }
   if (file.endsWith("/customer-general-section/customer-general-section.tsx")) {
-    source = statusImport + inviteImport + source;
+    source = personalImport + inviteImport + source;
+    source = replace(source, '  const { t } = useTranslation()', '  const { t } = useTranslation()\n  const personalAccount = useBuyerPersonalAccount()');
     source = replace(source, '<Heading>{customer.email}</Heading>', '<Heading level="h1">{name || customer.email}</Heading>');
-    source = replace(source, '<StatusBadge color={statusColor}>{statusText}</StatusBadge>', '<BuyerLifecycleStatus customer={customer} />\n          <BuyerInviteAction customer={customer} />');
-    source = source.replace(/  const statusColor = customer.has_account[\s\S]*?t\("customers.fields.guest"\)\n/, "");
+    source = replace(source, '<StatusBadge color={statusColor}>{statusText}</StatusBadge>', '{personalAccount && <StatusBadge color={statusColor}>{t("b2b.buyers.personalAccount")}: {statusText}</StatusBadge>}\n          <BuyerInviteAction customer={customer} />');
     source = replace(source, '{t("fields.name")}', '{t("fields.email")}');
     source = replace(source, '{name || "-"}', '{customer.email || "-"}');
     source = source.replace(/      <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle">\n        <Text size="small" leading="compact" weight="plus">\n          \{t\("fields.company"\)\}[\s\S]*?      <\/div>\n/, "");
@@ -52,13 +50,10 @@ export function adaptCoreBuyers(sourcePath: string, source: string, core: string
     source = replace(source, 't("customers.edit.header")', 't("b2b.buyers.editHeader")');
   if (file.endsWith("/hooks/table/filters/use-customer-table-filters.tsx")) {
     source = replace(source, 'const isGroupsExcluded = exclude?.includes("groups")', 'const isGroupsExcluded = true');
-    const start = source.indexOf('  const hasAccountFilter: Filter = {');
-    const end = source.indexOf('  const dateFilters:', start);
-    if (start < 0 || end < 0) throw Error("Native account filter changed");
-    source = source.slice(0, start) + `  const hasAccountFilter: Filter = {
-    key: "lifecycle", label: t("b2b.buyers.lifecycle"), type: "select", multiple: false,
-    options: ["not_invited", "invited", "account_created", "expired", "revoked", "invitation_accepted"].map(value => ({ value, label: t(\`b2b.buyers.\${value}\`) })),
-  }\n\n` + source.slice(end);
+    source = personalImport + source;
+    source = replace(source, '  const { t } = useTranslation()', '  const { t } = useTranslation()\n  const personalAccount = useBuyerPersonalAccount()');
+    source = replace(source, '    label: t("fields.account"),', '    label: t("b2b.buyers.personalAccount"),');
+    source = replace(source, 'filters = [...filters, hasAccountFilter, ...dateFilters]', 'filters = [...filters, ...(personalAccount ? [hasAccountFilter] : []), ...dateFilters]');
   }
   if (file.endsWith("/customers/customer-detail/customer-detail.tsx")) {
     source = replace(source, '    { fields: "+*addresses" },', '    undefined,');

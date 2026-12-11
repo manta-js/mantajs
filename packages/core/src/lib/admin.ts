@@ -1,5 +1,5 @@
 import { raw } from "@medusajs/framework/mikro-orm/core";
-import { buyerInvitationStatuses } from "./buyer-invitation-status";
+import { companyBuyerDirectory } from "./company-buyer-directory";
 import {
   enrichSalesContext,
   hasSalesSelection,
@@ -355,36 +355,7 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
   await svc.retrieveCompany(company_id);
   if (req.method === "GET") {
     const { limit, offset } = pagination(req);
-    const search = String(req.query.q || "").trim();
-    const matchingCustomer = search ? raw(alias => `exists (
-      select 1 from customer c where c.id = ${alias}.customer_id and c.deleted_at is null
-      and (c.email ilike ? or c.first_name ilike ? or c.last_name ilike ?)
-    )`, Array(3).fill(`%${search}%`)) : null;
-    const [rows, count] = await svc.listAndCountBuyers(
-      { company_id, active: true, ...(matchingCustomer ? { [matchingCustomer.toString()]: [] } : {}) },
-      { take: limit, skip: offset, order: { created_at: "ASC" } },
-    );
-    const customers = rows.length
-      ? await req.scope.resolve(Modules.CUSTOMER).listCustomers(
-          { id: rows.map((b) => b.customer_id) },
-          {
-            take: rows.length,
-            select: ["id", "email", "first_name", "last_name", "has_account", "created_at"],
-          },
-        )
-      : [];
-    const byId = new Map(customers.map((c: any) => [c.id, c]));
-    const invitations = await buyerInvitationStatuses(req.scope, company_id, customers);
-    return res.json({
-      buyers: rows.map((row) => ({
-        ...row,
-        customer: byId.get(row.customer_id) || null,
-        invitation_status: invitations.get(row.customer_id) ?? null,
-      })),
-      count,
-      limit,
-      offset,
-    });
+    return res.json(await companyBuyerDirectory(req.scope, company_id, String(req.query.q || "").trim(), limit, offset));
   }
   const { customer_id } = body(
     z.object({ customer_id: z.string().min(1) }).strict(),

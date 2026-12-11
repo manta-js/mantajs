@@ -5,13 +5,13 @@ import { useDataTable } from "@manta/native-use-data-table";
 
 /** Core embeds the very same table used by native Orders and Customers.
  * Dashboard is a build source, never a runtime dependency of this screen. */
-export const NativeInvitationTable = ({ rows, count, loading, columns, filters, queryObject, navigateTo, emptyMessage }) => {
+export const NativeInvitationTable = ({ rows, count, loading, columns, filters, queryObject, navigateTo, emptyMessage, prefix }) => {
   const nativeColumns = useMemo(() => {
     const column = createColumnHelper();
     return columns.map(({ id, header, render }) => column.display({ id, header, cell: ({ row }) => render(row.original) }));
   }, [columns]);
-  const { table } = useDataTable({ data: rows, columns: nativeColumns, count, pageSize: 20, enablePagination: true, getRowId: row => row.id });
-  return <_DataTable table={table} columns={nativeColumns} count={count} pageSize={20} pagination search
+  const { table } = useDataTable({ data: rows, columns: nativeColumns, count, pageSize: 20, prefix, enablePagination: true, getRowId: row => row.id });
+  return <_DataTable table={table} columns={nativeColumns} count={count} pageSize={20} prefix={prefix} pagination search
     filters={filters} queryObject={queryObject} isLoading={loading} navigateTo={row => navigateTo(row.original)}
     orderBy={[{ key: "email", label: columns[0].header }, { key: "created_at", label: columns.find(column => column.id === "created_at").header }]}
     noRecords={{ message: emptyMessage }} />;

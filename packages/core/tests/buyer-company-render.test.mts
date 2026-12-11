@@ -17,7 +17,7 @@ const result=await build({stdin:{contents:`import React from "react"; import {us
  builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:'permissions',namespace:'permissions'}));
  builder.onLoad({filter:/.*/,namespace:'permissions'},()=>({loader:'js',contents:'export const usePermissions=()=>({hasPermission:()=>globalThis.__buyerCompanyRead});'}));
  builder.onResolve({filter:/^react-i18next$/},()=>({path:'translation',namespace:'boundary'}));
- builder.onLoad({filter:/.*/,namespace:'boundary'},()=>({loader:'js',contents:`const labels={"b2b.buyers.companiesTitle":"Companies","b2b.buyers.companies":"Company","b2b.buyers.access":"Access","b2b.buyers.active":"Active","b2b.buyers.inactive":"Inactive","b2b.buyers.noMemberships":"No company memberships.","fields.email":"Email","fields.name":"Name","fields.account":"Account","fields.createdAt":"Created","customers.fields.registered":"Registered","customers.fields.guest":"Unregistered"};export const useTranslation=()=>({t:key=>key==="b2b.buyers.companyUnavailable"?globalThis.__buyerCompanyUnavailable:labels[key]||key,i18n:{language:"en"}});`}));
+ builder.onLoad({filter:/.*/,namespace:'boundary'},()=>({loader:'js',contents:`const labels={"b2b.buyers.companiesTitle":"Companies","b2b.buyers.companies":"Company","b2b.buyers.access":"Access","b2b.buyers.active":"Active","b2b.buyers.inactive":"Inactive","b2b.buyers.revokedAccess":"Revoked","b2b.buyers.pendingAccess":"Not granted","b2b.buyers.not_invited":"Not invited","b2b.buyers.noMemberships":"No company memberships.","fields.email":"Email","fields.name":"Name","fields.account":"Account","fields.createdAt":"Created","customers.fields.registered":"Registered","customers.fields.guest":"Unregistered"};export const getI18n=()=>undefined;export const useTranslation=()=>({t:key=>key==="b2b.buyers.companyUnavailable"?globalThis.__buyerCompanyUnavailable:labels[key]||key,i18n:{language:"en"}});`}));
 }}]});
 const components=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));stop();
 const companies=[{buyer_id:'one',company_id:'company/a',name:'First Company',status:'active',active:true},{buyer_id:'two',company_id:'two',name:'Second Company',status:'active',active:true},{buyer_id:'old',company_id:'old',name:'Inactive company',status:'active',active:false}];
@@ -31,13 +31,13 @@ test('native Customer columns render Email, Name and native account state withou
 });
 test('Company directory context is plain Company text plus count and preserves Buyer row navigation',()=>{
  const html=render('BuyerCompaniesCell',{id:'customer',b2b_companies:companies});
- assert.ok(html.includes('First Company'));assert.ok(!html.includes('href="/b2b/companies/'));assert.ok(html.includes('+1'));
+ assert.ok(html.includes('First Company'));assert.ok(!html.includes('href="/b2b/companies/'));assert.ok(html.includes('+2'));
  assert.ok(!html.includes('Second Company'));assert.ok(!html.includes('Inactive company'));assert.ok(!html.includes('(Inactive)'));
 });
 test('Buyer Company detail is a native table with access status independent of names',()=>{
  const html=render('BuyerCompaniesSection',{id:'customer',b2b_companies:companies});
  assert.ok(html.includes('<table'));assert.ok(html.includes('Second Company'));assert.ok(html.includes('Inactive company'));
- assert.ok(html.includes('Active'));assert.ok(html.includes('Inactive'));assert.ok(!html.includes('(Inactive)'));
+ assert.ok(html.includes('Active'));assert.ok(html.includes('Revoked'));assert.ok(!html.includes('(Inactive)'));
  assert.ok(render('BuyerCompaniesSection',{id:'customer'}).includes('No company memberships.'));
 });
 
