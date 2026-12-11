@@ -9427,6 +9427,11 @@
       "path": "components/table/data-table/data-table-filter/data-table-filter.tsx",
       "upstream_sha256": "073e49d4c8d538210660c70e7cd3ff5031ad2e46a6bf543935094cb4285533fd",
       "manta_sha256": "ae9728fd5af3ca76aa24b8664a813829d384505bcf862c22ef2a03ad514eaf05"
+    },
+    {
+      "path": "lib/promotions.ts",
+      "upstream_sha256": "90419a3bcb1597bcad0a4d881948e1dbc1659ac4c91b178a63c85a0b0ba98942",
+      "manta_sha256": "e437eed72ce82cdca8adb9533fe09c0783cbe7be4285dc907f073620dde4e9f3"
     }
   ]
 }
