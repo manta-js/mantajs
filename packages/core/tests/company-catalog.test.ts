@@ -103,6 +103,7 @@ test("detail adapters reapply the URL resource ID after Express replaces middlew
 test("trusted context replaces only personal audiences and aliases IDs without URL or scope changes", async () => {
   const { req, res } = fixture();
   const scope = req.scope;
+  req.pricingContext.company_audience = ["company:forged", "group:forged"];
   await authorizeCompanyCatalog(req, res, () => {});
   await setCompanyCatalogPricing(req, res, () => {});
   assert.equal(req.params.id, "prod_A");
@@ -111,6 +112,7 @@ test("trusted context replaces only personal audiences and aliases IDs without U
   assert.deepEqual(req.pricingContext.customer, { id: "alice", groups: [] });
   assert.equal(req.pricingContext.company_id, "co_A");
   assert.deepEqual(req.pricingContext.company_group_ids, ["group_A"]);
+  assert.deepEqual(req.pricingContext.company_audience, ["company:co_A", "group:group_A"]);
   assert.equal(req.pricingContext.sales_channel_id, "sc_A");
 });
 test("catalog denies revoked Buyers and ambiguous or untrusted channel selections", async () => {

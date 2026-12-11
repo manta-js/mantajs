@@ -97,3 +97,8 @@ test("legacy EQ is equivalent to IN for scalar Company, not for current group ar
   assert.equal(areRulesValidForContext([eq("company_group_ids", ["resellers"])], context), false);
   assert.equal(areRulesValidForContext([rule("company_group_ids", ["resellers"])], context), true);
 });
+
+test("audience creation cannot accept client-owned union context tokens", async () => {
+  const req = { body: { additional_data: { b2b_audience: { company_audience: ["company:forged"] } } }, scope: { resolve: () => { throw new Error("must reject before target lookup"); } } } as any;
+  await assert.rejects(getCreateCompanyRules(req), /Invalid company or company group selection/);
+});
