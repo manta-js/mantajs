@@ -1,3 +1,4 @@
+import { companyCustomerRelation } from "./lib/company-customer-relation";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { raw } from "@medusajs/framework/mikro-orm/core";
 import { BigNumber, MedusaError } from "@medusajs/framework/utils";
@@ -101,14 +102,17 @@ export function salesResourceSql(
   kind: SalesResource,
   alias: string,
 ): SalesSql | undefined {
-  if (kind === "customer" && currentSalesScope(scope)?.unassigned) {
-    const any = salesCapability(
-      scope,
-    )!.portfolioQuery.anyRepresentativePredicate("sales_company.company_id");
-    return {
-      sql: `(exists (select 1 from b2b_buyer sales_any join b2b_company sales_active on sales_active.id=sales_any.company_id and sales_active.deleted_at is null where sales_any.customer_id=${alias}.id and sales_any.active=true and sales_any.deleted_at is null) and not exists (select 1 from b2b_buyer sales_company where sales_company.customer_id=${alias}.id and sales_company.active=true and sales_company.deleted_at is null and (${any.sql})))`,
-      bindings: any.bindings,
-    };
+  if (kind === "customer") {
+    const selection = currentSalesScope(scope);
+    if (!hasSalesSelection(scope)) return undefined;
+    const capability = salesCapability(scope);
+    if (!capability) return { sql: "false", bindings: [] };
+    if (selection?.unassigned) {
+      const any = companyCustomerRelation(alias);
+      const assigned = companyCustomerRelation(alias, column => capability.portfolioQuery.anyRepresentativePredicate(column));
+      return { sql: `(${any.sql} and not (${assigned.sql}))`, bindings: assigned.bindings };
+    }
+    return companyCustomerRelation(alias, column => salesCompanySql(scope, column)!);
   }
   const column =
     kind === "company"

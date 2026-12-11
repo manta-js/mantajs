@@ -258,20 +258,18 @@ test("native draft order list keeps native filters and adds the personal predica
   assert.match(sql, /b2b_order_context/);
 });
 
-test("B2C customer predicate: no active Buyer link, or at least one personal order", () => {
-  const sql = fragment(b2bCustomerFilter()).sql;
-  assert.match(sql, /^\(/);
-  assert.match(sql, /buyer.active = true/);
-  assert.match(sql, /not exists \(\s*select 1 from b2b_buyer/);
-  assert.match(sql, / or exists \(\s*select 1 from "order"/);
-  assert.match(sql, /is_draft_order = false/);
-  assert.match(sql, /and not \(exists \(\s*select 1 from b2b_order_context ctx\s*where ctx\.order_id = personal_order\.id/);
-  // A pending Company order is not a personal order of its customer.
-  assert.match(sql, /placement\.id = personal_order\.metadata->>'b2b_placement'/);
-  assert.match(sql, /placement\.customer_id is not distinct from personal_order\.customer_id/);
-  assert.match(sql, /deleted_at is null/);
+test("Customer directories are complementary Company association segments, not personal order history", () => {
+  const personal = fragment(b2bCustomerFilter()).sql;
   const buyer = fragment(buyerCustomerFilter()).sql;
-  assert.match(buyer, /^exists \(\s*select 1 from b2b_buyer/);
+  assert.equal(personal, `not ${buyer}`);
+  for (const sql of [personal,buyer]) {
+    assert.match(sql,/b2b_buyer/);
+    assert.match(sql,/b2b_company_invitation/);
+    assert.match(sql,/accepted_customer_id/);
+    assert.match(sql,/lower\(trim/);
+    assert.doesNotMatch(sql,/active = true|personal_order/);
+  }
+  assert.match(fragment(buyerCustomerFilter(true)).sql,/buyer.active = true/);
 });
 
 test("native customer list keeps search and filters at the top level", async () => {
