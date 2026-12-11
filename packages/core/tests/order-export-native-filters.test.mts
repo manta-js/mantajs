@@ -63,3 +63,32 @@ test("malformed native filters and invalid page bounds fail before reading or wr
     assert.deepEqual(globalThis.__nativeExport.calls, []); assert.deepEqual(f.res.chunks, []);
   }
 });
+
+test("GET JSON and cursor CSV Buyer exports require Customer read and retain bound participation on every page", async t => {
+  const { MedusaModule } = require("@medusajs/framework/modules-sdk");
+  const { RawQueryFragment } = require("@medusajs/framework/mikro-orm/core");
+  t.mock.method(MedusaModule, "isInstalled", () => true);
+  const fragments = (value: any): any[] => value && typeof value === "object" ? Object.entries(value).flatMap(([key, child]) => {
+    const fragment = RawQueryFragment.getKnownFragment(key, false);
+    return fragment ? [fragment] : fragments(child);
+  }) : [];
+  for (const format of [undefined, "csv"]) {
+    const rows = Array.from({length: 100}, (_, i) => ({id: `order_${i}`,total:1,currency_code:"eur"}));
+    const f = fixture({buyer_id: "A", ...(format ? {format} : {})}, format ? [rows, []] : [[]]);
+    f.req.auth_context = {actor_type: "user", actor_id: "merchant"};
+    f.req.rbac_context = {role_ids:["role"], permissions:["order:read"]};
+    f.req.scope.resolve = () => ({graph: async () => ({data:[{id:"A"}]})});
+    await assert.rejects(GET(f.req, f.res), (error: any) => error.type === "forbidden");
+    assert.equal(globalThis.__nativeExport.calls.length, 0);
+    f.req.rbac_context = {role_ids:["role"], permissions:["order:read", "customer:read"]};
+    await GET(f.req, f.res);
+    assert.equal(globalThis.__nativeExport.calls.length, format ? 2 : 1);
+    const predicates = globalThis.__nativeExport.calls.map((call: any[]) => fragments(call[4]).find(fragment => /placed_by_actor_id/.test(fragment.sql)));
+    for (const predicate of predicates) {
+      assert.ok(predicate); assert.deepEqual(predicate.params, ["A", "A", "A"]);
+      assert.match(predicate.sql, /placed_by_actor_type = 'customer'/);
+      assert.ok(!predicate.sql.includes("'A'"));
+    }
+    if (format) assert.notEqual(predicates[0], predicates[1], "each CSV DB page rebuilds its transient predicate");
+  }
+});

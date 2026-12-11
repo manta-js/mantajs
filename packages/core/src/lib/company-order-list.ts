@@ -1,3 +1,4 @@
+import { buyerOrderListFilters, guardBuyerOrderFilter } from "./buyer-order-participation";
 import { withSalesFilter } from "../sales-scope";
 import {
   validateAndTransformQuery,
@@ -28,7 +29,7 @@ const legacyFilters = z.object({
 export const AdminGetCompanyOrdersParams =
   AdminGetOrdersParams.and(legacyFilters);
 export const AdminGetB2BOrdersParams = AdminGetOrdersParams.and(
-  legacyFilters.extend({ company_id: z.string().min(1).optional() }),
+  legacyFilters.extend({ company_id: z.string().min(1).optional(), buyer_id: z.string().trim().min(1).max(255).optional() }),
 );
 
 /**
@@ -72,6 +73,7 @@ export const companyOrderListMiddlewares = [
         listTransformQueryConfig,
       ),
       companyOrderPageBounds,
+      guardBuyerOrderFilter,
     ],
   },
   {
@@ -98,7 +100,7 @@ export function companyOrderListQuery(req: MedusaRequest, companyId?: string) {
   const { order } = req.queryConfig.pagination;
   const sort: Record<string, any> =
     order && Object.keys(order).length ? order : { created_at: "DESC" };
-  return companyOrderListInput(companyId, req.queryConfig.fields, [filters], {
+  return companyOrderListInput(companyId, req.queryConfig.fields, [buyerOrderListFilters(filters)], {
     skip,
     take,
     order: "id" in sort ? sort : { ...sort, id: "ASC" },

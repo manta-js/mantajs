@@ -27,7 +27,7 @@ test('Buyer detail retains native general, Orders, Companies and native Metadata
  assert.match(detail,/CORE_LAYOUT_IDS.SINGLE_COLUMN/);
  const loader=adapted('routes/customers/customer-detail/loader.ts');assert.doesNotMatch(loader,/fields: "\+\*addresses"/);
  const orders=adapted('routes/customers/customer-detail/components/customer-order-section/customer-order-section.tsx');
- assert.match(orders,/customer_id: customer\.id/);assert.match(orders,/const canTransferOwnership = false/);
+ assert.match(orders,/buyer_id: customer\.id/);assert.doesNotMatch(orders,/customer_id: customer\.id/);assert.match(orders,/const canTransferOwnership = false/);
  assert.match(orders,/useOrderTableColumns\(\)/);
 });
 test('Buyer edit and metadata use original native validators/forms and scoped cache invalidation',()=>{

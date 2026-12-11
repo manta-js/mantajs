@@ -49,6 +49,8 @@ export function adaptCoreBuyers(sourcePath: string, source: string, core: string
   if (file.endsWith("/customers/customer-detail/loader.ts"))
     source = replace(source, '      fields: "+*addresses",', '      // Buyer pages do not load personal addresses.');
   if (file.endsWith("/customer-order-section/customer-order-section.tsx")) {
+    source = replace(source, "      customer_id: customer.id,\n", "");
+    source = replace(source, "      ...searchParams,", "      ...searchParams,\n      ...{ buyer_id: customer.id },");
     source = replace(source, '  const canTransferOwnership = canUpdateCustomers && canUpdateOrders', '  // Company attribution is controlled by Core, never native Customer transfer.\n  const canTransferOwnership = false');
     source = replace(source, 'useOrderTableColumns({ exclude: ["customer"] })', 'useOrderTableColumns()');
   }

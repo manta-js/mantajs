@@ -1,3 +1,4 @@
+import { assertBuyerOrderAccess, buyerOrderListFilters } from "../../../../../lib/buyer-order-participation";
 import { validateAndTransformQuery, type MedusaRequest, type MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import { listTransformQueryConfig } from "@medusajs/medusa/api/admin/orders/query-config";
@@ -29,12 +30,13 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   await validateGetQuery(req, res, error => { validationError = error; });
   if (validationError) throw validationError;
   companyOrderPageBounds(req, res, () => undefined);
+  await assertBuyerOrderAccess(req, res);
   const { company_id: selectedCompany, format, ...filters } = req.filterableFields;
   const companyId = typeof selectedCompany === "string" ? selectedCompany : undefined;
   const page = req.queryConfig.pagination;
   const pageQuery = { limit: page.take, offset: page.skip, order: req.query.order };
   if (format !== "csv")
-    return res.json(await selectCompanyOrders(req.scope, companyId, pageQuery, req.queryConfig.fields, filters));
+    return res.json(await selectCompanyOrders(req.scope, companyId, pageQuery, req.queryConfig.fields, buyerOrderListFilters(filters)));
   const selection = currentSalesScope(req.scope);
   const refresh = async () => {
     if (!selection) return;
@@ -70,7 +72,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         companyId,
         { limit: 100, offset: 0, order: "id" },
         undefined,
-        scopedOrderFilters(filters, cursor ? { id: { $gt: cursor } } : {}),
+        scopedOrderFilters(buyerOrderListFilters(filters), cursor ? { id: { $gt: cursor } } : {}),
       );
       if (!orders.length) break;
       await refresh();
@@ -97,6 +99,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 
 import { exportScopedOrdersWorkflow } from "../../../../../workflows/order-export";
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
+  if (req.query?.buyer_id !== undefined || req.filterableFields?.buyer_id !== undefined)
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Use the authenticated GET export for Buyer filters");
   const selection = currentSalesScope(req.scope);
   if (selection?.restricted || selection?.user_ids || selection?.unassigned)
     throw new MedusaError(
