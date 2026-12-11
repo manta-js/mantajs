@@ -266,7 +266,7 @@ test("Customer directories are complementary Company association segments, not p
     assert.match(sql,/b2b_buyer/);
     assert.match(sql,/b2b_company_invitation/);
     assert.match(sql,/accepted_customer_id/);
-    assert.match(sql,/lower\(trim/);
+    assert.doesNotMatch(sql,/lower\(trim|association_invitation\.email/);
     assert.doesNotMatch(sql,/active = true|personal_order/);
   }
   assert.match(fragment(buyerCustomerFilter(true)).sql,/buyer.active = true/);
