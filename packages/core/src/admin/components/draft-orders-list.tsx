@@ -23,7 +23,7 @@ export function DraftOrdersList() {
     <RemoteTable
       title={t("draftOrders.domain")} headingLevel="h1"
       path="/admin/b2b/draft-orders?fields=%2Bcustomer.*,%2Bsales_channel.*,%2Bregion.*,%2Bemail,%2Bdisplay_id,%2Btotal,%2Bcurrency_code"
-      collection="draft_orders" pageSize={20} enableSorting
+      collection="draft_orders" pageSize={20} enableSorting queryPrefix=""
       actions={canCreate ? <Button size="small" variant="secondary" asChild><Link to={`create${location.search}`}>{t("actions.create")}</Link></Button> : undefined}
       orderBy={[
         { key: "display_id", label: t("orders.fields.displayId") },
