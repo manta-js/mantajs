@@ -19,12 +19,20 @@ export type B2BOrigin = "store" | "admin" | "import" | "system" | "legacy";
 export type B2BPurchaseOperation =
   | "cart.complete"
   | "order.create"
-  | "draft.create";
+  | "draft.create"
+  /** Company Cart add/update, before any write; `items` is the resulting cart. */
+  | "cart.items.update";
 
 export type B2BPurchaseItem = {
   readonly variant_id: string | null;
   readonly quantity: number;
   readonly unit_price: number | null;
+};
+
+/** Line requested by one `cart.items.update` mutation (new quantity for an update). */
+export type B2BProposedItem = {
+  readonly variant_id: string;
+  readonly quantity: number;
 };
 
 /** Frozen snapshot given to purchase validators after every Core precondition passed. */
@@ -41,9 +49,77 @@ export type B2BPurchaseInput = {
   readonly region_id: string | null;
   readonly sales_channel_id: string | null;
   readonly email: string | null;
+  /** For `cart.items.update`: the complete resulting cart, one entry per variant. */
   readonly items: readonly B2BPurchaseItem[];
-  /** Cart total when Medusa computed it (checkout); null for backend creation. */
+  /** Only for `cart.items.update`: the lines requested by this mutation. */
+  readonly proposed_items?: readonly B2BProposedItem[];
+  /** Cart total when Medusa computed it (checkout); null for backend creation
+   * and for `cart.items.update` (validated before any write). */
   readonly total: number | null;
+};
+
+/** Native Cart credit line, as seen at checkout. */
+export type B2BCheckoutCreditLine = {
+  readonly id: string;
+  readonly reference: string | null;
+  readonly reference_id: string | null;
+  readonly amount: number;
+};
+
+/** Given to `prepareCheckout`, after every Core checkout validation passed. */
+export type B2BCheckoutPrepareInput = B2BPurchaseInput & {
+  readonly operation: "cart.complete";
+  readonly credit_lines: readonly B2BCheckoutCreditLine[];
+  /** Stable per cart placement: `manta-checkout:<cart_id>:<placement|native>`.
+   * Shared by every extension; scope it with your extension id. */
+  readonly idempotency_key: string;
+};
+
+/** JSON-serializable value an extension needs to complete or release its hold. */
+export type B2BCheckoutReceipt =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly B2BCheckoutReceipt[]
+  | { readonly [key: string]: B2BCheckoutReceipt };
+/** Receipts by extension id. */
+export type B2BCheckoutReceipts = Readonly<Record<string, B2BCheckoutReceipt>>;
+
+export type B2BCheckoutCompleteInput = {
+  readonly receipt: B2BCheckoutReceipt;
+  readonly order_id: string;
+  readonly idempotency_key: string;
+};
+export type B2BCheckoutCompensateInput = {
+  readonly receipt: B2BCheckoutReceipt;
+  readonly idempotency_key: string;
+};
+
+/** Container contract an optional Bank transfer package resolves. Core provides
+ * it (`createBankTransferAccess`) and never imports Bank. `company_id` is a hint:
+ * the authority is the persisted Core attribution of the resource. */
+export type BankTransferAccess = {
+  assertResourceAccess(input: {
+    customer_id: string;
+    resource_type: "cart" | "order";
+    resource_id: string;
+    company_id?: string;
+  }): Promise<void>;
+};
+
+/** Settings > B2B features row of an installed extension. */
+export type B2BExtensionFeature = {
+  /** /^[a-z][a-z0-9_-]{0,63}$/, unique. */
+  readonly key: string;
+  readonly label: string;
+  /** Reads the extension's own persisted setting. Absent: enabled when installed. */
+  readonly isEnabled?: (context: B2BExtensionContext) => boolean | Promise<boolean>;
+  /** Called only by the authenticated Admin features command. Absent: not toggleable. */
+  readonly setEnabled?: (
+    enabled: boolean,
+    context: B2BExtensionContext,
+  ) => void | Promise<void>;
 };
 
 /** Frozen snapshot given to registration validators before the Company exists. */
@@ -93,7 +169,8 @@ export type B2BCommercialInput = {
 };
 
 export type B2BExtensionContext = {
-  /** Request/workflow scope. Resolve read services only; do not write here. */
+  /** Request/workflow scope. Resolve read services only; only the checkout
+   * lifecycle hooks and `feature.setEnabled` may write their own data. */
   readonly container: MedusaContainer;
 };
 
@@ -120,6 +197,29 @@ export type B2BExtension = {
    * `validateRegistration`) nor by direct privileged service/CRUD writes. */
   readonly validateBuyerGrant?: (
     input: B2BBuyerGrantInput,
+    context: B2BExtensionContext,
+  ) => void | Promise<void>;
+  /** Settings > B2B features status row. */
+  readonly feature?: B2BExtensionFeature;
+  /** Checkout hold, called by Core after rights and every checkout validation,
+   * under the native cart lock, just before native order writes. Called again with
+   * the same `idempotency_key` once the order exists: return the active (held or
+   * committed) receipt for that key, never hold twice. Once that receipt was
+   * compensated, a later retry with the same key must create a new hold and
+   * return a new receipt (e.g. with a generation). Throw to refuse. */
+  readonly prepareCheckout?: (
+    input: B2BCheckoutPrepareInput,
+    context: B2BExtensionContext,
+  ) => B2BCheckoutReceipt | void | Promise<B2BCheckoutReceipt | void>;
+  /** Commits the hold once the order is created and attributed. Idempotent. */
+  readonly completeCheckout?: (
+    input: B2BCheckoutCompleteInput,
+    context: B2BExtensionContext,
+  ) => void | Promise<void>;
+  /** Releases exactly this receipt (held or committed), never a newer receipt
+   * of the same key. Idempotent: Core may call it twice for one receipt. */
+  readonly compensateCheckout?: (
+    input: B2BCheckoutCompensateInput,
     context: B2BExtensionContext,
   ) => void | Promise<void>;
   /** Return only declared keys with scalar (or scalar array) values. */

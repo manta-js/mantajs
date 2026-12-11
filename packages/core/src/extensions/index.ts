@@ -6,3 +6,4 @@ export {
   B2B_RESERVED_CONTEXT_KEYS,
   registerB2BExtension,
 } from "./registry";
+export { createBankTransferAccess } from "./bank-transfer-access";

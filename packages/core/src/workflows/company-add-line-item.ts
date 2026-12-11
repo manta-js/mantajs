@@ -31,6 +31,7 @@ import {
   companyCartWritePricingStep,
 } from "./company-cart-write-common";
 import { refreshCompanyCartWorkflow } from "./company-cart-refresh";
+import { validateCartItemsPurchase } from "../lib/extension-runtime";
 
 export type AddCompanyCartLineItemsInput = CompanyCartInput & {
   items: { variant_id: string; quantity: number }[];
@@ -51,6 +52,24 @@ const b2bValidateCompanyAddItemsStep = createStep(
         "Provide variant_id and a positive quantity for each item",
       );
     return new StepResponse(parsed.data);
+  },
+);
+
+/** Read-only extension policy on the complete resulting cart, after the Company
+ * guard and under the cart lock, before inventory checks and any line write. */
+const b2bValidateCompanyAddItemsPurchaseStep = createStep(
+  "b2b-validate-company-add-items-purchase",
+  async (
+    { input, cart, items }: { input: CompanyCartInput; cart: any; items: any[] },
+    { container },
+  ) => {
+    await validateCartItemsPurchase(
+      container,
+      cart,
+      { company_id: input.company_id, customer_id: input.customer_id },
+      items,
+    );
+    return new StepResponse(true);
   },
 );
 
@@ -131,6 +150,7 @@ const b2bAddCompanyCartLineItemsWorkflow = createWorkflow(
     acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 30 });
     const cart = companyCartWriteGuardStep(input);
     const items = b2bValidateCompanyAddItemsStep({ input, cart });
+    b2bValidateCompanyAddItemsPurchaseStep({ input, cart, items });
     const context = companyCartWritePricingStep(cart);
     const quantities = getLineItemPricingQuantitiesStep({ id: cart.id, items });
     const { data: variants } = useQueryGraphStep({

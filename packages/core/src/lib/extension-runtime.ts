@@ -8,7 +8,10 @@ import {
 import type {
   B2BActor,
   B2BBuyerGrantInput,
+  B2BCheckoutPrepareInput,
+  B2BCheckoutReceipts,
   B2BOrigin,
+  B2BProposedItem,
   B2BPurchaseInput,
   B2BPurchaseItem,
   B2BPurchaseOperation,
@@ -89,6 +92,116 @@ export function checkoutPurchaseInput(
   });
 }
 
+/** Complete cart after a Company add/update mutation, one entry per variant
+ * (native line actions merge a variant into its existing line). `proposed` are the
+ * requested lines; for an update, `replace` gives the line and its new quantity
+ * (nothing is added). Validated before any write: total is null. */
+export function cartItemsPurchaseInput(
+  cart: Record<string, any>,
+  company: { company_id: string; customer_id: string },
+  proposed: readonly B2BProposedItem[],
+  replace?: { line_id: string; quantity: number },
+): B2BPurchaseInput {
+  const merged = new Map<string, { quantity: number; unit_price: number | null }>();
+  const add = (variant: string, quantity: number, price: number | null) => {
+    const current = merged.get(variant);
+    merged.set(variant, {
+      quantity: (current?.quantity ?? 0) + quantity,
+      unit_price: current?.unit_price ?? price,
+    });
+  };
+  const free: B2BPurchaseItem[] = [];
+  for (const line of cart.items ?? []) {
+    const quantity =
+      replace && line.id === replace.line_id
+        ? Number(replace.quantity)
+        : Number(line.quantity);
+    if (!(quantity > 0)) continue;
+    if (line.variant_id) add(line.variant_id, quantity, numberOrNull(line.unit_price));
+    else free.push({ variant_id: null, quantity, unit_price: numberOrNull(line.unit_price) });
+  }
+  if (!replace)
+    for (const item of proposed) add(item.variant_id, Number(item.quantity), null);
+  return protectedCopy({
+    schema_version: 1,
+    operation: "cart.items.update",
+    commerce_type: "b2b",
+    company_id: company.company_id,
+    customer_id: company.customer_id,
+    actor: { type: "customer", id: company.customer_id },
+    origin: "store",
+    cart_id: nullable(cart.id),
+    currency_code: nullable(cart.currency_code),
+    region_id: nullable(cart.region_id),
+    sales_channel_id: nullable(cart.sales_channel_id),
+    email: nullable(cart.email) || null,
+    items: [
+      ...[...merged].map(([variant_id, line]) => ({ variant_id, ...line })),
+      ...free,
+    ],
+    proposed_items: proposed.map((item) => ({
+      variant_id: item.variant_id,
+      quantity: Number(item.quantity),
+    })),
+    total: null,
+  });
+}
+
+/** Read-only policy check of a Company Cart mutation; skipped without validators. */
+export async function validateCartItemsPurchase(
+  scope: Scope,
+  ...args: Parameters<typeof cartItemsPurchaseInput>
+) {
+  const registry = extensionRegistry(scope);
+  if (!registry?.has("validatePurchase")) return;
+  await registry.validatePurchase(cartItemsPurchaseInput(...args), {
+    container: scope as MedusaContainer,
+  });
+}
+
+/** Stable across retries of one placement; never random. */
+export function checkoutIdempotencyKey(cart: Record<string, any>) {
+  const placement = cart.metadata?.b2b_placement;
+  return `manta-checkout:${cart.id}:${
+    typeof placement === "string" && placement ? placement : "native"
+  }`;
+}
+
+/** Same snapshot as `validatePurchase` at checkout, plus native credit lines. */
+export function checkoutPrepareInput(
+  cart: Record<string, any>,
+  purchase: B2BPurchaseInput,
+): B2BCheckoutPrepareInput {
+  return protectedCopy({
+    ...purchase,
+    operation: "cart.complete",
+    credit_lines: (cart.credit_lines ?? []).map((line: any) => ({
+      id: line.id,
+      reference: nullable(line.reference),
+      reference_id: nullable(line.reference_id),
+      amount: Number(line.amount),
+    })),
+    idempotency_key: checkoutIdempotencyKey(cart),
+  });
+}
+
+/** Holds for native completion. Same actor rules as `validateNativeCheckoutPurchase`. */
+export async function prepareNativeCheckout(
+  scope: Scope,
+  cart: Record<string, any>,
+): Promise<{ receipts: B2BCheckoutReceipts; idempotency_key: string } | undefined> {
+  const registry = extensionRegistry(scope);
+  if (!registry?.has("prepareCheckout")) return undefined;
+  const input = checkoutPrepareInput(
+    cart,
+    await nativeCheckoutPurchaseInput(scope, cart),
+  );
+  const receipts = await registry.prepareCheckout(input, {
+    container: scope as MedusaContainer,
+  });
+  return { receipts, idempotency_key: input.idempotency_key };
+}
+
 /** Backend Company order/draft input, built from the prepared (trusted) native input. */
 export function backendPurchaseInput(
   operation: Extract<B2BPurchaseOperation, "order.create" | "draft.create">,
@@ -153,11 +266,11 @@ export async function validateCheckoutPurchase(
   });
 }
 
-/** Authoritative adapter for native completion, including calls bypassing the Company wrapper. */
-export async function validateNativeCheckoutPurchase(
+/** Purchase snapshot of a native completion, including calls bypassing the Company wrapper. */
+async function nativeCheckoutPurchaseInput(
   scope: Scope,
   cart: Record<string, any>,
-) {
+): Promise<B2BPurchaseInput> {
   const service = scope.resolve("b2b_core") as any;
   const [binding] = await service.listCartContexts({ cart_id: cart.id });
   const actor = checkoutActor(cart.id, binding?.company_id);
@@ -167,8 +280,7 @@ export async function validateNativeCheckoutPurchase(
       actor.company_id,
       actor.customer_id,
     );
-    await validateCheckoutPurchase(scope, cart, actor);
-    return;
+    return checkoutPurchaseInput(cart, actor);
   }
   // Cart.customer_id and CartContext.customer_id are historical provenance.
   // A native invocation alone proves no current customer, including for B2C.
@@ -178,14 +290,20 @@ export async function validateNativeCheckoutPurchase(
       ? { company_id: binding.company_id, customer_id: binding.customer_id }
       : null,
   );
-  await validatePurchase(
-    scope,
-    protectedCopy({
-      ...purchase,
-      customer_id: null,
-      actor: { type: "system", id: null, unknown: true },
-    }),
-  );
+  return protectedCopy({
+    ...purchase,
+    customer_id: null,
+    actor: { type: "system", id: null, unknown: true },
+  });
+}
+
+/** Authoritative adapter for native completion, including calls bypassing the Company wrapper. */
+export async function validateNativeCheckoutPurchase(
+  scope: Scope,
+  cart: Record<string, any>,
+) {
+  const input = await nativeCheckoutPurchaseInput(scope, cart);
+  await validatePurchase(scope, input);
 }
 
 /** Adds extension attributes to a Core price/promotion context.

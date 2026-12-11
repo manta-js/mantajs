@@ -30,6 +30,7 @@ import {
 } from "@medusajs/medusa/core-flows";
 import { guardCompanyCartMutation } from "../lib/cart-hold";
 import { cartPricingHook } from "../lib/commercial-hooks";
+import { validateCartItemsPurchase } from "../lib/extension-runtime";
 import {
   deleteCompanyCartItemsWorkflow,
   type CompanyCartInput,
@@ -58,6 +59,30 @@ const b2bCompanyLineItemPricingContextStep = createStep(
     // Resolve from persisted Cart attribution. Caller-provided additional_data
     // must not redirect Company context after the authorization check.
     cartPricingHook({ cart }, { container }),
+);
+
+/** Read-only extension policy on the complete resulting cart, after the Company
+ * guard and under the cart lock, before inventory checks and the line write. */
+const b2bValidateCompanyLineItemPurchaseStep = createStep(
+  "b2b-validate-company-line-item-purchase",
+  async (
+    {
+      input,
+      cart,
+      item,
+    }: { input: UpdateCompanyCartLineItemInput; cart: any; item: any },
+    { container },
+  ) => {
+    const quantity = Number(input.update.quantity ?? item.quantity);
+    await validateCartItemsPurchase(
+      container,
+      cart,
+      { company_id: input.company_id, customer_id: input.customer_id },
+      item.variant_id ? [{ variant_id: item.variant_id, quantity }] : [],
+      { line_id: item.id, quantity },
+    );
+    return new StepResponse(true);
+  },
 );
 
 /** Company-only quantity mutation. Native public steps keep inventory, price
@@ -159,6 +184,8 @@ const b2bUpdateCompanyCartLineItemWorkflow = createWorkflow(
       { remove },
       ({ remove }) => !remove,
     ).then(() => {
+      // Quantity 0 takes the removal branch above: a removal is never refused.
+      b2bValidateCompanyLineItemPurchaseStep({ input, cart, item });
       const inventory = confirmVariantInventoryWorkflow.runAsStep({
         input: {
           sales_channel_id: cart.sales_channel_id,

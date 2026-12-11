@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { enabledFlag, mantaPlugins } from "../src/lib/manta-plugins.ts"
+import { bankTransferModules, enabledFlag, mantaPlugins } from "../src/lib/manta-plugins.ts"
 
 test("Core is the default and optional facade registration is independent", () => {
   assert.deepEqual(mantaPlugins({}).map(plugin => plugin.resolve), ["@mantajs/core"])
@@ -20,4 +20,29 @@ test("plugin and Dashboard flags reject ambiguous values", () => {
   assert.equal(enabledFlag("MANTA_DASHBOARD", "true"), true)
   for (const value of ["", "1", "0", "yes", "TRUE"])
     assert.throws(() => enabledFlag("MANTA_DASHBOARD", value), /true or false/)
+})
+
+test("optional extensions are registered only when their flag is true", () => {
+  const credit = { id: "company-credit" }, bank = { id: "bank-transfer" }
+  const loaded = []
+  const load = id => {
+    loaded.push(id)
+    return { "@mantajs/company-credit/lib/extension": { companyCreditExtension: credit }, "@mantajs/bank-transfer/lib/extension": { bankTransferExtension: bank } }[id]
+  }
+  assert.deepEqual(mantaPlugins({}, load)[0].options.extensions, [])
+  assert.deepEqual(loaded, [])
+  const plugins = mantaPlugins({ MANTA_PURCHASE_RULES: "true", MANTA_COMPANY_CREDIT: "true", MANTA_BANK_TRANSFER: "true" }, load)
+  assert.deepEqual(plugins.map(plugin => plugin.resolve), ["@mantajs/core", "@mantajs/purchase-rules", "@mantajs/company-credit", "@mantajs/bank-transfer"])
+  // Purchase rules registers itself at bootstrap: never passed twice to Core.
+  assert.deepEqual(plugins[0].options.extensions, [credit, bank])
+  assert.throws(() => mantaPlugins({ MANTA_BANK_TRANSFER: "true" }, () => ({})), /does not export bankTransferExtension/)
+  assert.throws(() => mantaPlugins({ MANTA_COMPANY_CREDIT: "yes" }, load), /true or false/)
+})
+
+test("Bank modules follow the Bank flag", () => {
+  assert.deepEqual(bankTransferModules({}), [])
+  const modules = bankTransferModules({ MANTA_BANK_TRANSFER: "true", BANK_TRANSFER_INSTRUCTIONS: "IBAN" })
+  assert.equal(modules[0].resolve, "@mantajs/bank-transfer/modules/bank-transfer")
+  assert.deepEqual(modules[1].options.providers[0].options, { instructions: "IBAN" })
+  assert.equal(modules[1].options.providers[0].id, "bank")
 })

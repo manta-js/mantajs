@@ -4,6 +4,9 @@ import type {
   B2BCommercialInput,
   B2BExtension,
   B2BBuyerGrantInput,
+  B2BCheckoutPrepareInput,
+  B2BCheckoutReceipt,
+  B2BCheckoutReceipts,
   B2BExtensionContext,
   B2BPurchaseInput,
   B2BRegistrationInput,
@@ -41,6 +44,24 @@ export const B2B_RESERVED_CONTEXT_KEYS: readonly string[] = Object.freeze([
 
 const ID = /^[a-z0-9][a-z0-9_.-]{0,99}$/;
 const KEY = /^[a-z][a-z0-9_]{0,63}$/;
+const FEATURE = /^[a-z][a-z0-9_-]{0,63}$/;
+type CheckoutHook = "prepareCheckout" | "completeCheckout" | "compensateCheckout";
+
+/** Receipts cross workflow storage: only plain JSON survives, so refuse anything else. */
+function serializableReceipt(id: string, receipt: unknown): B2BCheckoutReceipt {
+  let copy: unknown;
+  try {
+    copy = JSON.parse(JSON.stringify(receipt));
+  } catch {
+    copy = undefined;
+  }
+  if (copy === undefined || JSON.stringify(copy) !== JSON.stringify(receipt))
+    throw new MedusaError(
+      MedusaError.Types.UNEXPECTED_STATE,
+      `B2B extension "${id}" returned a checkout receipt that is not JSON-serializable`,
+    );
+  return deepFreeze(copy) as B2BCheckoutReceipt;
+}
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
@@ -98,6 +119,26 @@ export class B2BExtensionRegistry {
     }
     if (new Set(keys).size !== keys.length)
       invalid(`B2B extension "${id}" declares a commercial key twice`);
+    const feature = extension.feature;
+    if (feature !== undefined) {
+      if (
+        typeof feature?.key !== "string" ||
+        !FEATURE.test(feature.key) ||
+        typeof feature.label !== "string" ||
+        !feature.label.trim() ||
+        (feature.isEnabled !== undefined && typeof feature.isEnabled !== "function") ||
+        (feature.setEnabled !== undefined && typeof feature.setEnabled !== "function")
+      )
+        invalid(`B2B extension "${id}" feature needs a valid key and label`);
+      if (this.#extensions.some((e) => e.feature?.key === feature.key))
+        invalid(`B2B feature "${feature.key}" is already declared`);
+    }
+    const lifecycle = (["prepareCheckout", "completeCheckout", "compensateCheckout"] as const)
+      .filter((hook) => typeof extension[hook] === "function");
+    if (lifecycle.length && lifecycle.length !== 3)
+      invalid(
+        `B2B extension "${id}" must declare prepareCheckout, completeCheckout and compensateCheckout together`,
+      );
     for (const key of keys) this.#keys.set(key, id);
     this.#extensions.push(
       Object.freeze({ ...extension, commercial_keys: Object.freeze(keys) }),
@@ -119,7 +160,8 @@ export class B2BExtensionRegistry {
       | "validatePurchase"
       | "validateRegistration"
       | "validateBuyerGrant"
-      | "commercialContext",
+      | "commercialContext"
+      | CheckoutHook,
   ) {
     return this.#extensions.some((e) => typeof e[hook] === "function");
   }
@@ -144,6 +186,83 @@ export class B2BExtensionRegistry {
     context: B2BExtensionContext,
   ): Promise<void> {
     await this.#validate("validateBuyerGrant", input, context);
+  }
+
+  /** Holds every lifecycle extension in order. A refusal releases the receipts
+   * already obtained (reverse order) before propagating. */
+  async prepareCheckout(
+    input: B2BCheckoutPrepareInput,
+    context: B2BExtensionContext,
+  ): Promise<B2BCheckoutReceipts> {
+    const receipts: Record<string, B2BCheckoutReceipt> = {};
+    for (const extension of this.#extensions) {
+      if (!extension.prepareCheckout) continue;
+      try {
+        const receipt = await extension.prepareCheckout(
+          protectedCopy(input),
+          context,
+        );
+        receipts[extension.id] = serializableReceipt(
+          extension.id,
+          receipt === undefined ? null : receipt,
+        );
+      } catch (error) {
+        await this.compensateCheckout(receipts, input.idempotency_key, context);
+        if (MedusaError.isMedusaError(error)) throw error;
+        throw new MedusaError(
+          MedusaError.Types.NOT_ALLOWED,
+          `Refused by extension "${extension.id}": ${
+            (error as Error)?.message ?? String(error)
+          }`,
+        );
+      }
+    }
+    return Object.freeze(receipts);
+  }
+
+  /** Commits each receipt; extensions without a receipt are skipped. */
+  async completeCheckout(
+    receipts: B2BCheckoutReceipts,
+    orderId: string,
+    idempotencyKey: string,
+    context: B2BExtensionContext,
+  ): Promise<void> {
+    for (const extension of this.#extensions) {
+      if (!extension.completeCheckout || !(extension.id in receipts)) continue;
+      await extension.completeCheckout(
+        protectedCopy({
+          receipt: receipts[extension.id],
+          order_id: orderId,
+          idempotency_key: idempotencyKey,
+        }),
+        context,
+      );
+    }
+  }
+
+  /** Releases exactly the given receipts, reverse order. Every release is
+   * attempted; the first failure is rethrown afterwards. */
+  async compensateCheckout(
+    receipts: B2BCheckoutReceipts,
+    idempotencyKey: string,
+    context: B2BExtensionContext,
+  ): Promise<void> {
+    let failure: unknown;
+    for (const extension of [...this.#extensions].reverse()) {
+      if (!extension.compensateCheckout || !(extension.id in receipts)) continue;
+      try {
+        await extension.compensateCheckout(
+          protectedCopy({
+            receipt: receipts[extension.id],
+            idempotency_key: idempotencyKey,
+          }),
+          context,
+        );
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+    if (failure) throw failure;
   }
 
   async #validate(

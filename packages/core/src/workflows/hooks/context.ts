@@ -27,8 +27,21 @@ import { applyCompanyOrderContact } from "../../lib/order-contact";
 import { cartPricingHook as priceHook } from "../../lib/commercial-hooks";
 import {
   extensionRegistry,
+  prepareNativeCheckout,
   validateNativeCheckoutPurchase,
 } from "../../lib/extension-runtime";
+import type { B2BCheckoutReceipts } from "../../extensions/types";
+
+type CheckoutHold = { receipts: B2BCheckoutReceipts; idempotency_key: string };
+/** Releases exactly the receipts obtained by this run (rollback of native checkout). */
+async function releaseCheckout(hold: CheckoutHold | undefined, container: any) {
+  if (!hold) return;
+  await extensionRegistry(container)?.compensateCheckout(
+    hold.receipts,
+    hold.idempotency_key,
+    { container },
+  );
+}
 /** Server-written placement name; the attribution binds it in its transaction. */
 const placementOf = (metadata?: Record<string, unknown> | null) =>
   typeof metadata?.b2b_placement === "string" ? metadata.b2b_placement : null;
@@ -69,6 +82,7 @@ completeCartWorkflow.hooks.validate(
     const [binding] = await core(container).listCartContexts({
       cart_id: cart.id,
     });
+    const registry = extensionRegistry(container);
     if (binding || cart.metadata?.b2b_context) {
       // Runs under the native cart_id lock, also for processPayment completions.
       // A replay whose order already exists keeps returning it; a held Cart has no order.
@@ -83,15 +97,26 @@ completeCartWorkflow.hooks.validate(
         await container
           .resolve("b2b_company_payment_options")
           .assertCartAllowed(await getCart(container, cart.id));
-    } else if (extensionRegistry(container)?.has("validatePurchase")) {
-      if (!(await cartHasOrder(container, cart)))
-        await validateNativeCheckoutPurchase(
-          container,
-          await getCart(container, cart.id),
-        );
+    } else if (
+      registry?.has("validatePurchase") ||
+      registry?.has("prepareCheckout")
+    ) {
+      if (await cartHasOrder(container, cart)) return new StepResponse();
+      await validateNativeCheckoutPurchase(
+        container,
+        await getCart(container, cart.id),
+      );
     }
-    return new StepResponse();
+    // Last step before native order writes: every validation above has passed.
+    if (!registry?.has("prepareCheckout")) return new StepResponse();
+    const hold = await prepareNativeCheckout(
+      container,
+      await getCart(container, cart.id),
+    );
+    return new StepResponse(undefined, hold);
   },
+  async (hold: CheckoutHold | undefined, { container }: any) =>
+    releaseCheckout(hold, container),
 );
 // Medusa2.22.x internal hook is isolated here; pinned consumer tests qualify this adapter.
 (completeCartWorkflow.hooks as any).orderCreated(
@@ -100,7 +125,8 @@ completeCartWorkflow.hooks.validate(
     const [ctx] = await core(container).listCartContexts({ cart_id });
     if (!ctx) {
       if (cart.metadata?.b2b_context) fail("Business attribution is missing");
-      return;
+      const hold = await commitCheckout(container, cart, order_id);
+      return new StepResponse(undefined, { hold });
     }
     const company = await core(container).retrieveCompany(ctx.company_id);
     const actor = checkoutActor(cart_id, ctx.company_id);
@@ -125,25 +151,53 @@ completeCartWorkflow.hooks.validate(
         contact_email: cart.email,
       },
     });
+    let hold: CheckoutHold | undefined;
     try {
       await prepareSalesOrder(container, order_id, ctx.company_id, cart, {
         type: actor ? "customer" : "system",
         id: actor?.customer_id,
       });
+      hold = await commitCheckout(container, cart, order_id);
     } catch (error) {
       if (attached.created)
         await core(container).deleteOrderContexts(attached.context.id);
       throw error;
     }
-    return new StepResponse(
-      undefined,
-      attached.created ? attached.context.id : undefined,
-    );
+    return new StepResponse(undefined, {
+      context_id: attached.created ? attached.context.id : undefined,
+      hold,
+    });
   },
-  async (id: string | undefined, { container }: any) => {
-    if (id) await core(container).deleteOrderContexts(id);
+  async (
+    data: { context_id?: string; hold?: CheckoutHold } | undefined,
+    { container }: any,
+  ) => {
+    await releaseCheckout(data?.hold, container);
+    if (data?.context_id)
+      await core(container).deleteOrderContexts(data.context_id);
   },
 );
+
+/** After attribution: obtain the same receipts again by the stable key (the
+ * contract forbids a second hold) and commit them to the created order. A
+ * failure here rolls back the native checkout, whose validate compensation
+ * releases the hold. */
+async function commitCheckout(
+  container: any,
+  cart: Record<string, any>,
+  orderId: string,
+): Promise<CheckoutHold | undefined> {
+  if (!extensionRegistry(container)?.has("prepareCheckout")) return undefined;
+  const hold = await prepareNativeCheckout(container, cart);
+  if (!hold) return undefined;
+  await extensionRegistry(container)!.completeCheckout(
+    hold.receipts,
+    orderId,
+    hold.idempotency_key,
+    { container },
+  );
+  return hold;
+}
 createOrderWorkflow.hooks.orderCreated(
   async ({ order, additional_data }: any, { container }: any) => {
     const ctx = additional_data?.b2b;
