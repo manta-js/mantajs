@@ -460,6 +460,11 @@ export default defineMiddlewares({
       middlewares: [authorize([{ resource: "order", operation: "create" }])],
     },
     {
+      matcher: "/admin/b2b/commerce-context",
+      method: ["GET"],
+      middlewares: [authorize([{ resource: "customer", operation: "read" }])],
+    },
+    {
       matcher: "/admin/b2b/settings/commerce",
       method: ["GET"],
       middlewares: [authorize([{ resource: "store", operation: "read" }])],
