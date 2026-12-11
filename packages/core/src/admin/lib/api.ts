@@ -1,3 +1,4 @@
+import { getI18n } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 
 export type Row = Record<string, any> & { id: string };
@@ -76,9 +77,13 @@ export function query(params: Record<string, unknown>) {
       values.set(key, String(value));
   return values.toString();
 }
+const formattingLocale = () => {
+  try { return Intl.getCanonicalLocales(getI18n()?.language || "en")[0] || "en"; }
+  catch { return "en"; }
+};
 export const date = (value?: string | Date) =>
   value
-    ? new Intl.DateTimeFormat("en", {
+    ? new Intl.DateTimeFormat(formattingLocale(), {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -91,5 +96,5 @@ export const personName = (person?: Row) =>
 
 export const money = (value: unknown, currency = "eur") =>
   typeof value === "number"
-    ? new Intl.NumberFormat("en", { style: "currency", currency }).format(value)
+    ? new Intl.NumberFormat(formattingLocale(), { style: "currency", currency }).format(value)
     : "—";

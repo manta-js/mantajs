@@ -17,7 +17,7 @@ const result = await build({
     builder.onResolve({ filter: /sales-scope$/ }, () => ({ path: "sales", namespace: "boundary" }));
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
       args.path === "selection" ? "export async function selectCompanyOrders(...args){globalThis.__nativeExport.calls.push(args);return {orders:globalThis.__nativeExport.pages.shift()||[],count:17,limit:args[2].limit,offset:args[2].offset};} export const companyOrderListInput=()=>({});export const listCompanyOrders=()=>({});"
-      : args.path === "sales" ? "export const currentSalesScope=()=>undefined;export const salesCapability=()=>undefined;export const withSalesFilter=(_scope,filters)=>filters;export const salesCompanySql=()=>undefined;export const enrichSalesContext=(_scope,rows)=>rows;export const hasSalesSelection=()=>false;"
+      : args.path === "sales" ? "export const currentSalesScope=()=>undefined;export const salesCapability=()=>undefined;export const withSalesFilter=(_scope,filters)=>filters;export const salesCompanySql=()=>undefined;export const enrichSalesContext=(_scope,rows)=>rows;export const hasSalesSelection=()=>false;export const salesResourceSql=()=>undefined;"
       : "export const exportScopedOrdersWorkflow=()=>({run:async()=>({})});",
     }));
   } }],

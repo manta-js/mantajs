@@ -124,7 +124,7 @@ const CompaniesPage = () => {
     <div className="flex flex-col gap-y-4">
       {options.error && (
         <ErrorState
-          message="Country, city and currency filters could not be loaded."
+          message={coreLabel("Country, city and currency filters could not be loaded.")}
           retry={options.refresh}
         />
       )}
@@ -132,7 +132,7 @@ const CompaniesPage = () => {
         path="/admin/b2b/companies"
         collection="companies"
         title={coreLabel("Companies")}
-        description="Search by company, employee, email or city. Location filters use the billing address."
+        description={coreLabel("Search by company, employee, email or city. Location filters use the billing address.")}
         columns={columns}
         filters={filters}
         enableSorting

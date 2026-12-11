@@ -60,7 +60,7 @@ const CompanyGroupDetail = () => {
     if (
       !(await prompt({
         title: coreLabel("Remove company"),
-        description: `Remove ${row.name} from this company group? Existing orders keep their prices and discounts.`,
+        description: coreLabel("Remove {{name}} from this company group? Existing orders keep their prices and discounts.", { name: row.name }),
         confirmText: coreLabel("Remove"),
         cancelText: coreLabel("Cancel"),
       }))
@@ -69,7 +69,7 @@ const CompanyGroupDetail = () => {
     try {
       await api(`${base}/companies/${row.id}`, "DELETE");
       setRevision((value) => value + 1);
-      toast.success("Company removed from group");
+      toast.success(coreLabel("Company removed from group"));
     } catch (reason) {
       setError((reason as Error).message);
     }
@@ -119,7 +119,7 @@ const CompanyGroupDetail = () => {
           <Heading>{group.name}</Heading>
           <Text size="small" className="text-ui-fg-subtle">
             {group.description ||
-              "Companies in this group can share commercial conditions."}
+              coreLabel("Companies in this group can share commercial conditions.")}
           </Text>
           <Link
             className="text-sm text-ui-fg-interactive hover:underline"
@@ -145,7 +145,7 @@ const CompanyGroupDetail = () => {
                   !(await prompt({
                     title: coreLabel("Delete company group"),
                     description:
-                      "Remove this group from future price and promotion calculations? Companies and existing orders are preserved.",
+                      coreLabel("Remove this group from future price and promotion calculations? Companies and existing orders are preserved."),
                     confirmText: coreLabel("Delete"),
                     cancelText: coreLabel("Cancel"),
                   }))
@@ -153,7 +153,7 @@ const CompanyGroupDetail = () => {
                   return;
                 try {
                   await api(base, "DELETE");
-                  toast.success("Company group deleted");
+                  toast.success(coreLabel("Company group deleted"));
                   navigate("/b2b/company-groups");
                 } catch (reason) {
                   setError((reason as Error).message);
@@ -216,9 +216,7 @@ const CompanyGroupDetail = () => {
           <Drawer.Content>
             <Drawer.Header>
               <Drawer.Title>{coreLabel("Add companies")}</Drawer.Title>
-              <Drawer.Description>
-                Select companies to add to this commercial audience.
-              </Drawer.Description>
+              <Drawer.Description>{coreLabel("Select companies to add to this commercial audience.")}</Drawer.Description>
             </Drawer.Header>
             <Drawer.Body>
               {error && (
@@ -258,7 +256,7 @@ const CompanyGroupDetail = () => {
                     });
                     setRevision((value) => value + 1);
                     setAdding(false);
-                    toast.success("Companies added to group");
+                    toast.success(coreLabel("Companies added to group"));
                   } catch (reason) {
                     setError((reason as Error).message);
                   } finally {

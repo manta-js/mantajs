@@ -1,4 +1,6 @@
-import { Label, Select, Text } from "@medusajs/ui";
+import { usePermissions } from "@medusajs/dashboard/hooks";
+import { coreLabel } from "../i18n/core-labels";
+import { Input, Label, Select, Text } from "@medusajs/ui";
 import { useEffect } from "react";
 import { useResource } from "../lib/api";
 export function CurrencySelect({
@@ -12,8 +14,10 @@ export function CurrencySelect({
   id: string;
   disabled?: boolean;
 }) {
+  const { hasPermission } = usePermissions();
+  const canReadStore = hasPermission("store:read");
   const { data, loading, error } = useResource(
-    "/admin/stores?fields=*supported_currencies",
+    canReadStore ? "/admin/stores?fields=*supported_currencies" : null,
   );
   const currencies = (data?.stores?.[0]?.supported_currencies || []) as {
     currency_code: string;
@@ -34,15 +38,18 @@ export function CurrencySelect({
   ];
   return (
     <div className="flex flex-col gap-y-2">
-      <Label htmlFor={id}>Currency</Label>
-      <Select
+      <Label htmlFor={id}>{coreLabel("Currency")}</Label>
+      {!canReadStore ? <>
+        <Input id={id} value={value} disabled={disabled} maxLength={3} pattern="[A-Za-z]{3}" autoComplete="off" placeholder="EUR" onChange={event => onChange(event.target.value.toLowerCase())} />
+        <Text size="small" className="text-ui-fg-subtle">{coreLabel("Enter a three-letter currency code.")}</Text>
+      </> : <Select
         value={value || undefined}
         onValueChange={onChange}
         disabled={disabled || loading}
       >
         <Select.Trigger id={id}>
           <Select.Value
-            placeholder={loading ? "Loading currencies…" : "Select currency"}
+            placeholder={loading ? coreLabel("Loading currencies…") : coreLabel("Select currency")}
           />
         </Select.Trigger>
         <Select.Content>
@@ -52,16 +59,14 @@ export function CurrencySelect({
             </Select.Item>
           ))}
         </Select.Content>
-      </Select>
-      {error && (
+      </Select>}
+      {canReadStore && error && (
         <Text size="small" className="text-ui-fg-error">
           {error}
         </Text>
       )}
-      {!loading && !error && !codes.length && (
-        <Text size="small" className="text-ui-fg-subtle">
-          Configure supported currencies in Settings → Store.
-        </Text>
+      {canReadStore && !loading && !error && !codes.length && (
+        <Text size="small" className="text-ui-fg-subtle">{coreLabel("Configure supported currencies in Settings → Store.")}</Text>
       )}
     </div>
   );

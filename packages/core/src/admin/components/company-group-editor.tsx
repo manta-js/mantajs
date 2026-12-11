@@ -27,7 +27,7 @@ export function CompanyGroupEditor({
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (!name.trim()) {
-      setError("Enter the company group name.");
+      setError(coreLabel("Enter the company group name."));
       return;
     }
     setBusy(true);
@@ -38,7 +38,7 @@ export function CompanyGroupEditor({
         "POST",
         { name: name.trim(), description: description.trim() || null },
       );
-      toast.success(group ? "Company group updated" : "Company group created");
+      toast.success(group ? coreLabel("Company group updated") : coreLabel("Company group created"));
       onSaved(company_group);
     } catch (reason) {
       setError((reason as Error).message);
@@ -58,9 +58,7 @@ export function CompanyGroupEditor({
           <Drawer.Title>
             {coreLabel(group ? "Edit company group" : "Create company group")}
           </Drawer.Title>
-          <Drawer.Description>
-            Group companies to target native price lists and promotions.
-          </Drawer.Description>
+          <Drawer.Description>{coreLabel("Group companies to target native price lists and promotions.")}</Drawer.Description>
         </Drawer.Header>
         <Drawer.Body>
           <form

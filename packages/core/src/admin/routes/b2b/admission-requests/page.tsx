@@ -14,7 +14,7 @@ const columns = [
 ];
 const Admissions = () => {
   useCoreLocale();
-  return <RemoteTable title={coreLabel("Access requests")} description="Review company details before granting professional access. Approval adds the applicant to the company as an active buyer." path="/admin/b2b/admission-requests" collection="admission_requests" columns={columns} pageSize={20} enableSearch={false} />;
+  return <RemoteTable title={coreLabel("Access requests")} description={coreLabel("Review company details before granting professional access. Approval adds the applicant to the company as an active buyer.")} path="/admin/b2b/admission-requests" collection="admission_requests" columns={columns} pageSize={20} enableSearch={false} />;
 };
 const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><Admissions /></PermissionGuard>;
 export default GuardedPage;

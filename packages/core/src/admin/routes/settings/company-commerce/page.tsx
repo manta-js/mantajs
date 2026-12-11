@@ -10,7 +10,7 @@ import { api } from "../../../lib/api";
 type CommerceMode = "mixed" | "b2b_only";
 const readMode = (result: { commerce?: { mode?: unknown } }): CommerceMode => {
   const mode = result.commerce?.mode;
-  if (mode !== "mixed" && mode !== "b2b_only") throw new Error("The saved commerce mode is unavailable. Reload the settings.");
+  if (mode !== "mixed" && mode !== "b2b_only") throw new Error(coreLabel("The saved commerce mode is unavailable. Reload the settings."));
   return mode;
 };
 const CompanyCommerce = () => {
@@ -50,23 +50,23 @@ const CompanyCommerce = () => {
   return <div className="flex flex-col gap-y-4"><Container className="divide-y p-0">
     <div className="px-6 py-4">
       <Heading level="h1">{coreLabel("Commerce")}</Heading>
-      <Text size="small" className="text-ui-fg-subtle">Choose who can buy from your store.</Text>
+      <Text size="small" className="text-ui-fg-subtle">{coreLabel("Choose who can buy from your store.")}</Text>
     </div>
     <div className="px-6 py-4">
-    {loading && <Text role="status">Loading commerce settings…</Text>}
+    {loading && <Text role="status">{coreLabel("Loading commerce settings…")}</Text>}
     {loadError && <><Text role="alert">{loadError}</Text><Button variant="secondary" disabled={loading} onClick={() => setRevision(value => value + 1)}>{coreLabel("Retry settings")}</Button></>}
     {!loading && !loadError && persisted && <>
-      <RadioGroup className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Store commerce mode" value={mode ?? persisted} disabled={!canUpdate || saving} onValueChange={value => { if (value === "mixed" || value === "b2b_only") { setMode(value); setSaved(false); } }}>
-        <RadioGroup.ChoiceBox value="b2b_only" label={coreLabel("B2B only")} description="Only approved company members can buy." />
-        <RadioGroup.ChoiceBox value="mixed" label={coreLabel("B2B + B2C")} description="Sell to both individuals and company members." />
+      <RadioGroup className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label={coreLabel("Store commerce mode")} value={mode ?? persisted} disabled={!canUpdate || saving} onValueChange={value => { if (value === "mixed" || value === "b2b_only") { setMode(value); setSaved(false); } }}>
+        <RadioGroup.ChoiceBox value="b2b_only" label={coreLabel("B2B only")} description={coreLabel("Only approved company members can buy.")} />
+        <RadioGroup.ChoiceBox value="mixed" label={coreLabel("B2B + B2C")} description={coreLabel("Sell to both individuals and company members.")} />
       </RadioGroup>
-      <Text size="small" className="mt-4 text-ui-fg-subtle">Customers can still sign in, request company access and accept team invitations in either mode.</Text>
+      <Text size="small" className="mt-4 text-ui-fg-subtle">{coreLabel("Customers can still sign in, request company access and accept team invitations in either mode.")}</Text>
       {saveError && <Text role="alert">{saveError}</Text>}
-      {saved && <Text role="status">Commerce settings saved.</Text>}
+      {saved && <Text role="status">{coreLabel("Commerce settings saved.")}</Text>}
     </>}
     </div>
     <div className="flex justify-end px-6 py-4"><Button hidden={!canUpdate} size="small" disabled={loading || !!loadError || saving || !mode || mode === persisted} isLoading={saving} onClick={() => void save()}>{coreLabel("Save")}</Button></div>
-  </Container><PermissionGuard permission="b2b_company:read"><Container className="divide-y p-0"><div className="px-6 py-4"><Heading level="h2">{coreLabel("Company access")}</Heading><Text size="small" className="text-ui-fg-subtle">Manage company registration and invitations to join a team.</Text></div><div className="px-6 py-4"><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Manage company access")}</Link></Button></div></Container></PermissionGuard></div>;
+  </Container><PermissionGuard permission="b2b_company:read"><Container className="divide-y p-0"><div className="px-6 py-4"><Heading level="h2">{coreLabel("Company access")}</Heading><Text size="small" className="text-ui-fg-subtle">{coreLabel("Manage company registration and invitations to join a team.")}</Text></div><div className="px-6 py-4"><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Manage company access")}</Link></Button></div></Container></PermissionGuard></div>;
 };
 const GuardedPage = () => <PermissionGuard permission="store:read"><CompanyCommerce /></PermissionGuard>;
 export default GuardedPage;

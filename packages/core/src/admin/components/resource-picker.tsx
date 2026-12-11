@@ -1,3 +1,4 @@
+import { coreLabel } from "../i18n/core-labels";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Label, Text } from "@medusajs/ui";
 import { Combobox } from "./native-combobox";
@@ -59,7 +60,7 @@ export function ResourcePicker({
           const ids = Array.isArray(value) ? value : value ? [value] : [];
           onChange(ids.flatMap((id) => rows.has(id) ? [rows.get(id)!] : []));
         }}
-        placeholder={`Select ${label.toLowerCase()}`}
+        placeholder={coreLabel("Select {{name}}", { name: label.toLowerCase() })}
         displayMode="chips"
         allowClear
         fetchNextPage={
@@ -67,10 +68,10 @@ export function ResourcePicker({
             ? () => setPage((value) => value + 1) : undefined
         }
         isFetchingNextPage={searching || resource.loading}
-        noResultsPlaceholder={searching || resource.loading ? "Loading…" : `No ${label.toLowerCase()} found.`}
+        noResultsPlaceholder={searching || resource.loading ? coreLabel("Loading…") : coreLabel("No {{name}} found.", { name: label.toLowerCase() })}
       />
       {resource.error && <ErrorState message={resource.error} retry={resource.refresh} />}
-      {resource.loading && <Text size="small" role="status">Loading {label.toLowerCase()}…</Text>}
+      {resource.loading && <Text size="small" role="status">{coreLabel("Loading {{name}}…", { name: label.toLowerCase() })}</Text>}
     </div>
   );
 }

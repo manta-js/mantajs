@@ -39,7 +39,7 @@ const CompanyGroups = () => {
     <div className="flex flex-col gap-y-4">
       <RemoteTable
         title={coreLabel("Company groups")}
-        description="Group companies to target price lists and promotions."
+        description={coreLabel("Group companies to target price lists and promotions.")}
         path="/admin/b2b/company-groups"
         collection="company_groups"
         columns={columns}

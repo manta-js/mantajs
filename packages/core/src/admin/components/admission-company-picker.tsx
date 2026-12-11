@@ -1,3 +1,4 @@
+import { coreLabel } from "../i18n/core-labels";
 import { useEffect, useState } from "react";
 import { Text } from "@medusajs/ui";
 import { Combobox } from "./native-combobox";
@@ -18,7 +19,7 @@ export function AdmissionCompanyPicker({ id, value, onChange, disabled = false }
     setOptions(previous => offset ? [...new Map([...previous, ...next].map(row => [row.value, row])).values()] : next);
   }, [data, offset]);
   return <>
-    <Combobox id={id} disabled={disabled} value={value} onChange={(next?: string) => { const option = options.find(row => row.value === next); if (option) setSelected([option]); onChange(next || ""); }} options={options} selectedOptions={selected} searchValue={search} onSearchValueChange={text => { setSearch(text); setOffset(0); setOptions([]); }} fetchNextPage={data && offset + 20 < data.count ? () => setOffset(previous => previous + 20) : undefined} isFetchingNextPage={loading} allowClear placeholder="Search companies" />
+    <Combobox id={id} disabled={disabled} value={value} onChange={(next?: string) => { const option = options.find(row => row.value === next); if (option) setSelected([option]); onChange(next || ""); }} options={options} selectedOptions={selected} searchValue={search} onSearchValueChange={text => { setSearch(text); setOffset(0); setOptions([]); }} fetchNextPage={data && offset + 20 < data.count ? () => setOffset(previous => previous + 20) : undefined} isFetchingNextPage={loading} allowClear placeholder={coreLabel("Search companies")} />
     {error && <Text role="alert">{error}</Text>}
   </>;
 }

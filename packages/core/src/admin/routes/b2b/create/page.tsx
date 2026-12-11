@@ -38,11 +38,11 @@ const CreateCompany = () => {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const validation = !name.trim()
-      ? "Enter the company name."
+      ? coreLabel("Enter the company name.")
       : !/^[a-z0-9][a-z0-9-]{0,99}$/.test(slug)
-        ? "Use lowercase letters, numbers and hyphens for the identifier."
+        ? coreLabel("Use lowercase letters, numbers and hyphens for the identifier.")
         : !currency
-          ? "Select a currency."
+          ? coreLabel("Select a currency.")
           : addressError(address);
     if (validation) {
       setError(validation);
@@ -62,7 +62,7 @@ const CreateCompany = () => {
           label: "Billing",
         },
       });
-      toast.success("Company created");
+      toast.success(coreLabel("Company created"));
       navigate(`/b2b/companies/${result.company.id}`, { replace: true });
     } catch (value) {
       setError((value as Error).message);
@@ -87,23 +87,16 @@ const CreateCompany = () => {
             <FocusModal.Title asChild>
               <span className="sr-only">{coreLabel("Create company")}</span>
             </FocusModal.Title>
-            <FocusModal.Description className="sr-only">
-              Create a company and its billing address.
-            </FocusModal.Description>
+            <FocusModal.Description className="sr-only">{coreLabel("Create a company and its billing address.")}</FocusModal.Description>
           </FocusModal.Header>
           <FocusModal.Body className="flex flex-1 flex-col items-center overflow-y-auto px-6 py-16">
             <div className="flex w-full max-w-[720px] flex-col gap-y-8">
               <div>
                 <Heading>{coreLabel("Create company")}</Heading>
-                <Text size="small" className="text-ui-fg-subtle">
-                  Add the company details and its billing address. Employees and
-                  shipping addresses can be added afterwards.
-                </Text>
+                <Text size="small" className="text-ui-fg-subtle">{coreLabel("Add the company details and its billing address. Employees and shipping addresses can be added afterwards.")}</Text>
               </div>
               {portfolio.context?.profile?.active && (
-                <Text size="small" className="text-ui-fg-subtle">
-                  This company will be added to your portfolio.
-                </Text>
+                <Text size="small" className="text-ui-fg-subtle">{coreLabel("This company will be added to your portfolio.")}</Text>
               )}
               {error && (
                 <Text role="alert" size="small" className="text-ui-fg-error">
@@ -145,9 +138,7 @@ const CreateCompany = () => {
                         setSlug(event.target.value);
                       }}
                     />
-                    <Text size="xsmall" className="text-ui-fg-subtle">
-                      A unique identifier, such as atelier-rivage.
-                    </Text>
+                    <Text size="xsmall" className="text-ui-fg-subtle">{coreLabel("A unique identifier, such as atelier-rivage.")}</Text>
                   </div>
                   <CurrencySelect
                     value={currency}
@@ -156,7 +147,7 @@ const CreateCompany = () => {
                     disabled={busy}
                   />
                   <div className="flex flex-col gap-y-2">
-                    <Label htmlFor="company-vat-number">VAT number (optional)</Label>
+                    <Label htmlFor="company-vat-number">{coreLabel("VAT number (optional)")}</Label>
                     <Input
                       id="company-vat-number"
                       value={vatNumber}
@@ -170,9 +161,7 @@ const CreateCompany = () => {
               <section className="flex flex-col gap-y-4">
                 <div>
                   <Heading level="h2">{coreLabel("Billing address")}</Heading>
-                  <Text size="small" className="text-ui-fg-subtle">
-                    One billing address per company.
-                  </Text>
+                  <Text size="small" className="text-ui-fg-subtle">{coreLabel("One billing address per company.")}</Text>
                 </div>
                 <AddressForm
                   value={address}

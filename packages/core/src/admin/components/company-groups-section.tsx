@@ -23,7 +23,7 @@ export function CompanyGroupsSection({ companyId, refreshKey = 0 }: { companyId:
       path={`/admin/b2b/company-groups?company_id=${encodeURIComponent(companyId)}`}
       collection="company_groups"
       title={coreLabel("Company groups")}
-      description="Commercial groups this company belongs to."
+      description={coreLabel("Commercial groups this company belongs to.")}
       columns={columns}
       enableSorting
       refreshKey={refreshKey}

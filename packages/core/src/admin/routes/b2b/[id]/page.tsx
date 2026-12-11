@@ -101,10 +101,7 @@ function AddressEditor({
         </Text>
       )}
       {billing && (
-        <Text size="small" className="text-ui-fg-subtle">
-          This is the company’s only billing address. Updating it does not
-          change addresses on existing orders.
-        </Text>
+        <Text size="small" className="text-ui-fg-subtle">{coreLabel("This is the company’s only billing address. Updating it does not change addresses on existing orders.")}</Text>
       )}
       <fieldset disabled={busy}>
         <AddressForm
@@ -145,7 +142,7 @@ function CompanyEditor({
           !/^[a-z]{3}$/.test(currency)
         ) {
           setError(
-            "Enter a company name, a valid identifier and a three-letter currency code.",
+            coreLabel("Enter a company name, a valid identifier and a three-letter currency code."),
           );
           return;
         }
@@ -193,7 +190,7 @@ function CompanyEditor({
         disabled={busy}
       />
       <div className="flex flex-col gap-y-2">
-        <Label htmlFor="edit-company-vat-number">VAT number (optional)</Label>
+        <Label htmlFor="edit-company-vat-number">{coreLabel("VAT number (optional)")}</Label>
         <Input
           id="edit-company-vat-number"
           value={vatNumber}
@@ -240,7 +237,7 @@ const CompanyDetail = () => {
     try {
       await fn();
       refresh();
-      toast.success(message);
+      toast.success(coreLabel(message));
       if (close) setModal(null);
     } catch (reason) {
       toast.error((reason as Error).message);
@@ -252,13 +249,13 @@ const CompanyDetail = () => {
   const remove = async (path: string, title: string, description: string) => {
     const confirmed = await prompt({
       title: coreLabel(title),
-      description,
+      description: coreLabel(description),
       confirmText: coreLabel("Remove"),
       cancelText: coreLabel("Cancel"),
     });
     if (confirmed) {
       try {
-        await perform(() => api(path, "DELETE"), "Removed", false);
+        await perform(() => api(path, "DELETE"), coreLabel("Removed"), false);
       } catch {}
     }
   };
@@ -303,7 +300,7 @@ const CompanyDetail = () => {
                       void remove(
                         base + "/buyers/" + row.original.customer_id,
                         "Remove buyer?",
-                        "This person will lose access to this company. Their personal account and other companies are preserved.",
+                        coreLabel("This person will lose access to this company. Their personal account and other companies are preserved."),
                       ),
                   }] : []),
                 ],
@@ -349,8 +346,8 @@ const CompanyDetail = () => {
                     onClick: () =>
                       void remove(
                         base + "/addresses/" + row.original.id,
-                        "Delete shipping address?",
-                        "Existing order addresses will be preserved.",
+                        coreLabel("Delete shipping address?"),
+                        coreLabel("Existing order addresses will be preserved."),
                       ),
                   },
                 ],
@@ -396,9 +393,7 @@ const CompanyDetail = () => {
             <div className="flex items-center justify-between gap-4 px-6 py-4">
               <div>
                 <Heading>{company.name}</Heading>
-                <Text size="small" className="text-ui-fg-subtle">
-                  B2B company
-                </Text>
+                <Text size="small" className="text-ui-fg-subtle">{coreLabel("B2B company")}</Text>
               </div>
               <div className="flex items-center gap-2">
                 <StatusBadge
@@ -426,8 +421,8 @@ const CompanyDetail = () => {
                                   ? "Suspend company?"
                                   : "Activate company?",
                                 description: suspended
-                                  ? "Employees will not be able to purchase for this company until it is activated again."
-                                  : "Employees will be able to purchase for this company again.",
+                                  ? coreLabel("Employees will not be able to purchase for this company until it is activated again.")
+                                  : coreLabel("Employees will be able to purchase for this company again."),
                                 confirmText: coreLabel(suspended ? "Suspend" : "Activate"),
                                 cancelText: coreLabel("Cancel"),
                               })
@@ -441,8 +436,8 @@ const CompanyDetail = () => {
                                         : "active",
                                     }),
                                   suspended
-                                    ? "Company suspended"
-                                    : "Company activated",
+                                    ? coreLabel("Company suspended")
+                                    : coreLabel("Company activated"),
                                   false,
                                 );
                               } catch {}
@@ -456,7 +451,7 @@ const CompanyDetail = () => {
               </div>
             </div>
             <SectionRow title={coreLabel("Identifier")} value={company.slug} />
-            <SectionRow title={coreLabel("VAT number")} value={company.metadata?.vat_number || "Not supplied"} />
+            <SectionRow title={coreLabel("VAT number")} value={company.metadata?.vat_number || coreLabel("Not supplied")} />
             <SectionRow
               title={coreLabel("Currency")}
               value={String(company.currency_code).toUpperCase()}
@@ -467,7 +462,7 @@ const CompanyDetail = () => {
             path={base + "/buyers"}
             collection="buyers"
             title={coreLabel("Buyers")}
-            description="Customers authorized to purchase for this company."
+            description={coreLabel("Customers authorized to purchase for this company.")}
             columns={employeeColumns}
             refreshKey={revision}
             actions={
@@ -497,13 +492,13 @@ const CompanyDetail = () => {
             path={base + "/invitations"}
             collection="invitations"
             title={coreLabel("Team invitations")}
-            description="People who have been invited to join this company. Invitations and active memberships are tracked separately."
+            description={coreLabel("People who have been invited to join this company. Invitations and active memberships are tracked separately.")}
             pageSize={20}
             enableSearch={false}
             refreshKey={revision}
             columns={[
               column.accessor("email", { header: () => coreLabel("Email") }),
-              column.display({ id: "issuer", header: () => coreLabel("Issued by"), cell: ({ row }) => <div><Text size="small">{row.original.issuer?.name || row.original.issuer?.email || "Unknown issuer"}</Text><Text size="small" className="text-ui-fg-subtle">{coreLabel(row.original.issuer?.type === "merchant" ? "Merchant" : row.original.issuer?.type === "company_member" ? "Company member" : "Unknown issuer")}</Text></div> }),
+              column.display({ id: "issuer", header: () => coreLabel("Issued by"), cell: ({ row }) => <div><Text size="small">{row.original.issuer?.name || row.original.issuer?.email || coreLabel("Unknown issuer")}</Text><Text size="small" className="text-ui-fg-subtle">{coreLabel(row.original.issuer?.type === "merchant" ? "Merchant" : row.original.issuer?.type === "company_member" ? "Company member" : "Unknown issuer")}</Text></div> }),
               column.accessor("status", { header: () => coreLabel("Invitation"), cell: ({ getValue }) => <StatusBadge color={getValue() === "accepted" ? "green" : getValue() === "pending" ? "orange" : getValue() === "revoked" ? "red" : "grey"}>{coreLabel(({ pending: "Pending", accepted: "Accepted", revoked: "Revoked", expired: "Expired" } as Record<string, string>)[String(getValue())] || "Unknown")}</StatusBadge> }),
               column.accessor("created_at", { header: () => coreLabel("Created"), cell: ({ getValue }) => date(getValue()) }),
               column.accessor("expires_at", { header: () => coreLabel("Expires"), cell: ({ getValue }) => date(getValue()) }),
@@ -514,7 +509,7 @@ const CompanyDetail = () => {
             path={base + "/addresses?kind=shipping"}
             collection="addresses"
             title={coreLabel("Shipping addresses")}
-            description="Delivery locations shared by this company’s employees."
+            description={coreLabel("Delivery locations shared by this company’s employees.")}
             columns={addressColumns}
             refreshKey={revision}
             enableSearch={false}
@@ -582,7 +577,7 @@ const CompanyDetail = () => {
                 onSubmit={(value) =>
                   perform(
                     () => api(base, "POST", value),
-                    "Company updated",
+                    coreLabel("Company updated"),
                   ).then(() => {
                     revalidator.revalidate();
                   })
@@ -613,10 +608,10 @@ const CompanyDetail = () => {
                             { ...value, kind: "shipping" },
                           ),
                     modal.kind === "billing"
-                      ? "Billing address updated"
+                      ? coreLabel("Billing address updated")
                       : modal.address
-                        ? "Shipping address updated"
-                        : "Shipping address added",
+                        ? coreLabel("Shipping address updated")
+                        : coreLabel("Shipping address added"),
                   ).then(() => {})
                 }
               />
@@ -653,13 +648,11 @@ const CompanyDetail = () => {
                       () => api(base + "/buyers", "POST", {
                         customer_id: buyerSelection[0].id,
                       }),
-                      "Buyer added",
+                      coreLabel("Buyer added"),
                     );
                   } catch {}
                 }}
-              >
-                Add customer
-              </Button>
+              >{coreLabel("Add customer")}</Button>
             )}
             {!isPicker && (
               <Button
@@ -694,7 +687,7 @@ export async function loader({
 export const handle = {
   breadcrumb: (match: UIMatch<CompanyLoaderData>) => (
     <span aria-current="page">
-      {match.loaderData?.company.name || "Company"}
+      {match.loaderData?.company.name || coreLabel("Company")}
     </span>
   ),
   seo: (match: UIMatch<CompanyLoaderData>) => ({

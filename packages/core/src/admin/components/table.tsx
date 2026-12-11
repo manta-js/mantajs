@@ -37,9 +37,7 @@ export function ErrorState({
       <Text size="small" className="text-ui-fg-error">
         {message}
       </Text>
-      <Button size="small" variant="secondary" onClick={retry}>
-        Retry
-      </Button>
+      <Button size="small" variant="secondary" onClick={retry}>{coreLabel("Retry")}</Button>
     </div>
   );
 }
@@ -251,8 +249,8 @@ export function RemoteTable({
             <DataTable.Table
               emptyState={{
                 empty: {
-                  heading: `No ${title.toLowerCase()} yet`,
-                  description: `New ${title.toLowerCase()} will appear here.`,
+                  heading: coreLabel("No {{name}} yet", { name: coreLabel(title).toLowerCase() }),
+                  description: coreLabel("New {{name}} will appear here.", { name: coreLabel(title).toLowerCase() }),
                 },
                 filtered: {
                   heading: coreLabel("No results"),
