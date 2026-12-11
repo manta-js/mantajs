@@ -2,7 +2,7 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import { invitationEmailContent } from "../src/emails";
+import { invitationEmailContent, invitationEmailFrom } from "../src/emails";
 import { ResendNotificationProvider } from "../src/notification-resend/service";
 import { deliverCompanyInvitation } from "../src/lib/admission-api";
 import resendModule from "../src/notification-resend";
@@ -64,4 +64,12 @@ test("optional Resend provider maps rendered content and stable native notificat
     await assert.rejects(provider.send({ ...notification, content: undefined }), /rendered content/);
     await assert.rejects(provider.send({ ...notification, content: { subject: "Injected\r\nBcc: other", html: "<p>Hello</p>" } }), /rendered content/);
   } finally { globalThis.fetch = original; }
+});
+
+test("Cloud sender is explicit, validated, and does not use Resend credentials implicitly", () => {
+  assert.equal(invitationEmailFrom({}), undefined);
+  assert.equal(invitationEmailFrom({ RESEND_FROM_EMAIL: "resend@example.test" }), undefined);
+  assert.equal(invitationEmailFrom({ MANTA_EMAIL_FROM: "Shop <shop@example.test>" }), "Shop <shop@example.test>");
+  for (const from of ["bad", " shop@example.test", "shop@example.test\r\nBcc: other@example.test", "https://example.test"])
+    assert.throws(() => invitationEmailFrom({ MANTA_EMAIL_FROM: from }), /MANTA_EMAIL_FROM/);
 });

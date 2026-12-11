@@ -23,3 +23,12 @@ export function CompanyInvitationEmail({ companyName, invitationUrl, expiresAt }
 export async function invitationEmailContent(input: Parameters<typeof CompanyInvitationEmail>[0]) {
   return { subject: subject(`Invitation to join ${input.companyName}`), html: "<!DOCTYPE html>" + renderToStaticMarkup(h(CompanyInvitationEmail, input)) };
 }
+
+/** Optional verified Cloud sender; omission preserves Cloud's organization sender. */
+export function invitationEmailFrom(env: Readonly<Record<string, string | undefined>> = process.env): string | undefined {
+  const from = env.MANTA_EMAIL_FROM;
+  if (from === undefined || from === "") return undefined;
+  if (from !== from.trim() || /[\u0000-\u001f\u007f]/.test(from) || !/^[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(from) && !/^[^<>]+<[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+>$/.test(from))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "MANTA_EMAIL_FROM must be a sender email or Name <email> without control characters");
+  return from;
+}
