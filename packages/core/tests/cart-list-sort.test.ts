@@ -41,3 +41,18 @@ test("explicit Cart sort uses actual Cart timestamps and retains Company/portfol
 test("Cart sorting refuses nonpersisted Total and arbitrary SQL before resolving a database",async()=>{
   for(const order of ["total","-total","created_at desc; drop table cart"]){const h=harness({order});await assert.rejects(cartsCollection(h.req,h.res));assert.equal(h.calls.length,0);}
 });
+
+test("explicit Cart sort fails closed when a selected portfolio capability is unavailable",async()=>{
+  const h=harness({order:"-updated_at"});
+  h.req.scope.hasRegistration=(key:string)=>key===SALES_SCOPE_KEY;
+  await cartsCollection(h.req,h.res);
+  assert.ok(h.calls.some(c=>c.method==="whereRaw"&&c.args[0]==="false"));
+  assert.deepEqual(h.res.value.carts,[]);
+});
+test("Cart search treats SQL wildcard characters as literal text",async()=>{
+  const h=harness({order:"-updated_at",q:"%_"});
+  await cartsCollection(h.req,h.res);
+  const search=h.calls.find(c=>c.method==="whereRaw"&&c.args[0].includes("buyer.first_name"));
+  assert.ok(search);
+  assert.ok(search.args[1].every((value:string)=>value==="%\\%\\_%"));
+});

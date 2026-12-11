@@ -1,4 +1,4 @@
-import { enrichSalesContext, withSalesFilter, salesCompanySql } from "../sales-scope";
+import { enrichSalesContext, withSalesFilter, salesCompanySql, hasSalesSelection } from "../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -107,7 +107,7 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
   );
   filters[live.toString()] = [];
   if (input.q) {
-    const term = `%${input.q}%`;
+    const term = `%${input.q.replace(/[\\%_]/g, "\\$&")}%`;
     const predicate = raw(
       (alias) =>
         `(${alias}.cart_id ilike ? or exists (select 1 from b2b_company company where company.id = ${alias}.company_id and company.deleted_at is null and company.name ilike ?) or exists (
@@ -132,8 +132,9 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
     if (input.company_id) selected.where("ctx.company_id", input.company_id);
     const portfolio = salesCompanySql(req.scope, "ctx.company_id");
     if (portfolio) selected.whereRaw(portfolio.sql, portfolio.bindings as any[]);
+    else if (hasSalesSelection(req.scope)) selected.whereRaw("false");
     if (input.q) {
-      const term = `%${input.q}%`;
+      const term = `%${input.q.replace(/[\\%_]/g, "\\$&")}%`;
       selected.whereRaw(`(ctx.cart_id ilike ? or exists (select 1 from b2b_company company where company.id=ctx.company_id and company.deleted_at is null and company.name ilike ?) or exists (
         select 1 from customer buyer where buyer.id=c.customer_id and buyer.deleted_at is null and (
           buyer.email ilike ? or buyer.first_name ilike ? or buyer.last_name ilike ? or concat_ws(' ',buyer.first_name,buyer.last_name) ilike ?

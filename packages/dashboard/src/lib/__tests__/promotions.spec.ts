@@ -2,8 +2,8 @@ import { HttpTypes } from "@medusajs/types"
 import i18next from "i18next"
 import { describe, expect, it } from "vitest"
 
-// promotionStatusMap resolves its labels through i18n.t at module load, so
-// i18next has to be initialized before the module under test is imported.
+// promotionStatusMap resolves labels through i18n.t when accessed; initialize
+// the host locale before these assertions read the label getters.
 await i18next.init({ lng: "en", fallbackLng: "en", resources: {} })
 
 const { getPromotionStatus, promotionStatusMap, PromotionStatus } =
