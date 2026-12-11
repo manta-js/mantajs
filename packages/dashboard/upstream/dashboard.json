@@ -8768,6 +8768,11 @@
       "manta_sha256": "82ab2fb0ab6df03c33c3532ca753ab49fe76350e3b8358519d68e20734e43778"
     },
     {
+      "path": "hooks/use-order-change-intent.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "1cf9b1d823b02045a9cf2bdcc73278493cb094bffeb1a7e324d908901b75f45a"
+    },
+    {
       "path": "i18n/translations/$schema.json",
       "upstream_sha256": "9793a2791c5229245d63f2a393f9deaf7f7369b05050a180b2bdbc332f2517d7",
       "manta_sha256": "84dcdb824aca349314e4e4b422c21112b16931e69942b455553238ba68eb1d65"
@@ -9051,7 +9056,7 @@
     {
       "path": "routes/orders/order-create-claim/claim-create.tsx",
       "upstream_sha256": "866f705a25f979f85174bc72311552e5b576bcae84dcea1b6bd2a1d3a20ee990",
-      "manta_sha256": "5dd157ad32c43894190981284c1d7297a718f4d1e01b4a5573d4d225e373d8ce"
+      "manta_sha256": "411987b33f351060393325b51af303ca24175c5f2bb573a253540b32d3e6c617"
     },
     {
       "path": "routes/orders/order-create-claim/components/add-claim-items-table/use-claim-item-table-columns.tsx",
@@ -9071,7 +9076,7 @@
     {
       "path": "routes/orders/order-create-edit/order-edit-create.tsx",
       "upstream_sha256": "efb217e1b9363cfe9ab43e6d0282c8c28430060492e3ee4dd918b8a853fff875",
-      "manta_sha256": "10acfbf9c55a7d613bf13e2176cabce0e8fd7b4355111233db9f90aa14154631"
+      "manta_sha256": "cd67e7e2e27a72925965aac943deb9721dc19e75712b978281f11ce5cc3b00b2"
     },
     {
       "path": "routes/orders/order-create-exchange/components/add-exchange-inbound-items-table/use-exchange-item-table-columns.tsx",
@@ -9086,7 +9091,7 @@
     {
       "path": "routes/orders/order-create-exchange/exchange-create.tsx",
       "upstream_sha256": "e362aead79e0c081b6384e3dfa103cb95533287bad7502e9a19f117f9b005d4c",
-      "manta_sha256": "f1f0dbc2b23251a2e9914536d881f6e373ac2d8e32e540e6676555fff151c7f4"
+      "manta_sha256": "af99e440f55f6307fa4bc677eea1b8b2d0b5c9ef3af63640a43208782a84bcbd"
     },
     {
       "path": "routes/orders/order-create-fulfillment/components/order-create-fulfillment-form/order-create-fulfillment-form.tsx",
@@ -9101,7 +9106,7 @@
     {
       "path": "routes/orders/order-create-return/return-create.tsx",
       "upstream_sha256": "60763e2654f71c6fd0241bcaae20cb7dd0377bc3d9d564fc9a44b10b3e3bd793",
-      "manta_sha256": "05ba647e62f5bc5945709ca35f94631837ce3d2b26465a0089c8065954914456"
+      "manta_sha256": "06d5861375aada61d5ebeab6f9f915122b69467d6c486198dd88b865d9c8f706"
     },
     {
       "path": "routes/orders/order-create-shipment/components/order-create-shipment-form/order-create-shipment-form.tsx",
