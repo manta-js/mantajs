@@ -36,9 +36,9 @@ test("merchant sees team issuers, lifecycle, acceptance and delivery state", () 
   const html = render([
     { id: "one", email: "invited@example.test", status: "accepted", expires_at: "expiry", accepted_at: "accepted-date", delivery_status: "sent", delivery_attempts: 1, issuer: { type: "company_member", name: "Alex Buyer", email: "alex@example.test" } },
     { id: "two", email: "other@example.test", status: "pending", expires_at: "expiry", delivery_status: "failed", delivery_attempts: 2, delivery_error: "notification_provider_failed", issuer: { type: "merchant", name: null, email: "merchant@example.test" } },
-    { id: "three", status: "revoked", issuer: { type: "unknown", name: null, email: null } },
+    { id: "three", status: "revoked", delivery_status: "not_sent", delivery_attempts: 0, delivery_error: "notifications_disabled", issuer: { type: "unknown", name: null, email: null } },
   ]);
-  for (const text of ["Team invitations", "Company member", "Alex Buyer", "alex@example.test", "Merchant", "merchant@example.test", "Unknown issuer", "accepted-date", "accepted", "revoked", "sent", "failed", "notification_provider_failed"]) assert.ok(html.includes(text), text);
+  for (const text of ["Team invitations", "Company member", "Alex Buyer", "alex@example.test", "Merchant", "merchant@example.test", "Unknown issuer", "accepted-date", "Accepted", "Revoked", "Pending", "Sent", "Failed", "Not sent", "Email delivery is disabled.", "The email provider could not deliver this invitation.", "Renew invitation"]) assert.ok(html.includes(text), text);
   assert.equal(loaded.config.label, "Team invitations"); assert.equal(loaded.config.icon, undefined);
   assert.ok(html.includes("<table"));
   assert.ok(html.includes('href="/settings/company-access"'));

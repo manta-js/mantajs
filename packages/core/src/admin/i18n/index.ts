@@ -2,6 +2,7 @@ export default {
   "en": {
     "translation": {
       "b2b": {
+        "menu": { "buyers": "Buyers" },
         "drafts": {
           "create": {
             "title": "Create Draft Order",
@@ -24,5 +25,6 @@ export default {
         }
       }
     }
-  }
+  },
+  "fr": { "translation": { "b2b": { "menu": { "buyers": "Acheteurs" } } } },
 };
