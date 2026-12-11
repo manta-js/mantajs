@@ -3,7 +3,7 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations";
 /** Snapshot only managed audience rows (including inactive rows), their links,
  * and affected list counts. Other native conditions, prices, budgets and usage
  * are never rewritten. Stable JSON makes rollback refuse any subsequent edit. */
-export const offerAudienceStateSql = `select jsonb_build_object(
+const offerAudienceStateSql = `select jsonb_build_object(
   'price_rules', coalesce((select jsonb_agg(to_jsonb(r) order by r.id) from price_list_rule r where r.attribute in ('company_id','company_group_ids','company_audience')), '[]'::jsonb),
   'price_lists', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'rules_count', p.rules_count) order by p.id) from price_list p where exists (select 1 from price_list_rule r where r.price_list_id=p.id and r.attribute in ('company_id','company_group_ids','company_audience'))), '[]'::jsonb),
   'promotion_rules', coalesce((select jsonb_agg(to_jsonb(r) order by r.id) from promotion_rule r where r.attribute in ('company_id','company_group_ids','company_audience')), '[]'::jsonb),
@@ -24,6 +24,9 @@ const emptyState = JSON.stringify({ price_rules: [], price_lists: [], promotion_
  * negative operator is guessed. Shared promotion rules are detached only from
  * general offer audiences: method buy/target rules and other owners stay unchanged. */
 export class Migration20261211120000 extends Migration {
+  // Medusa CustomDBMigrator instantiates the first module export. Keep the
+  // migration class as the sole export; diagnostics belong to the class itself.
+  static readonly audienceStateSql = offerAudienceStateSql;
   override async up(): Promise<void> {
     const statements: string[] = [];
     statements.push(`lock table price_list, price_list_rule, promotion_rule, promotion_rule_value, promotion_promotion_rule, application_method_target_rules, application_method_buy_rules in share row exclusive mode;`);

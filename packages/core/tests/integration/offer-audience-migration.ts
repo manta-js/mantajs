@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { getCompanyCommercialContext } from "../../src/lib/commercial-context";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { Migration20261211120000, offerAudienceStateSql } from "../../src/modules/b2b-core/migrations/Migration20261211120000";
+import { Migration20261211120000 } from "../../src/modules/b2b-core/migrations/Migration20261211120000";
 
 /** Factory-only SQL qualification against clones of the installed native
  * schemas. Never changes live offer rows. The separate upgrade recipe must also
@@ -55,7 +55,7 @@ export default async function ({ container }: any) {
     await trx.raw(`insert into promotion_promotion_rule values('promo','direct'),('promo','group'),('promo','country'),('shared','direct')`);
     await trx.raw(`insert into application_method_target_rules values('method','direct')`);
     await trx.raw(`insert into price(id,price_set_id,price_list_id,currency_code,amount,raw_amount,rules_count) values('price','set','list','eur',100,'{"value":"100","precision":20}',0)`);
-    const state = async () => (await trx.raw(offerAudienceStateSql)).rows[0].jsonb_build_object;
+    const state = async () => (await trx.raw(Migration20261211120000.audienceStateSql)).rows[0].jsonb_build_object;
     const before = await state();
     await run(up);
     const prices = (await trx.raw(`select attribute,value from price_list_rule where price_list_id='list' and deleted_at is null order by attribute`)).rows;
