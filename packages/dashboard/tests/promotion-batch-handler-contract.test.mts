@@ -37,7 +37,7 @@ for (const ruleType of ["rules", "buy-rules", "target-rules"]) test(`native ${ru
   const res = {status:(code:number)=>{status=code;return res},json:(body:unknown)=>{response=record(body)}}
   await handler({scope,params:{id:"promo"},validatedBody:{create:[{attribute:"sales_channel_id",operator:"in",values:["channel"]}]},queryConfig:{fields:["id","attribute","operator","values.value"]}},res)
   assert.equal(status,200);assert.ok(response);assert.ok(input)
-  assert.equal(input.id,"promo");assert.equal(input.rule_type,ruleType)
+  assert.equal(input.id,"promo");assert.equal(input.rule_type,ruleType.replaceAll("-","_"))
   assert.equal(queries.length,1);assert.ok(JSON.stringify(queries[0]).includes("created_rule"))
   assert.deepEqual(response.created,created);assert.deepEqual(response.updated,[])
   assert.deepEqual(response.deleted,{ids:[],object:"promotion-rule",deleted:true})
