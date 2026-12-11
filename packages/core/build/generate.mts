@@ -62,6 +62,7 @@ const entries = {
   orderEditShippingAddress: "orders/order-edit-shipping-address",
   orderEditBillingAddress: "orders/order-edit-billing-address",
   orderMetadata: "orders/order-metadata",
+  reservationList: "reservations/reservation-list",
   reservationDetail: "reservations/reservation-detail",
   reservationEdit: "reservations/reservation-detail/components/edit-reservation",
   reservationMetadata: "reservations/reservation-metadata",
