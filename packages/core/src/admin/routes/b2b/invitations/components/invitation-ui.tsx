@@ -17,7 +17,7 @@ export type InvitationsContext = {
   settings: { loading: boolean; error: string; refresh: () => void; config?: { invitations_enabled?: boolean; accept_url?: string | null } };
 };
 export const useInvitations = () => useOutletContext<InvitationsContext>();
-export function InvitationAvailability({ settings: suppliedSettings }: { settings?: InvitationsContext["settings"] } = {}) {
+export function InvitationAvailability({ settings: suppliedSettings, newCustomersOnly = false }: { settings?: InvitationsContext["settings"]; newCustomersOnly?: boolean } = {}) {
   const context = useInvitations();
   const settings = suppliedSettings ?? context.settings;
   if (settings.loading) return <Text size="small" role="status">{coreLabel("Loading invitation settings…")}</Text>;
@@ -26,9 +26,9 @@ export function InvitationAvailability({ settings: suppliedSettings }: { setting
   const unconfigured = !settings.config?.accept_url;
   if (!paused && !unconfigured) return null;
   return <div className="flex flex-col gap-y-3" role="status">
-    {paused && <Text size="small" className="text-ui-fg-subtle">{coreLabel("Invitations are turned off. Allow invitations in Company access settings.")}</Text>}
-    {unconfigured && <Text size="small" className="text-ui-fg-subtle">{coreLabel("Invitation links are not configured. Ask your administrator to connect the store's invitation page.")}</Text>}
-    {paused && <div><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Company access")}</Link></Button></div>}
+    {paused && <Text size="small" className="text-ui-fg-subtle">{coreLabel(newCustomersOnly ? "Customers without an account need invitations to be enabled." : "Invitations are turned off. Allow invitations in Company access settings.")}</Text>}
+    {unconfigured && <Text size="small" className="text-ui-fg-subtle">{coreLabel(newCustomersOnly ? "Add your customer account page in Company access settings to invite new customers." : "Invitation links are not configured. Ask your administrator to connect the store's invitation page.")}</Text>}
+    {(paused || unconfigured) && <div><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Company access")}</Link></Button></div>}
   </div>;
 }
 export const deliveryLabels: Record<string, string> = { not_sent: "Not sent", sent: "Sent", failed: "Failed" };

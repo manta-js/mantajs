@@ -8,8 +8,9 @@ export function useCreateCompanyBuyer(client: CompanyBuyerClient) {
   const queryClient = useQueryClient();
   const companyName = companyBuyerName(useMatches(), companyId);
   const mutation = useMutation({
+    gcTime: 0,
     mutationFn: (input: CompanyBuyerInput) => createNativeCompanyBuyer(client, companyId || "", input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["customers", "list"] }),
   });
-  return { ...mutation, companyName };
+  return { ...mutation, companyName, companyId };
 }

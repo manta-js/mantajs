@@ -4,8 +4,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { AdmissionCompanyPicker } from "../../../../components/admission-company-picker";
 import { coreLabel, useCoreLocale } from "../../../../i18n/core-labels";
 import { api } from "../../../../lib/api";
+import type { BuyerOnboardingReceipt } from "../../../../lib/company-onboarding";
+import { BuyerOnboardingReceiptView } from "./onboarding-receipt";
 import { invitationErrorMessage } from "../../../../lib/invitation-error-message";
-import { InvitationAvailability, InvitationReceiptView, useInvitations, type InvitationReceipt, type InvitationsContext } from "./invitation-ui";
+import { InvitationAvailability, useInvitations, type InvitationsContext } from "./invitation-ui";
 
 export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "", initialCompany = "" }: { context?: InvitationsContext; onClose?: () => void; initialEmail?: string; initialCompany?: string } = {}) => {
   useCoreLocale();
@@ -18,7 +20,7 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
   const [email, setEmail] = useState(initialEmail);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
-  const [receipt, setReceipt] = useState<InvitationReceipt | null>(null);
+  const [receipt, setReceipt] = useState<BuyerOnboardingReceipt | null>(null);
   const close = async () => {
     if (busy) return;
     if (!receipt && email.trim() && !(await prompt({ title: coreLabel("Discard invitation?"), description: coreLabel("Your invitation has not been sent."), confirmText: coreLabel("Discard"), cancelText: coreLabel("Cancel") }))) return;
@@ -30,24 +32,24 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
     <Drawer.Content>
       <form className="flex h-full flex-col" onSubmit={async event => {
         event.preventDefault();
-        if (busy || receipt || !context.issuanceReady || !company || !email.trim()) return;
+        if (busy || receipt || !company || !email.trim()) return;
         setBusy(true); setFailure("");
         try {
-          const result = await api<InvitationReceipt>(`/admin/b2b/companies/${encodeURIComponent(company)}/invitations`, "POST", { email: email.trim() });
+          const result = await api<BuyerOnboardingReceipt>(`/admin/b2b/companies/${encodeURIComponent(company)}/buyers`, "POST", { email: email.trim() });
           setReceipt(result); setEmail(""); context.refresh(); context.settings.refresh();
         } catch (error) { setFailure(invitationErrorMessage(error)); context.refresh(); context.settings.refresh(); }
         finally { setBusy(false); }
       }}>
-        <Drawer.Header><Drawer.Title>{coreLabel("Invite team member")}</Drawer.Title><Drawer.Description>{coreLabel("The recipient gets access after accepting this invitation.")}</Drawer.Description></Drawer.Header>
+        <Drawer.Header><Drawer.Title>{coreLabel("Invite team member")}</Drawer.Title><Drawer.Description>{coreLabel("Registered customers get access immediately. New customers receive an invitation to accept.")}</Drawer.Description></Drawer.Header>
         <Drawer.Body className="flex flex-col gap-y-6">
-          {receipt ? <><Text size="small" role="status">{coreLabel("Invitation prepared")}</Text><InvitationReceiptView receipt={receipt} /></> : <>
+          {receipt ? <BuyerOnboardingReceiptView receipt={receipt} /> : <>
             <div className="flex flex-col gap-y-2"><Label htmlFor="invite-company">{coreLabel("Company")}</Label><AdmissionCompanyPicker id="invite-company" value={company} onChange={setCompany} disabled={busy} /></div>
             <div className="flex flex-col gap-y-2"><Label htmlFor="invite-email">{coreLabel("Email")}</Label><Input id="invite-email" type="email" autoComplete="off" required maxLength={254} placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} disabled={busy} /></div>
-            <InvitationAvailability settings={context.settings} />
+            <InvitationAvailability settings={context.settings} newCustomersOnly />
           </>}
           {failure && <Text size="small" role="alert" className="text-ui-fg-error">{failure}</Text>}
         </Drawer.Body>
-        <Drawer.Footer><Button size="small" type="button" variant="secondary" disabled={busy} onClick={() => { void close(); }}>{coreLabel(receipt ? "Close" : "Cancel")}</Button>{!receipt && <Button size="small" type="submit" disabled={busy || !context.issuanceReady || !company || !email.trim()} isLoading={busy}>{coreLabel("Invite")}</Button>}</Drawer.Footer>
+        <Drawer.Footer><Button size="small" type="button" variant="secondary" disabled={busy} onClick={() => { void close(); }}>{coreLabel(receipt ? "Close" : "Cancel")}</Button>{!receipt && <Button size="small" type="submit" disabled={busy || !company || !email.trim()} isLoading={busy}>{coreLabel("Invite")}</Button>}</Drawer.Footer>
       </form>
     </Drawer.Content>
   </Drawer>;

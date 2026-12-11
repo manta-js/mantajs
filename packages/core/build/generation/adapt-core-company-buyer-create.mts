@@ -13,16 +13,35 @@ export function adaptCoreCompanyBuyerCreate(file: string, source: string, core: 
   if (!file.endsWith("/customers/customer-create/components/create-customer-form/create-customer-form.tsx")) return source;
   source = once(source, 'import { useCreateCustomer } from "../../../../../hooks/api/customers"', `import { useCreateCompanyBuyer } from ${JSON.stringify(path.join(core, "use-create-company-buyer.ts"))};\nimport { sdk } from "../../../../../lib/client";`);
   source = once(source, 'useCreateCustomer()', 'useCreateCompanyBuyer(sdk.client)');
-  source = once(source, 'const { mutateAsync, isPending } = useCreateCompanyBuyer(sdk.client)', 'const { mutateAsync, isPending, companyName } = useCreateCompanyBuyer(sdk.client)');
+  source = 'import { useState } from "react";\n' +
+    `import type { BuyerOnboardingReceipt } from ${JSON.stringify(path.join(core, "../lib/company-onboarding.ts"))};\n` +
+    `import { BuyerOnboardingReceiptView } from ${JSON.stringify(path.join(core, "../routes/b2b/invitations/components/onboarding-receipt.tsx"))};\n` +
+    `import { invitationErrorMessage } from ${JSON.stringify(path.join(core, "../lib/invitation-error-message.ts"))};\n` + source;
+  source = once(source, 'const { mutateAsync, isPending } = useCreateCompanyBuyer(sdk.client)', 'const { mutateAsync, isPending, reset, companyName, companyId } = useCreateCompanyBuyer(sdk.client)\n  const [receipt, setReceipt] = useState<BuyerOnboardingReceipt | null>(null)');
   source = once(source, 't("customers.create.header")', 't("b2b.buyers.createHeader")');
   source = once(source, 't("customers.create.hint")', 't("b2b.buyers.createHint", { company: companyName || t("b2b.buyers.companyUnavailable") })');
-  source = once(source, 't("customers.create.successToast", {', 't("b2b.buyers.createSuccessToast", { company: companyName || t("b2b.buyers.companyUnavailable"),');
-  source = once(source, '  company_name: zod.string().optional(),\n', '');
-  source = once(source, '      company_name: "",\n', '');
-  source = once(source, '        company_name: data.company_name || undefined,\n', '');
-  const field = /              <Form\.Field\n                control=\{form.control\}\n                name="company_name"[\s\S]*?\n              \/>/g;
-  const matches = [...source.matchAll(field)];
-  if (matches.length !== 1) throw Error("Native Company Buyer personal Company field changed");
-  source = source.replace(field, "");
-  return once(source, 'handleSuccess(`/customers/${customer.id}`)', 'handleSuccess(`/b2b/buyers/${encodeURIComponent(customer.id)}`)');
+  for (const name of ["company_name", "first_name", "last_name", "phone"]) {
+    source = once(source, `  ${name}: zod.string().optional(),\n`, "");
+    source = once(source, `      ${name}: "",\n`, "");
+    source = once(source, `        ${name}: data.${name} || undefined,\n`, "");
+    const field = new RegExp(String.raw`              <Form\.Field\n                control=\{form\.control\}\n                name="${name}"[\s\S]*?\n              \/>`, "g");
+    if ([...source.matchAll(field)].length !== 1) throw Error(`Native Company Buyer ${name} field changed`);
+    source = source.replace(field, "");
+  }
+  const success = /        onSuccess: \(\{ customer \}\) => \{[\s\S]*?\n        \},/;
+  if (!success.test(source)) throw Error("Native Company Buyer success boundary changed");
+  source = source.replace(success, '        onSuccess: (result) => { setReceipt(result); reset(); },');
+  source = once(source, 'toast.error(error.message)', 'toast.error(invitationErrorMessage(error))');
+  const receipt = `  if (receipt) return (
+    <RouteFocusModal.Form form={form}>
+      <RouteFocusModal.Header />
+      <RouteFocusModal.Body className="flex flex-1 flex-col items-center overflow-y-auto py-16">
+        <div className="flex w-full max-w-[720px] flex-col gap-y-8"><BuyerOnboardingReceiptView receipt={receipt} /></div>
+      </RouteFocusModal.Body>
+      <RouteFocusModal.Footer><Button size="small" variant="secondary" onClick={() => handleSuccess("/b2b/companies/" + encodeURIComponent(companyId || ""))}>{t("actions.close")}</Button></RouteFocusModal.Footer>
+    </RouteFocusModal.Form>
+  )
+
+`;
+  return once(source, "  return (\n    <RouteFocusModal.Form", receipt + "  return (\n    <RouteFocusModal.Form");
 }

@@ -16,7 +16,7 @@ const built=await build({entryPoints:[fileURLToPath(new URL("../src/admin/commer
 const loaded=await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`);stop();
 test("trusted Company route parameter wins over forged Company query parameters",async()=>{
   const calls:string[]=[];
-  const client={fetch:async<T>(url:string)=>{calls.push(url);return {buyer:{customer_id:"actual_customer"}} as T;}};
+  const client={fetch:async<T>(url:string)=>{calls.push(url);return {mode:"granted",buyer:{id:"buyer",customer_id:"actual_customer"},customer:{id:"actual_customer",has_account:true},delivery:{status:"pending"}} as T;}};
   let companyName: string | undefined;
   Reflect.set(globalThis,"__companyBuyerRouteMutation",undefined);
   function Probe(){const result=loaded.useCreateCompanyBuyer(client);companyName=result.companyName;return React.createElement("span",null,result.companyName);}

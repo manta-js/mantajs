@@ -28,9 +28,9 @@ const result=await build({entryPoints:[source],bundle:true,write:false,format:"e
   builder.onResolve({filter:/^react-i18next$/},()=>({path:"i18n",namespace:"boundary"}));
   builder.onResolve({filter:/^[^./]/},args=>({path:args.path.startsWith("node:")?args.path:args.path==="radix-ui"?import.meta.resolve(args.path):pathToFileURL(require.resolve(args.path)).href,external:true}));
   builder.onLoad({filter:/.*/,namespace:"boundary"},args=>({loader:"js",contents:
-    args.path==="mutation" ? 'export const useCreateCompanyBuyer=()=>({isPending:false,companyName:"Atelier Rivage",mutateAsync:async(body,callbacks)=>{globalThis.__companyBuyerForm.requests.push(body);callbacks.onSuccess({customer:{id:"actual_customer",email:body.email}});}});'
+    args.path==="mutation" ? 'export const useCreateCompanyBuyer=()=>({isPending:false,companyName:"Atelier Rivage",companyId:"company",reset(){},mutateAsync:async(body,callbacks)=>{globalThis.__companyBuyerForm.requests.push(body);callbacks.onSuccess({mode:"granted",buyer:{id:"buyer",customer_id:"actual_customer"},customer:{id:"actual_customer",has_account:true},delivery:{status:"pending"}});}});'
     :args.path==="client" ? 'export const sdk={client:{}};'
-    :args.path==="i18n" ? `const labels=${JSON.stringify(buyerTranslations)};export const useTranslation=()=>({t:(key,values={})=>{const value=labels[globalThis.__companyBuyerForm.language][key.replace(/^b2b\\.buyers\\./,"")]||key;return value.replace(/{{(\\w+)}}/g,(_,name)=>values[name]??"");}});`
+    :args.path==="i18n" ? `const labels=${JSON.stringify(buyerTranslations)};export const getI18n=()=>undefined;export const useTranslation=()=>({t:(key,values={})=>{const value=labels[globalThis.__companyBuyerForm.language][key.replace(/^b2b\\.buyers\\./,"")]||key;return value.replace(/{{(\\w+)}}/g,(_,name)=>values[name]??"");}});`
     :args.path==="rhf" ? `export * from ${JSON.stringify(rhf)};import {useForm as realUseForm} from ${JSON.stringify(rhf)};export const useForm=options=>realUseForm({...options,defaultValues:globalThis.__companyBuyerForm.values});`
     :args.path==="submit" ? `import React from ${JSON.stringify(react)};export const KeyboundForm=({onSubmit,children})=>{globalThis.__companyBuyerForm.submit=onSubmit;return React.createElement("form",null,children);};`
     :`import React from ${JSON.stringify(react)};import {FormProvider} from ${JSON.stringify(rhf)};const Box=({children})=>React.createElement("div",null,children);export const RouteFocusModal={Form:({form,children})=>React.createElement(FormProvider,form,children),Header:Box,Body:Box,Footer:Box,Close:Box};export const useRouteModal=()=>({handleSuccess:path=>globalThis.__companyBuyerForm.destinations.push(path)});`,
@@ -41,16 +41,16 @@ function render(email:string,language:"en"|"fr"="en") {
   globalThis.__companyBuyerForm={language,values:{email,first_name:"Alex",last_name:"Buyer",phone:"123"},requests:[],destinations:[]};
   return renderToStaticMarkup(React.createElement(TooltipProvider,null,React.createElement(MemoryRouter,null,React.createElement(loaded.CreateCustomerForm))));
 }
-test("native create form renders native controls, submits its validated fields, and opens actual Buyer detail",async(t)=>{
+test("native Company form uses email-only onboarding and stays on a typed result instead of inventing a Guest detail",async(t)=>{
   const messages: string[]=[];t.mock.method(require("@medusajs/ui").toast,"success",(message:string)=>{messages.push(message);});
   const html=render("buyer@example.test");
-  for(const name of ["first_name","last_name","email","phone"])assert.ok(html.includes(`name="${name}"`),name);
-  assert.doesNotMatch(html,/name="company_name"|address_1|buyer-create/);
+  for(const name of ["email"])assert.ok(html.includes(`name="${name}"`),name);
+  assert.doesNotMatch(html,/name="(?:company_name|first_name|last_name|phone)"|address_1|buyer-create/);
   assert.ok(html.includes("actions.cancel"));assert.ok(html.includes("actions.create"));
   await globalThis.__companyBuyerForm.submit?.();
-  assert.deepEqual(globalThis.__companyBuyerForm.requests,[{email:"buyer@example.test",first_name:"Alex",last_name:"Buyer",phone:"123"}]);
-  assert.deepEqual(globalThis.__companyBuyerForm.destinations,["/b2b/buyers/actual_customer"]);
-  assert.deepEqual(messages,["buyer@example.test can now buy for Atelier Rivage."]);
+  assert.deepEqual(globalThis.__companyBuyerForm.requests,[{email:"buyer@example.test"}]);
+  assert.deepEqual(globalThis.__companyBuyerForm.destinations,[]);
+  assert.deepEqual(messages,[]);
 });
 test("native email validation prevents a malformed identity from reaching Company mutation",async()=>{
   render("not an email");await globalThis.__companyBuyerForm.submit?.();assert.deepEqual(globalThis.__companyBuyerForm.requests,[]);assert.deepEqual(globalThis.__companyBuyerForm.destinations,[]);
@@ -58,8 +58,8 @@ test("native email validation prevents a malformed identity from reaching Compan
 
 test("native Buyer creation labels identify the Company in English and French",()=>{
   const en=render("buyer@example.test","en");
-  assert.ok(en.includes("Create Buyer"));assert.ok(en.includes("Create a buyer for Atelier Rivage."));
+  assert.ok(en.includes("Add Buyer"));assert.ok(en.includes("Add access to Atelier Rivage"));
   const fr=render("buyer@example.test","fr");
-  assert.ok(fr.includes("Créer un acheteur"));assert.ok(fr.includes("Créez un acheteur pour Atelier Rivage."));
+  assert.ok(fr.includes("Ajouter un acheteur"));assert.ok(fr.includes("Accordez l’accès à Atelier Rivage"));
   assert.ok(!fr.includes("customers.create"));
 });

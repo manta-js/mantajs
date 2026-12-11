@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { TooltipProvider } = require("@medusajs/ui") as typeof import("@medusajs/ui");
 declare global { var __invitationMonitoring: { invitations: unknown[]; error?: string; calls: (string | null)[]; guards: string[]; permissionChecks: string[] }; }
 const result = await build({
-  stdin: { resolveDir: fileURLToPath(new URL(".", import.meta.url)), contents: `export * from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {default} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {CompanyInvitations} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/components/company-invitations.tsx", import.meta.url)))}; export {InvitationAudit} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-audit.tsx", import.meta.url)))}; export {InvitationAvailability, InvitationReceiptView} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-ui.tsx", import.meta.url)))}; export {default as CompanyAccess,companyAccessPayload} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/settings/company-access/page.tsx", import.meta.url)))};`, loader: "tsx" },
+  stdin: { resolveDir: fileURLToPath(new URL(".", import.meta.url)), contents: `export * from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {default} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/page.tsx", import.meta.url)))}; export {CompanyInvitations} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/components/company-invitations.tsx", import.meta.url)))}; export {InvitationAudit} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-audit.tsx", import.meta.url)))}; export {BuyerOnboardingReceiptView} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/onboarding-receipt.tsx", import.meta.url)))}; export {InvitationAvailability, InvitationReceiptView} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/b2b/invitations/components/invitation-ui.tsx", import.meta.url)))}; export {default as CompanyAccess,companyAccessPayload} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/routes/settings/company-access/page.tsx", import.meta.url)))};`, loader: "tsx" },
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   banner: {js: `import {createRequire as createNodeRequire} from "node:module"; const require = createNodeRequire(${JSON.stringify(import.meta.url)});`},
   plugins: [{ name: "resource-boundary", setup(builder) {
@@ -67,12 +67,13 @@ test("the details audit retains issuer, latest issuer, expiry, TTL, revoker and 
   for(const text of ["Created by","Last issued","Revoked by","Renewal Merchant","Alex Buyer","Merchant","72 hours","Attempts","3","The invitation email could not be sent.","2026-12-20T12:00:00.000Z","2026-12-18T12:00:00.000Z"]) assert.ok(html.includes(text),text);
   for(const hidden of ["alex@example.test","renewal@example.test","revoker@example.test","token_hash"]) assert.ok(!html.includes(hidden),hidden);
 });
-test("Company access uses only business controls and preserves the exact technical URL in writes", () => {
+test("Company access exposes the customer account page and preserves its exact URL in writes", () => {
   globalThis.__invitationMonitoring = {invitations:[],calls:[],guards:[],permissionChecks:[]};
   const html=renderToStaticMarkup(React.createElement(TooltipProvider,{children:React.createElement(MemoryRouter,null,React.createElement(loaded.CompanyAccess))}));
   for(const text of ["New company accounts","Allow invitations","Send invitations by email"]) assert.ok(html.includes(text),text);
   assert.equal((html.match(/role="switch"/g)||[]).length,2);
-  for(const hidden of ['type="url"','invitation-accept-url',"Storefront acceptance URL","Medusa email provider","template"]) assert.ok(!html.includes(hidden),hidden);
+  assert.ok(html.includes('type="url"'));assert.ok(html.includes('customer-account-page'));assert.ok(html.includes("Customer account page"));
+  for(const hidden of ['invitation-accept-url',"Storefront acceptance URL","Medusa email provider","template"]) assert.ok(!html.includes(hidden),hidden);
   const current={registration_mode:"review",invitations_enabled:true,enabled:false,accept_url:"https://shop.example/accept/"};
   assert.deepEqual(loaded.companyAccessPayload({...current,registration_mode:"immediate",enabled:true}),{...current,registration_mode:"immediate",enabled:true});
   assert.equal(loaded.companyAccessPayload({...current,accept_url:null}).accept_url,null);
@@ -104,4 +105,12 @@ test("disabled and unconfigured invitations disclose both prerequisites and the 
  assert.ok(html.includes("Invitation links are not configured. Ask your administrator"));
  assert.ok(html.includes('href="/settings/company-access"'));
  assert.ok(!html.includes('type="url"'));assert.ok(!html.includes('example.test'));
+});
+
+test("onboarding receipts distinguish immediate access and real pending invitation without invented identity or sent status",()=>{
+ const renderReceipt=(receipt:unknown)=>renderToStaticMarkup(React.createElement(TooltipProvider,{children:React.createElement(MemoryRouter,null,React.createElement(loaded.BuyerOnboardingReceiptView,{receipt}))}));
+ const granted=renderReceipt({mode:'granted',buyer:{id:'buyer',customer_id:'customer'},customer:{id:'customer',has_account:true},delivery:{status:'not_sent',reason:'email_provider_not_configured'}});
+ assert.ok(granted.includes('Company access added.'));assert.ok(granted.includes('Email notifications are not configured.'));assert.ok(!granted.includes('Invitation prepared'));assert.ok(!granted.includes('Private link to copy'));
+ const invited=renderReceipt({mode:'invited',invitation:{id:'invite',email:'new@example.test',delivery_status:'not_sent'},invitation_url:'https://owned-store.test/account?token=transient',delivery:{status:'not_sent'}});
+ assert.ok(invited.includes('Invitation prepared'));assert.ok(invited.includes('new@example.test'));assert.ok(invited.includes('Private link to copy'));assert.ok(!invited.includes('Company access added.'));
 });

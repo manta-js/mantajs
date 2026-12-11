@@ -115,3 +115,56 @@ A unique guest Customer is reused through the native Customer service with expli
 ## Candidate verification
 
 Focused unit tests cover token lifecycle, intake identity isolation and safe response projections. `tests/integration/admission.ts` runs through native services and real PostgreSQL in a fresh Factory database `/medusa_admission_test`, with `MANTA_ADMISSION_TEST=1` and `ADMISSION_RECEIPT` set. It covers pending/no access, duplicate admission, atomic approval/active applicant Buyer, explicit existing Company selection, disabled issuance/no acceptance URL, concurrent approval, approval rollback, concurrent one-time acceptance, wrong identity, revocation, expiry, rotation, suspension and rejection. That service test does not qualify HTTP middleware or Admin UI by itself. Replay the native Store/Admin and browser flows against candidate builds before release. This change is not published.
+
+## Default merchant onboarding
+
+The Company **Add buyer** and global **Invite** forms use the same command.
+`POST /admin/b2b/companies/:company_id/buyers` accepts exactly one of
+`{customer_id}` or `{email}`. The native create-form entry
+`POST /admin/b2b/companies/:company_id/buyers/create` accepts email and optional
+native name/phone fields, and follows the same decision:
+
+- A selected native Customer with `has_account=true`, or a registered account
+  found by the submitted email, receives validated Buyer access immediately.
+  The response is `{mode:"granted",buyer,customer:{id,has_account:true},already_active,delivery}`.
+  This branch does not depend on invitation settings or an acceptance URL.
+  Entered names never overwrite an existing native profile.
+- A Guest or new email receives a real Company invitation. The response is
+  `{mode:"invited",invitation,invitation_url,delivery}`. No Guest Customer or active
+  Buyer is precreated. Native account registration creates the invited person's
+  identity; token acceptance then grants access to that authenticated identity.
+  Optional names entered before registration do not create or alter a profile.
+
+The invitation branch still requires the merchant's **Allow invitations** choice
+and a real **Customer account page** configured under Company access. This is the
+store's page that handles the invitation token, sign-in/registration and access
+acceptance, not an arbitrary login page or the Admin URL. Missing configuration is
+an explicit business error; Core does not enable settings or manufacture an URL.
+The private link appears only in the issuance response/open drawer state. Existing
+active legacy Guest memberships are not silently revoked by onboarding.
+Low-level `grantCompanyBuyerWorkflow` remains available to trusted approval/import
+integrations and retains its separate privileged contract.
+
+## Registered account added notification
+
+Administrative `b2b.buyer.granted` events for a currently active registered native
+Customer trigger Native Notification template **`b2b-company-member-added`** on
+channel `email`. Its bounded payload is `{companyId,companyName,customerId,customerName}`.
+No invitation token or acceptance URL is needed. A configured provider/template
+may use its own real customer portal URL; Core omits that URL when none is known
+rather than inventing a destination. Configure application-side rendering or a provider that resolves this template ID
+to tell the customer that they have been added to the Company and can sign in to
+their existing account. Native Cloud/Resend transports do not render an arbitrary
+Core template ID automatically: the application must supply rendered subject/HTML
+content (or implement an ID-resolving provider). A configured transport/domain
+alone does not make this Core template sendable. This notice is independent of the invitation email toggle.
+
+Native Notification is the durable delivery record, tagged `resource_type=b2b_buyer`,
+`resource_id=<Buyer ID>` and `trigger_type=b2b.buyer.granted`. Its idempotency key
+contains the actual grant event ID: an already active Add sends no duplicate notice,
+while revoke/regrant is a new operation. Missing providers and delivery failures do
+not revoke access. The UI distinguishes pending, sent, not sent, failed and unknown;
+only native success is shown as sent. Raw provider errors and notification payloads
+are never exposed by the Company notice projection. There is no global exactly-once
+or inbox-delivery guarantee. Store invitation acceptance does not send this Admin
+added notice a second time. Documentation and review fixtures must not send real SMTP.

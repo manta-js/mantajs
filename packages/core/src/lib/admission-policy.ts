@@ -1,3 +1,4 @@
+import { INVITATION_ISSUANCE_PAUSED_MESSAGE } from "./invitation-error-contract";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { MedusaError } from "@medusajs/framework/utils";
 export const normalizeInvitationEmail = (email: string) => email.trim().toLowerCase();
@@ -57,7 +58,7 @@ export function admissionSettingsValue(row: Partial<AdmissionSettings> | null | 
 export function assertInvitationIssuance(settings: AdmissionSettings) {
   validateAdmissionSettings(settings);
   if (!settings.invitations_enabled || !settings.accept_url)
-    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Invitation issuance is paused. Enable invitations and configure the storefront acceptance URL; pending requests remain available for review.");
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, INVITATION_ISSUANCE_PAUSED_MESSAGE);
 }
 
 /** A verified native bearer identifies the AuthIdentity; only its stored single

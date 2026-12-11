@@ -16,7 +16,8 @@ import { z } from "@medusajs/framework/zod";
 import { core } from "./context";
 import type { B2BAudit } from "../extensions/events";
 import { createCompanyBuyerWorkflow } from "../workflows/create-company-buyer";
-import { grantCompanyBuyerWorkflow } from "../workflows/company-buyer";
+import { buyerOnboardingResponse } from "./buyer-onboarding";
+import { invitationConflictResponse } from "./invitation-error-response";
 import {
   companyFields,
   enrichCompanyCounts,
@@ -357,26 +358,25 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
     const { limit, offset } = pagination(req);
     return res.json(await companyBuyerDirectory(req.scope, company_id, String(req.query.q || "").trim(), limit, offset));
   }
-  const { customer_id } = body(
+  res.setHeader?.("Cache-Control", "private, no-store");
+  const target = body(z.union([
     z.object({ customer_id: z.string().min(1) }).strict(),
-    req,
-  );
-  // Company/Customer existence, extension validators and the single native hook
-  // run before the membership is written. The actor comes from the session only.
+    z.object({ email: z.string().trim().email().max(254).transform(value => value.toLowerCase()) }).strict(),
+  ]), req);
+  const selected = "customer_id" in target ? await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(target.customer_id) : null;
   const audit = adminAudit(req);
-  const { result: buyer } = await grantCompanyBuyerWorkflow(req.scope).run({
-    input: {
-      company_id,
-      customer_id,
+  try {
+    const { result } = await createCompanyBuyerWorkflow(req.scope).run({ input: {
+      company_id, ...(selected ? { customer_id: selected.id } : {}),
+      customer: { email: selected?.email ?? ("email" in target ? target.email : "") },
       actor_id: audit.actor?.id ?? null,
-      actor_type: "user",
-      origin: "admin",
-    },
-  });
-  return res.status(201).json({ buyer });
+    } });
+    return res.status(201).json(await buyerOnboardingResponse(req, result));
+  } catch (error) { return invitationConflictResponse(error, res); }
 }
-/** Create a native Customer and membership as one compensatable command. */
+/** Native create-form entry into the same registered-account/invitation flow. */
 export async function createBuyer(req: MedusaRequest, res: MedusaResponse) {
+  res.setHeader?.("Cache-Control", "private, no-store");
   const customer = body(
     z
       .object({
@@ -394,14 +394,12 @@ export async function createBuyer(req: MedusaRequest, res: MedusaResponse) {
     req,
   );
   const audit = adminAudit(req);
-  const { result: buyer } = await createCompanyBuyerWorkflow(req.scope).run({
-    input: {
-      company_id: req.params.company_id,
-      customer,
-      actor_id: audit.actor?.id ?? null,
-    },
-  });
-  return res.status(201).json({ buyer });
+  try {
+    const { result } = await createCompanyBuyerWorkflow(req.scope).run({ input: {
+      company_id: req.params.company_id, customer, actor_id: audit.actor?.id ?? null,
+    } });
+    return res.status(201).json(await buyerOnboardingResponse(req, result));
+  } catch (error) { return invitationConflictResponse(error, res); }
 }
 export async function revoke(req: MedusaRequest, res: MedusaResponse) {
   const svc = core(req.scope),
