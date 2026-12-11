@@ -7,8 +7,6 @@ export function cartContact(cart: Row) {
     .map((value) => value.trim())
     .filter(Boolean)
     .join(" ");
-  return {
-    name: name || "Unknown contact",
-    email: cart.email || cart.customer?.email || null,
-  };
+  const email = cart.email || cart.customer?.email || null;
+  return { name: name || email || "—", email };
 }

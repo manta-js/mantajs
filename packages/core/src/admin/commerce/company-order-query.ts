@@ -8,5 +8,5 @@ export function companyOrderExportPath(params: Record<string, unknown>, companyI
   const query = new URLSearchParams(Object.entries(filters)
     .filter(([, value]) => value !== undefined && value !== null && value !== "")
     .map(([key, value]) => [key, String(value)]));
-  return `/b2b/orders/export?${query}`;
+  return `/b2b/companies/${encodeURIComponent(companyId)}/export?${query}`;
 }

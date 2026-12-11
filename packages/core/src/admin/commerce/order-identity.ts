@@ -1,4 +1,4 @@
-type Person = { first_name?: string | null; last_name?: string | null; email?: string | null; phone?: string | null };
+type Person = { id?: string; first_name?: string | null; last_name?: string | null; email?: string | null; phone?: string | null };
 export type CompanyOrder = {
   email?: string | null;
   customer?: Person | null;
@@ -15,8 +15,9 @@ export function companyOrderIdentity(order: CompanyOrder) {
   const id = order.b2b_context?.company_id || order.company?.id;
   const email = text(order.email) || text(snapshot?.contact_email);
   return {
-    company: text(snapshot?.company?.name) || text(order.company?.name) || "Company",
+    company: text(snapshot?.company?.name) || text(order.company?.name) || "—",
     companyLink: id ? `/b2b/companies/${encodeURIComponent(id)}` : undefined,
+    contactLink: order.customer?.id && email && email.toLowerCase() === text(order.customer.email)?.toLowerCase() ? `/b2b/buyers/${encodeURIComponent(order.customer.id)}` : undefined,
     contactName: (email && email.toLowerCase() === text(order.customer?.email)?.toLowerCase() ? name(order.customer) : undefined) ||
       name(order.shipping_address) || name(snapshot?.shipping_address),
     email,

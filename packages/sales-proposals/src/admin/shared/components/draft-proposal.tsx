@@ -34,6 +34,8 @@ const PublishDraftProposal = ({ draftId }: { draftId: string }) => {
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const linked = observed.data?.proposition;
+  if (linked?.id) return <Container><Heading level="h2">Sales proposal</Heading><Text size="small" className="mt-2 text-ui-fg-subtle">Manage this draft from its existing proposal.</Text><Button size="small" variant="secondary" asChild><Link to={`/b2b/sales-proposals/${encodeURIComponent(linked.id)}`}>Open proposal</Link></Button></Container>;
   return (
     <Container>
       <div className="flex items-center justify-between gap-4">

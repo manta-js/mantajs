@@ -1,3 +1,4 @@
+import { adaptCoreDraftManagement } from "./adapt-core-draft-management.mts";
 import { adaptNativeDraftDeletion } from "./native-draft-deletion.mts";
 import path from "node:path";
 import { adaptNativeDraftPromotions } from "./native-draft-promotions.mts";
@@ -21,6 +22,7 @@ export function adaptCoreDraftRuntime(source: string, native: string, core: stri
   adapted = adaptReportedDraftMutationErrors(adapted);
   adapted = adaptNativeDraftEditInitiation(adapted);
   adapted = rewriteCoreDraftHooks(adapted, native, core);
+  adapted = adaptCoreDraftManagement(adapted);
   return adaptNativeDraftItemsSave(
     adapted,
     path.join(core, "draft-item-editor-context.tsx"),

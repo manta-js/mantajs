@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import {
   Button,
   Container,
@@ -13,9 +15,10 @@ import { cartContact } from "../lib/cart-contact";
 import { api, useResource } from "../lib/api";
 export function CartDetail() {
   const { id } = useParams();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const prompt = usePrompt();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"copy" | "transfer" | null>(null);
   const [error, setError] = useState("");
   const [attempt] = useState(() => {
     const key = `b2b:cart-draft:${id}`;
@@ -34,7 +37,7 @@ export function CartDetail() {
     return (
       <Container>
         <Text role="alert">{result.error}</Text>
-        <Button onClick={result.refresh}>Retry</Button>
+        <Button onClick={result.refresh}>{t("actions.retry")}</Button>
       </Container>
     );
   const cart = result.data?.cart;
@@ -45,18 +48,18 @@ export function CartDetail() {
       <Container className="divide-y p-0">
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
           <div>
-            <Heading><Link className="hover:underline" to={`/b2b/companies/${cart.company_id}`}>{cart.company?.name || "Unknown company"}</Link></Heading>
-            <Text size="small" className="text-ui-fg-subtle">Company cart</Text>
+            <Heading><Link className="hover:underline" to={`/b2b/companies/${encodeURIComponent(cart.company_id)}`}>{cart.company?.name || t("b2b.orders.companyUnavailable")}</Link></Heading>
+            <Text size="small" className="text-ui-fg-subtle">{t("b2b.orders.companyCart")}</Text>
           </div>
           <div className="flex flex-wrap gap-2">
-            {(["copy", "transfer"] as const).map((mode) => (
+            <PermissionGuard permission="order:create">{(["copy", "transfer"] as const).map((mode) => (
               <Button
                 key={mode}
                 size="small"
                 variant="secondary"
-                isLoading={busy}
+                isLoading={busy === mode}
                 disabled={
-                  busy ||
+                  !!busy ||
                   cart.completed_at ||
                   cart.purchase_state?.state !== "open"
                 }
@@ -64,15 +67,15 @@ export function CartDetail() {
                   if (
                     mode === "transfer" &&
                     !(await prompt({
-                      title: "Transfer cart to draft",
+                      title: t("b2b.orders.transferCartTitle"),
                       description:
-                        "This cart will stop accepting customer changes and checkout. The draft remains private until explicitly shared.",
-                      confirmText: "Transfer cart",
-                      cancelText: "Cancel",
+                        t("b2b.orders.transferCartDescription"),
+                      confirmText: t("b2b.orders.transferCart"),
+                      cancelText: t("actions.cancel"),
                     }))
                   )
                     return;
-                  setBusy(true);
+                  setBusy(mode);
                   setError("");
                   try {
                     const result = await api<{ draft_order_id: string }>(
@@ -84,23 +87,23 @@ export function CartDetail() {
                   } catch (cause) {
                     setError((cause as Error).message);
                   } finally {
-                    setBusy(false);
+                    setBusy(null);
                   }
                 }}
               >
-                {mode === "copy" ? "Copy to draft" : "Transfer to draft"}
+                {t(mode === "copy" ? "b2b.orders.copyToDraft" : "b2b.orders.transferToDraft")}
               </Button>
-            ))}
+            ))}</PermissionGuard>
             <Button size="small" variant="secondary" asChild>
-              <Link to="/b2b/carts">Back to carts</Link>
+              <Link to="/b2b/carts">{t("b2b.orders.backToCarts")}</Link>
             </Button>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4 px-6 py-4">
-          <Text size="small" className="text-ui-fg-subtle">Contact</Text>
+          <Text size="small" className="text-ui-fg-subtle">{t("b2b.orders.contact")}</Text>
           <div>
             <Text size="small" weight="plus">{contact.name}</Text>
-            {contact.email && <Text size="small" className="text-ui-fg-subtle">{contact.email}</Text>}
+            {contact.email && contact.email !== contact.name && <Text size="small" className="text-ui-fg-subtle">{contact.email}</Text>}
           </div>
         </div>
       </Container>

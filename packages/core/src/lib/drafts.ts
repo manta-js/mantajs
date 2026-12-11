@@ -1,3 +1,4 @@
+import { companyDraftManagement } from "./draft-management";
 import { withSalesFilter } from "../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -331,6 +332,7 @@ export async function readCompanyDraft(
   return {
     ...result,
     b2b_context: binding,
+    draft_management: await companyDraftManagement(scope, id, binding.company_id),
     company: await orderContextCompany(scope, binding),
   };
 }

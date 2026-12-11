@@ -10,9 +10,10 @@ export function adaptCoreOrders(sourcePath: string, source: string, core: string
     source = `import { useCompanyOrderScope } from ${JSON.stringify(path.join(core, "company-order-scope.tsx"))};\nimport { fixedCompanyOrderQuery, companyOrderExportPath } from ${JSON.stringify(path.join(core, "company-order-query.ts"))};\n` + source;
     source = replace(source, '  const spacePath = useSpacePath()', '  const spacePath = useSpacePath()\n  const companyId = useCompanyOrderScope()\n  const prefix = companyId ? "cmpord" : undefined');
     source = replace(source, '    pageSize: PAGE_SIZE,\n  })\n\n  const { orders', '    pageSize: PAGE_SIZE,\n    prefix,\n  })\n\n  const { orders');
+    source = replace(source, '  const columns = useOrderTableColumns({})', '  const columns = useOrderTableColumns({ exclude: companyId ? ["company"] : [] })');
     source = replace(source, '      ...searchParams,', '      ...(companyId ? fixedCompanyOrderQuery(searchParams, companyId) : searchParams),');
     source = replace(source, '    count,\n    pageSize: PAGE_SIZE,\n  })', '    count,\n    pageSize: PAGE_SIZE,\n    prefix,\n  })');
-    source = replace(source, '<Link to={`export${location.search}`}>', '<Link to={companyId ? companyOrderExportPath(raw, companyId) : `export${location.search}`}>');
+    source = replace(source, '<Link to={`export${location.search}`}>', '<Link to={companyId ? companyOrderExportPath(raw, companyId) : `export${location.search}`} state={companyId ? { restore_params: location.search.replace(/^\\?/, "") } : undefined}>');
     source = replace(source, '        queryObject={raw}', '        prefix={prefix}\n        queryObject={companyId ? { ...raw, company_id: undefined } : raw}');
     return replace(source, '      <Outlet />', '      {!companyId && <Outlet />}');
   }
@@ -23,17 +24,19 @@ export function adaptCoreOrders(sourcePath: string, source: string, core: string
     return replace(source, '  }, [regions, sales_channels, t])', '  }, [regions, sales_channels, t, companyFilter])');
   }
   if (file.endsWith("/hooks/table/columns/use-order-table-columns.tsx")) {
-    source = `import { OrderCompanyCell } from ${JSON.stringify(path.join(core, "order-company-identity.tsx"))};\n` + source;
+    source = `import { usePermissions as useCompanyLinkPermissions } from "@medusajs/dashboard/hooks";\nimport { companyOrderIdentity } from ${JSON.stringify(path.join(core, "order-identity.ts"))};\nimport { useTranslation } from "react-i18next";\nimport { OrderCompanyCell } from ${JSON.stringify(path.join(core, "order-company-identity.tsx"))};\n` + source;
+    source = replace(source, '  const { canRead: canReadCustomers } = useCustomerPermissions()', '  const { canRead: canReadCustomers } = useCustomerPermissions()\n  const canReadCompanies = useCompanyLinkPermissions().hasPermission("b2b_company:read")\n  const { t } = useTranslation()');
+    source = replace(source, '    []\n  )', '    [canReadCustomers, canReadSalesChannels, canReadCompanies, t]\n  )');
     return replace(source, '      ...(canReadCustomers', `      columnHelper.display({
         id: "company",
-        header: () => <>Company</>,
+        header: () => <>{t("fields.company")}</>,
         cell: ({ row }) => <OrderCompanyCell order={row.original} />,
-        meta: { disableRowLink: true },
+        meta: { disableRowLink: (row: any) => canReadCompanies && !!companyOrderIdentity(row.original).companyLink },
       }),
       ...(canReadCustomers`);
   }
   if (file.endsWith("/components/table/data-table/data-table-root/data-table-root.tsx")) {
-    return replace(source, 'const shouldRenderAsLink = !!to && !isSelectCell', 'const shouldRenderAsLink = !!to && !isSelectCell && !cell.column.columnDef.meta?.disableRowLink');
+    return replace(source, 'const shouldRenderAsLink = !!to && !isSelectCell', 'const skipRowLink = cell.column.columnDef.meta?.disableRowLink\n                      const shouldRenderAsLink = !!to && !isSelectCell && !(typeof skipRowLink === "function" ? skipRowLink(row) : skipRowLink)');
   }
   if (file.endsWith("/orders/order-detail/order-detail.tsx")) {
     return replace(source, '<PermissionGuard permission="customer:read">\n                <OrderCustomerSection order={order} />', '<PermissionGuard permission="order:read">\n                <OrderCustomerSection order={order} />');

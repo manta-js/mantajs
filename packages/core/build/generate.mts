@@ -88,6 +88,7 @@ const draftScreens = {
   draftCreate: "/draft-orders/create",
   draftDetail: "/draft-orders/:id",
   draftEmail: "/draft-orders/:id/email",
+  draftSalesChannel: "/draft-orders/:id/sales-channel",
   draftItems: "/draft-orders/:id/items",
   draftMetadata: "/draft-orders/:id/metadata",
   draftPromotions: "/draft-orders/:id/promotions",
@@ -113,6 +114,7 @@ const content = [
   `const draftScreens = Object.fromEntries(Object.entries(${JSON.stringify(draftScreens)}).map(([name, path]) => [name, draftRoutes.find(route => route.path === path)]));`,
   `export const screens = { ${Object.keys(entries).join(", ")}, ...draftScreens };`,
   `export { CompanyOrdersSection } from ${JSON.stringify(path.join(core,"company-orders-native.tsx.source"))};`,
+  `export { CompanyMetadataSections, CompanyMetadataEditor } from ${JSON.stringify(path.join(core,"company-metadata-native.tsx.source"))};`,
   `export { queryClient } from ${JSON.stringify(path.join(native,"lib/query-client"))};`,
 ].join("\n")
 
@@ -135,7 +137,7 @@ const result = await build({
   plugins: [{
     name: "standalone-core-host",
     setup(builder) {
-      builder.onLoad({ filter: /(?:buyer-companies\.tsx|customer-list-table\.tsx|customer-detail\.tsx|customers\/customer-detail\/loader\.ts|customer-order-section\.tsx|hooks\/api\/customers\.tsx)$/ }, async ({ path: source }) => ({
+      builder.onLoad({ filter: /(?:buyer-companies\.tsx|customer-list-table\.tsx|customer-detail\.tsx|customers\/customer-detail\/loader\.ts|customer-order-section\.tsx|customer-general-section\.tsx|edit-customer-form\.tsx|customer-edit\.tsx|use-customer-table-filters\.tsx|hooks\/api\/customers\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptCoreBuyers(source, await readFile(source, "utf8"), core),
         loader: source.endsWith(".tsx") ? "tsx" : "ts", resolveDir: path.dirname(source),
       }))
@@ -194,6 +196,12 @@ const result = await build({
         contents: adaptCoreDraftRuntime(await readFile(source, "utf8"), native, core),
         loader: "js",
         resolveDir: path.dirname(source),
+      }))
+      builder.onLoad({ filter: /company-metadata-native\.tsx\.source$/ }, async ({path: source}) => ({
+        contents: (await readFile(source, "utf8"))
+          .replaceAll('"@manta/native-metadata-form"', JSON.stringify(path.join(native, "components/forms/metadata-form")))
+          .replaceAll('"@manta/native-metadata-section"', JSON.stringify(path.join(native, "components/common/metadata-section"))),
+        loader: "tsx", resolveDir: core,
       }))
       builder.onLoad({ filter: /company-orders-native\.tsx\.source$/ }, async ({path: source}) => ({
         contents: adaptCompanyOrdersSource(await readFile(source, "utf8"), native),
