@@ -92,6 +92,7 @@ export const cartFields = [
     "discount_total",
     "credit_line_total",
     "credit_lines.*",
+    "credit_lines.metadata",
     "shipping_total",
     "promotions.*",
     "items.*",

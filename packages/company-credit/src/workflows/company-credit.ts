@@ -1,3 +1,5 @@
+import { checkoutCreditOwnerMetadata } from "@mantajs/core/extensions";
+import { COMPANY_CREDIT_EXTENSION_ID } from "./checkout-extension";
 import { createWorkflow, transform, when, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
 import {
   acquireLockStep,
@@ -55,7 +57,7 @@ export const selectCompanyCartCreditWorkflow = createWorkflow(
     );
     const lines = createCartCreditLinesWorkflow.runAsStep({
       input: transform({ input, plan, removed }, ({ input, plan }) => [
-        { cart_id: input.cart_id, amount: plan.amount, reference: COMPANY_CREDIT_REFERENCE, reference_id: plan.account_id, metadata: null },
+        { cart_id: input.cart_id, amount: plan.amount, reference: COMPANY_CREDIT_REFERENCE, reference_id: plan.account_id, metadata: checkoutCreditOwnerMetadata(COMPANY_CREDIT_EXTENSION_ID) },
       ]),
     });
     const payment = refreshPaymentCollectionForCartWorkflow.runAsStep({

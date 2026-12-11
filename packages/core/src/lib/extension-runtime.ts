@@ -1,3 +1,4 @@
+import { assertCheckoutCreditOwners } from "../extensions/checkout-credit-owner";
 import { checkoutActor } from "./checkout-actor";
 import { requireCompany } from "./context";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -260,6 +261,7 @@ export async function validateCheckoutPurchase(
   company: { company_id: string; customer_id: string } | null,
 ) {
   const registry = extensionRegistry(scope);
+  if (company) assertCheckoutCreditOwners(cart.credit_lines, registry);
   if (!registry?.has("validatePurchase")) return;
   await registry.validatePurchase(checkoutPurchaseInput(cart, company), {
     container: scope as MedusaContainer,
@@ -303,6 +305,8 @@ export async function validateNativeCheckoutPurchase(
   cart: Record<string, any>,
 ) {
   const input = await nativeCheckoutPurchaseInput(scope, cart);
+  if (input.commerce_type === "b2b")
+    assertCheckoutCreditOwners(cart.credit_lines, extensionRegistry(scope));
   await validatePurchase(scope, input);
 }
 

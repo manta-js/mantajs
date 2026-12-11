@@ -79,3 +79,17 @@ test("forged native checkout actor fields cannot impersonate the historical buye
   assert.deepEqual(seen[0].actor, { type: "system", id: null, unknown: true });
   assert.equal(seen[0].customer_id, null);
 });
+
+test("orphaned marked Company credit is refused even without any registered validators", async () => {
+  const { checkoutCreditOwnerMetadata } = await import("../src/extensions/checkout-credit-owner");
+  const { validateCheckoutPurchase } = await import("../src/lib/extension-runtime");
+  const service = { listCartContexts: async () => [{ company_id: "company_a", customer_id: "buyer_a" }] };
+  const scope: any = { resolve: () => service };
+  const cart = { id: "orphan", items: [], total: 0, credit_lines: [{ amount: 200, metadata: checkoutCreditOwnerMetadata("test.ledger") }] };
+  await assert.rejects(() => validateNativeCheckoutPurchase(scope, cart), /credit contributor/);
+  await assert.rejects(() => validateCheckoutPurchase(scope, cart, { company_id: "company_a", customer_id: "buyer_a" }), /credit contributor/);
+  // Personal carts keep their existing native semantics.
+  const personal: any = { resolve: () => ({ listCartContexts: async () => [] }) };
+  await assert.doesNotReject(() => validateNativeCheckoutPurchase(personal, cart));
+  await assert.doesNotReject(() => validateCheckoutPurchase(personal, cart, null));
+});

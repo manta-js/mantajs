@@ -6,3 +6,5 @@ export {
   B2B_RESERVED_CONTEXT_KEYS,
   registerB2BExtension,
 } from "./registry";
+
+export * from "./checkout-credit-owner";
