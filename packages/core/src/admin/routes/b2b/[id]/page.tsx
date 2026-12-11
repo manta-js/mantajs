@@ -223,8 +223,12 @@ const CompanyDetail = () => {
     billingResource = useResource(base + "/billing-address");
   const company = companyResource.data?.company as Row | undefined;
   useEffect(() => {
-    if (location.state?.isSubmitSuccessful) companyResource.refresh();
-  }, [location.key, location.state?.isSubmitSuccessful, companyResource.refresh]);
+    if (location.state?.isSubmitSuccessful) {
+      companyResource.refresh();
+      billingResource.refresh();
+      setRevision((value) => value + 1);
+    }
+  }, [location.key, location.state?.isSubmitSuccessful, companyResource.refresh, billingResource.refresh]);
   const [buyerSelection, setBuyerSelection] = useState<Row[]>([]);
   const [modal, setModal] = useState<Modal>(null),
     [busy, setBusy] = useState(false),
