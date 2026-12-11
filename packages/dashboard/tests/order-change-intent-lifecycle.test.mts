@@ -65,7 +65,9 @@ class IntentHost {
   private pending: { index: number; effect: Effect }[] = []
   private cursor = 0
   private effectCursor = 0
-  constructor(id = "order_A", readonly request?: (flow: Flow, body: Record<string, unknown>) => Promise<any>) {
+  readonly request?: (flow: Flow, body: Record<string, unknown>) => Promise<any>
+  constructor(id = "order_A", request?: (flow: Flow, body: Record<string, unknown>) => Promise<any>) {
+    this.request = request
     this.order = { id }
     this.preview = { id, order_change: null }
   }
