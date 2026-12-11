@@ -5,7 +5,7 @@ import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node
 import path from 'node:path';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
 // Candidate versions only. Registry availability is checked before any project/DB write.
-export const versions = { core:'1.1.0', dashboard:'1.0.5',quotation:'1.0.0','sales-proposals':'1.0.0','purchase-rules':'1.0.0','company-credit':'0.1.0','bank-transfer':'1.0.0' };
+export const versions = { core:'1.1.0', dashboard:'1.0.5',quotation:'1.0.1','sales-proposals':'1.0.1','purchase-rules':'1.0.0','company-credit':'0.1.0','bank-transfer':'1.0.0' };
 export const selectedVersions = options => Object.fromEntries(Object.entries(versions).filter(([name])=>(options.composition??'all')==='all'||['core','dashboard'].includes(name)));
 export const lockName = options => `${options.starter??'manta'}${(options.composition??'all')==='all'?'-all':''}${options.storefront===false?'-backend':''}.json`;
 export const json = (value) => `${JSON.stringify(value,null,2)}\n`;

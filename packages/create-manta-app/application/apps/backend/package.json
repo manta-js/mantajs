@@ -44,8 +44,8 @@
     "zod": "4.6.7",
     "@mantajs/core": "1.1.0",
     "@mantajs/dashboard": "1.0.5",
-    "@mantajs/quotation": "1.0.0",
-    "@mantajs/sales-proposals": "1.0.0",
+    "@mantajs/quotation": "1.0.1",
+    "@mantajs/sales-proposals": "1.0.1",
     "@mantajs/purchase-rules": "1.0.0",
     "@mantajs/company-credit": "0.1.0",
     "@mantajs/bank-transfer": "1.0.0"
