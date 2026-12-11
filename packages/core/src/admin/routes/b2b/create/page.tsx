@@ -112,7 +112,7 @@ const CreateCompany = () => {
                 </Text>
               )}
               <section className="flex flex-col gap-y-4">
-                <Heading level="h2">Company details</Heading>
+                <Heading level="h2">{coreLabel("Company details")}</Heading>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="flex flex-col gap-y-2">
                     <Label htmlFor="company-name">{coreLabel("Company name")}</Label>

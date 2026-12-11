@@ -24,8 +24,8 @@ const Invitations = () => {
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState(""), [delivery, setDelivery] = useState<any>(null);
   async function act(path: string, input: unknown) {
     if (!canUpdate) return;
-    if (path.endsWith("/retry") && !(await prompt({ title: "Renew invitation?", description: "The previous link will expire. A new invitation link will be prepared.", confirmText: coreLabel("Renew invitation"), cancelText: coreLabel("Cancel") }))) return;
-    if (path.endsWith("/revoke") && !(await prompt({ title: "Revoke invitation?", description: "The invitation link will no longer grant access. Existing memberships are preserved.", confirmText: coreLabel("Revoke"), cancelText: coreLabel("Cancel") }))) return;
+    if (path.endsWith("/retry") && !(await prompt({ title: coreLabel("Renew invitation?"), description: "The previous link will expire. A new invitation link will be prepared.", confirmText: coreLabel("Renew invitation"), cancelText: coreLabel("Cancel") }))) return;
+    if (path.endsWith("/revoke") && !(await prompt({ title: coreLabel("Revoke invitation?"), description: "The invitation link will no longer grant access. Existing memberships are preserved.", confirmText: coreLabel("Revoke"), cancelText: coreLabel("Cancel") }))) return;
     setBusy(true); setFailure(""); setDelivery(null);
     try { const result = await api(path, "POST", input); setDelivery(result); if (!path.endsWith("/retry") && !path.endsWith("/revoke")) setEmail(""); refresh(); settings.refresh(); }
     catch (error) { setFailure((error as Error).message); refresh(); settings.refresh(); } finally { setBusy(false); }

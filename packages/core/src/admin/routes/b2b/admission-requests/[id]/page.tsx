@@ -16,7 +16,7 @@ const AdmissionReview = () => {
   const [companyId, setCompanyId] = useState(""), [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState(""), [approval, setApproval] = useState<any>(null);
   async function review(decision: string) {
-    if (!canUpdate || !(await prompt({ title: decision === "approve" ? "Grant company access?" : "Reject access request?", description: decision === "approve" ? "The applicant will immediately become an active buyer of the selected or newly created company." : "The applicant will see the rejection reason.", confirmText: decision === "approve" ? "Grant access" : "Reject", cancelText: coreLabel("Cancel") }))) return;
+    if (!canUpdate || !(await prompt({ title: coreLabel(decision === "approve" ? "Grant company access?" : "Reject access request?"), description: decision === "approve" ? "The applicant will immediately become an active buyer of the selected or newly created company." : "The applicant will see the rejection reason.", confirmText: coreLabel(decision === "approve" ? "Grant access" : "Reject"), cancelText: coreLabel("Cancel") }))) return;
     setBusy(true); setFailure(""); setApproval(null);
     try {
       const result = await api(`/admin/b2b/admission-requests/${id}/${decision}`, "POST", decision === "approve" ? { ...(companyId.trim() ? { company_id: companyId.trim() } : {}) } : { reason: reason.trim() });

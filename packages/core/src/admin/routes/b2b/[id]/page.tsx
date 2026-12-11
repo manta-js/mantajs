@@ -3,11 +3,12 @@ import { CompanyMetadataSections } from "../../../commerce/company-metadata";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { CustomerAccountCell, CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
 import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Link,
   Outlet,
   useNavigate,
+  useLocation,
   useParams,
   useRevalidator,
   type LoaderFunctionArgs,
@@ -210,6 +211,7 @@ const CompanyDetail = () => {
   const canUpdate = hasPermission("b2b_company:update");
   const canReadBuyers = hasPermission("customer:read");
   const { id } = useParams();
+  const location = useLocation();
   const revalidator = useRevalidator();
   const navigate = useNavigate(),
     prompt = usePrompt();
@@ -217,6 +219,9 @@ const CompanyDetail = () => {
   const companyResource = useResource(base),
     billingResource = useResource(base + "/billing-address");
   const company = companyResource.data?.company as Row | undefined;
+  useEffect(() => {
+    if (location.state?.isSubmitSuccessful) companyResource.refresh();
+  }, [location.key, location.state?.isSubmitSuccessful, companyResource.refresh]);
   const [buyerSelection, setBuyerSelection] = useState<Row[]>([]);
   const [modal, setModal] = useState<Modal>(null),
     [busy, setBusy] = useState(false),
@@ -247,7 +252,7 @@ const CompanyDetail = () => {
   };
   const remove = async (path: string, title: string, description: string) => {
     const confirmed = await prompt({
-      title,
+      title: coreLabel(title),
       description,
       confirmText: coreLabel("Remove"),
       cancelText: coreLabel("Cancel"),
@@ -382,7 +387,7 @@ const CompanyDetail = () => {
     shipping: modal?.address ? "Edit shipping address" : "Add shipping address",
     employees: "Add existing customers",
   };
-  const modalTitle = modal ? modalTitles[modal.kind] : "Company";
+  const modalTitle = coreLabel(modal ? modalTitles[modal.kind] : "Company");
   return (
     <div className="flex flex-col gap-y-4">
       <SalesAssignmentSection kind="companies" id={id || ""} />
@@ -412,10 +417,7 @@ const CompanyDetail = () => {
                           onClick: () => setModal({ kind: "company" }),
                         },
                         {
-                          label:
-                            company.status === "active"
-                              ? "Suspend company"
-                              : "Activate company",
+                          label: coreLabel(company.status === "active" ? "Suspend company" : "Activate company"),
                           icon: <Buildings />,
                           onClick: async () => {
                             const suspended = company.status === "active";
@@ -427,7 +429,7 @@ const CompanyDetail = () => {
                                 description: suspended
                                   ? "Employees will not be able to purchase for this company until it is activated again."
                                   : "Employees will be able to purchase for this company again.",
-                                confirmText: suspended ? "Suspend" : "Activate",
+                                confirmText: coreLabel(suspended ? "Suspend" : "Activate"),
                                 cancelText: coreLabel("Cancel"),
                               })
                             ) {
@@ -625,7 +627,7 @@ const CompanyDetail = () => {
               <ResourcePicker
                 path={base + "/buyer-candidates"}
                 collection="customers"
-                label="Customer"
+                label={coreLabel("Customer")}
                 selected={buyerSelection}
                 onChange={setBuyerSelection}
                 disabled={busy}
@@ -639,7 +641,7 @@ const CompanyDetail = () => {
               onClick={() => setModal(null)}
               disabled={busy}
             >
-              {isPicker ? "Done" : "Cancel"}
+              {coreLabel(isPicker ? "Done" : "Cancel")}
             </Button>
             {isPicker && (
               <Button

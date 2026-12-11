@@ -5,11 +5,12 @@ import {
   SalesAssignmentSection,
   useSalesPortfolio,
 } from "../../../../lib/sales-portfolio";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Link,
   Outlet,
   useNavigate,
+  useLocation,
   useRevalidator,
   useParams,
   type LoaderFunctionArgs,
@@ -40,6 +41,7 @@ const CompanyGroupDetail = () => {
   const restricted = Boolean(portfolio.context?.restricted);
   const base = `/admin/b2b/company-groups/${id}`;
   const resource = useResource(base);
+  const location = useLocation();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const prompt = usePrompt();
@@ -50,10 +52,13 @@ const CompanyGroupDetail = () => {
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const group = resource.data?.company_group as Row | undefined;
+  useEffect(() => {
+    if (location.state?.isSubmitSuccessful) resource.refresh();
+  }, [location.key, location.state?.isSubmitSuccessful, resource.refresh]);
   async function remove(row: Row) {
     if (
       !(await prompt({
-        title: "Remove company",
+        title: coreLabel("Remove company"),
         description: `Remove ${row.name} from this company group? Existing orders keep their prices and discounts.`,
         confirmText: coreLabel("Remove"),
         cancelText: coreLabel("Cancel"),
@@ -137,7 +142,7 @@ const CompanyGroupDetail = () => {
               onClick={async () => {
                 if (
                   !(await prompt({
-                    title: "Delete company group",
+                    title: coreLabel("Delete company group"),
                     description:
                       "Remove this group from future price and promotion calculations? Companies and existing orders are preserved.",
                     confirmText: coreLabel("Delete"),
@@ -280,5 +285,5 @@ export function loader({ params }: LoaderFunctionArgs) {
 export const handle = {
   breadcrumb: (match: UIMatch<CompanyGroupData>) =>
     match.loaderData?.company_group.name || "Company group",
-  seo: () => ({ title: "Company group" }),
+  seo: () => ({ title: coreLabel("Company group") }),
 };
