@@ -1,16 +1,39 @@
-import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { validateAndTransformQuery, type MedusaRequest, type MedusaResponse } from "@medusajs/framework/http";
+import { z } from "@medusajs/framework/zod";
+import { listTransformQueryConfig } from "@medusajs/medusa/api/admin/orders/query-config";
+import { AdminGetB2BOrdersParams, companyOrderPageBounds } from "../../../../../lib/company-order-list";
+import { scopedOrderFilters } from "../../../../../lib/order-segmentation";
 import { selectCompanyOrders } from "../../../../../steps/company-resources";
 import { currentSalesScope, salesCapability } from "../../../../../sales-scope";
 import { normalizeOrderForExport } from "../../../../../lib/order-export";
 import { json2csv } from "json-2-csv";
 import { MedusaError } from "@medusajs/framework/utils";
 import { once } from "node:events";
+// Native table URLs encode date operators as JSON and multi-selects as CSV.
+// Normalize those known UI encodings, then validate them with the native schema.
+const validateGetQuery = validateAndTransformQuery(z.preprocess(input => {
+  const query = { ...(input as Record<string, unknown>) };
+  for (const key of ["created_at", "updated_at", "total"]) {
+    if (typeof query[key] !== "string" || !/^[\[{]/.test((query[key] as string).trim())) continue;
+    try { query[key] = JSON.parse(query[key] as string); }
+    catch { throw new MedusaError(MedusaError.Types.INVALID_DATA, `Invalid ${key} filter`); }
+  }
+  for (const key of ["region_id", "sales_channel_id", "status"]) {
+    if (typeof query[key] === "string") query[key] = (query[key] as string).split(",").filter(Boolean);
+  }
+  return query;
+}, AdminGetB2BOrdersParams.and(z.object({ format: z.literal("csv").optional() }))), listTransformQueryConfig);
 /** Paginated transaction export. Consumers follow offset until count is reached. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
-  const companyId =
-    typeof req.query.company_id === "string" ? req.query.company_id : undefined;
-  if (req.query.format !== "csv")
-    return res.json(await selectCompanyOrders(req.scope, companyId, req.query));
+  let validationError: unknown;
+  await validateGetQuery(req, res, error => { validationError = error; });
+  if (validationError) throw validationError;
+  companyOrderPageBounds(req, res, () => undefined);
+  const { company_id: companyId, format, ...filters } = req.filterableFields;
+  const page = req.queryConfig.pagination;
+  const pageQuery = { limit: page.take, offset: page.skip, order: req.query.order };
+  if (format !== "csv")
+    return res.json(await selectCompanyOrders(req.scope, companyId, pageQuery, req.queryConfig.fields, filters));
   const selection = currentSalesScope(req.scope);
   const refresh = async () => {
     if (!selection) return;
@@ -44,9 +67,9 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       const { orders } = await selectCompanyOrders(
         req.scope,
         companyId,
-        { ...req.query, limit: 100, offset: 0, order: "id" },
+        { limit: 100, offset: 0, order: "id" },
         undefined,
-        cursor ? { id: { $gt: cursor } } : {},
+        scopedOrderFilters(filters, cursor ? { id: { $gt: cursor } } : {}),
       );
       if (!orders.length) break;
       await refresh();
