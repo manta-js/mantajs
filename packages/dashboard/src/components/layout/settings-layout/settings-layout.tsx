@@ -1,4 +1,5 @@
 import { useCommerceMenuState } from "../../../hooks/api/b2b"
+import { filterCommerceSettingsExtensions } from "../../../lib/commerce-space/settings-navigation"
 import { CORE_LAYOUT_IDS } from "@medusajs/admin-shared"
 import { ArrowUturnLeft } from "@medusajs/icons"
 import { clx, Divider, Text } from "@medusajs/ui"
@@ -309,7 +310,10 @@ const SettingsSidebar = () => {
   const routes = useSettingRoutes()
   const developerRoutes = useDeveloperRoutes()
   const myAccountRoutes = useMyAccountRoutes()
-  const extensionRoutes = usePermittedNavItems(getMenu("settingsExtensions"))
+  const extensionRoutes = filterCommerceSettingsExtensions(
+    usePermittedNavItems(getMenu("settingsExtensions")),
+    routes.some((route) => route.to === "/settings/commerce"),
+  )
 
   return (
     <aside className="relative flex flex-1 flex-col justify-between overflow-y-auto">

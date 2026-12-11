@@ -37,23 +37,26 @@ const CompanyCommerce = () => {
     } catch (error) { setSaveError((error as Error).message); }
     finally { setSaving(false); }
   };
-  return <Container className="flex flex-col gap-y-4">
-    <Heading level="h1">Company commerce</Heading>
-    <Text>Choose the commerce available in your store. This setting is saved by Core and applies to Store API requests, including direct requests outside your storefront.</Text>
-    <Link to="/b2b/invitations">Company registration and invitation settings</Link>
+  return <div className="flex flex-col gap-y-4"><Container className="divide-y p-0">
+    <div className="px-6 py-4">
+      <Heading level="h1">Commerce</Heading>
+      <Text size="small" className="text-ui-fg-subtle">Choose who can buy from your store.</Text>
+    </div>
+    <div className="px-6 py-4">
     {loading && <Text role="status">Loading commerce settings…</Text>}
     {loadError && <><Text role="alert">{loadError}</Text><Button variant="secondary" disabled={loading} onClick={() => setRevision(value => value + 1)}>Retry settings</Button></>}
     {!loading && !loadError && persisted && <>
-      <RadioGroup aria-label="Store commerce mode" value={mode ?? persisted} disabled={saving} onValueChange={value => { if (value === "mixed" || value === "b2b_only") { setMode(value); setSaved(false); } }}>
-        <RadioGroup.ChoiceBox value="mixed" label="Mixed commerce" description="Allow personal shopping and authorized company purchases." />
-        <RadioGroup.ChoiceBox value="b2b_only" label="Company commerce only" description="Close native personal catalog, carts and checkout. Company purchases require an active Company and Buyer." />
+      <RadioGroup className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Store commerce mode" value={mode ?? persisted} disabled={saving} onValueChange={value => { if (value === "mixed" || value === "b2b_only") { setMode(value); setSaved(false); } }}>
+        <RadioGroup.ChoiceBox value="b2b_only" label="B2B only" description="Only approved company members can buy." />
+        <RadioGroup.ChoiceBox value="mixed" label="B2B + B2C" description="Sell to both individuals and company members." />
       </RadioGroup>
-      <Text>Customer sign-in, company applications and invitation acceptance remain available under their existing access rules. Existing Company and Buyer permissions are preserved.</Text>
+      <Text size="small" className="mt-4 text-ui-fg-subtle">Customers can still sign in, request company access and accept team invitations in either mode.</Text>
       {saveError && <Text role="alert">{saveError}</Text>}
       {saved && <Text role="status">Commerce settings saved.</Text>}
-      <Button disabled={saving || !mode || mode === persisted} isLoading={saving} onClick={() => void save()}>Save commerce settings</Button>
     </>}
-  </Container>;
+    </div>
+    <div className="flex justify-end px-6 py-4"><Button size="small" disabled={loading || !!loadError || saving || !mode || mode === persisted} isLoading={saving} onClick={() => void save()}>Save</Button></div>
+  </Container><Container className="divide-y p-0"><div className="px-6 py-4"><Heading level="h2">Company access</Heading><Text size="small" className="text-ui-fg-subtle">Manage company registration and invitations to join a team.</Text></div><div className="px-6 py-4"><Button size="small" variant="secondary" asChild><Link to="/b2b/invitations">Manage company access</Link></Button></div></Container></div>;
 };
 export default CompanyCommerce;
 export const config = defineRouteConfig({ label: "Company commerce" });

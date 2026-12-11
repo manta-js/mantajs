@@ -10,9 +10,9 @@ const columns = [
   helper.accessor("created_at", { header: "Requested", cell: ({ getValue }) => date(getValue()) }),
 ];
 const Admissions = () => {
-  return <RemoteTable title="Company admission requests" description="Review company details before granting professional access. Approval prepares an invitation; only acceptance activates a Buyer." path="/admin/b2b/admission-requests" collection="admission_requests" columns={columns} pageSize={20} enableSearch={false} />;
+  return <RemoteTable title="Access requests" description="Review company details before granting professional access. Approval adds the applicant to the company as an active buyer." path="/admin/b2b/admission-requests" collection="admission_requests" columns={columns} pageSize={20} enableSearch={false} />;
 };
 export default Admissions;
 
-export const config = defineRouteConfig({ label: "Admission requests", rank: 5 });
-export const handle = { breadcrumb: () => "Admission requests" };
+export const config = defineRouteConfig({ label: "Access requests", rank: 5 });
+export const handle = { breadcrumb: () => "Access requests" };

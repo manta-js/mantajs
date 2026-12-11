@@ -105,13 +105,20 @@ export async function approveAdmission(req: MedusaRequest, res: MedusaResponse) 
   assertGlobalAdminContext(req); noStore(res);
   const input = body(z.object({ company_id: z.string().min(1).optional() }).strict(), req);
   const request = await core(req).retrieveAdmissionRequest(req.params.id);
-  await registerCompanyWorkflow(req.scope).run({ input: {
-    name: request.payload.legal_name, currency_code: request.payload.currency_code,
-    billing_address: request.payload.billing_address, customer_id: request.customer_id,
-    validate_only: true,
-  } });
+  if (input.company_id) {
+    await grantCompanyBuyerWorkflow(req.scope).run({ input: {
+      company_id: input.company_id, customer_id: request.customer_id,
+      actor_id: req.auth_context.actor_id, actor_type: "user", origin: "admin", validate_only: true,
+    } });
+  } else {
+    await registerCompanyWorkflow(req.scope).run({ input: {
+      name: request.payload.legal_name, currency_code: request.payload.currency_code,
+      billing_address: request.payload.billing_address, customer_id: request.customer_id,
+      validate_only: true,
+    } });
+  }
   const result = await core(req).reviewAdmissionRequest(req.params.id, { ...input, decision: "approve", actor: req.auth_context.actor_id });
-  return res.json(await deliverCompanyInvitation(req, result));
+  return res.json(result);
 }
 export async function rejectAdmission(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
