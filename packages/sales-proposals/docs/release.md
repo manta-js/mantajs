@@ -1,4 +1,12 @@
-# Release — @mantajs/sales-proposals 1.0.0
+# Candidate release — @mantajs/sales-proposals 1.0.1
+
+This unpublished candidate requires Core ^1.1.0. It adds a plugin-owned Admin
+settings page for initiation controls. Existing records remain readable after
+new initiation is disabled. Distribution and runtime receipts must identify the
+exact 1.0.1 archive before release.
+
+## Previous 1.0.0 release
+
 
 This edition installs directly on Manta Core **1.0.4**. Core includes the negotiation backend; the facade owns its Admin screens and activates the merchant origin. The former standalone shared-engine dependency is removed. Historical storage identities, native draft bindings and negotiation histories are preserved by Core's migration path.
 
