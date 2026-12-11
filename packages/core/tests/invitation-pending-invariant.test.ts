@@ -10,7 +10,7 @@ const actor = { id: "merchant", type: "user" as const };
 const expired = (id = "old"): any => ({ id, company_id: "company", email, status: "expired", expires_at: new Date(0), token_issued_at: new Date(0), expires_in_hours: 24, created_by: "initial-member", created_by_type: "customer", last_issued_by: "initial-member", last_issued_by_type: "customer", token_hash: `old-hash-${id}` });
 const live = (id = "replacement"): any => ({ ...expired(id), status: "pending", expires_at: new Date(Date.now() + 3600000), token_issued_at: new Date() });
 function deferred() { let resolve!: () => void; const promise = new Promise<void>(yes => { resolve = yes; }); return { promise, resolve }; }
-function fixture(seed: any[], pauseFirstLock = false) {
+function fixture(seed: any[], pauseFirstLock = false, settings: any = { registration_mode: "review", invitations_enabled: true, accept_url: "https://example.test/accept" }) {
   const rows = new Map<string, any>(seed.map(row => [row.id, structuredClone(row)]));
   const writes: any[] = [], events: string[] = [], firstAcquired = deferred(), secondAttempted = deferred(), releaseFirst = deferred();
   let lockTail = Promise.resolve(), attempts = 0, sequence = 0;
@@ -37,7 +37,7 @@ function fixture(seed: any[], pauseFirstLock = false) {
     const assertLocked = () => assert.equal(context.locked, true, "Invitation reads/writes must follow the Company lock");
     const owner: any = { baseRepository_: { serialize: async (row: any) => structuredClone(row) }, __container__: {
       b2bCompanyService: { list: async () => { assertLocked(); return [{ id: "company", status: "active" }]; } },
-      b2bAdmissionSettingService: { list: async () => [{ registration_mode: "review", invitations_enabled: true, accept_url: "https://example.test/accept" }] },
+      b2bAdmissionSettingService: { list: async () => [settings] },
       b2bBuyerService: { list: async () => { assertLocked(); return [{ company_id: "company", customer_id: "member", active: true }]; } },
       b2bCompanyInvitationService: {
         list: async (filters: any, config: any) => { assertLocked(); events.push(`${label}:invitation-read`); const found = [...rows.values()].filter(row => matches(row, filters)); return config.take == null ? found : found.slice(0, config.take); },
@@ -119,4 +119,12 @@ test("parallel renewal of two expired links serializes and refuses the second li
   assert.equal(results[0].status, "fulfilled"); assert.equal(results[1].status, "rejected");
   assert.equal((results[1] as PromiseRejectedResult).reason.type, "conflict");
   assert.equal(f.rows.get("other-old").status, "expired"); assert.equal(pending(f.rows).length, 1);
+});
+
+test("real module issue and retry resolve ENV independently of null legacy URL without enabling the business flag",async t=>{
+ const previous=process.env.MANTA_INVITATION_ACCEPT_URL;process.env.MANTA_INVITATION_ACCEPT_URL="https://connected-store.test/business-invitation";t.after(()=>{if(previous===undefined)delete process.env.MANTA_INVITATION_ACCEPT_URL;else process.env.MANTA_INVITATION_ACCEPT_URL=previous;});
+ const settings={registration_mode:"review",invitations_enabled:true,enabled:false,accept_url:null};
+ const f=fixture([],false,settings);const issued=await f.transaction("create",create);assert.ok(issued.invitation.id);assert.ok(issued.token);assert.equal(settings.accept_url,null);
+ const renewal=fixture([expired()],false,settings);const retried=await renewal.transaction("renew",renew());assert.ok(retried.token);assert.equal(settings.accept_url,null);
+ const paused=fixture([],false,{...settings,invitations_enabled:false});await assert.rejects(paused.transaction("create",create),/paused/);assert.deepEqual(paused.writes,[]);
 });

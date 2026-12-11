@@ -1,3 +1,4 @@
+import { effectiveAdmissionSettings } from "./invitation-configuration";
 import { invitationConflictResponse } from "./invitation-error-response";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
@@ -6,7 +7,7 @@ import { raw } from "@medusajs/framework/mikro-orm/core";
 import { body } from "./admin";
 import { pagination } from "./context";
 import { assertGlobalAdminContext } from "./authorize-admin";
-import { normalizeInvitationEmail, publicAdmission, publicInvitation, tokenHash, admissionSettingsValue, validateAdmissionSettings } from "./admission-policy";
+import { normalizeInvitationEmail, publicAdmission, publicInvitation, tokenHash } from "./admission-policy";
 import { registerCompanyWorkflow } from "../workflows/company-registration";
 import { grantCompanyBuyerWorkflow } from "../workflows/company-buyer";
 import { merchantInvitationList } from "./invitation-issuers";
@@ -99,7 +100,7 @@ export async function adminAdmissionRequest(req: MedusaRequest, res: MedusaRespo
 }
 export async function settings(req: MedusaRequest) {
   const [row] = await core(req).listAdmissionSettings({ id: "default" }, { take: 1 });
-  return admissionSettingsValue(row);
+  return effectiveAdmissionSettings(row);
 }
 export async function deliverCompanyInvitation(req: MedusaRequest, result: any) {
   if (!result.invitation) return result;
@@ -198,8 +199,7 @@ export async function retryInvitation(req: MedusaRequest, res: MedusaResponse) {
 export async function admissionSettings(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
   if (req.method === "POST") {
-    const input = body(z.object({ registration_mode: z.enum(["review", "immediate", "invitation_only"]).optional(), invitations_enabled: z.boolean().optional(), enabled: z.boolean(), accept_url: z.string().url().max(2048).nullable() }).strict(), req);
-    validateAdmissionSettings({ ...await settings(req), ...input });
+    const input = body(z.object({ registration_mode: z.enum(["review", "immediate", "invitation_only"]).optional(), invitations_enabled: z.boolean().optional(), enabled: z.boolean(), accept_url: z.string().url().max(2048).nullable().optional() }).strict(), req);
     await core(req).saveAdmissionSettings(input);
   }
   return res.json({ admission_settings: await settings(req) });

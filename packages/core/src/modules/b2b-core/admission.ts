@@ -1,6 +1,7 @@
+import { effectiveAdmissionSettings } from "../../lib/invitation-configuration";
 import { MedusaError } from "@medusajs/framework/utils";
 import { randomUUID } from "node:crypto";
-import { admissionFingerprint, assertInvitationAcceptance, invitationToken, normalizeInvitationEmail, tokenHash, admissionSettingsValue, assertInvitationIssuance } from "../../lib/admission-policy";
+import { admissionFingerprint, assertInvitationAcceptance, invitationToken, normalizeInvitationEmail, tokenHash, assertInvitationIssuance } from "../../lib/admission-policy";
 
 const conflict = (message: string): never => { throw new MedusaError(MedusaError.Types.CONFLICT, message); };
 export type InvitationActor = { id: string; type: "user" | "customer" };
@@ -27,7 +28,7 @@ async function activeTeamBuyer(owner: any, companyId: string, customerId: string
 async function admissionSettings(owner: any, context: any) {
   // Serialize policy reads with settings changes, including the absent default row.
   await context.transactionManager.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", ["b2b-admission-settings"]);
-  return admissionSettingsValue(await one(owner, "b2bAdmissionSettingService", { id: "default" }, context));
+  return effectiveAdmissionSettings(await one(owner, "b2bAdmissionSettingService", { id: "default" }, context));
 }
 async function createInvitation(owner: any, companyId: string, email: string, actor: InvitationActor, hours: number, context: any) {
   const normalized = normalizeInvitationEmail(email);

@@ -5,11 +5,12 @@ import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { Button, Container, Heading, Input, Label, Select, Skeleton, Switch, Text } from "@medusajs/ui";
 import { api, useResource } from "../../../lib/api";
 
-type Settings = { registration_mode: "review" | "immediate" | "invitation_only"; invitations_enabled: boolean; enabled: boolean; accept_url: string | null };
-/** Preserve every business setting and the exact customer account page URL. */
-export const companyAccessPayload = (current: Settings): Settings => ({
+type Settings = { registration_mode: "review" | "immediate" | "invitation_only"; invitations_enabled: boolean; enabled: boolean; accept_url: string | null; accept_url_source?: "env" | "database" | "unset"; accept_url_readonly?: boolean };
+/** Only merchant business choices are written. The effective account page URL
+ * is configured by the Medusa environment, never copied into legacy DB storage. */
+export const companyAccessPayload = (current: Settings): Pick<Settings, "registration_mode" | "invitations_enabled" | "enabled"> => ({
   registration_mode: current.registration_mode, invitations_enabled: current.invitations_enabled,
-  enabled: current.enabled, accept_url: current.accept_url,
+  enabled: current.enabled,
 });
 
 const CompanyAccess = () => {
@@ -25,7 +26,7 @@ const CompanyAccess = () => {
   const change = (patch: Partial<Settings>) => { if (current) { setDraft({ ...current, ...patch }); setSaved(false); } };
   const save = async () => {
     if (!canUpdate || !current || saving) return;
-    if (current.enabled && !current.accept_url) { setFailure(coreLabel("Add the customer account page before sending invitation emails.")); return; }
+    if (current.enabled && !current.accept_url) { setFailure(coreLabel("Your storefront integration must connect the invitation page before invitation emails can be sent.")); return; }
     setSaving(true); setFailure(""); setSaved(false);
     try {
       const result = await api("/admin/b2b/admission-settings", "POST", companyAccessPayload(current));
@@ -49,7 +50,7 @@ const CompanyAccess = () => {
         </div>
         <div className="flex items-center justify-between gap-6 px-6 py-4"><div><Label htmlFor="invitations-enabled">{coreLabel("Allow invitations")}</Label><Text size="small" className="text-ui-fg-subtle">{coreLabel("Invite colleagues to company accounts.")}</Text></div><Switch id="invitations-enabled" checked={current.invitations_enabled} disabled={!canUpdate || saving} onCheckedChange={value => change({ invitations_enabled: value })} /></div>
         <div className="flex items-center justify-between gap-6 px-6 py-4"><div><Label htmlFor="invitation-notifications">{coreLabel("Send invitations by email")}</Label><Text size="small" className="text-ui-fg-subtle">{coreLabel("Send an email when an invitation is created or renewed.")}</Text></div><Switch id="invitation-notifications" checked={current.enabled} disabled={!canUpdate || saving} onCheckedChange={value => change({ enabled: value })} /></div>
-        <div className="flex flex-col gap-y-2 px-6 py-4"><Label htmlFor="customer-account-page">{coreLabel("Customer account page")}</Label><Input id="customer-account-page" type="url" autoComplete="url" value={current.accept_url ?? ""} disabled={!canUpdate || saving} onChange={event => change({ accept_url: event.target.value || null })} /><Text size="small" className="text-ui-fg-subtle">{coreLabel("Page where invited customers sign in or register and accept company access.")}</Text></div>
+        <div className="flex flex-col gap-y-2 px-6 py-4"><Label htmlFor="customer-account-page">{coreLabel("Customer account page")}</Label><Input id="customer-account-page" type="url" autoComplete="off" value={current.accept_url ?? ""} readOnly aria-readonly /><Text size="small" className="text-ui-fg-subtle">{coreLabel("Managed by your storefront integration.")}</Text></div>
       </>}
       {(failure || saved) && <div className="px-6 py-4">{failure && <Text role="alert">{failure}</Text>}{saved && <Text role="status">{coreLabel("Company access settings saved.")}</Text>}</div>}
       <div className="flex justify-end px-6 py-4"><Button hidden={!canUpdate} size="small" type="submit" isLoading={saving} disabled={loading || !!error || saving || !current || !draft}>{coreLabel("Save")}</Button></div>

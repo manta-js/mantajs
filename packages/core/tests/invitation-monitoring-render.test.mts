@@ -67,7 +67,7 @@ test("the details audit retains issuer, latest issuer, expiry, TTL, revoker and 
   for(const text of ["Created by","Last issued","Revoked by","Renewal Merchant","Alex Buyer","Merchant","72 hours","Attempts","3","The invitation email could not be sent.","2026-12-20T12:00:00.000Z","2026-12-18T12:00:00.000Z"]) assert.ok(html.includes(text),text);
   for(const hidden of ["alex@example.test","renewal@example.test","revoker@example.test","token_hash"]) assert.ok(!html.includes(hidden),hidden);
 });
-test("Company access exposes the customer account page and preserves its exact URL in writes", () => {
+test("Company access shows the integration-owned page read-only and writes only business flags", () => {
   globalThis.__invitationMonitoring = {invitations:[],calls:[],guards:[],permissionChecks:[]};
   const html=renderToStaticMarkup(React.createElement(TooltipProvider,{children:React.createElement(MemoryRouter,null,React.createElement(loaded.CompanyAccess))}));
   for(const text of ["New company accounts","Allow invitations","Send invitations by email"]) assert.ok(html.includes(text),text);
@@ -75,8 +75,9 @@ test("Company access exposes the customer account page and preserves its exact U
   assert.ok(html.includes('type="url"'));assert.ok(html.includes('customer-account-page'));assert.ok(html.includes("Customer account page"));
   for(const hidden of ['invitation-accept-url',"Storefront acceptance URL","Medusa email provider","template"]) assert.ok(!html.includes(hidden),hidden);
   const current={registration_mode:"review",invitations_enabled:true,enabled:false,accept_url:"https://shop.example/accept/"};
-  assert.deepEqual(loaded.companyAccessPayload({...current,registration_mode:"immediate",enabled:true}),{...current,registration_mode:"immediate",enabled:true});
-  assert.equal(loaded.companyAccessPayload({...current,accept_url:null}).accept_url,null);
+  assert.deepEqual(loaded.companyAccessPayload({...current,registration_mode:"immediate",enabled:true}),{registration_mode:"immediate",invitations_enabled:true,enabled:true});
+  assert.ok(html.includes('readonly'));
+  assert.ok(!("accept_url" in loaded.companyAccessPayload({...current,accept_url:null})));
 });
 test("company selection, empty list and resource errors remain visible", () => {
   assert.ok(render([], "/b2b/invitations").includes("Invitations sent by merchants or company members will appear here."));

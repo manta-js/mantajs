@@ -1,5 +1,10 @@
 export const coreTranslations = {
   "en": {
+    "access_email": "Access email",
+    "managed_by_your_storefront_integration": "Managed by your storefront integration.",
+    "your_storefront_integration_must_connect_the_invitation_page_before_invitation_emails_can_be_sent": "Your storefront integration must connect the invitation page before invitation emails can be sent.",
+    "your_storefront_integration_must_connect_the_invitation_page_before_new_customers_can_be_invited": "Your storefront integration must connect the invitation page before new customers can be invited.",
+    "allow_invitations_in_company_access_settings_your_storefront_integration_must_also_connect_the_invitation_page_for_new_customers": "Allow invitations in Company access settings. Your storefront integration must also connect the invitation page for new customers.",
     "registered_customers_receive_access_new_customers_receive_an_invitation": "Registered customers receive access. New customers receive an invitation.",
     "add_buyer": "Add buyer",
     "registered_customers_get_access_immediately_new_customers_receive_an_invitation_to_accept": "Registered customers get access immediately. New customers receive an invitation to accept.",
@@ -345,6 +350,11 @@ export const coreTranslations = {
     "discard": "Discard"
   },
   "fr": {
+    "access_email": "E-mail d’accès",
+    "managed_by_your_storefront_integration": "Gérée par l’intégration de votre boutique.",
+    "your_storefront_integration_must_connect_the_invitation_page_before_invitation_emails_can_be_sent": "L’intégration de votre boutique doit connecter la page d’invitation avant l’envoi des emails d’invitation.",
+    "your_storefront_integration_must_connect_the_invitation_page_before_new_customers_can_be_invited": "L’intégration de votre boutique doit connecter la page d’invitation avant de pouvoir inviter de nouveaux clients.",
+    "allow_invitations_in_company_access_settings_your_storefront_integration_must_also_connect_the_invitation_page_for_new_customers": "Autorisez les invitations dans les paramètres d’accès des entreprises. L’intégration de votre boutique doit également connecter la page d’invitation pour les nouveaux clients.",
     "registered_customers_receive_access_new_customers_receive_an_invitation": "Les clients inscrits reçoivent l’accès. Les nouveaux clients reçoivent une invitation.",
     "add_buyer": "Ajouter un acheteur",
     "registered_customers_get_access_immediately_new_customers_receive_an_invitation_to_accept": "Les clients déjà inscrits obtiennent un accès immédiat. Les nouveaux clients reçoivent une invitation à accepter.",

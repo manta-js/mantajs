@@ -1,4 +1,5 @@
-import { admissionSettingsValue, validateAdmissionSettings, type AdmissionSettings } from "../../lib/admission-policy";
+import { admissionSettingsWrite } from "../../lib/invitation-configuration";
+import { type AdmissionSettings } from "../../lib/admission-policy";
 import * as admission from "./admission";
 import { SALES_PORTFOLIO_LOCK, type SalesCoreAdapter } from "../../sales-scope";
 import { randomUUID } from "node:crypto";
@@ -272,7 +273,7 @@ export default class B2BCoreService extends MedusaService({
     await (context.transactionManager as any).execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", ["b2b-admission-settings"]);
     const internal = this.__container__.b2bAdmissionSettingService;
     const [existing] = await internal.list({ id: "default" }, { take: 1 }, context);
-    const validated = validateAdmissionSettings({ ...admissionSettingsValue(existing), ...input });
+    const validated = admissionSettingsWrite(existing, input);
     const [row] = existing ? await internal.update([{ id: "default", ...validated }], context) : await internal.create([{ id: "default", ...validated }], context);
     return this.baseRepository_.serialize(row);
   }

@@ -84,11 +84,34 @@ Only creation and retry intentionally return the fresh private token and accepta
 
 ## Native email notifications
 
-GET/POST `/admin/b2b/admission-settings` manages `{registration_mode,invitations_enabled,enabled,accept_url}`. Legacy writes containing only `{enabled,accept_url}` preserve the existing mode and issuance policy. Email delivery is **disabled** by default. Configure the full storefront acceptance URL, for example `https://shop.example/fr/business/invitations/accept`; HTTP is accepted only for local loopback review. Query, fragment and URL credentials are refused in the configured base URL. Enabling requires this URL.
+GET/POST `/admin/b2b/admission-settings` manages the business settings
+`{registration_mode,invitations_enabled,enabled}`. The acceptance page is an
+integration setting: configure **`MANTA_INVITATION_ACCEPT_URL`** in the Medusa
+server environment with the actual absolute URL of the connected MantaForge
+**`/business-invitation`** page. It handles the opaque native invitation token,
+sign-in/registration and Company access acceptance through the Core Store APIs.
+The frontend neither decrypts nor signs the token and needs no manual secret key.
+Do not use the Admin origin or an arbitrary login page as a substitute.
 
-Acceptance URL configuration is an **integrator operation**, rather than a normal merchant form field. The current implementation stores the singleton `b2b_admission_setting` (`id=default`) through the authenticated GET/POST `/admin/b2b/admission-settings` API; it does not read an acceptance URL from a Core module option or environment variable. A deployment script may read its own environment and call that API explicitly. GET requires native `b2b_company:read`; POST requires `b2b_company:update`, with an unscoped merchant context. Read the existing settings first, then POST `{registration_mode,invitations_enabled,enabled,accept_url}` with the desired full storefront acceptance route. Preserve the existing `accept_url` exactly when changing merchant policy or email delivery; sending null clears the route, rather than asking Core to discover one. Keep authentication credentials out of source, shared logs and URLs.
+A nonempty ENV value has priority over the legacy singleton DB `accept_url`.
+Empty ENV means unset; an invalid nonempty ENV refuses configuration instead of
+silently falling back. Only HTTPS URLs without credentials, query or fragment
+are accepted; HTTP is allowed on loopback for local connected review. No URL is
+invented or auto-enabled. The configured URL must point to a deployed, connected
+page before issuing usable invitations. Email delivery remains disabled by default.
 
-The host application must supply a real storefront implementing the explicit native invitation claim/acceptance flow. Core does not infer a storefront URL from the Admin origin. An Admin-only preview has no storefront route to invent. Without a configured route, the merchant flow should say “Invitations are not configured. Contact your administrator.” Integrators configure and verify the actual storefront route and native email provider/template separately before enabling issuance and delivery. Delivery can remain disabled while configured links are deliberately shared privately.
+Settings reads expose `accept_url_source` (`env`, `database`, `unset`) and
+`accept_url_readonly=true`. The merchant sees an informational Customer account
+page, managed by the storefront integration, and chooses business invitation/email
+preferences. The merchant form never writes that URL. ENV is not copied into DB
+when saving business flags, even if an old client round-trips the effective URL.
+Legacy API writes may configure `accept_url` only when ENV is absent; the existing
+DB value is preserved exactly during ENV-owned writes. A different attempted URL
+override while ENV is active is rejected. GET retains native `b2b_company:read`;
+POST retains `b2b_company:update` and an unscoped merchant context. Existing legacy
+DB URL installations remain compatible. Native account grants and approval do not
+need an acceptance URL. Configure native email transport/rendering separately;
+links may be deliberately shared privately while email delivery stays off.
 
 Core uses native `Modules.NOTIFICATION.createNotifications`, **channel `email`**, template **`manta-company-invitation`**, with `to` and data `{invitation_id,company_id,invitation_url,expires_at}`. Configure your native email provider and its rendering for this template before enabling. The application/provider owns the email transport and template rendering; Core does not install a second SMTP service. Use a local capture provider in integration recipes and keep sends disabled in fixtures unless that provider is configured. No external email is authorized or sent by the development task.
 
@@ -136,7 +159,8 @@ native name/phone fields, and follows the same decision:
   Optional names entered before registration do not create or alter a profile.
 
 The invitation branch still requires the merchant's **Allow invitations** choice
-and a real **Customer account page** configured under Company access. This is the
+and a real **Customer account page** configured by `MANTA_INVITATION_ACCEPT_URL`
+(or a legacy DB fallback), shown read-only under Company access. This is the
 store's page that handles the invitation token, sign-in/registration and access
 acceptance, not an arbitrary login page or the Admin URL. Missing configuration is
 an explicit business error; Core does not enable settings or manufacture an URL.

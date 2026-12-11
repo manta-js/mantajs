@@ -38,7 +38,7 @@ export type AdmissionSettings = {
   enabled: boolean;
   accept_url: string | null;
 };
-export function validateAdmissionSettings(input: AdmissionSettings): AdmissionSettings {
+export function validateAdmissionSettings(input: AdmissionSettings, allowMissingDeliveryUrl = false): AdmissionSettings {
   if (!["review", "immediate", "invitation_only"].includes(input.registration_mode) || typeof input.invitations_enabled !== "boolean" || typeof input.enabled !== "boolean")
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid admission settings");
   if (input.accept_url !== null) {
@@ -48,7 +48,7 @@ export function validateAdmissionSettings(input: AdmissionSettings): AdmissionSe
     if (url.username || url.password || url.search || url.hash || !(url.protocol === "https:" || url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)))
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "Use an HTTPS invitation URL without query, fragment or credentials; HTTP is allowed only on loopback");
   }
-  if (input.enabled && !input.accept_url) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Configure an invitation acceptance URL before enabling notifications");
+  if (input.enabled && !input.accept_url && !allowMissingDeliveryUrl) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Configure an invitation acceptance URL before enabling notifications");
   // Whitelist the persisted fields; privileged callers cannot overwrite id or metadata.
   return { registration_mode: input.registration_mode, invitations_enabled: input.invitations_enabled, enabled: input.enabled, accept_url: input.accept_url };
 }
@@ -56,7 +56,7 @@ export function admissionSettingsValue(row: Partial<AdmissionSettings> | null | 
   return { ...validateAdmissionSettings({ registration_mode: row?.registration_mode ?? "review", invitations_enabled: row?.invitations_enabled ?? true, enabled: row?.enabled ?? false, accept_url: row?.accept_url ?? null }), channel: "email" as const };
 }
 export function assertInvitationIssuance(settings: AdmissionSettings) {
-  validateAdmissionSettings(settings);
+  validateAdmissionSettings(settings, true);
   if (!settings.invitations_enabled || !settings.accept_url)
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, INVITATION_ISSUANCE_PAUSED_MESSAGE);
 }

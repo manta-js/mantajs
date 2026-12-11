@@ -27,7 +27,7 @@ export function InvitationAvailability({ settings: suppliedSettings, newCustomer
   if (!paused && !unconfigured) return null;
   return <div className="flex flex-col gap-y-3" role="status">
     {paused && <Text size="small" className="text-ui-fg-subtle">{coreLabel(newCustomersOnly ? "Customers without an account need invitations to be enabled." : "Invitations are turned off. Allow invitations in Company access settings.")}</Text>}
-    {unconfigured && <Text size="small" className="text-ui-fg-subtle">{coreLabel(newCustomersOnly ? "Add your customer account page in Company access settings to invite new customers." : "Invitation links are not configured. Ask your administrator to connect the store's invitation page.")}</Text>}
+    {unconfigured && <Text size="small" className="text-ui-fg-subtle">{coreLabel(newCustomersOnly ? "Your storefront integration must connect the invitation page before new customers can be invited." : "Invitation links are not configured. Ask your administrator to connect the store's invitation page.")}</Text>}
     {(paused || unconfigured) && <div><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Company access")}</Link></Button></div>}
   </div>;
 }
