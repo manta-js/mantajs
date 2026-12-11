@@ -64,5 +64,10 @@
   "dependencies": {
     "bignumber.js": "^11.1.5"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/mantajs.git",
+    "directory": "packages/purchase-rules"
+  }
 }

@@ -1,7 +1,6 @@
 {
   "name": "@mantajs/company-credit",
   "version": "0.1.0",
-  "private": true,
   "description": "Company credit accounts (Company + currency) settling Manta Core ^1.1.0 carts on Medusa 2.23.1",
   "files": [
     ".medusa/server",
