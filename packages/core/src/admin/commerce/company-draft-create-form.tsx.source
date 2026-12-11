@@ -1,3 +1,5 @@
+import { usePermissions } from "@medusajs/dashboard/hooks"
+import { Link } from "react-router-dom"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { HttpTypes } from "@medusajs/types"
 import { Button, Divider, Heading, Input, toast } from "@medusajs/ui"
@@ -52,9 +54,9 @@ async function listCompanies({ id, q, offset, limit }: PageParams & { id?: strin
   return { companies, count: companies.length, offset: 0, limit: companies.length }
 }
 
-const CompanyDraftSchema = z.object({
+export const companyDraftFormSchema = (buyerRequired: string) => z.object({
   company_id: z.string().min(1),
-  customer_id: z.string(),
+  customer_id: z.string().trim().min(1, buyerRequired),
   email: z.string().trim().email(),
   shipping_address_id: z.string().min(1),
   region_id: z.string().min(1),
@@ -86,12 +88,13 @@ export const CompanyDraftCreatePage = () => (
 /**
  * Creates a Company draft. It keeps the layout of the native draft form and
  * asks for what `POST /admin/b2b/draft-orders` takes: the Company, the
- * transaction contact with an optional registered buyer, a Company address,
+ * required active Company Buyer and transaction contact, a Company address,
  * the region and the sales channel. Items, shipping and promotions are added
  * on the draft page, as for a native draft.
  */
 export const CompanyDraftCreateForm = () => {
   const { t } = useTranslation()
+  const { hasAllPermissions } = usePermissions()
   const { handleSuccess } = useRouteModal()
   const spacePath = useSpacePath()
   const { scope } = useCommerceSpace()
@@ -106,7 +109,7 @@ export const CompanyDraftCreateForm = () => {
       region_id: "",
       sales_channel_id: "",
     },
-    resolver: zodResolver(CompanyDraftSchema),
+    resolver: zodResolver(companyDraftFormSchema(t("b2b.drafts.create.buyerRequired"))),
   })
   const companyId = useWatch({ control: form.control, name: "company_id" })
 
@@ -136,7 +139,7 @@ export const CompanyDraftCreateForm = () => {
         companyBuyersPath(companyId),
         { query: { offset: params.offset, limit: params.limit } }
       ),
-    getOptions: (data) => data.buyers.map(companyBuyerOption),
+    getOptions: (data) => data.buyers.filter((buyer) => buyer.customer).map(companyBuyerOption),
     enabled: !!companyId,
   })
   const addresses = useComboboxData({
@@ -228,13 +231,14 @@ export const CompanyDraftCreateForm = () => {
     form.resetField("shipping_address_id")
     form.resetField("region_id")
   }
-  // A registered buyer brings their email as the contact, which stays editable.
+  // Every new selection (including a Guest Buyer or clearing the field) resets
+  // the contact to that Buyer's email. The merchant may then edit the contact.
   const onBuyerChange = (customerId?: string) => {
-    const email = buyers.options.find((o) => o.value === customerId)?.email
-    if (email) {
-      form.setValue("email", email, { shouldDirty: true, shouldValidate: true })
-    }
+    const email = buyers.isPlaceholderData ? "" : buyers.options.find((o) => o.value === customerId)?.email ?? ""
+    form.setValue("email", email, { shouldDirty: true, shouldValidate: true })
   }
+  const noBuyers = !!companyId && !buyers.isPending && !buyers.isFetching && !buyers.isPlaceholderData && buyers.options.length === 0
+  const canManageBuyers = hasAllPermissions(["b2b_company:read", "b2b_company:update", "customer:read"])
   // Pages of a previous Company or currency are not offered for the next one.
   const fresh = <T,>(data: { options: T[]; isPlaceholderData: boolean }) =>
     data.isPlaceholderData ? [] : data.options
@@ -279,9 +283,14 @@ export const CompanyDraftCreateForm = () => {
                 options={fresh(buyers)}
                 data={buyers}
                 disabled={!companyId}
-                optional
                 onValueChange={onBuyerChange}
               />
+              {noBuyers && (
+                <div className="text-ui-fg-subtle text-sm">
+                  <p>{t("b2b.drafts.create.noBuyers")}</p>
+                  {canManageBuyers && <Link className="text-ui-fg-interactive" to={`/b2b/companies/${encodeURIComponent(companyId)}`}>{t("b2b.drafts.create.manageBuyers")}</Link>}
+                </div>
+              )}
               <Divider variant="dashed" />
               <Form.Field
                 control={form.control}

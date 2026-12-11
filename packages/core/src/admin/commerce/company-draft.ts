@@ -15,7 +15,7 @@ export const companyAddressesPath = (companyId: string) =>
 
 export type CompanyDraftFormValues = {
   company_id: string
-  /** Registered Company buyer, when the contact has an account. */
+  /** Required active Company Buyer; a registered login is not required. */
   customer_id: string
   /** Transaction contact of the draft. */
   email: string
@@ -31,19 +31,22 @@ export type CompanyDraftCreateInput = {
   sales_channel_id: string
   shipping_address_id: string
   email: string
-  customer_id?: string
+  customer_id: string
 }
 
 export const companyDraftCreateInput = (
   values: CompanyDraftFormValues
-): CompanyDraftCreateInput => ({
-  company_id: values.company_id,
-  region_id: values.region_id,
-  sales_channel_id: values.sales_channel_id,
-  shipping_address_id: values.shipping_address_id,
-  email: values.email.trim(),
-  ...(values.customer_id ? { customer_id: values.customer_id } : {}),
-})
+): CompanyDraftCreateInput => {
+  if (!values.customer_id.trim()) throw new Error("Choose a Buyer of the Company")
+  return {
+    company_id: values.company_id,
+    region_id: values.region_id,
+    sales_channel_id: values.sales_channel_id,
+    shipping_address_id: values.shipping_address_id,
+    email: values.email.trim(),
+    customer_id: values.customer_id,
+  }
+}
 
 /**
  * The transaction contact of an order or a draft: the email it was placed

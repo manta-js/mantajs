@@ -30,6 +30,6 @@ test("Company draft Buyer guidance does not imply a registered account is requir
   const french = translations.fr.translation.b2b.drafts.create.buyerHint;
   assert.match(english, /buyer of the Company/);
   assert.doesNotMatch(english, /registered|has an account/i);
-  assert.match(french, /acheteur de l’entreprise/);
+  assert.match(french, /acheteur actif de l’entreprise/);
   assert.doesNotMatch(french, /compte|inscrit/i);
 });

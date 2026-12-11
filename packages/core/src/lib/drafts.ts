@@ -66,7 +66,7 @@ export const companyDraftCreateSchema = z
     company_id: id,
     region_id: id,
     sales_channel_id: id,
-    customer_id: id.optional(),
+    customer_id: id,
     email: z.string().trim().email().optional(),
     shipping_phone: z.string().trim().min(1).max(100).optional(),
     shipping_address_id: id.optional(),

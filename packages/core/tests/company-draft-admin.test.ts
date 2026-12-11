@@ -30,17 +30,12 @@ test("drafts are created on the B2B Company routes", () => {
   assert.equal(companyAddressesPath("comp_1"), "/admin/b2b/companies/comp_1/addresses")
 })
 
-test("an email-only contact sends no customer", () => {
-  assert.deepEqual(companyDraftCreateInput(values), {
-    company_id: "comp_1",
-    region_id: "reg_1",
-    sales_channel_id: "sc_1",
-    shipping_address_id: "caddr_2",
-    email: "buyer@acme.test",
-  })
+test("an email-only contact cannot construct a public Company draft create request", () => {
+  assert.throws(() => companyDraftCreateInput(values), /Choose a Buyer/)
+  assert.throws(() => companyDraftCreateInput({ ...values, customer_id: "   " }), /Choose a Buyer/)
 })
 
-test("a registered buyer is sent with the contact", () => {
+test("a required Buyer is sent with the independently editable transaction contact", () => {
   const input = companyDraftCreateInput({ ...values, customer_id: "cus_1" })
   assert.equal(input.customer_id, "cus_1")
   assert.equal(input.email, "buyer@acme.test")
