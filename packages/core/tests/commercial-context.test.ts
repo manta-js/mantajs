@@ -32,11 +32,13 @@ test("company targeting is resolved from current memberships and does not mutate
     commerce_type: "b2b",
     company_id: "A",
     company_group_ids: ["reseller"],
+    company_audience: ["company:A", "group:reseller"],
   });
   assert.deepEqual(await orderCommercialContext(scope, "business", customer), {
     commerce_type: "b2b",
     company_id: "A",
     company_group_ids: ["reseller"],
+    company_audience: ["company:A", "group:reseller"],
     customer: { id: "alice", email: "alice@example.test", groups: [] },
   });
   assert.deepEqual(customer.groups, [{ id: "vip" }]);

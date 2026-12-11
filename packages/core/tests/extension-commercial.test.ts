@@ -188,6 +188,7 @@ test("without extensions the Core contexts are unchanged", async () => {
     commerce_type: "b2b",
     company_id: "A",
     company_group_ids: ["resellers"],
+    company_audience: ["company:A", "group:resellers"],
     customer: { id: "alice", groups: [] },
   });
   assert.deepEqual(

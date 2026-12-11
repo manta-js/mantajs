@@ -11,7 +11,7 @@ function businessPromotionSql(alias: string) {
       select 1 from promotion_promotion_rule l
       join promotion_rule r on r.id = l.promotion_rule_id
       where l.promotion_id = ${alias}.id and r.deleted_at is null
-      and r.attribute in ('company_id', 'company_group_ids')
+      and r.attribute in ('company_id', 'company_group_ids', 'company_audience')
     ) or (exists (
       select 1 from promotion_promotion_rule l
       join promotion_rule r on r.id = l.promotion_rule_id

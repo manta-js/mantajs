@@ -220,3 +220,41 @@ The product provides no sweeper, automatic repair or recovery by another merchan
 ### Older `ready` preparations
 
 Journals from older versions may show `ready` without a v1 server completion receipt. They are refused with HTTP 409 and preparation state `needs_recovery`: the former status does not prove workflow completion. No migration automatically certifies these operations. Inventory and reconcile these journals before upgrading; an authorized operator procedure must establish actual effects before any correction. Do not inject a receipt to bypass this refusal.
+
+
+### Company offer audiences: union upgrade
+
+`Migration20261211120000` is an explicit business change from the historical
+Company AND Company-group intersection to Company OR Company-group targeting.
+Run it after native Pricing and Promotion migrations, with commercial writes
+stopped, before serving the new Core. This applies to existing audiences as well
+as new ones; there is no selectable legacy intersection mode.
+
+The native managed attribute `company_audience` holds `company:<id>` and
+`group:<id>` tokens in one rule. The trusted purchase context computes the same
+tokens from the acting Company and its current group memberships on every
+calculation. No group member list is flattened into stored offer rules. Other
+native conditions (purchase type, region, country, channel, dates, usage and
+campaign budget) remain cumulative and unchanged. Core extensions and native
+Admin rule writes cannot override this reserved attribute. The audience API
+continues to accept/return `company_ids` and `company_group_ids`.
+
+The migration archives original and applied native audience rows, values,
+links and affected PriceList rule counts in `b2b_offer_audience_union_upgrade`.
+Pricing's denormalized `rules_count` is recalculated. Promotion general-rule
+links are replaced per promotion, preserving shared rule objects and buy/target
+method links. Campaign budgets and historical Orders are not rewritten.
+
+Legacy Promotion Company rules must use `in` and nonempty values; legacy price
+Company rules must contain nonempty string arrays. Unsupported operators such
+as `ne`, `eq` or handwritten empty rules stop the migration transaction with an
+explicit error. Export and repair these rules deliberately before retrying;
+they are never silently widened. Back up the database before upgrading.
+
+A downgrade restores the exact former targeting only while the managed state
+still matches the applied migration snapshot. Later audience edits, new
+Company-targeted offers, deleted targets/links, or changed relevant counts make
+rollback refuse rather than overwrite newer work. Export and reconcile these
+changes before downgrading. Keep the archive until the deployment is accepted.
+The migration is not optional: running new Core against unmigrated legacy
+rules retains the old native intersection until the deployment is corrected.

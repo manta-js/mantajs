@@ -44,6 +44,7 @@ test("an active company member can use a shared cart after its creator was revok
     sales_channel_id: undefined,
     company_id: "A",
     company_group_ids: ["reseller"],
+    company_audience: ["company:A", "group:reseller"],
     customer: { id: "alice", email: "alice@example.test", groups: [] },
   });
 });

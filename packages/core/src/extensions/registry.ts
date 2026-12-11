@@ -14,6 +14,7 @@ export const B2B_RESERVED_CONTEXT_KEYS: readonly string[] = Object.freeze([
   "commerce_type",
   "company_id",
   "company_group_ids",
+  "company_audience",
   "customer",
   "customer_id",
   "customer_group_id",

@@ -1,3 +1,4 @@
+import { COMPANY_AUDIENCE_ATTRIBUTE, COMPANY_AUDIENCE_ATTRIBUTES, companyAudienceTokens, readCompanyAudience } from "./company-offer-audience";
 import { requireCampaignChannel } from "./campaign-segmentation";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
@@ -98,10 +99,8 @@ export async function getCreateCompanyRules(req: MedusaRequest): Promise<Record<
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid company or company group selection");
 
   const { company_ids, company_group_ids } = await validateCompanyTargets(req, parsed.data);
-  return {
-    ...(company_ids.length ? { company_id: company_ids } : {}),
-    ...(company_group_ids.length ? { company_group_ids } : {}),
-  };
+  const values = companyAudienceTokens(company_ids, company_group_ids);
+  return values.length ? { [COMPANY_AUDIENCE_ATTRIBUTE]: values } : {};
 }
 
 async function handlePriceListAudience(
@@ -120,17 +119,14 @@ async function handlePriceListAudience(
   );
   if (req.method === "GET")
     return res.json(await audienceDTO(req, {
-      company_ids: rules.company_id ?? [],
-      company_group_ids: rules.company_group_ids ?? [],
+      ...readCompanyAudience(rules),
       commerce_types: rules.commerce_type ?? ["b2c", "b2b"],
     }));
   const audience = await validateAudience(req);
   if (validationOnly) return res.json(audience);
-  delete rules.company_id;
-  delete rules.company_group_ids;
-  if (audience.company_ids.length) rules.company_id = audience.company_ids;
-  if (audience.company_group_ids.length)
-    rules.company_group_ids = audience.company_group_ids;
+  for (const attribute of COMPANY_AUDIENCE_ATTRIBUTES) delete rules[attribute];
+  const values = companyAudienceTokens(audience.company_ids, audience.company_group_ids);
+  if (values.length) rules[COMPANY_AUDIENCE_ATTRIBUTE] = values;
   if (audience.commerce_types)
     rules.commerce_type = [...new Set(audience.commerce_types)];
   await updatePriceListsWorkflow(req.scope).run({
@@ -162,18 +158,15 @@ async function handlePromotionAudience(
   if (!promotion)
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "Promotion not found");
   const managed = (promotion.rules ?? []).filter((rule: any) =>
-    ["company_id", "company_group_ids", "commerce_type"].includes(
+    [...COMPANY_AUDIENCE_ATTRIBUTES, "commerce_type"].includes(
       rule.attribute,
     ),
   );
   if (req.method === "GET")
     return res.json(await audienceDTO(req, {
-      company_ids: managed
-        .filter((r: any) => r.attribute === "company_id")
-        .flatMap((r: any) => r.values.map((v: any) => v.value)),
-      company_group_ids: managed
-        .filter((r: any) => r.attribute === "company_group_ids")
-        .flatMap((r: any) => r.values.map((v: any) => v.value)),
+      ...readCompanyAudience(Object.fromEntries(COMPANY_AUDIENCE_ATTRIBUTES.map(attribute => [attribute,
+        managed.filter((r: any) => r.attribute === attribute).flatMap((r: any) => r.values.map((v: any) => v.value)),
+      ]))),
       commerce_types: managed
         .find((r: any) => r.attribute === "commerce_type")
         ?.values.map((v: any) => v.value) ?? ["b2c", "b2b"],
@@ -187,8 +180,7 @@ async function handlePromotionAudience(
   }
   if (validationOnly) return res.json(audience);
   const create = [
-    { attribute: "company_id", values: audience.company_ids },
-    { attribute: "company_group_ids", values: audience.company_group_ids },
+    { attribute: COMPANY_AUDIENCE_ATTRIBUTE, values: companyAudienceTokens(audience.company_ids, audience.company_group_ids) },
     ...(audience.commerce_types
       ? [
           {

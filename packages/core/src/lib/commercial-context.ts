@@ -1,3 +1,4 @@
+import { companyAudienceTokens } from "./company-offer-audience";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type B2BCoreService from "../modules/b2b-core/service";
@@ -8,10 +9,12 @@ export async function getCompanyCommercialContext(
   companyId: string,
 ) {
   const service = scope.resolve<B2BCoreService>("b2b_core");
+  const groupIds = await service.getCompanyGroupIds(companyId);
   return {
     commerce_type: "b2b" as const,
     company_id: companyId,
-    company_group_ids: await service.getCompanyGroupIds(companyId),
+    company_group_ids: groupIds,
+    company_audience: companyAudienceTokens([companyId], groupIds),
   };
 }
 

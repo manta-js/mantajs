@@ -129,3 +129,25 @@ test("offer creation uses the same scoped target validation", async () => {
   f.req.scope.resolve = (key:string) => key === "b2b_core" ? targets.service : resolve(key)
   try{await assert.rejects(getCreateCompanyRules(f.req),/Choose existing companies/)}finally{targets.close()}
 })
+
+for (const kind of ["price-lists", "promotions"] as const) test(`${kind} union audience reads original target IDs and scoped display names`, async () => {
+  const f = fixture();
+  const resolve = f.req.scope.resolve;
+  f.req.scope.resolve = (key: string) => {
+    if (key === "pricing") return { retrievePriceList: async () => ({ price_list_rules: [
+      { attribute: "company_audience", value: ["company:company", "group:group", "company:deleted"] },
+      { attribute: "commerce_type", value: ["b2b"] },
+    ] }) };
+    if (key === "query") return { graph: async () => ({ data: [{ id: "offer", rules: [
+      { id: "union", attribute: "company_audience", operator: "in", values: ["company:company", "group:group", "company:deleted"].map(value => ({ value })) },
+      { id: "commerce", attribute: "commerce_type", values: [{ value: "b2b" }] },
+    ] }] }) };
+    return resolve(key);
+  };
+  await (kind === "price-lists" ? priceListAudience : promotionAudience)(f.req, f.res);
+  assert.deepEqual(f.result().company_ids, ["company", "deleted"]);
+  assert.deepEqual(f.result().company_group_ids, ["group"]);
+  assert.deepEqual(f.result().companies, [{ id: "company", name: "Target Company" }]);
+  assert.deepEqual(f.result().company_groups, [{ id: "group", name: "Target Group" }]);
+  assert.equal(f.calls.length, 2);
+});
