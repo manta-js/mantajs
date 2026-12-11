@@ -47,6 +47,7 @@ for (const family of ["price-lists", "promotions", "campaigns"]) {
       // The boundary replaces only the lazy native bundle, not the production route adapter.
       const mod = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text.replaceAll('"react/jsx-runtime"', JSON.stringify(new URL("../../../node_modules/react/jsx-runtime.js", import.meta.url).href))).toString("base64")}`);
       assert.deepEqual(mod.handle?.permissions, ["native:required"]);
+      if (relative === "page.tsx") assert.deepEqual(mod.config.permissions, [{ "price-lists": "price_list:read", promotions: "promotion:read", campaigns: "campaign:read" }[family]]);
     });
   }
 }
