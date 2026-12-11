@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { useState } from "react";
-import { Input, Label, Text } from "@medusajs/ui";
+import { Input, Label } from "@medusajs/ui";
 import { useNavigate, useParams, useRevalidator } from "react-router-dom";
 import { EditDrawer } from "../../../../../components/edit-drawer";
 import { ResourcePicker } from "../../../../../components/resource-picker";
@@ -8,6 +10,7 @@ import { api, type Row, useResource } from "../../../../../lib/api";
 import { refreshCommerceScreens } from "../../../../../commerce/screen";
 
 const EditShippingAddress = () => {
+  const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const { revalidate } = useRevalidator();
@@ -16,12 +19,13 @@ const EditShippingAddress = () => {
   const [addresses, setAddresses] = useState<Row[]>([]);
 
   if (error) return <ErrorState message={error} retry={refresh} />;
-  if (!data) return <Text>Loading draft order…</Text>;
+  if (!data) return <div aria-busy="true" className="bg-ui-bg-subtle h-24 animate-pulse rounded-md" />;
 
   const draft = data.draft_order;
+  if (!draft?.company?.id) return <ErrorState message={t("b2b.orders.companyUnavailable")} retry={refresh} />;
   return (
     <EditDrawer
-      title="Edit shipping address"
+      title={t("b2b.orders.editShippingAddress")}
       onClose={() => navigate(`/b2b/draft-orders/${id}`)}
       onSave={async (form) => {
         const phone = String(form.get("phone") ?? "").trim();
@@ -36,7 +40,7 @@ const EditShippingAddress = () => {
       <ResourcePicker
         path={`/admin/b2b/companies/${draft.company.id}/addresses`}
         collection="addresses"
-        label="Company addresses"
+        label={t("b2b.orders.companyAddresses")}
         selected={addresses}
         onChange={setAddresses}
         display={(row) =>
@@ -44,7 +48,7 @@ const EditShippingAddress = () => {
         }
       />
       <div>
-        <Label htmlFor="draft-shipping-phone">Phone override</Label>
+        <Label htmlFor="draft-shipping-phone">{t("b2b.orders.phoneOverride")}</Label>
         <Input
           id="draft-shipping-phone"
           name="phone"
@@ -56,4 +60,6 @@ const EditShippingAddress = () => {
   );
 };
 
-export default EditShippingAddress;
+const Page = () => <PermissionGuard permission="order:update"><PermissionGuard permission="b2b_company:read"><EditShippingAddress /></PermissionGuard></PermissionGuard>;
+export default Page;
+export const handle = { requiredPermission: "order:update" };
