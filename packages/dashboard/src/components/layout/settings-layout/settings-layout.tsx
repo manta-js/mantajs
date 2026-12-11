@@ -1,5 +1,4 @@
-import { useCommerceMenuState } from "../../../hooks/api/b2b"
-import { filterCommerceSettingsExtensions } from "../../../lib/commerce-space/settings-navigation"
+import { placeCommerceSettings } from "../../../lib/commerce-space/settings-navigation"
 import { CORE_LAYOUT_IDS } from "@medusajs/admin-shared"
 import { ArrowUturnLeft } from "@medusajs/icons"
 import { clx, Divider, Text } from "@medusajs/ui"
@@ -50,8 +49,6 @@ export const SettingsLayout = () => {
 }
 
 const useSettingRoutes = (): INavItem[] => {
-  const commerce = useCommerceMenuState()
-  const hasCommerceSettings = commerce.ready && commerce.b2b
   const { isInstalled: isRbacEnabled } = useIsModuleInstalled(RBAC_MODULE_KEY)
   const { isInstalled: isAuditEnabled } = useIsModuleInstalled(AUDIT_MODULE_KEY)
   const isViewConfigEnabled = useFeatureFlag("view_configurations")
@@ -81,7 +78,6 @@ const useSettingRoutes = (): INavItem[] => {
 
   return useMemo(
     () => [
-      ...(hasCommerceSettings ? [{ label: t("b2b.settings.domain"), to: "/settings/commerce" }] : []),
       ...(canReadStore
         ? [
             {
@@ -218,7 +214,6 @@ const useSettingRoutes = (): INavItem[] => {
       canReadTaxRegions,
       canReadStockLocations,
       canReadPropertyLabels,
-      hasCommerceSettings,
       canReadStore,
       canReadUsers,
       isViewConfigEnabled,
@@ -307,12 +302,12 @@ const toNavEntries = (items: INavItem[]) =>
 const SettingsSidebar = () => {
   const { getMenu } = useExtension()
 
-  const routes = useSettingRoutes()
+  const nativeRoutes = useSettingRoutes()
   const developerRoutes = useDeveloperRoutes()
   const myAccountRoutes = useMyAccountRoutes()
-  const extensionRoutes = filterCommerceSettingsExtensions(
+  const { general: routes, extensions: extensionRoutes } = placeCommerceSettings(
+    nativeRoutes,
     usePermittedNavItems(getMenu("settingsExtensions")),
-    routes.some((route) => route.to === "/settings/commerce"),
   )
 
   return (

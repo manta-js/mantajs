@@ -59,5 +59,5 @@ const CompanyCommerce = () => {
   </Container><Container className="divide-y p-0"><div className="px-6 py-4"><Heading level="h2">Company access</Heading><Text size="small" className="text-ui-fg-subtle">Manage company registration and invitations to join a team.</Text></div><div className="px-6 py-4"><Button size="small" variant="secondary" asChild><Link to="/b2b/invitations">Manage company access</Link></Button></div></Container></div>;
 };
 export default CompanyCommerce;
-export const config = defineRouteConfig({ label: "Company commerce" });
-export const handle = { breadcrumb: () => "Company commerce" };
+export const config = defineRouteConfig({ label: "Commerce", permissions: ["store:read"] });
+export const handle = { breadcrumb: () => "Commerce" };

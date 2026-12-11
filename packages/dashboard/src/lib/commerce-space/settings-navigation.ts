@@ -1,10 +1,13 @@
-/** Core supplies the fallback screen for native Medusa Admin. Manta Dashboard
- * already owns the same setting, so only its primary Commerce entry is shown. */
-export function filterCommerceSettingsExtensions<T extends { to: string }>(
+/** Core owns the Commerce page in both Admins. Dashboard only places its
+ * registered extension entry in General, without a second form or route. */
+export function placeCommerceSettings<T extends { to: string }>(
+  general: T[],
   extensions: T[],
-  hasCommerceEntry: boolean,
-): T[] {
-  return hasCommerceEntry
-    ? extensions.filter((entry) => entry.to.replace(/\/+$/, "") !== "/settings/company-commerce")
-    : extensions
+): { general: T[]; extensions: T[] } {
+  const isCommerce = (entry: T) => entry.to.replace(/\/+$/, "") === "/settings/company-commerce"
+  const commerce = extensions.find(isCommerce)
+  return {
+    general: commerce ? [commerce, ...general.filter((entry) => !isCommerce(entry))] : general,
+    extensions: extensions.filter((entry) => !isCommerce(entry)),
+  }
 }
