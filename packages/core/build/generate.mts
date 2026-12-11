@@ -1,4 +1,5 @@
 import { adaptCoreBuyers } from "./generation/adapt-core-buyers.mts"
+import { adaptCoreCompanyBuyerCreate } from "./generation/adapt-core-company-buyer-create.mts"
 import { adaptCoreOrders, adaptCompanyOrdersSource } from "./generation/adapt-core-orders.mts"
 import { adaptCoreDraftRuntime } from "./generation/adapt-core-draft-runtime.mts"
 import { readCommercePermissions } from "./generation/core-commerce-permissions.mts"
@@ -42,6 +43,7 @@ const entries = {
   customerDetail: "customers/customer-detail",
   customerEdit: "customers/customer-edit",
   customerMetadata: "customers/customer-metadata",
+  companyBuyerCreate: "customers/customer-create",
   orderList: "orders/order-list",
   orderExport: "orders/order-export",
   orderDetail: "orders/order-detail",
@@ -136,6 +138,10 @@ const result = await build({
       builder.onLoad({ filter: /(?:buyer-companies\.tsx|customer-list-table\.tsx|customer-detail\.tsx|customers\/customer-detail\/loader\.ts|customer-order-section\.tsx|hooks\/api\/customers\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptCoreBuyers(source, await readFile(source, "utf8"), core),
         loader: source.endsWith(".tsx") ? "tsx" : "ts", resolveDir: path.dirname(source),
+      }))
+      builder.onLoad({ filter: /(?:customer-create|create-customer-form)\.tsx$/ }, async ({path: source}) => ({
+        contents: adaptCoreCompanyBuyerCreate(source, await readFile(source, "utf8"), core),
+        loader: "tsx", resolveDir: path.dirname(source),
       }))
       builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx|order-detail\.tsx|data-table-root\.tsx|order-list-table\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptCoreOrders(source, await readFile(source, "utf8"), core),
