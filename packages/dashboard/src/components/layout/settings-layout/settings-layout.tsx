@@ -310,6 +310,15 @@ const SettingsSidebar = () => {
     usePermittedNavItems(getMenu("settingsExtensions")),
   )
 
+  // The registered Manta layout adds B2B while retaining all native sections.
+  const settingsSections = {
+    general: toNavEntries(routes),
+    b2b: toNavEntries(b2bRoutes),
+    developer: toNavEntries(developerRoutes),
+    myAccount: toNavEntries(myAccountRoutes),
+    extensions: toNavEntries(extensionRoutes),
+  }
+
   return (
     <aside className="relative flex flex-1 flex-col justify-between overflow-y-auto">
       <div className="sticky top-0 bg-ui-bg-subtle">
@@ -327,13 +336,7 @@ const SettingsSidebar = () => {
             disableWidgets
             customizeId={CUSTOMIZE_IDS.SETTINGS_SIDEBAR}
             controlSize="small"
-            sections={{
-              general: toNavEntries(routes),
-              b2b: toNavEntries(b2bRoutes),
-              developer: toNavEntries(developerRoutes),
-              myAccount: toNavEntries(myAccountRoutes),
-              extensions: toNavEntries(extensionRoutes),
-            }}
+            sections={settingsSections}
           />
         </div>
         <div className="sticky bottom-0 bg-ui-bg-subtle">

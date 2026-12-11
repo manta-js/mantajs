@@ -8405,7 +8405,7 @@
     {
       "path": "components/layout/settings-layout/settings-layout.tsx",
       "upstream_sha256": "b59405c8909b8d855676ce8d643274e35f18f14c049a1926b5adbc0809a5ec98",
-      "manta_sha256": "3f45e36b1919eae7f9ac3de4c61e0c2e48b87594054cc4ef43c0a383af57c6c1"
+      "manta_sha256": "7e2a1cc1cb1cc4253c749a027a6f434c990fd53f82160a30fcf0c232c358d887"
     },
     {
       "path": "components/layout/shell/breadcrumb-context.ts",
