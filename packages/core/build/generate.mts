@@ -114,6 +114,7 @@ const content = [
   `const draftScreens = Object.fromEntries(Object.entries(${JSON.stringify(draftScreens)}).map(([name, path]) => [name, draftRoutes.find(route => route.path === path)]));`,
   `export const screens = { ${Object.keys(entries).join(", ")}, ...draftScreens };`,
   `export { CompanyOrdersSection } from ${JSON.stringify(path.join(core,"company-orders-native.tsx.source"))};`,
+  `export { NativeRemoteTable } from ${JSON.stringify(path.join(core,"native-remote-table.tsx.source"))};`,
   `export { NativeInvitationTable } from ${JSON.stringify(path.join(core,"invitation-table-native.tsx.source"))};`,
   `export { CompanyMetadataSections, CompanyMetadataEditor } from ${JSON.stringify(path.join(core,"company-metadata-native.tsx.source"))};`,
   `export { queryClient } from ${JSON.stringify(path.join(native,"lib/query-client"))};`,
@@ -204,7 +205,7 @@ const result = await build({
           .replaceAll('"@manta/native-metadata-section"', JSON.stringify(path.join(native, "components/common/metadata-section"))),
         loader: "tsx", resolveDir: core,
       }))
-      builder.onLoad({ filter: /invitation-table-native\.tsx\.source$/ }, async ({path: source}) => ({
+      builder.onLoad({ filter: /(?:invitation-table-native|native-remote-table)\.tsx\.source$/ }, async ({path: source}) => ({
         contents: (await readFile(source, "utf8"))
           .replaceAll('"@manta/native-data-table"', JSON.stringify(path.join(native, "components/table/data-table/data-table")))
           .replaceAll('"@manta/native-use-data-table"', JSON.stringify(path.join(native, "hooks/use-data-table"))),

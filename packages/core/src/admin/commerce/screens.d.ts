@@ -28,3 +28,11 @@ export const NativeInvitationTable: ComponentType<{
   filters: { key: string; label: string; type: "select"; searchable?: boolean; multiple?: boolean; options: { value: string; label: string }[] }[];
   queryObject: Record<string, unknown>; navigateTo: (row: any) => string; emptyMessage: string;
 }>;
+
+
+export const NativeRemoteTable: ComponentType<{
+  rows: Record<string, any>[]; count: number; loading: boolean; columns: any[];
+  filters?: any[]; orderBy?: { key: string; label: string }[]; prefix?: string; search?: boolean;
+  queryObject: Record<string, unknown>; onRowClick?: (row: any) => void; navigateTo?: (row: any) => string;
+  emptyState?: { title?: string; message?: string };
+}>;

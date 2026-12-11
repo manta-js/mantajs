@@ -3,18 +3,16 @@ import { ReactNode, useEffect } from "react";
 import {
   Button,
   Container,
-  DataTable,
   Heading,
   Text,
-  useDataTable,
   type DataTableColumnDef,
   type DataTableFilter,
-  type DataTableFilteringState,
-  type DataTableSortingState,
 } from "@medusajs/ui";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { query, Row, useResource } from "../lib/api";
+import { NativeRemoteTable } from "../commerce/screens";
+import { remoteTablePrefix, remoteTableQuery, migrateRemoteTableQuery } from "../commerce/native-remote-table-query";
 import {
   hasPortfolioList,
   SalesPortfolioFilter,
@@ -41,6 +39,8 @@ export function ErrorState({
     </div>
   );
 }
+export type NativeRemoteFilter = { key: string; label: string; type: "select" | "date" | "string" | "number"; multiple?: boolean; searchable?: boolean; options?: { label: string; value: unknown }[] };
+
 export function RemoteTable({
   path,
   collection,
@@ -53,8 +53,12 @@ export function RemoteTable({
   onRowClick,
   enableSearch = true,
   enableSorting = false,
-  enableColumnVisibility = false,
-  pageSize = 10,
+  enableColumnVisibility: _enableColumnVisibility = false,
+  pageSize: _pageSize = 20,
+  prefix: explicitPrefix,
+  queryPrefix,
+  orderBy: explicitOrderBy,
+  navigateTo,
   emptyState,
   toolbar,
   headingLevel = "h2",
@@ -66,12 +70,16 @@ export function RemoteTable({
   description?: string;
   actions?: ReactNode | ((params: Readonly<Record<string, unknown>>) => ReactNode);
   refreshKey?: number;
-  filters?: DataTableFilter[];
+  filters?: (DataTableFilter | NativeRemoteFilter)[];
   onRowClick?: (row: Row) => void;
   enableSearch?: boolean;
   enableSorting?: boolean;
   enableColumnVisibility?: boolean;
   pageSize?: number;
+  prefix?: string;
+  queryPrefix?: string;
+  orderBy?: { key: string; label: string }[];
+  navigateTo?: (row: Row) => string;
   emptyState?: { heading: string; description: string };
   /** Compact, route-specific controls in the native toolbar. */
   toolbar?: ReactNode;
@@ -81,44 +89,27 @@ export function RemoteTable({
   const portfolio = useSalesPortfolio(portfolioEnabled);
   useTranslation();
   const [urlParams, setUrlParams] = useSearchParams();
-  const stateKey = `table:${collection}`;
-  let saved: Record<string, any> = {};
-  try { const value = JSON.parse(urlParams.get(stateKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) saved = value; } catch { /* malformed URL uses defaults */ }
-  const pageIndex = Number(saved.pageIndex);
-  const pagination = { pageIndex: Number.isSafeInteger(pageIndex) && pageIndex >= 0 && pageIndex <= Math.floor(Number.MAX_SAFE_INTEGER / pageSize) ? pageIndex : 0, pageSize };
-  const search = enableSearch && typeof saved.search === "string" ? saved.search : "";
-  const sorting: DataTableSortingState | null = enableSorting && saved.sorting && typeof saved.sorting.id === "string" && columns.some(column => (column.id ?? ("accessorKey" in column ? column.accessorKey : undefined)) === saved.sorting.id && column.enableSorting) ? { id: saved.sorting.id, desc: saved.sorting.desc === true } : null;
-  const allowedFilters = new Set((filters || []).map(filter => filter.id));
-  const filtering: DataTableFilteringState = saved.filtering && !Array.isArray(saved.filtering) && typeof saved.filtering === "object"
-    ? Object.fromEntries(Object.entries(saved.filtering).filter(([key]) => allowedFilters.has(key))) : {};
-  const columnVisibility: Record<string, boolean> = saved.columns && !Array.isArray(saved.columns) && typeof saved.columns === "object" ? saved.columns : {};
-  const patchState = (patch: Record<string, unknown>) => setUrlParams(previous => {
-    let state: Record<string, unknown> = {};
-    try { const value = JSON.parse(previous.get(stateKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) state = value; } catch { /* defaults */ }
-    const next = new URLSearchParams(previous);
-    next.set(stateKey, JSON.stringify({ ...state, ...patch }));
-    return next;
-  }, { replace: true });
-  const setPagination = (value: typeof pagination | ((previous: typeof pagination) => typeof pagination)) => {
-    const next = typeof value === "function" ? value(pagination) : value;
-    patchState({ pageIndex: next.pageIndex });
-  };
-  const activeParams = {
-    q: search,
-    ...(portfolioEnabled ? portfolio.query : {}),
-    ...(enableSorting && sorting?.id
-      ? { order: `${sorting.desc ? "-" : ""}${sorting.id}` }
-      : {}),
-    ...Object.fromEntries(
-      Object.entries(filtering).map(([key, value]) => [
-        key,
-        Array.isArray(value) ? value[0] : value,
-      ]),
-    ),
-  };
+  const prefix = remoteTablePrefix(path, collection, queryPrefix ?? explicitPrefix);
+  const filterDefinitions = (filters ?? []).map(filter => {
+    const value = filter as any;
+    return { ...value, key: value.key ?? value.id,
+      type: ["radio", "multiselect"].includes(value.type) ? "select" : value.type,
+      multiple: value.type === "multiselect" || value.multiple === true,
+      ...(value.type === "radio" ? { multiple: false } : {}) };
+  });
+  const orderBy = explicitOrderBy ?? (enableSorting ? columns.flatMap((column: any) => {
+    const key = column.id ?? column.accessorKey;
+    const label = column.meta?.___sortMetaData?.sortLabel ?? column.header;
+    return column.enableSorting && typeof key === "string" && typeof label === "string" ? [{ key, label }] : [];
+  }) : []);
+  const migration = migrateRemoteTableQuery(urlParams, collection, prefix, filterDefinitions.map(filter => filter.key), orderBy.map(item => item.key));
+  useEffect(() => { if (migration) setUrlParams(migration, { replace: true }); }, [migration?.toString(), setUrlParams]);
+  const activeParams = { ...remoteTableQuery(migration ?? urlParams, prefix, filterDefinitions, orderBy, enableSearch), ...(portfolioEnabled ? portfolio.query : {}) };
+  // Fixed ownership parameters in an embedded resource path cannot be replaced by URL filters.
+  for (const key of new URLSearchParams(path.split("?")[1] || "").keys()) delete activeParams[key];
+  // Reset only this table's paging when the header portfolio selection changes.
+  const resetPage = () => setUrlParams(previous => { const next = new URLSearchParams(previous); next.delete(prefix ? `${prefix}_offset` : "offset"); return next; });
   const suffix = query({
-    limit: pagination.pageSize,
-    offset: pagination.pageIndex * pagination.pageSize,
     ...activeParams,
   });
   useEffect(() => {
@@ -143,66 +134,8 @@ export function RemoteTable({
     refreshKey,
   );
   const rows = (resource.data?.[collection] || []) as Row[];
-  const instance = useDataTable<Row>({
-    data: rows,
-    columns:
-      portfolio.context && ["companies", "orders"].includes(collection)
-        ? [...columns, ...salesPortfolioColumns(collection === "orders")]
-        : columns,
-    getRowId: (row) => row.id,
-    rowCount: resource.data?.count ?? rows.length,
-    isLoading: resource.loading || portfolio.loading,
-    pagination: { state: pagination, onPaginationChange: setPagination },
-    ...(enableSearch
-      ? {
-          search: {
-            state: search,
-            onSearchChange: (value: string) => {
-              patchState({ search: value, pageIndex: 0 });
-            },
-          },
-        }
-      : {}),
-    ...(filters
-      ? {
-          filters,
-          filtering: {
-            state: filtering,
-            onFilteringChange: (value: DataTableFilteringState) => {
-              patchState({ filtering: value, pageIndex: 0 });
-            },
-          },
-        }
-      : {}),
-    ...(enableSorting
-      ? {
-          sorting: {
-            state: sorting,
-            onSortingChange: (value: DataTableSortingState) => {
-              patchState({ sorting: value, pageIndex: 0 });
-            },
-          },
-        }
-      : {}),
-    ...(enableColumnVisibility
-      ? {
-          columnVisibility: {
-            state: columnVisibility,
-            onColumnVisibilityChange: value => patchState({ columns: value }),
-          },
-        }
-      : {}),
-    ...(onRowClick
-      ? {
-          onRowClick: (event, row) => {
-            if (
-              !(event.target as HTMLElement).closest("button,a,[role=menuitem]")
-            )
-              onRowClick(row);
-          },
-        }
-      : {}),
-  });
+  const nativeColumns = portfolio.context && ["companies", "orders"].includes(collection)
+    ? [...columns, ...salesPortfolioColumns(collection === "orders")] : columns;
   return (
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between gap-4 px-6 py-4">
@@ -220,7 +153,7 @@ export function RemoteTable({
               ...portfolio,
               select: (value) => {
                 portfolio.select(value);
-                setPagination((p) => ({ ...p, pageIndex: 0 }));
+                resetPage();
               },
             }}
           />
@@ -232,46 +165,13 @@ export function RemoteTable({
       ) : resource.error ? (
         <ErrorState message={resource.error} retry={resource.refresh} />
       ) : (
-        <DataTable instance={instance}>
-          {(enableSearch ||
-            filters ||
-            enableSorting ||
-            enableColumnVisibility || toolbar) && (
-            <DataTable.Toolbar translations={{ clearAll: coreLabel("Clear all"), sort: coreLabel("Sort"), columns: coreLabel("Columns") }}>
-              {toolbar}
-              {filters && <DataTable.FilterMenu tooltip={coreLabel("Filter")} />}
-              {enableSorting && <DataTable.SortingMenu tooltip={coreLabel("Sort")} />}
-              {enableSearch && (
-                <DataTable.Search
-                  placeholder={`${coreLabel("Search")} ${coreLabel(title).toLowerCase()}`}
-                />
-              )}
-              {enableColumnVisibility && (
-                <div className="ml-auto">
-                  <DataTable.ColumnVisibilityMenu tooltip={coreLabel("Columns")} />
-                </div>
-              )}
-            </DataTable.Toolbar>
-          )}
-          <div className="overflow-x-auto">
-            <DataTable.Table
-              emptyState={{
-                empty: {
-                  heading: emptyState?.heading ?? coreLabel("No {{name}} yet", { name: coreLabel(title).toLowerCase() }),
-                  description: emptyState?.description ?? coreLabel("New {{name}} will appear here.", { name: coreLabel(title).toLowerCase() }),
-                },
-                filtered: {
-                  heading: coreLabel("No results"),
-                  description: coreLabel("Try a different search or filter."),
-                },
-              }}
-            />
-          </div>
-          <DataTable.Pagination translations={{
-            of: coreLabel("of"), results: coreLabel("results"), pages: coreLabel("pages"),
-            prev: coreLabel("Prev"), next: coreLabel("Next"),
-          }} />
-        </DataTable>
+        <>
+          {toolbar && <div className="px-6 pt-4">{toolbar}</div>}
+          <NativeRemoteTable rows={rows} count={resource.data?.count ?? rows.length} loading={resource.loading || portfolio.loading || !!migration}
+            columns={nativeColumns} filters={filterDefinitions} orderBy={orderBy} prefix={prefix}
+            queryObject={activeParams} search={enableSearch} onRowClick={onRowClick} navigateTo={navigateTo}
+            emptyState={{ title: emptyState?.heading ?? coreLabel("No items to display"), message: emptyState?.description ?? coreLabel("New items will appear here.") }} />
+        </>
       )}
     </Container>
   );
