@@ -25,7 +25,7 @@ const result = await build({
   builder.onResolve({filter:/^react-i18next$/},()=>({path:"translation",namespace:"boundary"}));
   builder.onLoad({filter:/.*/,namespace:"boundary"},args=>({loader:"js",contents:args.path==="permissions"
    ? 'export const usePermissions=()=>({hasPermission: permission=>{if(permission!=="b2b_company:read")throw Error("Unexpected permission");return globalThis.__companySuspension.read;}});'
-   : 'export const useTranslation=()=>({t:globalThis.__companySuspension.i18n.t.bind(globalThis.__companySuspension.i18n)});'
+   : 'export const getI18n=()=>globalThis.__companySuspension.i18n;export const useTranslation=()=>({t:globalThis.__companySuspension.i18n.t.bind(globalThis.__companySuspension.i18n)});'
   }));
  }}],
 });

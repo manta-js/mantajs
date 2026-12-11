@@ -397,7 +397,7 @@ test("Buyer prefix only reaches customers linked to a Company", async () => {
     }),
     true,
   );
-  assert.match(fragment(linked.graphs[0].filters).sql, /^exists/);
+  assert.match(fragment(linked.graphs[0].filters).sql, /^\(exists/);
   await assert.rejects(
     run(guardBuyerResource, {
       originalUrl: "/admin/b2b/buyers/cus_personal",
