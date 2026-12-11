@@ -26,6 +26,13 @@ type CatalogRequest = MedusaRequest & {
     salesChannelId: string;
   };
 };
+/** Read only the context established by the Company/Buyer catalogue boundary. */
+export function requireCompanyCatalogContext(req: CatalogRequest) {
+  const context = req[catalogContext];
+  if (!context) fail("Company catalog context is required");
+  return context;
+}
+
 const invalid = (message: string): never => {
   throw new MedusaError(MedusaError.Types.INVALID_DATA, message);
 };

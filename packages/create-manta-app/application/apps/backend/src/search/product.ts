@@ -21,6 +21,7 @@ const PRODUCT_GRAPH_FIELDS = [
   "sales_channels.id",
   "categories.name",
   "tags.value",
+  "variants.sku",
   "options.title",
   "options.values.value",
 ];
@@ -38,6 +39,7 @@ type ProductRow = {
   categories?: ({ name?: string | null } | null)[] | null;
   tags?: ({ value?: string | null } | null)[] | null;
   options?: ProductOptionRow[] | null;
+  variants?: ({ sku?: string | null } | null)[] | null;
 };
 
 const productFields = search.define({
@@ -60,6 +62,7 @@ const productFields = search.define({
     .filterable()
     .facetable()
     .retrievable(),
+  sku: search.keyword().array().searchable({ weight: 3 }),
   ...priceFields,
 });
 
@@ -93,6 +96,7 @@ function toDocument(
     category,
     labels,
     option_values: toOptionValues(product.options),
+    sku: [...new Set((product.variants ?? []).map((variant) => variant?.sku?.trim()).filter((sku): sku is string => Boolean(sku)))],
     ...toProductPricing(pricing),
   };
 }

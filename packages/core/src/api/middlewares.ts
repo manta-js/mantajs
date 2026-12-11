@@ -18,6 +18,7 @@ import {
   guardWorkflowProvenance,
 } from "../lib/provenance";
 import { rejectCrossCommerceFields } from "../lib/commerce-fields";
+import { companySearchMiddlewares } from "../lib/company-search";
 import { companyCatalogMiddlewares } from "../lib/company-catalog";
 import { companyDraftOrderMiddlewares } from "../lib/drafts";
 import { restrictNativeOrderList } from "../lib/order-segmentation";
@@ -266,6 +267,7 @@ export default defineMiddlewares({
       middlewares: [guardB2BReservationResource],
     },
     ...companyCatalogMiddlewares,
+    ...companySearchMiddlewares,
     ...companyDraftOrderMiddlewares.map(withGlobalAdminContext),
     ...buyerRouteMiddlewares.map(withGlobalAdminContext),
     {
