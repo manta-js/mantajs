@@ -1,3 +1,4 @@
+import { recordCartActionStep } from "./cart-action-audit";
 import { refreshCompanyCartWorkflow } from "./company-cart-refresh";
 import {
   createStep,
@@ -63,8 +64,9 @@ const b2bAttachCartCustomerWorkflow = createWorkflow(
         customer_id: contact.customer_id,
       })),
     });
+    const activity = recordCartActionStep(transform({ input, refreshed }, ({ input }) => ({ ...input, action: "customer_attached" as const,  })));
     releaseLockStep({
-      key: transform({ input, refreshed }, ({ input }) => input.cart_id),
+      key: transform({ activity, input, refreshed }, ({ input }) => input.cart_id),
     });
     return new WorkflowResponse(refreshed);
   },

@@ -226,3 +226,15 @@ export const AdmissionSetting = model.define("b2b_admission_setting", {
   enabled: model.boolean().default(false),
   accept_url: model.text().nullable(),
 });
+
+/** Prospective action log. No contact, address, provider payload or raw request data. */
+export const CartActivity = model.define("b2b_cart_activity", {
+  id: model.id({ prefix: "bcact" }).primaryKey(),
+  cart_id: model.text().index(),
+  company_id: model.text().index(),
+  action: model.text(),
+  actor_type: model.enum(["customer", "user", "system"]),
+  actor_id: model.text().nullable(),
+  occurred_at: model.dateTime(),
+  details: model.json().nullable(),
+}).indexes([{ on: ["cart_id", "occurred_at"] }]);

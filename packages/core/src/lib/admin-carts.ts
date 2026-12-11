@@ -8,7 +8,7 @@ import { raw } from "@medusajs/framework/mikro-orm/core";
 import { z } from "@medusajs/framework/zod";
 import { core } from "./context";
 import { getCartPurchaseState } from "./cart-hold";
-import { cartMilestones } from "./admin-cart-activity";
+import { cartMilestones, cartTransferRequestFact } from "./admin-cart-activity";
 import { cartCheckoutFact, cartDetailAllows } from "./admin-cart-checkout";
 import {
   cartPurchaseState,
@@ -70,7 +70,7 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
   if (!cart) notFound();
   const svc = core(req.scope);
   const canReadBuyer = !!ctx.customer_id && await cartDetailAllows(req, "customer");
-  const [purchase_state, holds, buyerResult, checkout] = await Promise.all([
+  const [purchase_state, holds, buyerResult, checkout, latestAction, transferRequest] = await Promise.all([
     getCartPurchaseState(req.scope, ctx.cart_id),
     svc.listCartHolds({ cart_id: ctx.cart_id }, { take: 1 }),
     canReadBuyer ? req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -78,6 +78,8 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
       filters: { id: ctx.customer_id }, pagination: { take: 1 },
     }) : Promise.resolve({ data: [] }),
     cartCheckoutFact(req, ctx.cart_id, ctx.company_id),
+    svc.listCartActivities({ cart_id: ctx.cart_id, company_id: ctx.company_id }, { take: 1, order: { occurred_at: "DESC", id: "DESC" } }),
+    cartTransferRequestFact(req, ctx.company_id, ctx.cart_id),
   ]);
   const person = buyerResult.data.find((row: any) => row.id === ctx.customer_id);
   const buyer = person ? { id: person.id, first_name: person.first_name ?? null, last_name: person.last_name ?? null, email: person.email ?? null } : null;
@@ -92,8 +94,8 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
     contact: cart.email ?? cart.customer?.email ?? null,
     buyer,
     creator: ctx.origin === "store" ? buyer : null,
-    activity,
-    last_activity_at: activity[0]?.at ?? null,
+    activity: transferRequest ? [...activity, transferRequest].sort((a, b) => b.at.localeCompare(a.at)) : activity,
+    last_activity_at: [activity[0]?.at, latestAction[0]?.occurred_at ? new Date(latestAction[0].occurred_at).toISOString() : null].filter(Boolean).sort().at(-1) ?? null,
     checkout,
   };
 }

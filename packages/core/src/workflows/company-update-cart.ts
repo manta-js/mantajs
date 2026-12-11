@@ -1,3 +1,4 @@
+import { recordCartActionStep } from "./cart-action-audit";
 import {
   createStep,
   createWorkflow,
@@ -153,8 +154,9 @@ const b2bUpdateCompanyCartWorkflow = createWorkflow(
       eventName: CartWorkflowEvents.UPDATED,
       data: transform({ cart, refreshed }, ({ cart }) => ({ id: cart.id })),
     });
+    const activity = recordCartActionStep(transform({ input, emitted }, ({ input }) => ({ ...input, action: "contact_updated" as const,  })));
     releaseLockStep({
-      key: transform({ cart, emitted }, ({ cart }) => cart.id),
+      key: transform({ activity, cart, emitted }, ({ cart }) => cart.id),
     });
     return new WorkflowResponse(undefined);
   },

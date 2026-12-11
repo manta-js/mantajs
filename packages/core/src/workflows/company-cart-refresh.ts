@@ -235,6 +235,7 @@ const b2bRefreshCompanyCartWorkflow = createWorkflow(
               .map((p: any) => p.code)
               .filter(Boolean),
           action: PromotionActions.REPLACE,
+          audit_internal_refresh: true,
           force_refresh_payment_collection: false,
         }),
       ),

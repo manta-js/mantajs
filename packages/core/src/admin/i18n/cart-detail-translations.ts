@@ -1,5 +1,9 @@
 export const cartDetailTranslations = {
   en: {
+    transferRequested: "Transfer requested", item: "Item", contactUpdated: "Contact or address updated", itemsAdded: "Items added", itemUpdated: "Item quantity updated", itemsDeleted: "Items removed",
+    promotionsUpdated: "Promotions updated", shippingUpdated: "Shipping method updated", taxesUpdated: "Taxes recalculated",
+    paymentCollectionCreated: "Payment collection created", paymentSessionCreated: "Payment session created", paymentSessionUpdated: "Payment session updated", customerAttached: "Checkout customer updated",
+    historicalMilestone: "Historical milestone · Actor not recorded", unknownActor: "Actor not recorded", loadEarlier: "Load earlier activities",
     items: "Items", empty: "This cart has no items.", discount: "Discount", total: "Total",
     created: "Created", lastActivity: "Last recorded activity", creator: "Created by", contact: "Order email",
     activity: "Activity", activityHint: "Showing the milestones recorded for this cart.", noActivity: "No recorded activity.",
@@ -9,6 +13,10 @@ export const cartDetailTranslations = {
     company: "Company", unavailableCompany: "Company unavailable", order: "Order", merchant: "Merchant", buyer: "Buyer", system: "System", refresh: "Refresh",
   },
   fr: {
+    transferRequested: "Transfert demandé", item: "Article", contactUpdated: "Coordonnées ou adresse modifiées", itemsAdded: "Articles ajoutés", itemUpdated: "Quantité modifiée", itemsDeleted: "Articles supprimés",
+    promotionsUpdated: "Promotions modifiées", shippingUpdated: "Mode de livraison modifié", taxesUpdated: "Taxes recalculées",
+    paymentCollectionCreated: "Collection de paiement créée", paymentSessionCreated: "Session de paiement créée", paymentSessionUpdated: "Session de paiement modifiée", customerAttached: "Client de commande modifié",
+    historicalMilestone: "Étape historique · Auteur non enregistré", unknownActor: "Auteur non enregistré", loadEarlier: "Charger les activités précédentes",
     items: "Articles", empty: "Ce panier ne contient aucun article.", discount: "Réduction", total: "Total",
     created: "Création", lastActivity: "Dernière activité enregistrée", creator: "Créé par", contact: "Email de commande",
     activity: "Activité", activityHint: "Les étapes enregistrées pour ce panier sont affichées.", noActivity: "Aucune activité enregistrée.",

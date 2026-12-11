@@ -38,3 +38,5 @@ export const NativeRemoteTable: ComponentType<{
 }>;
 
 export const CartItemsSection: ComponentType<{ cart: Record<string, any> }>;
+
+export const NativeCartActivity: ComponentType<{ activities: any[]; children?: ReactNode }>;

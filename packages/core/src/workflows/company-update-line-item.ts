@@ -1,3 +1,5 @@
+import { cartActionLine } from "../lib/cart-action-details";
+import { recordCartActionStep } from "./cart-action-audit";
 import { refreshCompanyCartWorkflow } from "./company-cart-refresh";
 import type {
   AdditionalData,
@@ -187,8 +189,9 @@ const b2bUpdateCompanyCartLineItemWorkflow = createWorkflow(
         id: guard.cart_id,
       })),
     });
+    const activity = recordCartActionStep(transform({ input, event, item }, ({ input, item }) => ({ ...input, action: "item_updated" as const, skip: input.update.quantity === 0, details: { items: [cartActionLine({ ...item, quantity: input.update.quantity }, Number(item.quantity), input.update.quantity)] } })));
     releaseLockStep({
-      key: transform({ guard, event }, ({ guard }) => guard.cart_id),
+      key: transform({ activity, guard, event }, ({ guard }) => guard.cart_id),
     });
     return new WorkflowResponse(undefined);
   },

@@ -1,3 +1,6 @@
+import { cartActionLine } from "../lib/cart-action-details";
+import { getCart } from "../lib/context";
+import { recordCartActionStep } from "./cart-action-audit";
 import { refreshCompanyCartWorkflow } from "./company-cart-refresh";
 import {
   createStep,
@@ -41,8 +44,11 @@ export type CompanyCartInput = {
 
 const b2bGuardCompanyCartMutationStep = createStep(
   "b2b-guard-company-cart-mutation",
-  async (input: CompanyCartMutationInput, { container }) =>
-    new StepResponse(await guardCompanyCartMutation(container, input)),
+  async (input: CompanyCartMutationInput, { container }) => {
+    const guard = await guardCompanyCartMutation(container, input);
+    const lines = input.line_ids ? (await getCart(container, input.cart_id)).items || [] : [];
+    return new StepResponse({ ...guard, audit_items: lines.filter((line: any) => input.line_ids?.includes(line.id)).map((line: any) => cartActionLine(line, Number(line.quantity), 0)) });
+  },
 );
 
 const b2bDeleteCompanyCartItemsWorkflow = createWorkflow(
@@ -73,8 +79,9 @@ const b2bDeleteCompanyCartItemsWorkflow = createWorkflow(
         id: input.cart_id,
       })),
     });
+    const activity = recordCartActionStep(transform({ input, event, guard }, ({ input, guard }) => ({ ...input, action: "items_deleted" as const, details: { items: guard.audit_items } })));
     releaseLockStep({
-      key: transform({ input, event }, ({ input }) => input.cart_id),
+      key: transform({ activity, input, event }, ({ input }) => input.cart_id),
     });
     return new WorkflowResponse(guard);
   },
@@ -91,8 +98,9 @@ const b2bUpdateCompanyCartTaxesWorkflow = createWorkflow(
         force_tax_calculation: true,
       })),
     });
+    const activity = recordCartActionStep(transform({ input, updated }, ({ input }) => ({ ...input, action: "taxes_updated" as const,  })));
     releaseLockStep({
-      key: transform({ input, updated }, ({ input }) => input.cart_id),
+      key: transform({ activity, input, updated }, ({ input }) => input.cart_id),
     });
     return new WorkflowResponse(guard);
   },
@@ -127,8 +135,9 @@ const b2bUpdateCompanyPaymentSessionWorkflow = createWorkflow(
         client_data: input.client_data,
       })),
     });
+    const activity = recordCartActionStep(transform({ input, updated }, ({ input }) => ({ ...input, action: "payment_session_updated" as const,  })));
     releaseLockStep({
-      key: transform({ input, updated }, ({ input }) => input.cart_id),
+      key: transform({ activity, input, updated }, ({ input }) => input.cart_id),
     });
     return new WorkflowResponse(updated);
   },
@@ -151,8 +160,9 @@ const b2bCreateCompanyPaymentCollectionWorkflow = createWorkflow(
         })),
       }),
     );
+    const activity = recordCartActionStep(transform({ input, created, guard }, ({ input, guard }) => ({ ...input, action: "payment_collection_created" as const, skip: !!guard.payment_collection_id, })));
     releaseLockStep({
-      key: transform({ input, created }, ({ input }) => input.cart_id),
+      key: transform({ activity, input, created }, ({ input }) => input.cart_id),
     });
     return new WorkflowResponse(
       transform(
@@ -211,8 +221,9 @@ const b2bCreateCompanyCartPaymentWorkflow = createWorkflow(
         }),
       ),
     });
+    const activity = recordCartActionStep(transform({ input, session }, ({ input }) => ({ ...input, action: "payment_session_created" as const,  })));
     releaseLockStep({
-      key: transform({ input, session }, ({ input }) => input.cart_id),
+      key: transform({ activity, input, session }, ({ input }) => input.cart_id),
     });
     return new WorkflowResponse(session);
   },

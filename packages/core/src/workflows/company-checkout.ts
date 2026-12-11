@@ -1,3 +1,4 @@
+import { recordCartActionStep } from "./cart-action-audit";
 import { refreshCompanyCartWorkflow } from "./company-cart-refresh";
 import { randomUUID } from "node:crypto";
 import {
@@ -281,8 +282,9 @@ export const completeCompanyCartWorkflow = createWorkflow(
       order_id: order.id,
       checkout: checked,
     }).config({ store: true });
+    const activity = recordCartActionStep(transform({ input, placed, prepared }, ({ input, placed, prepared }) => ({ ...input, action: "completed" as const, details: { order_id: placed.order_id }, skip: prepared.completed === true }))).config({ store: true });
     const cartReleased = releaseLockStep({
-      key: transform({ cartLockKey, placed }, ({ cartLockKey }) => cartLockKey),
+      key: transform({ cartLockKey, placed, activity }, ({ cartLockKey }) => cartLockKey),
       executeOnSubWorkflow: true,
       ownerId: lockOwner,
     }).config({ name: "b2b-release-checkout-cart-lock" });

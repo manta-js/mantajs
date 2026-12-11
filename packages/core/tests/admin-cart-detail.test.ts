@@ -26,7 +26,7 @@ test("detail keeps the immutable linked Buyer separate from the checkout custome
   let body: any;
   const queries: any[] = [];
   const ctx = { cart_id: "cart", company_id: "company", customer_id: "creator", origin: "admin" as string | undefined };
-  const svc = { listCartContexts: async () => [ctx], retrieveCompany: async () => ({ id: "company", name: "Atelier" }), getPurchaseState: async () => ({ state: "open" }), listCartHolds: async () => [] };
+  const svc = { listCartContexts: async () => [ctx], retrieveCompany: async () => ({ id: "company", name: "Atelier" }), getPurchaseState: async () => ({ state: "open" }), listCartActivities: async () => [], listCartHolds: async () => [] };
   const req = { params: { id: "cart" }, auth_context: { actor_type: "user", actor_id: "merchant" }, rbac_context: { role_ids: ["role"], permissions: ["b2b_company:read", "customer:read"] }, scope: { resolve: (key: string) => key === "b2b_core" ? svc : { graph: async (query: any) => {
     queries.push(query);
     return { data: query.entity === "customer" ? [{ id: "creator", first_name: "Original", last_name: "Buyer", email: "creator@example.test", private: "secret" }] : [{ id: "foreign", company_id: "other" }, { id: "cart", customer: { id: "checkout", first_name: "Checkout" }, created_at: "2026-12-11T10:00:00Z", updated_at: "2026-12-11T11:00:00Z" }] };

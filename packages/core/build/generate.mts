@@ -1,3 +1,4 @@
+import { adaptNativeCartActivity } from "./generation/adapt-cart-activity.mts"
 import { adaptCoreBuyers } from "./generation/adapt-core-buyers.mts"
 import { adaptCoreCompanyBuyerCreate } from "./generation/adapt-core-company-buyer-create.mts"
 import { adaptNativeCartItem } from "./generation/adapt-cart-detail.mts"
@@ -115,6 +116,7 @@ const content = [
   `const draftScreens = Object.fromEntries(Object.entries(${JSON.stringify(draftScreens)}).map(([name, path]) => [name, draftRoutes.find(route => route.path === path)]));`,
   `export const screens = { ${Object.keys(entries).join(", ")}, ...draftScreens };`,
   `export { CompanyOrdersSection } from ${JSON.stringify(path.join(core,"company-orders-native.tsx.source"))};`,
+  `export { NativeCartActivity } from ${JSON.stringify(path.join(core,"cart-activity-native.tsx.source"))};`,
   `export { CartItemsSection } from ${JSON.stringify(path.join(core,"cart-items-native.tsx.source"))};`,
   `export { NativeRemoteTable } from ${JSON.stringify(path.join(core,"native-remote-table.tsx.source"))};`,
   `export { NativeInvitationTable } from ${JSON.stringify(path.join(core,"invitation-table-native.tsx.source"))};`,
@@ -148,6 +150,9 @@ const result = await build({
       builder.onLoad({ filter: /(?:customer-create|create-customer-form)\.tsx$/ }, async ({path: source}) => ({
         contents: adaptCoreCompanyBuyerCreate(source, await readFile(source, "utf8"), core),
         loader: "tsx", resolveDir: path.dirname(source),
+      }))
+      builder.onLoad({ filter: /order-activity-section\/order-timeline\.tsx$/ }, async ({path: source}) => ({
+        contents: adaptNativeCartActivity(await readFile(source, "utf8")), loader: "tsx", resolveDir: path.dirname(source),
       }))
       builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx|order-detail\.tsx|data-table-root\.tsx|order-list-table\.tsx|order-summary-section\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptNativeCartItem(source, adaptCoreOrders(source, await readFile(source, "utf8"), core)),
@@ -207,7 +212,7 @@ const result = await build({
           .replaceAll('"@manta/native-metadata-section"', JSON.stringify(path.join(native, "components/common/metadata-section"))),
         loader: "tsx", resolveDir: core,
       }))
-      builder.onLoad({ filter: /cart-items-native\.tsx\.source$/ }, async ({path: source}) => ({
+      builder.onLoad({ filter: /(?:cart-items-native|cart-activity-native)\.tsx\.source$/ }, async ({path: source}) => ({
         contents: await readFile(source, "utf8"), loader: "tsx", resolveDir: native,
       }))
       builder.onLoad({ filter: /(?:invitation-table-native|native-remote-table)\.tsx\.source$/ }, async ({path: source}) => ({
