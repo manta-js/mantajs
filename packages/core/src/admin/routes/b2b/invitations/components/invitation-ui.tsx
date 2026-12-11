@@ -26,8 +26,8 @@ export function InvitationAvailability() {
   return null;
 }
 export const deliveryLabels: Record<string, string> = { not_sent: "Not sent", sent: "Sent", failed: "Failed" };
-const deliveryMessages: Record<string, string> = { notifications_disabled: "Email delivery is disabled.", accept_url_required: "Set the storefront acceptance URL.", notification_provider_failed: "The email provider could not deliver this invitation." };
-export const deliveryMessage = (code?: string | null) => code ? coreLabel(deliveryMessages[code] || "Check your email provider settings.") : "";
+const deliveryMessages: Record<string, string> = { notifications_disabled: "Email delivery is disabled.", accept_url_required: "Invitations are not configured. Contact your administrator.", notification_provider_failed: "The invitation email could not be sent." };
+export const deliveryMessage = (code?: string | null) => code ? coreLabel(deliveryMessages[code] || "Invitation delivery is unavailable.") : "";
 export function InvitationDelivery({ status }: { status?: string }) {
   return <StatusBadge color={status === "sent" ? "green" : status === "failed" ? "red" : "grey"}>{coreLabel(deliveryLabels[status || ""] || "Unknown")}</StatusBadge>;
 }
