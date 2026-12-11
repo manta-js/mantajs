@@ -88,3 +88,10 @@ test('an Admin-origin cart displays the linked Buyer without claiming that Buyer
  const activity=renderToStaticMarkup(React.createElement(components.CartActivity,{cart:{...fixture,creator:null,activity:[{kind:'created',at:'2026-12-11T12:00:00Z'}]}}));
  assert.ok(activity.includes('Cart created'));assert.ok(!activity.includes('Alex Martin'));
 });
+
+test('Cart Products counts product lines, independently from their quantities',()=>{
+ const html=render('CartsList',{...fixture,items:[{id:'one',quantity:1},{id:'two',quantity:2},{id:'three',quantity:3}]});
+ assert.ok(text(html).includes('Products'));
+ assert.match(html,/<td>3<\/td>/);
+ assert.doesNotMatch(html,/href="\/b2b\/companies\//);
+});
