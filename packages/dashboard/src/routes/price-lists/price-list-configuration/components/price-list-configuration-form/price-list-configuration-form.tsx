@@ -122,9 +122,9 @@ export const PriceListConfigurationForm = ({
         ends_at: values.ends_at?.toISOString() || null,
         rules: rules,
       })
-      await targeting.save()
+      const destination = await targeting.save()
       toast.success(t("priceLists.configuration.edit.successToast"))
-      handleSuccess()
+      handleSuccess(destination)
     } catch (error) { toast.error((error as Error).message) }
   })
 

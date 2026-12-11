@@ -112,8 +112,8 @@ export const EditRulesWrapper = ({
           }),
         }))
 
-      await targeting.save()
-      handleSuccess()
+      const destination = await targeting.save()
+      handleSuccess(destination)
     }
   }
 

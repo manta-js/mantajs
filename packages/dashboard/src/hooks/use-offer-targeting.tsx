@@ -65,7 +65,9 @@ export function useOfferTargeting(offer?: Offer) {
       if (loading || error) throw new Error("Load company availability before saving")
       await sdk.client.fetch(path!, { method: "POST", body: { ...selection, commerce_types: commerce === "both" ? ["b2c", "b2b"] : [commerce] } })
       await queryClient.invalidateQueries({ queryKey })
-      await queryClient.invalidateQueries({ queryKey: [offer.kind] })
+      const leavesBusinessSpace = commerce === "b2c" && !companies.length && !groups.length
+      await queryClient.invalidateQueries({ queryKey: [offer.kind], refetchType: leavesBusinessSpace ? "inactive" : "active" })
+      return leavesBusinessSpace ? `/b2b/${offer.kind}` : undefined
     },
     fields: space === "b2b" ? loading ? <Text size="small" role="status">Loading company availability…</Text> : error ? <div role="alert"><Text size="small">{error.message}</Text><Button type="button" size="small" variant="secondary" onClick={() => resource.refetch()}>Retry</Button></div> : <div className="flex flex-col gap-y-4">
       <Heading level="h2">Company availability</Heading>
