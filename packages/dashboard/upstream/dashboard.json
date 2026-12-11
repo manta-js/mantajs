@@ -9407,6 +9407,11 @@
       "path": "vendor.d.ts",
       "upstream_sha256": null,
       "manta_sha256": "e2d352d2a55cbc7c515546645ce6a6fc34f0563ca5554521a928ce46ba9a4699"
+    },
+    {
+      "path": "hooks/use-combobox-data.tsx",
+      "manta_sha256": "f75dff3bdfa7c83e330255625020b1bc6ab21f747cdd691e2c70feebe1eb8b3b",
+      "reason": "Allow Company offer selectors to discard prior query placeholders when selected Companies or groups change; native default behavior is preserved for other Combobox consumers."
     }
   ]
 }
