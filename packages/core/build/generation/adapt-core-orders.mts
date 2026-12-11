@@ -6,6 +6,16 @@ const replace = (source: string, before: string, after: string) => {
 /** Only Core's generated B2B copy is changed; native B2C sources remain intact. */
 export function adaptCoreOrders(sourcePath: string, source: string, core: string): string {
   const file = sourcePath.replaceAll("\\", "/");
+  if (file.endsWith("/orders/order-list/components/order-list-table/order-list-table.tsx")) {
+    source = `import { useCompanyOrderScope } from ${JSON.stringify(path.join(core, "company-order-scope.tsx"))};\nimport { fixedCompanyOrderQuery, companyOrderExportPath } from ${JSON.stringify(path.join(core, "company-order-query.ts"))};\n` + source;
+    source = replace(source, '  const spacePath = useSpacePath()', '  const spacePath = useSpacePath()\n  const companyId = useCompanyOrderScope()\n  const prefix = companyId ? "cmpord" : undefined');
+    source = replace(source, '    pageSize: PAGE_SIZE,\n  })\n\n  const { orders', '    pageSize: PAGE_SIZE,\n    prefix,\n  })\n\n  const { orders');
+    source = replace(source, '      ...searchParams,', '      ...(companyId ? fixedCompanyOrderQuery(searchParams, companyId) : searchParams),');
+    source = replace(source, '    count,\n    pageSize: PAGE_SIZE,\n  })', '    count,\n    pageSize: PAGE_SIZE,\n    prefix,\n  })');
+    source = replace(source, '<Link to={`export${location.search}`}>', '<Link to={companyId ? companyOrderExportPath(raw, companyId) : `export${location.search}`}>');
+    source = replace(source, '        queryObject={raw}', '        prefix={prefix}\n        queryObject={companyId ? { ...raw, company_id: undefined } : raw}');
+    return replace(source, '      <Outlet />', '      {!companyId && <Outlet />}');
+  }
   if (file.endsWith("/hooks/table/filters/use-order-table-filters.tsx")) {
     source = `import { useOrderCompanyFilter } from ${JSON.stringify(path.join(core, "use-order-company-filter.ts"))};\nimport { sdk } from "../../../lib/client";\n` + source;
     source = replace(source, '  const { t } = useTranslation()', '  const { t } = useTranslation()\n  const companyFilter = useOrderCompanyFilter(sdk.client)');
@@ -39,4 +49,8 @@ export function adaptCoreOrders(sourcePath: string, source: string, core: string
     return replace(source, 'const canTransfer = canUpdateCustomers && canUpdateOrders', '// Company ownership is controlled by Core, never native Customer transfer.\n  const canTransfer = false');
   }
   return source;
+}
+
+export function adaptCompanyOrdersSource(source: string, nativeRoot: string) {
+  return replace(source, '"@manta/native-order-list"', JSON.stringify(path.join(nativeRoot, "routes/orders/order-list/components/order-list-table/order-list-table")));
 }

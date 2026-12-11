@@ -1,4 +1,4 @@
-import { adaptCoreOrders } from "./generation/adapt-core-orders.mts"
+import { adaptCoreOrders, adaptCompanyOrdersSource } from "./generation/adapt-core-orders.mts"
 import { adaptCoreDraftRuntime } from "./generation/adapt-core-draft-runtime.mts"
 import { readCommercePermissions } from "./generation/core-commerce-permissions.mts"
 import { assertCoreDashboardHooks, adaptCoreDraftSource } from "./generation/adapt-core-draft-order.mts"
@@ -101,6 +101,7 @@ const content = [
   `const draftRoutes = draftExtension.routeModule.routes.flatMap(route => [route, ...route.children ?? []]);`,
   `const draftScreens = Object.fromEntries(Object.entries(${JSON.stringify(draftScreens)}).map(([name, path]) => [name, draftRoutes.find(route => route.path === path)]));`,
   `export const screens = { ${Object.keys(entries).join(", ")}, ...draftScreens };`,
+  `export { CompanyOrdersSection } from ${JSON.stringify(path.join(core,"company-orders-native.tsx.source"))};`,
   `export { queryClient } from ${JSON.stringify(path.join(native,"lib/query-client"))};`,
 ].join("\n")
 
@@ -123,7 +124,7 @@ const result = await build({
   plugins: [{
     name: "standalone-core-host",
     setup(builder) {
-      builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx|order-detail\.tsx|data-table-root\.tsx)$/ }, async ({ path: source }) => ({
+      builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx|order-detail\.tsx|data-table-root\.tsx|order-list-table\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptCoreOrders(source, await readFile(source, "utf8"), core),
         loader: "tsx", resolveDir: path.dirname(source),
       }))
@@ -174,6 +175,10 @@ const result = await build({
         contents: adaptCoreDraftRuntime(await readFile(source, "utf8"), native, core),
         loader: "js",
         resolveDir: path.dirname(source),
+      }))
+      builder.onLoad({ filter: /company-orders-native\.tsx\.source$/ }, async ({path: source}) => ({
+        contents: adaptCompanyOrdersSource(await readFile(source, "utf8"), native),
+        loader: "tsx", resolveDir: core,
       }))
       builder.onLoad({ filter: /\.tsx\.source$/ }, async ({path: source}) => ({
         contents: (await readFile(source, "utf8")).replace(
