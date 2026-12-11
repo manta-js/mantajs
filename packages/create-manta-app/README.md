@@ -113,3 +113,19 @@ Git is checked before database creation. If Git initialization or the first comm
 `--template-dir` is a supplied clean composed template and may contain either selected starter. `--no-storefront` needs only a backend template. Generated app metadata records the selected starter and composition. Locks are selected by starter and composition: `<starter>.json`, `<starter>-backend.json`, `<starter>-all.json`, `<starter>-all-backend.json`. Only the existing Manta Core locks are present; other compositions currently resolve a fresh lock with npm install. Freeze/qualify that lock in the release runner before publication. This development pass does not claim cold installation, migration execution, browser acceptance or a release archive.
 
 Bank capability `enabled` preserves the native plugin setting; `extensionEnabled` reports the effective host feature gate, and `canInitiate` requires the host gate plus native availability. A true enabled setting with configured:false never makes the method payable.
+
+### Exact launch candidate preparation
+
+The final local source references are Manta
+`9ad588bdc3b7d68d6cce57369903421903358416` and Forge
+`2cb718652efc11b5875cf59100fef8c0866d39b9`. These source pins and generated
+bundles do not claim that the commits are anonymously available or published.
+Quotation/Sales Proposals are pinned to1.0.1; the other candidate versions are
+listed in src/project.mjs. Core-only installs Core/Dashboard and omits all five
+optional packages. A false/absent Bank flag omits its plugin, provider and UI
+without importing the package; it does not disable other selected extensions.
+
+Full-extension and Forge locks remain unavailable until the exact final local
+archives are resolved and qualified. Historical Manta Core locks must match the
+final archive integrities before reuse. No resolved registry URLs or integrity
+values are fabricated for unpublished versions.

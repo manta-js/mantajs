@@ -46,3 +46,18 @@ test("Bank modules follow the Bank flag", () => {
   assert.deepEqual(modules[1].options.providers[0].options, { instructions: "IBAN" })
   assert.equal(modules[1].options.providers[0].id, "bank")
 })
+
+test("omitting Bank never imports it or registers its provider while other extensions remain usable", () => {
+  const credit = { id: "mantajs.company-credit" };
+  const loaded = [];
+  const plugins = mantaPlugins({ MANTA_COMPOSITION: "all", MANTA_PURCHASE_RULES: "true", MANTA_COMPANY_CREDIT: "true", MANTA_BANK_TRANSFER: "false" }, id => {
+    loaded.push(id);
+    if (id !== "@mantajs/company-credit/workflows") throw new Error("An omitted package was imported");
+    return { companyCreditExtension: credit };
+  });
+  assert.deepEqual(plugins.map(plugin => plugin.resolve), ["@mantajs/core", "@mantajs/quotation", "@mantajs/sales-proposals", "@mantajs/purchase-rules", "@mantajs/company-credit"]);
+  assert.deepEqual(plugins[0].options.extensions, [credit]);
+  assert.deepEqual(loaded, ["@mantajs/company-credit/workflows"]);
+  assert.deepEqual(bankTransferModules({ MANTA_BANK_TRANSFER: "false" }), []);
+  assert.deepEqual(mantaPlugins({ MANTA_COMPOSITION: "core" }, () => { throw new Error("Optional package is physically absent"); }).map(plugin => plugin.resolve), ["@mantajs/core"]);
+});
