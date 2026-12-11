@@ -123,7 +123,7 @@ const result = await build({
   plugins: [{
     name: "standalone-core-host",
     setup(builder) {
-      builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx)$/ }, async ({ path: source }) => ({
+      builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx|order-detail\.tsx|data-table-root\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptCoreOrders(source, await readFile(source, "utf8"), core),
         loader: "tsx", resolveDir: path.dirname(source),
       }))

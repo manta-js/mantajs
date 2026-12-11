@@ -7,10 +7,11 @@ import { build, stop } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
+declare global { var __orderIdentityPermissions: string[] | undefined; }
 const require=createRequire(import.meta.url);
 const { TooltipProvider }=require("@medusajs/ui");
 const render=(element:React.ReactNode)=>renderToStaticMarkup(React.createElement(TooltipProvider,null,element));
-const output=await build({entryPoints:[fileURLToPath(new URL("../src/admin/commerce/order-company-identity.tsx",import.meta.url))],bundle:true,write:false,format:"esm",platform:"node",jsx:"automatic",plugins:[{name:"host",setup(builder){builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/},args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));}}]});
+const output=await build({entryPoints:[fileURLToPath(new URL("../src/admin/commerce/order-company-identity.tsx",import.meta.url))],bundle:true,write:false,format:"esm",platform:"node",jsx:"automatic",plugins:[{name:"host",setup(builder){builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:"permissions",namespace:"boundary"}));builder.onLoad({filter:/.*/,namespace:"boundary"},()=>({loader:"js",contents:"export const usePermissions=()=>({hasPermission:p=>!globalThis.__orderIdentityPermissions||globalThis.__orderIdentityPermissions.includes(p)});export const PermissionGuard=({children,permission})=>!globalThis.__orderIdentityPermissions||globalThis.__orderIdentityPermissions.includes(permission)?children:null;"}));builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/},args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));}}]});
 const identity=await import(`data:text/javascript;base64,${Buffer.from(output.outputFiles[0].text).toString("base64")}`);stop();
 test("native Company section renders Company link then named contact and current transaction email",()=>{
   const html=render(React.createElement(MemoryRouter,{initialEntries:["/app/b2b/orders/one"],basename:"/app"},React.createElement(identity.OrderCompanyIdentity,{order:{company:{id:"company/A",name:"Company A"},email:"contact@example.test",shipping_address:{first_name:"Alex",last_name:"Contact"}}})));
@@ -22,11 +23,22 @@ test("missing identity values render safe text without dead links",()=>{
   const html=render(React.createElement(MemoryRouter,null,React.createElement(identity.OrderCompanyIdentity,{order:{}})));
   assert.doesNotMatch(html,/href=|undefined|null/);assert.ok(html.includes("Company"));
 });
-test("Company list cells retain the native row link without nesting another anchor",()=>{
+test("Company list cell links only its Company without duplicating Customer contact",()=>{
   const html=render(React.createElement(MemoryRouter,null,React.createElement(identity.OrderCompanyCell,{order:{company:{id:"company",name:"Company A"},email:"contact@example.test"}})));
-  assert.ok(html.includes("Company A"));assert.doesNotMatch(html,/<a\b/);
+  assert.ok(html.includes("Company A"));assert.ok(html.includes('href="/b2b/companies/company"'));assert.doesNotMatch(html,/contact@example.test/);
 });
 test("Company/contact values remain escaped text",()=>{
   const html=render(React.createElement(MemoryRouter,null,React.createElement(identity.OrderCompanyIdentity,{order:{company:{id:"company",name:"<script>alert(1)</script>"},email:"contact@example.test",shipping_address:{first_name:"<img src=x>"}}})));
   assert.doesNotMatch(html,/<script>|<img src=x>/);assert.ok(html.includes("&lt;script&gt;"));
+});
+test("restricted roles see order Company identity without native Customer contact access",()=>{
+  globalThis.__orderIdentityPermissions=["order:read","b2b_company:read"];
+  try {
+    const html=render(React.createElement(MemoryRouter,null,React.createElement(identity.OrderCompanyIdentity,{order:{company:{id:"company",name:"Company A"},email:"private@example.test",customer:{first_name:"Private",email:"private@example.test"}}})));
+    assert.ok(html.includes('href="/b2b/companies/company"'));assert.ok(html.includes("Company A"));
+    assert.doesNotMatch(html,/Private|private@example.test|>Contact</);
+    globalThis.__orderIdentityPermissions=["order:read"];
+    const snapshot=render(React.createElement(MemoryRouter,null,React.createElement(identity.OrderCompanyIdentity,{order:{company:{id:"company",name:"Company A"}}})));
+    assert.ok(snapshot.includes("Company A"));assert.doesNotMatch(snapshot,/href=/);
+  } finally { globalThis.__orderIdentityPermissions=undefined; }
 });

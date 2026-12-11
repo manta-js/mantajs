@@ -1,24 +1,28 @@
+import type {} from "../../types/rbac";
+import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { Copy, Text } from "@medusajs/ui";
 import { Link } from "react-router-dom";
 import { companyOrderIdentity, type CompanyOrder } from "./order-identity";
 
 export const OrderCompanyCell = ({ order }: { order: CompanyOrder }) => {
   const identity = companyOrderIdentity(order);
-  return <div className="flex flex-col gap-y-1 py-1">
-    <span>{identity.company}</span>
-    <span className="text-ui-fg-subtle">{[identity.contactName, identity.email].filter(Boolean).join(" · ") || "—"}</span>
-  </div>;
+  const { hasPermission } = usePermissions();
+  return identity.companyLink && hasPermission("b2b_company:read")
+    ? <Link className="text-ui-fg-interactive hover:underline" to={identity.companyLink}>{identity.company}</Link>
+    : <span>{identity.company}</span>;
 };
 /** Replaces the native Customer ID/contact/company rows inside its existing section. */
 export const OrderCompanyIdentity = ({ order }: { order: CompanyOrder }) => {
   const identity = companyOrderIdentity(order);
+  const { hasPermission } = usePermissions();
+  const canReadCompanies = hasPermission("b2b_company:read");
   const phone = order.shipping_address?.phone || order.billing_address?.phone;
   return <>
     <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle">
       <Text size="small" leading="compact" weight="plus">Company</Text>
-      {identity.companyLink ? <Link className="text-ui-fg-interactive hover:underline" to={identity.companyLink}>{identity.company}</Link> : <Text size="small">{identity.company}</Text>}
+      {identity.companyLink && canReadCompanies ? <Link className="text-ui-fg-interactive hover:underline" to={identity.companyLink}>{identity.company}</Link> : <Text size="small">{identity.company}</Text>}
     </div>
-    <div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle">
+    <PermissionGuard permission="customer:read"><div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle">
       <Text size="small" leading="compact" weight="plus">Contact</Text>
       <div className="flex flex-col gap-y-2">
         {identity.contactName && <Text size="small" leading="compact">{identity.contactName}</Text>}
@@ -31,6 +35,6 @@ export const OrderCompanyIdentity = ({ order }: { order: CompanyOrder }) => {
           <Copy content={phone} className="text-ui-fg-muted" />
         </div>}
       </div>
-    </div>
+    </div></PermissionGuard>
   </>;
 };

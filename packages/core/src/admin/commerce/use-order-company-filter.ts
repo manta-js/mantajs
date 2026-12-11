@@ -1,12 +1,18 @@
+import type {} from "../../types/rbac";
+import { usePermissions } from "@medusajs/dashboard/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { listOrderCompanies, type CompanyOptionPage } from "./order-identity";
 
 type Client = { fetch: <T>(path: string) => Promise<T> };
 export function useOrderCompanyFilter(client: Client) {
+  const { hasPermission } = usePermissions();
+  const canReadCompanies = hasPermission("b2b_company:read");
   const companies = useQuery({
+    enabled: canReadCompanies,
     queryKey: ["b2b-order-company-filter"],
     queryFn: () => listOrderCompanies(offset => client.fetch<CompanyOptionPage>(`/admin/b2b/companies?limit=100&offset=${offset}&order=name`)),
   });
-  if (companies.error) throw companies.error;
+  // An optional directory permission/failure never removes the authorized Orders list.
+  if (!canReadCompanies || companies.error) return undefined;
   return { key: "company_id", label: "Company", type: "select" as const, searchable: true, multiple: false, options: companies.data ?? [] };
 }

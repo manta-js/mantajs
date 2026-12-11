@@ -9,19 +9,32 @@ export function adaptCoreOrders(sourcePath: string, source: string, core: string
   if (file.endsWith("/hooks/table/filters/use-order-table-filters.tsx")) {
     source = `import { useOrderCompanyFilter } from ${JSON.stringify(path.join(core, "use-order-company-filter.ts"))};\nimport { sdk } from "../../../lib/client";\n` + source;
     source = replace(source, '  const { t } = useTranslation()', '  const { t } = useTranslation()\n  const companyFilter = useOrderCompanyFilter(sdk.client)');
-    source = replace(source, '    const filters: Filter[] = []', '    const filters: Filter[] = [companyFilter]');
+    source = replace(source, '    const filters: Filter[] = []', '    const filters: Filter[] = companyFilter ? [companyFilter] : []');
     return replace(source, '  }, [regions, sales_channels, t])', '  }, [regions, sales_channels, t, companyFilter])');
   }
   if (file.endsWith("/hooks/table/columns/use-order-table-columns.tsx")) {
     source = `import { OrderCompanyCell } from ${JSON.stringify(path.join(core, "order-company-identity.tsx"))};\n` + source;
-    source = replace(source, 'header: () => <CustomerHeader />', 'header: () => <>Company</>');
-    source = replace(source, '<CustomerCell customer={customer} />', '<OrderCompanyCell order={row.original} />');
-    return replace(source, 'cell: ({ getValue }) => {\n                const customer = getValue()', 'cell: ({ getValue, row }) => {\n                const customer = getValue()');
+    return replace(source, '      ...(canReadCustomers', `      columnHelper.display({
+        id: "company",
+        header: () => <>Company</>,
+        cell: ({ row }) => <OrderCompanyCell order={row.original} />,
+        meta: { disableRowLink: true },
+      }),
+      ...(canReadCustomers`);
+  }
+  if (file.endsWith("/components/table/data-table/data-table-root/data-table-root.tsx")) {
+    return replace(source, 'const shouldRenderAsLink = !!to && !isSelectCell', 'const shouldRenderAsLink = !!to && !isSelectCell && !cell.column.columnDef.meta?.disableRowLink');
+  }
+  if (file.endsWith("/orders/order-detail/order-detail.tsx")) {
+    return replace(source, '<PermissionGuard permission="customer:read">\n                <OrderCustomerSection order={order} />', '<PermissionGuard permission="order:read">\n                <OrderCustomerSection order={order} />');
   }
   if (file.endsWith("/orders/order-detail/components/order-customer-section/order-customer-section.tsx")) {
-    source = `import { OrderCompanyIdentity } from ${JSON.stringify(path.join(core, "order-company-identity.tsx"))};\n` + source;
+    source = `import { usePermissions as useOrderIdentityPermissions } from "@medusajs/dashboard/hooks";\nimport { OrderCompanyIdentity } from ${JSON.stringify(path.join(core, "order-company-identity.tsx"))};\n` + source;
     source = replace(source, '<CustomerInfo.ID data={order} />\n      <CustomerInfo.Contact data={order} />\n      <CustomerInfo.Company data={order} />', '<OrderCompanyIdentity order={order} />');
     source = replace(source, '{t("fields.customer")}', '{t("fields.company")}');
+    source = replace(source, '  const { canUpdate: canUpdateCustomers } = useCustomerPermissions()', '  const { canUpdate: canUpdateCustomers } = useCustomerPermissions()\n  const { hasPermission } = useOrderIdentityPermissions()\n  const canReadContact = hasPermission("customer:read")');
+    source = replace(source, 'const canUpdateAddresses = canUpdateOrderAddresses && canUpdateOrders', 'const canUpdateAddresses = canUpdateOrderAddresses && canUpdateOrders && canReadContact');
+    source = replace(source, 'if (canUpdateOrders)', 'if (canUpdateOrders && canReadContact)');
     return replace(source, 'const canTransfer = canUpdateCustomers && canUpdateOrders', '// Company ownership is controlled by Core, never native Customer transfer.\n  const canTransfer = false');
   }
   return source;
