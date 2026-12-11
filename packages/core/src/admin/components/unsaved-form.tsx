@@ -24,7 +24,8 @@ function NavigationGuard({ dirty, busy, bypass, confirm }: {
 function Guard({ dirty, busy, bypass, confirm }: Parameters<typeof NavigationGuard>[0]) {
   // Embedded editors can also be rendered outside a route, such as a UI preview.
   const router = useContext(UNSAFE_DataRouterContext);
-  return router ? <NavigationGuard dirty={dirty} busy={busy} bypass={bypass} confirm={confirm} /> : null;
+  // Only one modal owns navigation at a time; native MetadataForm has its own blocker.
+  return router && (dirty || busy) ? <NavigationGuard dirty={dirty} busy={busy} bypass={bypass} confirm={confirm} /> : null;
 }
 /** Use the native unsaved-change prompt for Core's business-specific editors. */
 export function useUnsavedForm(dirty: boolean, busy = false) {
