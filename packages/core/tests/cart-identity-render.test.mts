@@ -7,6 +7,7 @@ import { build, stop } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
+import { TooltipProvider } from "@medusajs/ui";
 const require=createRequire(import.meta.url);
 declare global { var __cartIdentity: Record<string, unknown>; }
 const dir=fileURLToPath(new URL('../src/admin/components/',import.meta.url));
@@ -19,7 +20,7 @@ const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stri
 }}]});
 const components=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));stop();
 const fixture={id:'cart_private_identifier',company_id:'company_1',company:{id:'company_1',name:'Atelier Rivage'},customer:{id:'cus_1',first_name:'Alex',last_name:'Martin',email:'account@example.test'},email:'checkout@example.test',currency_code:'eur',total:120,items:[],purchase_state:{state:'open'}};
-function render(component:string,cart:Record<string,unknown>=fixture){globalThis.__cartIdentity=cart;return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(components[component])));}
+function render(component:string,cart:Record<string,unknown>=fixture){globalThis.__cartIdentity=cart;return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(TooltipProvider,{},React.createElement(components[component]))));}
 const text=(html:string)=>html.replace(/<[^>]*>/g,'');
 test('cart table leads with linked Company and named Contact with secondary email',()=>{
  const html=render('CartsList');const visible=text(html);
