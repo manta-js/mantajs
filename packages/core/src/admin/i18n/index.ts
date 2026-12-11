@@ -21,7 +21,7 @@ export default {
             "buyerRequired": "Choose a buyer of the Company.",
             "noBuyers": "This Company has no available buyers. Add a buyer before creating a draft order.",
             "manageBuyers": "Manage Company buyers",
-            "contact": "Contact",
+            "contact": "Buyer email",
             "contactHint": "Enter the email of the person the order is placed with.",
             "address": "Company address",
             "addressHint": "Choose the Company address to ship to. The Company billing address is used for billing.",
@@ -32,7 +32,7 @@ export default {
         "orders": {
           ...orderTranslations.en,
           "company": "Company",
-          "contact": "Contact"
+          "contact": "Buyer"
         }
       }
     }
@@ -51,7 +51,7 @@ export default {
         "buyerRequired": "Choisissez un acheteur de l’entreprise.",
         "noBuyers": "Cette entreprise n’a aucun acheteur disponible. Ajoutez un acheteur avant de créer un brouillon de commande.",
         "manageBuyers": "Gérer les acheteurs de l’entreprise",
-        "contact": "Contact",
+        "contact": "Email de l’acheteur",
         "contactHint": "Indiquez l’adresse e-mail du contact pour cette commande.",
         "address": "Adresse de l’entreprise",
         "addressHint": "Choisissez l’adresse de livraison de l’entreprise. Son adresse de facturation sera utilisée pour la facturation.",
@@ -59,6 +59,6 @@ export default {
         "salesChannelHint": "Choisissez le canal de vente de ce brouillon."
       }
     },
-    "orders": { ...orderTranslations.fr, "company": "Entreprise", "contact": "Contact" }
+    "orders": { ...orderTranslations.fr, "company": "Entreprise", "contact": "Acheteur" }
   } } },
 };

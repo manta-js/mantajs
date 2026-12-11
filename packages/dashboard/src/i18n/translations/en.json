@@ -4083,7 +4083,7 @@
     },
     "orders": {
       "company": "Company",
-      "contact": "Contact"
+      "contact": "Buyer"
     },
     "drafts": {
       "create": {
