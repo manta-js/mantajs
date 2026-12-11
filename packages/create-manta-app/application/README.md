@@ -25,7 +25,7 @@ Your selected mode is `b2b` (company purchasing only) or `mixed` (B2B + B2C), re
 
 Ctrl+C stops the applications. To stop Docker infrastructure and keep its data, run `docker compose stop`. Existing infrastructure and databases must be dedicated to this project before applying a demonstration seed.
 
-Quotation, Sales Proposals, roles and financial approvals are outside this first Core composition. Media/payment/email production providers and deployment recipes are separate configuration steps.
+The selected composition can include Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer. Core-only generation omits these extensions. Generic roles and financial approvals are outside this launch composition. Media/payment/email production providers and deployment recipes are separate configuration steps.
 
 ## Medusa Cloud preparation
 
