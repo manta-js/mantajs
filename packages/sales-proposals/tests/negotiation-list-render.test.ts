@@ -34,7 +34,7 @@ function render(row: Record<string, any>, permissions = ["b2b_company:read", "us
   }
   const { TooltipProvider } = createRequire(import.meta.url)("@medusajs/ui");
   const component = createElement(load("negotiation-list").NegotiationList, { kind: "sales-proposals" });
-  const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/b2b/sales-proposals" + query] }, createElement(TooltipProvider, {}, component)));
+  const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/b2b/sales-proposals" + query] }, createElement(TooltipProvider, { children: component })));
   return { html, visible: html.replace(/<[^>]*>/g, ""), calls };
 }
 const fixture = { id: "private_proposition", company_id: "company_1", company: { name: "Atelier Rivage" }, display_id: 42, status: "published", revision: 1, assignee_user_id: "user_1", draft_order: { email: "alex@example.test", shipping_address: { first_name: "Alex", last_name: "Martin" }, currency_code: "eur", total: 10 } };
