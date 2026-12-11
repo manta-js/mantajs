@@ -56,3 +56,22 @@ test("selected Company membership remains conjoined with the sales portfolio gro
   assert.deepEqual(fragments[0].params, ["visible"]);
   assert.ok(fragments[1].params.includes("assigned-group"));
 });
+
+
+test("Group date ranges filter before membership pagination and retain count/order", async () => {
+  let filters: any, config: any;
+  const svc = { listAndCountCompanyGroups: async (f: any, c: any) => { filters=f;config=c;return [[],23]; } };
+  const created_at={$gte:"2026-12-01T00:00:00.000Z",$lte:"2026-12-11T23:59:59.000Z"};
+  const updated_at={$gte:"2026-12-10T00:00:00.000Z"};
+  const res=response();
+  await listGroups({query:{created_at,updated_at,limit:"20",offset:"20",order:"-updated_at",q:"Trade"},scope:{resolve:()=>svc}} as any,res as any);
+  assert.deepEqual(filters.created_at,created_at);assert.deepEqual(filters.updated_at,updated_at);assert.deepEqual(filters.name,{$ilike:"%Trade%"});
+  assert.deepEqual(config,{take:20,skip:20,order:{updated_at:"DESC",id:"ASC"}});assert.equal(res.value.count,23);
+});
+test("Group dates reject invalid ISO values, unknown comparisons and reversed ranges before listing",async()=>{
+  for(const created_at of ["2026-12-01",{$gte:"bad"},{$raw:"sql"},{$gte:"2026-12-11T00:00:00Z",$lte:"2026-12-01T00:00:00Z"}]){
+    let called=false;
+    await assert.rejects(listGroups({query:{created_at},scope:{resolve:()=>({listAndCountCompanyGroups:async()=>{called=true;return [[],0];}})}} as any,response() as any));
+    assert.equal(called,false);
+  }
+});

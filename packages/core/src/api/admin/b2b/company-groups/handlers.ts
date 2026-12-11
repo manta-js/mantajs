@@ -14,12 +14,19 @@ const groupInput = z
   })
   .strict();
 
+const groupDateRange = z.object({
+  $gte: z.string().datetime({ offset: true }).optional(),
+  $lte: z.string().datetime({ offset: true }).optional(),
+}).strict().refine(value => !value.$gte || !value.$lte || Date.parse(value.$gte) <= Date.parse(value.$lte), "Date range start must precede its end");
+const groupDateFilters = z.object({ created_at: groupDateRange.optional(), updated_at: groupDateRange.optional() }).strict();
+
 export async function listGroups(req: MedusaRequest, res: MedusaResponse) {
   const { limit, offset } = pagination(req.query);
   const { company_id } = body(
     z.object({ company_id: z.string().trim().min(1).max(255).optional() }).strict(),
     { body: { company_id: req.query.company_id } } as MedusaRequest,
   );
+  const dates = body(groupDateFilters, { body: { created_at: req.query.created_at, updated_at: req.query.updated_at } } as MedusaRequest);
   if (company_id) await assertSalesCompany(req.scope, company_id);
   const membership = company_id ? raw(
     alias => `exists (
@@ -44,6 +51,8 @@ export async function listGroups(req: MedusaRequest, res: MedusaResponse) {
     withSalesFilter(
       req.scope,
       {
+        ...(dates.created_at && Object.keys(dates.created_at).length ? { created_at: dates.created_at } : {}),
+        ...(dates.updated_at && Object.keys(dates.updated_at).length ? { updated_at: dates.updated_at } : {}),
         ...(search ? { name: { $ilike: `%${search}%` } } : {}),
         ...(membership ? { [membership.toString()]: [] } : {}),
       },

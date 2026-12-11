@@ -1,6 +1,7 @@
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { Button, createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, useNavigate } from "react-router-dom";
@@ -33,6 +34,7 @@ const createColumns = () => [
 ];
 const CompanyGroups = () => {
   useCoreLocale();
+  const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
   return (
@@ -45,6 +47,10 @@ const CompanyGroups = () => {
         columns={createColumns()}
         enableSorting
         pageSize={20}
+        filters={[
+          { key: "created_at", label: coreLabel("Created"), type: "date" },
+          { key: "updated_at", label: t("b2b.orders.updated"), type: "date" },
+        ]}
         onRowClick={(row) => navigate(`/b2b/company-groups/${row.id}`)}
         actions={
           <PermissionGuard permission="b2b_company_group:create"><Button
