@@ -4129,6 +4129,31 @@
       "companyGroups": "Company groups",
       "everyCompany": "All companies",
       "saved": "Audience saved"
+    },
+    "offers": {
+      "title": "Company availability",
+      "hint": "Company and Company group conditions both apply, together with the other offer conditions.",
+      "companies": "Companies",
+      "groups": "Company groups",
+      "context": "Purchase context",
+      "business": "Business purchases only",
+      "personal": "Personal purchases only",
+      "both": "Personal and business purchases",
+      "unrestricted": "No company restriction",
+      "loading": "Loading company availability…",
+      "unavailable": "Unavailable target",
+      "readOnly": "Read only. You do not have access to this directory.",
+      "limit": "{{count}} / {{limit}} selected",
+      "tooMany": "Select at most {{limit}} Companies and {{limit}} Company groups.",
+      "select": "Select {{label}}",
+      "noResults": "No results found.",
+      "retry": "Retry",
+      "companyCount_one": "{{count}} company",
+      "companyCount_other": "{{count}} companies",
+      "groupCount_one": "{{count}} company group",
+      "groupCount_other": "{{count}} company groups",
+      "legacyTitle": "Legacy Customer group condition",
+      "legacyHint": "This existing condition still applies. It is read only for business offers; remove it explicitly to stop applying it."
     }
   }
 }

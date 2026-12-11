@@ -1,0 +1,59 @@
+// Actual native Combobox + hook SSR; only server-query/commerce boundaries are
+// fixtures. Query metadata must never become native input attributes.
+import assert from "node:assert/strict"
+import { createRequire } from "node:module"
+import path from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
+import test from "node:test"
+import { build, stop } from "esbuild"
+import React from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { record, callable } from "./helpers.mts"
+
+const require = createRequire(import.meta.url)
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../src")
+// Share the ESM context used by the fixture's imported QueryClientProvider.
+const url = (specifier: string) => specifier === "@tanstack/react-query" ? import.meta.resolve(specifier) : pathToFileURL(require.resolve(specifier)).href
+const result = await build({
+  stdin: { contents: `import {useOfferTargeting} from ${JSON.stringify(path.join(root, "hooks/use-offer-targeting.tsx"))}; export const Fixture=()=>useOfferTargeting().fields;`, resolveDir: root, loader: "tsx" },
+  bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
+  plugins: [{ name: "query-boundary", setup(builder) {
+    builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|@tanstack\/react-query|@medusajs\/ui|@medusajs\/icons|@ariakit\/react|match-sorter)$/ }, args => ({ path: url(args.path), external: true }))
+    builder.onResolve({ filter: /react-i18next$|use-combobox-data$|providers\/commerce-space-provider$|providers\/permissions-provider$|lib\/query-client$/ }, args => ({ path: args.path, namespace: "boundary" }))
+    builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
+      args.path === "react-i18next" ? "export const useTranslation=()=>({t:key=>({'b2b.offers.companies':'Companies','b2b.offers.groups':'Company groups'}[key]||key)});"
+      : args.path.endsWith("permissions-provider") ? "export const usePermissions=()=>({can:()=>globalThis.__offerPickerCanRead !== false,isLoading:false});"
+      : args.path.endsWith("query-client") ? "export const queryClient={invalidateQueries:async()=>{}};"
+      : args.path.endsWith("commerce-space-provider") ? "export const useCommerceSpace=()=>({space:'b2b',scope:key=>key,sdk:{client:{fetch:async()=>{throw Error('SSR must not request')}}}});"
+      : "export const useComboboxData=()=>({options:[{value:'A',label:'Company A'}],searchValue:'',onSearchValueChange(){},disabled:false,isPending:false,isFetching:false,isError:false,error:null,hasNextPage:false,isFetchingNextPage:false,fetchNextPage(){},refetch(){},promise:Promise.resolve()});",
+    }))
+  } }],
+})
+const loaded = record(await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`))
+callable(loaded.Fixture)
+declare global { var __offerPickerCanRead: boolean }
+const Fixture = loaded.Fixture as React.ComponentType
+stop()
+test("target picker passes only native input/search/pagination props to Combobox", () => {
+  const errors: string[] = []
+  const previous = console.error
+  console.error = (...args: unknown[]) => { errors.push(args.map(String).join(" ")) }
+  let html: string
+  try { html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient() }, React.createElement(Fixture))) }
+  finally { console.error = previous }
+  assert.ok(html.includes('aria-label="Companies"'))
+  assert.ok(html.includes('aria-label="Company groups"'))
+  assert.doesNotMatch(html, /ispending|isfetching|hasnextpage|refetch=|promise=/i)
+  assert.deepEqual(errors, [], "React must receive no unknown Query props on DOM inputs")
+})
+
+test("directory permissions keep the native pickers read only without a form error", () => {
+  globalThis.__offerPickerCanRead = false
+  try {
+    const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient() }, React.createElement(Fixture)))
+    assert.equal((html.match(/<input\b(?=[^>]*disabled="")[^>]*>/g) || []).length, 2)
+    assert.ok(html.includes("b2b.offers.readOnly"))
+    assert.ok(!html.includes('role="alert"'))
+  } finally { globalThis.__offerPickerCanRead = true }
+})

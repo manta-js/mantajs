@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AdminPromotion, AdminPromotionRule } from "@medusajs/types"
-import { Button, toast } from "@medusajs/ui"
+import { Button, Text, toast } from "@medusajs/ui"
+import { reconcileCreatedRules, type RuleCommit } from "../../../../../../lib/commerce-space/promotion-rule-commit"
 import { useEffect, useState } from "react"
 import type { useOfferTargeting } from "../../../../../../hooks/use-offer-targeting"
 import { useForm } from "react-hook-form"
@@ -18,6 +19,7 @@ type EditPromotionFormProps = {
   handleSubmit: any
   isSubmitting: boolean
   targeting: ReturnType<typeof useOfferTargeting>
+  commitError?: string
 }
 
 export const EditRulesForm = ({
@@ -26,6 +28,7 @@ export const EditRulesForm = ({
   handleSubmit,
   isSubmitting,
   targeting,
+  commitError,
 }: EditPromotionFormProps) => {
   const { t } = useTranslation()
   const [rulesToRemove, setRulesToRemove] = useState([])
@@ -47,7 +50,11 @@ export const EditRulesForm = ({
     form.setValue("company_availability_changed", targeting.dirty, { shouldDirty: true })
   }, [form, targeting.dirty])
   const handleFormSubmit = form.handleSubmit(async data => {
-    try { await handleSubmit(rulesToRemove)(data) }
+    const onCommit = ({ created, removed }: RuleCommit) => {
+      if (created) form.setValue("rules", reconcileCreatedRules(form.getValues("rules"), created), { shouldDirty: true })
+      if (removed) setRulesToRemove(previous => previous.filter((rule: { id: string }) => !removed.includes(rule.id)))
+    }
+    try { await handleSubmit(rulesToRemove, onCommit)(data) }
     catch (error) { toast.error((error as Error).message) }
   })
 
@@ -57,7 +64,8 @@ export const EditRulesForm = ({
         onSubmit={handleFormSubmit}
         className="flex h-full flex-col"
       >
-        <RouteDrawer.Body>
+        <RouteDrawer.Body className="flex flex-col gap-y-8">
+          {commitError && <Text size="small" role="alert" className="text-ui-fg-error">{commitError}</Text>}
           {ruleType === "rules" && targeting.fields}
           <RulesFormField
             form={form as any}
@@ -77,7 +85,7 @@ export const EditRulesForm = ({
               </Button>
             </RouteDrawer.Close>
 
-            <Button size="small" type="submit" disabled={targeting.loading || !!targeting.error} isLoading={isSubmitting || form.formState.isSubmitting}>
+            <Button size="small" type="submit" disabled={!!commitError || targeting.loading || !!targeting.error} isLoading={isSubmitting || form.formState.isSubmitting}>
               {t("actions.save")}
             </Button>
           </div>

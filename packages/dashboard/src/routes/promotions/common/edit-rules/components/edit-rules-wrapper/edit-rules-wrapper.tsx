@@ -16,6 +16,9 @@ import { EditRulesForm } from "../edit-rules-form"
 import { getRuleValue } from "./utils"
 import { RuleWithFormAttributes } from "../rules-form-field"
 import { useOfferTargeting } from "../../../../../../hooks/use-offer-targeting"
+import { useCommerceSpace } from "../../../../../../providers/commerce-space-provider"
+import { useState } from "react"
+import type { CreatedRule, RuleCommit } from "../../../../../../lib/commerce-space/promotion-rule-commit"
 
 type EditPromotionFormProps = {
   promotion: AdminPromotion
@@ -29,6 +32,9 @@ export const EditRulesWrapper = ({
   ruleType,
 }: EditPromotionFormProps) => {
   const targeting = useOfferTargeting(ruleType === "rules" ? { kind: "promotions", id: promotion.id } : undefined)
+  const { space } = useCommerceSpace()
+  const trackCommit = space === "b2b" && ruleType === "rules"
+  const [commitError, setCommitError] = useState<string>()
   const { handleSuccess } = useRouteModal()
   const { mutateAsync: updatePromotion } = useUpdatePromotion(promotion.id)
   const { mutateAsync: addPromotionRules } = usePromotionAddRules(
@@ -45,9 +51,17 @@ export const EditRulesWrapper = ({
     usePromotionUpdateRules(promotion.id, ruleType)
 
   const handleSubmit = (
-    rulesToRemove?: { id: string; disguised: boolean; attribute: string }[]
+    rulesToRemove?: { id: string; disguised: boolean; attribute: string }[],
+    onCommit?: (commit: RuleCommit) => void,
   ) => {
     return async function (data: { rules: RuleWithFormAttributes[] }) {
+      if (commitError) throw new Error(commitError)
+      await targeting.preflight()
+      const commit = (result: RuleCommit) => {
+        if (!trackCommit) return
+        try { onCommit?.(result) }
+        catch (error) { setCommitError((error as Error).message); throw error }
+      }
       const applicationMethodData: Record<any, any> = {}
       const { rules: allRules = [] } = data
       const disguisedRules = allRules.filter((rule) => rule.disguised)
@@ -75,7 +89,7 @@ export const EditRulesWrapper = ({
         (rule) => !("id" in rule)
       )
       const rulesToUpdate = rulesData.filter(
-        (rule: { id: string }) => typeof rule.id === "string"
+        (rule: { id: string; attribute?: string }) => typeof rule.id === "string" && !(trackCommit && rule.attribute === "customer.groups.id")
       )
 
       if (Object.keys(applicationMethodData).length) {
@@ -84,8 +98,8 @@ export const EditRulesWrapper = ({
         } as any)
       }
 
-      rulesToCreate.length &&
-        (await addPromotionRules({
+      if (rulesToCreate.length) {
+        const result = await addPromotionRules({
           rules: rulesToCreate.map((rule) => {
             return {
               attribute: rule.attribute,
@@ -93,12 +107,16 @@ export const EditRulesWrapper = ({
               values: rule.values,
             } as any
           }),
-        }))
+        })
+        if (trackCommit) commit({ created: (result as unknown as { created: CreatedRule[] }).created ?? [] })
+      }
 
-      rulesToRemove?.length &&
-        (await removePromotionRules({
+      if (rulesToRemove?.length) {
+        await removePromotionRules({
           rule_ids: rulesToRemove.map((r) => r.id).filter(Boolean),
-        }))
+        })
+        commit({ removed: rulesToRemove.map(rule => rule.id).filter(Boolean) })
+      }
 
       rulesToUpdate.length &&
         (await updatePromotionRules({
@@ -125,6 +143,7 @@ export const EditRulesWrapper = ({
       handleSubmit={handleSubmit}
       isSubmitting={isPending}
       targeting={targeting}
+      commitError={commitError}
     />
   )
 }

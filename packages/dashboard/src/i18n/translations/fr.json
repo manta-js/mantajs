@@ -4133,6 +4133,31 @@
       "quotations": "Devis",
       "teamInvitations": "Invitations de l’équipe",
       "accessRequests": "Demandes d’accès"
+    },
+    "offers": {
+      "title": "Disponibilité par entreprise",
+      "hint": "Les conditions d’entreprise et de groupe d’entreprises doivent toutes deux être satisfaites, avec les autres conditions de l’offre.",
+      "companies": "Entreprises",
+      "groups": "Groupes d’entreprises",
+      "context": "Contexte d’achat",
+      "business": "Achats professionnels uniquement",
+      "personal": "Achats personnels uniquement",
+      "both": "Achats personnels et professionnels",
+      "unrestricted": "Aucune restriction d’entreprise",
+      "loading": "Chargement de la disponibilité par entreprise…",
+      "unavailable": "Cible indisponible",
+      "readOnly": "Lecture seule. Vous n’avez pas accès à cet annuaire.",
+      "limit": "{{count}} / {{limit}} sélectionnés",
+      "tooMany": "Sélectionnez au maximum {{limit}} entreprises et {{limit}} groupes d’entreprises.",
+      "select": "Sélectionner : {{label}}",
+      "noResults": "Aucun résultat.",
+      "retry": "Réessayer",
+      "companyCount_one": "{{count}} entreprise",
+      "companyCount_other": "{{count}} entreprises",
+      "groupCount_one": "{{count}} groupe d’entreprises",
+      "groupCount_other": "{{count}} groupes d’entreprises",
+      "legacyTitle": "Ancienne condition de groupe de clients",
+      "legacyHint": "Cette condition existante reste active. Elle est en lecture seule pour les offres professionnelles ; supprimez-la explicitement pour ne plus l’appliquer."
     }
   }
 }

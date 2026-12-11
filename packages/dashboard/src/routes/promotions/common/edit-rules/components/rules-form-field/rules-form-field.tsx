@@ -19,6 +19,7 @@ import { useDocumentDirection } from "../../../../../../hooks/use-document-direc
 import { generateRuleAttributes } from "../edit-rules-form/utils"
 import { RuleValueFormField } from "../rule-value-form-field"
 import { requiredProductRule } from "./constants"
+import { useCommerceSpace } from "../../../../../../providers/commerce-space-provider"
 
 type RulesFormFieldForm = {
   control: Control<CreatePromotionSchemaType>
@@ -64,6 +65,7 @@ export const RulesFormField = ({
   formType = "create",
 }: RulesFormFieldType) => {
   const initialRulesSet = useRef(false)
+  const { space } = useCommerceSpace()
 
   const { t } = useTranslation()
   const direction = useDocumentDirection()
@@ -189,11 +191,18 @@ export const RulesFormField = ({
 
       {fields.map((fieldRule, index) => {
         const identifier = fieldRule.id
+        const legacyCompanyCondition = space === "b2b" && fieldRule.attribute === "customer.groups.id"
+        const legacyValues = (rules?.find(rule => rule.id === identifier)?.values ?? []) as { value: string; label?: string }[]
 
         return (
           <Fragment key={`${fieldRule.id}.${index}.${fieldRule.attribute}`}>
             <div className="flex flex-row gap-2 rounded-xl border border-ui-border-base bg-ui-bg-subtle px-2 py-2">
               <div className="grow">
+                {legacyCompanyCondition ? <div className="flex flex-col gap-y-2">
+                  <Text size="small" weight="plus">{t("b2b.offers.legacyTitle")}</Text>
+                  <Text size="small">{fieldRule.operator} · {legacyValues.map(value => value.label || value.value).join(", ")}</Text>
+                  <Text size="small" className="text-ui-fg-subtle">{t("b2b.offers.legacyHint")}</Text>
+                </div> : <>
                 <Form.Field
                   name={`${scope}.${index}.attribute`}
                   render={({ field }) => {
@@ -371,6 +380,7 @@ export const RulesFormField = ({
                     applicationMethodTargetType={applicationMethodTargetType}
                   />
                 </div>
+                </>}
               </div>
 
               <div className="size-7 flex-none self-center">

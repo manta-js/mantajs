@@ -103,6 +103,10 @@ export const CreatePromotionForm = () => {
 
   const handleSubmit = form.handleSubmit(
     async (data) => {
+      if (targeting.loading || targeting.error) {
+        toast.error(targeting.error?.message || t("b2b.offers.loading"))
+        return
+      }
       const {
         campaign_choice: _campaignChoice,
         company_availability_changed: _companyAvailabilityChanged,
@@ -1117,6 +1121,7 @@ export const CreatePromotionForm = () => {
                 key="save-btn"
                 type="submit"
                 size="small"
+                disabled={targeting.loading || !!targeting.error}
                 isLoading={false}
               >
                 {t("actions.save")}

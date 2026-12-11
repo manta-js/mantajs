@@ -117,6 +117,7 @@ export const PriceListConfigurationForm = ({
     if (space === "b2b") delete rules["customer.groups.id"]
 
     try {
+      await targeting.preflight()
       await mutateAsync({
         starts_at: values.starts_at?.toISOString() || null,
         ends_at: values.ends_at?.toISOString() || null,

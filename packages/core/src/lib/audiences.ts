@@ -13,12 +13,13 @@ import {
 } from "@medusajs/medusa/core-flows";
 import { body } from "./admin";
 import { core } from "./context";
+import { withSalesFilter } from "../sales-scope";
 
 export const companyTargetSchema = z.object({
   company_ids: z.array(z.string().min(1)).max(100).default([]),
   company_group_ids: z.array(z.string().min(1)).max(100).default([]),
 }).strict();
-const audienceSchema = companyTargetSchema
+export const audienceSchema = companyTargetSchema
   .extend({
     commerce_types: z
       .array(z.enum(["b2c", "b2b"]))
@@ -68,6 +69,24 @@ function validateAudience(req: MedusaRequest) {
   return validateCompanyTargets(req, audience);
 }
 
+/** Names for assigned targets only: two bounded reads, never a directory API.
+ * Keep inaccessible/deleted IDs so a native dates/rules edit cannot clear them. */
+async function audienceDTO(req: MedusaRequest, audience: {
+  company_ids: string[]; company_group_ids: string[]; commerce_types: string[];
+}) {
+  const svc = core(req.scope);
+  const ids = [...new Set(audience.company_ids)].slice(0, 100);
+  const groupIds = [...new Set(audience.company_group_ids)].slice(0, 100);
+  const [companies, groups] = await Promise.all([
+    ids.length ? svc.listCompanies(withSalesFilter(req.scope, { id: ids }, "company"), { take: ids.length, select: ["id", "name"] }) : [],
+    groupIds.length ? svc.listCompanyGroups(withSalesFilter(req.scope, { id: groupIds }, "group"), { take: groupIds.length, select: ["id", "name"] }) : [],
+  ]);
+  return { ...audience,
+    companies: companies.filter(row => ids.includes(row.id)).slice(0, 100).map(({ id, name }) => ({ id, name })),
+    company_groups: groups.filter(row => groupIds.includes(row.id)).slice(0, 100).map(({ id, name }) => ({ id, name })),
+  };
+}
+
 export async function getCreateCompanyRules(req: MedusaRequest): Promise<Record<string, string[]>> {
   // The Core envelope is consumed before the native creation workflow runs.
   const input = (req.body as { additional_data?: { b2b_audience?: unknown } } | undefined)
@@ -85,9 +104,10 @@ export async function getCreateCompanyRules(req: MedusaRequest): Promise<Record<
   };
 }
 
-export async function priceListAudience(
+async function handlePriceListAudience(
   req: MedusaRequest,
   res: MedusaResponse,
+  validationOnly = false,
 ) {
   const list = await req.scope
     .resolve(Modules.PRICING)
@@ -99,12 +119,13 @@ export async function priceListAudience(
     ]),
   );
   if (req.method === "GET")
-    return res.json({
+    return res.json(await audienceDTO(req, {
       company_ids: rules.company_id ?? [],
       company_group_ids: rules.company_group_ids ?? [],
       commerce_types: rules.commerce_type ?? ["b2c", "b2b"],
-    });
+    }));
   const audience = await validateAudience(req);
+  if (validationOnly) return res.json(audience);
   delete rules.company_id;
   delete rules.company_group_ids;
   if (audience.company_ids.length) rules.company_id = audience.company_ids;
@@ -118,9 +139,10 @@ export async function priceListAudience(
   return res.json(audience);
 }
 
-export async function promotionAudience(
+async function handlePromotionAudience(
   req: MedusaRequest,
   res: MedusaResponse,
+  validationOnly = false,
 ) {
   const { data } = await req.scope
     .resolve(ContainerRegistrationKeys.QUERY)
@@ -145,7 +167,7 @@ export async function promotionAudience(
     ),
   );
   if (req.method === "GET")
-    return res.json({
+    return res.json(await audienceDTO(req, {
       company_ids: managed
         .filter((r: any) => r.attribute === "company_id")
         .flatMap((r: any) => r.values.map((v: any) => v.value)),
@@ -155,7 +177,7 @@ export async function promotionAudience(
       commerce_types: managed
         .find((r: any) => r.attribute === "commerce_type")
         ?.values.map((v: any) => v.value) ?? ["b2c", "b2b"],
-    });
+    }));
   const audience = await validateAudience(req);
   if (promotion.campaign_id) {
     const restrictedToCompany = !!(audience.company_ids.length || audience.company_group_ids.length);
@@ -163,6 +185,7 @@ export async function promotionAudience(
     const businessOnly = restrictedToCompany || (types.includes("b2b") && !types.includes("b2c"));
     await requireCampaignChannel(req, promotion.campaign_id, businessOnly ? "b2b" : "b2c");
   }
+  if (validationOnly) return res.json(audience);
   const create = [
     { attribute: "company_id", values: audience.company_ids },
     { attribute: "company_group_ids", values: audience.company_group_ids },
@@ -192,3 +215,8 @@ export async function promotionAudience(
   });
   return res.json(audience);
 }
+
+export const priceListAudience = (req: MedusaRequest, res: MedusaResponse) => handlePriceListAudience(req, res);
+export const promotionAudience = (req: MedusaRequest, res: MedusaResponse) => handlePromotionAudience(req, res);
+export const validatePriceListAudience = (req: MedusaRequest, res: MedusaResponse) => handlePriceListAudience(req, res, true);
+export const validatePromotionAudience = (req: MedusaRequest, res: MedusaResponse) => handlePromotionAudience(req, res, true);

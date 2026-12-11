@@ -379,11 +379,19 @@ export default defineMiddlewares({
         ["price-lists", "price_list"],
         ["promotions", "promotion"],
       ] as const
-    ).map(([path, resource]) => ({
+    ).flatMap(([path, resource]) => [{
+      matcher: `/admin/b2b/${path}/:id/audience`,
+      method: ["GET" as const],
+      middlewares: [authorize([{ resource, operation: "read" }])],
+    }, {
       matcher: `/admin/b2b/${path}/:id/audience`,
       method: ["POST" as const],
       middlewares: [authorize([{ resource, operation: "update" }])],
-    })),
+    }, {
+      matcher: `/admin/b2b/${path}/:id/audience/validate`,
+      method: ["POST" as const],
+      middlewares: [authorize([{ resource, operation: "update" }])],
+    }])),
     // Company order lists: native list validator and query config, Company scope in SQL.
     ...companyOrderListMiddlewares.map(withGlobalAdminContext),
     {
