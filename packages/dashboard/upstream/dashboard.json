@@ -8385,7 +8385,7 @@
     {
       "path": "components/layout/main-layout/main-layout.tsx",
       "upstream_sha256": "55caf01fff82223cd9050d0b8c6497532dda83214662f5bed14a92e3e8e2be27",
-      "manta_sha256": "c6fef1422013f63f753e5f2b87702e2551c5c15930a6df830bbc6ff24aa105c8"
+      "manta_sha256": "9fa1a881d34481c31ab16fb0912e182a85769d46cad355e7d0aef54ee0b48194"
     },
     {
       "path": "components/layout/nav-item/nav-item.tsx",
@@ -9382,6 +9382,11 @@
       "path": "routes/users/user-list/components/user-list-table/configurable-user-list-table.tsx",
       "upstream_sha256": "c312bcaaf97b8642d44f36f3d77dfc0343a29c15221a5c0751ff0e9ec93c6fd0",
       "manta_sha256": "c2b2f950e99c830bb38fb560aab4b458b2f333502bd5baca9c9f52373d55e713"
+    },
+    {
+      "path": "types/company-rbac.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "754d2017132946df2feb479de583fab4477606e22c567bb94f59b78b3e397c21"
     },
     {
       "path": "vendor.d.ts",

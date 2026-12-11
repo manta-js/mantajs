@@ -1,3 +1,5 @@
+// Type-only names for optional Core menu resources; Core owns registration and policies.
+import type {} from "../../../types/company-rbac"
 import {
   Buildings,
   BuildingStorefront,
