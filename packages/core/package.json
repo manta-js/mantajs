@@ -38,6 +38,10 @@
     "./negotiation/*": {
       "types": "./.medusa/server/src/negotiation/*.d.ts",
       "default": "./.medusa/server/src/negotiation/*.js"
+    },
+    "./notification-resend": {
+      "types": "./.medusa/server/src/notification-resend/index.d.ts",
+      "default": "./.medusa/server/src/notification-resend/index.js"
     }
   },
   "scripts": {

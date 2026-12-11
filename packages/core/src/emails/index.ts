@@ -1,0 +1,25 @@
+import { MedusaError } from "@medusajs/framework/utils";
+import { createElement as h, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const subject = (value: string) => value.replace(/[\r\n\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 250);
+function layout(title: string, children: ReactElement[]) {
+  return h("html", { lang: "en" }, h("head", null, h("meta", { charSet: "utf-8" })),
+    h("body", { style: { backgroundColor: "#f6f6f6", color: "#171717", fontFamily: "Arial, Helvetica, sans-serif", padding: "32px 16px" } },
+      h("main", { style: { backgroundColor: "#ffffff", maxWidth: "560px", margin: "0 auto", padding: "32px" } },
+        h("p", { style: { fontSize: "12px", letterSpacing: "2px" } }, "MANTA"),
+        h("h1", { style: { fontSize: "24px" } }, title), ...children)));
+}
+export function CompanyInvitationEmail({ companyName, invitationUrl, expiresAt }: { companyName: string; invitationUrl: string; expiresAt: string }) {
+  const url = new URL(invitationUrl);
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid invitation URL");
+  return layout("You are invited", [
+    h("p", { key: "intro" }, `You have been invited to join ${companyName}. Sign in or create your account to accept this invitation.`),
+    h("p", { key: "button" }, h("a", { href: url.href, style: { display: "inline-block", backgroundColor: "#171717", color: "#ffffff", padding: "12px 20px", textDecoration: "none" } }, "Accept invitation")),
+    h("p", { key: "expires" }, `This invitation expires on ${expiresAt}.`),
+    h("p", { key: "ignore" }, "If you did not expect this invitation, you can ignore this email."),
+  ]);
+}
+export async function invitationEmailContent(input: Parameters<typeof CompanyInvitationEmail>[0]) {
+  return { subject: subject(`Invitation to join ${input.companyName}`), html: "<!DOCTYPE html>" + renderToStaticMarkup(h(CompanyInvitationEmail, input)) };
+}

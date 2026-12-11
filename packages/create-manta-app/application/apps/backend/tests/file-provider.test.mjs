@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url"
 import test from "node:test"
 import ts from "typescript"
 import { fileProviderModule } from "../src/lib/file-provider.ts"
+import { emailProviderModules } from "../src/lib/email-provider.ts"
 
 const company = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const profiles = [company]
@@ -43,6 +44,7 @@ function config(profile, environment) {
   const module = { exports: {} }
   const resolve = id => {
     if (id === "./src/lib/file-provider") return { fileProviderModule }
+    if (id === "./src/lib/email-provider") return { emailProviderModules }
     if (id === "@mantajs/dashboard/config" && environment.MANTA_PROFILE === "b2c") throw new Error("Native B2C must not load Manta")
     if (id === "@mantajs/dashboard/config") return { withB2BDashboard: value => value }
     if (id === "@medusajs/framework/utils") return { loadEnv() {}, defineConfig: value => value }
@@ -77,4 +79,10 @@ test("native B2C config loads no Manta dependency and registers no company plugi
   const result = config(company, { MANTA_PROFILE: "b2c", STARTER_BACKEND_URL: "http://localhost:9000" })
   assert.deepEqual(result.plugins, [])
   assert.equal(result.modules[0].resolve, "@medusajs/medusa/file")
+})
+
+test("backend config preserves Cloud default and includes explicitly configured Resend", () => {
+  assert.equal(config(company, {}).modules.some(m=>m.resolve==="@medusajs/medusa/notification"),false)
+  const env={RESEND_API_KEY:"test-only",RESEND_FROM_EMAIL:"shop@example.test"}
+  assert.deepEqual(config(company, env).modules.filter(m=>m.resolve==="@medusajs/medusa/notification"),emailProviderModules(env))
 })

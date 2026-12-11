@@ -1,0 +1,67 @@
+import "reflect-metadata";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createRequire } from "node:module";
+import { invitationEmailContent } from "../src/emails";
+import { ResendNotificationProvider } from "../src/notification-resend/service";
+import { deliverCompanyInvitation } from "../src/lib/admission-api";
+import resendModule from "../src/notification-resend";
+
+test("Resend is an explicit native provider module export", () => {
+  assert.equal(resendModule.module, "notification");
+  assert.deepEqual(resendModule.services, [ResendNotificationProvider]);
+});
+
+test("the actual native Cloud provider forwards rendered content for the Core invitation", async () => {
+  const require = createRequire(__filename);
+  const { MedusaCloudEmailNotificationProvider } = require(require.resolve("@medusajs/notification").replace(/index\.js$/, "providers/medusa-cloud-email.js"));
+  const original = globalThis.fetch, payloads: any[] = [];
+  globalThis.fetch = async (_url: any, init: any) => { payloads.push(JSON.parse(init.body)); return new Response('{"id":"cloud-test"}', { status: 200 }); };
+  try {
+    const cloud = new MedusaCloudEmailNotificationProvider({}, { api_key: "fixture-only", endpoint: "https://cloud.example" });
+    const contents = [await invitationEmailContent({ companyName: "Example", invitationUrl: "https://shop.example/accept?token=fictional", expiresAt: "2026-12-20" })];
+    for (const content of contents) await cloud.send({ to: "fictional@example.test", channel: "email", template: "retained-template", data: { canonical: true }, content });
+    assert.deepEqual(payloads.map(row => row.content), contents);
+    assert.ok(payloads.every(row => row.template === "retained-template" && row.data.canonical));
+  } finally { globalThis.fetch = original; }
+});
+
+test("the React email escapes company names; invitation URLs escape attributes and unsafe schemes fail", async () => {
+  const companyName = '<script>alert("company")</script>\r\nBcc: other';
+  const invitation = await invitationEmailContent({ companyName, invitationUrl: 'https://shop.example/accept?token=abc&name="test"', expiresAt: "2026-12-20" });
+  for (const content of [invitation]) { assert.doesNotMatch(content.subject, /[\r\n]/); assert.doesNotMatch(content.html, /<script>|<img src=x>/); assert.match(content.html, /&lt;script&gt;/); }
+  assert.match(invitation.html, /Accept invitation/); assert.match(invitation.html, /&amp;name=/);
+  await assert.rejects(invitationEmailContent({ companyName: "Company", invitationUrl: "javascript:alert(1)", expiresAt: "later" }), /Invalid invitation URL/);
+});
+
+test("native invitation notification contains rendered subject/html and retains template/data; OFF stays OFF", async () => {
+  for (const enabled of [true, false]) {
+    const sent: any[] = [];
+    const row = { id: "inv", company_id: "company", email: "member@example.test", expires_at: "2026-12-20T00:00:00Z" };
+    const service = { listAdmissionSettings: async () => [{ enabled, accept_url: "https://shop.example/accept" }], retrieveCompany: async () => ({ name: "Company & Sons" }), recordInvitationDeliveryAtomic: async () => ({ applied: true, invitation: row }) };
+    const req: any = { scope: { resolve: (name: string) => name === "b2b_core" ? service : { createNotifications: async (input: any) => { sent.push(input); } } } };
+    await deliverCompanyInvitation(req, { invitation: row, token: "opaque-token" });
+    assert.equal(sent.length, enabled ? 1 : 0);
+    if (enabled) { assert.equal(sent[0].template, "manta-company-invitation"); assert.match(sent[0].content.subject, /Company & Sons/); assert.match(sent[0].content.html, /Company &amp; Sons/); assert.match(sent[0].data.invitation_url, /opaque-token/); }
+  }
+});
+
+test("optional Resend provider maps rendered content and stable native notification ID to the official API", async () => {
+  const original = globalThis.fetch, calls: any[] = [];
+  globalThis.fetch = async (url: any, init: any) => { calls.push({ url, init }); return new Response('{"id":"resend-one"}', { status: 200 }); };
+  try {
+    const provider = new ResendNotificationProvider({}, { api_key: "private-key", from: "Merchant <merchant@example.test>" });
+    const notification = { id: "noti_123", channel: "email", to: "member@example.test", template: "legacy-template", content: { subject: "Invitation", html: "<p>Hello</p>" } };
+    assert.deepEqual(await provider.send(notification), { id: "resend-one" }); await provider.send(notification);
+    assert.equal(calls[0].url, "https://api.resend.com/emails"); assert.equal(calls[0].init.headers["Idempotency-Key"], "noti_123"); assert.equal(calls[1].init.headers["Idempotency-Key"], "noti_123");
+    assert.deepEqual(JSON.parse(calls[0].init.body), { from: "Merchant <merchant@example.test>", to: ["member@example.test"], subject: "Invitation", html: "<p>Hello</p>" });
+    assert.ok(calls[0].init.signal instanceof AbortSignal);
+    globalThis.fetch = async () => new Response("secret-provider-body private-key", { status: 401 });
+    await assert.rejects(provider.send(notification), error => { assert.doesNotMatch(String(error), /secret-provider-body|private-key|member@example/); return true; });
+    globalThis.fetch = async () => { throw Error("private-key transport secret"); };
+    await assert.rejects(provider.send(notification), error => { assert.doesNotMatch(String(error), /private-key|transport secret/); return true; });
+    await assert.rejects(provider.send({ ...notification, id: undefined } as any), /notification ID/);
+    await assert.rejects(provider.send({ ...notification, content: undefined }), /rendered content/);
+    await assert.rejects(provider.send({ ...notification, content: { subject: "Injected\r\nBcc: other", html: "<p>Hello</p>" } }), /rendered content/);
+  } finally { globalThis.fetch = original; }
+});

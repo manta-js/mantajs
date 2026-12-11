@@ -1,3 +1,4 @@
+import { invitationEmailContent } from "../emails";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
@@ -90,7 +91,9 @@ export async function deliverCompanyInvitation(req: MedusaRequest, result: any) 
   let delivery = { delivery_status: "not_sent", delivery_error: config.enabled ? "accept_url_required" : "notifications_disabled" };
   if (config.enabled && invitation_url) {
     try {
-      await req.scope.resolve(Modules.NOTIFICATION).createNotifications({ to: result.invitation.email, channel: "email", template: "manta-company-invitation", data: { invitation_id: result.invitation.id, company_id: result.invitation.company_id, invitation_url, expires_at: result.invitation.expires_at } });
+      const company = await core(req).retrieveCompany(result.invitation.company_id);
+      const content = await invitationEmailContent({ companyName: company.name, invitationUrl: invitation_url, expiresAt: new Date(result.invitation.expires_at).toISOString() });
+      await req.scope.resolve(Modules.NOTIFICATION).createNotifications({ to: result.invitation.email, channel: "email", template: "manta-company-invitation", content, data: { invitation_id: result.invitation.id, company_id: result.invitation.company_id, invitation_url, expires_at: result.invitation.expires_at } });
       delivery = { delivery_status: "sent", delivery_error: "" };
     } catch { delivery = { delivery_status: "failed", delivery_error: "notification_provider_failed" }; }
   }

@@ -129,3 +129,11 @@ Full-extension and Forge locks remain unavailable until the exact final local
 archives are resolved and qualified. Historical Manta Core locks must match the
 final archive integrities before reuse. No resolved registry URLs or integrity
 values are fabricated for unpublished versions.
+
+## Invitation email delivery
+
+The backend keeps the automatic [Medusa Cloud email provider](https://docs.medusajs.com/cloud/emails) when no email override is configured. Core supplies rendered invitation subject/HTML while keeping native template/data. Cloud email is unavailable locally; external Cloud recipients require a verified sender domain (otherwise recipients are limited to organization members).
+
+For self-hosting or local delivery, set both `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in the private backend environment. The backend then registers the optional native `@mantajs/core/notification-resend` provider. A partial pair fails configuration. No additional npm package is required by this fetch-based provider; a Resend account/API key and authorized sender/domain are required, as in the [official guide](https://docs.medusajs.com/resources/integrations/guides/resend). Never commit credentials or select an unapproved test recipient.
+
+Configure the invitation acceptance URL and enable admission email delivery after transport is ready. A local native notification capture may verify the exact rendered invitation and link without external sending; it does not prove external mailbox delivery. Cloud documentation compatibility does not constitute a Cloud deployment receipt.
