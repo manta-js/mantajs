@@ -1,3 +1,4 @@
+import { companyBuyerName } from "../src/admin/commerce/company-buyer-context.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -26,4 +27,12 @@ test("Core copies the exact native create form fields/validation/error/controls 
   const modal=adaptCoreCompanyBuyerCreate(page.pathname,await readFile(page,"utf8"),"/core");
   assert.ok(modal.includes('<RouteFocusModal prev={`/b2b/companies/${encodeURIComponent(id || "")}`}>'));
   assert.throws(()=>adaptCoreCompanyBuyerCreate(form.pathname,"changed upstream","/core"),/Native Company Buyer create changed/);
+});
+
+test("Buyer creation takes its Company name only from the matching authorized parent loader", () => {
+  assert.equal(companyBuyerName([{ loaderData: { company: { id: "company", name: " Atelier Rivage " } } }], "company"), "Atelier Rivage");
+  assert.equal(companyBuyerName([{ data: { company: { id: "company", name: "Native router" } } }], "company"), "Native router");
+  assert.equal(companyBuyerName([{ loaderData: { company: { id: "other_company", name: "Foreign Company" } } }], "company"), undefined);
+  assert.equal(companyBuyerName([{ loaderData: null }, { loaderData: { company: { id: "company", name: " " } } }], "company"), undefined);
+  assert.equal(companyBuyerName([{ loaderData: { company: { id: "company", name: "Hidden" } } }], undefined), undefined);
 });

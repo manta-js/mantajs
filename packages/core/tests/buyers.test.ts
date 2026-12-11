@@ -38,8 +38,8 @@ test("Buyer rows list every Company link with its state", async () => {
   } as any;
   const rows = await withBuyerCompanies(scope, [{ id: "cus_1" }, { id: "cus_2" }]);
   assert.deepEqual(rows[0].b2b_companies, [
-    { buyer_id: "bb_2", company_id: "co_a", name: "Acme", status: "active", active: true },
-    { buyer_id: "bb_1", company_id: "co_b", name: "Bolt", status: "suspended", active: false },
+    { buyer_id: "bb_2", company_id: "co_a", name: "Acme", available: true, status: "active", active: true },
+    { buyer_id: "bb_1", company_id: "co_b", name: "Bolt", available: true, status: "suspended", active: false },
   ]);
   assert.deepEqual(rows[1].b2b_companies, []);
 });
@@ -176,4 +176,15 @@ test("Company Buyer search reaches the database before count and pagination", as
   }
  }) } } as any, { json: (body: any) => response = body } as any);
  assert.equal(response.count, 23); assert.equal(response.offset, 20); assert.deepEqual(response.buyers, []);
+});
+
+test("missing Company projection is explicit and never mistaken for a legitimate fallback-like name", async () => {
+  const scope = { resolve: () => ({
+    listBuyers: async () => [{ id: "missing", company_id: "missing_co", customer_id: "cus", active: true }, { id: "real", company_id: "real_co", customer_id: "cus", active: true }],
+    listCompanies: async () => [{ id: "real_co", name: "Company unavailable", status: "active" }],
+  }) } as any;
+  const [customer] = await withBuyerCompanies(scope, [{ id: "cus" }]);
+  assert.equal(customer.b2b_companies.find(row => row.company_id === "missing_co")?.available, false);
+  assert.equal(customer.b2b_companies.find(row => row.company_id === "real_co")?.available, true);
+  assert.equal(customer.b2b_companies.find(row => row.company_id === "real_co")?.name, "Company unavailable");
 });

@@ -381,7 +381,7 @@ const CompanyDetail = () => {
     company: "Edit company",
     billing: "Edit billing address",
     shipping: modal?.address ? "Edit shipping address" : "Add shipping address",
-    employees: "Add existing customers",
+    employees: "Add existing customer",
   };
   const modalTitle = coreLabel(modal ? modalTitles[modal.kind] : "Company");
   return (
@@ -465,13 +465,13 @@ const CompanyDetail = () => {
             refreshKey={revision}
             actions={
               <div className="flex gap-x-2">
-                <PermissionGuard permission="b2b_company:update"><PermissionGuard permission="customer:create"><Button
+                <PermissionGuard permissions={["b2b_company:read", "b2b_company:update", "customer:read", "customer:create"]} requireAll><Button
                   size="small"
                   variant="secondary"
                   asChild
                 >
                   <Link to={`/b2b/companies/${company.id}/buyers/create`}>{coreLabel("Create buyer")}</Link>
-                </Button></PermissionGuard></PermissionGuard>
+                </Button></PermissionGuard>
                 <PermissionGuard permission="b2b_company:update"><PermissionGuard permission="customer:read"><Button
                   size="small"
                   variant="secondary"
@@ -480,7 +480,7 @@ const CompanyDetail = () => {
                     setModal({ kind: "employees" });
                   }}
                 >
-                  {coreLabel("Add existing customers")}
+                  {coreLabel("Add existing customer")}
                 </Button></PermissionGuard></PermissionGuard>
               </div>
             }

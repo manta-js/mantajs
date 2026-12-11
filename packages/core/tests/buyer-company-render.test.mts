@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
-declare global { var __buyerCompanyRead: boolean; }
+declare global { var __buyerCompanyRead: boolean; var __buyerCompanyUnavailable: string; }
 import { build, stop } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -17,11 +17,11 @@ const result=await build({stdin:{contents:`import React from "react"; import {us
  builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:'permissions',namespace:'permissions'}));
  builder.onLoad({filter:/.*/,namespace:'permissions'},()=>({loader:'js',contents:'export const usePermissions=()=>({hasPermission:()=>globalThis.__buyerCompanyRead});'}));
  builder.onResolve({filter:/^react-i18next$/},()=>({path:'translation',namespace:'boundary'}));
- builder.onLoad({filter:/.*/,namespace:'boundary'},()=>({loader:'js',contents:`const labels={"b2b.buyers.companiesTitle":"Companies","b2b.buyers.companies":"Company","b2b.buyers.access":"Access","b2b.buyers.active":"Active","b2b.buyers.inactive":"Inactive","b2b.buyers.noMemberships":"No company memberships.","fields.email":"Email","fields.name":"Name","fields.account":"Account","fields.createdAt":"Created","customers.fields.registered":"Registered","customers.fields.guest":"Unregistered"};export const useTranslation=()=>({t:key=>labels[key]||key,i18n:{language:"en"}});`}));
+ builder.onLoad({filter:/.*/,namespace:'boundary'},()=>({loader:'js',contents:`const labels={"b2b.buyers.companiesTitle":"Companies","b2b.buyers.companies":"Company","b2b.buyers.access":"Access","b2b.buyers.active":"Active","b2b.buyers.inactive":"Inactive","b2b.buyers.noMemberships":"No company memberships.","fields.email":"Email","fields.name":"Name","fields.account":"Account","fields.createdAt":"Created","customers.fields.registered":"Registered","customers.fields.guest":"Unregistered"};export const useTranslation=()=>({t:key=>key==="b2b.buyers.companyUnavailable"?globalThis.__buyerCompanyUnavailable:labels[key]||key,i18n:{language:"en"}});`}));
 }}]});
 const components=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));stop();
 const companies=[{buyer_id:'one',company_id:'company/a',name:'First Company',status:'active',active:true},{buyer_id:'two',company_id:'two',name:'Second Company',status:'active',active:true},{buyer_id:'old',company_id:'old',name:'Inactive company',status:'active',active:false}];
-function render(component:string,customer:Record<string,unknown>,canReadCompanies=true){globalThis.__buyerCompanyRead=canReadCompanies;return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(TooltipProvider,{children:React.createElement(components[component],{customer})})));}
+function render(component:string,customer:Record<string,unknown>,canReadCompanies=true,unavailable="Company unavailable"){globalThis.__buyerCompanyRead=canReadCompanies;globalThis.__buyerCompanyUnavailable=unavailable;return renderToStaticMarkup(React.createElement(MemoryRouter,{},React.createElement(TooltipProvider,{children:React.createElement(components[component],{customer})})));}
 test('native Customer columns render Email, Name and native account state without invitation inference',()=>{
  for(const [has_account,status] of [[true,'Registered'],[false,'Unregistered']] as const){
   const html=render('NativeColumns',{id:'customer',email:'buyer@example.test',first_name:'Alex',last_name:'Martin',has_account,invitation_status:'pending'});
@@ -45,5 +45,22 @@ test('Buyer Company identity stays readable without granting Company navigation'
  for(const component of ['BuyerCompaniesCell','BuyerCompaniesSection']) {
   const html=render(component,{id:'customer',b2b_companies:companies},false);
   assert.ok(html.includes('First Company')); assert.ok(!html.includes('href="/b2b/companies/'));
+ }
+});
+
+test('missing Company identity uses translated fallback without a dead or unauthorized Company link',()=>{
+ for(const component of ['BuyerCompaniesCell','BuyerCompaniesSection']) {
+  const missing={id:'customer',b2b_companies:[{buyer_id:'one',company_id:'missing_private_id',name:'Company unavailable',available:false,status:'active',active:true}]};
+  for(const allow of [true,false]) {
+   const html=render(component,missing,allow,'Entreprise indisponible');
+   assert.ok(html.includes('Entreprise indisponible'));
+   assert.ok(!html.includes('Company unavailable'));
+   assert.ok(!html.includes('missing_private_id'));
+   assert.ok(!html.includes('href="/b2b/companies/'));
+  }
+  const real={id:'customer',b2b_companies:[{buyer_id:'one',company_id:'real_company',name:'Company unavailable',available:true,status:'active',active:true}]};
+  const html=render(component,real,true,'Entreprise indisponible');
+  assert.ok(html.includes('Company unavailable'));
+  assert.ok(!html.includes('Entreprise indisponible'));
  }
 });

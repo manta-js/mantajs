@@ -1,3 +1,4 @@
+import { probeSalesCapability } from "./sales-capability";
 import { useEffect, useState } from "react";
 import { Badge, Select, Text, createDataTableColumnHelper } from "@medusajs/ui";
 import { useSearchParams } from "react-router-dom";
@@ -31,10 +32,18 @@ export function useSalesPortfolio(enabled = true) {
     let live = true;
     setLoading(true);
     setError("");
-    api<SalesContext>("/admin/b2b/sales-representative-context")
+    // Only the route's absence is shared. A successful response stays in this
+    // effect; another mounted screen/session always fetches its own context.
+    let ownRequest: Promise<SalesContext> | undefined;
+    probeSalesCapability(() => ownRequest = api<SalesContext>("/admin/b2b/sales-representative-context"))
+      .then(async available => {
+        if (!live || !available) return null;
+        return await (ownRequest ?? api<SalesContext>("/admin/b2b/sales-representative-context"));
+      })
       .then(async (value) => {
         if (!live) return;
         setContext(value);
+        if (!value) return;
         if (!value.restricted) {
           const people: Row[] = [];
           for (let offset = 0; live; offset += 100) {

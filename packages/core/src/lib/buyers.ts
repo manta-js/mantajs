@@ -7,6 +7,7 @@ export type BuyerCompanyLink = {
   buyer_id: string;
   company_id: string;
   name: string;
+  available: boolean;
   status: string;
   active: boolean;
 };
@@ -37,6 +38,7 @@ export async function buyerCompanyLinks(
       buyer_id: buyer.id,
       company_id: buyer.company_id,
       name: company?.name ?? "Company unavailable",
+      available: !!company,
       status: company?.status ?? "active",
       active: buyer.active,
     });

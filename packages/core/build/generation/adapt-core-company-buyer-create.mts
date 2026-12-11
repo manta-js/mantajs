@@ -13,6 +13,10 @@ export function adaptCoreCompanyBuyerCreate(file: string, source: string, core: 
   if (!file.endsWith("/customers/customer-create/components/create-customer-form/create-customer-form.tsx")) return source;
   source = once(source, 'import { useCreateCustomer } from "../../../../../hooks/api/customers"', `import { useCreateCompanyBuyer } from ${JSON.stringify(path.join(core, "use-create-company-buyer.ts"))};\nimport { sdk } from "../../../../../lib/client";`);
   source = once(source, 'useCreateCustomer()', 'useCreateCompanyBuyer(sdk.client)');
+  source = once(source, 'const { mutateAsync, isPending } = useCreateCompanyBuyer(sdk.client)', 'const { mutateAsync, isPending, companyName } = useCreateCompanyBuyer(sdk.client)');
+  source = once(source, 't("customers.create.header")', 't("b2b.buyers.createHeader")');
+  source = once(source, 't("customers.create.hint")', 't("b2b.buyers.createHint", { company: companyName || t("b2b.buyers.companyUnavailable") })');
+  source = once(source, 't("customers.create.successToast", {', 't("b2b.buyers.createSuccessToast", { company: companyName || t("b2b.buyers.companyUnavailable"),');
   source = once(source, '  company_name: zod.string().optional(),\n', '');
   source = once(source, '      company_name: "",\n', '');
   source = once(source, '        company_name: data.company_name || undefined,\n', '');

@@ -1,3 +1,4 @@
+import { buyerTranslations } from "./buyer-translations";
 import { coreTranslations } from "./core-translations";
 import { offerTranslations } from "./offer-translations";
 import { orderTranslations } from "./order-translations";
@@ -8,7 +9,7 @@ export default {
         "menu": { "buyers": "Buyers" },
         "core": coreTranslations.en,
         "offers": offerTranslations.en,
-        "buyers": { "companies": "Company", "companiesTitle": "Companies", "access": "Access", "active": "Active", "inactive": "Inactive", "noMemberships": "No company memberships.", "editHeader": "Edit Buyer" },
+        "buyers": { ...buyerTranslations.en, "companies": "Company", "companiesTitle": "Companies", "access": "Access", "active": "Active", "inactive": "Inactive", "noMemberships": "No company memberships.", "editHeader": "Edit Buyer" },
         "drafts": {
           "create": {
             "title": "Create Draft Order",
@@ -35,7 +36,7 @@ export default {
   },
   "fr": { "translation": { "b2b": {
     "menu": { "buyers": "Acheteurs" }, "core": coreTranslations.fr, "offers": offerTranslations.fr,
-    "buyers": { "companies": "Entreprise", "companiesTitle": "Entreprises", "access": "Accès", "active": "Actif", "inactive": "Inactif", "noMemberships": "Aucune appartenance à une entreprise.", "editHeader": "Modifier l’acheteur" },
+    "buyers": { ...buyerTranslations.fr, "companies": "Entreprise", "companiesTitle": "Entreprises", "access": "Accès", "active": "Actif", "inactive": "Inactif", "noMemberships": "Aucune appartenance à une entreprise.", "editHeader": "Modifier l’acheteur" },
     "orders": { ...orderTranslations.fr, "company": "Entreprise", "contact": "Contact" }
   } } },
 };

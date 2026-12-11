@@ -43,7 +43,10 @@ test("Company profile groups show native table columns and linked membership res
   assert.equal(url.searchParams.get("limit"), "10");
 });
 test("Company profile groups retain native empty, loading and retryable error states", () => {
-  assert.ok(render({ data: { company_groups: [], count: 0 }, loading: false }).includes("No company groups yet"));
+  const empty = render({ data: { company_groups: [], count: 0 }, loading: false });
+  assert.ok(empty.includes("No company groups linked"));
+  assert.ok(empty.includes("Add this company to a group from the company group"));
+  assert.ok(!empty.includes("New company groups will appear here"));
   assert.ok(render({ loading: true }).includes("Company groups"));
   const html = render({ loading: false, error: "Cannot load groups" });
   assert.ok(html.includes('role="alert"')); assert.ok(html.includes("Cannot load groups")); assert.ok(html.includes("Retry"));

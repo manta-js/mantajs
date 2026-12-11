@@ -17,6 +17,7 @@ test('Buyer directory keeps native customer fields, account controls and compact
  const list=adapted('routes/customers/customer-list/components/customer-list-table/customer-list-table.tsx');
  assert.match(list,/columns\.slice\(0, 3\)/);assert.match(list,/header: t\("b2b.buyers.companies"\)/);assert.match(list,/columns\.slice\(3\)/);
  for(const field of ['email','first_name','last_name','has_account','created_at','updated_at']) assert.ok(list.includes(`key: "${field}"`));
+ assert.match(list,/b2b\.buyers\.noRecordsMessage/);assert.doesNotMatch(list,/customers\.list\.noRecordsMessage/);
  assert.match(list,/CustomerActions/);assert.match(list,/useCustomerTableFilters/);
 });
 test('Buyer detail retains native general, Orders, Companies and native Metadata/JSON without personal addresses',()=>{

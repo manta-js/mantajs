@@ -55,6 +55,7 @@ export function RemoteTable({
   enableSorting = false,
   enableColumnVisibility = false,
   pageSize = 10,
+  emptyState,
 }: {
   path: string;
   collection: string;
@@ -69,6 +70,7 @@ export function RemoteTable({
   enableSorting?: boolean;
   enableColumnVisibility?: boolean;
   pageSize?: number;
+  emptyState?: { heading: string; description: string };
 }) {
   const portfolioEnabled = hasPortfolioList(path);
   const portfolio = useSalesPortfolio(portfolioEnabled);
@@ -249,8 +251,8 @@ export function RemoteTable({
             <DataTable.Table
               emptyState={{
                 empty: {
-                  heading: coreLabel("No {{name}} yet", { name: coreLabel(title).toLowerCase() }),
-                  description: coreLabel("New {{name}} will appear here.", { name: coreLabel(title).toLowerCase() }),
+                  heading: emptyState?.heading ?? coreLabel("No {{name}} yet", { name: coreLabel(title).toLowerCase() }),
+                  description: emptyState?.description ?? coreLabel("New {{name}} will appear here.", { name: coreLabel(title).toLowerCase() }),
                 },
                 filtered: {
                   heading: coreLabel("No results"),

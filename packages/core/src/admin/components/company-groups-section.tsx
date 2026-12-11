@@ -24,6 +24,7 @@ export function CompanyGroupsSection({ companyId, refreshKey = 0 }: { companyId:
       collection="company_groups"
       title={coreLabel("Company groups")}
       description={coreLabel("Commercial groups this company belongs to.")}
+      emptyState={{ heading: coreLabel("No company groups linked"), description: coreLabel("Add this company to a group from the company group's page.") }}
       columns={columns}
       enableSorting
       refreshKey={refreshKey}
