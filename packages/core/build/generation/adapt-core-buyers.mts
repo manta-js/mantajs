@@ -10,7 +10,7 @@ export function adaptCoreBuyers(sourcePath: string, source: string, core: string
     return `export { BuyerCompaniesCell, BuyerCompaniesSection } from ${JSON.stringify(path.join(core, "buyer-company-identity.tsx"))};`;
   if (file.endsWith("/customer-list-table/customer-list-table.tsx")) {
     source = replace(source, '      ...columns,\n      ...(space === "b2b" ? [columnHelper.display({ id: "b2b_companies", header: t("b2b.buyers.companies"), cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> })] : []),',
-      '      ...columns.slice(0, 3),\n      columnHelper.display({ id: "b2b_companies", header: "Company", cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> }),\n      ...columns.slice(3),');
+      '      ...columns.slice(0, 3),\n      columnHelper.display({ id: "b2b_companies", header: "Company", meta: { disableRowLink: true }, cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> }),\n      ...columns.slice(3),');
   }
   if (file.endsWith("/customers/customer-detail/customer-detail.tsx")) {
     source = replace(source, '    { fields: "+*addresses" },', '    undefined,');

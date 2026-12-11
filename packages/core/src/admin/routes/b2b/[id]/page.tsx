@@ -33,7 +33,6 @@ import {
   blankAddress,
 } from "../../../components/address-form";
 import { ResourcePicker } from "../../../components/resource-picker";
-import { BuyerCreateForm } from "../../../components/buyer-create-form";
 import { CompanyGroupsSection } from "../../../components/company-groups-section";
 import { CompanyOrdersSection } from "../../../commerce/company-orders-section";
 import { CurrencySelect } from "../../../components/currency-select";
@@ -41,7 +40,7 @@ import { ErrorState, RemoteTable } from "../../../components/table";
 import { api, date, personName, Row, useResource } from "../../../lib/api";
 const column = createDataTableColumnHelper<Row>();
 type Modal = {
-  kind: "company" | "billing" | "shipping" | "employees" | "create-buyer";
+  kind: "company" | "billing" | "shipping" | "employees";
   address?: Row;
 } | null;
 
@@ -373,7 +372,6 @@ const CompanyDetail = () => {
     billing: "Edit billing address",
     shipping: modal?.address ? "Edit shipping address" : "Add shipping address",
     employees: "Add existing customers",
-    "create-buyer": "Create buyer",
   };
   const modalTitle = modal ? modalTitles[modal.kind] : "Company";
   return (
@@ -469,9 +467,9 @@ const CompanyDetail = () => {
                 <Button
                   size="small"
                   variant="secondary"
-                  onClick={() => setModal({ kind: "create-buyer" })}
+                  asChild
                 >
-                  Create buyer
+                  <Link to={`/b2b/companies/${company.id}/buyers/create`}>Create buyer</Link>
                 </Button>
                 <Button
                   size="small"
@@ -578,12 +576,7 @@ const CompanyDetail = () => {
         <Drawer.Content className={isPicker ? "sm:max-w-[720px]" : undefined}>
           <Drawer.Header>
             <Drawer.Title>{modalTitle}</Drawer.Title>
-            {modal?.kind === "create-buyer" && (
-              <Drawer.Description>
-                Creates a buyer contact without a store account. To authorize an
-                existing store account, use Add existing customers.
-              </Drawer.Description>
-            )}
+
           </Drawer.Header>
           <Drawer.Body className="overflow-y-auto">
             {modal?.kind === "company" && (
@@ -632,17 +625,7 @@ const CompanyDetail = () => {
                 }
               />
             )}
-            {modal?.kind === "create-buyer" && (
-              <BuyerCreateForm
-                busy={busy}
-                onSubmit={(value) =>
-                  perform(
-                    () => api(base + "/buyers/create", "POST", value),
-                    "Buyer created",
-                  )
-                }
-              />
-            )}
+
             {isPicker && (
               <ResourcePicker
                 path={base + "/buyer-candidates"}
@@ -687,15 +670,13 @@ const CompanyDetail = () => {
                 size="small"
                 type="submit"
                 form={
-                  modal?.kind === "create-buyer"
-                    ? "buyer-create"
-                    : modal?.kind === "company"
+                  modal?.kind === "company"
                     ? "company-editor"
                     : "address-editor"
                 }
                 isLoading={busy}
               >
-                {modal?.kind === "create-buyer" ? "Create buyer" : "Save"}
+                Save
               </Button>
             )}
           </Drawer.Footer>
