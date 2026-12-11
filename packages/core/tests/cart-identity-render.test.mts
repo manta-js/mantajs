@@ -14,7 +14,7 @@ const require=createRequire(import.meta.url);
 const { TooltipProvider } = require("@medusajs/ui") as typeof import("@medusajs/ui");
 declare global { var __cartIdentity: Record<string, unknown>; var __cartContactPermissions: string[]; }
 const dir=fileURLToPath(new URL('../src/admin/components/',import.meta.url));
-const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stringify(dir+'carts-list.tsx')}; export { CartDetail, CartActivity } from ${JSON.stringify(dir+'cart-detail.tsx')};`,resolveDir:dir,loader:'tsx'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',plugins:[{name:'resource-boundary',setup(builder){
+const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stringify(dir+'carts-list.tsx')}; export { CartDetail, CartActivity, cartActivityKey } from ${JSON.stringify(dir+'cart-detail.tsx')};`,resolveDir:dir,loader:'tsx'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',plugins:[{name:'resource-boundary',setup(builder){
  builder.onResolve({filter:/^react-i18next$/},()=>({path:'labels',namespace:'labels'}));
  builder.onLoad({filter:/.*/,namespace:'labels'},()=>({loader:'js',contents:`const labels=${JSON.stringify({'fields.company':'Company','fields.products':'Products','actions.retry':'Retry','actions.cancel':'Cancel',...Object.fromEntries(Object.entries(orderTranslations.en).map(([key,value])=>['b2b.orders.'+key,value])),...Object.fromEntries(Object.entries(cartDetailTranslations.en).map(([key,value])=>['b2b.cartDetail.'+key,value])),'b2b.orders.contact':'Contact'})};export const getI18n=()=>undefined;export const useTranslation=()=>({t:key=>labels[key]||key});`}));
  builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:'guards',namespace:'guards'}));
@@ -101,3 +101,11 @@ test('Cart Products counts product lines, independently from their quantities',(
  const cart={...fixture,action_events:[{id:'action',kind:'items_added',at:'2026-12-11T14:00:00Z',recorded:true,actor:{id:'colleague',type:'customer',first_name:'Other',last_name:'Colleague'}}],activity:[{kind:'created',at:'2026-12-11T12:00:00Z'}]};
  const html=render('CartDetail',cart);assert.ok(text(html).includes('Other Colleague'));assert.ok(text(html).includes('Actor not recorded'));assert.ok(html.includes('href="/b2b/buyers/colleague"'));assert.ok(!html.includes('text-ui-fg-interactive'));
  });
+
+test('refresh changes activity identity after payment mutation even when Cart updated_at is unchanged',()=>{
+ const cart={...fixture,updated_at:'2026-12-11T12:00:00Z',last_activity_at:'2026-12-11T13:00:00Z'};
+ const refreshed={...cart,last_activity_at:'2026-12-11T14:00:00Z'};
+ assert.equal(cart.updated_at,refreshed.updated_at);
+ assert.notEqual(components.cartActivityKey(cart),components.cartActivityKey(refreshed));
+ assert.equal(components.cartActivityKey(refreshed),components.cartActivityKey({...refreshed}));
+});

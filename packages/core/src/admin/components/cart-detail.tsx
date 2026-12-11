@@ -50,6 +50,7 @@ export function CartActivity({ cart }: { cart: Row }) {
     {data && offset + data.limit < data.count && <Button size="small" variant="secondary" disabled={loading} onClick={() => setOffset(offset + data.limit)}>{t("b2b.cartDetail.loadEarlier")}</Button>}
   </CartActivitySection>;
 }
+export const cartActivityKey = (cart: Row) => `${cart.id}:${cart.last_activity_at || ""}:${cart.updated_at || ""}`;
 export function CartDetail({ cart, onRefresh, refreshing = false }: { cart: Row; onRefresh?: () => void; refreshing?: boolean }) {
   const { t } = useTranslation();
   const state = cart.completed_at ? "completed" : ["open", "held", "transferred"].includes(cart.purchase_state?.state) ? cart.purchase_state.state : "unknown";
@@ -73,7 +74,7 @@ export function CartDetail({ cart, onRefresh, refreshing = false }: { cart: Row;
         {(cart.contact || cart.email) && (cart.contact || cart.email) !== cart.buyer?.email && <PermissionGuard permission="customer:read"><div className="flex flex-col gap-y-2 px-6 py-4"><Text size="small" weight="plus">{t("b2b.cartDetail.contact")}</Text><Text size="small" className="break-all text-ui-fg-subtle">{cart.contact || cart.email}</Text></div></PermissionGuard>}
         <div className="flex flex-col gap-y-2 px-6 py-4"><Text size="small" weight="plus">{t("b2b.cartDetail.lastActivity")}</Text><Text size="small" className="text-ui-fg-subtle"><CartTimestamp value={cart.last_activity_at} /></Text></div>
       </Container>
-      <CartActivity key={`${cart.id}:${cart.updated_at}`} cart={cart} />
+      <CartActivity key={cartActivityKey(cart)} cart={cart} />
     </div>
   </div>;
 }
