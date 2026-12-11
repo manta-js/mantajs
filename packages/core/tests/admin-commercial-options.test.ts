@@ -7,7 +7,7 @@ const routes = (middlewares as any).routes as any[];
 test("audience DTO and validation keep explicit native offer policies", () => {
   for (const [path, resource] of [["price-lists", "price_list"], ["promotions", "promotion"]]) {
     for (const [suffix, method, operation] of [["audience", "GET", "read"], ["audience", "POST", "update"], ["audience/validate", "POST", "update"]]) {
-      const contract = routes.find(route => route.matcher === `/admin/b2b/${path}/:id/${suffix}` && route.method?.includes(method));
+      const contract = routes.find(route => route.matcher === `/admin/b2b/${path}/:id/${suffix}` && route.methods?.includes(method));
       assert.ok(contract, `${method} ${path}/${suffix}`);
       assert.ok(contract.middlewares.some((guard: any) => guard.policies?.some((policy: any) => policy.resource === resource && policy.operation === operation)));
     }
