@@ -1,3 +1,4 @@
+import { useUnsavedForm } from "../../../../components/unsaved-form";
 import { coreLabel, useCoreLocale } from "../../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../../commerce/company-metadata";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
@@ -27,6 +28,8 @@ import {
   toast,
   usePrompt,
 } from "@medusajs/ui";
+import { ActionMenu, SectionRow } from "@medusajs/dashboard/components";
+import { PencilSquare, Trash } from "@medusajs/icons";
 import { CompanyGroupEditor } from "../../../../components/company-group-editor";
 import { ResourcePicker } from "../../../../components/resource-picker";
 import { ErrorState, RemoteTable } from "../../../../components/table";
@@ -36,6 +39,7 @@ const CompanyGroupDetail = () => {
   useCoreLocale();
   const { hasPermission } = usePermissions();
   const canUpdate = hasPermission("b2b_company_group:update");
+  const canDelete = hasPermission("b2b_company_group:delete");
   const canReadCompanies = hasPermission("b2b_company:read");
   const { id } = useParams();
   const portfolio = useSalesPortfolio();
@@ -52,6 +56,8 @@ const CompanyGroupDetail = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const unsaved = useUnsavedForm(adding && selected.length > 0, busy);
+  const closePicker = async () => { if (await unsaved.confirmClose()) setAdding(false); };
   const group = resource.data?.company_group as Row | undefined;
   useEffect(() => {
     if (location.state?.isSubmitSuccessful) resource.refresh();
@@ -114,56 +120,26 @@ const CompanyGroupDetail = () => {
   if (!group) return <Skeleton className="h-40 w-full" />;
   return (
     <div className="flex flex-col gap-y-4">
-      <Container className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Heading>{group.name}</Heading>
-          <Text size="small" className="text-ui-fg-subtle">
-            {group.description ||
-              coreLabel("Companies in this group can share commercial conditions.")}
-          </Text>
-          <Link
-            className="text-sm text-ui-fg-interactive hover:underline"
-            to="/b2b/company-groups"
-          >
-            {coreLabel("Back to company groups")}
-          </Link>
+      <Container className="divide-y p-0">
+        <div className="flex items-center justify-between gap-4 px-6 py-4">
+          <Heading level="h1">{group.name}</Heading>
+          {!restricted && (canUpdate || canDelete) && <ActionMenu groups={[
+            ...(canUpdate ? [{ actions: [{ icon: <PencilSquare />, label: coreLabel("Edit"), onClick: () => setEditing(true) }] }] : []),
+            ...(canDelete ? [{ actions: [{ icon: <Trash />, label: coreLabel("Delete"), onClick: async () => {
+              if (!(await prompt({
+                title: coreLabel("Delete company group"),
+                description: coreLabel("Remove this group from future price and promotion calculations? Companies and existing orders are preserved."),
+                confirmText: coreLabel("Delete"), cancelText: coreLabel("Cancel"),
+              }))) return;
+              try {
+                await api(base, "DELETE");
+                toast.success(coreLabel("Company group deleted"));
+                navigate("/b2b/company-groups");
+              } catch (reason) { setError((reason as Error).message); }
+            } }] }] : []),
+          ]} />}
         </div>
-        {!restricted && (
-          <div className="flex gap-2">
-            <PermissionGuard permission="b2b_company_group:update"><Button
-              size="small"
-              variant="secondary"
-              onClick={() => setEditing(true)}
-            >
-              {coreLabel("Edit")}
-            </Button></PermissionGuard>
-            <PermissionGuard permission="b2b_company_group:delete"><Button
-              size="small"
-              variant="danger"
-              onClick={async () => {
-                if (
-                  !(await prompt({
-                    title: coreLabel("Delete company group"),
-                    description:
-                      coreLabel("Remove this group from future price and promotion calculations? Companies and existing orders are preserved."),
-                    confirmText: coreLabel("Delete"),
-                    cancelText: coreLabel("Cancel"),
-                  }))
-                )
-                  return;
-                try {
-                  await api(base, "DELETE");
-                  toast.success(coreLabel("Company group deleted"));
-                  navigate("/b2b/company-groups");
-                } catch (reason) {
-                  setError((reason as Error).message);
-                }
-              }}
-            >
-              {coreLabel("Delete")}
-            </Button></PermissionGuard>
-          </div>
-        )}
+        <SectionRow title={coreLabel("Description")} value={group.description || "—"} />
       </Container>
       {error && (
         <Text role="alert" className="text-ui-fg-error" size="small">
@@ -206,11 +182,12 @@ const CompanyGroupDetail = () => {
           }}
         />
       )}
+      {unsaved.guard}
       {adding && (
         <Drawer
           open
           onOpenChange={(open) => {
-            if (!open && !busy) setAdding(false);
+            if (!open) void closePicker();
           }}
         >
           <Drawer.Content>
@@ -239,7 +216,7 @@ const CompanyGroupDetail = () => {
                 size="small"
                 variant="secondary"
                 disabled={busy}
-                onClick={() => setAdding(false)}
+                onClick={() => { void closePicker(); }}
               >
                 {coreLabel("Cancel")}
               </Button>
@@ -255,6 +232,7 @@ const CompanyGroupDetail = () => {
                       company_ids: selected.map((row) => row.id),
                     });
                     setRevision((value) => value + 1);
+                    unsaved.markSaved();
                     setAdding(false);
                     toast.success(coreLabel("Companies added to group"));
                   } catch (reason) {

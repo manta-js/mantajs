@@ -1,3 +1,4 @@
+import { useUnsavedForm } from "../../../components/unsaved-form";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { useSalesPortfolio } from "../../../lib/sales-portfolio";
@@ -32,11 +33,12 @@ const CreateCompany = () => {
   const [address, setAddress] = useState(blankAddress("", "Billing"));
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const close = () => {
-    if (!busy) navigate("/b2b/companies");
-  };
+  const dirty = Boolean(name || vatNumber || slug || Object.entries(address).some(([key, value]) => !["label"].includes(key) && value));
+  const unsaved = useUnsavedForm(dirty, busy);
+  const close = async () => { if (await unsaved.confirmClose()) navigate("/b2b/companies"); };
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     const validation = !name.trim()
       ? coreLabel("Enter the company name.")
       : !/^[a-z0-9][a-z0-9-]{0,99}$/.test(slug)
@@ -63,6 +65,7 @@ const CreateCompany = () => {
         },
       });
       toast.success(coreLabel("Company created"));
+      unsaved.markSaved();
       navigate(`/b2b/companies/${result.company.id}`, { replace: true });
     } catch (value) {
       setError((value as Error).message);
@@ -74,10 +77,11 @@ const CreateCompany = () => {
     <FocusModal
       open
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) void close();
       }}
     >
       <FocusModal.Content>
+        {unsaved.guard}
         <form
           onSubmit={submit}
           className="flex h-full flex-col overflow-hidden"
@@ -90,7 +94,7 @@ const CreateCompany = () => {
             <FocusModal.Description className="sr-only">{coreLabel("Create a company and its billing address.")}</FocusModal.Description>
           </FocusModal.Header>
           <FocusModal.Body className="flex flex-1 flex-col items-center overflow-y-auto px-6 py-16">
-            <div className="flex w-full max-w-[720px] flex-col gap-y-8">
+            <fieldset disabled={busy} className="flex w-full max-w-[720px] flex-col gap-y-8">
               <div>
                 <Heading>{coreLabel("Create company")}</Heading>
                 <Text size="small" className="text-ui-fg-subtle">{coreLabel("Add the company details and its billing address. Employees and shipping addresses can be added afterwards.")}</Text>
@@ -170,7 +174,7 @@ const CreateCompany = () => {
                   prefix="billing"
                 />
               </section>
-            </div>
+            </fieldset>
           </FocusModal.Body>
           <FocusModal.Footer>
             <Button

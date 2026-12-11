@@ -1,5 +1,7 @@
 export const coreTranslations = {
   "en": {
+    "personal_account": "Personal account",
+    "access": "Access",
     "access_email": "Access email",
     "managed_by_your_storefront_integration": "Managed by your storefront integration.",
     "your_storefront_integration_must_connect_the_invitation_page_before_invitation_emails_can_be_sent": "Your storefront integration must connect the invitation page before invitation emails can be sent.",
@@ -349,6 +351,8 @@ export const coreTranslations = {
     "discard": "Discard"
   },
   "fr": {
+    "personal_account": "Compte personnel",
+    "access": "Accès",
     "access_email": "E-mail d’accès",
     "managed_by_your_storefront_integration": "Gérée par l’intégration de votre boutique.",
     "your_storefront_integration_must_connect_the_invitation_page_before_invitation_emails_can_be_sent": "L’intégration de votre boutique doit connecter la page d’invitation avant l’envoi des emails d’invitation.",

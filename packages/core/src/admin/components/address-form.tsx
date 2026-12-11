@@ -1,5 +1,6 @@
 import { coreLabel } from "../i18n/core-labels";
 import { CountrySelect } from "@medusajs/dashboard/components";
+import { getFormattedCountry } from "@medusajs/dashboard/lib";
 import { Input, Label, Text } from "@medusajs/ui";
 export type AddressValues = {
   label: string;
@@ -98,20 +99,18 @@ export function AddressSummary({
 }: {
   address: Partial<AddressValues> | null;
 }) {
+  const name = [address?.first_name, address?.last_name].map(value => value?.trim()).filter(Boolean).join(" ");
   return address ? (
     <div className="flex flex-col gap-y-1">
-      <Text size="small" weight="plus">
-        {[address.first_name, address.last_name].filter(Boolean).join(" ") ||
-          address.company}
-      </Text>
-      {address.company && <Text size="small">{address.company}</Text>}
+      {(name || address.company) && <Text size="small" weight="plus">{name || address.company}</Text>}
+      {name && address.company && <Text size="small">{address.company}</Text>}
       <Text size="small">{address.address_1}</Text>
       {address.address_2 && <Text size="small">{address.address_2}</Text>}
       <Text size="small">
         {[address.postal_code, address.city].filter(Boolean).join(" ")}
       </Text>
       {address.province && <Text size="small">{address.province}</Text>}
-      <Text size="small">{address.country_code?.toUpperCase()}</Text>
+      <Text size="small">{getFormattedCountry(address.country_code) || address.country_code?.toUpperCase()}</Text>
       {address.phone && <Text size="small">{address.phone}</Text>}
     </div>
   ) : (

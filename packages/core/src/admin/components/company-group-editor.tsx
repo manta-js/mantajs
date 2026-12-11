@@ -1,3 +1,4 @@
+import { useUnsavedForm } from "./unsaved-form";
 import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { useState } from "react";
 import {
@@ -24,8 +25,11 @@ export function CompanyGroupEditor({
   const [description, setDescription] = useState(group?.description || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const unsaved = useUnsavedForm(name !== (group?.name || "") || description !== (group?.description || ""), busy);
+  const close = async () => { if (await unsaved.confirmClose()) onClose(); };
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     if (!name.trim()) {
       setError(coreLabel("Enter the company group name."));
       return;
@@ -39,6 +43,7 @@ export function CompanyGroupEditor({
         { name: name.trim(), description: description.trim() || null },
       );
       toast.success(group ? coreLabel("Company group updated") : coreLabel("Company group created"));
+      unsaved.markSaved();
       onSaved(company_group);
     } catch (reason) {
       setError((reason as Error).message);
@@ -50,10 +55,11 @@ export function CompanyGroupEditor({
     <Drawer
       open
       onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+        if (!open) void close();
       }}
     >
       <Drawer.Content>
+        {unsaved.guard}
         <Drawer.Header>
           <Drawer.Title>
             {coreLabel(group ? "Edit company group" : "Create company group")}
@@ -99,7 +105,7 @@ export function CompanyGroupEditor({
             size="small"
             variant="secondary"
             disabled={busy}
-            onClick={onClose}
+            onClick={() => { void close(); }}
           >
             {coreLabel("Cancel")}
           </Button>
@@ -109,7 +115,7 @@ export function CompanyGroupEditor({
             type="submit"
             isLoading={busy}
           >
-            {group ? "Save" : "Create company group"}
+            {coreLabel(group ? "Save" : "Create company group")}
           </Button>
         </Drawer.Footer>
       </Drawer.Content>

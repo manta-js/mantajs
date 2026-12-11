@@ -1,3 +1,4 @@
+import { useUnsavedForm } from "../../../components/unsaved-form";
 import { CompanyInvitations } from "../../../components/company-invitations";
 import { BuyerInviteAction } from "../../../components/buyer-invite";
 import { invitationErrorMessage } from "../../../lib/invitation-error-message";
@@ -9,7 +10,7 @@ import { CompanyBuyerAccess, CompanyInvitationStatus, CompanyBuyerDelivery } fro
 import { useBuyerPersonalAccount } from "../../../components/buyer-personal-account";
 import { CustomerAccountCell, CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
 import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Link,
   Outlet,
@@ -60,12 +61,14 @@ function AddressEditor({
   companyName,
   onSubmit,
   busy,
+  onDirtyChange,
 }: {
   billing: boolean;
   existing?: Row;
   companyName: string;
   onSubmit: (value: AddressValues) => Promise<void>;
   busy: boolean;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const [value, setValue] = useState<AddressValues>(() => {
     const defaults = blankAddress(companyName, billing ? "Billing" : "");
@@ -77,6 +80,8 @@ function AddressEditor({
     ) as AddressValues;
   });
   const [error, setError] = useState("");
+  const initial = useRef(JSON.stringify(value));
+  useEffect(() => { onDirtyChange(JSON.stringify(value) !== initial.current); }, [value, onDirtyChange]);
   return (
     <form
       id="address-editor"
@@ -123,10 +128,12 @@ function CompanyEditor({
   company,
   onSubmit,
   busy,
+  onDirtyChange,
 }: {
   company: Row;
   onSubmit: (value: Record<string, unknown>) => Promise<void>;
   busy: boolean;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const [name, setName] = useState(company.name as string),
     [slug, setSlug] = useState(company.slug as string),
@@ -134,6 +141,8 @@ function CompanyEditor({
   const [vatNumber, setVatNumber] = useState(typeof company.metadata?.vat_number === "string" ? company.metadata.vat_number : "");
   const [vatEdited, setVatEdited] = useState(false);
   const [error, setError] = useState("");
+  const initial = useRef(JSON.stringify([name, slug, currency, vatNumber]));
+  useEffect(() => { onDirtyChange(JSON.stringify([name, slug, currency, vatNumber]) !== initial.current); }, [name, slug, currency, vatNumber, onDirtyChange]);
   return (
     <form
       id="company-editor"
@@ -231,6 +240,10 @@ const CompanyDetail = () => {
   const [modal, setModal] = useState<Modal>(null),
     [busy, setBusy] = useState(false),
     [revision, setRevision] = useState(0);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const unsaved = useUnsavedForm(Boolean(modal) && editorDirty, busy);
+  const closeEditor = async () => { if (await unsaved.confirmClose()) setModal(null); };
+  useEffect(() => { setEditorDirty(false); }, [modal?.kind, modal?.address?.id]);
   const refresh = () => {
     companyResource.refresh();
     billingResource.refresh();
@@ -246,7 +259,7 @@ const CompanyDetail = () => {
       await fn();
       refresh();
       toast.success(coreLabel(message));
-      if (close) setModal(null);
+      if (close) { unsaved.markSaved(); setModal(null); }
     } catch (reason) {
       toast.error(invitationErrorMessage(reason));
       throw reason;
@@ -526,10 +539,11 @@ const CompanyDetail = () => {
 
         </div>
       </div>
+      {unsaved.guard}
       <Drawer
         open={!!modal}
         onOpenChange={(open) => {
-          if (!open && !busy) setModal(null);
+          if (!open) void closeEditor();
         }}
       >
         <Drawer.Content>
@@ -542,6 +556,7 @@ const CompanyDetail = () => {
               <CompanyEditor
                 company={company}
                 busy={busy}
+                onDirtyChange={setEditorDirty}
                 onSubmit={(value) =>
                   perform(
                     () => api(base, "POST", value),
@@ -563,6 +578,7 @@ const CompanyDetail = () => {
                 }
                 companyName={company.name}
                 busy={busy}
+                onDirtyChange={setEditorDirty}
                 onSubmit={(value) =>
                   perform(
                     () =>
@@ -589,7 +605,7 @@ const CompanyDetail = () => {
             <Button
               size="small"
               variant="secondary"
-              onClick={() => setModal(null)}
+              onClick={() => { void closeEditor(); }}
               disabled={busy}
             >
               {coreLabel("Cancel")}
