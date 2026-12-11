@@ -494,7 +494,7 @@ const CompanyDetail = () => {
             }
           />
           <CompanyGroupsSection companyId={company.id} refreshKey={revision} />
-          <CompanyInvitations companyId={company.id} revision={revision} />
+          <CompanyInvitations companyId={company.id} revision={revision} onRefresh={refresh} />
           <RemoteTable
             path={base + "/addresses?kind=shipping"}
             collection="addresses"
