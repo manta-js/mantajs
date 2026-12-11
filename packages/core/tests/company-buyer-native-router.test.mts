@@ -18,7 +18,7 @@ test("trusted Company route parameter wins over forged Company query parameters"
   const calls:string[]=[];
   const client={fetch:async<T>(url:string)=>{calls.push(url);return {buyer:{customer_id:"actual_customer"}} as T;}};
   let companyName: string | undefined;
-  globalThis.__companyBuyerRouteMutation=undefined;
+  Reflect.set(globalThis,"__companyBuyerRouteMutation",undefined);
   function Probe(){const result=loaded.useCreateCompanyBuyer(client);companyName=result.companyName;return React.createElement("span",null,result.companyName);}
   // The real Admin is a DataRouter: the parent Company loader has already
   // authorized and loaded this Company before its create-Buyer outlet mounts.
