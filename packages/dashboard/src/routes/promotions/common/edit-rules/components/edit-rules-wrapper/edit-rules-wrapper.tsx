@@ -89,7 +89,7 @@ export const EditRulesWrapper = ({
         (rule) => !("id" in rule)
       )
       const rulesToUpdate = rulesData.filter(
-        (rule: { id: string; attribute?: string }) => typeof rule.id === "string" && !(trackCommit && rule.attribute === "customer.groups.id")
+        (rule: { id: string; attribute?: string }) => typeof rule.id === "string" && !(space === "b2b" && rule.attribute === "customer.groups.id")
       )
 
       if (Object.keys(applicationMethodData).length) {

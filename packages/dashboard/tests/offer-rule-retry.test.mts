@@ -10,6 +10,7 @@ import { record, callable } from "./helpers.mts"
 import { reconcileCreatedRules, type DraftRule, type RuleCommit } from "../src/lib/commerce-space/promotion-rule-commit.ts"
 
 type Fixture = {
+  space?: "b2b" | "b2c";
   preflight: () => Promise<void>; save: () => Promise<void>;
   add: (payload: { rules: DraftRule[] }) => Promise<unknown>;
   remove: (payload: { rule_ids: string[] }) => Promise<unknown>;
@@ -29,7 +30,7 @@ const result = await build({
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
       args.path.endsWith("modals") ? "export const useRouteModal=()=>({handleSuccess(){}});"
       : args.path.endsWith("use-offer-targeting") ? "export const useOfferTargeting=()=>({preflight:()=>globalThis.__offerRetry.preflight(),save:()=>globalThis.__offerRetry.save()});"
-      : args.path.endsWith("commerce-space-provider") ? "export const useCommerceSpace=()=>({space:'b2b'});"
+      : args.path.endsWith("commerce-space-provider") ? "export const useCommerceSpace=()=>({space:globalThis.__offerRetry.space||'b2b'});"
       : args.path.endsWith("edit-rules-form") ? "export const EditRulesForm=props=>{globalThis.__offerRetry.props=props;return null;};"
       : "export const useUpdatePromotion=()=>({mutateAsync:(...args)=>globalThis.__offerRetry.application(...args)}); export const usePromotionAddRules=()=>({mutateAsync:(...args)=>globalThis.__offerRetry.add(...args)}); export const usePromotionRemoveRules=()=>({mutateAsync:(...args)=>globalThis.__offerRetry.remove(...args)}); export const usePromotionUpdateRules=()=>({mutateAsync:(...args)=>globalThis.__offerRetry.update(...args),isPending:false});",
     }))
@@ -39,8 +40,8 @@ stop()
 const loaded = record(await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`))
 callable(loaded.EditRulesWrapper)
 const Wrapper = loaded.EditRulesWrapper as React.ComponentType<{ promotion: { id: string }; rules: unknown[]; ruleType: string }>
-const mount = () => {
-  renderToStaticMarkup(React.createElement(Wrapper, { promotion: { id: "promo" }, rules: [], ruleType: "rules" }))
+const mount = (ruleType = "rules") => {
+  renderToStaticMarkup(React.createElement(Wrapper, { promotion: { id: "promo" }, rules: [], ruleType }))
   assert.ok(globalThis.__offerRetry.props)
   return globalThis.__offerRetry.props
 }
@@ -92,4 +93,25 @@ test("created IDs reconcile by values instead of response order and keep the dra
   assert.deepEqual(reconciled.map(rule => rule.id), ["region", "currency"])
   assert.deepEqual(reconciled[0].values, ["B", "A"])
   assert.throws(() => reconcileCreatedRules(draft, []), /Reload before saving/)
+})
+
+for (const ruleType of ["buy-rules", "target-rules"]) test(`legacy condition stays read only in ${ruleType} while other rules update and explicit removal is retained`, async () => {
+  const updated: DraftRule[][] = [], deleted: string[][] = []
+  globalThis.__offerRetry = { preflight: async () => {}, save: async () => {}, application: async () => {}, add: async () => ({}), remove: async value => { deleted.push(value.rule_ids); return {} }, update: async value => { updated.push(value.rules); return {} } }
+  const form = mount(ruleType)
+  const legacy = { id: "legacy", attribute: "customer.groups.id", operator: "in", values: ["group"] }
+  const native = { id: "native", attribute: "product_id", operator: "in", values: ["product"] }
+  await form.handleSubmit([], () => {})({ rules: [legacy, native] })
+  assert.deepEqual(updated[0].map(rule => rule.id), ["native"])
+  assert.equal(deleted.length, 0)
+  await form.handleSubmit([{ ...legacy, disguised: false }], () => {})({ rules: [native] })
+  assert.deepEqual(deleted, [["legacy"]])
+})
+test("personal promotion rules keep the native editable Customer group update", async () => {
+  const updated: DraftRule[][] = []
+  globalThis.__offerRetry = { space: "b2c", preflight: async () => {}, save: async () => {}, application: async () => {}, add: async () => ({}), remove: async () => ({}), update: async value => { updated.push(value.rules); return {} } }
+  const form = mount("target-rules")
+  const legacy = { id: "legacy", attribute: "customer.groups.id", operator: "in", values: ["group"] }
+  await form.handleSubmit([], () => {})({ rules: [legacy] })
+  assert.deepEqual(updated[0].map(rule => rule.id), ["legacy"])
 })
