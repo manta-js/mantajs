@@ -140,7 +140,7 @@ export const DataTableFilter = ({
         [removeAllFilters, removeFilter]
       )}
     >
-      <div className="max-w-2/3 flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {activeFilters.map((filter) => {
           switch (filter.type) {
             case "select":
@@ -248,6 +248,7 @@ type ClearAllFiltersProps = {
 }
 
 const ClearAllFilters = ({ filters, prefix }: ClearAllFiltersProps) => {
+  const { t } = useTranslation()
   const { removeAllFilters } = useDataTableFilterContext()
   const [_, setSearchParams] = useSearchParams()
 
@@ -270,12 +271,12 @@ const ClearAllFilters = ({ filters, prefix }: ClearAllFiltersProps) => {
       type="button"
       onClick={handleRemoveAll}
       className={clx(
-        "txt-compact-small-plus rounded-md px-2 py-1 text-ui-fg-muted transition-fg",
+        "txt-compact-small-plus shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-ui-fg-muted transition-fg",
         "hover:text-ui-fg-subtle",
         "focus-visible:shadow-borders-focus"
       )}
     >
-      Clear all
+      {t("actions.clearAll")}
     </button>
   )
 }
