@@ -1,7 +1,7 @@
 import type {} from "../src/types/company-rbac.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
-import { filterPermittedNavItems, getIsOpen } from "../src/components/layout/nav-item/nav-rules.ts"
+import { filterPermittedNavItems, getIsOpen, type NavBranch } from "../src/components/layout/nav-item/nav-rules.ts"
 
 test("third-level permissions remove denied drafts while keeping allowed siblings", () => {
   const tree = [{ to: "/orders", items: [{ to: "/proposals", items: [
@@ -22,7 +22,7 @@ test("a nested active page opens every ancestor even when child paths are unrela
 })
 
 test("Company readers retain Team invitations inside a non-navigable Buyers container", () => {
- const tree = [{ to: "/b2b/buyers", permissions: ["customer:read" as const], items: [{to: "/b2b/invitations", permissions: ["b2b_company:read" as const]}] }]
+ const tree: NavBranch[] = [{ to: "/b2b/buyers", permissions: ["customer:read" as const], items: [{to: "/b2b/invitations", permissions: ["b2b_company:read" as const]}] }]
  const filtered = filterPermittedNavItems(tree, permissions => permissions.every(permission => permission === "b2b_company:read"))
  assert.equal(filtered.length, 1)
  assert.equal(filtered[0].containerOnly, true)
