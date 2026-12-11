@@ -5,7 +5,7 @@ import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, inv
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../commerce/company-metadata";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
-import { CompanyBuyerAccess, CompanyInvitationStatus, CompanyInvitationDelivery } from "../../../components/company-buyer-access";
+import { CompanyBuyerAccess, CompanyInvitationStatus, CompanyBuyerDelivery } from "../../../components/company-buyer-access";
 import { useBuyerPersonalAccount } from "../../../components/buyer-personal-account";
 import { CustomerAccountCell, CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
 import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
@@ -283,7 +283,7 @@ const CompanyDetail = () => {
       ...(personalAccount ? [column.display({ id: "personal_account", header: () => coreLabel("Personal account"), cell: ({ row }) => <CustomerAccountCell hasAccount={row.original.customer?.has_account} /> })] : []),
       column.display({ id: "access", header: () => coreLabel("Access"), cell: ({ row }) => <CompanyBuyerAccess active={!!row.original.active} hasMembership={!!row.original.buyer_id} /> }),
       column.display({ id: "invitation", header: () => coreLabel("Invitation"), cell: ({ row }) => <CompanyInvitationStatus status={row.original.invitation_status} /> }),
-      column.display({ id: "delivery", header: () => coreLabel("Delivery"), cell: ({ row }) => <CompanyInvitationDelivery status={row.original.delivery_status} /> }),
+      column.display({ id: "delivery", header: () => coreLabel("Delivery"), cell: ({ row }) => <CompanyBuyerDelivery invitationStatus={row.original.delivery_status} notice={row.original.buyer_notice} /> }),
       column.display({
         id: "created_at", header: () => coreLabel("First seen"),
         cell: ({ row }) => <CustomerFirstSeenCell createdAt={row.original.customer?.created_at} />,
