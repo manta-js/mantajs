@@ -8,6 +8,8 @@ import { raw } from "@medusajs/framework/mikro-orm/core";
 import { z } from "@medusajs/framework/zod";
 import { core } from "./context";
 import { getCartPurchaseState } from "./cart-hold";
+import { cartMilestones } from "./admin-cart-activity";
+import { cartCheckoutFact } from "./admin-cart-checkout";
 import {
   cartPurchaseState,
   type CartPurchaseStateDTO,
@@ -60,18 +62,33 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
     .resolve(ContainerRegistrationKeys.QUERY)
     .graph({
       entity: "cart",
-      fields: adminCartFields,
+      fields: [...adminCartFields, "items.variant.options.value", "items.subtotal", "items.total", "items.tax_total", "items.discount_total"],
       filters: { id: ctx.cart_id },
     });
-  if (!data[0]) notFound();
-  const cart: any = data[0];
-  const purchase_state = await getCartPurchaseState(req.scope, ctx.cart_id);
+  const cart: any = data.find((row: any) => row.id === ctx.cart_id);
+  if (!cart) notFound();
+  const svc = core(req.scope);
+  const [purchase_state, holds, creatorResult, checkout] = await Promise.all([
+    getCartPurchaseState(req.scope, ctx.cart_id),
+    svc.listCartHolds({ cart_id: ctx.cart_id }, { take: 1 }),
+    ctx.customer_id ? req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+      entity: "customer", fields: ["id", "first_name", "last_name", "email"],
+      filters: { id: ctx.customer_id }, pagination: { take: 1 },
+    }) : Promise.resolve({ data: [] }),
+    cartCheckoutFact(req, ctx.cart_id, ctx.company_id),
+  ]);
+  const creator = creatorResult.data.find((row: any) => row.id === ctx.customer_id);
+  const activity = cartMilestones(cart, ctx, holds.find(hold => hold.cart_id === ctx.cart_id), checkout);
   return {
     ...cart,
     company: await core(req.scope).retrieveCompany(ctx.company_id),
     company_id: ctx.company_id,
     purchase_state,
     contact: cart.email ?? cart.customer?.email ?? null,
+    creator: creator ? { id: creator.id, first_name: creator.first_name ?? null, last_name: creator.last_name ?? null, email: creator.email ?? null } : null,
+    activity,
+    last_activity_at: activity[0]?.at ?? null,
+    checkout,
   };
 }
 export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
@@ -158,6 +175,6 @@ export async function cartDetail(req: MedusaRequest, res: MedusaResponse) {
     { cart_id: req.params.id },
     { take: 1 },
   );
-  if (!ctx) notFound();
+  if (!ctx || ctx.cart_id !== req.params.id) notFound();
   return res.json({ cart: await cartProjection(req, ctx) });
 }
