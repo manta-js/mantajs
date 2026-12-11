@@ -4,7 +4,16 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations";
 export class Migration20261211170000 extends Migration {
   override isTransactional(): boolean { return true; }
   override async up(): Promise<void> {
-    this.addSql(`with revoked_credentials as (
+    this.addSql(`do $$ begin
+      -- Core may migrate first on a fresh install. There is no historical work
+      -- in an empty Core; a missing native table with cutoffs is unsafe.
+      if to_regclass('customer') is null then
+        if exists (select 1 from b2b_buyer where revoked_at is not null) then
+          raise exception 'Restore the native Customer table before migrating revoked invitation credentials';
+        end if;
+        return;
+      end if;
+      with revoked_credentials as (
       select buyer.company_id, lower(trim(customer.email)) as email,
         max(buyer.revoked_at) as cutoff
       from b2b_buyer buyer join customer on customer.id = buyer.customer_id
@@ -18,7 +27,8 @@ export class Migration20261211170000 extends Migration {
       where invitation.company_id = revoked_credentials.company_id
         and lower(trim(invitation.email)) = revoked_credentials.email
         and invitation.token_issued_at <= revoked_credentials.cutoff
-        and invitation.status = 'pending' and invitation.deleted_at is null;`);
+        and invitation.status = 'pending' and invitation.deleted_at is null;
+    end $$;`);
   }
   override async down(): Promise<void> {
     // Deliberately irreversible: rolling back code must not resurrect secrets.
