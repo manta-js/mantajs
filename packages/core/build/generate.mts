@@ -204,6 +204,12 @@ const result = await build({
           .replaceAll('"@manta/native-metadata-section"', JSON.stringify(path.join(native, "components/common/metadata-section"))),
         loader: "tsx", resolveDir: core,
       }))
+      builder.onLoad({ filter: /invitation-table-native\.tsx\.source$/ }, async ({path: source}) => ({
+        contents: (await readFile(source, "utf8"))
+          .replaceAll('"@manta/native-data-table"', JSON.stringify(path.join(native, "components/table/data-table/data-table")))
+          .replaceAll('"@manta/native-use-data-table"', JSON.stringify(path.join(native, "hooks/use-data-table"))),
+        loader: "tsx", resolveDir: core,
+      }))
       builder.onLoad({ filter: /company-orders-native\.tsx\.source$/ }, async ({path: source}) => ({
         contents: adaptCompanyOrdersSource(await readFile(source, "utf8"), native),
         loader: "tsx", resolveDir: core,

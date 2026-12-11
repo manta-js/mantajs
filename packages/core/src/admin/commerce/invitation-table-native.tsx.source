@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
-import { _DataTable } from "../../../../dashboard/src/components/table/data-table/data-table";
-import { useDataTable } from "../../../../dashboard/src/hooks/use-data-table";
+import { _DataTable } from "@manta/native-data-table";
+import { useDataTable } from "@manta/native-use-data-table";
 
 /** Core embeds the very same table used by native Orders and Customers.
  * Dashboard is a build source, never a runtime dependency of this screen. */

@@ -23,6 +23,7 @@ const result = await build({
     builder.onResolve({ filter: /^react-i18next$/ }, () => ({ path: "translation", namespace: "boundary" }));
     builder.onResolve({ filter: /^@medusajs\/admin-sdk$/ }, () => ({ path: "config", namespace: "boundary" }));
     builder.onResolve({ filter: /components\/admission-company-picker$/ }, () => ({ path: "picker", namespace: "boundary" }));
+    builder.onResolve({filter: /^@manta\/native-(data-table|use-data-table)$/}, args => ({path:fileURLToPath(new URL(args.path.endsWith("use-data-table") ? "../../dashboard/src/hooks/use-data-table.tsx" : "../../dashboard/src/components/table/data-table/data-table.tsx",import.meta.url))}));
     builder.onResolve({ filter: /commerce\/screens$/ }, () => ({ path: fileURLToPath(new URL("../src/admin/commerce/invitation-table-native.tsx.source", import.meta.url)) }));
     builder.onLoad({filter: /invitation-table-native\.tsx\.source$/}, async args => ({contents: await (await import("node:fs/promises")).readFile(args.path,"utf8"),loader:"tsx",resolveDir:fileURLToPath(new URL("../src/admin/commerce/",import.meta.url))}));
     builder.onResolve({ filter: /lib\/api$/ }, () => ({ path: "api", namespace: "boundary" }));
