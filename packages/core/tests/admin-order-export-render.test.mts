@@ -61,10 +61,7 @@ test("B2B list retains native toolbar filters and adds Company within the same f
   assert.deepEqual(state.query.company_id,"company_later");assert.deepEqual(state.query.region_id,["reg_A"]);assert.deepEqual(state.query.sales_channel_id,["channel_A"]);
   assert.deepEqual(state.query.created_at,{$gte:"2026-01-01"});assert.deepEqual(state.query.status,["pending"]);assert.equal(state.query.q,"Canvas");
   assert.deepEqual(state.table.columns.map((column:any)=>column.accessorKey||column.id),["display_id","created_at","company","customer","sales_channel","payment_status","fulfillment_status","total","country"]);
-  const skipRowLink = state.table.columns.find((column:any)=>column.id==="company").meta.disableRowLink;
-  assert.equal(typeof skipRowLink,"function");
-  assert.equal(skipRowLink({original:{company:{id:"company_A",name:"Atelier Rivage"}}}),true);
-  assert.equal(skipRowLink({original:{}}),false);
+  assert.equal(state.table.columns.find((column:any)=>column.id==="company").meta?.disableRowLink,undefined);
   assert.equal(state.table.search,true);assert.equal(state.table.pagination,true);assert.equal(state.table.pageSize,20);
   assert.deepEqual(state.table.orderBy.map((sort:any)=>sort.key),["display_id","created_at","updated_at"]);
   assert.doesNotMatch(html,/Company purchases only|Filter by company|Create order/);
@@ -94,6 +91,6 @@ test("orders-only roles retain native Orders columns and row navigation without 
   assert.ok(!globalThis.__ordersParity.table.filters.some((filter:any)=>filter.key==="company_id"));
   const companyColumn = globalThis.__ordersParity.table.columns.find((column:any)=>column.id==="company");
   assert.ok(companyColumn);
-  assert.equal(companyColumn.meta.disableRowLink({original:{company:{id:"company_A"}}}),false);
+  assert.equal(companyColumn.meta?.disableRowLink,undefined);
   assert.equal(globalThis.__ordersParity.table.navigateTo({original:{id:"order_A"}}),"/b2b/orders/order_A");
 });

@@ -9,12 +9,9 @@ export function adaptCoreBuyers(sourcePath: string, source: string, core: string
   if (file.endsWith("/routes/b2b/buyers/buyer-companies.tsx"))
     return `export { BuyerCompaniesCell, BuyerCompaniesSection } from ${JSON.stringify(path.join(core, "buyer-company-identity.tsx"))};`;
   if (file.endsWith("/customer-list-table/customer-list-table.tsx")) {
-    source = 'import { usePermissions } from "@medusajs/dashboard/hooks";\n' + source;
     source = replace(source, 't("customers.list.noRecordsMessage")', 't("b2b.buyers.noRecordsMessage")');
-    source = replace(source, "const useColumns = () => {", 'const useColumns = () => {\n  const { hasPermission } = usePermissions();\n  const canReadCompanies = hasPermission("b2b_company:read");');
-    source = replace(source, "[columns, space, t]", "[columns, space, t, canReadCompanies]");
     source = replace(source, '      ...columns,\n      ...(space === "b2b" ? [columnHelper.display({ id: "b2b_companies", header: t("b2b.buyers.companies"), cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> })] : []),',
-      '      ...columns.slice(0, 3),\n      columnHelper.display({ id: "b2b_companies", header: t("b2b.buyers.companies"), meta: { disableRowLink: (row: { original: { b2b_companies?: { active: boolean; available?: boolean }[] } }) => canReadCompanies && !!row.original.b2b_companies?.some(company => company.active && company.available !== false) }, cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> }),\n      ...columns.slice(3),');
+      '      ...columns.slice(0, 3),\n      columnHelper.display({ id: "b2b_companies", header: t("b2b.buyers.companies"), cell: ({ row }) => <BuyerCompaniesCell customer={row.original} /> }),\n      ...columns.slice(3),');
   }
   if (file.endsWith("/customer-general-section/customer-general-section.tsx")) {
     source = source.replace(/      <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle">\n        <Text size="small" leading="compact" weight="plus">\n          \{t\("fields.company"\)\}[\s\S]*?      <\/div>\n/, "");

@@ -16,7 +16,7 @@ declare global { var __cartIdentity: Record<string, unknown>; var __cartContactP
 const dir=fileURLToPath(new URL('../src/admin/components/',import.meta.url));
 const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stringify(dir+'carts-list.tsx')}; export { CartDetail, CartActivity } from ${JSON.stringify(dir+'cart-detail.tsx')};`,resolveDir:dir,loader:'tsx'},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',plugins:[{name:'resource-boundary',setup(builder){
  builder.onResolve({filter:/^react-i18next$/},()=>({path:'labels',namespace:'labels'}));
- builder.onLoad({filter:/.*/,namespace:'labels'},()=>({loader:'js',contents:`const labels=${JSON.stringify({'fields.company':'Company','actions.retry':'Retry','actions.cancel':'Cancel',...Object.fromEntries(Object.entries(orderTranslations.en).map(([key,value])=>['b2b.orders.'+key,value])),...Object.fromEntries(Object.entries(cartDetailTranslations.en).map(([key,value])=>['b2b.cartDetail.'+key,value])),'b2b.orders.contact':'Contact'})};export const getI18n=()=>undefined;export const useTranslation=()=>({t:key=>labels[key]||key});`}));
+ builder.onLoad({filter:/.*/,namespace:'labels'},()=>({loader:'js',contents:`const labels=${JSON.stringify({'fields.company':'Company','fields.products':'Products','actions.retry':'Retry','actions.cancel':'Cancel',...Object.fromEntries(Object.entries(orderTranslations.en).map(([key,value])=>['b2b.orders.'+key,value])),...Object.fromEntries(Object.entries(cartDetailTranslations.en).map(([key,value])=>['b2b.cartDetail.'+key,value])),'b2b.orders.contact':'Contact'})};export const getI18n=()=>undefined;export const useTranslation=()=>({t:key=>labels[key]||key});`}));
  builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:'guards',namespace:'guards'}));
  builder.onLoad({filter:/.*/,namespace:'guards'},()=>({loader:'js',contents:'export const PermissionGuard=({children,permission,permissions,requireAll})=>{const granted=globalThis.__cartContactPermissions;return (permission?granted.includes(permission):requireAll?permissions.every(p=>granted.includes(p)):permissions.some(p=>granted.includes(p)))?children:null};export const usePermissions=()=>({hasPermission:p=>globalThis.__cartContactPermissions.includes(p)});'}));
  builder.onResolve({filter:/^file:\/\//},args=>({path:args.path,external:true}));
@@ -36,8 +36,9 @@ const text=(html:string)=>html.replace(/<[^>]*>/g,'');
 test('cart table leads with linked Company and Buyer name without email',()=>{
  const html=render('CartsList');const visible=text(html);
  assert.ok(visible.indexOf('Company')<visible.indexOf('Buyer'));
- assert.match(html,/href="\/b2b\/companies\/company_1"[^>]*>Atelier Rivage/);
- assert.match(html,/href="\/b2b\/carts\/cart_private_identifier"[^>]*>Alex Martin/);
+ assert.doesNotMatch(html,/href="\/b2b\/companies\//);
+ assert.ok(visible.includes("Atelier Rivage"));
+ assert.ok(visible.includes("Alex Martin"));
  assert.ok(!visible.includes('checkout@example.test'));assert.ok(!visible.includes('cart_private_identifier'));
 });
 test('cart detail names Company and contact without exposing raw cart id as heading',()=>{

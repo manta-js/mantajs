@@ -23,9 +23,9 @@ test("missing identity values render safe text without dead links",()=>{
   const html=render(React.createElement(MemoryRouter,null,React.createElement(identity.OrderCompanyIdentity,{order:{}})));
   assert.doesNotMatch(html,/href=|undefined|null/);assert.ok(html.includes("—"));
 });
-test("Company list cell links only its Company without duplicating Customer contact",()=>{
+test("Company list cell is plain text and leaves navigation to the native Order row",()=>{
   const html=render(React.createElement(MemoryRouter,null,React.createElement(identity.OrderCompanyCell,{order:{company:{id:"company",name:"Company A"},email:"contact@example.test"}})));
-  assert.ok(html.includes("Company A"));assert.ok(html.includes('href="/b2b/companies/company"'));assert.doesNotMatch(html,/contact@example.test/);
+  assert.ok(html.includes("Company A"));assert.doesNotMatch(html,/href=|contact@example.test/);
 });
 test("Company/contact values remain escaped text",()=>{
   const html=render(React.createElement(MemoryRouter,null,React.createElement(identity.OrderCompanyIdentity,{order:{company:{id:"company",name:"<script>alert(1)</script>"},email:"contact@example.test",shipping_address:{first_name:"<img src=x>"}}})));

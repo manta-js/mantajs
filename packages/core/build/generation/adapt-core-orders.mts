@@ -24,14 +24,13 @@ export function adaptCoreOrders(sourcePath: string, source: string, core: string
     return replace(source, '  }, [regions, sales_channels, t])', '  }, [regions, sales_channels, t, companyFilter])');
   }
   if (file.endsWith("/hooks/table/columns/use-order-table-columns.tsx")) {
-    source = `import { usePermissions as useCompanyLinkPermissions } from "@medusajs/dashboard/hooks";\nimport { companyOrderIdentity } from ${JSON.stringify(path.join(core, "order-identity.ts"))};\nimport { useTranslation } from "react-i18next";\nimport { OrderCompanyCell } from ${JSON.stringify(path.join(core, "order-company-identity.tsx"))};\n` + source;
-    source = replace(source, '  const { canRead: canReadCustomers } = useCustomerPermissions()', '  const { canRead: canReadCustomers } = useCustomerPermissions()\n  const canReadCompanies = useCompanyLinkPermissions().hasPermission("b2b_company:read")\n  const { t } = useTranslation()');
-    source = replace(source, '    []\n  )', '    [canReadCustomers, canReadSalesChannels, canReadCompanies, t]\n  )');
+    source = `import { useTranslation } from "react-i18next";\nimport { OrderCompanyCell } from ${JSON.stringify(path.join(core, "order-company-identity.tsx"))};\n` + source;
+    source = replace(source, '  const { canRead: canReadCustomers } = useCustomerPermissions()', '  const { canRead: canReadCustomers } = useCustomerPermissions()\n  const { t } = useTranslation()');
+    source = replace(source, '    []\n  )', '    [canReadCustomers, canReadSalesChannels, t]\n  )');
     return replace(source, '      ...(canReadCustomers', `      columnHelper.display({
         id: "company",
         header: () => <>{t("fields.company")}</>,
         cell: ({ row }) => <OrderCompanyCell order={row.original} />,
-        meta: { disableRowLink: (row: any) => canReadCompanies && !!companyOrderIdentity(row.original).companyLink },
       }),
       ...(canReadCustomers`);
   }

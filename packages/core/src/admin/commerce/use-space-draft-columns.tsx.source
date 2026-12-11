@@ -2,8 +2,6 @@ import { createDataTableColumnHelper } from "@medusajs/ui"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
-import { Link } from "react-router-dom"
-import { usePermissions } from "@medusajs/dashboard/hooks"
 import { useCommerceSpace } from "../../../providers/commerce-space-provider"
 
 /** The Company the B2B draft routes attach to each draft. */
@@ -28,7 +26,6 @@ export const useSpaceDraftColumns = <TColumn extends DraftColumn>(
 ): TColumn[] => {
   const { t } = useTranslation()
   const { space } = useCommerceSpace()
-  const canReadCompanies = usePermissions().hasPermission("b2b_company:read")
 
   return useMemo(() => {
     if (space !== "b2b") {
@@ -38,12 +35,10 @@ export const useSpaceDraftColumns = <TColumn extends DraftColumn>(
     const companyColumn = columnHelper.display({
       id: "b2b_company",
       header: t("b2b.orders.company"),
-      cell: ({ row }) => row.original.company?.id && canReadCompanies
-        ? <Link className="text-ui-fg-interactive hover:underline" onClick={event => event.stopPropagation()} to={`/b2b/companies/${encodeURIComponent(row.original.company.id)}`}>{row.original.company.name || "—"}</Link>
-        : <span>{row.original.company?.name || "—"}</span>,
+      cell: ({ row }) => <span>{row.original.company?.name || "—"}</span>,
     }) as unknown as TColumn
     const customerIndex = columns.findIndex(isCustomerColumn)
     const index = customerIndex >= 0 ? customerIndex : Math.min(2, columns.length)
     return [...columns.slice(0, index), companyColumn, ...columns.slice(index)]
-  }, [columns, space, t, canReadCompanies])
+  }, [columns, space, t])
 }

@@ -1,7 +1,7 @@
 import { usePermissions } from "@medusajs/dashboard/hooks";
 import { useTranslation } from "react-i18next";
 import { createDataTableColumnHelper } from "@medusajs/ui";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import { RemoteTable } from "./table";
 import { cartBuyerName } from "../lib/cart-contact";
 import { useOrderCompanyFilter } from "../commerce/use-order-company-filter";
@@ -9,7 +9,6 @@ import { api, date, money, type Row } from "../lib/api";
 const companyDirectory = { fetch: api };
 
 export function CartsList() {
-  const navigate = useNavigate();
   const companyFilter = useOrderCompanyFilter(companyDirectory);
   const canReadBuyer = usePermissions().hasPermission("customer:read");
   const { t } = useTranslation();
@@ -28,19 +27,21 @@ export function CartsList() {
           helper.accessor("company_id", {
             header: t("fields.company"),
             cell: ({ row }) => (
-              <Link className="font-medium hover:underline" to={`/b2b/companies/${encodeURIComponent(row.original.company_id)}`}>
-                {row.original.company?.name || t("b2b.orders.companyUnavailable")}
-              </Link>
+              <span>{row.original.company?.name || t("b2b.orders.companyUnavailable")}</span>
             ),
           }),
           ...(canReadBuyer ? [
           helper.accessor("customer", {
             header: t("b2b.orders.buyer"),
             cell: ({ row }) => {
-              return <Link className="font-medium hover:underline" to={`/b2b/carts/${row.original.id}`}>{cartBuyerName(row.original)}</Link>;
+              return <span>{cartBuyerName(row.original)}</span>;
             },
           })
           ] : []),
+          helper.accessor("items", {
+            header: t("fields.products"),
+            cell: ({ row }) => row.original.items?.length ?? 0,
+          }),
           helper.accessor("total", {
             header: t("b2b.orders.total"),
             cell: ({ row }) =>
@@ -51,7 +52,7 @@ export function CartsList() {
             cell: ({ getValue }) => date(getValue()),
           }),
         ]}
-        onRowClick={(row) => navigate(`/b2b/carts/${row.id}`)}
+        navigateTo={(row) => `/b2b/carts/${row.id}`}
       />
       <Outlet />
     </>

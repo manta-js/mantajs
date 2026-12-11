@@ -29,9 +29,9 @@ test('native Customer columns render Email, Name and native account state withou
   assert.ok(html.includes('buyer@example.test'));assert.ok(html.includes('Alex Martin'));assert.ok(html.includes(status));assert.ok(!html.includes('pending'));
  }
 });
-test('Company directory context is one linked active Company plus count, never a full membership list',()=>{
+test('Company directory context is plain Company text plus count and preserves Buyer row navigation',()=>{
  const html=render('BuyerCompaniesCell',{id:'customer',b2b_companies:companies});
- assert.ok(html.includes('First Company'));assert.ok(html.includes('href="/b2b/companies/company%2Fa"'));assert.ok(html.includes('+1'));
+ assert.ok(html.includes('First Company'));assert.ok(!html.includes('href="/b2b/companies/'));assert.ok(html.includes('+1'));
  assert.ok(!html.includes('Second Company'));assert.ok(!html.includes('Inactive company'));assert.ok(!html.includes('(Inactive)'));
 });
 test('Buyer Company detail is a native table with access status independent of names',()=>{

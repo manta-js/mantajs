@@ -12,14 +12,12 @@ const companyName = (company: Company, unavailable: string) => company.available
 
 /** A directory row stays compact and describes active memberships only. */
 export function BuyerCompaniesCell({ customer }: { customer: Buyer }) {
-  const { hasPermission } = usePermissions();
-  const canReadCompanies = hasPermission("b2b_company:read");
   const { t } = useTranslation();
   const companies = (customer.b2b_companies ?? []).filter(company => company.active);
   if (!companies.length) return <span className="text-ui-fg-muted">—</span>;
   const suspendedCount = companies.filter(company => company.available !== false && company.status === "suspended").length;
   return <div className="flex items-center gap-x-2">
-    {canReadCompanies && companies[0].available !== false ? <Link className="truncate hover:underline" to={companyPath(companies[0])}>{companyName(companies[0], t("b2b.buyers.companyUnavailable"))}</Link> : <span className="truncate">{companyName(companies[0], t("b2b.buyers.companyUnavailable"))}</span>}
+    <span className="truncate">{companyName(companies[0], t("b2b.buyers.companyUnavailable"))}</span>
     {companies.length > 1 && <Text size="small" className="shrink-0 text-ui-fg-subtle">+{companies.length - 1}</Text>}
     {suspendedCount > 0 && <Tooltip content={t("b2b.buyers.suspendedCompanyHint", { count: suspendedCount })}>
       <span className="shrink-0" aria-label={t("b2b.buyers.suspendedCompanyHint", { count: suspendedCount })}>

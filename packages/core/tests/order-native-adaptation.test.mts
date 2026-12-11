@@ -29,9 +29,9 @@ test("Company cell opt-out prevents nested anchors without changing other native
   assert.ok(adapted.includes('data-row-link'));
 });
 
-test("Company link permissions stay reactive and a denied link leaves native Order row navigation",async()=>{
+test("Company column always preserves native Order row navigation",async()=>{
   const columns=new URL("../../dashboard/src/hooks/table/columns/use-order-table-columns.tsx",import.meta.url);
   const adapted=adaptCoreOrders(columns.pathname,await readFile(columns,"utf8"),"/core");
-  assert.match(adapted,/canReadCompanies && !!companyOrderIdentity\(row.original\).companyLink/);
-  assert.ok(adapted.includes("[canReadCustomers, canReadSalesChannels, canReadCompanies, t]"));
+  assert.doesNotMatch(adapted,/disableRowLink|useCompanyLinkPermissions/);
+  assert.ok(adapted.includes("[canReadCustomers, canReadSalesChannels, t]"));
 });
