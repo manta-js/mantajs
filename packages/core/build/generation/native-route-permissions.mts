@@ -40,12 +40,42 @@ export function readNativeRoutePermissions(dashboardRoot: string, routes: string
     walk(node);
     return paths;
   }
+  // Async lazy routes can return their own handle after importing a page. Its
+  // requirements guard that page and must also flow to its nested forms.
+  function lazyMetadata(node: ts.Expression | undefined): Metadata {
+    if (!node || (!ts.isArrowFunction(node) && !ts.isFunctionExpression(node))) return {};
+    const returned: Metadata[] = [];
+    function expression(value: ts.Expression | undefined) {
+      if (!value) return;
+      if (ts.isParenthesizedExpression(value) || ts.isAsExpression(value) || ts.isSatisfiesExpression(value)) return expression(value.expression);
+      if (ts.isObjectLiteralExpression(value)) returned.push(metadata(props(value).get("handle")));
+      else if (ts.isConditionalExpression(value)) { expression(value.whenTrue); expression(value.whenFalse); }
+    }
+    function statement(current: ts.Node) {
+      // Breadcrumb callbacks and other nested functions are not route returns.
+      if (ts.isFunctionLike(current)) return;
+      if (ts.isReturnStatement(current)) { expression(current.expression); return; }
+      ts.forEachChild(current, statement);
+    }
+    if (ts.isBlock(node.body)) statement(node.body);
+    else expression(node.body);
+    if (!returned.length) return {};
+    if (returned.some(value => JSON.stringify(value) !== JSON.stringify(returned[0]))) throw Error("Review conditional native lazy route permission semantics");
+    return returned[0];
+  }
   function walk(node: ts.Node, inherited: Metadata = {}) {
     if (ts.isObjectLiteralExpression(node)) {
       const fields = props(node);
       if (fields.has("path") && (fields.has("children") || fields.has("lazy") || fields.has("element"))) {
         if (!imports(node).some(route => wanted.has(route))) return;
-        const own = metadata(fields.get("handle"));
+        const routeMetadata = metadata(fields.get("handle"));
+        const returnedMetadata = lazyMetadata(fields.get("lazy"));
+        if (routeMetadata.requireAll === false && returnedMetadata.permissions?.length) throw Error("Native route any-permission handle requires a composed guard");
+        if (returnedMetadata.requireAll === false && routeMetadata.permissions?.length) throw Error("Native lazy any-permission handle requires a composed guard");
+        const own: Metadata = {
+          permissions: [...new Set([...(routeMetadata.permissions ?? []), ...(returnedMetadata.permissions ?? [])])],
+          requireAll: returnedMetadata.requireAll ?? routeMetadata.requireAll,
+        };
         if (own.requireAll === false && inherited.permissions?.length) throw Error("Nested native any-permission route requires a composed guard");
         const combined = { permissions: [...new Set([...(inherited.permissions ?? []), ...(own.permissions ?? [])])], requireAll: own.requireAll ?? inherited.requireAll ?? true };
         const lazy = fields.get("lazy");

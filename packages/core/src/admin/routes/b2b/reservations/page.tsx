@@ -1,4 +1,6 @@
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
+import { useTranslation } from "react-i18next";
 import { createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, useNavigate } from "react-router-dom";
 import { RemoteTable } from "../../../components/table";
@@ -30,6 +32,7 @@ const createColumns = () => [
 
 const Reservations = () => {
   useCoreLocale();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   return (
     <RemoteTable
@@ -40,11 +43,16 @@ const Reservations = () => {
       columns={createColumns()}
       enableSorting
       pageSize={20}
+      filters={[
+        { key: "created_at", label: t("fields.createdAt"), type: "date" },
+        { key: "updated_at", label: t("fields.updatedAt"), type: "date" },
+      ]}
       onRowClick={(row) => navigate(`/b2b/reservations/${row.id}`)}
     />
   );
 };
 
-export default Reservations;
+const GuardedPage = () => <PermissionGuard permission="reservation_item:read"><Reservations /></PermissionGuard>;
+export default GuardedPage;
 
-export const handle = { breadcrumb: () => coreLabel("Reservations") };
+export const handle = { permissions: ["reservation_item:read"], requireAll: true, breadcrumb: () => coreLabel("Reservations") };
