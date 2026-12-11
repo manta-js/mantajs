@@ -25,6 +25,6 @@ test("Order cost labels permit the native shipping disclosure without an invalid
   const html = renderToStaticMarkup(React.createElement(Cost,{label:React.createElement("div",{"data-cost-toggle":"true",onClick(){}},"Shipping"),value:"€10.00",secondaryValue:"€12.00"}))
   assert.ok(html.includes('data-cost-toggle="true"'))
   assert.doesNotMatch(html,/<p\b[^>]*>\s*<div\b/)
-  assert.match(html,/<div[^>]*class="txt-compact-small[^\"]*"[^>]*><div data-cost-toggle="true">Shipping<\/div>/)
+  assert.match(html,/<div[^>]*class="[^\"]*\btxt-compact-small\b[^\"]*"[^>]*><div data-cost-toggle="true">Shipping<\/div>/)
   assert.ok(html.includes("€10.00"));assert.ok(html.includes("€12.00"))
 })

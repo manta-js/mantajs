@@ -19,6 +19,8 @@ const result = await build({
   entryPoints: [path.join(root, "routes/promotions/common/edit-rules/components/rule-value-form-field/rule-value-form-field.tsx")],
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   plugins: [{ name: "rule-picker-boundary", setup(builder) {
+    builder.onResolve({ filter: /^file:\/\// }, args => ({ path: args.path, external: true }))
+    builder.onResolve({ filter: /\/components\/inputs\/combobox\/combobox\.tsx$/, namespace: "boundary" }, args => ({ path: args.path, namespace: "file" }))
     builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|@medusajs\/ui|@medusajs\/icons|@ariakit\/react|match-sorter)$/ }, args => ({ path: url(args.path), external: true }))
     builder.onResolve({ filter: /^react-hook-form$|^react-i18next$|components\/common\/form$|components\/inputs\/combobox$|hooks\/api$|hooks\/use-combobox-data$|providers\/commerce-space-provider$/ }, args => ({ path: args.path, namespace: "boundary" }))
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => {
