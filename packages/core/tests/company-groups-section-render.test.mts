@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const { TooltipProvider } = require("@medusajs/ui");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const result = await build({
-  entryPoints: [path.join(root, "src/admin/components/company-groups-section.tsx")], bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
+  stdin: { contents: `export * from ${JSON.stringify(path.join(root, "src/admin/components/company-groups-section.tsx"))}; export {RemoteTable} from ${JSON.stringify(path.join(root, "src/admin/components/table.tsx"))};`, loader: "tsx", resolveDir: root }, bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   plugins: [{ name: "resource-boundaries", setup(builder) {
     builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/ }, args => ({ path: pathToFileURL(require.resolve(args.path)).href, external: true }));
     builder.onResolve({ filter: /^@medusajs\/dashboard\/hooks$/ }, () => ({ path: "permissions", namespace: "boundary" }));
@@ -59,14 +59,26 @@ test("remote Company tables restore search, filtering, sorting and page from the
  const url = new URL(globalThis.__companyGroups.calls[0], "http://test");
  assert.equal(url.searchParams.get("q"), "Wholesale");
  assert.equal(url.searchParams.get("offset"), "20");
- assert.equal(url.searchParams.get("status"), "active");
+ assert.equal(url.searchParams.get("status"), null, "URL cannot invent a filter that this table does not expose");
  assert.equal(url.searchParams.get("order"), "-name");
 });
 
 test("malformed remote table URL state falls back to native defaults", () => {
- for (const value of ['null', '[1]', '{invalid']) {
+ for (const value of ['null', '[1]', '{invalid', '{"pageIndex":-1}', '{"pageIndex":1.5}', '{"pageIndex":"Infinity"}']) {
   assert.doesNotThrow(() => render({data:{company_groups:[],count:0}}, true, `/?table:company_groups=${encodeURIComponent(value)}`));
   const url = new URL(globalThis.__companyGroups.calls[0], "http://test");
   assert.equal(url.searchParams.get("offset"), "0");
  }
+});
+
+test("remote URL state restores declared filters and cannot override search, paging or portfolio parameters", () => {
+ globalThis.__companyGroups = { allow: true, calls: [], resource: {data:{companies:[],count:0}} };
+ const state = encodeURIComponent(JSON.stringify({pageIndex:2,search:"Wholesale",filtering:{status:"active",q:"hidden",limit:"99",offset:"99",sales_representative_id:"foreign"}}));
+ renderToStaticMarkup(React.createElement(TooltipProvider, null, React.createElement(MemoryRouter, {initialEntries:[`/?table:companies=${state}`]}, React.createElement(loaded.RemoteTable, {
+  path:"/admin/b2b/companies",collection:"companies",title:"Companies",columns:[],pageSize:10,filters:[{id:"status",type:"radio",label:"Status",options:[{label:"Active",value:"active"}]}],
+ }))));
+ const url = new URL(globalThis.__companyGroups.calls[0], "http://test");
+ assert.equal(url.searchParams.get("status"),"active"); assert.equal(url.searchParams.get("q"),"Wholesale");
+ assert.equal(url.searchParams.get("limit"),"10"); assert.equal(url.searchParams.get("offset"),"20");
+ assert.equal(url.searchParams.get("sales_representative_id"), null);
 });

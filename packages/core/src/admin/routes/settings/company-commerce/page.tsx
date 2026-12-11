@@ -66,7 +66,7 @@ const CompanyCommerce = () => {
     </>}
     </div>
     <div className="flex justify-end px-6 py-4"><Button hidden={!canUpdate} size="small" disabled={loading || !!loadError || saving || !mode || mode === persisted} isLoading={saving} onClick={() => void save()}>{coreLabel("Save")}</Button></div>
-  </Container><Container className="divide-y p-0"><div className="px-6 py-4"><Heading level="h2">{coreLabel("Company access")}</Heading><Text size="small" className="text-ui-fg-subtle">Manage company registration and invitations to join a team.</Text></div><div className="px-6 py-4"><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Manage company access")}</Link></Button></div></Container></div>;
+  </Container><PermissionGuard permission="b2b_company:read"><Container className="divide-y p-0"><div className="px-6 py-4"><Heading level="h2">{coreLabel("Company access")}</Heading><Text size="small" className="text-ui-fg-subtle">Manage company registration and invitations to join a team.</Text></div><div className="px-6 py-4"><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Manage company access")}</Link></Button></div></Container></PermissionGuard></div>;
 };
 const GuardedPage = () => <PermissionGuard permission="store:read"><CompanyCommerce /></PermissionGuard>;
 export default GuardedPage;

@@ -129,7 +129,8 @@ export const coreTranslations = {
     "reject": "Reject",
     "grant_company_access": "Grant company access?",
     "reject_access_request": "Reject access request?",
-    "revoke_invitation": "Revoke invitation?"
+    "revoke_invitation": "Revoke invitation?",
+    "update_the_details_and_save_your_changes": "Update the details and save your changes."
   },
   "fr": {
     "companies": "Entreprises",
@@ -261,6 +262,7 @@ export const coreTranslations = {
     "reject": "Refuser",
     "grant_company_access": "Accorder l’accès entreprise ?",
     "reject_access_request": "Refuser la demande d’accès ?",
-    "revoke_invitation": "Révoquer l’invitation ?"
+    "revoke_invitation": "Révoquer l’invitation ?",
+    "update_the_details_and_save_your_changes": "Modifiez les informations, puis enregistrez vos changements."
   }
 };

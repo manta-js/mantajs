@@ -286,7 +286,7 @@ const CompanyDetail = () => {
       }),
       column.display({
         id: "actions",
-        cell: ({ row }) => (
+        cell: ({ row }) => canReadBuyers || canUpdate ? (
           <ActionMenu
             groups={[
               {
@@ -310,7 +310,7 @@ const CompanyDetail = () => {
               },
             ]}
           />
-        ),
+        ) : null,
       }),
     ],
     [base, canReadBuyers, canUpdate],

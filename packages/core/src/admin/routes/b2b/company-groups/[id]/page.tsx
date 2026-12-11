@@ -36,6 +36,7 @@ const CompanyGroupDetail = () => {
   useCoreLocale();
   const { hasPermission } = usePermissions();
   const canUpdate = hasPermission("b2b_company_group:update");
+  const canReadCompanies = hasPermission("b2b_company:read");
   const { id } = useParams();
   const portfolio = useSalesPortfolio();
   const restricted = Boolean(portfolio.context?.restricted);
@@ -76,14 +77,14 @@ const CompanyGroupDetail = () => {
   const columns = [
     helper.accessor("name", {
       header: () => coreLabel("Company"),
-      cell: ({ row }) => (
+      cell: ({ row }) => canReadCompanies ? (
         <Link
           className="font-medium hover:underline"
           to={`/b2b/companies/${row.original.id}`}
         >
           {row.original.name}
         </Link>
-      ),
+      ) : <span>{row.original.name}</span>,
     }),
     helper.accessor("currency_code", {
       header: () => coreLabel("Currency"),
@@ -178,7 +179,7 @@ const CompanyGroupDetail = () => {
         refreshKey={revision}
         enableSearch={false}
         actions={
-          restricted || !canUpdate ? undefined : (
+          restricted || !canUpdate || !canReadCompanies ? undefined : (
             <Button
               size="small"
               variant="secondary"

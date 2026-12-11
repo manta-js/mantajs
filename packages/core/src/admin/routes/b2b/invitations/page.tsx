@@ -15,9 +15,15 @@ const Invitations = () => {
   const { hasPermission } = usePermissions();
   const canUpdate = hasPermission("b2b_company:update");
   const prompt = usePrompt();
-  const [params] = useSearchParams();
-  const [company, setCompany] = useState(params.get("company_id") || ""), [selected, setSelected] = useState(params.get("company_id") || "");
-  const [offset, setOffset] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const selected = params.get("company_id") || "";
+  const requestedOffset = Number(params.get("invitation_offset") || 0);
+  const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0 ? requestedOffset : 0;
+  const setOffset = (value: number) => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (value) next.set("invitation_offset", String(value)); else next.delete("invitation_offset");
+    return next;
+  }, { replace: true });
   const { data, error, refresh } = useResource(selected ? `/admin/b2b/companies/${encodeURIComponent(selected)}/invitations?limit=20&offset=${offset}` : null);
   const settings = useResource("/admin/b2b/admission-settings");
   const [email, setEmail] = useState("");
@@ -38,7 +44,14 @@ const Invitations = () => {
         <Text size="small" className="text-ui-fg-subtle">Follow invitations sent by merchants and company members. Access starts when the invited customer accepts.</Text></div><Button size="small" variant="secondary" asChild><Link to="/settings/company-access">{coreLabel("Access settings")}</Link></Button>
       </div>
       <div className="flex flex-col gap-y-3 px-6 py-4">
-      <Label htmlFor="invitation-company">{coreLabel("Company")}</Label><AdmissionCompanyPicker disabled={busy} id="invitation-company" value={company} onChange={value => { setCompany(value); setSelected(value); setOffset(0); setDelivery(null); setFailure(""); }} />
+      <Label htmlFor="invitation-company">{coreLabel("Company")}</Label><AdmissionCompanyPicker disabled={busy} id="invitation-company" value={selected} onChange={value => {
+        setParams(previous => {
+          const next = new URLSearchParams(previous);
+          if (value) next.set("company_id", value); else next.delete("company_id");
+          next.delete("invitation_offset"); return next;
+        }, { replace: true });
+        setEmail(""); setDelivery(null); setFailure("");
+      }} />
       <div className="flex items-center gap-x-3"><Link className="text-ui-fg-interactive text-small" to="/b2b/companies">{coreLabel("Find a company")}</Link></div>
       </div>
       {selected && canUpdate && <form className="flex flex-col gap-y-3 px-6 py-4" onSubmit={event => { event.preventDefault(); void act(`/admin/b2b/companies/${encodeURIComponent(selected)}/invitations`, { email }); }}>

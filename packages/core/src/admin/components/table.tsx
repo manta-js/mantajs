@@ -79,10 +79,13 @@ export function RemoteTable({
   const stateKey = `table:${collection}`;
   let saved: Record<string, any> = {};
   try { const value = JSON.parse(urlParams.get(stateKey) || "{}"); if (value && typeof value === "object" && !Array.isArray(value)) saved = value; } catch { /* malformed URL uses defaults */ }
-  const pagination = { pageIndex: Math.max(0, Number(saved.pageIndex) || 0), pageSize };
-  const search = typeof saved.search === "string" ? saved.search : "";
-  const sorting: DataTableSortingState | null = saved.sorting && typeof saved.sorting.id === "string" ? saved.sorting : null;
-  const filtering: DataTableFilteringState = saved.filtering && !Array.isArray(saved.filtering) && typeof saved.filtering === "object" ? saved.filtering : {};
+  const pageIndex = Number(saved.pageIndex);
+  const pagination = { pageIndex: Number.isSafeInteger(pageIndex) && pageIndex >= 0 && pageIndex <= Math.floor(Number.MAX_SAFE_INTEGER / pageSize) ? pageIndex : 0, pageSize };
+  const search = enableSearch && typeof saved.search === "string" ? saved.search : "";
+  const sorting: DataTableSortingState | null = enableSorting && saved.sorting && typeof saved.sorting.id === "string" && columns.some(column => column.id === saved.sorting.id && column.enableSorting) ? { id: saved.sorting.id, desc: saved.sorting.desc === true } : null;
+  const allowedFilters = new Set((filters || []).map(filter => filter.id));
+  const filtering: DataTableFilteringState = saved.filtering && !Array.isArray(saved.filtering) && typeof saved.filtering === "object"
+    ? Object.fromEntries(Object.entries(saved.filtering).filter(([key]) => allowedFilters.has(key))) : {};
   const columnVisibility: Record<string, boolean> = saved.columns && !Array.isArray(saved.columns) && typeof saved.columns === "object" ? saved.columns : {};
   const patchState = (patch: Record<string, unknown>) => setUrlParams(previous => {
     let state: Record<string, unknown> = {};
