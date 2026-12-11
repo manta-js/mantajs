@@ -24,6 +24,7 @@
     "tests/invitation-monitoring-render.test.mts",
     "tests/cart-identity-render.test.mts",
     "tests/buyer-company-render.test.mts",
-    "tests/company-copy-currency.test.mts"
+    "tests/company-copy-currency.test.mts",
+    "tests/core-table-labels.test.mts"
   ]
 }
