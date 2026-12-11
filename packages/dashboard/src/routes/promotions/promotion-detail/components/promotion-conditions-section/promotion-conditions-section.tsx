@@ -1,5 +1,7 @@
 import { PencilSquare } from "@medusajs/icons"
 import { ApplicationMethodTargetTypeValues } from "@medusajs/types"
+import { OfferTargetingSummary } from "../../../../../hooks/use-offer-targeting"
+import { useParams } from "react-router-dom"
 import { Badge, Container, Heading } from "@medusajs/ui"
 import { useTranslation } from "react-i18next"
 
@@ -56,6 +58,7 @@ export const PromotionConditionsSection = ({
   applicationMethodTargetType,
 }: PromotionConditionsSectionProps) => {
   const { t } = useTranslation()
+  const { id } = useParams()
   const { canUpdate } = usePromotionPermissions()
 
   return (
@@ -89,6 +92,7 @@ export const PromotionConditionsSection = ({
       </div>
 
       <div className="flex flex-col gap-2 px-6 pb-4 pt-2 text-ui-fg-subtle">
+        {ruleType === "rules" && id && <OfferTargetingSummary kind="promotions" id={id} />}
         {!rules.length && (
           <NoRecords
             className="h-[180px]"

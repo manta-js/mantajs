@@ -2,6 +2,7 @@ import i18n from "i18next"
 import { z } from "zod"
 
 export const EditRules = z.object({
+  company_availability_changed: z.boolean().optional(),
   type: z.string().optional(),
   rules: z.array(
     z.object({

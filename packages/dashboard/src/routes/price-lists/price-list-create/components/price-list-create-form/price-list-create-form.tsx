@@ -5,7 +5,7 @@ import { FieldPath, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { HttpTypes, PriceListStatus, PriceListType } from "@medusajs/types"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { z } from "zod"
 import {
   RouteFocusModal,
@@ -64,6 +64,7 @@ export const PriceListCreateForm = ({
   const direction = useDocumentDirection()
   const form = useForm<PricingCreateSchemaType>({
     defaultValues: {
+      company_availability_changed: false,
       type: "sale",
       status: "active",
       title: "",
@@ -80,6 +81,9 @@ export const PriceListCreateForm = ({
   })
 
   const { mutateAsync, isPending } = useCreatePriceList()
+  useEffect(() => {
+    form.setValue("company_availability_changed", targeting.dirty, { shouldDirty: true })
+  }, [form, targeting.dirty])
 
   const handleSubmit = form.handleSubmit(async (data) => {
     const { rules, products } = data

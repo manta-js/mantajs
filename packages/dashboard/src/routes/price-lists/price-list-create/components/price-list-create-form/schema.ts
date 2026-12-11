@@ -16,6 +16,7 @@ export type PricingCustomerGroupsArrayType = z.infer<
 >
 
 export const PricingCreateSchema = z.object({
+  company_availability_changed: z.boolean().optional(),
   type: z.enum(["sale", "override"]),
   status: z.enum(["draft", "active"]),
   title: z.string().min(1),

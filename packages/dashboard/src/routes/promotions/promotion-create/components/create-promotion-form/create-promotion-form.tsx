@@ -51,6 +51,7 @@ import { useDocumentDirection } from "../../../../../hooks/use-document-directio
 import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 
 const defaultValues = {
+  company_availability_changed: false,
   campaign_id: undefined,
   template_id: templates[0].id!,
   campaign_choice: "none" as "none",
@@ -94,6 +95,9 @@ export const CreatePromotionForm = () => {
     resolver: zodResolver(CreatePromotionSchema),
   })
   const { setValue, reset, getValues } = form
+  useEffect(() => {
+    form.setValue("company_availability_changed", targeting.dirty, { shouldDirty: true })
+  }, [form, targeting.dirty])
 
   const { mutateAsync: createPromotion } = useCreatePromotion()
 
@@ -101,6 +105,7 @@ export const CreatePromotionForm = () => {
     async (data) => {
       const {
         campaign_choice: _campaignChoice,
+        company_availability_changed: _companyAvailabilityChanged,
         is_automatic,
         is_tax_inclusive,
         template_id: _templateId,

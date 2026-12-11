@@ -15,6 +15,7 @@ import { RuleTypeValues } from "../../edit-rules"
 import { EditRulesForm } from "../edit-rules-form"
 import { getRuleValue } from "./utils"
 import { RuleWithFormAttributes } from "../rules-form-field"
+import { useOfferTargeting } from "../../../../../../hooks/use-offer-targeting"
 
 type EditPromotionFormProps = {
   promotion: AdminPromotion
@@ -27,6 +28,7 @@ export const EditRulesWrapper = ({
   rules,
   ruleType,
 }: EditPromotionFormProps) => {
+  const targeting = useOfferTargeting(ruleType === "rules" ? { kind: "promotions", id: promotion.id } : undefined)
   const { handleSuccess } = useRouteModal()
   const { mutateAsync: updatePromotion } = useUpdatePromotion(promotion.id)
   const { mutateAsync: addPromotionRules } = usePromotionAddRules(
@@ -110,6 +112,7 @@ export const EditRulesWrapper = ({
           }),
         }))
 
+      await targeting.save()
       handleSuccess()
     }
   }
@@ -121,6 +124,7 @@ export const EditRulesWrapper = ({
       ruleType={ruleType}
       handleSubmit={handleSubmit}
       isSubmitting={isPending}
+      targeting={targeting}
     />
   )
 }

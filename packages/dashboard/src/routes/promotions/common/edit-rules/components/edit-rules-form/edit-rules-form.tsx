@@ -1,7 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AdminPromotion, AdminPromotionRule } from "@medusajs/types"
-import { Button } from "@medusajs/ui"
-import { useState } from "react"
+import { Button, toast } from "@medusajs/ui"
+import { useEffect, useState } from "react"
+import type { useOfferTargeting } from "../../../../../../hooks/use-offer-targeting"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { RouteDrawer } from "../../../../../../components/modals"
@@ -16,6 +17,7 @@ type EditPromotionFormProps = {
   ruleType: RuleTypeValues
   handleSubmit: any
   isSubmitting: boolean
+  targeting: ReturnType<typeof useOfferTargeting>
 }
 
 export const EditRulesForm = ({
@@ -23,12 +25,14 @@ export const EditRulesForm = ({
   ruleType,
   handleSubmit,
   isSubmitting,
+  targeting,
 }: EditPromotionFormProps) => {
   const { t } = useTranslation()
   const [rulesToRemove, setRulesToRemove] = useState([])
 
   const form = useForm<EditRulesType>({
     defaultValues: {
+      company_availability_changed: false,
       rules: [],
       type: promotion.type,
       application_method: {
@@ -38,7 +42,14 @@ export const EditRulesForm = ({
     resolver: zodResolver(EditRules),
   })
 
-  const handleFormSubmit = form.handleSubmit(handleSubmit(rulesToRemove))
+  useEffect(() => {
+    // Keep Company-only edits in the native unsaved-change guard too.
+    form.setValue("company_availability_changed", targeting.dirty, { shouldDirty: true })
+  }, [form, targeting.dirty])
+  const handleFormSubmit = form.handleSubmit(async data => {
+    try { await handleSubmit(rulesToRemove)(data) }
+    catch (error) { toast.error((error as Error).message) }
+  })
 
   return (
     <RouteDrawer.Form form={form}>
@@ -47,6 +58,7 @@ export const EditRulesForm = ({
         className="flex h-full flex-col"
       >
         <RouteDrawer.Body>
+          {ruleType === "rules" && targeting.fields}
           <RulesFormField
             form={form as any}
             ruleType={ruleType}
@@ -65,7 +77,7 @@ export const EditRulesForm = ({
               </Button>
             </RouteDrawer.Close>
 
-            <Button size="small" type="submit" isLoading={isSubmitting}>
+            <Button size="small" type="submit" disabled={targeting.loading || !!targeting.error} isLoading={isSubmitting || form.formState.isSubmitting}>
               {t("actions.save")}
             </Button>
           </div>

@@ -6,4 +6,4 @@ const Page = () => <view.Page />;
 export default Page;
 export const loader = view.loader;
 export const config = defineRouteConfig({ label: "Promotions", rank: 6 });
-export const handle = { breadcrumb: () => "Promotions" };
+export const handle = { ...view.handle, breadcrumb: () => "Promotions" };

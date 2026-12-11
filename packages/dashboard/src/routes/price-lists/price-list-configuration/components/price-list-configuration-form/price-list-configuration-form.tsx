@@ -1,4 +1,6 @@
 import { useCommerceSpace } from "../../../../../providers/commerce-space-provider"
+import { useOfferTargeting } from "../../../../../hooks/use-offer-targeting"
+import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { MagnifyingGlass, XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
@@ -39,6 +41,7 @@ const PriceListConfigurationSchema = z.object({
       name: z.string(),
     })
   ),
+  company_availability_changed: z.boolean().optional(),
 })
 
 const STACKED_MODAL_ID = "cg"
@@ -48,6 +51,7 @@ export const PriceListConfigurationForm = ({
   customerGroups,
 }: PriceListConfigurationFormProps) => {
   const { space } = useCommerceSpace()
+  const targeting = useOfferTargeting({ kind: "price-lists", id: priceList.id })
   const { t } = useTranslation()
   const { handleSuccess } = useRouteModal()
   const { setIsOpen } = useStackedModal()
@@ -57,9 +61,13 @@ export const PriceListConfigurationForm = ({
       ends_at: priceList.ends_at ? new Date(priceList.ends_at) : null,
       starts_at: priceList.starts_at ? new Date(priceList.starts_at) : null,
       customer_group_id: customerGroups,
+      company_availability_changed: false,
     },
     resolver: zodResolver(PriceListConfigurationSchema),
   })
+  useEffect(() => {
+    form.setValue("company_availability_changed", targeting.dirty, { shouldDirty: true })
+  }, [form, targeting.dirty])
 
   const { fields, remove, append } = useFieldArray({
     control: form.control,
@@ -108,20 +116,16 @@ export const PriceListConfigurationForm = ({
       delete rules[key]
     if (space === "b2b") delete rules["customer.groups.id"]
 
-    await mutateAsync(
-      {
+    try {
+      await mutateAsync({
         starts_at: values.starts_at?.toISOString() || null,
         ends_at: values.ends_at?.toISOString() || null,
         rules: rules,
-      },
-      {
-        onSuccess: () => {
-          toast.success(t("priceLists.configuration.edit.successToast"))
-          handleSuccess()
-        },
-        onError: (error) => toast.error(error.message),
-      }
-    )
+      })
+      await targeting.save()
+      toast.success(t("priceLists.configuration.edit.successToast"))
+      handleSuccess()
+    } catch (error) { toast.error((error as Error).message) }
   })
 
   return (
@@ -192,7 +196,7 @@ export const PriceListConfigurationForm = ({
             }}
           />
           <Divider />
-          {space === "b2b" ? <Text size="small">Edit company availability in the Company audience section of this price list.</Text> : (
+          {space === "b2b" ? targeting.fields : (
           <Form.Field
             control={form.control}
             name="customer_group_id"
@@ -310,7 +314,7 @@ export const PriceListConfigurationForm = ({
                 {t("actions.cancel")}
               </Button>
             </RouteDrawer.Close>
-            <Button size="small" type="submit">
+            <Button size="small" type="submit" disabled={targeting.loading || !!targeting.error} isLoading={form.formState.isSubmitting}>
               {t("actions.save")}
             </Button>
           </div>

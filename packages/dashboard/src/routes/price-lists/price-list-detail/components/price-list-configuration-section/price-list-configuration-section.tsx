@@ -1,4 +1,5 @@
 import { useCommerceSpace } from "../../../../../providers/commerce-space-provider"
+import { OfferTargetingSummary } from "../../../../../hooks/use-offer-targeting"
 import { PencilSquare } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import { Container, Heading } from "@medusajs/ui"
@@ -27,6 +28,7 @@ export const PriceListConfigurationSection = ({
       <div className="flex items-center justify-between">
         <div>
           <Heading level="h2">{t("priceLists.configuration.header")}</Heading>
+          {space === "b2b" && <OfferTargetingSummary kind="price-lists" id={priceList.id} />}
           <PermissionGuard permission="customer_group:read">
             {space === "b2c" && <CustomerGroupDisplay priceList={priceList} />}
           </PermissionGuard>
