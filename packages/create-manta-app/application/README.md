@@ -35,6 +35,16 @@ This unpublished preview uses Core/Dashboard tarballs in root `vendor/` with rel
 
 This application is generated from backend and orchestration sources in `manta-js/mantajs`, combined with an independently versioned `manta-js/starter-manta` storefront when selected. The CLI bundle provenance records both source revisions. The storefront source remains private while its publication license is reserved.
 
+## Invitation and password-reset emails
+
+On Medusa Cloud, this backend keeps the automatic email provider when no custom email provider is configured. Cloud email is unavailable locally. For recipients outside your Cloud organization, verify a sender domain in Cloud and set `MANTA_EMAIL_FROM` to a permitted sender on that domain.
+
+For self-hosting or local delivery, configure both `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in the private `apps/backend/.env` (or deployment environment). The sender/domain must be authorized in your Resend account. The backend then registers the native `@mantajs/core/notification-resend` provider; no extra SDK package is needed. Supplying only one value refuses startup. Selecting Resend replaces automatic Cloud email for this application.
+
+In **B2B → Invitations**, configure the public storefront acceptance URL and enable invitation email delivery after transport is ready. Merely configuring the provider does not enable these emails. Core renders invitation content; this backend also renders native customer password-reset emails. Other application notifications need their own rendered content. Test with an authorized recipient and verify the link and acceptance flow. A local native notification capture can verify content and links without external delivery; it does not prove that a Cloud or Resend mailbox received the message. Keep provider credentials and invitation links private.
+
+See [Medusa Cloud email prerequisites](https://docs.medusajs.com/cloud/emails) and [Resend account and sender prerequisites](https://docs.medusajs.com/resources/integrations/guides/resend).
+
 ## Commerce extensions
 
 Generated all-composition applications include Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer. Core-only generation is available with `--composition core`; commerce mode remains B2B or mixed. Explicit backend `MANTA_PURCHASE_RULES`, `MANTA_COMPANY_CREDIT` and `MANTA_BANK_TRANSFER` flags control registration. Purchase auto-registers its validator; Bank/Credit lifecycle objects are registered once in Core options.

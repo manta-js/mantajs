@@ -50,6 +50,8 @@ Open the Admin and sign in with a merchant User account. Core Company pages are 
 
 ## Configuration and upgrades
 
+Company invitations need an email transport and a storefront acceptance page. Core supplies the rendered invitation subject and HTML. On Medusa Cloud, leave custom email providers unconfigured to use automatic Medusa Emails; external recipients require a verified sender domain and a permitted `MANTA_EMAIL_FROM`. Outside Cloud, configure a native email provider, such as the optional `@mantajs/core/notification-resend` export, before enabling invitation email delivery. The generated backend selects Resend only when both `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are configured. Configure the acceptance URL and enable delivery in **B2B → Invitations**. See the [complete email prerequisites and Resend configuration](admission.md#native-email-notifications). Local link handoff or captured notifications do not verify external delivery.
+
 - Set `admin.storefrontUrl` to the storefront origin for customer payment links, then verify that the target route exists. Preserve this option when using Dashboard.
 - See [operations](operations.md) for search, workers, migrations and recovery of interrupted operations. Before upgrading, back up the database and read the [release notes](release.md); some older rollbacks do not restore deleted data.
 - See [extensions](extensions.md) to customize behavior and [compatibility](compatibility.md) for composition limits and embedded-source notices.
