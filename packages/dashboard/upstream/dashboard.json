@@ -8378,14 +8378,34 @@
       "manta_sha256": "3a52044214794fbd6d5d6fe803c87309e9c5e7d2bc432a0fff505ddfd3260fba"
     },
     {
+      "path": "components/layout-composer/detail-page-defaults.tsx",
+      "upstream_sha256": "d08578c6fa4f29afa6d136c71001ce125b48297f25615134a051f25a7819101b",
+      "manta_sha256": "2547e5649bded40c48ed1c430d65b6a6f086d97c141ff8a8c539abc10fb520cb"
+    },
+    {
       "path": "components/layout/main-layout/main-layout.tsx",
       "upstream_sha256": "55caf01fff82223cd9050d0b8c6497532dda83214662f5bed14a92e3e8e2be27",
-      "manta_sha256": "3bf6eb439e96d48fd403e490c37dc963437dbda8edb8037ea877169a565d66db"
+      "manta_sha256": "a2d8952136de8f9715c5d1efd412a2f4bcf0fda44503822c7f56befb9f5d43a4"
+    },
+    {
+      "path": "components/layout/nav-item/nav-item.tsx",
+      "upstream_sha256": "854ccf2a8a2ddba7faeedcd32a16ca7957f9dc1d5041aa47357fba175bcb4f08",
+      "manta_sha256": "97dd1542d10872dfe3ae05b3bf55b01b1ca606a6f3c17f188fba6663ab907fe0"
+    },
+    {
+      "path": "components/layout/nav-item/nav-rules.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "5da7a1abe425cd046887871a2664a0fcc3e001415eca5a966df3cdec90c8cfdf"
+    },
+    {
+      "path": "components/layout/nav-item/use-permitted-nav-items.ts",
+      "upstream_sha256": "c0860c82b66a05347f9829f594d75eac2d78534366f6ff3a44152a940895420a",
+      "manta_sha256": "95cad0683b9f3446670c9b924ad2342cc8f1df1743e5f6240a4afceb15efbea6"
     },
     {
       "path": "components/layout/settings-layout/settings-layout.tsx",
       "upstream_sha256": "b59405c8909b8d855676ce8d643274e35f18f14c049a1926b5adbc0809a5ec98",
-      "manta_sha256": "9dccb80a7ffc7edfba959b2fc54bd33d823a57a38fe5f047ea576102866b1c38"
+      "manta_sha256": "ca563e89c6e464f051e070e98e864103fdf9eb3de46d2d867452d7fccf5f2ba5"
     },
     {
       "path": "components/layout/shell/breadcrumb-context.ts",
@@ -8401,11 +8421,6 @@
       "path": "components/layout/shell/shell.tsx",
       "upstream_sha256": "fbc560ad1a93eeb368e16cc17cfc99ea1682381ebe07770bb06cc65f3ce8d3a0",
       "manta_sha256": "e7e7fc44e93336d4ccf16eab9098bfa82e8178fc06079a9df98bc5f806f6fa29"
-    },
-    {
-      "path": "components/layout-composer/detail-page-defaults.tsx",
-      "upstream_sha256": "d08578c6fa4f29afa6d136c71001ce125b48297f25615134a051f25a7819101b",
-      "manta_sha256": "2547e5649bded40c48ed1c430d65b6a6f086d97c141ff8a8c539abc10fb520cb"
     },
     {
       "path": "components/search/use-search-results.tsx",
@@ -8750,7 +8765,7 @@
     {
       "path": "hooks/use-offer-targeting.tsx",
       "upstream_sha256": null,
-      "manta_sha256": "8378aef194d33cca1f8a033b60fb559604152849a7924a503754ff31369c1738"
+      "manta_sha256": "dd8acc24314f4c729a3d69428f9a314647943916f091e4462f79042441f437a5"
     },
     {
       "path": "i18n/translations/$schema.json",
@@ -8760,13 +8775,13 @@
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "acac8c32fa8ea6856cd29af3653ef0c7b9dceb80b38cecabfe01c892041e0cbe",
+      "manta_sha256": "e603649398fa3643b1a06fab5ece53aa97418a84eea53eb99ae27534a48af19d",
       "reason": "Company access policy: only b2b.settings description, b2bOnly.description and mixed.description explain immediate Store API enforcement and preserved account/admission bootstrap."
     },
     {
       "path": "i18n/translations/fr.json",
       "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
-      "manta_sha256": "8315ae0be1707a472898ce15749adb1a6508e7c31cc61324727e24bffe6fd034",
+      "manta_sha256": "5168503a9116a5f95dcb30ba98dc1857896748f8a24d4a68cbd2b5d24414c265",
       "reason": "Company access policy: add only b2b.settings French labels and descriptions for server Store access, company authorization and preserved account/admission bootstrap."
     },
     {
@@ -8785,6 +8800,11 @@
       "manta_sha256": "aa519614b217d923dfbbb45e0e8202d52f103e4f535a4701c23106911aa0cb46"
     },
     {
+      "path": "lib/commerce-space/offer-audience.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "b38f364fad3f075fcf3a8e0b1255b9c91ebb23094075a3ece8368eb015179823"
+    },
+    {
       "path": "lib/commerce-space/promotion-targeting.ts",
       "upstream_sha256": null,
       "manta_sha256": "16c7f6b3713485a9e46d593e3deb1676ef66e58763dc5db7a2524f10c7e17823"
@@ -8795,9 +8815,14 @@
       "manta_sha256": "d6cc469682ab0a30286daa8091dee584d09a1b04bd924c68f9d59047c8cc7a51"
     },
     {
+      "path": "lib/commerce-space/settings-navigation.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "8c5cd4bd1f8094db6fd4601cbb63f9f1bb45b3269ec238862781c409b4265e90"
+    },
+    {
       "path": "lib/commerce-space/space.ts",
       "upstream_sha256": null,
-      "manta_sha256": "58e842d9195e1f2e81929a21f79f1ced008f193f929128e6732506eabafb00ca"
+      "manta_sha256": "23ca899033a3e5e8f1b5bbf3fca0a8a91b57e86e75a0c11dfb416cfd388e8788"
     },
     {
       "path": "lib/search/search-query.ts",
@@ -8808,6 +8833,12 @@
       "path": "lib/table/filter-utils.ts",
       "upstream_sha256": "33b2727ef827b716afb2abc5c96b69b58803b2a09bf53e401ebc9a7e5b57d9d4",
       "manta_sha256": "7da2830c1cf4591a555db896085b172717319a14bf9f5993148f1656cc6e4182"
+    },
+    {
+      "path": "module.d.ts",
+      "upstream_sha256": "0167cbe34d081f450f3ed25f32f91dde9838093b7e57ba11af217d446bb31035",
+      "manta_sha256": "1cd9e5c8ecd037accc3273dc38fe9f0d204a5d4742275e2da3479072bf618f7a",
+      "reason": "Dashboard1.0.4 already ships valid ambient type-query imports in eight declarations; record this declaration-only delta without changing source."
     },
     {
       "path": "providers/commerce-space-provider/index.tsx",
@@ -8845,15 +8876,9 @@
       "manta_sha256": "b7f2f35587955f25662cafd5f79f4155123606746c9d1b42380df8669cb089dc"
     },
     {
-      "path": "routes/b2b/commerce-settings/commerce-settings.tsx",
-      "upstream_sha256": null,
-      "manta_sha256": "3ec2d627ef8dd2f558ec723f1b91827025f937acf6e0a1b9bcd2ea071f9160e6",
-      "reason": "Company access policy: update only the component comment to describe Core Store enforcement and retained Company authorization; rendered form and native UI components are unchanged."
-    },
-    {
       "path": "routes/b2b/commerce-settings/index.ts",
       "upstream_sha256": null,
-      "manta_sha256": "d94f080d0834911fefb399e311e635c0ce993c0c00b7119a5886e4d2f6875c62"
+      "manta_sha256": "82c10be2f7d69daf2aa0626536e8e5b82541a3a8062dd6c58cec76259ca5add6"
     },
     {
       "path": "routes/campaigns/add-campaign-promotions/components/add-campaign-promotions-form.tsx",
@@ -9153,7 +9178,7 @@
     {
       "path": "routes/price-lists/price-list-configuration/components/price-list-configuration-form/price-list-configuration-form.tsx",
       "upstream_sha256": "57a3841d6055310f591623657beaf8289d24dbcca0f986a54831f39f596f4393",
-      "manta_sha256": "7b51546ee8d287b326ec692a672b163bf6571d028599d91d6e695d620692244c"
+      "manta_sha256": "000ababdc2c27c2a03a993dc7d34a3858371d89e61717a1bcb2dc95a3843c184"
     },
     {
       "path": "routes/price-lists/price-list-configuration/price-list-configuration.tsx",
@@ -9163,7 +9188,7 @@
     {
       "path": "routes/price-lists/price-list-create/components/price-list-create-form/price-list-create-form.tsx",
       "upstream_sha256": "53fd1aa2f00c9c91f339519868af05f94218a92c457a2dc55612ca33a8726379",
-      "manta_sha256": "fd22797675c6a2a8f967276d88d27bd5d201a26884a6bc8f2f5091360f9e2bdf"
+      "manta_sha256": "e351b6c46100300d703a919b87d1e76317354f0163494815049346ccd6d0d8f7"
     },
     {
       "path": "routes/price-lists/price-list-create/components/price-list-create-form/price-list-details-form.tsx",
@@ -9171,9 +9196,14 @@
       "manta_sha256": "e237ac329fb923da2af2da5f737888593e98f82b35b87a4ffd32cb2a845db74f"
     },
     {
+      "path": "routes/price-lists/price-list-create/components/price-list-create-form/schema.ts",
+      "upstream_sha256": "9e3e497da1fff42d8233594128c1d39ac87bc7c0b8617448e9fe290283e048a8",
+      "manta_sha256": "a424ebb4bfcd166fdb99d7328888ca8e454b88d88a7b51c7b26d3fde60261f38"
+    },
+    {
       "path": "routes/price-lists/price-list-detail/components/price-list-configuration-section/price-list-configuration-section.tsx",
       "upstream_sha256": "ec139e97cb276ec442268f4e597422c3131b1941a34297544ce5c07ae5cb961a",
-      "manta_sha256": "51e3f01dd9429ba1602d7bec546531e6b487fded336dcccd6ee2ec87705be0e8"
+      "manta_sha256": "99857dbfa9aaf258493e25aa7f712dd9d4f4b90466b6dfc4f27a27e9dc339488"
     },
     {
       "path": "routes/price-lists/price-list-detail/loader.ts",
@@ -9216,6 +9246,21 @@
       "manta_sha256": "f0bc33e33a889fae59ef26d6b9d682804d3e57010f89751a6f15012fdf27bd29"
     },
     {
+      "path": "routes/promotions/common/edit-rules/components/edit-rules-form/edit-rules-form.tsx",
+      "upstream_sha256": "daac6d9ee7494bd21e9146880a980ad3caefa335860c278d4e79fc5bf37a1ef5",
+      "manta_sha256": "75e997ff01de40e450c1877f21214fdc2c677c1ea234cf2c107693c64ee503df"
+    },
+    {
+      "path": "routes/promotions/common/edit-rules/components/edit-rules-form/form-schema.ts",
+      "upstream_sha256": "d02ccc673d51d1fe8a0731a1c537361603e7ef2c0d4f93381794da238c849bf1",
+      "manta_sha256": "b364097620498d124005b6872416ce7855b4e53da25a550a4a192de7fa9f57d2"
+    },
+    {
+      "path": "routes/promotions/common/edit-rules/components/edit-rules-wrapper/edit-rules-wrapper.tsx",
+      "upstream_sha256": "132bf9dd8ec9156651d5c4d755f339d149b3b6794d29d4fe9c640eb7d29c7f98",
+      "manta_sha256": "52c4191d14131d12a4cb8a8b0fab50c31618b958a7b93e599834812fe15a1a0e"
+    },
+    {
       "path": "routes/promotions/common/edit-rules/components/rule-value-form-field/rule-value-form-field.tsx",
       "upstream_sha256": "43317a8c9045493c27e0455e2e92d657054b069e0df2f1e1be05a2726e9536c5",
       "manta_sha256": "3af36b5623cac3020794fbb80803998d1d97f1e486c829c0a4ad11d8ee06c267"
@@ -9228,12 +9273,22 @@
     {
       "path": "routes/promotions/promotion-create/components/create-promotion-form/create-promotion-form.tsx",
       "upstream_sha256": "cb34681c8daba71b45fa5ad68ae04d0959ff25e31eb4fb4033a7cd1704080bc9",
-      "manta_sha256": "a22add818fce451ca27e03fbaefb2bef37c9b4fb66861971b9ff85f9b6aeb175"
+      "manta_sha256": "80d2ef612bb6fd328537ae400b213672abfbd042ab6ffb1df92b80760aee7495"
+    },
+    {
+      "path": "routes/promotions/promotion-create/components/create-promotion-form/form-schema.ts",
+      "upstream_sha256": "05e4062a3be85b0b565edb32dccfd4a74eabd096306fd10a438b4e55e7358a17",
+      "manta_sha256": "242d72320bbb5da837500a175a7f8d1f8d907004774fbbe2fc10bf63ae4ceeaf"
     },
     {
       "path": "routes/promotions/promotion-detail/components/campaign-section/campaign-section.tsx",
       "upstream_sha256": "06fb5bf6c08e0f47495dc3ddb469d1778a2938e147d92c60bccd75a3fee657bf",
       "manta_sha256": "bb734fe43c5f6c1ff2d24c865247bdf119b0d8e065a2b4d13e0d386bffd16c4a"
+    },
+    {
+      "path": "routes/promotions/promotion-detail/components/promotion-conditions-section/promotion-conditions-section.tsx",
+      "upstream_sha256": "efc6fcc08d750b8bb66191bdff8c92bba7f6204dd8749dd991cbb8b1712c58ca",
+      "manta_sha256": "61c12b4330baf2d702f07c80d91ff236bf3bef273823dd8bcec307f3404baa16"
     },
     {
       "path": "routes/promotions/promotion-detail/components/promotion-general-section/promotion-general-section.tsx",
@@ -9319,12 +9374,6 @@
       "path": "vendor.d.ts",
       "upstream_sha256": null,
       "manta_sha256": "e2d352d2a55cbc7c515546645ce6a6fc34f0563ca5554521a928ce46ba9a4699"
-    },
-    {
-      "path": "module.d.ts",
-      "upstream_sha256": "0167cbe34d081f450f3ed25f32f91dde9838093b7e57ba11af217d446bb31035",
-      "manta_sha256": "1cd9e5c8ecd037accc3273dc38fe9f0d204a5d4742275e2da3479072bf618f7a",
-      "reason": "Dashboard1.0.4 already ships valid ambient type-query imports in eight declarations; record this declaration-only delta without changing source."
     }
   ]
 }
