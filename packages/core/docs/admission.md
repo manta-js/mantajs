@@ -17,7 +17,7 @@ GET `/store/b2b/admission-settings` is an anonymous bootstrap endpoint (normal p
 | `enabled` | `false` | Legacy field: automatic email delivery only. A merchant can copy a link with emails disabled. |
 | `accept_url` | `null` | Full storefront acceptance URL; required before invitation issuance or retry. |
 
-Approval activates the request's recorded authenticated Customer as an active Buyer in the same transaction as Company creation/selection and the approved trace. It requires neither invitation issuance nor an acceptance URL, creates no first-contact invitation and sends no invitation notification. Reject and revoke remain available. Immediate mode creates a new Company, billing, the signed-in Customer's Buyer and an approved admission trace in one transaction, without an invitation. It never joins an existing Company by VAT, name or email. Duplicate admitted fingerprints require explicit merchant handling.
+The authenticated applicant consents by submitting their own Company application. Approval activates the request's recorded authenticated Customer as an active Buyer in the same transaction as Company creation/selection and the approved trace. It requires neither invitation issuance nor an acceptance URL, creates no first-contact invitation and sends no invitation notification. Reject and revoke remain available. Immediate mode creates a new Company, billing, the signed-in Customer's Buyer and an approved admission trace in one transaction, without an invitation. It never joins an existing Company by VAT, name or email. Duplicate admitted fingerprints require explicit merchant handling.
 
 Mode changes affect new intake only. Existing Buyers, pending requests, and previously issued links are preserved; changing to immediate never approves old pending requests automatically. Pending requests continue to require explicit review after a mode change; approval activates their recorded applicant even while invitation issuance is paused.
 
@@ -109,11 +109,12 @@ Legacy API writes may configure `accept_url` only when ENV is absent; the existi
 DB value is preserved exactly during ENV-owned writes. A different attempted URL
 override while ENV is active is rejected. GET retains native `b2b_company:read`;
 POST retains `b2b_company:update` and an unscoped merchant context. Existing legacy
-DB URL installations remain compatible. Native account grants and approval do not
-need an acceptance URL. Configure native email transport/rendering separately;
+DB URL installations remain compatible. Approval of a self-submitted application and trusted low-level grants retain their
+separate contracts. Default Admin buyer additions always require an acceptance URL.
+Configure native email transport separately;
 links may be deliberately shared privately while email delivery stays off.
 
-Core uses native `Modules.NOTIFICATION.createNotifications`, **channel `email`**, template **`manta-company-invitation`**, with `to` and data `{invitation_id,company_id,invitation_url,expires_at}`. Configure your native email provider and its rendering for this template before enabling. The application/provider owns the email transport and template rendering; Core does not install a second SMTP service. Use a local capture provider in integration recipes and keep sends disabled in fixtures unless that provider is configured. No external email is authorized or sent by the development task.
+Core uses native `Modules.NOTIFICATION.createNotifications`, **channel `email`**, template **`manta-company-invitation`**, with `to` and data `{invitation_id,company_id,invitation_url,expires_at}`. Configure your native email provider before enabling. Core renders the React Email invitation into native `content.subject` and `content.html`; applications do not need to implement this template ID themselves. The application supplies a native email transport: use the configured Medusa Cloud provider or explicitly register the optional `@mantajs/core/notification-resend` export with its `api_key`, `from` and email channel. Core does not auto-register a transport, enable delivery, or install a second SMTP service. Use a local capture provider in integration recipes and keep sends disabled in fixtures unless that provider is configured. Provider configuration, rendered-content checks and local capture do not qualify real email delivery or inbox receipt. No new live email qualification is claimed here.
 
 Invitation creation or rotation commits before notification delivery. Company application approval does not invoke notification delivery. `not_sent/notifications_disabled` means the merchant must copy a configured link or enable and retry; it is not an email success. Provider failure is reported as `failed/notification_provider_failed` and does not erase the Company or invitation. Native Notification records retain delivery data; restrict their Admin access and retention as credential-bearing data. Do not promise exactly-once email delivery. Each retry invalidates previous tokens, including previously delivered links.
 
@@ -129,11 +130,11 @@ Revoking a Buyer stores a cutoff: every invitation token issued before that revo
 
 ## Native identity claim for invited recipients
 
-A merchant-created Customer may have `has_account=false`; blindly calling native Store customer creation during signup can create a second Customer. After native emailpass registration and authentication, POST `/store/b2b/invitations/claim` with `{token}` and that native identity's bearer token. This route uses native `authenticate("customer",["bearer"],{allowUnregistered:true})`; it is never anonymous. Identity email comes from the stored native emailpass provider identity, never request JSON or an email claim in a JWT.
+After native emailpass registration and authentication, POST `/store/b2b/invitations/claim` with **only `{token}`** and that native identity's bearer token. This route uses native `authenticate("customer",["bearer"],{allowUnregistered:true})`; it is never anonymous. Identity email comes from the stored native emailpass provider identity, never request JSON or an email claim in a JWT.
 
-The claim requires the pending invitation secret, matching stored provider email and active Company. It supports a single native emailpass provider identity. Multiple providers or other providers require the application's native account linking flow; Core does not implement OAuth or passwords. A Customer already holding an account, ambiguous duplicate Customers, or a foreign authentication binding cause a conflict requiring existing-account login or merchant reconciliation.
+Claim requires a pending invitation, matching stored provider email and active Company. It creates a new native Customer ID for an unbound identity; it never reuses or merges a historical Guest by matching email. Existing Guest IDs, orders and other links remain intact. A previously bound account uses normal native login and explicit acceptance instead. Unsupported provider/binding conflicts require native account recovery or explicit reconciliation, not automatic email matching.
 
-A unique guest Customer is reused through the native Customer service with explicit `has_account` compensation. Native Auth metadata is bound in a locked native repository transaction; compensation removes only the binding owned by this claim and preserves concurrent bindings and other metadata. If no Customer exists, the native `createCustomerAccountWorkflow` creates the account and invokes its normal creation hooks, inside an ownership-aware parent step. Guest identity linking is a separate operation and does not invoke the native new-account validation hook. Auth/email locks, pre/post checks and compensation protect the Core claim paths. These are separate module operations with compensation, not one database transaction; unrelated native or application workflows retain their own concurrency contracts. The Medusa 2.23.1 adapter uses explicitly tagged native transaction contexts and replaces the managed metadata map before ownership cleanup, preserving native workflow proxy and JSON merge semantics. Response: `{customer:{id,email},claimed:true}`. The invitation remains pending and no Buyer is created or reactivated. Existing merchant-granted memberships are preserved and become usable after native login; claim does not revoke or defer those prior grants. Log in again natively to obtain a bound Customer token, then explicitly accept through the normal acceptance endpoint. After an interrupted response, retry native login first: if the identity is already bound, reuse that Customer and the still-pending invitation instead of creating another account. A claim never grants an additional membership or bypasses native verification requirements.
+The claim body cannot set names or phone. The invited person owns their profile: the connected Manta and Forge pages collect their first/last name during registration, authenticate again after claim, and save those values through native `/store/customers/me`. Admin invitation forms collect only email and never overwrite an existing profile. Claim leaves the invitation pending and creates no Buyer or Company visibility. Explicit acceptance creates membership for the authenticated Customer. If a response is interrupted, try native login first and inspect that identity's own state before retrying; do not attach an unrelated Guest or replay acceptance blindly. Native Auth metadata binding and compensation preserve concurrent foreign bindings; native authentication and passwords remain Medusa-owned.
 
 ## Candidate verification
 
@@ -141,47 +142,22 @@ Focused unit tests cover token lifecycle, intake identity isolation and safe res
 
 ## Default merchant onboarding
 
-The Company **Add buyer** and global **Invite** forms use the same command.
-`POST /admin/b2b/companies/:company_id/buyers` accepts exactly one of
-`{customer_id}` or `{email}`. The native create-form entry
-`POST /admin/b2b/companies/:company_id/buyers/create` accepts email and optional
-native name/phone fields, and follows the same decision:
+The Company **Invite** and global **Invite** forms use the same invitation command for **every** recipient: new email, registered Customer, or Buyer of another Company. Registration status never grants Company access automatically.
 
-- A selected native Customer with `has_account=true`, or a registered account
-  found by the submitted email, receives validated Buyer access immediately.
-  The response is `{mode:"granted",buyer,customer:{id,has_account:true},already_active,delivery}`.
-  This branch does not depend on invitation settings or an acceptance URL.
-  Entered names never overwrite an existing native profile.
-- A Guest or new email receives a real Company invitation. The response is
-  `{mode:"invited",invitation,invitation_url,delivery}`. No Guest Customer or active
-  Buyer is precreated. Native account registration creates the invited person's
-  identity; token acceptance then grants access to that authenticated identity.
-  Optional names entered before registration do not create or alter a profile.
+`POST /admin/b2b/companies/:company_id/buyers` accepts exactly one of `{customer_id}` or `{email}`. A selected Customer ID resolves only the canonical invitation email; it does not authorize or create membership. `POST /admin/b2b/companies/:company_id/buyers/create` accepts **only `{email}`**; names and phone are refused. Both return `{mode:"invited",invitation,invitation_url,delivery}`. They create neither a Guest Customer nor an active Buyer, and never return a default `granted` branch. The recipient signs in or registers, provides their own profile and explicitly accepts the expiring link before Company visibility or access is granted.
 
-The invitation branch still requires the merchant's **Allow invitations** choice
-and a real **Customer account page** configured by `MANTA_INVITATION_ACCEPT_URL`
-(or a legacy DB fallback), shown read-only under Company access. This is the
-store's page that handles the invitation token, sign-in/registration and access
-acceptance, not an arbitrary login page or the Admin URL. Missing configuration is
-an explicit business error; Core does not enable settings or manufacture an URL.
-The private link appears only in the issuance response/open drawer state. Existing
-active legacy Guest memberships are not silently revoked by onboarding.
-Low-level `grantCompanyBuyerWorkflow` remains available to trusted approval/import
-integrations and retains its separate privileged contract.
+All default additions require **Allow invitations** and a real acceptance page configured by `MANTA_INVITATION_ACCEPT_URL` (or legacy DB fallback). The CLI emits `http://localhost:8000/business-invitation` from the generated storefront origin; `--no-storefront` omits this value. Replace it with the connected production storefront URL when deploying. Missing configuration is a business error; Core never invents a URL or enables delivery. The private link stays in the issuance response/open drawer state, not routing history, logs or persistent browser storage. Pending email alone never associates a native Customer with a Company. Existing historical memberships remain unchanged.
 
-## Registered account added notification
+Self-submitted Company application approval retains its recorded authenticated applicant and consent. The low-level `grantCompanyBuyerWorkflow` remains privileged for explicitly authorized backend integrations; it is not the default Admin invitation path.
+
+## Historical privileged access notification
 
 Administrative `b2b.buyer.granted` events for a currently active registered native
 Customer trigger Native Notification template **`b2b-company-member-added`** on
 channel `email`. Its bounded payload is `{companyId,companyName,customerId,customerName}`.
 No invitation token or acceptance URL is needed. A configured provider/template
 may use its own real customer portal URL; Core omits that URL when none is known
-rather than inventing a destination. Configure application-side rendering or a provider that resolves this template ID
-to tell the customer that they have been added to the Company and can sign in to
-their existing account. Native Cloud/Resend transports do not render an arbitrary
-Core template ID automatically: the application must supply rendered subject/HTML
-content (or implement an ID-resolving provider). A configured transport/domain
-alone does not make this Core template sendable. This notice is independent of the invitation email toggle.
+rather than inventing a destination. Core supplies rendered React Email subject/HTML content to tell the customer that they have been added. Configure a native Cloud transport or explicitly register `@mantajs/core/notification-resend`; no transport is auto-registered. This privileged notice is not the default invitation receipt or a substitute for recipient consent. This notice is independent of the invitation email toggle.
 
 Native Notification is the durable delivery record, tagged `resource_type=b2b_buyer`,
 `resource_id=<Buyer ID>` and `trigger_type=b2b.buyer.granted`. Its idempotency key
