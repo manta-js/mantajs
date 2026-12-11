@@ -3,7 +3,7 @@ import { useResource } from "../lib/api";
 import { CartActivitySection } from "../commerce/cart-activity-section";
 import { getI18n, useTranslation } from "react-i18next";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
-import { Button, Container, Copy, Heading, StatusBadge, Text } from "@medusajs/ui";
+import { Button, Container, Copy, Heading, Skeleton, StatusBadge, Text } from "@medusajs/ui";
 import { Link } from "react-router-dom";
 import type { Row } from "../lib/api";
 import { CartItemsSection } from "../commerce/cart-items-section";
@@ -45,7 +45,7 @@ export function CartActivity({ cart }: { cart: Row }) {
   });
   return <CartActivitySection activities={activities}>
     {error && <Text size="small" className="text-ui-fg-error">{error}</Text>}
-    {loading && <Text size="small" className="text-ui-fg-subtle">{t("general.loading")}</Text>}
+    {loading && <Skeleton className="h-5 w-32" />}
     {!events.length && !loading && <Text size="small" className="text-ui-fg-subtle">{t("b2b.cartDetail.noActivity")}</Text>}
     {data && offset + data.limit < data.count && <Button size="small" variant="secondary" disabled={loading} onClick={() => setOffset(offset + data.limit)}>{t("b2b.cartDetail.loadEarlier")}</Button>}
   </CartActivitySection>;
