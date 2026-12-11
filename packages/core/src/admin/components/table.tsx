@@ -173,7 +173,7 @@ export function RemoteTable({
         <>
           {toolbar && <div className="px-6 pt-4">{toolbar}</div>}
           <NativeRemoteTable rows={rows} count={data?.count ?? rows.length} loading={!data && (resource.loading || portfolio.loading || !!migration)}
-            columns={nativeColumns} filters={filterDefinitions} orderBy={orderBy} prefix={prefix}
+            columns={nativeColumns} filters={filterDefinitions} orderBy={orderBy.length ? orderBy : undefined} prefix={prefix}
             queryObject={queryObject} search={enableSearch} onRowClick={onRowClick} navigateTo={navigateTo}
             emptyState={{ title: emptyState?.heading ?? coreLabel("No items to display"), message: emptyState?.description ?? coreLabel("New items will appear here.") }} />
         </>

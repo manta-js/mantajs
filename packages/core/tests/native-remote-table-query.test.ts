@@ -24,3 +24,11 @@ test("old table links migrate without overwriting native state or unrelated coll
   assert.equal(migrated.get("other_offset"),"60");assert.equal(migrated.has("hidden"),false);assert.equal(migrated.has("table:companies"),false);
   assert.equal(params.has("table:companies"),true,"migration must not mutate router state in render");
 });
+
+
+test("single-value filters retain commas while multiple selections retain their native CSV contract", () => {
+  const params = new URLSearchParams({city:"Washington, D.C.", status:"pending,approved"});
+  assert.deepEqual(remoteTableQuery(params, undefined, [{key:"city",type:"select",multiple:false},{key:"status",type:"select",multiple:true}], [], true), {
+    limit:20,offset:0,city:"Washington, D.C.","status[0]":"pending","status[1]":"approved",
+  });
+});

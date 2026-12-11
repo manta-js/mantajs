@@ -29,7 +29,7 @@ export function remoteTableQuery(params: URLSearchParams, prefix: string | undef
       }
     } else if (filter.multiple) {
       value.split(",").filter(Boolean).forEach((item, index) => { query[`${filter.key}[${index}]`] = item; });
-    } else query[filter.key] = value.split(",")[0];
+    } else query[filter.key] = value;
   }
   return query;
 }
