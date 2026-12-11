@@ -5,7 +5,7 @@ import path from 'node:path';
 import {assertNewDestination,validate} from './project.mjs';
 import {collect} from './prompts.mjs';
 import {MantaProjectCreator} from './manta-project-creator.mjs';
-const version='0.3.0-fork.0';
+const version='0.3.0';
 const help=`create-manta-app ${version}
 
 Create your complete Manta B2B commerce application.
@@ -35,9 +35,9 @@ Usage: create-manta-app [project-name] [options]
   --help / --version
 
 Use DATABASE_URL with --database external; PGPASSWORD for local authentication.
-Manta Core 1.1.0 / Dashboard 1.0.5 are local preview candidates, not published.
-A preview must bundle exact qualified archives; missing versions fail before project/database creation.
-Full-extension locks still require runner qualification; missing exact locks use npm install.
+Manta Core 1.1.0 / Dashboard 1.0.5 and the selected extensions are checked before project/database creation.
+Use --packages-dir for exact local package archives.
+Matching archive locks are preserved; otherwise npm resolves dependencies and creates a lock.
 The creator requires Node >=22.23.4, npm and Git >=2.28.
 Generated applications use Node 24.x.
 Docker mode supplies PostgreSQL and Redis; the applications run with Node.

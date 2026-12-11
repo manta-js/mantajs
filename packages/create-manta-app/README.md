@@ -2,14 +2,14 @@
 
 Create a complete Manta B2B commerce application: Core, merchant Dashboard, five optional commerce extensions and a Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
 
-This is a source candidate, not published on npm. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
+This is the 0.3.0 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
 
 ## Start a project
 
 No global install is needed. With Node 24.x, npm and Git >=2.28:
 
 ```sh
-npx --yes --package=/absolute/path/create-manta-app-0.3.0-fork.0.tgz create-manta-app
+npx --yes --package=/absolute/path/create-manta-app-0.3.0.tgz create-manta-app
 ```
 
 The interactive creator asks:
@@ -96,7 +96,7 @@ Bundle clean, committed sources. The prepack check verifies the exact snapshot a
 
 Manta creator, backend template and orchestration sources belong in `manta-js/mantajs`; frontend sources remain in the independently clonable `manta-js/starter-manta` and `manta-js/starter-forge` repositories. Each keeps its own license and pinned reference. The generated snapshot, candidate tarballs and creator dependencies are ignored by Git. `starter-source.json` / `starter-forge-source.json` bind the backend source commit/tree, storefront commit/tree, transformations and all generated file/archive hashes.
 
-This source candidate is not an available public npm command or hosted release. Use the exact local archive path shown above. A future release archive or npm publication requires a separate distribution decision; the current package remains private. The CLI's Medusa MIT notices are preserved separately from the storefront's reserved license.
+This source candidate is not an available public npm command or hosted release. Use the exact local archive path shown above. The release owner must qualify the exact archives, bundled sources and public registry availability before publication. This candidate is prepared for public distribution; preparation alone is not a publication receipt. The CLI's Medusa MIT notices are preserved separately from the storefront's reserved license.
 
 Maintain the fork by reviewing upstream changes against the recorded commit, preserving the Manta-specific difference set and replaying the two-profile, database, seed, interruption and onboarding recipes. Download time, compilation and infrastructure readiness affect startup; no thirty-second or production qualification is claimed by this prototype.
 
