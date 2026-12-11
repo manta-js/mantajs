@@ -33,6 +33,9 @@ const result = await build({
 const loaded = record(await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`))
 callable(loaded.Fixture)
 declare global { var __offerPickerCanRead: boolean }
+// The native Combobox constructs its observer during render; SSR has no DOM.
+// Supply only this browser primitive, leaving all native input rendering intact.
+Object.defineProperty(globalThis, "IntersectionObserver", { configurable: true, value: class { observe() {} unobserve() {} disconnect() {} } })
 const Fixture = loaded.Fixture as React.ComponentType
 stop()
 test("target picker passes only native input/search/pagination props to Combobox", () => {
@@ -40,7 +43,7 @@ test("target picker passes only native input/search/pagination props to Combobox
   const previous = console.error
   console.error = (...args: unknown[]) => { errors.push(args.map(String).join(" ")) }
   let html: string
-  try { html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient() }, React.createElement(Fixture))) }
+  try { html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false } } }) }, React.createElement(Fixture))) }
   finally { console.error = previous }
   assert.ok(html.includes('aria-label="Companies"'))
   assert.ok(html.includes('aria-label="Company groups"'))
@@ -51,7 +54,7 @@ test("target picker passes only native input/search/pagination props to Combobox
 test("directory permissions keep the native pickers read only without a form error", () => {
   globalThis.__offerPickerCanRead = false
   try {
-    const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient() }, React.createElement(Fixture)))
+    const html = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false } } }) }, React.createElement(Fixture)))
     assert.equal((html.match(/<input\b(?=[^>]*disabled="")[^>]*>/g) || []).length, 2)
     assert.ok(html.includes("b2b.offers.readOnly"))
     assert.ok(!html.includes('role="alert"'))
