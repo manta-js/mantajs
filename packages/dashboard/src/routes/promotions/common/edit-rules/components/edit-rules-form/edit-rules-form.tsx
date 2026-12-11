@@ -62,9 +62,9 @@ export const EditRulesForm = ({
     <RouteDrawer.Form form={form}>
       <KeyboundForm
         onSubmit={handleFormSubmit}
-        className="flex h-full flex-col"
+        className="flex flex-1 flex-col overflow-hidden"
       >
-        <RouteDrawer.Body className="flex flex-col gap-y-8">
+        <RouteDrawer.Body className="flex flex-1 flex-col gap-y-8 overflow-y-auto">
           {commitError && <Text size="small" role="alert" className="text-ui-fg-error">{commitError}</Text>}
           {ruleType === "rules" && targeting.fields}
           <RulesFormField

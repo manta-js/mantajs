@@ -9271,7 +9271,7 @@
     {
       "path": "routes/promotions/common/edit-rules/components/edit-rules-form/edit-rules-form.tsx",
       "upstream_sha256": "daac6d9ee7494bd21e9146880a980ad3caefa335860c278d4e79fc5bf37a1ef5",
-      "manta_sha256": "38abdbf2b237bd2fbcb1f2588c7c1c06878e28998092ba11a278e5530b0ecd5f"
+      "manta_sha256": "2ab8bb00ea468daf5bc62f28f5004b22924e09611c0ee1672d267723cbc90a5b"
     },
     {
       "path": "routes/promotions/common/edit-rules/components/edit-rules-form/form-schema.ts",
