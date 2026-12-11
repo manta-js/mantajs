@@ -65,7 +65,7 @@ createCartWorkflow.hooks.cartCreated(
     }
     return new StepResponse(undefined, { contextId: attached.created ? attached.context.id : undefined, activityId });
   },
-  async (snapshot: { contextId?: string; activityId?: string } | string | undefined, { container }: any) => {
+  async (snapshot: { contextId?: string; activityId?: string | null } | string | undefined, { container }: any) => {
     if (typeof snapshot === "string") { await core(container).deleteCartContexts(snapshot); return; }
     if (snapshot?.activityId) await core(container).deleteCartActivities(snapshot.activityId);
     if (snapshot?.contextId) await core(container).deleteCartContexts(snapshot.contextId);
