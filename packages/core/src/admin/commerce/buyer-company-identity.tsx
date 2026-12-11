@@ -1,6 +1,6 @@
 import { usePermissions } from "@medusajs/dashboard/hooks";
 import { useTranslation } from "react-i18next";
-import { Container, Heading, StatusBadge, Table, Text, Tooltip } from "@medusajs/ui";
+import { Container, Heading, StatusBadge, Table, Text } from "@medusajs/ui";
 import { CompanyInvitationStatus, CompanyInvitationDelivery, CompanyBuyerAccess } from "../components/company-buyer-access";
 import { Link } from "react-router-dom";
 
@@ -11,20 +11,15 @@ const companyPath = (company: Company) => `/b2b/companies/${encodeURIComponent(c
 const companyName = (company: Company, unavailable: string) => company.available === false || !company.name?.trim()
   ? unavailable : company.name;
 
-/** A directory row stays compact and describes active memberships only. */
+/** Directory rows show association names/count; access and invitation belong to each Company. */
 export function BuyerCompaniesCell({ customer }: { customer: Buyer }) {
   const { t } = useTranslation();
   const companies = customer.b2b_companies ?? [];
   if (!companies.length) return <span className="text-ui-fg-muted">—</span>;
-  const suspendedCount = companies.filter(company => company.available !== false && company.status === "suspended").length;
   return <div className="flex items-center gap-x-2">
     <span className="truncate">{companyName(companies[0], t("b2b.buyers.companyUnavailable"))}</span>
     {companies.length > 1 && <Text size="small" className="shrink-0 text-ui-fg-subtle">+{companies.length - 1}</Text>}
-    {suspendedCount > 0 && <Tooltip content={t("b2b.buyers.suspendedCompanyHint", { count: suspendedCount })}>
-      <span className="shrink-0" aria-label={t("b2b.buyers.suspendedCompanyHint", { count: suspendedCount })}>
-        <StatusBadge color="orange">{t("b2b.buyers.suspendedCompanyCount", { count: suspendedCount })}</StatusBadge>
-      </span>
-    </Tooltip>}
+
   </div>;
 }
 
