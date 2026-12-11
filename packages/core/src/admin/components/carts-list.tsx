@@ -4,9 +4,13 @@ import { createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { RemoteTable } from "./table";
 import { cartBuyerName } from "../lib/cart-contact";
-import { date, money, type Row } from "../lib/api";
+import { useOrderCompanyFilter } from "../commerce/use-order-company-filter";
+import { api, date, money, type Row } from "../lib/api";
+const companyDirectory = { fetch: api };
+
 export function CartsList() {
   const navigate = useNavigate();
+  const companyFilter = useOrderCompanyFilter(companyDirectory);
   const canReadBuyer = usePermissions().hasPermission("customer:read");
   const { t } = useTranslation();
   const helper = createDataTableColumnHelper<Row>();
@@ -17,7 +21,9 @@ export function CartsList() {
         path="/admin/b2b/carts"
         collection="carts"
         pageSize={20}
-        enableColumnVisibility
+        enableSorting
+        orderBy={[{ key: "created_at", label: t("fields.createdAt") }, { key: "updated_at", label: t("b2b.orders.updated") }]}
+        filters={companyFilter ? [companyFilter] : []}
         columns={[
           helper.accessor("company_id", {
             header: t("fields.company"),

@@ -136,7 +136,6 @@ const CompaniesPage = () => {
         columns={createColumns()}
         filters={filters}
         enableSorting
-        enableColumnVisibility
         pageSize={20}
         onRowClick={(row) => navigate(`/b2b/companies/${row.id}`)}
         actions={

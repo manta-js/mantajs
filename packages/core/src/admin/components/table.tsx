@@ -1,5 +1,5 @@
 import { coreLabel } from "../i18n/core-labels";
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import {
   Button,
   Container,
@@ -107,8 +107,6 @@ export function RemoteTable({
   const activeParams = { ...remoteTableQuery(migration ?? urlParams, prefix, filterDefinitions, orderBy, enableSearch), ...(portfolioEnabled ? portfolio.query : {}) };
   // Fixed ownership parameters in an embedded resource path cannot be replaced by URL filters.
   for (const key of new URLSearchParams(path.split("?")[1] || "").keys()) delete activeParams[key];
-  // Reset only this table's paging when the header portfolio selection changes.
-  const resetPage = () => setUrlParams(previous => { const next = new URLSearchParams(previous); next.delete(prefix ? `${prefix}_offset` : "offset"); return next; });
   const suffix = query({
     ...activeParams,
   });
@@ -133,7 +131,15 @@ export function RemoteTable({
       : path + (path.includes("?") ? "&" : "?") + suffix,
     refreshKey,
   );
-  const rows = (resource.data?.[collection] || []) as Row[];
+  const cacheScope = JSON.stringify([path, collection, portfolioEnabled ? portfolio.query : null]);
+  const [previous, setPrevious] = useState<{ scope: string; data: Record<string, any> } | null>(null);
+  useEffect(() => { if (resource.data) setPrevious({ scope: cacheScope, data: resource.data }); }, [resource.data, cacheScope]);
+  // Native query controls stay mounted while q/order/page requests are pending.
+  // A different fixed Company/portfolio never reuses the previous scope's rows.
+  const data = resource.data ?? (previous?.scope === cacheScope ? previous.data : null);
+  const rows = (data?.[collection] || []) as Row[];
+  const { limit: _limit, offset, ...queryFilters } = activeParams;
+  const queryObject = { ...queryFilters, ...(Number(offset) > 0 ? { offset } : {}) };
   const nativeColumns = portfolio.context && ["companies", "orders"].includes(collection)
     ? [...columns, ...salesPortfolioColumns(collection === "orders")] : columns;
   return (
@@ -153,7 +159,6 @@ export function RemoteTable({
               ...portfolio,
               select: (value) => {
                 portfolio.select(value);
-                resetPage();
               },
             }}
           />
@@ -167,9 +172,9 @@ export function RemoteTable({
       ) : (
         <>
           {toolbar && <div className="px-6 pt-4">{toolbar}</div>}
-          <NativeRemoteTable rows={rows} count={resource.data?.count ?? rows.length} loading={resource.loading || portfolio.loading || !!migration}
+          <NativeRemoteTable rows={rows} count={data?.count ?? rows.length} loading={!data && (resource.loading || portfolio.loading || !!migration)}
             columns={nativeColumns} filters={filterDefinitions} orderBy={orderBy} prefix={prefix}
-            queryObject={activeParams} search={enableSearch} onRowClick={onRowClick} navigateTo={navigateTo}
+            queryObject={queryObject} search={enableSearch} onRowClick={onRowClick} navigateTo={navigateTo}
             emptyState={{ title: emptyState?.heading ?? coreLabel("No items to display"), message: emptyState?.description ?? coreLabel("New items will appear here.") }} />
         </>
       )}

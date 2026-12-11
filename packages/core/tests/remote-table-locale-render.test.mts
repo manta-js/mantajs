@@ -1,9 +1,10 @@
-// Actual @medusajs/ui native DOM. Thin wrappers capture its documented locale
-// props; resources and host i18n lookup are fixtures, not a browser qualification.
+// Actual Orders/Customers _DataTable DOM. Only HTTP resources and host i18n
+// are fixtures; SSR does not qualify browser focus or backend authorization.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import { build, stop } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,28 +16,33 @@ const resources: typeof importedResources = Reflect.get(importedResources, "defa
 const require=createRequire(import.meta.url);
 const i18next=require("i18next");
 const {TooltipProvider,createDataTableColumnHelper}=require("@medusajs/ui");
-const uiPath=pathToFileURL(require.resolve("@medusajs/ui")).href;
-const reactPath=pathToFileURL(require.resolve("react")).href;
-declare global {var __remoteTableLocale:{i18n:any;empty:boolean;pagination?:Record<string,string>;toolbar?:Record<string,string>};}
+declare global {var __remoteTableLocale:{i18n:any;empty:boolean};}
 const result=await build({
  entryPoints:[fileURLToPath(new URL("../src/admin/components/table.tsx",import.meta.url))],bundle:true,write:false,platform:"node",format:"esm",jsx:"automatic",
+ banner:{js:`import {createRequire as createNodeRequire} from "node:module"; const require=createNodeRequire(${JSON.stringify(import.meta.url)});`},
  plugins:[{name:"native-table-locale-contract",setup(builder){
   builder.onResolve({filter:/^file:\/\//},args=>({path:args.path,external:true}));
   builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom)$/},args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
-  builder.onResolve({filter:/^@medusajs\/ui$/},()=>({path:"ui",namespace:"boundary"}));
+  builder.onResolve({filter:/^(@medusajs\/ui|@medusajs\/icons)$/},args=>({path:args.kind==="require-call"?require.resolve(args.path):pathToFileURL(require.resolve(args.path)).href,external:true}));
+  builder.onResolve({filter:/^@manta\/native-(data-table|use-data-table)$/},args=>({path:fileURLToPath(new URL(args.path.endsWith("use-data-table")?"../../dashboard/src/hooks/use-data-table.tsx":"../../dashboard/src/components/table/data-table/data-table.tsx",import.meta.url))}));
+  builder.onResolve({filter:/commerce\/screens$/},()=>({path:fileURLToPath(new URL("../src/admin/commerce/native-remote-table.tsx.source",import.meta.url))}));
+  builder.onLoad({filter:/native-remote-table\.tsx\.source$/},async args=>({contents:await readFile(args.path,"utf8"),loader:"tsx",resolveDir:fileURLToPath(new URL("../src/admin/commerce/",import.meta.url))}));
   builder.onResolve({filter:/^react-i18next$/},()=>({path:"i18n",namespace:"boundary"}));
   builder.onResolve({filter:/lib\/api$/},()=>({path:"resource",namespace:"boundary"}));
   builder.onResolve({filter:/lib\/sales-portfolio$/},()=>({path:"sales",namespace:"boundary"}));
   builder.onLoad({filter:/.*/,namespace:"boundary"},args=>({loader:"js",contents:
-   args.path==="ui"?`import React from ${JSON.stringify(reactPath)};import * as native from ${JSON.stringify(uiPath)};export * from ${JSON.stringify(uiPath)};export const DataTable=Object.assign(props=>React.createElement(native.DataTable,props),native.DataTable,{Pagination:props=>{globalThis.__remoteTableLocale.pagination=props.translations;return React.createElement(native.DataTable.Pagination,props);},Toolbar:props=>{globalThis.__remoteTableLocale.toolbar=props.translations;return React.createElement(native.DataTable.Toolbar,props);}});`
-   :args.path==="i18n"?'export const getI18n=()=>globalThis.__remoteTableLocale.i18n;export const useTranslation=()=>({t:globalThis.__remoteTableLocale.i18n.t.bind(globalThis.__remoteTableLocale.i18n)});'
+   args.path==="i18n"?'export const getI18n=()=>globalThis.__remoteTableLocale.i18n;export const useTranslation=()=>({t:globalThis.__remoteTableLocale.i18n.t.bind(globalThis.__remoteTableLocale.i18n),i18n:globalThis.__remoteTableLocale.i18n});'
    :args.path==="sales"?'export const hasPortfolioList=()=>false;export const useSalesPortfolio=()=>({loading:false});export const SalesPortfolioFilter=()=>null;export const salesPortfolioColumns=()=>[];'
    :'export const query=values=>new URLSearchParams(Object.entries(values).filter(([,v])=>v!==undefined)).toString();export const useResource=()=>({loading:false,refresh(){},data:{companies:globalThis.__remoteTableLocale.empty?[]:[{id:"one",name:"Company One"}],count:globalThis.__remoteTableLocale.empty?0:30}});'
   }));
  }}],
 });
 const {RemoteTable}=await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);stop();
-const locales:Record<string,any>={};for(const lng of ["en","fr"]){const instance=i18next.createInstance();await instance.init({lng,resources,interpolation:{escapeValue:false}});locales[lng]=instance;}
+const locales:Record<string,any>={};
+for(const lng of ["en","fr"]){
+ const native=JSON.parse(await readFile(new URL(`../../dashboard/src/i18n/translations/${lng}.json`,import.meta.url),"utf8"));
+ const instance=i18next.createInstance();await instance.init({lng,resources:{[lng]:{translation:{...native,...resources[lng].translation}}},interpolation:{escapeValue:false}});locales[lng]=instance;
+}
 function render(language:string,empty=false,explicitInvitation=false){
  globalThis.__remoteTableLocale={i18n:locales[language],empty};
  const t=(key:string)=>locales[language].t(`b2b.core.${key}`);
@@ -47,15 +53,15 @@ function render(language:string,empty=false,explicitInvitation=false){
   ...(explicitInvitation?{emptyState:{heading:t("no_invitations_yet"),description:t("invitations_sent_by_merchants_or_company_members_will_appear_here")}}:{}),
  }))));
 }
-for(const language of ["en","fr"] as const)test(`${language}: native RemoteTable footer and supported toolbar controls receive host translations`,()=>{
+for(const language of ["en","fr"] as const)test(`${language}: actual native table renders filter left, search/sort right and a 20-item footer`,()=>{
  const html=render(language);
- const expected=language==="en"?{of:"of",results:"results",pages:"pages",prev:"Prev",next:"Next"}:{of:"de",results:"résultats",pages:"pages",prev:"Précédent",next:"Suivant"};
- assert.deepEqual(globalThis.__remoteTableLocale.pagination,expected);
- assert.deepEqual(globalThis.__remoteTableLocale.toolbar,language==="en"?{clearAll:"Clear all",sort:"Sort",columns:"Columns"}:{clearAll:"Tout effacer",sort:"Trier",columns:"Colonnes"});
- assert.ok(html.includes(`10 ${expected.of} 30 ${expected.results}`));
- for(const label of [expected.prev,expected.next,language==="en"?"Company":"Entreprise"])assert.ok(html.includes(label),label);
- assert.ok(html.includes(expected.pages));
- if(language==="fr"){assert.ok(!html.includes("30 results"));assert.ok(!html.includes(">Prev<"));assert.ok(!html.includes(">Next<"));}
+ const t=(key:string)=>locales[language].t(key);
+ assert.equal((html.match(/<table/g)||[]).length,1);
+ for(const label of [t("filters.addFilter"),t("general.search"),t("general.prev"),t("general.next"),t("general.pages")])assert.ok(html.includes(label),label);
+ assert.ok(html.includes(`20 ${t("general.of")} 30 ${t("general.results")}`));
+ assert.ok(html.includes('aria-haspopup="menu"'),"native sort/filter menu present");
+ assert.ok(!html.includes(`>${language==="fr"?"Colonnes":"Columns"}<`));
+ assert.ok(!html.includes("general.search"));
 });
 test("French generic empty copy is grammatical while explicit invitation copy retains precedence",()=>{
  const generic=render("fr",true);assert.ok(generic.includes("Aucun élément à afficher"));assert.ok(generic.includes("Les nouveaux éléments apparaîtront ici."));

@@ -36,3 +36,5 @@ export const NativeRemoteTable: ComponentType<{
   queryObject: Record<string, unknown>; onRowClick?: (row: any) => void; navigateTo?: (row: any) => string;
   emptyState?: { title?: string; message?: string };
 }>;
+
+export const CartItemsSection: ComponentType<{ cart: Record<string, any> }>;

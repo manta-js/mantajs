@@ -1,4 +1,4 @@
-import { enrichSalesContext, withSalesFilter } from "../sales-scope";
+import { enrichSalesContext, withSalesFilter, salesCompanySql } from "../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -21,6 +21,7 @@ const listSchema = z
     limit: z.coerce.number().int().min(1).max(100).default(20),
     company_id: key.optional(),
     q: z.string().trim().max(200).optional(),
+    order: z.enum(["created_at", "-created_at", "updated_at", "-updated_at"]).optional(),
   })
   .strict();
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
@@ -94,7 +95,7 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
 }
 export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
   const input = parse(
-    listSchema.pick({ offset: true, limit: true, company_id: true, q: true }),
+    listSchema.pick({ offset: true, limit: true, company_id: true, q: true, order: true }),
     req.query,
   );
   const filters: any = input.company_id ? { company_id: input.company_id } : {};
@@ -118,14 +119,36 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
     );
     filters[predicate.toString()] = [];
   }
-  const [contexts, count] = await core(req.scope).listAndCountCartContexts(
-    withSalesFilter(req.scope, filters, "owned"),
-    {
-      skip: input.offset,
-      take: input.limit,
-      order: { created_at: "DESC", id: "ASC" },
-    },
-  );
+  let contexts: any[], count: number;
+  if (input.order) {
+    // Sort the actual Cart timestamps in SQL before paging; Context timestamps
+    // describe attribution and must never impersonate a Cart's Updated value.
+    const database = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+    const selected = database("b2b_cart_context as ctx")
+      .innerJoin("cart as c", "c.id", "ctx.cart_id")
+      .whereNull("ctx.deleted_at").whereNull("c.deleted_at");
+    if (input.company_id) selected.where("ctx.company_id", input.company_id);
+    const portfolio = salesCompanySql(req.scope, "ctx.company_id");
+    if (portfolio) selected.whereRaw(portfolio.sql, portfolio.bindings as any[]);
+    if (input.q) {
+      const term = `%${input.q}%`;
+      selected.whereRaw(`(ctx.cart_id ilike ? or exists (select 1 from b2b_company company where company.id=ctx.company_id and company.deleted_at is null and company.name ilike ?) or exists (
+        select 1 from customer buyer where buyer.id=c.customer_id and buyer.deleted_at is null and (
+          buyer.email ilike ? or buyer.first_name ilike ? or buyer.last_name ilike ? or concat_ws(' ',buyer.first_name,buyer.last_name) ilike ?
+        )) or c.email ilike ?)`, [term,term,term,term,term,term,term]);
+    }
+    const [{ total }] = await selected.clone().countDistinct("ctx.id as total");
+    count = Number(total);
+    contexts = await selected.clone().select("ctx.*")
+      .orderBy(`c.${input.order.replace(/^-/, "")}`, input.order.startsWith("-") ? "desc" : "asc")
+      .orderBy("c.id", "asc").limit(input.limit).offset(input.offset);
+  } else {
+    // Retain the existing default order for callers which did not request a sort.
+    [contexts, count] = await core(req.scope).listAndCountCartContexts(
+      withSalesFilter(req.scope, filters, "owned"),
+      { skip: input.offset, take: input.limit, order: { created_at: "DESC", id: "ASC" } },
+    );
+  }
   let carts: Record<string, unknown>[] = [];
   if (contexts.length) {
     const svc = core(req.scope);

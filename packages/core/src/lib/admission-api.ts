@@ -2,6 +2,7 @@ import { invitationConflictResponse } from "./invitation-error-response";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
+import { raw } from "@medusajs/framework/mikro-orm/core";
 import { body } from "./admin";
 import { pagination } from "./context";
 import { assertGlobalAdminContext } from "./authorize-admin";
@@ -69,12 +70,28 @@ export async function acceptCompanyInvitation(req: MedusaRequest, res: MedusaRes
     throw error;
   }
 }
+const admissionListQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  offset: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).default(0),
+  q: z.string().trim().max(200).optional(),
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+  order: z.enum(["created_at", "-created_at", "updated_at", "-updated_at", "status", "-status"]).default("-created_at"),
+}).strict();
 export async function adminAdmissionRequests(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
-  const { limit, offset } = pagination(req.query);
-  const filters = req.query.status ? body(z.object({ status: z.enum(["pending", "approved", "rejected"]) }).strict(), { body: { status: req.query.status } } as MedusaRequest) : {};
-  const [rows, count] = await core(req).listAndCountAdmissionRequests(filters, { take: limit, skip: offset, order: { created_at: "DESC", id: "ASC" } });
-  return res.json({ admission_requests: rows, count, limit, offset });
+  const input = body(admissionListQuery, { body: req.query ?? {} } as MedusaRequest);
+  const filters: Record<string, unknown> = input.status ? { status: input.status } : {};
+  if (input.q) {
+    const term = `%${input.q.replace(/[\\%_]/g, "\\$&")}%`;
+    const predicate = raw(alias => `(
+      ${alias}.payload->>'legal_name' ilike ?
+      or concat_ws(' ', ${alias}.payload->'contact'->>'first_name', ${alias}.payload->'contact'->>'last_name') ilike ?
+    )`, [term, term]);
+    filters[predicate.toString()] = [];
+  }
+  const field = input.order.replace(/^-/, ""), direction = input.order.startsWith("-") ? "DESC" : "ASC";
+  const [rows, count] = await core(req).listAndCountAdmissionRequests(filters, { take: input.limit, skip: input.offset, order: { [field]: direction, id: "ASC" } });
+  return res.json({ admission_requests: rows, count, limit: input.limit, offset: input.offset });
 }
 export async function adminAdmissionRequest(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
