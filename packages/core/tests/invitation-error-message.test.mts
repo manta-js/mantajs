@@ -28,7 +28,7 @@ for(const lng of ["en","fr"] as const)test(`${lng}: only the actual pending-invi
 test("Team actions, invitation creation and the Company toast apply the tested mapper",async()=>{
  const team=await readFile(new URL("../src/admin/routes/b2b/invitations/page.tsx",import.meta.url),"utf8");
  const company=await readFile(new URL("../src/admin/routes/b2b/[id]/page.tsx",import.meta.url),"utf8");
- const creation=await readFile(new URL("../src/admin/routes/b2b/invitations/create/page.tsx",import.meta.url),"utf8");
+ const creation=await readFile(new URL("../src/admin/routes/b2b/invitations/components/invite-form.tsx",import.meta.url),"utf8");
  assert.match(team,/toast\.error\(invitationErrorMessage\(error\)\)/);
  assert.match(creation,/setFailure\(invitationErrorMessage\(error\)\)/);
  assert.match(company,/toast\.error\(invitationErrorMessage\(reason\)\)/);

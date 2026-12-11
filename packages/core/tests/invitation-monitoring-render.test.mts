@@ -63,7 +63,7 @@ test("merchant gets one native global table, six compact columns and an Invite a
 });
 test("the details audit retains issuer, latest issuer, expiry, TTL, revoker and delivery issues without actor emails", () => {
   const row = {...first,status:"revoked",revoked_at:"2026-12-19T13:20:00Z",revoker:{type:"merchant",name:null,email:"revoker@example.test"},delivery_status:"failed",delivery_attempts:3,delivery_error:"notification_provider_failed"};
-  const html = renderToStaticMarkup(React.createElement(MemoryRouter,null,React.createElement(loaded.InvitationAudit,{invitation:row})));
+  const html = renderToStaticMarkup(React.createElement(TooltipProvider,{children:React.createElement(MemoryRouter,null,React.createElement(loaded.InvitationAudit,{invitation:row}))}));
   for(const text of ["Created by","Last issued","Revoked by","Renewal Merchant","Alex Buyer","Merchant","72 hours","Attempts","3","The invitation email could not be sent.","2026-12-20T12:00:00.000Z","2026-12-18T12:00:00.000Z"]) assert.ok(html.includes(text),text);
   for(const hidden of ["alex@example.test","renewal@example.test","revoker@example.test","token_hash"]) assert.ok(!html.includes(hidden),hidden);
 });
