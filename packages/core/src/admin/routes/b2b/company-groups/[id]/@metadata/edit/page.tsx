@@ -1,2 +1,3 @@
 import { CompanyMetadataEditor } from "../../../../../../commerce/company-metadata";
-export default function CompanyGroupMetadata() { return <CompanyMetadataEditor kind="company-groups" />; }
+const Page = () => <CompanyMetadataEditor kind="company-groups" />;
+export default Page;
