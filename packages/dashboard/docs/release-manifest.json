@@ -30,12 +30,12 @@
     "docs/images/b2b.png": "eac66470695ee2f5567d30cc4f095d30b5e3fe7fb4a9dd3a2d08caa47763ec57",
     "docs/images/mixed.png": "f618ac0007612fc1ce7423248317d15759e180659980e5c013fc68b5476c6e3f",
     "docs/index.md": "2e44266fd2e7bfd14d1b4874b85e2be997c209017476e9eab3a5e6d4437399ef",
-    "docs/installation.md": "74716f2d58aef1bdc6da4e6f9f8ac0cc0dc62762c91fcaa4720ffcf00d81d900",
+    "docs/installation.md": "c0f220c55fe3458ca9487a9cdd1fbdc8f0be58bf77ce8d9803c74a6d00580987",
     "docs/manifest.json": "4154e79e186b970028b4e709d50f1966c742bbc9149de3fcf16355df370e5f5e",
     "docs/operations.md": "8f7086808124748ff5eb5fdcfd5db117e30f890de8788f9402f6075c30b76a2b",
     "docs/overview.md": "04194bd5e894496e091827121ee78a0a6954a625c3a02e096acec48fdd96de90",
     "docs/recipe-verification.json": "bc291abdc94566c7a3172f0aca32e39bad09895280806bbad663b83579242041",
-    "docs/release.md": "3789ba0a4e2c5338fe1f312999ca2931f236e069cff198a166602e304149019a",
+    "docs/release.md": "63cf0b83e0b54aa85bb3c31e3429dfcb5498ca2586d1f2724da1b1ea09109317",
     "docs/security.md": "32ac344f74852e3c1572966e17198ad3997e82b18f0b01607c3a9aebe9ecc7c8",
     "docs/use-cases.md": "d257927e29263e96a6138cdf61c72ff164e5ac00283d6211cf870c367ec3ce41",
     "llms.txt": "4ca8971553aa726fa8c100efc842126b5dd6046295d2a2b8d9eb83bbfc4b7e84",
@@ -43,7 +43,7 @@
     "upstream/ENTERPRISE-LICENSE.md": "f7f84d2626d7641f81e2817304298aa8b7930d3ad879750021be5a01dc726de9",
     "upstream/LICENSE": "cf67cc556c17e0b00dc0c74a3d71db8dec9aae98af747a2503803a640fba9bb5",
     "upstream/README.md": "e1d097058faf7c9a0a48e4f0366015f0d06725853e07796a78a2a844775e5039",
-    "upstream/dashboard.json": "a15b7162737d8408c41475dba422a90bc6aa64b315f246f518f68fba69986bad",
+    "upstream/dashboard.json": "9390a10015850dae97d6678bc188aae5c472135a86d41f8de296e52dbab02092",
     "upstream/draft-order.json": "36559596292b08c301e1092d43a54b3a8b6d6fa9d334766fbb3726aa8fb53b49"
   },
   "npmAvailabilityScope": "Build-time value; public availability is verified separately by the registry and canonical documentation."

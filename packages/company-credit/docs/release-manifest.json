@@ -8,8 +8,8 @@
   "docsUrl": "https://mantajs.com/releases/company-credit/0.1.0/r1/docs/index.md",
   "canonicalDocsUrl": "https://docs.mantajs.com/releases/company-credit/0.1.0/r1/docs/index.md",
   "distribution": "Release contents; public availability is verified separately by the registry and canonical documentation.",
-  "qualification": "Current development includes a forward migration repair. Native fresh and upgrade replay against the final packaged candidate remains pending. Final distribution, browser, cold npm and registry qualification remain separate.",
-  "qualificationStatus": "pending-current-native-replay",
+  "qualification": "Current development includes a forward migration repair. Final distribution, exact cold consumer, browser, registry/public availability and production Cloud delivery require their separate receipts.",
+  "qualificationStatus": "pending-final-reseal",
   "npmAvailability": "unverified",
   "metadataOnlyDocumentationUpdate": false,
   "files": {
@@ -24,9 +24,9 @@
     "docs/index.md": "29d0f92d3b585f7ad6991dec9238c087224279b86e847143507eae43017d0119",
     "docs/installation.md": "7b55d51dbfc45cbe0e87a11886fafb62696e645e9775e426498b2203eeed868a",
     "docs/manifest.json": "8c94a495cd29a968267598ea625137a91b396efe89042d469aee9d3bd65302e0",
-    "docs/operations.md": "e696c6d344a931812f7da7c801c0a968caf2a0914e750a8d1eab7b1636377c07",
+    "docs/operations.md": "77ce75beee735e27f52b6a23a2452c8c3f3d306a0a60aa94f9eb78a6232fff6a",
     "docs/recipe-verification.json": "d46cd37a54766a51569c293baf84ccf485af0fd2d0d06e3b8e81b6329412b7dd",
-    "docs/release.md": "4e86dfe725591c332a1e64dd9e397e590a0433789537e1aecb12093af1aefdc0",
+    "docs/release.md": "73fac492d053ef6a1c2c93948fe004c9a6e3af53d49ae91837d1d05d3202e27a",
     "docs/security.md": "88e5bd54397086298c8378a7d1ca58a5ab2d07dbf0fd48ce2eaaeb2ed41f9f12",
     "llms.txt": "3f587f343f421fe12e5696416fa225e0850674e6e9acc5de5c0d2aa84f86f052",
     "package.json": "54afc4e360adce2616f7a4f48eabd78ee669f316f0af16e8b09d3835bbbac206"

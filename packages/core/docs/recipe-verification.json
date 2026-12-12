@@ -1,16 +1,122 @@
 {
   "schema_version": 1,
-  "status": "pending",
+  "status": "passed",
   "package": "@mantajs/core",
   "version": "1.1.0",
-  "scope": "Current dev recipes restore Buyer access via a new pending invitation, authenticated Customer acceptance and a verified Company GET. Transport regression tests do not qualify native HTTP replay on the new Core.",
-  "source_before_fix": "a1e4f18a5047177820ddcb7cf3af8e98799daf25",
+  "scope": "119 public negotiation HTTP checks against an owned disposable backend with compared candidate runtime bytes and authenticated Customer-consent restoration. Not an npm cold-install, browser, registry, payment-capture or Cloud receipt.",
+  "evidence_id": "public-negotiation-recipes-20261212-9ccb",
+  "source_receipt_sha256": "52b3b905fdc92df754a02bc935d12f913a95223c1dcd35ee1c63f9a91b7be734",
+  "declared_backend_source_revision": "9ccb921717bc5010ce5280160aca480f1942b217",
+  "backend_artifact_sha256_before": "54d6da7b782c46688f6b0086f4b8fa99eee9eaf712a8c6efed54b11eb7e96e27",
+  "backend_artifact_sha256_after": "54d6da7b782c46688f6b0086f4b8fa99eee9eaf712a8c6efed54b11eb7e96e27",
+  "module_graph_sha256": "385a2562bf97432825259a0bbd77d3919d2844bcd03453852039bd68ab5e8303",
   "recipe_source_sha256": "d396f62743ee99453bf5bbb5994ce4085358d28932e164abd2c1d87ccb315043",
-  "required": "Emit/typecheck all3identical recipes, then execute real RFQ/Sales native HTTP workflows on current dev archives and update this receipt only from actual matching evidence before publication.",
+  "tested_base_archives": [
+    {
+      "package": "@mantajs/core",
+      "version": "1.1.0",
+      "sha256": "2ce1951e91d83144e993986c565d748d4d82fe09637bdcf8091fe708f2db4a03",
+      "recipe_sha256": "3b060f52b3366a914f8af41aeefc90711ef080e55f7b56023ba2488a3d00d805"
+    },
+    {
+      "package": "@mantajs/quotation",
+      "version": "1.0.1",
+      "sha256": "d32ca4a96c14e2f8c99456fefdd57c580f8c2f7c08d94a3d940b9576838cce85",
+      "recipe_sha256": "3b060f52b3366a914f8af41aeefc90711ef080e55f7b56023ba2488a3d00d805"
+    },
+    {
+      "package": "@mantajs/sales-proposals",
+      "version": "1.0.1",
+      "sha256": "a8df128cdf76ed4aac5f39745306e457f7c117c694c45fa30ccdca7ca866db91",
+      "recipe_sha256": "3b060f52b3366a914f8af41aeefc90711ef080e55f7b56023ba2488a3d00d805"
+    }
+  ],
+  "runtime_files_compared": [
+    {
+      "package": "@mantajs/core",
+      "version": "1.1.0",
+      "compiled_backend_files_compared": 991
+    },
+    {
+      "package": "@mantajs/quotation",
+      "version": "1.0.1",
+      "compiled_backend_files_compared": 8
+    },
+    {
+      "package": "@mantajs/sales-proposals",
+      "version": "1.0.1",
+      "compiled_backend_files_compared": 8
+    }
+  ],
+  "recipes": {
+    "rfq": {
+      "status": "passed",
+      "http_check_count": 69,
+      "phases": [
+        {
+          "command": "prepare",
+          "exit_code": 0
+        },
+        {
+          "command": "init",
+          "exit_code": 0
+        },
+        {
+          "command": "negotiate",
+          "exit_code": 0
+        },
+        {
+          "command": "confirm",
+          "exit_code": 0
+        },
+        {
+          "command": "revocation",
+          "exit_code": 0
+        }
+      ]
+    },
+    "sales": {
+      "status": "passed",
+      "http_check_count": 50,
+      "phases": [
+        {
+          "command": "prepare",
+          "exit_code": 0
+        },
+        {
+          "command": "init",
+          "exit_code": 0
+        },
+        {
+          "command": "negotiate",
+          "exit_code": 0
+        },
+        {
+          "command": "confirm",
+          "exit_code": 0
+        },
+        {
+          "command": "revocation",
+          "exit_code": 0
+        }
+      ]
+    }
+  },
+  "http_check_count": 119,
+  "cleanup": {
+    "fixture_memberships_restored": true,
+    "fixture_memberships_restored_count": 2,
+    "customer_consent_restoration_verified": true,
+    "quotation_settings_restored": true,
+    "admission_settings_restored": true,
+    "restored_setting_groups_count": 2
+  },
   "historical_passed_evidence": {
     "path": "history/recipe-verification.b6816e-20261211.json",
     "sha256": "c626fd2946153fb84f1a08bbf57dd3b26460d82d273a6da2ced1c453fe478ca9",
     "backend_source": "b6816eca6c6c3469d97bbcdd9650b586e83a2e34",
     "scope": "Original115 checks preserved byte-identical; not reused as current dev qualification"
-  }
+  },
+  "artifact_relation": "The hashes above identify the actually tested base archives. A documentation-only final reseal changes archive hashes; the final distribution manifest must bind the resealed archives and prove unchanged runtime and recipe bytes. Historical receipts remain historical.",
+  "release_status": "Final distribution reseal, exact cold consumer, browser, registry/public availability and production Cloud delivery qualification remain separate gates."
 }
