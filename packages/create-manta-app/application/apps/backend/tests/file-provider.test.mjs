@@ -16,7 +16,17 @@ test("local File provider defaults remain buildable without runtime URL variable
   assert.equal(module.resolve, "@medusajs/medusa/file")
   assert.equal(module.options.providers[0].resolve, "@medusajs/medusa/file-local")
   assert.equal(module.options.providers[0].id, "local")
-  assert.deepEqual(options({}), { upload_dir: "static", backend_url: "http://localhost:9000/static" })
+  assert.deepEqual(options({}), { upload_dir: "static", private_upload_dir:path.resolve(".medusa/private"), backend_url: "http://localhost:9000/static" })
+})
+test("private document files have a storage root outside the public directory", () => {
+  const value=options({})
+  assert.equal(value.private_upload_dir,path.resolve(".medusa/private"))
+  assert.notEqual(value.private_upload_dir,path.resolve(value.upload_dir))
+})
+test("private storage refuses the public directory and paths nested in it", () => {
+  for(const value of ["static","static/private"]){
+    assert.throws(()=>options({STARTER_PRIVATE_UPLOAD_DIR:value}),/private.*public|public.*private/i)
+  }
 })
 test("local uploads use each configured backend origin and preserve its actual port", () => {
   for (const origin of ["http://127.0.0.1:39101", "http://localhost:39102/", "https://shop.example.test"]) {
