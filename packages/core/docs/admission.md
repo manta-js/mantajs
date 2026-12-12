@@ -114,9 +114,21 @@ separate contracts. Default Admin buyer additions always require an acceptance U
 Configure native email transport separately;
 links may be deliberately shared privately while email delivery stays off.
 
-Core uses native `Modules.NOTIFICATION.createNotifications`, **channel `email`**, template **`manta-company-invitation`**, with `to` and data `{invitation_id,company_id,expires_at}`. Configure your native email provider before enabling. Core renders the React Email invitation into native `content.subject` and `content.html`; applications do not need to implement this template ID themselves. The application supplies a native email transport: use the configured Medusa Cloud provider or explicitly register the optional `@mantajs/core/notification-resend` export with its `api_key`, `from` and email channel. Core does not auto-register a transport, enable delivery, or install a second SMTP service. Use a local capture provider in integration recipes and keep sends disabled in fixtures unless that provider is configured. Provider configuration, rendered-content checks and local capture do not qualify real email delivery or inbox receipt. No new live email qualification is claimed here.
+Core uses native `Modules.NOTIFICATION.createNotifications`, **channel `email`**, template **`manta-company-invitation`**, with `to`, rendered **`content.subject`** and **`content.html`**, and exactly **`data:{invitation_id,company_id,expires_at}`**. The private invitation URL is in transient rendered content and the issuance response, never `data.invitation_url` or another persisted Notification data field. Applications do not implement this template ID themselves. Native Notification 2.23.1 stores delivery metadata but has no content column; restrict notification recipient/data access and retention.
 
-Invitation creation or rotation commits before notification delivery. Company application approval does not invoke notification delivery. `not_sent/notifications_disabled` means the merchant must copy a configured link or enable and retry; it is not an email success. Provider failure is reported as `failed/notification_provider_failed` and does not erase the Company or invitation. The private link appears only in the rendered email content and the transient issuance response, never in persisted Notification data. Native Notification 2.23.1 stores delivery metadata but has no content column; restrict notification recipient and delivery-data access and retention. Do not promise exactly-once email delivery. Each retry invalidates previous tokens, including previously delivered links.
+On Medusa Cloud, leave email providers unconfigured for automatic Medusa Emails. Do not register a replacement Cloud provider. Outside Cloud, explicitly register optional `@mantajs/core/notification-resend`; the generated CLI backend does so only with both `RESEND_API_KEY` and `RESEND_FROM_EMAIL`. A partial pair fails startup. Core itself does not register a transport or enable delivery. `MANTA_EMAIL_FROM` optionally supplies the permitted verified-domain Cloud sender; it never selects Resend. See [deployment prerequisites](#cloud-and-resend-deployment-prerequisites). Use capture or mocked transports for local qualification; they do not prove a real Cloud deployment, external delivery or inbox receipt.
+
+Invitation creation or rotation commits before delivery. An invitation remains `pending` until the matching authenticated Customer explicitly accepts, independently of delivery status. Self-submitted application approval is a separate consented flow: it activates the recorded applicant and does not send an invitation. `not_sent/notifications_disabled` means email was not sent; the configured current link may be shared privately.
+
+Delivery failures are nonfatal to invitation creation and retain its current manual link:
+
+| `delivery_error` | Failure phase |
+| --- | --- |
+| `sender_configuration_invalid` | Invalid `MANTA_EMAIL_FROM`; no native notification call. |
+| `notification_preparation_failed` | Company lookup, rendering or notification service resolution failed before dispatch. |
+| `notification_provider_failed` | The native `createNotifications` call failed. |
+
+Only stable status/code is recorded, never a raw exception, token or URL in `delivery_error`. Correct the cause and renew through Core when sending again: renewal rotates the secret/expiry and invalidates the previous link, even if it was delivered. Do not promise exactly-once email delivery or use a native template/data-only retry to reconstruct the transient content.
 
 Delivery recording locks the Company and invitation and compares the token generation before updating status or incrementing attempts. A late provider result for an older rotated token cannot overwrite the current invitation's delivery state. If rotation overtakes delivery, the HTTP response is409 and withholds the stale private link; refresh the invitation before sharing it.
 
@@ -169,7 +181,6 @@ are never exposed by the Company notice projection. There is no global exactly-o
 or inbox-delivery guarantee. Store invitation acceptance does not send this Admin
 added notice a second time. Documentation and review fixtures must not send real SMTP.
 
-
 ## Admin members and invitation history
 
 On a Company page, Buyers lists only persisted active Buyer memberships. A pending email invitation never creates a row there, even when its recipient already has a native account. An accepted historical invitation does not keep a revoked membership in the current member directory. Revocation removes access and the current member row, while invitation history and the native Customer remain preserved. Existing privileged or migrated access is not retrospectively relabelled as accepted consent.
@@ -183,7 +194,6 @@ The Invitations section on the Company page owns its Invite action and opens eac
 On [Medusa Cloud](https://docs.medusajs.com/cloud/emails), leave email providers unconfigured to use automatic Medusa Emails. Cloud accepts the rendered content; it is unavailable in local development. Without a verified sender domain, Cloud restricts recipients to organization members. Configure and verify a sender domain for external recipients; documentation support is not proof of a deployed Cloud delivery.
 
 Outside Cloud, optionally configure the native provider exported at `@mantajs/core/notification-resend` on `@medusajs/medusa/notification`, with id `manta-resend` and options `{channels:["email"],api_key:process.env.RESEND_API_KEY,from:process.env.RESEND_FROM_EMAIL}`. The CLI backend registers this provider only when both environment values are explicit; partial configuration fails at startup. Verify your Resend sender/domain and authorize a test recipient before sending. It uses the official Resend HTTPS API without requiring an extra SDK package and binds retries to the native notification ID. See the [official integration prerequisites](https://docs.medusajs.com/resources/integrations/guides/resend).
-
 
 For Cloud external recipients, verify the sender domain and set `MANTA_EMAIL_FROM` to a permitted address on that domain (for example your application's sender address). Core passes it as native notification `from`; this variable never selects Resend. Without it, Cloud uses its default organization sender, with the organization-member recipient restriction. When using Resend, `RESEND_FROM_EMAIL` configures that provider's sender instead. No external address or sender is seeded by the generator.
 
