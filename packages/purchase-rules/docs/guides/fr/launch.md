@@ -2,7 +2,7 @@
 
 Candidat non publié. Archive finale, graphe de dépendances, recette native/navigateur et disponibilité npm attendent le rescellement final. Les anciens reçus ne qualifient pas ces octets.
 
-La quantité minimale agrège toutes les variantes d’un produit ; le montant minimal porte sur les marchandises du panier entreprise, hors taxes, livraison et crédits. Les listes applicables retiennent la plus petite valeur explicite.
+Le lot de quantité est contrôlé séparément pour chaque variante, sans arrondi ni mélange de variantes ; le montant minimal porte sur les marchandises du panier entreprise, hors taxes, livraison et crédits. Les listes applicables retiennent la plus petite valeur explicite.
 
 Purchase s’enregistre par son chargeur de workflows ; ajoutez son plugin Medusa une seule fois. Ses réglages restent dans le plugin.
 

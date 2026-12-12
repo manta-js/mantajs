@@ -401,3 +401,18 @@ test("amount rules reject a variant dimension without changing amount semantics"
   const {actor_id,...body}=input;
   assert.equal(writeRuleSchema.safeParse({...body,kind:"amount",product_id:null,currency_code:"eur",variant_id:"va"}).success,false);
 });
+
+
+test("public mutation and checkout hooks both refuse a nonmultiple final quantity",async()=>{
+  const {scope}=fixture();await writeRule(scope,{...input,value:"2"});
+  for(const operation of ["cart.items.update","cart.complete"]) {
+    await assert.rejects(()=>purchaseRulesExtension().validatePurchase!({operation,commerce_type:"b2b",company_id:"co_a",cart_id:"cart_a",items:[{variant_id:"va",quantity:3}],proposed_items:[{variant_id:"va",quantity:2}]} as any,{container:scope}),/multiple of 2/);
+  }
+});
+test("legacy product request keys replay after nullable variant migration",async()=>{
+  const {scope,rows,state}=fixture();const first=await writeRule(scope,input);
+  // Represents an old persisted row after ADD COLUMN: variant_id is null.
+  rows[0].variant_id=null;state.targetDeleted=true;
+  const replay=await writeRule(scope,{...input,variant_id:null});
+  assert.equal(replay.id,first.id);assert.equal(replay.fingerprint,first.fingerprint);assert.equal(rows.length,1);
+});
