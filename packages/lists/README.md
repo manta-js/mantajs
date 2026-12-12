@@ -1,0 +1,15 @@
+# @mantajs/lists (DEV)
+
+Medusa 2.23.1 / Manta Core ^1.1.0 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
+
+Lists hold variant references and quantities only. Personal lists belong to one Customer; Company lists are shared by its currently active Buyers. Published merchant templates can be copied independently or added directly to a cart. No public links exist.
+
+Store API requires native authenticated Customers. Personal requests explicitly include `?context=personal`; Company requests use `/store/b2b/companies/:company_id/lists`. Collection GET/POST; `/:id` GET/POST/DELETE; `/:id/items` POST (`variant_id`, `quantity`); `/:id/items/:item_id` POST (`quantity`)/DELETE; `/:id/copy` POST (`title`); `/:id/cart` POST (`cart_id`, optional distinct `item_ids`). An omitted selection transfers every line. Published templates appear at `/store/list-templates` or Company `/list-templates` and can use the same detail/copy/cart routes by ID.
+
+Cart transfer sends variant/quantity to the native batch workflow, refreshing prices, inventory and purchase policies. Errors reject the batch; no partial success is reported. The destination must match the explicit context and publishable sales channel. A source list is unchanged by cart operations.
+
+Admin routes `/admin/lists` and `/admin/lists/:id` expose all scopes under native unscoped `store:read`/`store:update` policies. Creation accepts `scope`, `title`, corresponding `customer_id`/`company_id`, optional `published` (templates only). Detail POST accepts title/publication. Admin items routes mirror Store item writes. `/admin/lists/settings` GET/POST accepts `enabled`, `personal_enabled`, `company_enabled`, `templates_enabled`. Disabled usages retain data and block Store access.
+
+Lists may contain unavailable/deleted variants; add-to-cart reevaluates them and reports the native failure. Unique active variant per list; quantity is a positive integer up to 10000. List detail loads all lines; cart batches accept at most 200 lines. Collection pagination uses `limit` (1..100, default 50) and `offset`.
+
+DEV only. No UI, publication, deployment or connected runtime qualification is claimed by this package.
