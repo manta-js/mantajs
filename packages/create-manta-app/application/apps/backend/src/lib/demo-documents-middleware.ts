@@ -1,5 +1,6 @@
 import { authenticate } from "@medusajs/framework/http"
 import type { MiddlewareRoute } from "@medusajs/framework/http"
+import { MedusaError } from "@medusajs/framework/utils"
 import { companyCatalogMiddlewares } from "@mantajs/core/lib/company-catalog"
 
 const companyPath = "/store/b2b/companies/:company_id/documents"
@@ -17,7 +18,9 @@ export const demoDocumentMiddlewares: MiddlewareRoute[] = [
     matcher: lineSheetPath, method: ["POST"], middlewares: [
       (req, _res, next) => {
         // Client cannot replace fields or restrict the export to its first UI page.
-        req.query.fields = "id,title,variants.id,variants.title,variants.sku,variants.calculated_price.*"
+        if (Object.keys(req.query).some(key => !["region_id", "sales_channel_id"].includes(key)))
+          throw new MedusaError(MedusaError.Types.INVALID_DATA, "Line sheet accepts only region_id and sales_channel_id query parameters")
+        req.query.fields = "id,title,type_id,variants.id,variants.title,variants.sku,variants.calculated_price.*"
         req.query.limit = "100"
         req.query.offset = "0"
         next()
