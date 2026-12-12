@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateFrontendReactGraph} from '../src/project.mjs';
+const frontend={dependencies:{react:'19.3.1','react-dom':'19.3.1'},devDependencies:{'@types/react':'19.3.3','@types/react-dom':'19.3.0'}};
+const aligned=()=>({packages:Object.fromEntries(Object.entries({...frontend.dependencies,...frontend.devDependencies}).map(([name,version])=>['node_modules/'+name,{version}]))});
+test('one root React runtime and type identity matches all four direct pins',()=>assert.doesNotThrow(()=>validateFrontendReactGraph(aligned(),frontend)));
+test('rejects d230 mixed runtime identities even when a native lock dry-run accepts them',()=>{const lock=aligned();lock.packages['apps/storefront/node_modules/react-dom']={version:'19.0.5'};assert.throws(()=>validateFrontendReactGraph(lock,frontend),/Frontend react-dom requires one qualified root identity/);});
+test('rejects d230 nested React types responsible for incompatible JSX keys and refs',()=>{const lock=aligned();lock.packages['apps/storefront/node_modules/@types/react']={version:'19.3.0'};assert.throws(()=>validateFrontendReactGraph(lock,frontend),/Frontend @types\/react requires one qualified root identity/);});
+test('rejects a single root identity that disagrees with the declared exact frontend pin',()=>{const lock=aligned();lock.packages['node_modules/@types/react'].version='19.3.0';assert.throws(()=>validateFrontendReactGraph(lock,frontend),/Frontend @types\/react requires one qualified root identity/);});
+test('backend-only creation ignores storefront identities',()=>{const lock=aligned();lock.packages['apps/storefront/node_modules/react']={version:'19.0.5'};assert.doesNotThrow(()=>validateFrontendReactGraph(lock,frontend,{storefront:false}));});

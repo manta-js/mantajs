@@ -60,6 +60,17 @@ export async function checkPackages(options) {
     if(!stat.isFile()) throw new Error('Local package archive must be a regular file.');
   }
 }
+export function validateFrontendReactGraph(lock,frontend,{storefront=true}={}) {
+ if(storefront===false)return;
+ const direct={...frontend.dependencies,...frontend.devDependencies};
+ for(const name of ['react','react-dom','@types/react','@types/react-dom']) {
+  if(direct[name]===undefined)continue;
+  const pin=direct[name];
+  const entries=Object.entries(lock.packages??{}).filter(([location])=>location.endsWith('node_modules/'+name));
+  if(!/^\d+\.\d+\.\d+$/.test(pin)||entries.length!==1||entries[0][0]!==`node_modules/${name}`||entries[0][1].version!==pin)
+   throw new Error(`Frontend ${name} requires one qualified root identity matching its exact pin ${pin}; regenerate and qualify the composition lock before creating the project.`);
+ }
+}
 export async function planProject(options) {
  const backend=JSON.parse(await readFile(path.join(getBackendDirectory(options.template),'package.json'),'utf8'));
  backend.dependencies ||= {};
@@ -69,6 +80,7 @@ export async function planProject(options) {
  if(options.packagesDir){try{releaseLock=JSON.parse(await readFile(path.join(options.template,'locks',lockName(options)),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}}
  if(releaseLock&&!isDeepStrictEqual(releaseLock.packages?.['apps/backend']?.dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
  if(releaseLock){
+  if(options.storefront!==false)validateFrontendReactGraph(releaseLock,JSON.parse(await readFile(path.join(getStorefrontDirectory(options.template),'package.json'),'utf8')));
   // Matching names/versions are insufficient: rebuilt local candidates can have
   // different bytes. Refuse stale/missing lock integrity before creating a DB.
   for(const [name,version]of Object.entries(selectedVersions(options))){
