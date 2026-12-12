@@ -5,6 +5,13 @@ repository variable `SUITE_NPM_RELEASE_ENABLED` is unset/false by default. A Git
 push does **not** configure npm permissions, trusted publishers or this variable.
 No current package/version is republished to test the workflow.
 
+Activation and source promotion remain blocked by the publication-tool dependency
+audit: genuine npm 11.21.3 and latest npm 12.2.3 both reported 22 high and 6 moderate
+advisories in their native bundles on 12 December 2026. The original Node 24.14.1 /
+npm 11.21.3 pins remain unchanged pending a qualified upstream toolchain; no manual
+npm dependency patch or audit-threshold exception is applied. These are tool-bundle
+findings, separate from the exact distributed Manta runtime consumer audits.
+
 ## Operator contract
 
 1. Qualify the exact TARs in Factory, including a fresh consumer, runtime,
@@ -43,13 +50,17 @@ A main push changing `release/plan.json`, or a dispatch on main, validates the
 plan. An absent/disabled plan is a successful no-op. Prepare pins the native npm toolchain (including its shipped semver7.8.6); no project dependency installation occurs. Prepare uses read-only GitHub
 API calls, downloads bounded qualified assets, inspects native TARs, and compares
 all seven CLI vendor TARs against the six workspace archives plus external Bank.
-It checks documentation timing, all required qualification fields and dependency
+It checks the declared documentation timestamp and equality with the operator attestation, all required qualification fields and dependency
 audits younger than 24h. No project dependency installation or product lifecycle runs. Internal dependency and peer ranges are checked using that exact native npm semver tooling. The hashed TAR buffer is interpreted via stdin; only regular files/directories are admitted, without filesystem extraction.
 
 Publish independently repeats prepare with the exact same plan digest. It checks
 Bank's already-public exact archive first, then Core before dependent workspaces,
 CLI last. Existing npm version + identical SRI, SHA256, bytes and dist-tag is a
 verified skip; any mismatch stops. It never retags an existing version or overwrites versions. New publication advances its requested tag only after an exact native SemVer guard refuses equal/newer current tags before the intention and immediately before native publish. This is not a registry CAS: a separate manual publisher can race; release ownership must remain exclusive.
+
+Native toolchain, static-auth and OIDC/runner preconditions are checked before any
+intention is written. Known workspace/Bank repository metadata in the exact TAR
+must match its publisher before provenance publication.
 
 Before each new native `npm publish <exact.tgz> --ignore-scripts --provenance`,
 the workflow appends an immutable intention asset and downloads it again. Its
@@ -65,8 +76,11 @@ including native calls and transport. This is not a promised npm visibility time
 
 A previous intention with an invisible version, a 202/security-processing delay,
 DNS failure or interrupted invocation stays pending/uncertain. A rerun may confirm
-public identical bytes but cannot invoke publish a second time. An operator must
-reconcile an actually rejected or uncertain version separately; the workflow has
+public identical bytes but cannot invoke publish a second time. A named release owner must
+reconcile an actually rejected or uncertain version separately, recording the
+registry observations and either a freshly qualified new version or an explicitly
+authorised manual continuation of the same version. Never delete the old draft or
+its intention to bypass the barrier; the workflow has
 no automatic reset, retry-publish, force or version-renaming escape hatch.
 
 GitHub API asset redirects are limited to its two official asset CDN hosts, HTTPS,

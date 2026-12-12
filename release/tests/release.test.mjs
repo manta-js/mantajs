@@ -6,11 +6,11 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {validatePlan, verifyArchive, verifyVendorSet, verifySuiteRelationships, boundedRequest, hash, WORKSPACES,npmSemver} from '../prepare-suite.mjs';
-import {reconcilePackage,stateStore,assertTagAdvance,READBACK_POLLS} from '../publish-suite.mjs';
+import {reconcilePackage,stateStore,assertTagAdvance,READBACK_POLLS,validatePublisherEnvironment} from '../publish-suite.mjs';
 const sha='a'.repeat(40), tree='b'.repeat(40), digest='c'.repeat(64), now=Date.parse('2026-12-12T12:00:00Z');
 function fixture(){
  const packages=Object.entries(WORKSPACES).map(([name,workspace],index)=>({name,workspace,version:'1.0.0',sourceTree:tree,sourceCommit:sha,filename:name.replace('@','').replace('/','-')+'.tgz',assetId:23+index,bytes:1024,sha256:digest,integrity:'sha512-'+Buffer.alloc(64).toString('base64'),tag:'latest'}));
- const plan={schemaVersion:1,enabled:true,releaseId:123,releaseTag:'suite-qualified-1',sourceCommit:sha,repository:'manta-js/mantajs',qualification:{assetId:12,sha256:digest},documentation:{preparedAt:'2026-12-12T10:00:00Z',branch:'docs/prepared-1',baseCommit:sha,coverageSha256:digest,diffSha256:digest,owner:'release-owner'},packages,external:[{name:'@mantajs/bank-transfer',version:'1.0.0',integrity:'sha512-'+Buffer.alloc(64).toString('base64'),sha256:digest,qualificationSha256:digest,sourceRepository:'manta-js/medusa-payment-bank-transfer',sourceCommit:sha,sourceTree:tree}]};
+ const plan={schemaVersion:1,enabled:true,releaseId:123,releaseTag:'suite-qualified-1',sourceCommit:sha,repository:'manta-js/mantajs',qualification:{assetId:12,sha256:digest},documentation:{preparedAt:'2026-12-12T10:00:00Z',branch:'docs/prepared-1',baseCommit:sha,coverageSha256:digest,diffSha256:digest,owner:'release-owner'},packages,external:[{name:'@mantajs/bank-transfer',version:'1.0.0',integrity:'sha512-'+Buffer.alloc(64).toString('base64'),sha256:digest,qualificationSha256:digest,sourceRepository:'manta-js/medusa-plugin-bank-transfer',sourceCommit:sha,sourceTree:tree}]};
  const attestation={schemaVersion:1,sourceCommit:sha,status:'qualified',sanitized:true,qualification:{sha256:digest,checkedAt:'2026-12-12T11:00:00Z',reviewer:'qualified-reviewer'},documentation:plan.documentation,packages:packages.map(p=>({name:p.name,version:p.version,sha256:p.sha256,integrity:p.integrity,sourceCommit:p.sourceCommit,sourceTree:p.sourceTree,checks:{types:'passed',quality:'passed',tests:'passed',build:'passed',distribution:'passed',licenses:'passed',privacy:'passed'},audit:{checkedAt:'2026-12-12T11:00:00Z',expiresAt:'2026-12-13T11:00:00Z',high:0,critical:0,scope:'runtime-and-application-peers-and-bundled'}})),external:plan.external};
  const context={now,head:sha,rootPackage:{private:true,workspaces:Object.values(WORKSPACES)},gitTree:()=>tree,isAncestor:()=>true,commitTime:()=>Date.parse('2026-12-12T10:30:00Z'),packageManifest:p=>({name:packages.find(x=>x.workspace===p).name,version:'1.0.0',private:false})};
  return {plan,attestation,context};
@@ -28,7 +28,7 @@ test('public attestation is allowlisted; no private paths, tokens, arbitrary fie
 });
 test('authentic native TAR inspection compares bytes/SRI/name/version and refuses altered bytes',async()=>{
  const d=await mkdtemp(join(tmpdir(),'suite-tar-'));try{
-  await mkdir(join(d,'package'));await writeFile(join(d,'package/package.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0'}));await writeFile(join(d,'package/index.js'),'export const publicValue=1;');
+  await mkdir(join(d,'package'));await writeFile(join(d,'package/package.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0',repository:{url:'git+https://github.com/manta-js/mantajs.git',directory:'packages/core'}}));await writeFile(join(d,'package/index.js'),'export const publicValue=1;');
   execFileSync('tar',['-czf',join(d,'archive.tgz'),'-C',d,'package']);const b=await readFile(join(d,'archive.tgz'));const p={name:'@mantajs/core',version:'1.0.0',bytes:b.length,sha256:hash(b),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')};
   assert.equal(verifyArchive(join(d,'archive.tgz'),p).name,p.name);assert.throws(()=>verifyArchive(join(d,'archive.tgz'),{...p,sha256:digest}));assert.throws(()=>verifyArchive(join(d,'archive.tgz'),{...p,name:'wrong'}));
  }finally{await rm(d,{recursive:true,force:true});}
@@ -95,10 +95,19 @@ test('archived dependency and peer ranges are independently checked against sele
  assert.equal(verifySuiteRelationships([core,q],[]).edges,2);assert.throws(()=>verifySuiteRelationships([core,{...q,dependencies:{'@mantajs/core':'>=2.0.0'}}],[]));assert.throws(()=>verifySuiteRelationships([core,{...q,peerDependencies:{'@mantajs/core':'>=2.0.0'}}],[]));
 });
 test('archive package manifest must be a regular file, not a symlink',async()=>{
- const d=await mkdtemp(join(tmpdir(),'suite-link-'));try{await mkdir(join(d,'package'));await writeFile(join(d,'package/manifest.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0'}));await symlink('manifest.json',join(d,'package/package.json'));execFileSync('tar',['-czf',join(d,'link.tgz'),'-C',d,'package']);const b=await readFile(join(d,'link.tgz'));assert.throws(()=>verifyArchive(join(d,'link.tgz'),{name:'@mantajs/core',version:'1.0.0',bytes:b.length,sha256:hash(b),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')}),/regular|director/);}finally{await rm(d,{recursive:true,force:true});}
+ const d=await mkdtemp(join(tmpdir(),'suite-link-'));try{await mkdir(join(d,'package'));await writeFile(join(d,'package/manifest.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0',repository:{url:'git+https://github.com/manta-js/mantajs.git',directory:'packages/core'}}));await symlink('manifest.json',join(d,'package/package.json'));execFileSync('tar',['-czf',join(d,'link.tgz'),'-C',d,'package']);const b=await readFile(join(d,'link.tgz'));assert.throws(()=>verifyArchive(join(d,'link.tgz'),{name:'@mantajs/core',version:'1.0.0',bytes:b.length,sha256:hash(b),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')}),/regular|director/);}finally{await rm(d,{recursive:true,force:true});}
 });
 
 test('default readback tolerates twenty minutes of polling then stays pending without republishing',async()=>{
  const s=scenario();delete s.deps.polls;let reads=0,waited=0;s.deps.lookup=async()=>{reads++;return null;};s.deps.sleep=async ms=>{waited+=ms;};
  await assert.rejects(reconcilePackage(s.record,s.deps),/pending\/uncertain/);assert.equal(reads,1+READBACK_POLLS);assert.equal(waited,20*60*1000);assert.equal(s.events.filter(e=>e==='publish').length,1);assert.ok(s.state.intent);
+});
+
+test('native OIDC/static-auth preconditions fail before any durable intention or polling',async()=>{
+ const s=scenario();s.deps.beforeIntent=async()=>validatePublisherEnvironment({},'11.21.3');await assert.rejects(reconcilePackage(s.record,s.deps),/OIDC/);assert.deepEqual(s.events,[]);assert.equal(s.state.intent,null);
+ const valid={ACTIONS_ID_TOKEN_REQUEST_URL:'https://fixture.invalid/token',ACTIONS_ID_TOKEN_REQUEST_TOKEN:'fixture-only',GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted'};validatePublisherEnvironment(valid,'11.21.3');assert.throws(()=>validatePublisherEnvironment({...valid,NPM_TOKEN:'fixture-only'},'11.21.3'),/Static/);assert.throws(()=>validatePublisherEnvironment(valid,'old'),/toolchain/);
+});
+
+test('TAR provenance repository metadata must match its known publisher',async()=>{
+ const d=await mkdtemp(join(tmpdir(),'suite-repository-'));try{await mkdir(join(d,'package'));for(const repository of [undefined,{url:'https://github.com/manta-js/foreign.git'},'https://github.com/manta-js/mantajs.git']){await writeFile(join(d,'package/package.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0',repository}));execFileSync('tar',['-czf',join(d,'candidate.tgz'),'-C',d,'package']);const b=await readFile(join(d,'candidate.tgz')),record={name:'@mantajs/core',version:'1.0.0',bytes:b.length,sha256:hash(b),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')};if(typeof repository==='string')assert.equal(verifyArchive(join(d,'candidate.tgz'),record).name,record.name);else assert.throws(()=>verifyArchive(join(d,'candidate.tgz'),record),/repository/);}}finally{await rm(d,{recursive:true,force:true});}
 });
