@@ -1,12 +1,12 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {preparePlacement,completePlacement,compensatePlacement,requestApproval,decideApproval,periodOf,amount} from "../src/lib/flow";
+import {preparePlacement,completePlacement,compensatePlacement,requestApproval,decideApproval,periodOf,amount,canPlace} from "../src/lib/flow";
 import type {ApprovalPort,Policy,Budget,Reservation,Approval,Outbox,Placement} from "../src/lib/types";
 function harness(limit="0") {
  let seq=0;let budget:Budget={id:"budget",company_id:"A",buyer_id:"buyer",currency_code:"eur",period:"2026-12-01T00:00:00.000Z",reserved:"0",committed:"0"};
  const policy:Policy={id:"policy",company_id:"A",buyer_id:"buyer",currency_code:"eur",limit,version:1};
  const reservations=new Map<string,Reservation>();const approvals=new Map<string,Approval>();const events=new Map<string,Outbox>();
- const port:ApprovalPort={policy:async()=>({...policy}),budget:async()=>({...budget}),saveBudget:async v=>{budget={...v};},reservation:async key=>[...reservations.values()].find(x=>x.idempotency_key===key),reservationById:async id=>reservations.get(id),saveReservation:async v=>{reservations.set(v.id,{...v});},approval:async id=>approvals.get(id),cartApproval:async cart=>[...approvals.values()].find(x=>x.cart_id===cart && ["pending","approved"].includes(x.status) && !x.consumed_order_id),saveApproval:async v=>{approvals.set(v.id,{...v});},outbox:async v=>{events.set(v.id,{...v});},id:()=>`id${++seq}`};
+ const port:ApprovalPort={policy:async()=>({...policy}),budget:async()=>({...budget}),saveBudget:async v=>{budget={...v};},reservation:async key=>[...reservations.values()].find(x=>x.idempotency_key===key),reservationById:async id=>reservations.get(id),reservationForSnapshot:async hash=>[...reservations.values()].find(x=>x.snapshot_hash===hash && x.status!=="released"),saveReservation:async v=>{reservations.set(v.id,{...v});},approval:async id=>approvals.get(id),cartApproval:async cart=>[...approvals.values()].find(x=>x.cart_id===cart && ["pending","approved"].includes(x.status) && !x.consumed_order_id),saveApproval:async v=>{approvals.set(v.id,{...v});},outbox:async v=>{events.set(v.id,{...v});},id:()=>`id${++seq}`};
  return {port,policy,reservations,approvals,events,budget:()=>budget};
 }
 const input:Placement={company_id:"A",buyer_id:"buyer",customer_id:"customer",role:"employee",cart_id:"cart",currency_code:"eur",amount:"10",snapshot:{items:[{id:"item",quantity:1}],total:"10"},snapshot_hash:"hash1",idempotency_key:"place1"};
@@ -26,3 +26,5 @@ test("Employee cannot decide another request, rejection never authorizes checkou
 test("pending locks checkout even when quota subsequently increases",async()=>{const h=harness();await requestApproval(h.port,input);h.policy.limit="100";await assert.rejects(preparePlacement(h.port,input));});
 test("zero total still has no autonomy when monthly limit is zero",async()=>{const h=harness();await assert.rejects(preparePlacement(h.port,{...input,amount:"0"}));});
 test("approval is bound to requester, currency, amount and cart",async()=>{const h=harness();const r=await requestApproval(h.port,input);await decideApproval(h.port,{id:r.id,actor:{company_id:"A",buyer_id:"admin",customer_id:"admin",role:"admin"},status:"approved"});for(const changed of [{cart_id:"other"},{amount:"11"},{customer_id:"other"},{currency_code:"usd"}])await assert.rejects(preparePlacement(h.port,{...input,...changed,approval_id:r.id}));});
+
+test("read-only Employee preflight admits recovery of its already held exact candidate",async()=>{const h=harness("10");await preparePlacement(h.port,input);assert.equal(await canPlace(h.port,{...input,idempotency_key:"native-recovery"}),true);assert.equal(h.budget().reserved,"10");assert.equal(await canPlace(h.port,{...input,snapshot_hash:"changed",idempotency_key:"other"}),false);});

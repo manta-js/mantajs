@@ -40,7 +40,7 @@ async function permitted(port:ApprovalPort,input:Placement,policy:Policy,budget:
 export async function canPlace(port:ApprovalPort,input:Placement):Promise<boolean> {
  if(input.role==="admin")return true;
  try {const policy=await port.policy(),budget=await port.budget();scope(input,policy,budget);
- const previous=await port.reservation(input.idempotency_key);
+ const previous=await port.reservation(input.idempotency_key)??await port.reservationForSnapshot(input.snapshot_hash);
  if(previous && previous.status!=="released")return previous.budget_id===budget.id && previous.snapshot_hash===input.snapshot_hash && amount(previous.amount)===amount(input.amount) && previous.approval_id===(input.approval_id??null);
  await permitted(port,input,policy,budget,previous);return true;}catch{return false;}
 }
@@ -70,9 +70,9 @@ export async function compensatePlacement(port:ApprovalPort,receipt:Receipt):Pro
 export async function requestApproval(port:ApprovalPort,input:Placement):Promise<Approval> {
  const policy=await port.policy(),budget=await port.budget();scope(input,policy,budget);
  if(input.role!=="employee")throw new Error("Company Admin buys without approval");
- const id=`appr_${createHash("sha256").update(JSON.stringify([input.company_id,input.buyer_id,input.cart_id,input.snapshot_hash,input.amount,input.currency_code,budget.period,policy.version])).digest("hex").slice(0,32)}`;
+ const id=`appr_${createHash("sha256").update(JSON.stringify([input.company_id,input.buyer_id,input.cart_id,input.snapshot_hash,decimal(amount(input.amount)),input.currency_code,budget.period,policy.version])).digest("hex").slice(0,32)}`;
  const existing=await port.approval(id);if(existing)return existing;
- const approval:Approval={id,company_id:input.company_id,buyer_id:input.buyer_id,customer_id:input.customer_id,cart_id:input.cart_id,currency_code:input.currency_code,amount:decimal(amount(input.amount)),snapshot:input.snapshot,snapshot_hash:input.snapshot_hash,period:budget.period,policy_version:policy.version,status:"pending",type:"admin",handled_by:null,reservation_id:null,consumed_order_id:null};
+ const approval:Approval={id,company_id:input.company_id,buyer_id:input.buyer_id,customer_id:input.customer_id,cart_id:input.cart_id,currency_code:input.currency_code,amount:decimal(amount(input.amount)),snapshot:input.snapshot,snapshot_hash:input.snapshot_hash,period:budget.period,policy_version:policy.version,status:"pending",type:"admin",handled_by:null,handled_at:null,invalidated_by:null,invalidated_at:null,reservation_id:null,consumed_order_id:null};
  await port.saveApproval(approval);await port.outbox({id:`${id}:pending`,event:"approval.pending",approval_id:id,company_id:input.company_id,buyer_id:input.buyer_id,status:"pending"});return approval;
 }
 export async function decideApproval(port:ApprovalPort,input:{id:string;actor:Actor;status:"approved"|"rejected"}):Promise<Approval> {
@@ -83,6 +83,6 @@ export async function decideApproval(port:ApprovalPort,input:{id:string;actor:Ac
  if(approval.status!=="pending")throw new Error("Approval already decided");
  const policy=await port.policy(),budget=await port.budget();
  if(approval.period!==budget.period || approval.policy_version!==policy.version)throw new Error("Approval policy or period changed");
- const updated={...approval,status:input.status,handled_by:input.actor.buyer_id};
+ const updated={...approval,status:input.status,handled_by:input.actor.buyer_id,handled_at:new Date().toISOString()};
  await port.saveApproval(updated);await port.outbox({id:`${approval.id}:${input.status}`,event:`approval.${input.status}`,approval_id:approval.id,company_id:approval.company_id,buyer_id:approval.buyer_id,status:"pending"});return updated;
 }

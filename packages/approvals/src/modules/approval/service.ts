@@ -54,7 +54,9 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
  @InjectTransactionManager()
  protected async setLimit_(input:{company_id:string;buyer_id:string;currency_code:string;limit:string},@MedusaContext() context:Ctx={}) {
   if(!/^[a-z]{3}$/.test(input.currency_code))throw new MedusaError(MedusaError.Types.INVALID_DATA,"Currency required");
-  const limit=decimal(amount(input.limit)),id=`apolicy_${key([input.company_id,input.buyer_id,input.currency_code])}`;
+  let limit:string;
+  try {limit=decimal(amount(input.limit));}catch {throw new MedusaError(MedusaError.Types.INVALID_DATA,"Invalid exact monthly limit");}
+  const id=`apolicy_${key([input.company_id,input.buyer_id,input.currency_code])}`;
   // Policy and budget lock order is consistent with every placement transaction.
   await context.transactionManager!.execute(`select pg_advisory_xact_lock(hashtextextended(?,0))`,[id]);
   await context.transactionManager!.execute(`insert into approval_policy(id,company_id,buyer_id,currency_code,"limit",version) values(?,?,?,?,?,1) on conflict(id) do update set "limit"=excluded."limit",version=approval_policy.version+1,updated_at=now()`,[id,input.company_id,input.buyer_id,input.currency_code,limit]);
@@ -92,7 +94,7 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
      const approval=await port.approval(command.id);
      if(!approval || approval.company_id!==command.actor.company_id || (command.actor.role!=="admin" && approval.buyer_id!==command.actor.buyer_id) || approval.reservation_id || approval.consumed_order_id)throw new Error("Approval cannot be invalidated");
      if(approval.status==="invalidated")return approval;
-     const next={...approval,status:"invalidated" as const};await port.saveApproval(next);await port.outbox({id:`${approval.id}:invalidated`,event:"approval.invalidated",approval_id:approval.id,company_id:approval.company_id,buyer_id:approval.buyer_id,status:"pending"});return next;
+     const next={...approval,status:"invalidated" as const,invalidated_by:command.actor.buyer_id,invalidated_at:new Date().toISOString()};await port.saveApproval(next);await port.outbox({id:`${approval.id}:invalidated`,event:"approval.invalidated",approval_id:approval.id,company_id:approval.company_id,buyer_id:approval.buyer_id,status:"pending"});return next;
     }
    }
   }catch(error){throw new MedusaError(MedusaError.Types.NOT_ALLOWED,error instanceof Error?error.message:"Approval refused");}
@@ -105,6 +107,7 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
    saveBudget:async v=>{await manager.execute(`update approval_budget set reserved=?,committed=?,updated_at=now() where id=?`,[v.reserved,v.committed,v.id]);},
    reservation:async key=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where idempotency_key=? and deleted_at is null`,[key]);return row?.data;},
    reservationById:async id=>read<Reservation>("approval_reservation",id),
+   reservationForSnapshot:async hash=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where budget_id=? and data->>'snapshot_hash'=? and data->>'status' in ('held','committed') and deleted_at is null order by created_at desc limit 1`,[budgetId,hash]);return row?.data;},
    saveReservation:async v=>{await manager.execute(`insert into approval_reservation(id,budget_id,idempotency_key,data) values(?,?,?,?::jsonb) on conflict(id) do update set data=excluded.data,updated_at=now()`,[v.id,v.budget_id,v.idempotency_key,JSON.stringify(v)]);},
    approval:async id=>read<Approval>("approval",id),
    cartApproval:async cart=>{const [row]=await manager.execute<{data:Approval}[]>(`select data from approval where cart_id=? and status in ('pending','approved') and consumed_order_id is null and deleted_at is null`,[cart]);return row?.data;},
