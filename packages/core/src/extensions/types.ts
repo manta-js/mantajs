@@ -16,6 +16,17 @@ export type B2BActor = {
 };
 export type B2BOrigin = "store" | "admin" | "import" | "system" | "legacy";
 
+/** Optional Company permissions are evaluated on a verified active membership.
+ * A policy may refuse; it never creates membership or grants native Admin rights. */
+export type B2BCompanyActionInput = {
+  readonly schema_version: 1;
+  readonly company_id: string;
+  readonly buyer_id: string;
+  readonly customer_id: string;
+  readonly action: "cart.prepare" | "order.place" | "members.invite" | "members.manage";
+  readonly origin: "store";
+};
+
 export type B2BPurchaseOperation =
   | "cart.complete"
   | "order.create"
@@ -176,6 +187,12 @@ export type B2BExtension = {
   readonly order?: number;
   /** Commercial attribute keys this extension owns. Required to return attributes. */
   readonly commercial_keys?: readonly string[];
+  /** Called by Core only after native Customer identity and active Buyer checks.
+   * No policy return value can grant or expand the underlying membership. */
+  readonly authorizeCompanyAction?: (
+    input: B2BCompanyActionInput,
+    context: B2BExtensionContext,
+  ) => void | Promise<void>;
   /** Throw to refuse. The return value is ignored: an extension cannot grant. */
   readonly validatePurchase?: (
     input: B2BPurchaseInput,

@@ -1,6 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils";
 import { isDeepStrictEqual } from "node:util";
 import type {
+  B2BCompanyActionInput,
   B2BCommercialAttributes,
   B2BCommercialInput,
   B2BExtension,
@@ -172,6 +173,7 @@ export class B2BExtensionRegistry {
 
   has(
     hook:
+      | "authorizeCompanyAction"
       | "validatePurchase"
       | "validateRegistration"
       | "validateBuyerGrant"
@@ -179,6 +181,11 @@ export class B2BExtensionRegistry {
       | CheckoutHook,
   ) {
     return this.#extensions.some((e) => typeof e[hook] === "function");
+  }
+
+  /** An optional refusal-only policy; Core identity checks remain authoritative. */
+  async authorizeCompanyAction(input: B2BCompanyActionInput, context: B2BExtensionContext): Promise<void> {
+    await this.#validate("authorizeCompanyAction", input, context);
   }
 
   /** Sequential; the first refusal wins. Return values are ignored on purpose. */
@@ -284,7 +291,7 @@ export class B2BExtensionRegistry {
   }
 
   async #validate(
-    hook: "validatePurchase" | "validateRegistration" | "validateBuyerGrant",
+    hook: "authorizeCompanyAction" | "validatePurchase" | "validateRegistration" | "validateBuyerGrant",
     input: unknown,
     context: B2BExtensionContext,
   ) {
