@@ -1,7 +1,12 @@
 import { authenticate } from "@medusajs/framework/http"
 import type { MiddlewareRoute } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
+import { authorizeAdmin } from "@mantajs/core/lib/authorize-admin"
+import { assertDemoDocumentsAvailable } from "./demo-documents"
 import { companyCatalogMiddlewares } from "@mantajs/core/lib/company-catalog"
+
+const available = (req: any, _res: any, next: () => void) => { assertDemoDocumentsAvailable(req); next() }
+const canReadOrders = authorizeAdmin([{ resource: "order", operation: "read" }])
 
 const companyPath = "/store/b2b/companies/:company_id/documents"
 const lineSheetPath = `${companyPath}/line-sheet`
@@ -13,9 +18,10 @@ const productRoute = companyCatalogMiddlewares.find(route =>
 if (!productRoute) throw new Error("Core Company product catalogue middleware is unavailable")
 
 export const demoDocumentMiddlewares: MiddlewareRoute[] = [
-  { matcher: companyPath, middlewares: [authenticate("customer", ["session", "bearer"])] },
+  { matcher: companyPath, middlewares: [authenticate("customer", ["session", "bearer"]), available] },
   {
     matcher: lineSheetPath, method: ["POST"], middlewares: [
+      available,
       (req, _res, next) => {
         // Client cannot replace fields or restrict the export to its first UI page.
         if (Object.keys(req.query).some(key => !["region_id", "sales_channel_id"].includes(key)))
@@ -28,6 +34,6 @@ export const demoDocumentMiddlewares: MiddlewareRoute[] = [
       ...(productRoute.middlewares ?? []),
     ],
   },
-  { matcher: "/admin/orders/:order_id/documents", middlewares: [authenticate("user", ["session", "bearer", "api-key"])] },
-  { matcher: "/admin/orders/:order_id/fulfillments/:fulfillment_id/packing-slip", method: ["POST"], middlewares: [authenticate("user", ["session", "bearer", "api-key"])] },
+  { matcher: "/admin/orders/:order_id/documents", middlewares: [authenticate("user", ["session", "bearer", "api-key"]), available, canReadOrders] },
+  { matcher: "/admin/orders/:order_id/fulfillments/:fulfillment_id/packing-slip", method: ["POST"], middlewares: [authenticate("user", ["session", "bearer", "api-key"]), available, canReadOrders] },
 ]

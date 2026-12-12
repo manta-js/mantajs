@@ -3,6 +3,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import type { IFileModuleService } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { authorizeCompanyCatalog, requireCompanyCatalogContext, listCompanyProducts } from "@mantajs/core/lib/company-catalog"
+import { assertGlobalAdminContext } from "@mantajs/core/lib/authorize-admin"
 import { documentRequester, submitDocumentJob, type DocumentJob } from "@mantajs/documents"
 import { demoLineSheetPdf, demoLineSheetXlsx, type LineSheetSnapshot } from "../documents/demo-line-sheet"
 import { packingSlipSnapshot, packingSlipTemplate, type PackingOrder, type PackingFulfillment } from "../documents/demo-packing-slip"
@@ -10,7 +11,14 @@ import { packingSlipSnapshot, packingSlipTemplate, type PackingOrder, type Packi
 type Request = AuthenticatedMedusaRequest
 const invalid = (message: string): never => { throw new MedusaError(MedusaError.Types.INVALID_DATA, message) }
 const missing = (): never => { throw new MedusaError(MedusaError.Types.NOT_FOUND, "Document or source not found") }
-const service = (req: Request): any => req.scope.resolve("manta_documents")
+export function assertDemoDocumentsAvailable(req: Request) {
+  if (!req.scope.hasRegistration("manta_documents"))
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "Documents is not enabled")
+}
+const service = (req: Request): any => {
+  assertDemoDocumentsAvailable(req)
+  return req.scope.resolve("manta_documents")
+}
 const companyScope = (id: string) => `demo:company:${id}`
 const orderScope = (id: string) => `demo:order:${id}`
 const identity = (parts: string[]) => createHash("sha256").update(JSON.stringify(parts)).digest("hex")
@@ -20,7 +28,11 @@ function documentView(job: DocumentJob) {
   return {
     id: job.id, filename: job.filename, format: job.format, status: job.status,
     created_at: job.created_at, requested_at: job.requested_at, progress: job.progress ?? null,
-    error_code: job.error_code ?? null, metadata: job.metadata ?? {},
+    error_code: job.error_code ?? null, metadata: Object.fromEntries(
+      ["company_id", "order_id", "fulfillment_id"]
+        .filter(key => typeof job.metadata?.[key] === "string")
+        .map(key => [key, job.metadata![key]]),
+    ),
   }
 }
 function pagination(req: Request) {
@@ -34,10 +46,11 @@ function pagination(req: Request) {
   return { limit: number(req.query.limit, 20, 1, 100), offset: number(req.query.offset, 0, 0, Number.MAX_SAFE_INTEGER) }
 }
 function merchant(req: Request) {
-  if (!req.auth_context?.actor_id || req.auth_context.actor_type !== "user")
-    throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Admin merchant authentication required")
+  assertDemoDocumentsAvailable(req)
+  assertGlobalAdminContext(req)
 }
 async function company(req: Request, res: MedusaResponse) {
+  assertDemoDocumentsAvailable(req)
   if (!req.auth_context?.actor_id || req.auth_context.actor_type !== "customer")
     throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication required")
   // Re-run the actual Core boundary on every read, download and generation.
@@ -49,11 +62,17 @@ async function existing(req: Request, owner_scope: string, idempotency_key: stri
   const rows = await service(req).listDocumentJobs({ owner_scope, idempotency_key }, { take: 1 })
   return rows[0]
 }
+function assertCompanyDocument(job: DocumentJob, id: string) {
+  if (job.owner_scope !== companyScope(id) || job.source_ref !== `company:${id}` || job.metadata?.company_id !== id || job.access !== "private") missing()
+}
+function assertOrderDocument(job: DocumentJob, id: string) {
+  if (job.owner_scope !== orderScope(id) || job.source_ref !== `order:${id}` || job.metadata?.order_id !== id || job.access !== "private") missing()
+}
 async function companyDocument(req: Request, res: MedusaResponse) {
   await company(req, res)
   const job = await service(req).retrieveDocumentJob(req.params.document_id) as DocumentJob
   const id = req.params.company_id
-  if (job.owner_scope !== companyScope(id) || job.source_ref !== `company:${id}` || job.metadata?.company_id !== id || job.access !== "private") missing()
+  assertCompanyDocument(job, id)
   return job
 }
 
@@ -62,10 +81,11 @@ export async function listCompanyDocuments(req: Request, res: MedusaResponse) {
   const { limit, offset } = pagination(req)
   const id = req.params.company_id
   const [rows, count] = await service(req).listAndCountDocumentJobs(
-    { owner_scope: companyScope(id), source_ref: `company:${id}` },
+    { owner_scope: companyScope(id), source_ref: `company:${id}`, access: "private" },
     { take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
   )
   res.setHeader("Cache-Control", "private, no-store")
+  rows.forEach((job: DocumentJob) => assertCompanyDocument(job, id))
   res.json({ documents: rows.map(documentView), count, limit, offset })
 }
 export async function retrieveCompanyDocument(req: Request, res: MedusaResponse) {
@@ -89,7 +109,7 @@ export async function createLineSheet(req: Request, res: MedusaResponse) {
   const key = identity([template.id, template.version, companyId, regionId, context.salesChannelId, body.idempotency_key])
   const owner = companyScope(companyId)
   const previous = await existing(req, owner, key)
-  if (previous) { res.status(202).json({ document: documentView(previous) }); return }
+  if (previous) { assertCompanyDocument(previous, companyId); res.status(202).json({ document: documentView(previous) }); return }
 
   const snapshot: LineSheetSnapshot = { company_id: companyId, region_id: regionId, sales_channel_id: context.salesChannelId, currency: context.currencyCode, lines: [] }
   // Native middleware has already normalized the fields and full pricing context.
@@ -135,6 +155,7 @@ export async function createLineSheet(req: Request, res: MedusaResponse) {
     if (!(error instanceof MedusaError) || error.type !== MedusaError.Types.CONFLICT) throw error
     const canonical = await existing(req, owner, key)
     if (!canonical) throw error
+    assertCompanyDocument(canonical, companyId)
     job = canonical
   }
   res.status(202).json({ document: documentView(job) })
@@ -158,10 +179,11 @@ export async function listOrderDocuments(req: Request, res: MedusaResponse) {
   const source = await order(req)
   const { limit, offset } = pagination(req)
   const [rows, count] = await service(req).listAndCountDocumentJobs(
-    { owner_scope: orderScope(source.id), source_ref: `order:${source.id}` },
+    { owner_scope: orderScope(source.id), source_ref: `order:${source.id}`, access: "private" },
     { take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
   )
   res.setHeader("Cache-Control", "private, no-store")
+  rows.forEach((job: DocumentJob) => assertOrderDocument(job, source.id))
   res.json({ documents: rows.map(documentView), count, limit, offset, fulfillments: (source.fulfillments ?? []).map(fulfillmentView) })
 }
 export async function createPackingSlip(req: Request, res: MedusaResponse) {
@@ -191,12 +213,13 @@ export async function createPackingSlip(req: Request, res: MedusaResponse) {
     }
   }
   res.setHeader("Cache-Control", "private, no-store")
+  assertOrderDocument(job, source.id)
   res.status(202).json({ document: documentView(job), source_cancelled: !!fulfillment.canceled_at })
 }
 export async function downloadOrderDocument(req: Request, res: MedusaResponse) {
   const source = await order(req)
   const job = await service(req).retrieveDocumentJob(req.params.document_id) as DocumentJob
-  if (job.owner_scope !== orderScope(source.id) || job.source_ref !== `order:${source.id}` || job.metadata?.order_id !== source.id || job.access !== "private") missing()
+  assertOrderDocument(job, source.id)
   await streamDocument(req, res, job)
 }
 async function streamDocument(req: Request, res: MedusaResponse, job: DocumentJob) {

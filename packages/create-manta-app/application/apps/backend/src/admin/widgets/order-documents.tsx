@@ -25,6 +25,7 @@ function OrderDocuments({ orderId }: { orderId: string }) {
   const [data, setData] = useState<Result | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [unavailable, setUnavailable] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const alive = useRef(true)
   const revision = useRef(0)
@@ -35,17 +36,21 @@ function OrderDocuments({ orderId }: { orderId: string }) {
     const request = ++revision.current
     try {
       const result = await sdk.client.fetch<Result>(`${base}/documents?limit=${limit}&offset=${offset}`)
-      if (alive.current && request === revision.current) { setData(result); setError("") }
+      if (alive.current && request === revision.current) { setData(result); setError(""); setUnavailable(false) }
     } catch (reason) {
-      if (alive.current && request === revision.current) setError(reason instanceof Error ? reason.message : "Unable to load documents")
+      if (alive.current && request === revision.current) {
+        if ((reason as { status?: number })?.status === 404) { setUnavailable(true); setData(null); setError("") }
+        else setError(reason instanceof Error ? reason.message : "Unable to load documents")
+      }
     } finally { if (alive.current && request === revision.current) setLoading(false) }
   }, [base, offset])
   useEffect(() => { setLoading(true); void reload(); return () => { revision.current++ } }, [reload])
   useEffect(() => {
     // Poll while on this Order to track both external fulfillment changes and jobs.
+    if (unavailable) return
     const timer = setInterval(() => { void reload() }, data?.documents.some(item => pending(item.status)) ? 2000 : 10000)
     return () => clearInterval(timer)
-  }, [reload, data])
+  }, [reload, data, unavailable])
   async function generate(fulfillment: Fulfillment) {
     setBusy(fulfillment.id)
     try {
@@ -70,6 +75,7 @@ function OrderDocuments({ orderId }: { orderId: string }) {
     } catch (reason) { if (alive.current) toast.error(reason instanceof Error ? reason.message : "Unable to download packing slip") }
     finally { if (alive.current) setBusy(null) }
   }
+  if (unavailable) return null
   return <Container className="p-0">
     <div className="flex items-center justify-between gap-4 px-6 py-4">
       <div><Heading level="h2">Order documents</Heading><Text size="small" className="text-ui-fg-subtle">Packing slips use the items in each actual fulfillment. Reprints keep the original snapshot.</Text></div>
