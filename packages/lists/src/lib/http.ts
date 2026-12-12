@@ -1,83 +1,421 @@
-import type { AuthenticatedMedusaRequest, MedusaResponse } from '@medusajs/framework/http';
-import { MedusaError, Modules } from '@medusajs/framework/utils';
-import { z } from '@medusajs/framework/zod';
-import { assertGlobalAdminContext } from '@mantajs/core/lib/authorize-admin';
-import { requireCompany, getCart } from '@mantajs/core/lib/context';
-import { addCompanyCartLineItemsWorkflow } from '@mantajs/core/workflows';
-import { addToCartWorkflow } from '@medusajs/medusa/core-flows';
-import { assertAccess, copyInput, identifier, ListsError, selectItems, validateList, type ListContext, type ListData } from './policy';
-import { getSettings, lists, setSettings } from './settings';
-type Req=AuthenticatedMedusaRequest;
-const id=z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/);
-const name=z.string().trim().min(1).max(200);
-const itemSchema=z.object({variant_id:id,quantity:z.number().int().min(1).max(10000)}).strict();
-const createSchema=z.object({title:name}).strict();
-const patchSchema=z.object({title:name.optional()}).strict();
-const copySchema=z.object({title:name}).strict();
-const cartSchema=z.object({cart_id:id,item_ids:z.array(id).min(1).optional()}).strict();
-const adminCreate=z.object({title:name,scope:z.enum(['personal','company','template']),customer_id:id.nullable().optional(),company_id:id.nullable().optional(),published:z.boolean().optional()}).strict();
-function parse<T>(schema:z.ZodType<T>,input:unknown):T{const result=schema.safeParse(input);if(!result.success)throw new MedusaError(MedusaError.Types.INVALID_DATA,'Invalid Lists request');return result.data;}
-export function boundary(fn:(req:Req,res:MedusaResponse)=>Promise<unknown>){return async(req:Req,res:MedusaResponse)=>{try{return await fn(req,res);}catch(error){if(error instanceof ListsError){const type=error.kind==='invalid'?MedusaError.Types.INVALID_DATA:error.kind==='not_found'?MedusaError.Types.NOT_FOUND:MedusaError.Types.NOT_ALLOWED;throw new MedusaError(type,error.message);}throw error;}};}
-function adminBoundary(fn:(req:Req,res:MedusaResponse)=>Promise<unknown>){
- return boundary(async(req,res)=>{
-  assertGlobalAdminContext(req);
-  await req.scope.resolve(Modules.USER).retrieveUser(req.auth_context.actor_id);
-  return fn(req,res);
- });
+import type {
+  AuthenticatedMedusaRequest,
+  MedusaResponse,
+} from "@medusajs/framework/http";
+import { MedusaError, Modules } from "@medusajs/framework/utils";
+import { z } from "@medusajs/framework/zod";
+import { assertGlobalAdminContext } from "@mantajs/core/lib/authorize-admin";
+import { requireCompany, getCart } from "@mantajs/core/lib/context";
+import { addCompanyCartLineItemsWorkflow } from "@mantajs/core/workflows";
+import { addToCartWorkflow } from "@medusajs/medusa/core-flows";
+import {
+  assertAccess,
+  copyInput,
+  identifier,
+  ListsError,
+  selectItems,
+  validateList,
+  type ListContext,
+  type ListData,
+} from "./policy";
+import { getSettings, lists, setSettings } from "./settings";
+type Req = AuthenticatedMedusaRequest;
+const id = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/);
+const name = z.string().trim().min(1).max(200);
+const itemSchema = z
+  .object({ variant_id: id, quantity: z.number().int().min(1).max(10000) })
+  .strict();
+const createSchema = z.object({ title: name }).strict();
+const patchSchema = z.object({ title: name.optional() }).strict();
+const copySchema = z.object({ title: name }).strict();
+const cartSchema = z
+  .object({ cart_id: id, item_ids: z.array(id).min(1).optional() })
+  .strict();
+const adminCreate = z
+  .object({
+    title: name,
+    scope: z.enum(["personal", "company", "template"]),
+    customer_id: id.nullable().optional(),
+    company_id: id.nullable().optional(),
+    published: z.boolean().optional(),
+  })
+  .strict();
+function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input);
+  if (!result.success)
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "Invalid Lists request",
+    );
+  return result.data;
 }
-export async function context(req:Req, requireOwnedUsage=true):Promise<ListContext>{
- const {actor_id,actor_type}=req.auth_context??{};
- if(!actor_id||actor_type!=='customer')throw new MedusaError(MedusaError.Types.UNAUTHORIZED,'Customer authentication required');
- // A native session can outlive a removed Customer.
- await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(actor_id);
- const settings=await getSettings(req.scope);
- const company=req.params.company_id;
- if(!company && req.query.context!=='personal') throw new MedusaError(MedusaError.Types.INVALID_DATA,'Select context=personal explicitly');
- const ctx:ListContext=company?{scope:'company',customer_id:actor_id,company_id:identifier(company)}:{scope:'personal',customer_id:actor_id};
- if(!settings.enabled||(requireOwnedUsage && !(ctx.scope==='company'?settings.company_enabled:settings.personal_enabled)))throw new ListsError('disabled','Lists usage is disabled');
- if(company)await requireCompany(req.scope,company,actor_id);
- return ctx;
+export function boundary(
+  fn: (req: Req, res: MedusaResponse) => Promise<unknown>,
+) {
+  return async (req: Req, res: MedusaResponse) => {
+    try {
+      return await fn(req, res);
+    } catch (error) {
+      if (error instanceof ListsError) {
+        const type =
+          error.kind === "invalid"
+            ? MedusaError.Types.INVALID_DATA
+            : error.kind === "not_found"
+              ? MedusaError.Types.NOT_FOUND
+              : MedusaError.Types.NOT_ALLOWED;
+        throw new MedusaError(type, error.message);
+      }
+      throw error;
+    }
+  };
 }
-function owner(ctx:ListContext){return ctx.scope==='personal'?{scope:'personal' as const,customer_id:ctx.customer_id,company_id:null}:{scope:'company' as const,customer_id:null,company_id:ctx.company_id!};}
-async function row(req:Req){return lists(req.scope).retrieveSavedList(identifier(req.params.id),{relations:['items']});}
-async function authorized(req:Req,op:'read'|'write'='read'){
- const ctx=await context(req,false);const list=await row(req);
- const settings=await getSettings(req.scope);
- if(!(list.scope==='template'?settings.templates_enabled:list.scope==='company'?settings.company_enabled:settings.personal_enabled))throw new ListsError('disabled','Lists usage is disabled');
- assertAccess(list,ctx,op);return {ctx,list};
+function adminBoundary(
+  fn: (req: Req, res: MedusaResponse) => Promise<unknown>,
+) {
+  return boundary(async (req, res) => {
+    assertGlobalAdminContext(req);
+    await req.scope
+      .resolve(Modules.USER)
+      .retrieveUser(req.auth_context.actor_id);
+    return fn(req, res);
+  });
 }
-function page(req:Req){const schema=z.object({limit:z.coerce.number().int().min(1).max(100).default(50),offset:z.coerce.number().int().min(0).max(100000).default(0)});const p=parse(schema,req.query);return {take:p.limit,skip:p.offset,order:{created_at:'DESC' as const}};}
-export const collectionGet=boundary(async(req,res)=>{const ctx=await context(req);const p=page(req);const [rows,count]=await lists(req.scope).listAndCountSavedLists(owner(ctx),p);res.setHeader('Cache-Control','private, no-store');return res.json({lists:rows,count,limit:p.take,offset:p.skip});});
-export const collectionPost=boundary(async(req,res)=>{const ctx=await context(req);const input=parse(createSchema,req.body);const list=await lists(req.scope).createSavedLists({...owner(ctx),title:input.title,published:false});return res.status(201).json({list});});
-export const detailGet=boundary(async(req,res)=>{const {list}=await authorized(req);res.setHeader('Cache-Control','private, no-store');return res.json({list});});
-export const detailPost=boundary(async(req,res)=>{const {list}=await authorized(req,'write');const patch=parse(patchSchema,req.body);return res.json({list:await lists(req.scope).updateSavedLists({id:list.id,...patch})});});
-export const detailDelete=boundary(async(req,res)=>{const {list}=await authorized(req,'write');await lists(req.scope).softDeleteSavedLists(list.id);return res.json({id:list.id,deleted:true});});
-export const itemsPost=boundary(async(req,res)=>{const {list}=await authorized(req,'write');const input=parse(itemSchema,req.body);if(list.items.some(i=>i.variant_id===input.variant_id))throw new ListsError('invalid','Variant is already in this list; update its quantity');return res.status(201).json({item:await lists(req.scope).createSavedListItems({list_id:list.id,...input})});});
-export const itemPost=boundary(async(req,res)=>{const {list}=await authorized(req,'write');const input=parse(z.object({quantity:z.number().int().min(1).max(10000)}).strict(),req.body);const item=list.items.find(i=>i.id===identifier(req.params.item_id));if(!item)throw new ListsError('not_found','List item not found');return res.json({item:await lists(req.scope).updateSavedListItems({id:item.id,...input})});});
-export const itemDelete=boundary(async(req,res)=>{const {list}=await authorized(req,'write');const item=list.items.find(i=>i.id===identifier(req.params.item_id));if(!item)throw new ListsError('not_found','List item not found');await lists(req.scope).softDeleteSavedListItems(item.id);return res.json({id:item.id,deleted:true});});
-export const copyPost=boundary(async(req,res)=>{const {ctx,list}=await authorized(req);await context(req);const input=parse(copySchema,req.body);const copy=copyInput(list,ctx,input.title);return res.status(201).json({list:await lists(req.scope).createSavedLists({...copy,items:list.items.map(i=>({variant_id:i.variant_id,quantity:i.quantity}))})});});
-export const cartPost=boundary(async(req,res)=>{
- const {ctx,list}=await authorized(req);const input=parse(cartSchema,req.body);const items=selectItems(list.items,input.item_ids);
- const cart=await getCart(req.scope,input.cart_id);
- const channels=(req as Req & {publishable_key_context?:{sales_channel_ids?:string[]}}).publishable_key_context?.sales_channel_ids;
- if(!cart.sales_channel_id||!channels?.includes(cart.sales_channel_id))throw new ListsError('forbidden','Cart sales channel is not available');
- if(ctx.scope==='company')await addCompanyCartLineItemsWorkflow(req.scope).run({input:{company_id:ctx.company_id!,customer_id:ctx.customer_id,cart_id:input.cart_id,items}});
- else {
- const bindings=await req.scope.resolve('b2b_core').listCartContexts({cart_id:cart.id});
- if(cart.customer_id!==ctx.customer_id||bindings.length||cart.metadata?.b2b_context||cart.completed_at)throw new ListsError('forbidden','Select an active personal cart owned by this Customer');
- await addToCartWorkflow(req.scope).run({input:{cart_id:cart.id,items}});
- }
- return res.json({cart:await getCart(req.scope,input.cart_id)});
+export async function context(
+  req: Req,
+  requireOwnedUsage = true,
+): Promise<ListContext> {
+  const { actor_id, actor_type } = req.auth_context ?? {};
+  if (!actor_id || actor_type !== "customer")
+    throw new MedusaError(
+      MedusaError.Types.UNAUTHORIZED,
+      "Customer authentication required",
+    );
+  // A native session can outlive a removed Customer.
+  await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(actor_id);
+  const settings = await getSettings(req.scope);
+  const company = req.params.company_id;
+  if (!company && req.query.context !== "personal")
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "Select context=personal explicitly",
+    );
+  const ctx: ListContext = company
+    ? {
+        scope: "company",
+        customer_id: actor_id,
+        company_id: identifier(company),
+      }
+    : { scope: "personal", customer_id: actor_id };
+  if (
+    !settings.enabled ||
+    (requireOwnedUsage &&
+      !(ctx.scope === "company"
+        ? settings.company_enabled
+        : settings.personal_enabled))
+  )
+    throw new ListsError("disabled", "Lists usage is disabled");
+  if (company) await requireCompany(req.scope, company, actor_id);
+  return ctx;
+}
+function owner(ctx: ListContext) {
+  return ctx.scope === "personal"
+    ? {
+        scope: "personal" as const,
+        customer_id: ctx.customer_id,
+        company_id: null,
+      }
+    : {
+        scope: "company" as const,
+        customer_id: null,
+        company_id: ctx.company_id!,
+      };
+}
+async function row(req: Req) {
+  return lists(req.scope).retrieveSavedList(identifier(req.params.id), {
+    relations: ["items"],
+  });
+}
+async function authorized(req: Req, op: "read" | "write" = "read") {
+  const ctx = await context(req, false);
+  const list = await row(req);
+  const settings = await getSettings(req.scope);
+  if (
+    !(list.scope === "template"
+      ? settings.templates_enabled
+      : list.scope === "company"
+        ? settings.company_enabled
+        : settings.personal_enabled)
+  )
+    throw new ListsError("disabled", "Lists usage is disabled");
+  assertAccess(list, ctx, op);
+  return { ctx, list };
+}
+function page(req: Req) {
+  const schema = z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    offset: z.coerce.number().int().min(0).max(100000).default(0),
+  });
+  const p = parse(schema, req.query);
+  return {
+    take: p.limit,
+    skip: p.offset,
+    order: { created_at: "DESC" as const },
+  };
+}
+export const collectionGet = boundary(async (req, res) => {
+  const ctx = await context(req);
+  const p = page(req);
+  const [rows, count] = await lists(req.scope).listAndCountSavedLists(
+    owner(ctx),
+    p,
+  );
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.json({ lists: rows, count, limit: p.take, offset: p.skip });
 });
-export const templatesGet=boundary(async(req,res)=>{await context(req,false);if(!(await getSettings(req.scope)).templates_enabled)throw new ListsError('disabled','Templates usage is disabled');const p=page(req);const [rows,count]=await lists(req.scope).listAndCountSavedLists({scope:'template',published:true},p);res.setHeader('Cache-Control','private, no-store');return res.json({lists:rows,count,limit:p.take,offset:p.skip});});
+export const collectionPost = boundary(async (req, res) => {
+  const ctx = await context(req);
+  const input = parse(createSchema, req.body);
+  const list = await lists(req.scope).createSavedLists({
+    ...owner(ctx),
+    title: input.title,
+    published: false,
+  });
+  return res.status(201).json({ list });
+});
+export const detailGet = boundary(async (req, res) => {
+  const { list } = await authorized(req);
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.json({ list });
+});
+export const detailPost = boundary(async (req, res) => {
+  const { list } = await authorized(req, "write");
+  const patch = parse(patchSchema, req.body);
+  return res.json({
+    list: await lists(req.scope).updateSavedLists({ id: list.id, ...patch }),
+  });
+});
+export const detailDelete = boundary(async (req, res) => {
+  const { list } = await authorized(req, "write");
+  await lists(req.scope).softDeleteSavedLists(list.id);
+  return res.json({ id: list.id, deleted: true });
+});
+export const itemsPost = boundary(async (req, res) => {
+  const { list } = await authorized(req, "write");
+  const input = parse(itemSchema, req.body);
+  if (list.items.some((i) => i.variant_id === input.variant_id))
+    throw new ListsError(
+      "invalid",
+      "Variant is already in this list; update its quantity",
+    );
+  return res
+    .status(201)
+    .json({
+      item: await lists(req.scope).createSavedListItems({
+        list_id: list.id,
+        ...input,
+      }),
+    });
+});
+export const itemPost = boundary(async (req, res) => {
+  const { list } = await authorized(req, "write");
+  const input = parse(
+    z.object({ quantity: z.number().int().min(1).max(10000) }).strict(),
+    req.body,
+  );
+  const item = list.items.find((i) => i.id === identifier(req.params.item_id));
+  if (!item) throw new ListsError("not_found", "List item not found");
+  return res.json({
+    item: await lists(req.scope).updateSavedListItems({
+      id: item.id,
+      ...input,
+    }),
+  });
+});
+export const itemDelete = boundary(async (req, res) => {
+  const { list } = await authorized(req, "write");
+  const item = list.items.find((i) => i.id === identifier(req.params.item_id));
+  if (!item) throw new ListsError("not_found", "List item not found");
+  await lists(req.scope).softDeleteSavedListItems(item.id);
+  return res.json({ id: item.id, deleted: true });
+});
+export const copyPost = boundary(async (req, res) => {
+  const { ctx, list } = await authorized(req);
+  await context(req);
+  const input = parse(copySchema, req.body);
+  const copy = copyInput(list, ctx, input.title);
+  return res
+    .status(201)
+    .json({
+      list: await lists(req.scope).createSavedLists({
+        ...copy,
+        items: list.items.map((i) => ({
+          variant_id: i.variant_id,
+          quantity: i.quantity,
+        })),
+      }),
+    });
+});
+export const cartPost = boundary(async (req, res) => {
+  const { ctx, list } = await authorized(req);
+  const input = parse(cartSchema, req.body);
+  const items = selectItems(list.items, input.item_ids);
+  const cart = await getCart(req.scope, input.cart_id);
+  const channels = (
+    req as Req & { publishable_key_context?: { sales_channel_ids?: string[] } }
+  ).publishable_key_context?.sales_channel_ids;
+  if (!cart.sales_channel_id || !channels?.includes(cart.sales_channel_id))
+    throw new ListsError("forbidden", "Cart sales channel is not available");
+  if (ctx.scope === "company")
+    await addCompanyCartLineItemsWorkflow(req.scope).run({
+      input: {
+        company_id: ctx.company_id!,
+        customer_id: ctx.customer_id,
+        cart_id: input.cart_id,
+        items,
+      },
+    });
+  else {
+    const bindings = await req.scope
+      .resolve("b2b_core")
+      .listCartContexts({ cart_id: cart.id });
+    if (
+      cart.customer_id !== ctx.customer_id ||
+      bindings.length ||
+      cart.metadata?.b2b_context ||
+      cart.completed_at
+    )
+      throw new ListsError(
+        "forbidden",
+        "Select an active personal cart owned by this Customer",
+      );
+    await addToCartWorkflow(req.scope).run({
+      input: { cart_id: cart.id, items },
+    });
+  }
+  return res.json({ cart: await getCart(req.scope, input.cart_id) });
+});
+export const templatesGet = boundary(async (req, res) => {
+  await context(req, false);
+  if (!(await getSettings(req.scope)).templates_enabled)
+    throw new ListsError("disabled", "Templates usage is disabled");
+  const p = page(req);
+  const [rows, count] = await lists(req.scope).listAndCountSavedLists(
+    { scope: "template", published: true },
+    p,
+  );
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.json({ lists: rows, count, limit: p.take, offset: p.skip });
+});
 // Native RBAC middleware authenticates and authorizes every Admin call before these handlers.
-export const adminGet=adminBoundary(async(req,res)=>{const p=page(req);const filter=parse(z.object({scope:z.enum(['personal','company','template']).optional(),company_id:id.optional(),customer_id:id.optional()}),req.query);const [rows,count]=await lists(req.scope).listAndCountSavedLists(filter,p);return res.json({lists:rows,count,limit:p.take,offset:p.skip});});
-export const adminPost=adminBoundary(async(req,res)=>{const input=parse(adminCreate,req.body);const data=validateList({...input,customer_id:input.customer_id??null,company_id:input.company_id??null,published:input.published??false});if(data.customer_id)await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(data.customer_id);if(data.company_id)await req.scope.resolve('b2b_core').retrieveCompany(data.company_id);return res.status(201).json({list:await lists(req.scope).createSavedLists(data)});});
-export const adminDetailGet=adminBoundary(async(req,res)=>res.json({list:await row(req)}));
-export const adminDetailPost=adminBoundary(async(req,res)=>{const list=await row(req);const patch=parse(z.object({title:name.optional(),published:z.boolean().optional()}).strict(),req.body);validateList({...list,...patch});return res.json({list:await lists(req.scope).updateSavedLists({id:list.id,...patch})});});
-export const adminDetailDelete=adminBoundary(async(req,res)=>{const list=await row(req);await lists(req.scope).softDeleteSavedLists(list.id);return res.json({id:list.id,deleted:true});});
-export const adminItemsPost=adminBoundary(async(req,res)=>{const list=await row(req);const input=parse(itemSchema,req.body);if(list.items.some(i=>i.variant_id===input.variant_id))throw new ListsError('invalid','Variant is already in this list; update its quantity');return res.status(201).json({item:await lists(req.scope).createSavedListItems({list_id:list.id,...input})});});
-export const adminItemPost=adminBoundary(async(req,res)=>{const list=await row(req);const input=parse(z.object({quantity:z.number().int().min(1).max(10000)}).strict(),req.body);const item=list.items.find(i=>i.id===identifier(req.params.item_id));if(!item)throw new ListsError('not_found','List item not found');return res.json({item:await lists(req.scope).updateSavedListItems({id:item.id,...input})});});
-export const adminItemDelete=adminBoundary(async(req,res)=>{const list=await row(req);const item=list.items.find(i=>i.id===identifier(req.params.item_id));if(!item)throw new ListsError('not_found','List item not found');await lists(req.scope).softDeleteSavedListItems(item.id);return res.json({id:item.id,deleted:true});});
-export const settingsGet=adminBoundary(async(req,res)=>res.json({settings:await getSettings(req.scope)}));
-export const settingsPost=adminBoundary(async(req,res)=>{const patch=parse(z.object({enabled:z.boolean().optional(),personal_enabled:z.boolean().optional(),company_enabled:z.boolean().optional(),templates_enabled:z.boolean().optional()}).strict(),req.body);await setSettings(req.scope,patch);return res.json({settings:await getSettings(req.scope)});});
+export const adminGet = adminBoundary(async (req, res) => {
+  const p = page(req);
+  const filter = parse(
+    z.object({
+      scope: z.enum(["personal", "company", "template"]).optional(),
+      company_id: id.optional(),
+      customer_id: id.optional(),
+    }),
+    req.query,
+  );
+  const [rows, count] = await lists(req.scope).listAndCountSavedLists(
+    filter,
+    p,
+  );
+  return res.json({ lists: rows, count, limit: p.take, offset: p.skip });
+});
+export const adminPost = adminBoundary(async (req, res) => {
+  const input = parse(adminCreate, req.body);
+  const data = validateList({
+    ...input,
+    customer_id: input.customer_id ?? null,
+    company_id: input.company_id ?? null,
+    published: input.published ?? false,
+  });
+  if (data.customer_id)
+    await req.scope
+      .resolve(Modules.CUSTOMER)
+      .retrieveCustomer(data.customer_id);
+  if (data.company_id)
+    await req.scope.resolve("b2b_core").retrieveCompany(data.company_id);
+  return res
+    .status(201)
+    .json({ list: await lists(req.scope).createSavedLists(data) });
+});
+export const adminDetailGet = adminBoundary(async (req, res) =>
+  res.json({ list: await row(req) }),
+);
+export const adminDetailPost = adminBoundary(async (req, res) => {
+  const list = await row(req);
+  const patch = parse(
+    z
+      .object({ title: name.optional(), published: z.boolean().optional() })
+      .strict(),
+    req.body,
+  );
+  validateList({ ...list, ...patch });
+  return res.json({
+    list: await lists(req.scope).updateSavedLists({ id: list.id, ...patch }),
+  });
+});
+export const adminDetailDelete = adminBoundary(async (req, res) => {
+  const list = await row(req);
+  await lists(req.scope).softDeleteSavedLists(list.id);
+  return res.json({ id: list.id, deleted: true });
+});
+export const adminItemsPost = adminBoundary(async (req, res) => {
+  const list = await row(req);
+  const input = parse(itemSchema, req.body);
+  if (list.items.some((i) => i.variant_id === input.variant_id))
+    throw new ListsError(
+      "invalid",
+      "Variant is already in this list; update its quantity",
+    );
+  return res
+    .status(201)
+    .json({
+      item: await lists(req.scope).createSavedListItems({
+        list_id: list.id,
+        ...input,
+      }),
+    });
+});
+export const adminItemPost = adminBoundary(async (req, res) => {
+  const list = await row(req);
+  const input = parse(
+    z.object({ quantity: z.number().int().min(1).max(10000) }).strict(),
+    req.body,
+  );
+  const item = list.items.find((i) => i.id === identifier(req.params.item_id));
+  if (!item) throw new ListsError("not_found", "List item not found");
+  return res.json({
+    item: await lists(req.scope).updateSavedListItems({
+      id: item.id,
+      ...input,
+    }),
+  });
+});
+export const adminItemDelete = adminBoundary(async (req, res) => {
+  const list = await row(req);
+  const item = list.items.find((i) => i.id === identifier(req.params.item_id));
+  if (!item) throw new ListsError("not_found", "List item not found");
+  await lists(req.scope).softDeleteSavedListItems(item.id);
+  return res.json({ id: item.id, deleted: true });
+});
+export const settingsGet = adminBoundary(async (req, res) =>
+  res.json({ settings: await getSettings(req.scope) }),
+);
+export const settingsPost = adminBoundary(async (req, res) => {
+  const patch = parse(
+    z
+      .object({
+        enabled: z.boolean().optional(),
+        personal_enabled: z.boolean().optional(),
+        company_enabled: z.boolean().optional(),
+        templates_enabled: z.boolean().optional(),
+      })
+      .strict(),
+    req.body,
+  );
+  await setSettings(req.scope, patch);
+  return res.json({ settings: await getSettings(req.scope) });
+});
