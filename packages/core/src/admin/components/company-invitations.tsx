@@ -23,7 +23,7 @@ export function CompanyInvitations({ companyId, revision, onRefresh }: { company
   const result = resource.data ?? previous.current;
   const detailPath = (row: { id: string }) => `/b2b/invitations/${encodeURIComponent(row.id)}?${new URLSearchParams({ company_id: companyId, return_to: `/b2b/companies/${encodeURIComponent(companyId)}` })}`;
   return <Container className="divide-y p-0">
-    <div className="flex items-center justify-between px-6 py-4"><Heading level="h2">{coreLabel("Invitations")}</Heading><BuyerInviteAction companyId={companyId} onRefresh={onRefresh} /></div>
+    <div className="flex items-center justify-between px-6 py-4"><Heading level="h2">{coreLabel("Invitations")}</Heading><BuyerInviteAction companyId={companyId} onRefresh={() => { resource.refresh(); onRefresh?.(); }} /></div>
     {resource.error ? <ErrorState message={resource.error} retry={resource.refresh} /> : <NativeInvitationTable
       prefix={prefix} rows={result?.invitations ?? []} count={result?.count ?? 0} loading={resource.loading && !result}
       queryObject={active} navigateTo={detailPath}
