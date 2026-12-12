@@ -37,8 +37,16 @@ export async function connectDocumentation({project=process.cwd(),client,mantaOn
   const directory=await safeDirectory(project,'.codex'),file=path.join(directory,'config.toml');await regularTarget(file);
   const before=await readOptional(file),globalFile=path.join(process.env.CODEX_HOME??path.join(userDirectory,'.codex'),'config.toml');
   const local=await codexEntries(before,executeCodex),inherited=globalFile===file?{}:await codexEntries(await readOptional(globalFile),executeCodex),plan=planServers(local,inherited,servers);
-  // Native add performs TOML editing, with CODEX_HOME scoped to this child only.
-  for(const server of plan.added)executeCodex(['add',server.name,'--url',server.url],{directory:project,environment:{...process.env,CODEX_HOME:directory}});
+  // Native TOML edits are staged so a failed second add cannot leave a partial pair.
+  if(plan.added.length){
+   const stagingDirectory=await mkdtemp(path.join(directory,'.manta-mcp-'));
+   try{
+    if(before!==null)await writeFile(path.join(stagingDirectory,'config.toml'),before,{mode:0o600});
+    for(const server of plan.added)executeCodex(['add',server.name,'--url',server.url],{directory:stagingDirectory,environment:{...process.env,CODEX_HOME:stagingDirectory}});
+    if(await readOptional(file)!==before)throw new Error('Client configuration changed during setup; retry.');
+    await rename(path.join(stagingDirectory,'config.toml'),file);
+   }finally{await rm(stagingDirectory,{recursive:true,force:true});}
+  }
   return {client,file,...plan,trust:'Trust the project in Codex normally; untrusted project configuration stays inactive.'};
  }
  const relative=client==='claude'?'.mcp.json':'.cursor/mcp.json',directory=await safeDirectory(project,path.dirname(relative)==='.'?'':path.dirname(relative)),file=path.join(project,relative);await regularTarget(file);
