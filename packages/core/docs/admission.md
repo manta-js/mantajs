@@ -169,7 +169,7 @@ Customer trigger Native Notification template **`b2b-company-member-added`** on
 channel `email`. Its bounded payload is `{companyId,companyName,customerId,customerName}`.
 No invitation token or acceptance URL is needed. A configured provider/template
 may use its own real customer portal URL; Core omits that URL when none is known
-rather than inventing a destination. Core supplies rendered React Email subject/HTML content to tell the customer that they have been added. Configure a native Cloud transport or explicitly register `@mantajs/core/notification-resend`; no transport is auto-registered. This privileged notice is not the default invitation receipt or a substitute for recipient consent. The same `enabled` automatic email delivery flag applies to this notice and remains off by default.
+rather than inventing a destination. Core supplies rendered React Email subject/HTML content to tell the customer that they have been added. On Cloud, use automatic Medusa Emails with the sender-domain prerequisites below. Outside Cloud, explicitly register a native provider such as `@mantajs/core/notification-resend`; Core itself does not register a transport. This privileged notice is not the default invitation receipt or a substitute for recipient consent. The same `enabled` automatic email delivery flag applies to this notice and remains off by default.
 
 Native Notification is the durable delivery record, tagged `resource_type=b2b_buyer`,
 `resource_id=<Buyer ID>` and `trigger_type=b2b.buyer.granted`. Its idempotency key
