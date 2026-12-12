@@ -57,6 +57,12 @@ name is **package/version**, independent of the plan hash. All repository releas
 a conflicting asset creation stops before npm. No intent/result asset is deleted
 or overwritten. Readback confirmations are separate append-only assets.
 
+The actual seven-package publication campaign on 12 December 2026 observed accepted
+versions remaining invisible for approximately 14–17 minutes during npm scanning.
+Readback therefore allows 240 polls at 5 second intervals (a 20 minute polling allowance
+per package); the sequential seven-package publish job is bounded to 180 minutes,
+including native calls and transport. This is not a promised npm visibility time.
+
 A previous intention with an invisible version, a 202/security-processing delay,
 DNS failure or interrupted invocation stays pending/uncertain. A rerun may confirm
 public identical bytes but cannot invoke publish a second time. An operator must

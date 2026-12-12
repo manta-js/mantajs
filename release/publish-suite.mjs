@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {prepare, boundedRequest, github, verifyArchive, hash, REPOSITORY, npmSemver} from './prepare-suite.mjs';
+export const READBACK_POLLS=240; // 20min polling allowance at5s; bounded, never republish.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // A prior intention is a publication barrier, not permission to retry.
 export async function reconcilePackage(record,d){
@@ -18,7 +19,7 @@ export async function reconcilePackage(record,d){
  if(d.beforeIntent)await d.beforeIntent();
  await d.persistIntent(); // Must be durably acknowledged and read back before npm.
  let nativeError;try{await d.publish();}catch(e){nativeError=e;}
- for(let attempt=0;attempt<(d.polls??24);attempt++){
+ for(let attempt=0;attempt<(d.polls??READBACK_POLLS);attempt++){
   let value;try{value=await d.lookup();}catch{value=null;}
   if(value)return confirm('confirmed',value);await (d.sleep??sleep)(5000);
  }

@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {validatePlan, verifyArchive, verifyVendorSet, verifySuiteRelationships, boundedRequest, hash, WORKSPACES,npmSemver} from '../prepare-suite.mjs';
-import {reconcilePackage,stateStore,assertTagAdvance} from '../publish-suite.mjs';
+import {reconcilePackage,stateStore,assertTagAdvance,READBACK_POLLS} from '../publish-suite.mjs';
 const sha='a'.repeat(40), tree='b'.repeat(40), digest='c'.repeat(64), now=Date.parse('2026-12-12T12:00:00Z');
 function fixture(){
  const packages=Object.entries(WORKSPACES).map(([name,workspace],index)=>({name,workspace,version:'1.0.0',sourceTree:tree,sourceCommit:sha,filename:name.replace('@','').replace('/','-')+'.tgz',assetId:23+index,bytes:1024,sha256:digest,integrity:'sha512-'+Buffer.alloc(64).toString('base64'),tag:'latest'}));
@@ -96,4 +96,9 @@ test('archived dependency and peer ranges are independently checked against sele
 });
 test('archive package manifest must be a regular file, not a symlink',async()=>{
  const d=await mkdtemp(join(tmpdir(),'suite-link-'));try{await mkdir(join(d,'package'));await writeFile(join(d,'package/manifest.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0'}));await symlink('manifest.json',join(d,'package/package.json'));execFileSync('tar',['-czf',join(d,'link.tgz'),'-C',d,'package']);const b=await readFile(join(d,'link.tgz'));assert.throws(()=>verifyArchive(join(d,'link.tgz'),{name:'@mantajs/core',version:'1.0.0',bytes:b.length,sha256:hash(b),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')}),/regular|director/);}finally{await rm(d,{recursive:true,force:true});}
+});
+
+test('default readback tolerates twenty minutes of polling then stays pending without republishing',async()=>{
+ const s=scenario();delete s.deps.polls;let reads=0,waited=0;s.deps.lookup=async()=>{reads++;return null;};s.deps.sleep=async ms=>{waited+=ms;};
+ await assert.rejects(reconcilePackage(s.record,s.deps),/pending\/uncertain/);assert.equal(reads,1+READBACK_POLLS);assert.equal(waited,20*60*1000);assert.equal(s.events.filter(e=>e==='publish').length,1);assert.ok(s.state.intent);
 });
