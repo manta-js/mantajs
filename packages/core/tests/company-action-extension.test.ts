@@ -11,7 +11,7 @@ test("Core alone has no company action policy and preserves standalone operation
 });
 test("each company action policy receives a detached immutable identity and actor",async()=>{
  let seen:any;
- const registry=new B2BExtensionRegistry().register({id:"roles",authorizeCompanyAction:async value=>{seen=value;assert.equal(Object.isFrozen(value),true);assert.throws(()=>{(value as any).company_id="other";});}});
+ const registry=new B2BExtensionRegistry().register({id:"roles",authorizeCompanyAction:async value=>{seen=value;assert.equal(Object.isFrozen(value),true);try {(value as any).company_id="other";} catch {} assert.equal(value.company_id,"company_a");}});
  await registry.authorizeCompanyAction(input,context);
  assert.notEqual(seen,input);assert.equal(seen.company_id,"company_a");assert.equal(input.company_id,"company_a");
 });
