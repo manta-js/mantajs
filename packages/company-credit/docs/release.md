@@ -14,3 +14,6 @@ placed/payable orders are not exposed.
 MIT licence and the OlivierBelaud’s earlier company-credit provenance appear in LICENSE and NOTICE.
 Release documentation and changelog must be finalized from the exact published
 npm bytes; old immutable documentation archives must retain their identities.
+## Candidate migration correction
+
+A forward repair recovers an initial Credit schema skipped by the shared Core migration identity. Valid existing ledgers remain intact; partial states are refused. See [operations](operations.md#forward-repair-of-a-shared-migration-identity). Upgrade qualification remains tied to the exact candidate archive.

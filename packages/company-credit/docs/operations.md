@@ -26,3 +26,9 @@ rollback with financial history; reconcile the state rather than deleting it.
 Do not expire or release a prepared hold blindly while native checkout may
 resume. Recovery and cart locks must be qualified together on a disposable
 backend. Never reset shared or production data to run that qualification.
+
+## Forward repair of a shared migration identity
+
+An early Core migration shared the initial Credit migration identity. The forward repairs preserve the originals and the native journal. A complete validated Credit schema is left unchanged, including balances and ledger history. A wholly absent initial schema is created through the original migration; partial schema or orphaned follow-up tables are refused before mutation.
+
+Back up and rehearse the upgrade in isolation. Reconcile a refusal rather than resetting accounts or changing journal entries. Repair down migrations are no-ops, not a guarantee of safe automated historical rollback.

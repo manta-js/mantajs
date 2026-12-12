@@ -4,4 +4,4 @@ This edition is a candidate. Final metadata/archive reseal, matching dependency 
 
 Target Medusa2.23.1 with the exact source identity in [release-manifest.json](release-manifest.json). Historical receipt and documentation for1.0.4 remain in [history](history/release.1.0.4.md) and do not qualify this version. No Cloud deployment, external email delivery, real funds or production readiness is inferred.
 
-Dashboard changes here are documentation metadata only. The previously qualified runtime may be reused only after comparing its exact runtime bytes; replacing embedded docs changes archive identity and requires repack/relock. No Dashboard JavaScript change or rebuild is requested.
+Dashboard includes runtime changes to permitted B2B/B2C navigation, the grouping of Core-owned Company settings and Company/Company-group offer targeting. Native feature and permission guards remain effective. Build results, exact browser/native acceptance, final archive identity and public registry availability require separate matching evidence.

@@ -45,4 +45,4 @@ Sign in with a merchant User. With Core installed, open **Companies**, create a 
 - Read [compatibility](compatibility.md) for detailed dependency versions, the official Medusa 2.23.1 source provenance and license scope. Native feature and permission gates remain effective.
 - Read [operations](operations.md) before upgrading or removing an installation, especially if you maintain an ejected copy.
 
-This1.0.5 documentation update changes metadata only. No Dashboard JavaScript/runtime behavior was changed here; earlier exact runtime bytes must be compared separately after the metadata archive is repacked.
+This version changes Dashboard runtime as well as documentation: permitted B2B/B2C navigation, grouping of Core-owned Company settings, and Company/Company-group offer targeting. Qualify the exact rebuilt Admin assets with the matching Core and consumer dependency graph; historical runtime receipts do not qualify these changes.

@@ -265,3 +265,9 @@ rollback refuse rather than overwrite newer work. Export and reconcile these
 changes before downgrading. Keep the archive until the deployment is accepted.
 The migration is not optional: running new Core against unmigrated legacy
 rules retains the old native intersection until the deployment is corrected.
+
+### Forward repair of a shared migration identity
+
+Early candidates gave the Core audience upgrade and the initial Company Credit schema the same native migration identity. The new forward repairs use distinct identities and inspect physical state; they preserve both original migrations and the native migration journal.
+
+Core leaves a complete audience snapshot unchanged, runs the original upgrade only when its marker is absent, and refuses an incomplete marker before mutation. Rehearse on an isolated backup with commercial writes stopped. Do not edit the migration journal or reset data to bypass a refusal. Repair down migrations are no-ops; this does not make arbitrary historical rollback safe.
