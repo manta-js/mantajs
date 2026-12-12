@@ -9,6 +9,7 @@ import {
 } from "../extensions/registry";
 import type {
   B2BActor,
+  B2BCompanyActionInput,
   B2BBuyerGrantInput,
   B2BCheckoutPrepareInput,
   B2BCheckoutReceipts,
@@ -247,6 +248,17 @@ export function registrationInput(
       billing_address: { ...(input.billing_address ?? {}) },
     },
   });
+}
+
+/** Called under the native cart lock after requireCart verified this exact actor. */
+export async function authorizeCompanyCartMutation(scope: Scope, input: {company_id:string;customer_id:string;cart_id:string}) {
+  const registry=extensionRegistry(scope);
+  if (!registry?.has("authorizeCompanyAction")) return;
+  const service=scope.resolve("b2b_core") as {listBuyers(filters:Record<string,unknown>,config:Record<string,unknown>):Promise<any[]>};
+  const [buyer]=await service.listBuyers({company_id:input.company_id,customer_id:input.customer_id,active:true},{take:1});
+  if(!buyer) throw new Error("Company membership is no longer active");
+  const action:B2BCompanyActionInput={schema_version:1,...input,buyer_id:buyer.id,origin:"store",action:"cart.prepare"};
+  await registry.authorizeCompanyAction(action,{container:scope as MedusaContainer});
 }
 
 export async function validatePurchase(scope: Scope, input: B2BPurchaseInput) {

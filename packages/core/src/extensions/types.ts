@@ -22,6 +22,7 @@ export type B2BCompanyActionInput = {
   readonly schema_version: 1;
   readonly company_id: string;
   readonly buyer_id: string;
+  readonly cart_id?: string;
   readonly customer_id: string;
   readonly action: "cart.prepare" | "order.place" | "members.invite" | "members.manage";
   readonly origin: "store";

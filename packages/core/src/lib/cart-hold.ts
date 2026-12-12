@@ -1,3 +1,4 @@
+import { authorizeCompanyCartMutation } from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
   ContainerRegistrationKeys,
@@ -81,6 +82,7 @@ export async function guardCompanyCartMutation(
     input.cart_id,
     input.customer_id,
   );
+  await authorizeCompanyCartMutation(scope, input);
   if (cart.completed_at)
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
