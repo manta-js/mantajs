@@ -13,7 +13,9 @@
     "LICENSE",
     "src/admin/lib/sales-portfolio.tsx",
     "src/admin/lib/sales-selection.ts",
-    "src/admin/lib/api.ts"
+    "src/admin/lib/api.ts",
+    "src/admin/i18n/core-labels.ts",
+    "src/admin/lib/sales-capability.ts"
   ],
   "exports": {
     "./package.json": "./package.json",
