@@ -172,9 +172,9 @@ export async function companyInvitations(req: MedusaRequest, res: MedusaResponse
   const svc = core(req);
   await svc.retrieveCompany(req.params.company_id);
   if (req.method === "POST") {
-    const input = body(z.object({ email, expires_in_hours: z.number().int().min(1).max(168).default(72) }).strict(), req);
+    const input = body(z.object({ email, role: z.enum(["admin", "employee"]).default("admin"), expires_in_hours: z.number().int().min(1).max(168).default(72) }).strict(), req);
     try {
-      return res.status(201).json(await deliverCompanyInvitation(req, await svc.issueCompanyInvitation(req.params.company_id, input.email, req.auth_context.actor_id, input.expires_in_hours)));
+      return res.status(201).json(await deliverCompanyInvitation(req, await svc.issueCompanyInvitation(req.params.company_id, input.email, req.auth_context.actor_id, input.expires_in_hours, { buyer_role: input.role })));
     } catch (error) { return invitationConflictResponse(error, res); }
   }
   const { limit, offset } = pagination(req.query);

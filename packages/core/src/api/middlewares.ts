@@ -457,6 +457,11 @@ export default defineMiddlewares({
       },
     ]),
     {
+      matcher: "/admin/b2b/companies/:company_id/buyers/:customer_id/role",
+      method: ["POST"],
+      middlewares: [authorize([{ resource: "b2b_company", operation: "update" }])],
+    },
+    {
       matcher: "/admin/b2b/carts/:id/draft",
       method: ["POST"],
       middlewares: [authorize([{ resource: "order", operation: "create" }])],

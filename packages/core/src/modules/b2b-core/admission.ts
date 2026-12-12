@@ -1,3 +1,4 @@
+import { companyRole, assertRoleAssignment } from "../../lib/company-roles";
 import { effectiveAdmissionSettings } from "../../lib/invitation-configuration";
 import { MedusaError } from "@medusajs/framework/utils";
 import { randomUUID } from "node:crypto";
@@ -24,6 +25,7 @@ async function activeTeamBuyer(owner: any, companyId: string, customerId: string
   const rows = await service(owner, "b2bBuyerService").list({ company_id: companyId, customer_id: customerId, active: true }, { take: 1 }, context);
   if (!rows.some((row: any) => row.company_id === companyId && row.customer_id === customerId && row.active === true))
     throw new MedusaError(MedusaError.Types.FORBIDDEN, "Company access is not available");
+  return rows.find((row: any) => row.customer_id === customerId && row.active === true);
 }
 async function admissionSettings(owner: any, context: any) {
   // Serialize policy reads with settings changes, including the absent default row.
@@ -39,7 +41,7 @@ async function createInvitation(owner: any, companyId: string, email: string, ac
   }
   const secret = invitationToken(), issuedAt = new Date();
   const [invitation] = await service(owner, "b2bCompanyInvitationService").create([{
-    company_id: companyId, email: normalized, token_hash: secret.hash, token_issued_at: issuedAt, status: "pending",
+    company_id: companyId, email: normalized, role: companyRole(context.buyer_role), token_hash: secret.hash, token_issued_at: issuedAt, status: "pending",
     expires_at: new Date(issuedAt.getTime() + hours * 3600000), expires_in_hours: hours,
     created_by: actor.id, created_by_type: actor.type, last_issued_by: actor.id, last_issued_by_type: actor.type,
     delivery_status: "not_sent", delivery_attempts: 0,
@@ -110,7 +112,12 @@ export async function issueInvitation(owner: any, companyId: string, email: stri
   assertInvitationIssuance(await admissionSettings(owner, context));
   if (!Number.isInteger(hours) || hours < 1 || hours > 168) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invitation expiry must be 1–168 hours");
   await activeCompany(owner, companyId, context);
-  if (teamCustomerId !== undefined) await activeTeamBuyer(owner, companyId, teamCustomerId, context);
+  if (teamCustomerId !== undefined) {
+    const issuer = await activeTeamBuyer(owner, companyId, teamCustomerId, context);
+    const requestedRole = context.buyer_role === undefined ? companyRole(issuer.role) : companyRole(context.buyer_role);
+    assertRoleAssignment(companyRole(issuer.role), requestedRole);
+    context = { ...context, buyer_role: requestedRole };
+  }
   return createInvitation(owner, companyId, email, { id: actor, type: teamCustomerId !== undefined ? "customer" : "user" }, hours, context);
 }
 export async function changeInvitation(owner: any, id: string, action: "retry" | "revoke", context: any, team?: { company_id: string; customer_id: string }, actor?: InvitationActor) {
@@ -125,6 +132,10 @@ export async function changeInvitation(owner: any, id: string, action: "retry" |
   if (team) await activeTeamBuyer(owner, candidate[0].company_id, team.customer_id, context);
   await lock(owner, "b2b_company_invitation", id, context);
   const previous = await one(owner, "b2bCompanyInvitationService", { id }, context);
+  if (team && action === "retry") {
+    const issuer = await activeTeamBuyer(owner, previous.company_id, team.customer_id, context);
+    assertRoleAssignment(companyRole(issuer.role), companyRole(previous.role));
+  }
   if (previous.status === "accepted") conflict("An accepted invitation cannot be reused or revoked; revoke its Buyer separately");
   const acting = team ? { id: team.customer_id, type: "customer" as const } : actor;
   if (!acting?.id || !["user", "customer"].includes(acting.type)) throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Invitation actor required");
@@ -185,7 +196,7 @@ export async function acceptInvitation(owner: any, token: string, customer: { id
   const [previousBuyer] = await service(owner, "b2bBuyerService").list({ company_id: company.id, customer_id: customer.id }, { take: 1 }, context);
   if (previousBuyer?.revoked_at && new Date(invitation.token_issued_at ?? invitation.created_at).getTime() <= new Date(previousBuyer.revoked_at).getTime())
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This invitation predates access revocation; ask the merchant for a new invitation");
-  const buyer = await owner.grantBuyer(company.id, customer.id, { ...context, actor: { type: "customer", id: customer.id }, origin: "store" });
+  const buyer = await owner.grantBuyer(company.id, customer.id, { ...context, buyer_role: companyRole(invitation.role), actor: { type: "customer", id: customer.id }, origin: "store" });
   await service(owner, "b2bCompanyInvitationService").update([{ id: invitation.id, status: "accepted", accepted_customer_id: customer.id, accepted_at: new Date() }], context);
   return { company: await owner.baseRepository_.serialize(company), buyer };
 }

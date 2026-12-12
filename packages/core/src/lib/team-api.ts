@@ -51,7 +51,7 @@ export async function companyMembers(req: MedusaRequest, res: MedusaResponse) {
     const customer = byId.get(row.customer_id);
     return {
       id: row.id, company_id: row.company_id, customer_id: row.customer_id,
-      active: row.active, created_at: row.created_at, updated_at: row.updated_at,
+      active: row.active, role: row.role ?? "admin", created_at: row.created_at, updated_at: row.updated_at,
       customer: customer ? { id: customer.id, email: customer.email, first_name: customer.first_name, last_name: customer.last_name } : null,
     };
   });
@@ -68,10 +68,11 @@ export async function companyTeamInvitations(req: MedusaRequest, res: MedusaResp
   if (req.method === "POST") {
     const input = body(z.object({
       email: z.string().email().max(254).transform(normalizeInvitationEmail),
+      role: z.enum(["admin", "employee"]).optional(),
       expires_in_hours: z.number().int().min(1).max(168).default(72),
     }).strict(), req);
     try {
-      const result = await svc.issueCompanyTeamInvitation(company.id, input.email, actorId, input.expires_in_hours);
+      const result = await svc.issueCompanyTeamInvitation(company.id, input.email, actorId, input.expires_in_hours, { buyer_role: input.role });
       return res.status(201).json(await delivered(req, result));
     } catch (error) { return invitationConflictResponse(error, res); }
   }

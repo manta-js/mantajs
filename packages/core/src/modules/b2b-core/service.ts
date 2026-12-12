@@ -223,7 +223,7 @@ export default class B2BCoreService extends MedusaService({
   @InjectManager()
   @EmitEvents()
   @InjectTransactionManager()
-  async issueCompanyInvitation(companyId: string, email: string, actor: string, hours: number, @MedusaContext() context: Context = {}) {
+  async issueCompanyInvitation(companyId: string, email: string, actor: string, hours: number, @MedusaContext() context: B2BAuditedContext = {}) {
     return admission.issueInvitation(this, companyId, email, actor, hours, context);
   }
 
@@ -239,7 +239,7 @@ export default class B2BCoreService extends MedusaService({
   @InjectManager()
   @EmitEvents()
   @InjectTransactionManager()
-  async issueCompanyTeamInvitation(companyId: string, email: string, actorCustomerId: string, hours: number, @MedusaContext() context: Context = {}) {
+  async issueCompanyTeamInvitation(companyId: string, email: string, actorCustomerId: string, hours: number, @MedusaContext() context: B2BAuditedContext = {}) {
     if (typeof actorCustomerId !== "string" || !actorCustomerId)
       throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication required");
     return admission.issueInvitation(this, companyId, email, actorCustomerId, hours, context, actorCustomerId);
