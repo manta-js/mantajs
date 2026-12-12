@@ -1,0 +1,30 @@
+import { authenticate } from "@medusajs/framework/http"
+import type { MiddlewareRoute } from "@medusajs/framework/http"
+import { companyCatalogMiddlewares } from "@mantajs/core/lib/company-catalog"
+
+const companyPath = "/store/b2b/companies/:company_id/documents"
+const lineSheetPath = `${companyPath}/line-sheet`
+// Reuse the complete native product normalization + Core pricing boundary.
+// This includes active Buyer, scoped publishable key, region and channel checks.
+const productRoute = companyCatalogMiddlewares.find(route =>
+  String(route.matcher) === "/store/b2b/companies/:company_id/products" &&
+  (!route.method || [route.method].flat().includes("GET")))
+if (!productRoute) throw new Error("Core Company product catalogue middleware is unavailable")
+
+export const demoDocumentMiddlewares: MiddlewareRoute[] = [
+  { matcher: companyPath, middlewares: [authenticate("customer", ["session", "bearer"])] },
+  {
+    matcher: lineSheetPath, method: ["POST"], middlewares: [
+      (req, _res, next) => {
+        // Client cannot replace fields or restrict the export to its first UI page.
+        req.query.fields = "id,title,variants.id,variants.title,variants.sku,variants.calculated_price.*"
+        req.query.limit = "100"
+        req.query.offset = "0"
+        next()
+      },
+      ...(productRoute.middlewares ?? []),
+    ],
+  },
+  { matcher: "/admin/orders/:order_id/documents", middlewares: [authenticate("user", ["session", "bearer", "api-key"])] },
+  { matcher: "/admin/orders/:order_id/fulfillments/:fulfillment_id/packing-slip", method: ["POST"], middlewares: [authenticate("user", ["session", "bearer", "api-key"])] },
+]
