@@ -5,7 +5,7 @@ import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node
 import path from 'node:path';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
 // Candidate versions only. Registry availability is checked before any project/DB write.
-export const versions = { core:'1.1.0', dashboard:'1.0.5',quotation:'1.0.1','sales-proposals':'1.0.1','purchase-rules':'1.0.0','company-credit':'0.1.0','bank-transfer':'1.0.0' };
+export const versions = { core:'1.1.0', dashboard:'1.0.5',quotation:'1.0.1','sales-proposals':'1.0.1','purchase-rules':'1.0.0','company-credit':'0.1.0','bank-transfer':'1.0.0',documents:'0.6.3' };
 export const selectedVersions = options => Object.fromEntries(Object.entries(versions).filter(([name])=>(options.composition??'all')==='all'||['core','dashboard'].includes(name)));
 export const lockName = options => `${options.starter??'manta'}${(options.composition??'all')==='all'?'-all':''}${options.storefront===false?'-backend':''}.json`;
 export const json = (value) => `${JSON.stringify(value,null,2)}\n`;
@@ -118,6 +118,7 @@ export async function scaffold(options) {
     if(!options.packagesDir)await rm(path.join(dest,'vendor'),{recursive:true,force:true});
     if(options.storefront===false)await rm(getStorefrontDirectory(dest),{recursive:true,force:true});
     await restoreGitignores(dest);
+    await pruneApplicationIntegrations(dest, options);
     const root=JSON.parse(await readFile(path.join(dest,'package.json'),'utf8'));
     root.name=options.name;
     if(options.storefront===false)root.workspaces=root.workspaces.filter(workspace=>workspace!=='apps/storefront');
@@ -156,7 +157,7 @@ export async function scaffold(options) {
     const postgresPassword=secret();
     const databaseUrl=options.database==='docker' ? `postgres://manta:${postgresPassword}@127.0.0.1:${options.dbPort}/manta` : options.databaseUrl||'';
     const env={DATABASE_URL:databaseUrl,JWT_SECRET:secret(),COOKIE_SECRET:secret(),PORT:'9000',FRONTEND_PORT:'8000',MANTA_PROFILE:options.mode,COMMERCE_MODE:options.mode==='b2b'?'b2b_only':'mixed',MANTA_COMPOSITION:options.composition??'all',MANTA_DASHBOARD:'true',STARTER_BACKEND_URL:'http://localhost:9000',STARTER_STOREFRONT_URL:'http://localhost:8000',STORE_CORS:'http://localhost:8000',AUTH_CORS:'http://localhost:8000,http://localhost:9000',ADMIN_CORS:'http://localhost:9000'};
-    if((options.composition??'all')==='all'){env.BANK_TRANSFER_CONTEXT_SECRET=secret();env.MANTA_PURCHASE_RULES='true';env.MANTA_COMPANY_CREDIT='true';env.MANTA_BANK_TRANSFER='true';}
+    if((options.composition??'all')==='all'){env.BANK_TRANSFER_CONTEXT_SECRET=secret();env.MANTA_PURCHASE_RULES='true';env.MANTA_COMPANY_CREDIT='true';env.MANTA_BANK_TRANSFER='true';env.MANTA_DOCUMENTS='true';}
     if(options.storefront===false){delete env.FRONTEND_PORT;delete env.STARTER_STOREFRONT_URL;env.STORE_CORS='';env.AUTH_CORS='http://localhost:9000';}
     if(env.STARTER_STOREFRONT_URL)env.MANTA_INVITATION_ACCEPT_URL=new URL('/business-invitation',env.STARTER_STOREFRONT_URL).href;
     if(options.redisUrl)env.REDIS_URL=options.redisUrl;
@@ -188,4 +189,20 @@ export function versionProject(dest) {
   } catch {
     throw new Error('Git initialization failed. Your database and project, including private apps/backend/.env, are preserved. In the generated project run: git init && git add . && git commit -m "Create Manta application". Then resume npm ci and npm run setup; do not recreate the database.');
   }
+}
+
+/** Composition boundary for application integrations whose package is omitted. */
+export async function pruneApplicationIntegrations(project, options) {
+  if (Object.hasOwn(selectedVersions(options), 'documents')) return;
+  const backend = getBackendDirectory(project);
+  const paths = [
+    'src/documents/demo-line-sheet.ts', 'src/documents/demo-packing-slip.ts',
+    'src/lib/demo-documents.ts', 'src/lib/demo-documents-middleware.ts',
+    'src/admin/widgets/order-documents.tsx',
+    'src/api/store/b2b/companies/[company_id]/documents',
+    'src/api/admin/orders/[order_id]/documents',
+    'src/api/admin/orders/[order_id]/fulfillments/[fulfillment_id]/packing-slip',
+    'tests/demo-documents.test.mjs',
+  ];
+  for (const relativePath of paths) await rm(path.join(backend, relativePath), { recursive: true, force: true });
 }

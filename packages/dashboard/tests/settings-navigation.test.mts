@@ -26,3 +26,10 @@ test("existing entry placement and trailing slashes cannot duplicate a B2B setti
  assert.equal(result.b2b.length, 1)
  assert.equal(result.extensions.length, 0)
 })
+
+test("company business rules join B2B settings while generic Bank and Documents stay separate", () => {
+ const entries=[{to:"/settings/quotation"},{to:"/settings/sales-proposals"},{to:"/settings/purchase-rules"},{to:"/settings/company-credit"},{to:"/settings/bank-transfer"},{to:"/settings/documents"}]
+ const result=placeCommerceSettings([],entries)
+ assert.deepEqual(result.b2b.map(entry=>entry.to),["/settings/quotation","/settings/sales-proposals","/settings/purchase-rules","/settings/company-credit"])
+ assert.deepEqual(result.extensions.map(entry=>entry.to),["/settings/bank-transfer","/settings/documents"])
+})

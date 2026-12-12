@@ -48,7 +48,9 @@
     "@mantajs/sales-proposals": "1.0.1",
     "@mantajs/purchase-rules": "1.0.0",
     "@mantajs/company-credit": "0.1.0",
-    "@mantajs/bank-transfer": "1.0.0"
+    "@mantajs/bank-transfer": "1.0.0",
+    "@mantajs/documents": "0.6.3",
+    "@medusajs/js-sdk": "2.23.1"
   },
   "devDependencies": {
     "@medusajs/test-utils": "2.23.1",

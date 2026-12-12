@@ -36,6 +36,8 @@ export function mantaPlugins(env: Record<string, string | undefined>, load: Load
     if (!extension) throw new Error(`${id} does not export ${name}`)
     extensions.push(extension)
   }
+  if (enabledFlag("MANTA_DOCUMENTS", env.MANTA_DOCUMENTS))
+    plugins.push({ resolve: "@mantajs/documents", options: { private_storage_verified: true } })
   return plugins
 }
 
