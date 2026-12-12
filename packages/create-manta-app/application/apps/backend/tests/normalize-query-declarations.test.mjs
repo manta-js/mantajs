@@ -9,18 +9,24 @@ const { normalizeQueryDeclarations } = require("../scripts/normalize-query-decla
 const normalize = text => normalizeQueryDeclarations(text, "2.23.1")
 const translation = "    translation_settings: TranslationSettings\n"
 const quotes = "    b2b_quote_settings: B2bQuoteSettings\n"
+// Exact adjacent pair reproduced by native all-extension build, query lines 3252/3253.
+const purchase = "    purchase_rules_settings: PurchaseRulesSettings\n"
 
-test("only the two reproduced adjacent pairs are removed and the second pass is unchanged", () => {
-  const before = "type Query = {\n" + translation.repeat(2) + quotes.repeat(2) + "}\n"
+test("only the three reproduced adjacent pairs are removed and the second pass is unchanged", () => {
+  const before = "type Query = {\n" + translation.repeat(2) + quotes.repeat(2) + purchase.repeat(2) + "}\n"
   const result = normalize(before)
-  assert.equal(result.text, "type Query = {\n" + translation + quotes + "}\n")
-  assert.deepEqual(result.properties, ["translation_settings", "b2b_quote_settings"])
+  assert.equal(result.text, "type Query = {\n" + translation + quotes + purchase + "}\n")
+  assert.deepEqual(result.properties, ["translation_settings", "b2b_quote_settings", "purchase_rules_settings"])
   assert.deepEqual(normalize(result.text), { text: result.text, properties: [] })
 })
 
 test("different types, nonadjacent duplicates and unknown properties remain untouched", () => {
   for (const text of [
     quotes + "    b2b_quote_settings: DifferentType\n",
+    purchase + "    purchase_rules_settings: DifferentType\n",
+    purchase + "    keep: string\n" + purchase,
+    ("    " + purchase).repeat(2),
+    purchase.replaceAll("\n", "\r\n").repeat(2),
     translation + "    keep: string\n" + translation,
     quotes + "    keep: string\n" + quotes,
     "    other: string\n".repeat(2),
@@ -30,7 +36,7 @@ test("different types, nonadjacent duplicates and unknown properties remain unto
 })
 
 test("triplicates and multiple pairs refuse instead of normalizing a changed generator shape", () => {
-  for (const text of [translation.repeat(3), quotes.repeat(3), quotes.repeat(2) + "    keep: string\n" + quotes.repeat(2)])
+  for (const text of [translation.repeat(3), quotes.repeat(3), purchase.repeat(3), quotes.repeat(2) + "    keep: string\n" + quotes.repeat(2), purchase.repeat(2) + "    keep: string\n" + purchase.repeat(2)])
     assert.throws(() => normalize(text), /Unexpected multiple/)
   assert.throws(() => normalizeQueryDeclarations(quotes.repeat(2), "2.23.2"), /compatibility/)
 })
@@ -39,7 +45,7 @@ test("an injected missing declaration type survives normalization and strict Typ
   const ts = require("typescript")
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "manta-declarations-"))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
-  const before = "type B2bQuoteSettings = string\ntype Query = {\n" + quotes.repeat(2) + "    injected: MissingDeclarationType\n}\n"
+  const before = "type B2bQuoteSettings = string\ntype PurchaseRulesSettings = string\ntype Query = {\n" + quotes.repeat(2) + purchase.repeat(2) + "    injected: MissingDeclarationType\n}\n"
   const result = normalize(before)
   assert(result.text.includes("injected: MissingDeclarationType"))
   const file = path.join(dir, "query-entry-points.d.ts")

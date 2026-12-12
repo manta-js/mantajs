@@ -1,4 +1,4 @@
-// Medusa 2.23.1 emits two known query settings properties twice.
+// Medusa 2.23.1 emits three known query settings properties twice.
 // Normalize only their exact identical adjacent pairs; other declarations stay intact.
 const fs = require("node:fs")
 const path = require("node:path")
