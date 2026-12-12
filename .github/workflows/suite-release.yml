@@ -22,6 +22,8 @@ jobs:
         with: {fetch-depth: 0, persist-credentials: false}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with: {node-version: '24.14.1', package-manager-cache: false}
+      - name: Pin native npm and its exact semantic-version tooling
+        run: npm install --global npm@11.21.3 --ignore-scripts --registry=https://registry.npmjs.org
       - name: Test release contracts (synthetic transport, no publication)
         run: node --test release/tests/*.test.mjs
       - name: Validate exact qualified archives (no rebuild or upload)

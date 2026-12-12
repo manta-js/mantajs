@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {prepare, boundedRequest, github, verifyArchive, hash, REPOSITORY} from './prepare-suite.mjs';
+import {prepare, boundedRequest, github, verifyArchive, hash, REPOSITORY, npmSemver} from './prepare-suite.mjs';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // A prior intention is a publication barrier, not permission to retry.
 export async function reconcilePackage(record,d){
@@ -15,6 +15,7 @@ export async function reconcilePackage(record,d){
  if(current)return confirm('already-public',current);
  if(state.confirmed)throw Error('Previously confirmed version disappeared; operator reconciliation required');
  if(state.intent)throw Error('Previous publication intent pending/uncertain; never republish automatically');
+ if(d.beforeIntent)await d.beforeIntent();
  await d.persistIntent(); // Must be durably acknowledged and read back before npm.
  let nativeError;try{await d.publish();}catch(e){nativeError=e;}
  for(let attempt=0;attempt<(d.polls??24);attempt++){
@@ -27,12 +28,22 @@ function identity(record,planSha256){return {schemaVersion:1,planSha256,package:
 function assertIdentity(value,expected){for(const [k,v]of Object.entries(expected)){if(k==='planSha256'){assert.match(value[k]??'',/^[a-f0-9]{64}$/);continue;}assert.equal(value[k],v,`Persisted intention identity differs: ${k}`);}}
 export function stateStore(releaseId,planSha256,record,{githubFn=github,request=boundedRequest}={}){
  const expected=identity(record,planSha256),stem=`suite-publication-${record.name.replace('@','').replace('/','-')}-${record.version}`;
- async function find(kind){const r=await githubFn(`/repos/${REPOSITORY}/releases/${releaseId}`);const name=`${stem}-${kind}.json`;const entries=r.assets.filter(a=>a.name===name);assert(entries.length<=1,'Duplicate durable state');if(!entries.length)return null;const res=await request(`https://api.github.com/repos/${REPOSITORY}/releases/assets/${entries[0].id}`,{token:process.env.GH_TOKEN,accept:'application/octet-stream',maxBytes:32768});assert.equal(res.status,200);const value=JSON.parse(res.body);assertIdentity(value,expected);assert.equal(value.kind,kind);return value;}
+ async function find(kind){
+  const name=`${stem}-${kind}.json`;const entries=[];let finished=false;
+  for(let page=1;page<=100;page++){const releases=await githubFn(`/repos/${REPOSITORY}/releases?per_page=100&page=${page}`);assert(Array.isArray(releases));for(const release of releases)for(const asset of release.assets??[])if(asset.name===name)entries.push(asset);assert(entries.length<=1,'Duplicate repository-wide durable state');if(releases.length<100){finished=true;break;}}
+  assert(finished,'Global release-state pagination limit exceeded; refuse publication');if(!entries.length)return null;const res=await request(`https://api.github.com/repos/${REPOSITORY}/releases/assets/${entries[0].id}`,{token:process.env.GH_TOKEN,accept:'application/octet-stream',maxBytes:32768});assert.equal(res.status,200);const value=JSON.parse(res.body);assertIdentity(value,expected);assert.equal(value.kind,kind);return value;
+ }
  async function append(kind){const existing=await find(kind);if(existing){assert.notEqual(kind,'intent','An intention already exists; refuse another native publish');return existing;}const value={...expected,kind,at:new Date().toISOString(),workflowRun:String(process.env.GITHUB_RUN_ID??'unknown')};const bytes=Buffer.from(JSON.stringify(value)+'\n');const name=`${stem}-${kind}.json`;const result=await request(`https://uploads.github.com/repos/${REPOSITORY}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`,{token:process.env.GH_TOKEN,method:'POST',body:bytes,maxBytes:65536,accept:'application/vnd.github+json'});assert.equal(result.status,201,'State append failed/conflicted; do not invoke npm');const actual=await find(kind);assert.deepEqual(actual,value,'Durable intention readback differs');return actual;}
  return {getState:async()=>({intent:await find('intent'),confirmed:await find('confirmed')}),persistIntent:()=>append('intent'),persistConfirmed:()=>append('confirmed')};
 }
 async function registryLookup(record){
  const result=await boundedRequest(`https://registry.npmjs.org/${encodeURIComponent(record.name)}/${encodeURIComponent(record.version)}`);if(result.status===404)return null;assert.equal(result.status,200,`Registry lookup failed (${result.status}); not absence`);const value=JSON.parse(result.body);assert.equal(value.name,record.name);assert.equal(value.version,record.version);return value;
+}
+export function assertTagAdvance(version,current){
+ if(current===undefined)return;const semver=npmSemver();assert(semver.valid(version)&&semver.valid(current),'Invalid tag semantic version');assert(semver.gt(version,current),'Current dist-tag is equal/newer; refuse regression or inconsistent visibility');
+}
+async function tagAdvance(record){
+ const r=await boundedRequest(`https://registry.npmjs.org/-/package/${encodeURIComponent(record.name)}/dist-tags`);if(r.status===404)return;assert.equal(r.status,200,'Tag lookup failed; refuse publication');assertTagAdvance(record.version,JSON.parse(r.body)[record.tag]);
 }
 async function registryReadback(record,value){
  assert.equal(value.dist?.integrity,record.integrity);const url=new URL(value.dist.tarball);assert.equal(url.origin,'https://registry.npmjs.org');const tar=await boundedRequest(url.href,{maxBytes:record.bytes});assert.equal(tar.status,200);assert.equal(tar.body.length,record.bytes);assert.equal(hash(tar.body),record.sha256);assert.equal('sha512-'+createHash('sha512').update(tar.body).digest('base64'),record.integrity);
@@ -54,7 +65,7 @@ export async function publish(planFile,out){
  const results=[];for(const record of ready.archives){
   // Recheck the digest and source qualification immediately before each phase.
   assert(Date.now()<ready.auditExpiresAt,'Audit expired during publication; renew qualification before continuing');verifyArchive(record.path,record);
-  const state=stateStore(ready.plan.releaseId,ready.planSha256,record);const result=await reconcilePackage(record,{...state,lookup:()=>registryLookup(record),readback:value=>registryReadback(record,value),publish:()=>nativePublisher(record)});results.push({name:record.name,version:record.version,...result});
+  const state=stateStore(ready.plan.releaseId,ready.planSha256,record);const result=await reconcilePackage(record,{...state,lookup:()=>registryLookup(record),readback:value=>registryReadback(record,value),beforeIntent:()=>tagAdvance(record),publish:async()=>{await tagAdvance(record);nativePublisher(record);}});results.push({name:record.name,version:record.version,...result});
  }
  const receipt={kind:'suite-publication-registry-readback',status:'registry-confirmed-documentation-pending',planSha256:ready.planSha256,sourceHead:ready.sourceHead,packages:results,documentation:'Public consumer replay and qualified documentation deployment must still be completed; this workflow does not claim delivery.'};writeFileSync(resolve(out,'REGISTRY_READBACK.json'),JSON.stringify(receipt,null,2)+'\n',{flag:'wx'});return receipt;
 }

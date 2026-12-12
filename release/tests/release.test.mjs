@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, writeFile, rm, readFile} from 'node:fs/promises';
+import {mkdtemp, mkdir, writeFile, rm, readFile, symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {validatePlan, verifyArchive, verifyVendorSet, boundedRequest, hash, WORKSPACES} from '../prepare-suite.mjs';
-import {reconcilePackage,stateStore} from '../publish-suite.mjs';
+import {validatePlan, verifyArchive, verifyVendorSet, verifySuiteRelationships, boundedRequest, hash, WORKSPACES,npmSemver} from '../prepare-suite.mjs';
+import {reconcilePackage,stateStore,assertTagAdvance} from '../publish-suite.mjs';
 const sha='a'.repeat(40), tree='b'.repeat(40), digest='c'.repeat(64), now=Date.parse('2026-12-12T12:00:00Z');
 function fixture(){
  const packages=Object.entries(WORKSPACES).map(([name,workspace],index)=>({name,workspace,version:'1.0.0',sourceTree:tree,sourceCommit:sha,filename:name.replace('@','').replace('/','-')+'.tgz',assetId:23+index,bytes:1024,sha256:digest,integrity:'sha512-'+Buffer.alloc(64).toString('base64'),tag:'latest'}));
@@ -73,10 +73,27 @@ test('absent/disabled plan is a successful no-op without network or npm',async()
 
 test('append-only intention survives new-plan replay and concurrent intent writers',async()=>{
  const s=scenario(),assets=[],contents=new Map();let writes=0;
- const transport={githubFn:async()=>({assets}),request:async(url,o)=>{
+ const transport={githubFn:async()=>[{id:123,assets}],request:async(url,o)=>{
   if(o.method==='POST'){writes++;const name=new URL(url).searchParams.get('name');assert(!assets.some(a=>a.name===name));const id=100+assets.length;assets.push({id,name});contents.set(id,o.body);return {status:201,body:Buffer.from('{}')};}
   return {status:200,body:contents.get(Number(url.split('/').at(-1)))};
  }};
  const first=stateStore(123,'a'.repeat(64),s.record,transport);await first.persistIntent();assert((await first.getState()).intent);await assert.rejects(first.persistIntent(),/intention already exists/i);assert.equal(writes,1);
- const next=stateStore(123,'b'.repeat(64),s.record,transport);assert((await next.getState()).intent);await assert.rejects(next.persistIntent());assert.equal(writes,1);
+ const next=stateStore(999,'b'.repeat(64),s.record,transport);assert((await next.getState()).intent);await assert.rejects(next.persistIntent());assert.equal(writes,1);
+});
+
+test('native npm semver prevents tag downgrade/equal visibility and incompatible suite ranges',()=>{
+ assertTagAdvance('1.2.0','1.1.9');assertTagAdvance('2.0.0-rc.2','2.0.0-rc.1');assertTagAdvance('1.0.0',undefined);
+ for(const [a,b]of [['1.1.0','1.2.0'],['1.1.0','1.1.0'],['2.0.0-rc.1','2.0.0'],['invalid','1.0.0']])assert.throws(()=>assertTagAdvance(a,b));
+ assert.equal(npmSemver().satisfies('1.1.0','^1.0.0'),true);assert.equal(npmSemver().satisfies('1.1.0','>=2.0.0'),false);
+});
+test('advanced dist-tag refuses before durable intention/native npm',async()=>{
+ const s=scenario();s.deps.beforeIntent=async()=>assertTagAdvance('1.1.0','1.2.0');await assert.rejects(reconcilePackage(s.record,s.deps));assert.deepEqual(s.events,[]);
+});
+
+test('archived dependency and peer ranges are independently checked against selected versions',()=>{
+ const core={name:'@mantajs/core',version:'1.1.0'},q={name:'@mantajs/quotation',version:'1.0.0',dependencies:{'@mantajs/core':'^1.0.0'},peerDependencies:{'@mantajs/core':'>=1.1.0'}};
+ assert.equal(verifySuiteRelationships([core,q],[]).edges,2);assert.throws(()=>verifySuiteRelationships([core,{...q,dependencies:{'@mantajs/core':'>=2.0.0'}}],[]));assert.throws(()=>verifySuiteRelationships([core,{...q,peerDependencies:{'@mantajs/core':'>=2.0.0'}}],[]));
+});
+test('archive package manifest must be a regular file, not a symlink',async()=>{
+ const d=await mkdtemp(join(tmpdir(),'suite-link-'));try{await mkdir(join(d,'package'));await writeFile(join(d,'package/manifest.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0'}));await symlink('manifest.json',join(d,'package/package.json'));execFileSync('tar',['-czf',join(d,'link.tgz'),'-C',d,'package']);const b=await readFile(join(d,'link.tgz'));assert.throws(()=>verifyArchive(join(d,'link.tgz'),{name:'@mantajs/core',version:'1.0.0',bytes:b.length,sha256:hash(b),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')}),/regular|director/);}finally{await rm(d,{recursive:true,force:true});}
 });

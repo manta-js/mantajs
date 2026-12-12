@@ -40,21 +40,20 @@ one boolean and reuse the placeholder claims.
 ## Execution and safe resumption
 
 A main push changing `release/plan.json`, or a dispatch on main, validates the
-plan. An absent/disabled plan is a successful no-op. Prepare uses read-only GitHub
+plan. An absent/disabled plan is a successful no-op. Prepare pins the native npm toolchain (including its shipped semver7.8.6); no project dependency installation occurs. Prepare uses read-only GitHub
 API calls, downloads bounded qualified assets, inspects native TARs, and compares
 all seven CLI vendor TARs against the six workspace archives plus external Bank.
 It checks documentation timing, all required qualification fields and dependency
-audits younger than 24h. No dependency installation or product lifecycle runs.
+audits younger than 24h. No project dependency installation or product lifecycle runs. Internal dependency and peer ranges are checked using that exact native npm semver tooling. The hashed TAR buffer is interpreted via stdin; only regular files/directories are admitted, without filesystem extraction.
 
 Publish independently repeats prepare with the exact same plan digest. It checks
 Bank's already-public exact archive first, then Core before dependent workspaces,
 CLI last. Existing npm version + identical SRI, SHA256, bytes and dist-tag is a
-verified skip; any mismatch stops. It never moves tags or overwrites versions.
+verified skip; any mismatch stops. It never retags an existing version or overwrites versions. New publication advances its requested tag only after an exact native SemVer guard refuses equal/newer current tags before the intention and immediately before native publish. This is not a registry CAS: a separate manual publisher can race; release ownership must remain exclusive.
 
 Before each new native `npm publish <exact.tgz> --ignore-scripts --provenance`,
 the workflow appends an immutable intention asset and downloads it again. Its
-name is **package/version**, independent of the plan hash, so changing a plan
-cannot escape a previous intention. Concurrency serialises normal workflow runs;
+name is **package/version**, independent of the plan hash. All repository releases/drafts are searched exhaustively with a bounded, fail-closed paginator, so changing the input draft cannot escape a previous intention. Concurrency serialises normal workflow runs;
 a conflicting asset creation stops before npm. No intent/result asset is deleted
 or overwritten. Readback confirmations are separate append-only assets.
 
