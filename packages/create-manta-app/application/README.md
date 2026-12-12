@@ -80,3 +80,7 @@ Codex uses its native TOML editor to write `.codex/config.toml`; an installed Co
 Use Medusa for native APIs and extension guides, Manta for Company permissions and its plugins; mixed tasks should consult both. See `AGENTS.md`. Client formats: [Codex](https://developers.openai.com/codex/mcp/), [Claude Code](https://code.claude.com/docs/en/mcp), [Cursor](https://cursor.com/docs/context/mcp).
 
 Codex uses its native TOML editor, which can normalize formatting and comments; configuration values are retained. The project configuration is written with private file permissions.
+
+## Professional commerce examples
+
+See [Try professional commerce](DEMO_COMMERCE.md) for the synthetic Company prices, purchase rules, credit, Bank proof/receipt workflow and private document examples included with the full application.

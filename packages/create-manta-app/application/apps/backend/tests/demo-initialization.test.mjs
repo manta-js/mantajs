@@ -85,13 +85,13 @@ function bootstrap(profile, environment, data = nativeDefaults()) {
   const services = {
     logger: { info: value => logs.push(value) },
     query: { graph: async ({ entity }) => { reads.push(entity); if (data[entity] instanceof Error) throw data[entity]; return { data: data[entity] } } },
-    link: {}, fulfillment: {},
+    link: {}, fulfillment: {}, payment: { listPaymentProviders: async () => [{ id: "pp_system_default", is_enabled: true }] },
   }
   const resolve = id => {
     if (id === "../lib/demo-initialization") return loadTs(path.join(profile, "src/lib/demo-initialization.ts"), resolve, environment)
     if (id === "../migration-scripts/initial-data-seed") return loadTs(path.join(profile, "src/migration-scripts/initial-data-seed.ts"), resolve, environment)
     if (id === "../lib/region-store-policies") return { DEFAULT_REGION_STORE_POLICIES: {} }
-    if (id === "@medusajs/framework/utils") return { ContainerRegistrationKeys: { LOGGER: "logger", LINK: "link", QUERY: "query" }, ModuleRegistrationName: { FULFILLMENT: "fulfillment" }, Modules: {} }
+    if (id === "@medusajs/framework/utils") return { ContainerRegistrationKeys: { LOGGER: "logger", LINK: "link", QUERY: "query" }, ModuleRegistrationName: { FULFILLMENT: "fulfillment" }, Modules: { PAYMENT: "payment" } }
     if (id === "@medusajs/medusa/core-flows") return new Proxy({}, { get: (_target, name) => () => ({ run: async () => { writes.push(name); throw new Error("FIRST_BOOTSTRAP_WRITE") } }) })
     throw new Error(`Unexpected bootstrap import: ${id}`)
   }
