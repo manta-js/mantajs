@@ -406,7 +406,7 @@ test("amount rules reject a variant dimension without changing amount semantics"
 test("public mutation and checkout hooks both refuse a nonmultiple final quantity",async()=>{
   const {scope}=fixture();await writeRule(scope,{...input,value:"2"});
   for(const operation of ["cart.items.update","cart.complete"]) {
-    await assert.rejects(()=>purchaseRulesExtension().validatePurchase!({operation,commerce_type:"b2b",company_id:"co_a",cart_id:"cart_a",items:[{variant_id:"va",quantity:3}],proposed_items:[{variant_id:"va",quantity:2}]} as any,{container:scope}),/multiple of 2/);
+    await assert.rejects(async()=>purchaseRulesExtension().validatePurchase!({operation,commerce_type:"b2b",company_id:"co_a",cart_id:"cart_a",items:[{variant_id:"va",quantity:3}],proposed_items:[{variant_id:"va",quantity:2}]} as any,{container:scope}),/multiple of 2/);
   }
 });
 test("legacy product request keys replay after nullable variant migration",async()=>{
