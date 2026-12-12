@@ -352,3 +352,12 @@ test("identical replay survives removed target, while unrelated creation errors 
     /storage unavailable/,
   );
 });
+
+
+test("lot 2 refuses one variant quantity 3 through the public validator", async () => {
+  const { scope } = fixture();
+  await writeRule(scope, { ...input, value: "2" });
+  await assert.rejects(() => validateCartQuantities(scope, "co_a", [
+    { variant_id: "va", quantity: 3 },
+  ]), /multiple|lot/i);
+});
