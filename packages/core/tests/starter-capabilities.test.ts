@@ -30,3 +30,24 @@ test("Only the existing literal GET bootstrap is public; metadata does not widen
  assert.equal(isPublicStoreBootstrap({method:"GET",originalUrl:"/store/b2b/starter-capabilities?fields=anything"}),true);
  for(const [method,url]of [["POST","/store/b2b/starter-capabilities"],["GET","/store/b2b/starter-capabilities/companies"],["GET","/store/b2b/%73tarter-capabilities"],["GET","/store/b2b/companies"]])assert.equal(isPublicStoreBootstrap({method,originalUrl:url}),false);
 });
+
+test("application capabilities retain optional plugin flags with the shared Core reader", async () => {
+ const container=scope();let observed:unknown;
+ const result=await starterCapabilities(container,"mixed",{
+  features:()=>({customer:true,merchant:false}),
+  settings:async()=>({customer_initiated:true,merchant_initiated:false}),
+  addons:async value=>{observed=value;return {purchaseRules:{installed:true,canInitiate:true},companyCredit:{installed:true,canInitiate:false},bankTransfer:{installed:false,canInitiate:false}};},
+ });
+ assert.equal(observed,container);
+ assert.deepEqual(result.purchaseRules,{installed:true,canInitiate:true});
+ assert.deepEqual(result.companyCredit,{installed:true,canInitiate:false});
+ assert.deepEqual(result.bankTransfer,{installed:false,canInitiate:false});
+ assert.equal(result.quotation.canInitiate,true);
+});
+test("an application addon outage is not represented as a successful partial capability response", async () => {
+ await assert.rejects(starterCapabilities(scope(),"mixed",{
+  features:()=>({customer:false,merchant:false}),
+  settings:async()=>({customer_initiated:false,merchant_initiated:false}),
+  addons:async()=>{throw Error("addon settings unavailable");},
+ }),/addon settings unavailable/);
+});
