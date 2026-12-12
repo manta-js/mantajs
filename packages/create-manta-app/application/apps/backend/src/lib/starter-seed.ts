@@ -4,26 +4,26 @@ export const demoPeople = [
   {
     key: "alex",
     email: "camille@manta.example.test",
-    first_name: "Camille",
-    last_name: "Laurent",
+    first_name: "Alex",
+    last_name: "Morgan",
   },
   {
     key: "sam",
     email: "other@manta.example.test",
-    first_name: "Sam",
-    last_name: "Rivage",
+    first_name: "Jordan",
+    last_name: "Lee",
   },
   {
     key: "unassigned",
     email: "personal@manta.example.test",
-    first_name: "Camille",
-    last_name: "Sans entreprise",
+    first_name: "Alex",
+    last_name: "Personal",
   },
   {
     key: "revoked",
     email: "revoked@manta.example.test",
-    first_name: "Robin",
-    last_name: "Accès révoqué",
+    first_name: "Taylor",
+    last_name: "Revoked",
   },
 ] as const
 
@@ -85,18 +85,18 @@ export type StarterSeedAdapter = {
 const demoCompanies = [
   {
     key: "atelier",
-    name: "Atelier Rivage",
+    name: "Northstar Sports",
     slug: "manta-atelier-rivage",
     city: "Paris",
-    address_1: "12 rue des Lilas",
+    address_1: "12 Demo Street",
     postal_code: "75011",
   },
   {
     key: "studio",
-    name: "Maison Serein",
+    name: "Summit Outdoor",
     slug: "manta-maison-serein",
     city: "Lyon",
-    address_1: "24 rue de la République",
+    address_1: "24 Sample Avenue",
     postal_code: "69002",
   },
 ] as const
@@ -168,8 +168,8 @@ export async function seedStarterData(
   }[]
   for (const fixture of demoCompanies) {
     const address: DemoAddress = {
-      first_name: "Camille",
-      last_name: "Laurent",
+      first_name: "Alex",
+      last_name: "Morgan",
       company: fixture.name,
       address_1: fixture.address_1,
       city: fixture.city,

@@ -120,6 +120,10 @@ export async function seedInfrastructure(
   }
 
   logger.info("Seeding region data...");
+  const registeredProviders = await container.resolve(Modules.PAYMENT).listPaymentProviders({}, { take: null });
+  const demoPaymentProviders = ["pp_system_default"];
+  if (registeredProviders.some(provider => provider.id === "pp_bank-transfer_bank" && provider.is_enabled))
+    demoPaymentProviders.push("pp_bank-transfer_bank");
   const { result: regionResult } = await createRegionsWorkflow(container).run({
     input: {
       regions: [
@@ -127,7 +131,7 @@ export async function seedInfrastructure(
           name: "Europe",
           currency_code: "eur",
           countries,
-          payment_providers: ["pp_system_default"],
+          payment_providers: demoPaymentProviders,
           metadata: DEFAULT_REGION_STORE_POLICIES,
         },
       ],

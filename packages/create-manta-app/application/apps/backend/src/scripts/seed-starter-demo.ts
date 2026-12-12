@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto"
+import { seedDemoCommerceRuntime } from "../lib/demo-commerce-seed-runtime"
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import path from "node:path"
 import type {
@@ -232,12 +233,17 @@ export default async function seedStarterDemo({ container }: ExecArgs) {
     },
   }
   const manifest = await seedStarterData(adapter, passwords)
+  const demoCommerce = await seedDemoCommerceRuntime(container, {
+    region_id: manifest.region_id,
+    company_id: manifest.companies.find((company) => company.key === "atelier")!.id,
+  })
+  await writePrivateJson(path.join(stateDir, "demo-commerce-manifest.json"), demoCommerce)
   const presentation = await initializeStarterCommerceMode(b2b, commerceMode, writeCommerceMode)
   if (presentation.diverged)
     logger.warn(`Existing Admin commerce mode ${presentation.mode} was preserved; this starter uses ${presentation.requestedMode}. Review Settings → Commerce explicitly if a change is intended.`)
   else if (presentation.initialized)
     logger.info(`Admin commerce mode initialized to ${presentation.mode} for this new demo installation.`)
-  await writePrivateJson(path.join(stateDir, "demo-manifest.json"), manifest)
+  await writePrivateJson(path.join(stateDir, "demo-manifest.json"), { ...manifest, demo_commerce: demoCommerce })
   await writePrivateJson(credentialFile, {
     accounts: manifest.accounts.map((account) => ({
       key: account.key,
