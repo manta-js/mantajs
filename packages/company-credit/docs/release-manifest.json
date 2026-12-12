@@ -7,7 +7,7 @@
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/company-credit/0.1.0/r1/docs/index.md",
   "canonicalDocsUrl": "https://docs.mantajs.com/releases/company-credit/0.1.0/r1/docs/index.md",
-  "distribution": "Unpublished launch candidate; immutable edition URL is reserved metadata, not proof of public availability.",
+  "distribution": "Release contents; public availability is verified separately by the registry and canonical documentation.",
   "qualification": "Current development includes a forward migration repair. Native fresh and upgrade replay against the final packaged candidate remains pending. Final distribution, browser, cold npm and registry qualification remain separate.",
   "qualificationStatus": "pending-current-native-replay",
   "npmAvailability": "unverified",
@@ -30,5 +30,6 @@
     "docs/security.md": "88e5bd54397086298c8378a7d1ca58a5ab2d07dbf0fd48ce2eaaeb2ed41f9f12",
     "llms.txt": "3f587f343f421fe12e5696416fa225e0850674e6e9acc5de5c0d2aa84f86f052",
     "package.json": "54afc4e360adce2616f7a4f48eabd78ee669f316f0af16e8b09d3835bbbac206"
-  }
+  },
+  "npmAvailabilityScope": "Build-time value; public availability is verified separately by the registry and canonical documentation."
 }

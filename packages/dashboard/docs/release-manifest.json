@@ -3,15 +3,15 @@
   "package": "@mantajs/dashboard",
   "version": "1.0.5",
   "docsRevision": 1,
-  "runtimeSource": "3eee0b7abe15c502f6c23f33478634781007e2c4",
+  "runtimeSource": "91c647260d691fd2920397a6829e8a6773b598f5",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/dashboard/1.0.5/r1/docs/index.md",
   "canonicalDocsUrl": "https://docs.mantajs.com/releases/dashboard/1.0.5/r1/docs/index.md",
-  "distribution": "Unpublished launch candidate; immutable edition URL is reserved metadata, not proof of public availability.",
+  "distribution": "Release contents; public availability is verified separately by the registry and canonical documentation.",
   "qualification": "Pending final artifact reseal and matching native/browser/registry receipts. Historical evidence does not qualify this candidate.",
   "qualificationStatus": "pending-final-reseal",
   "npmAvailability": "unverified",
-  "metadataOnlyDocumentationUpdate": true,
+  "metadataOnlyDocumentationUpdate": false,
   "files": {
     "AGENTS.md": "a7361875bb0de6785a893102d8cf9c27eedd98db394206b4fd56f39a137e34c3",
     "LICENSE": "cf67cc556c17e0b00dc0c74a3d71db8dec9aae98af747a2503803a640fba9bb5",
@@ -45,5 +45,6 @@
     "upstream/README.md": "e1d097058faf7c9a0a48e4f0366015f0d06725853e07796a78a2a844775e5039",
     "upstream/dashboard.json": "a15b7162737d8408c41475dba422a90bc6aa64b315f246f518f68fba69986bad",
     "upstream/draft-order.json": "36559596292b08c301e1092d43a54b3a8b6d6fa9d334766fbb3726aa8fb53b49"
-  }
+  },
+  "npmAvailabilityScope": "Build-time value; public availability is verified separately by the registry and canonical documentation."
 }

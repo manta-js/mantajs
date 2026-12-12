@@ -7,7 +7,7 @@
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/purchase-rules/1.0.0/r1/docs/index.md",
   "canonicalDocsUrl": "https://docs.mantajs.com/releases/purchase-rules/1.0.0/r1/docs/index.md",
-  "distribution": "Unpublished launch candidate; immutable edition URL is reserved metadata, not proof of public availability.",
+  "distribution": "Release contents; public availability is verified separately by the registry and canonical documentation.",
   "qualification": "Pending final artifact reseal and matching native/browser/registry receipts. Historical evidence does not qualify this candidate.",
   "qualificationStatus": "pending-final-reseal",
   "npmAvailability": "unverified",
@@ -35,5 +35,6 @@
     "docs/use-cases.md": "c5f528b4cff6d10caccdc764f06c0023fa729c55d37ee33ed025b01fea97f529",
     "llms.txt": "5ed314f30748952bd7e8e685bf4423427b6d58deee22ce99e949ddaec4a2c315",
     "package.json": "3a0e7ed0ab6d22f72204007cd31303f53f0e48f646f76cd6422ae5db1b9c567e"
-  }
+  },
+  "npmAvailabilityScope": "Build-time value; public availability is verified separately by the registry and canonical documentation."
 }

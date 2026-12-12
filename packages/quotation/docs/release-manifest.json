@@ -7,7 +7,7 @@
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/quotation/1.0.1/r1/docs/index.md",
   "canonicalDocsUrl": "https://docs.mantajs.com/releases/quotation/1.0.1/r1/docs/index.md",
-  "distribution": "Unpublished launch candidate; immutable edition URL is reserved metadata, not proof of public availability.",
+  "distribution": "Release contents; public availability is verified separately by the registry and canonical documentation.",
   "qualification": "Current development negotiation recipes passed 9 source and 9 emitted HTTP transport regression tests plus strict recipe typing. Native HTTP replay against current development archives is pending. The historical 115-check b681 receipt is preserved separately and does not qualify current runtime. Final distribution, browser, cold npm and registry qualification remain separate.",
   "qualificationStatus": "pending-current-native-replay",
   "npmAvailability": "unverified",
@@ -47,5 +47,6 @@
     "docs/use-cases.md": "b7ad5966755e0e5b51af09150d08b80ead4873fe7199f53d31d70c26dbe5a8c3",
     "llms.txt": "d11a81e500b19b3cea704916eae15652e236fddc6ab34ec28a4ba4e07d9d7f18",
     "package.json": "80a98fb6a890be64fd302912196265c26ef3a0df35957d25b367ebb754807882"
-  }
+  },
+  "npmAvailabilityScope": "Build-time value; public availability is verified separately by the registry and canonical documentation."
 }
