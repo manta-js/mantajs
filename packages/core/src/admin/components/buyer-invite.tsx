@@ -25,5 +25,5 @@ function BuyerInviteDrawer({ customer, companyId, onRefresh, close }: { onRefres
     issuanceReady: !settings.loading && !settings.error && !!config?.invitations_enabled && !!config?.accept_url,
     settings: { loading: settings.loading, error: settings.error, refresh: settings.refresh, config },
   };
-  return <InviteForm context={context} onClose={close} initialEmail={customer?.email} initialCompany={companyId || (active.length === 1 ? active[0].company_id : "")} />;
+  return <InviteForm context={context} onClose={close} initialEmail={customer?.email} fixedCompany={!!companyId} initialCompany={companyId || (active.length === 1 ? active[0].company_id : "")} />;
 }

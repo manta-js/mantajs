@@ -2,8 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { assertSalesCompany } from "../sales-scope";
 import { buyerNoticeDeliveries } from "./buyer-notifications";
-/** Real Customer identities associated by membership or an invitation to THIS
- * Company. Unbound invitation emails stay in Invitations, never fake Buyers. */
+/** Current Company members only. Invitation history never creates a directory
+ * member; pending, expired and revoked links belong to Invitations. */
 export async function companyBuyerDirectory(scope: MedusaContainer, companyId: string, search: string, limit: number, offset: number) {
   await assertSalesCompany(scope, companyId);
   const database = scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
@@ -12,7 +12,7 @@ export async function companyBuyerDirectory(scope: MedusaContainer, companyId: s
     left join lateral (select id, status, expires_at, delivery_status from b2b_company_invitation
       where company_id = ? and deleted_at is null and accepted_customer_id = c.id
       order by coalesce(token_issued_at, created_at) desc, id desc limit 1) invitation on true
-    where c.deleted_at is null and (membership.id is not null or invitation.id is not null)
+    where c.deleted_at is null and membership.id is not null and membership.active = true
     ${search ? "and (c.email ilike ? or c.first_name ilike ? or c.last_name ilike ?)" : ""}`;
   const bindings = [companyId, companyId, ...(search ? Array(3).fill(`%${search}%`) : [])];
   const { rows: counts } = await database.raw(`select count(*) as count ${from}`, bindings);

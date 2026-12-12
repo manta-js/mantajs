@@ -31,7 +31,7 @@ test('native Customer columns render Email, Name and native account state withou
 });
 test('Company directory context is plain Company text plus count and preserves Buyer row navigation',()=>{
  const html=render('BuyerCompaniesCell',{id:'customer',b2b_companies:companies});
- assert.ok(html.includes('First Company'));assert.ok(!html.includes('href="/b2b/companies/'));assert.ok(html.includes('+2'));
+ assert.ok(html.includes('First Company'));assert.ok(!html.includes('href="/b2b/companies/'));assert.ok(html.includes('+1'));
  assert.ok(!html.includes('Second Company'));assert.ok(!html.includes('Inactive company'));assert.ok(!html.includes('(Inactive)'));
 });
 test('Buyer Company detail is a native table with access status independent of names',()=>{
@@ -63,4 +63,10 @@ test('missing Company identity uses translated fallback without a dead or unauth
   assert.ok(html.includes('Company unavailable'));
   assert.ok(!html.includes('Entreprise indisponible'));
  }
+});
+
+
+test('Invitation history without a membership never appears as a Company relationship',()=>{
+ const customer={id:'customer',b2b_companies:[{buyer_id:null,company_id:'not_joined',name:'Invitation only company',active:false,status:'active',invitation_status:'accepted',delivery_status:'not_sent'}]};
+ for(const component of ['BuyerCompaniesCell','BuyerCompaniesSection']){const html=render(component,customer);assert.ok(!html.includes('Invitation only company'));assert.ok(!html.includes('Not sent'));}
 });

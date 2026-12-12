@@ -99,7 +99,7 @@ export const Invitations = () => {
           { id: "company", header: coreLabel("Company"), render: row => <Text size="small" className="block w-36 truncate" title={row.company?.name}>{row.company?.name || coreLabel("Unavailable company")}</Text> },
           { id: "status", header: coreLabel("Status"), render: row => <InvitationStatusCell status={row.status} /> },
           { id: "issuer", header: coreLabel("Sent by"), render: row => <InvitationActorCell actor={row.issuer} compact /> },
-          { id: "delivery", header: coreLabel("Delivery"), render: row => <InvitationDelivery status={row.delivery_status} /> },
+          { id: "delivery", header: coreLabel("Email delivery"), render: row => <InvitationDelivery status={row.delivery_status} /> },
           { id: "created_at", header: coreLabel("Created"), render: row => <Text size="small" className="whitespace-nowrap">{date(row.created_at)}</Text> },
           { id: "actions", header: "", render: row => <InvitationActions invitation={row} onDetails={() => details(row)} onAction={action => { void act(row, action); }} canUpdate={canUpdate} busy={busy} issuanceReady={!!issuanceReady} /> },
         ]}

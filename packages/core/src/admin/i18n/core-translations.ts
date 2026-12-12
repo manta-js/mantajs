@@ -1,5 +1,6 @@
 export const coreTranslations = {
   "en": {
+    "email_delivery": "Email delivery",
     "update_the_company_details_or_address_then_save_your_changes": "Update the company details or address, then save your changes.",
     "connect_your_customer_account_page_or_turn_off_invitation_emails_before_saving": "Connect your customer account page, or turn off invitation emails before saving.",
     "enter_a_valid_email_address": "Enter a valid email address.",
@@ -354,6 +355,7 @@ export const coreTranslations = {
     "discard": "Discard"
   },
   "fr": {
+    "email_delivery": "Envoi de l’email",
     "update_the_company_details_or_address_then_save_your_changes": "Modifiez les informations de l’entreprise ou son adresse, puis enregistrez vos changements.",
     "connect_your_customer_account_page_or_turn_off_invitation_emails_before_saving": "Connectez la page de compte de votre boutique ou désactivez les invitations par e-mail avant d’enregistrer.",
     "enter_a_valid_email_address": "Saisissez une adresse e-mail valide.",

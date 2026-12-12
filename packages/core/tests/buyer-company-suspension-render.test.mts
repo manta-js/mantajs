@@ -39,9 +39,9 @@ function render(component:string,companies:unknown[],language:string,read=true){
 }
 function cells(html:string,rowName:string){const row=html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)?.find(row=>row.includes(rowName));assert.ok(row,rowName);return row.match(/<td\b[^>]*>[\s\S]*?<\/td>/g) || [];}
 for(const language of ["en","fr"] as const){
- test(`${language}: compact directory counts all Company associations without a global status`,()=>{
+ test(`${language}: compact directory counts active Company memberships without a global status`,()=>{
   const html=render("BuyerCompaniesCell",[company("first"),company("hidden","suspended"),company("inactive","suspended",false)],language);
-  assert.ok(html.includes("Company first"));assert.ok(html.includes("+2"));
+  assert.ok(html.includes("Company first"));assert.ok(html.includes("+1"));
   assert.ok(!html.includes("Company hidden"));assert.ok(!html.includes("Company inactive"));
   assert.ok(!html.includes(language==="en"?"1 suspended":"1 suspendue"));
 
@@ -52,7 +52,7 @@ for(const language of ["en","fr"] as const){
   assert.ok(html.includes(language==="en"?"Company status":"Statut de l’entreprise"));
   assert.ok(html.includes(language==="en"?"Buyer access":"Accès de l’acheteur"));
   const activeMembership=cells(html,"Company suspended"),inactiveMembership=cells(html,"Company historical");
-  assert.equal(activeMembership.length,5);assert.ok(activeMembership[1].includes(language==="en"?"Suspended":"Suspendue"));
+  assert.equal(activeMembership.length,3);assert.ok(activeMembership[1].includes(language==="en"?"Suspended":"Suspendue"));
   assert.ok(activeMembership[2].includes(language==="en"?"Active":"Actif"));
   assert.ok(inactiveMembership[1].includes(language==="en"?"Suspended":"Suspendue"));
   assert.ok(inactiveMembership[2].includes(language==="en"?"Revoked":"Révoqué"));

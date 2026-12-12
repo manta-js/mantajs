@@ -49,7 +49,7 @@ function render(invitations: unknown[], url = "/b2b/invitations?company_id=compa
 const first = { id: "one", company_id: "company", company: {id:"company",name:"Atelier"}, email: "invited@example.test", status: "accepted", expires_at: "2026-12-20T12:00:00Z", expires_in_hours: 72, accepted_at: "2026-12-18T12:00:00Z", delivery_status: "sent", delivery_attempts: 1, issuer: { type: "company_member", name: "Alex Buyer", email: "alex@example.test" }, last_issuer: { type: "merchant", name: "Renewal Merchant", email: "renewal@example.test" }, token_issued_at: "2026-12-17T12:00:00Z", created_at: "2026-12-16T12:00:00Z" };
 test("merchant gets one native global table, six compact columns and an Invite action without an email form", () => {
   const html = render([first], "/b2b/invitations");
-  for (const text of ["Invitations", "Email", "Company", "Status", "Sent by", "Delivery", "Created", "Alex Buyer", "Company member", "Atelier", "Accepted", "Sent"]) assert.ok(html.includes(text), text);
+  for (const text of ["Invitations", "Email", "Company", "Status", "Sent by", "Email delivery", "Created", "Alex Buyer", "Company member", "Atelier", "Accepted", "Sent"]) assert.ok(html.includes(text), text);
   assert.equal((html.match(/<table/g)||[]).length,1);
   assert.ok(html.includes('href="/b2b/invitations/create"'));
   assert.ok(html.includes('aria-label="Actions for invited@example.test"'));
@@ -98,7 +98,7 @@ test("Company invitations reuse the native table with fixed Company and isolated
  globalThis.__invitationMonitoring={invitations:[first],calls:[],guards:[],permissionChecks:[]};
  let companyRefreshes=0;
  const html=renderToStaticMarkup(React.createElement(TooltipProvider,{children:React.createElement(MemoryRouter,{initialEntries:["/b2b/companies/company?company_invitations_q=alex&company_invitations_status=pending&company_invitations_offset=20"]},React.createElement(loaded.CompanyInvitations,{companyId:"company/A",revision:0,onRefresh:()=>{companyRefreshes++;}}))}));
- assert.ok(html.includes("Invitations"));assert.ok(html.includes("Delivery"));assert.ok(html.includes("invited@example.test"));
+ assert.ok(html.includes("Invitations"));assert.ok(html.includes("Email delivery"));assert.ok(html.includes("invited@example.test"));
  globalThis.__invitationMonitoring.inviteRefresh?.();assert.equal(companyRefreshes,1);assert.ok(globalThis.__invitationMonitoring.calls.includes("invitation-refresh"));
  const path=globalThis.__invitationMonitoring.calls.find(path=>path?.startsWith("/admin/b2b/invitations?"));assert.ok(path);
  const params=new URLSearchParams(path.split("?")[1]);assert.equal(params.get("company_id"),"company/A");assert.equal(params.get("q"),"alex");assert.equal(params.get("status"),"pending");assert.equal(params.get("offset"),"20");assert.equal(params.get("limit"),"20");

@@ -1,12 +1,11 @@
 import { KeyboundForm } from "@medusajs/dashboard/components";
 import { useUnsavedForm } from "../../../components/unsaved-form";
 import { CompanyInvitations } from "../../../components/company-invitations";
-import { BuyerInviteAction } from "../../../components/buyer-invite";
 import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../commerce/company-metadata";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
-import { CompanyBuyerAccess, CompanyInvitationStatus, CompanyBuyerDelivery } from "../../../components/company-buyer-access";
+import { CompanyBuyerAccess } from "../../../components/company-buyer-access";
 import { useBuyerPersonalAccount } from "../../../components/buyer-personal-account";
 import { CustomerAccountCell, CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
 import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
@@ -294,8 +293,6 @@ const CompanyDetail = () => {
       }),
       ...(personalAccount ? [column.display({ id: "personal_account", header: () => coreLabel("Personal account"), cell: ({ row }) => <CustomerAccountCell hasAccount={row.original.customer?.has_account} /> })] : []),
       column.display({ id: "access", header: () => coreLabel("Access"), cell: ({ row }) => <CompanyBuyerAccess active={!!row.original.active} hasMembership={!!row.original.buyer_id} /> }),
-      column.display({ id: "invitation", header: () => coreLabel("Invitation"), cell: ({ row }) => <CompanyInvitationStatus status={row.original.invitation_status} /> }),
-      column.display({ id: "delivery", header: () => coreLabel("Delivery"), cell: ({ row }) => <CompanyBuyerDelivery invitationStatus={row.original.delivery_status} notice={row.original.buyer_notice} /> }),
       column.display({
         id: "created_at", header: () => coreLabel("First seen"),
         cell: ({ row }) => <CustomerFirstSeenCell createdAt={row.original.customer?.created_at} />,
@@ -413,7 +410,6 @@ const CompanyDetail = () => {
                 <Text size="small" className="text-ui-fg-subtle">{coreLabel("B2B company")}</Text>
               </div>
               <div className="flex items-center gap-2">
-                <BuyerInviteAction companyId={company.id} onRefresh={refresh} />
                 <StatusBadge
                   color={company.status === "active" ? "green" : "orange"}
                 >
@@ -474,16 +470,15 @@ const CompanyDetail = () => {
             />
             <SectionRow title={coreLabel("Created")} value={date(company.created_at)} />
           </Container>
+          <CompanyInvitations companyId={company.id} revision={revision} onRefresh={refresh} />
           <RemoteTable
             path={base + "/buyers"}
             collection="buyers"
             title={coreLabel("Buyers")}
-            description={coreLabel("The recipient must accept the invitation before gaining Company access.")}
             columns={employeeColumns}
             refreshKey={revision}
           />
           <CompanyGroupsSection companyId={company.id} refreshKey={revision} />
-          <CompanyInvitations companyId={company.id} revision={revision} />
           <RemoteTable
             path={base + "/addresses?kind=shipping"}
             collection="addresses"

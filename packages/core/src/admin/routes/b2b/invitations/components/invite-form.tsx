@@ -11,7 +11,7 @@ import { BuyerOnboardingReceiptView } from "./onboarding-receipt";
 import { invitationErrorMessage } from "../../../../lib/invitation-error-message";
 import { InvitationAvailability, useInvitations, type InvitationsContext } from "./invitation-ui";
 
-export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "", initialCompany = "" }: { context?: InvitationsContext; onClose?: () => void; initialEmail?: string; initialCompany?: string } = {}) => {
+export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "", initialCompany = "", fixedCompany = false }: { context?: InvitationsContext; onClose?: () => void; initialEmail?: string; initialCompany?: string; fixedCompany?: boolean } = {}) => {
   useCoreLocale();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -31,8 +31,8 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
     navigate({ pathname: "/b2b/invitations", search: params.toString() });
   };
   return <Drawer open onOpenChange={open => { if (!open) void close(); }}>
-    <Drawer.Content>
-      <KeyboundForm noValidate className="flex h-full flex-col" onSubmit={async event => {
+    <Drawer.Content className="overflow-hidden">
+      <KeyboundForm noValidate className="flex min-h-0 flex-1 flex-col" onSubmit={async event => {
         event.preventDefault();
         if (busy || receipt || !company || !email.trim()) return;
         if (!z.string().trim().email().max(254).safeParse(email).success) { setFailure(coreLabel("Enter a valid email address.")); return; }
@@ -43,16 +43,16 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
         } catch (error) { setFailure(invitationErrorMessage(error)); context.refresh(); context.settings.refresh(); }
         finally { setBusy(false); }
       }}>
-        <Drawer.Header><Drawer.Title>{coreLabel("Invite team member")}</Drawer.Title><Drawer.Description>{coreLabel("The recipient must accept the invitation before gaining Company access.")}</Drawer.Description></Drawer.Header>
-        <Drawer.Body className="flex flex-col gap-y-6">
+        <Drawer.Header><Drawer.Title className="txt-compact-large-plus">{coreLabel("Invite team member")}</Drawer.Title><Drawer.Description>{coreLabel("The recipient must accept the invitation before gaining Company access.")}</Drawer.Description></Drawer.Header>
+        <Drawer.Body className="flex min-h-0 flex-1 flex-col gap-y-6 overflow-y-auto">
           {receipt ? <BuyerOnboardingReceiptView receipt={receipt} /> : <>
-            <div className="flex flex-col gap-y-2"><Label htmlFor="invite-company">{coreLabel("Company")}</Label><AdmissionCompanyPicker id="invite-company" value={company} onChange={setCompany} disabled={busy} /></div>
-            <div className="flex flex-col gap-y-2"><Label htmlFor="invite-email">{coreLabel("Email")}</Label><Input id="invite-email" type="email" autoComplete="off" required maxLength={254} placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} disabled={busy} /></div>
+            <div className="flex flex-col gap-y-2"><Label htmlFor="invite-company">{coreLabel("Company")}</Label><AdmissionCompanyPicker id="invite-company" value={company} onChange={setCompany} disabled={busy || fixedCompany} /></div>
+            <div className="flex flex-col gap-y-2"><Label htmlFor="invite-email">{coreLabel("Email")}</Label><Input id="invite-email" type="text" inputMode="email" autoComplete="email" aria-invalid={Boolean(failure)} maxLength={254} placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} disabled={busy} /></div>
             <InvitationAvailability settings={context.settings} />
           </>}
           {failure && <Text size="small" role="alert" className="text-ui-fg-error">{failure}</Text>}
         </Drawer.Body>
-        <Drawer.Footer><Button size="small" type="button" variant="secondary" disabled={busy} onClick={() => { void close(); }}>{coreLabel(receipt ? "Close" : "Cancel")}</Button>{!receipt && <Button size="small" type="submit" disabled={busy || !company || !email.trim() || !context.issuanceReady} isLoading={busy}>{coreLabel("Invite")}</Button>}</Drawer.Footer>
+        <Drawer.Footer className="shrink-0"><Button size="small" type="button" variant="secondary" disabled={busy} onClick={() => { void close(); }}>{coreLabel(receipt ? "Close" : "Cancel")}</Button>{!receipt && <Button size="small" type="submit" disabled={busy || !company || !email.trim() || !context.issuanceReady} isLoading={busy}>{coreLabel("Invite")}</Button>}</Drawer.Footer>
       </KeyboundForm>
     </Drawer.Content>
   </Drawer>;

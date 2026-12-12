@@ -2,14 +2,14 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { companyBuyerDirectory } from "../src/lib/company-buyer-directory";
-test("Company directory includes real identities associated by historical membership OR exact accepted invitation before count and pagination",async()=>{
+test("Company directory paginates active memberships only, independently of invitation history",async()=>{
  const calls:any[]=[];
- const scope={resolve:()=>({raw:async(sql:string,bindings:unknown[])=>{calls.push([sql,bindings]);return sql.startsWith("select count")?{rows:[{count:24}]}:{rows:[{customer_id:"actual_native_customer",email:"native@example.test",has_account:true,buyer_id:null,active:false,invitation_id:"actual_invitation",invitation_status:"accepted",delivery_status:"sent"}]};}})} as any;
+ const scope={resolve:()=>({raw:async(sql:string,bindings:unknown[])=>{calls.push([sql,bindings]);return sql.startsWith("select count")?{rows:[{count:24}]}:{rows:[{customer_id:"actual_native_customer",email:"native@example.test",has_account:true,buyer_id:"actual_buyer",active:true,invitation_id:"actual_invitation",invitation_status:"accepted",delivery_status:"sent"}]};}})} as any;
  const result=await companyBuyerDirectory(scope,"company_A","Martin",20,20);
  assert.equal(result.count,24);assert.equal(result.offset,20);assert.equal(result.buyers[0].customer.id,"actual_native_customer");
- assert.equal(result.buyers[0].buyer_id,null);assert.equal(result.buyers[0].active,false);assert.equal(result.buyers[0].invitation_status,"accepted");
+ assert.equal(result.buyers[0].buyer_id,"actual_buyer");assert.equal(result.buyers[0].active,true);assert.equal(result.buyers[0].invitation_status,"accepted");
  assert.equal(result.buyers[0].customer.has_account,true);assert.equal(result.buyers[0].delivery_status,"sent");
- for(const [sql,bindings] of calls){assert.match(sql,/membership.id is not null or invitation.id is not null/);assert.match(sql,/accepted_customer_id = c.id/);assert.doesNotMatch(sql,/lower\(trim\(email\)\)|c.has_account = true/);assert.deepEqual(bindings.slice(0,5),["company_A","company_A","%Martin%","%Martin%","%Martin%"]);}
+ for(const [sql,bindings] of calls){assert.match(sql,/membership.id is not null and membership.active = true/);assert.doesNotMatch(sql,/or invitation.id is not null/);assert.match(sql,/accepted_customer_id = c.id/);assert.doesNotMatch(sql,/lower\(trim\(email\)\)|c.has_account = true/);assert.deepEqual(bindings.slice(0,5),["company_A","company_A","%Martin%","%Martin%","%Martin%"]);}
  assert.match(calls[1][0],/limit \? offset \?/);assert.deepEqual(calls[1][1].slice(-2),[20,20]);
 });
 

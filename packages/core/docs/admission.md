@@ -168,3 +168,12 @@ only native success is shown as sent. Raw provider errors and notification paylo
 are never exposed by the Company notice projection. There is no global exactly-once
 or inbox-delivery guarantee. Store invitation acceptance does not send this Admin
 added notice a second time. Documentation and review fixtures must not send real SMTP.
+
+
+## Admin members and invitation history
+
+On a Company page, Buyers lists only persisted active Buyer memberships. A pending email invitation never creates a row there, even when its recipient already has a native account. An accepted historical invitation does not keep a revoked membership in the current member directory. Revocation removes access and the current member row, while invitation history and the native Customer remain preserved. Existing privileged or migrated access is not retrospectively relabelled as accepted consent.
+
+The Invitations section on the Company page owns its Invite action and opens each invitation’s management drawer. The selected Company is fixed when inviting from its page; the global invitation form still permits choosing a Company. Closing a Company-origin detail returns to that Company. The drawer body scrolls independently of its header and footer.
+
+**Email delivery** describes sending the email only. An invitation can be Accepted with email Not sent when its private link was shared manually. Sending an email never grants access; only explicit acceptance, or the separately consented self-application approval flow, does. Invitation and email-delivery columns therefore belong to invitations, not member tables. Buyer profiles keep real membership history and access status separately.
