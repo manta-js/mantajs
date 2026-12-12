@@ -22,7 +22,7 @@ function canonical(value:unknown):unknown {
 }
 export function approvalSnapshotHash(snapshot:Readonly<Record<string,unknown>>):string {return createHash("sha256").update(JSON.stringify(canonical(snapshot))).digest("hex");}
 export type ApprovalPlacementResolver=(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<Omit<Placement,"role"|"buyer_id"|"company_id"|"customer_id"|"snapshot_hash"|"idempotency_key">>;
-export type ApprovalsExtension=B2BExtension & {authorizeEmployeePlacement:(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<boolean>};
+export type ApprovalsExtension=B2BExtension & {authorizeCompanyAction:(input:{action:string;cart_id?:string|null},context:B2BExtensionContext)=>Promise<void>;authorizeEmployeePlacement:(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<boolean>};
 /** Server-owned resolver must read the final native total/snapshot and intended request.
  * No automatic resolver: amount basis and quote conversion require application qualification. */
 export function createApprovalsExtension(options:{resolvePlacement:ApprovalPlacementResolver;isEnabled?:(context:B2BExtensionContext)=>boolean|Promise<boolean>}):ApprovalsExtension {
@@ -37,6 +37,9 @@ export function createApprovalsExtension(options:{resolvePlacement:ApprovalPlace
  return {
   id:"mantajs.approvals",feature:{key:"approvals",label:"Approvals",isEnabled:enabled},
   storeRoutes:[{path:"/store/b2b/companies/:company_id/approval-policies",methods:["GET","POST"]},{path:"/store/b2b/companies/:company_id/approvals",methods:["GET","POST"],prefix:true}],
+  authorizeCompanyAction:async(input,context)=>{
+   if(await enabled(context) && input.action==="cart.prepare" && input.cart_id)await approvalService(context.container).assertCartMutable(input.cart_id);
+  },
   authorizeEmployeePlacement:async(input,context)=>{
    if(!(await enabled(context)))return false;
    try {const candidate=await placement(input,context,`manta-checkout:${input.cart_id}:placement`);return approvalService(context.container).canPlace(candidate);}catch{return false;}
@@ -51,7 +54,11 @@ export function createApprovalsExtension(options:{resolvePlacement:ApprovalPlace
    if(!input.company_id || !input.actor.id)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Authenticated Company placement required");
    const actor=await resolveApprovalActor(context.container,input.company_id,input.actor.id);
    // Admin rights never depend on an Employee monetary/snapshot adapter.
-   if(actor.role==="admin")return;
+   if(actor.role==="admin") {
+    // Taking over a pending Employee cart is an explicit, audited invalidation first.
+    if(input.cart_id)await approvalService(context.container).assertCartMutable(input.cart_id);
+    return;
+   }
    const candidate=await placement(input,context,`approvals:${input.idempotency_key}`);
    if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Employee approval provider is disabled");
    return await approvalService(context.container).preparePlacement(candidate)??undefined;

@@ -65,8 +65,11 @@ No automatic month-reset job, reservation TTL or committed-spend refund exists.
 
 Pending and approved candidates are immutable until invalidated. Integrate
 `approvalService.assertCartMutable(cart_id)` under Core's cart mutation locks for
-**every** item/address/shipping/promotion mutation. The extension validates item
-mutations, but this alone does not protect all native paths. A changed policy,
+**every** item/address/shipping/promotion mutation. The extension exposes `authorizeCompanyAction` for `cart.prepare` with `cart_id`
+and also validates item mutations. Core must invoke this callback under its
+native cart lock; native direct routes still require qualification. Company Admin
+must explicitly invalidate a pending/approved Employee candidate before taking
+over its checkout, preserving decision audit and invalidation notification. A changed policy,
 month or snapshot cannot consume the old approval. Explicit invalidation unlocks
 an unreserved candidate; reserved or consumed approvals cannot be invalidated.
 
