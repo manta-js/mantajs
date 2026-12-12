@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import type { B2BExtension, B2BExtensionContext, B2BPurchaseInput } from "@mantajs/core/extensions";
+import type { B2BExtension, B2BExtensionContext, B2BPurchaseInput, B2BCompanyActionInput } from "@mantajs/core/extensions";
 import { MedusaError } from "@medusajs/framework/utils";
 import type ApprovalModuleService from "./modules/approval/service";
 import type { Actor, Placement, Receipt } from "./lib/types";
@@ -22,7 +22,7 @@ function canonical(value:unknown):unknown {
 }
 export function approvalSnapshotHash(snapshot:Readonly<Record<string,unknown>>):string {return createHash("sha256").update(JSON.stringify(canonical(snapshot))).digest("hex");}
 export type ApprovalPlacementResolver=(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<Omit<Placement,"role"|"buyer_id"|"company_id"|"customer_id"|"snapshot_hash"|"idempotency_key">>;
-export type ApprovalsExtension=B2BExtension & {authorizeCompanyAction:(input:{action:string;cart_id?:string|null},context:B2BExtensionContext)=>Promise<void>;authorizeEmployeePlacement:(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<boolean>};
+export type ApprovalsExtension=B2BExtension & {authorizeCompanyAction:(input:B2BCompanyActionInput,context:B2BExtensionContext)=>Promise<void>;authorizeEmployeePlacement:(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<boolean>};
 /** Server-owned resolver must read the final native total/snapshot and intended request.
  * No automatic resolver: amount basis and quote conversion require application qualification. */
 export function createApprovalsExtension(options:{resolvePlacement:ApprovalPlacementResolver;isEnabled?:(context:B2BExtensionContext)=>boolean|Promise<boolean>}):ApprovalsExtension {

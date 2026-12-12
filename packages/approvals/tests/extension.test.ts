@@ -23,7 +23,7 @@ test("disabled provider never grants Employee placement",async()=>{
 test("Company cart mutation callback preserves pending lock without a monetary resolver",async()=>{
  let checked="";const ctx={container:{resolve:()=>({assertCartMutable:async(id:string)=>{checked=id;throw new Error("pending approval");}})}} as unknown as B2BExtensionContext;
  const extension=createApprovalsExtension({resolvePlacement:async()=>{throw new Error("unused");}});
- await assert.rejects(extension.authorizeCompanyAction({action:"cart.prepare",cart_id:"locked"},ctx));assert.equal(checked,"locked");
+ await assert.rejects(extension.authorizeCompanyAction({schema_version:1,action:"cart.prepare",company_id:"A",buyer_id:"membershipA",customer_id:"customer",origin:"store",cart_id:"locked"},ctx));assert.equal(checked,"locked");
 });
 test("Admin takeover of pending Employee cart requires explicit invalidation",async()=>{
  const ctx=context("admin",{checks:0,holds:0});const original=ctx.container.resolve.bind(ctx.container);
