@@ -8830,7 +8830,7 @@
     {
       "path": "lib/commerce-space/settings-navigation.ts",
       "upstream_sha256": null,
-      "manta_sha256": "8799108eb015ef2ac177cc8b2efe8771229dce50478e9fbe49d6704edeedc79d"
+      "manta_sha256": "1c405e295aebccbce9dd096fdf0cc64305509fe673c3518b220bbb97ad6b6303"
     },
     {
       "path": "lib/commerce-space/space.ts",
