@@ -18,12 +18,11 @@ function BuyerInviteDrawer({ customer, companyId, onRefresh, close }: { onRefres
   const client = useQueryClient();
   const settings = useResource("/admin/b2b/admission-settings");
   const config = settings.data?.admission_settings;
-  const active = customer?.b2b_companies?.filter(link => link.active && link.available) ?? [];
   const context: InvitationsContext = {
     refresh: () => { void client.invalidateQueries(); onRefresh?.(); }, revision: 0, receipt: null, clearReceipt: () => {},
     act: async () => {}, busy: false, canUpdate: true,
     issuanceReady: !settings.loading && !settings.error && !!config?.invitations_enabled && !!config?.accept_url,
     settings: { loading: settings.loading, error: settings.error, refresh: settings.refresh, config },
   };
-  return <InviteForm context={context} onClose={close} initialEmail={customer?.email} fixedCompany={!!companyId} initialCompany={companyId || (active.length === 1 ? active[0].company_id : "")} />;
+  return <InviteForm context={context} onClose={close} initialEmail={customer?.email} fixedCompany={!!companyId} initialCompany={companyId || ""} />;
 }

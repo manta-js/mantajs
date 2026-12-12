@@ -34,8 +34,8 @@ export function CompanyInvitations({ companyId, revision, onRefresh }: { company
         { id: "status", header: coreLabel("Invitation"), render: row => <InvitationStatusCell status={row.status} /> },
         { id: "delivery", header: coreLabel("Email delivery"), render: row => <CompanyInvitationDelivery status={row.delivery_status} /> },
         { id: "issuer", header: coreLabel("Sent by"), render: row => <InvitationActorCell actor={row.issuer} compact /> },
-        { id: "actions", header: "", render: row => <Button size="small" variant="transparent" onClick={event => { event.stopPropagation(); navigate(detailPath(row)); }}>{coreLabel("View details")}</Button> },
         { id: "created_at", header: coreLabel("Created"), render: row => date(row.created_at) },
+        { id: "actions", header: "", render: row => <Button size="small" variant="transparent" onClick={event => { event.stopPropagation(); navigate(detailPath(row)); }}>{coreLabel("View details")}</Button> },
       ]}
     />}
   </Container>;
