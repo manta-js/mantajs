@@ -143,7 +143,7 @@ export async function createLineSheet(req: Request, res: MedusaResponse) {
   let job: DocumentJob
   try {
     job = await submitDocumentJob(req.scope, {
-      template, data: snapshot, owner_scope: owner, idempotency_key: key,
+      template, data: body.format === "xlsx" ? { lines: snapshot.lines } : snapshot, owner_scope: owner, idempotency_key: key,
       access: "private", source_ref: `company:${companyId}`, source_revision: template.version,
       filename: `company-line-sheet-${key.slice(0, 16)}.${body.format}`,
       metadata: { kind: "company-line-sheet", company_id: companyId, region_id: regionId, sales_channel_id: context.salesChannelId, currency_code: context.currencyCode },
