@@ -191,7 +191,7 @@ The Invitations section on the Company page owns its Invite action and opens eac
 
 ## Cloud and Resend deployment prerequisites
 
-On [Medusa Cloud](https://docs.medusajs.com/cloud/emails), leave email providers unconfigured to use automatic Medusa Emails. Cloud accepts the rendered content; it is unavailable in local development. Without a verified sender domain, Cloud restricts recipients to organization members. Configure and verify a sender domain for external recipients; documentation support is not proof of a deployed Cloud delivery.
+On [Medusa Cloud](https://docs.medusajs.com/cloud/emails), leave email providers unconfigured to use automatic Medusa Emails. Cloud accepts the rendered content; it is unavailable in local development. Without a verified sender domain, Cloud restricts recipients to organization members. On a Cloud plan that supports sender domains, configure and verify a sender domain for external recipients; documentation support is not proof of a deployed Cloud delivery.
 
 Outside Cloud, optionally configure the native provider exported at `@mantajs/core/notification-resend` on `@medusajs/medusa/notification`, with id `manta-resend` and options `{channels:["email"],api_key:process.env.RESEND_API_KEY,from:process.env.RESEND_FROM_EMAIL}`. The CLI backend registers this provider only when both environment values are explicit; partial configuration fails at startup. Verify your Resend sender/domain and authorize a test recipient before sending. It uses the official Resend HTTPS API without requiring an extra SDK package and binds retries to the native notification ID. See the [official integration prerequisites](https://docs.medusajs.com/resources/integrations/guides/resend).
 
