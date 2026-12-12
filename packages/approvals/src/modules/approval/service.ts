@@ -59,7 +59,7 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
   const id=`apolicy_${key([input.company_id,input.buyer_id,input.currency_code])}`;
   // Policy and budget lock order is consistent with every placement transaction.
   await context.transactionManager!.execute(`select pg_advisory_xact_lock(hashtextextended(?,0))`,[id]);
-  await context.transactionManager!.execute(`insert into approval_policy(id,company_id,buyer_id,currency_code,"limit",raw_limit,version) values(?,?,?,?,?,jsonb_build_object('value',?::text,'precision',20),1) on conflict(id) do update set "limit"=excluded."limit",raw_limit=excluded.raw_limit,version=approval_policy.version+1,updated_at=now()`,[id,input.company_id,input.buyer_id,input.currency_code,limit,limit]);
+  await context.transactionManager!.execute(`insert into approval_policy(id,company_id,buyer_id,currency_code,"limit",raw_limit,version) values(?,?,?,?,?,jsonb_build_object('value',?::text,'precision',20),1) on conflict(id) do update set "limit"=excluded."limit",raw_limit=excluded.raw_limit,version=approval_policy.version+1,updated_at=now() where approval_policy."limit" is distinct from excluded."limit"`,[id,input.company_id,input.buyer_id,input.currency_code,limit,limit]);
  }
  @InjectTransactionManager()
  protected async command_(command:Command,@MedusaContext() context:Ctx={}) {
