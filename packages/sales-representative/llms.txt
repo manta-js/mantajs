@@ -1,0 +1,5 @@
+# @mantajs/sales-representative
+
+Optional Company representative and immutable order responsibility for native Medusa Admin users.
+- [Installation](README.md)
+- [API and attribution lifecycle](docs/index.md)

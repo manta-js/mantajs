@@ -1,7 +1,7 @@
 {
   "name": "@mantajs/purchase-rules",
   "version": "1.0.0",
-  "description": "Audited company cart purchase minimums for Medusa",
+  "description": "Audited per-variant purchase multiples and order amount minimums for Medusa",
   "files": [
     ".medusa/server",
     "README.md",
@@ -27,7 +27,8 @@
   "scripts": {
     "build": "medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts",
     "test:unit": "tsx --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.admin.json && tsc -p tsconfig.tests.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.admin.json && tsc -p tsconfig.tests.json",
+    "test:integration": "tsx --test tests/postgres.integration.ts"
   },
   "peerDependencies": {
     "@medusajs/framework": "2.23.1",

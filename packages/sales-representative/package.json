@@ -1,0 +1,43 @@
+{
+  "name": "@mantajs/sales-representative",
+  "version": "0.1.0",
+  "description": "Native Medusa Admin Company representatives and immutable order responsibility",
+  "license": "MIT",
+  "files": [
+    ".medusa/server",
+    "README.md",
+    "LICENSE",
+    "docs",
+    "AGENTS.md",
+    "llms.txt"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./portfolio": "./.medusa/server/src/portfolio.js",
+    "./docs/*": "./docs/*",
+    "./llms.txt": "./llms.txt"
+  },
+  "scripts": {
+    "build": "medusa plugin:build && tsc -p tsconfig.types.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:unit": "tsx --test tests/*.test.ts",
+    "test:integration": "tsx --test tests/postgres.integration.ts"
+  },
+  "peerDependencies": {
+    "@mantajs/core": "^1.1.0",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1"
+  },
+  "devDependencies": {
+    "@medusajs/cli": "2.23.1"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/mantajs.git",
+    "directory": "packages/sales-representative"
+  }
+}

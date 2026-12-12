@@ -82,7 +82,7 @@ function fixture() {
           graph: async ({ entity, filters }: any) => ({
             data:
               entity === "product_variant"
-                ? filters.id.map((id: string) => ({
+                ? (Array.isArray(filters.id) ? filters.id : [filters.id]).map((id: string) => ({
                     id,
                     product_id: id === "variant_other" ? "prod_b" : "prod_a",
                   }))
@@ -191,19 +191,19 @@ test("concurrent list writes commit once, default keys are canonical per product
     /changed/,
   );
 });
-test("aggregate all product variants and validate resulting cart through public extension", async () => {
+test("validate each variant independently through the public extension", async () => {
   const { scope } = fixture();
   await writeRule(scope, input);
   await validateCartQuantities(scope, "co_a", [
-    { variant_id: "va", quantity: 2 },
-    { variant_id: "vb", quantity: 4 },
+    { variant_id: "va", quantity: 6 },
+    { variant_id: "vb", quantity: 6 },
   ]);
   await assert.rejects(
     () =>
       validateCartQuantities(scope, "co_a", [
         { variant_id: "va", quantity: 5 },
       ]),
-    /minimum quantity 6/,
+    /multiple of 6/,
   );
   const extension = purchaseRulesExtension();
   await assert.rejects(
@@ -248,7 +248,7 @@ test("aggregate all product variants and validate resulting cart through public 
         { variant_id: "va", quantity: 6 },
       ])
     )[0].aggregation,
-    "product_all_variants",
+    "variant",
   );
 });
 test("lowest overlapping company/group list wins and defaults stay fallback", async () => {
@@ -351,4 +351,68 @@ test("identical replay survives removed target, while unrelated creation errors 
       writeRule(scope, { ...input, request_key: "next", expected_version: 1 }),
     /storage unavailable/,
   );
+});
+
+
+test("lot 2 refuses one variant quantity 3 through the public validator", async () => {
+  const { scope } = fixture();
+  await writeRule(scope, { ...input, value: "2" });
+  await assert.rejects(() => validateCartQuantities(scope, "co_a", [
+    { variant_id: "va", quantity: 3 },
+  ]), /multiple|lot/i);
+});
+
+
+test("per-variant lot 2 accepts 2/4/6; lot 32 accepts 32/64, no rounding",async()=>{
+  const {scope}=fixture();
+  await writeRule(scope,{...input,value:"2"});
+  for(const quantity of [2,4,6]) {
+    const [result]=await validateCartQuantities(scope,"co_a",[{variant_id:"va",quantity}]);
+    assert.equal(result.quantity,quantity);assert.equal(result.quantity_multiple,2);assert.equal(result.variant_id,"va");
+  }
+  await assert.rejects(()=>validateCartQuantities(scope,"co_a",[{variant_id:"va",quantity:2},{variant_id:"vb",quantity:1}]),/Variant vb.*multiple of 2/);
+  const [split]=await validateCartQuantities(scope,"co_a",[{variant_id:"va",quantity:1},{variant_id:"va",quantity:1}]);
+  assert.equal(split.quantity,2);
+  await writeRule(scope,{...input,value:"32",expected_version:1,request_key:"lot32"});
+  for(const quantity of [32,64]) await validateCartQuantities(scope,"co_a",[{variant_id:"va",quantity}]);
+  await assert.rejects(()=>validateCartQuantities(scope,"co_a",[{variant_id:"va",quantity:33}]),/multiple of 32/);
+});
+test("variant targeting verifies product association and keeps dimension immutable",async()=>{
+  const {scope}=fixture();
+  await assert.rejects(()=>writeRule(scope,{...input,variant_id:"variant_other"}),/belong/);
+  const first=await writeRule(scope,{...input,variant_id:"va",value:"2"});
+  assert.equal(first.variant_id,"va");
+  const results=await evaluateQuantities(scope,"co_a",[{variant_id:"va",quantity:3},{variant_id:"vb",quantity:3}]);
+  assert.equal(results[0].allowed,false);assert.equal(results[1].allowed,true);assert.equal(results[1].quantity_multiple,1);
+  await assert.rejects(()=>writeRule(scope,{...input,variant_id:"vb",expected_version:1,request_key:"move"}),/another list/);
+});
+test("product lot is inherited, variant default can differ, targeted lists still use lowest applicable",async()=>{
+  const {scope}=fixture();
+  await writeRule(scope,{...input,audience:"default",audience_ids:[],value:"4",request_key:"default_product"});
+  await writeRule(scope,{...input,audience:"default",audience_ids:[],variant_id:"va",value:"2",request_key:"default_variant"});
+  let results=await evaluateQuantities(scope,"co_a",[{variant_id:"va",quantity:2},{variant_id:"vb",quantity:4}]);
+  assert.deepEqual(results.map(r=>r.quantity_multiple),[2,4]);
+  await writeRule(scope,{...input,rule_key:"group",value:"6",request_key:"group_target"});
+  await writeRule(scope,{...input,rule_key:"variant_company",audience:"companies",audience_ids:["co_a"],variant_id:"va",value:"8",request_key:"variant_target"});
+  results=await evaluateQuantities(scope,"co_a",[{variant_id:"va",quantity:6},{variant_id:"vb",quantity:6}]);
+  assert.deepEqual(results.map(r=>r.quantity_multiple),[6,6]);assert(results.every(r=>r.allowed));
+});
+test("amount rules reject a variant dimension without changing amount semantics",()=>{
+  const {actor_id,...body}=input;
+  assert.equal(writeRuleSchema.safeParse({...body,kind:"amount",product_id:null,currency_code:"eur",variant_id:"va"}).success,false);
+});
+
+
+test("public mutation and checkout hooks both refuse a nonmultiple final quantity",async()=>{
+  const {scope}=fixture();await writeRule(scope,{...input,value:"2"});
+  for(const operation of ["cart.items.update","cart.complete"]) {
+    await assert.rejects(async()=>purchaseRulesExtension().validatePurchase!({operation,commerce_type:"b2b",company_id:"co_a",cart_id:"cart_a",items:[{variant_id:"va",quantity:3}],proposed_items:[{variant_id:"va",quantity:2}]} as any,{container:scope}),/multiple of 2/);
+  }
+});
+test("legacy product request keys replay after nullable variant migration",async()=>{
+  const {scope,rows,state}=fixture();const first=await writeRule(scope,input);
+  // Represents an old persisted row after ADD COLUMN: variant_id is null.
+  rows[0].variant_id=null;state.targetDeleted=true;
+  const replay=await writeRule(scope,{...input,variant_id:null});
+  assert.equal(replay.id,first.id);assert.equal(replay.fingerprint,first.fingerprint);assert.equal(rows.length,1);
 });

@@ -1,0 +1,17 @@
+# @mantajs/sales-representative
+
+Native Medusa Admin users can be assigned as the single current commercial representative of a Manta Company. Order responsibility is captured at creation and survives Company reassignment. The buyer or Admin who performed an action remains distinct from the responsible representative.
+
+This extension adds optional My companies and My orders tracking filters through Core. It does not grant, remove or restrict native Admin permissions. Historical orders without captured attribution stay unassigned. External restricted representatives, commissions, quotas and CRM are outside V1.
+
+Register the plugin and its module after Core in your Medusa configuration:
+
+```ts
+plugins: [{ resolve: "@mantajs/core" }, { resolve: "@mantajs/sales-representative" }],
+modules: {
+  b2b_core: { resolve: "@mantajs/core/modules/b2b-core" },
+  sales_representative: { resolve: "@mantajs/sales-representative/modules/sales-representative" },
+},
+```
+
+Run native Medusa migrations before starting the application. This migration targets a fresh installation; the unpublished advanced prototype is not an upgrade source. See [the API and lifecycle](docs/index.md).
