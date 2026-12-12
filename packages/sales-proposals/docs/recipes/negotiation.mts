@@ -42,7 +42,7 @@ interface State {
  creation_inflight?: boolean; prepared?: boolean; initialized?: boolean; negotiated?: boolean; confirmed?: boolean;
  transfer_pending?: boolean; private_terms_hidden?: boolean; membership_restore_required?: boolean;
  unchanged_public_snapshot_after_cancel?: boolean; replay_order_count_unchanged?: boolean;
- revoked_session_refused?: boolean; same_native_order_verified?: boolean;
+ revoked_session_refused?: boolean; same_native_order_verified?: boolean; membership_restore_invitation_id?: string;
 }
 function object(value: unknown, label: string): ObjectData {
  assert.ok(typeof value === 'object' && value !== null && !Array.isArray(value), `${label}: expected object`);
@@ -106,7 +106,7 @@ function parseState(value: unknown): State {
   const error = optional(check.error, value => { const e = object(value, 'check.error'); return { type: optional(e.type, v => text(v, 'type')), code: optional(e.code, v => text(v, 'code')) } });
   return { method: check.method, path: text(check.path, 'check.path'), status: number(check.status, 'check.status', true), ...(error ? { error } : {}) };
  }) };
- for (const key of ['proposition_id', 'draft_order_id', 'cart_id', 'transfer_id', 'fingerprint', 'idempotency_key'] as const) state[key] = optional(data[key], v => text(v, `state.${key}`));
+ for (const key of ['proposition_id', 'draft_order_id', 'cart_id', 'transfer_id', 'fingerprint', 'idempotency_key', 'membership_restore_invitation_id'] as const) state[key] = optional(data[key], v => text(v, `state.${key}`));
  for (const key of ['revision', 'draft_version', 'last_stale_revision'] as const) state[key] = optional(data[key], v => number(v, `state.${key}`, true));
  for (const key of ['creation_inflight', 'prepared', 'initialized', 'negotiated', 'confirmed', 'transfer_pending', 'private_terms_hidden', 'membership_restore_required', 'unchanged_public_snapshot_after_cancel', 'replay_order_count_unchanged', 'revoked_session_refused', 'same_native_order_verified'] as const) state[key] = optional(data[key], v => boolean(v, `state.${key}`));
  state.last_proposition = optional(data.last_proposition, parseProposition); state.transfer_body = optional(data.transfer_body, parseTransferBody); state.share_body = optional(data.share_body, parseShareBody);
@@ -142,7 +142,7 @@ async function request(actor: Actor,method: Method,path: string,body?: unknown,e
  state.checks.push({method,path,status:r.status,...(r.status>=400?{error:{type:typeof diagnostic.type === 'string' ? diagnostic.type : undefined,code:typeof diagnostic.code === 'string' ? diagnostic.code : undefined}}:{})});save();
  const data=parseApiData(raw);return {status:r.status,data,headers:r.headers};
 }
-async function ok(actor: Actor,method: Method,path: string,body?: unknown,extra?: Record<string, string>){const r=await request(actor,method,path,body,extra);assert.ok(r.status>=200&&r.status<300,`${method} ${path}: ${r.status} ${JSON.stringify(r.data)}`);return r}
+async function ok(actor: Actor,method: Method,path: string,body?: unknown,extra?: Record<string, string>){const r=await request(actor,method,path,body,extra);assert.ok(r.status>=200&&r.status<300,`${method} ${path}: ${r.status}`);return r}
 async function denied(actor: Actor,method: Method,path: string,body?: unknown,statuses: number[]=[403],extra?: Record<string, string>){const r=await request(actor,method,path,body,extra);assert.ok(statuses.includes(r.status),`Expected refusal ${method} ${path}: ${r.status}`);assert.ok(!r.data.proposition&&!r.data.quote&&!r.data.order,'Refusal leaked a record');return r}
 async function adminRead(){return bind(pOf((await ok('admin','GET',ap())).data))}
 async function storeRead(){return pOf((await ok('buyer','GET',sp())).data)}
@@ -247,15 +247,30 @@ if(command==='prepare'){
  const native=(await ok('admin','GET',`/admin/b2b/orders/${id(state.draft_order_id)}?fields=id,is_draft_order`)).data.order;assert.ok(native);assert.equal(native.id,state.draft_order_id);assert.equal(native.is_draft_order,false);
  state.same_native_order_verified=true;state.confirmed=true;save();
 }else if(command==='revocation'){
- assert.ok(state.confirmed);const me=(await ok('buyer','GET','/store/customers/me')).data.customer;assert.ok(me);assert.equal(me.id,c.customer_id);
- const before=await adminRead();const path=`${A}/buyers/${id(me.id)}`;state.membership_restore_required=true;save();
+ assert.ok(state.confirmed);assert.ok(!state.membership_restore_required,'Previous membership restoration is pending; accept a renewed invitation and verify Company access before clearing the compensation flag');const me=(await ok('buyer','GET','/store/customers/me')).data.customer;assert.ok(me);assert.equal(me.id,c.customer_id);
+ const before=await adminRead();const path=`${A}/buyers/${id(me.id)}`;delete state.membership_restore_invitation_id;state.membership_restore_required=true;save();
  try{
   await ok('admin','DELETE',path);await denied('buyer','GET',sp());
   await denied('buyer','POST',sp()+'/confirm',state.confirm_body);
   const after=await adminRead();assert.equal(after.revision,before.revision);assert.equal(after.order_id,before.order_id);assert.equal(after.status,before.status);
   state.revoked_session_refused=true;save();
  }finally{
-  await ok('admin','POST',A+'/buyers',{customer_id:me.id});state.membership_restore_required=false;save();
+  // Admin addition issues a pending invitation; it is never an active grant.
+  const issued=(await ok('admin','POST',A+'/buyers',{customer_id:me.id})).data;
+  assert.equal(issued.mode,'invited');
+  const invitation=object(issued.invitation,'Restoration invitation');
+  assert.equal(invitation.status,'pending');
+  state.membership_restore_invitation_id=text(invitation.id,'Restoration invitation ID');save();
+  let link: URL;
+  try { link=new URL(text(issued.invitation_url,'Restoration invitation URL')); }
+  catch { throw new Error('Restoration invitation URL unavailable'); }
+  assert.ok(['http:','https:'].includes(link.protocol)&&!link.username&&!link.password,'Invalid restoration invitation URL');
+  const restorationToken=link.searchParams.get('token');
+  assert.ok(typeof restorationToken==='string'&&/^[A-Za-z0-9_-]{43}$/.test(restorationToken),'Restoration token unavailable');
+  await ok('buyer','POST','/store/b2b/invitations/accept',{token:restorationToken});
+  const restored=object((await ok('buyer','GET',S)).data.company,'Restored Company access');
+  assert.equal(text(restored.id,'Restored Company ID'),c.company_id);
+  state.membership_restore_required=false;save();
  }
 }else throw new Error('COMMAND: prepare | init | negotiate | confirm | revocation');
 console.log(JSON.stringify({mode,command,state:statePath,proposition_id:state.proposition_id,draft_order_id:state.draft_order_id,revision:state.revision,checks:state.checks.length}));
