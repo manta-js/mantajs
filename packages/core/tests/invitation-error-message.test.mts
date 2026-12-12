@@ -25,11 +25,15 @@ for(const lng of ["en","fr"] as const)test(`${lng}: only the actual pending-invi
   const other=Object.assign(new Error(message),{status:409});assert.equal(invitationErrorMessage(other),message);
  }
 });
-test("Team actions, invitation creation and the Company toast apply the tested mapper",async()=>{
+test("Team actions and Company invitation entry share the tested creation mapper",async()=>{
  const team=await readFile(new URL("../src/admin/routes/b2b/invitations/page.tsx",import.meta.url),"utf8");
  const company=await readFile(new URL("../src/admin/routes/b2b/[id]/page.tsx",import.meta.url),"utf8");
  const creation=await readFile(new URL("../src/admin/routes/b2b/invitations/components/invite-form.tsx",import.meta.url),"utf8");
  assert.match(team,/toast\.error\(invitationErrorMessage\(error\)\)/);
  assert.match(creation,/setFailure\(invitationErrorMessage\(error\)\)/);
- assert.match(company,/toast\.error\(invitationErrorMessage\(reason\)\)/);
+ assert.match(company, /<CompanyInvitations companyId=\{company.id\}/);
+ const companyInvitations = await readFile(new URL("../src/admin/components/company-invitations.tsx", import.meta.url), "utf8");
+ assert.match(companyInvitations, /<BuyerInviteAction companyId=\{companyId\}/);
+ const inviteAction = await readFile(new URL("../src/admin/components/buyer-invite.tsx", import.meta.url), "utf8");
+ assert.match(inviteAction, /return <InviteForm context=\{context\}/);
 });

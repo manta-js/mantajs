@@ -44,8 +44,9 @@ test("Company detail has no representative assignment card or merchant-user pick
     "utf8",
   );
   assert.doesNotMatch(page, /sales.?representative|repColumns|\/admin\/users/i);
-  assert.match(page, /Create buyer/);
-  assert.match(page, /Add existing customer/);
+  assert.match(page, /<CompanyInvitations companyId=\{company.id\}/);
+  assert.match(page, /<CompanyBuyerAccess active=/);
+  assert.doesNotMatch(page, /Create buyer|Add existing customer/);
   assert.match(page, /title=\{coreLabel\("Buyers"\)\}/);
   assert.match(page, /Shipping addresses/);
 });

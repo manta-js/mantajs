@@ -27,6 +27,7 @@ function fixture(
     attached: any[] = [];
   let locked = false;
   const removedMethods = new Map<string, any>();
+  const activities = new Map<string, any>();
   const promotionContexts: any[] = [];
   const cart: any = {
     id: "cart",
@@ -84,6 +85,9 @@ function fixture(
   container.register({
     logger: asValue({ info() {}, warn() {}, error() {}, debug() {} }),
     b2b_core: asValue({
+      listCartActivities: async ({ id }: { id: string }) => activities.has(id) ? [activities.get(id)] : [],
+      createCartActivities: async (row: any) => { activities.set(row.id, row); return row; },
+      deleteCartActivities: async (id: string) => { activities.delete(id); },
       retrieveCompany: async () => ({
         id: "company",
         status: "active",

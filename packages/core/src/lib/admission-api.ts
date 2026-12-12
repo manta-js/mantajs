@@ -122,7 +122,7 @@ export async function deliverCompanyInvitation(req: MedusaRequest, result: any) 
         const company = await core(req).retrieveCompany(result.invitation.company_id);
         content = await invitationEmailContent({ companyName: company.name, invitationUrl: invitation_url, expiresAt: new Date(result.invitation.expires_at).toISOString() });
         notification = req.scope.resolve(Modules.NOTIFICATION);
-        if (typeof notification?.createNotifications !== "function") throw new Error("Notification service unavailable");
+        if (typeof notification?.createNotifications !== "function") throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Notification service unavailable");
       } catch { delivery = { delivery_status: "failed", delivery_error: "notification_preparation_failed" }; }
       if (delivery.delivery_status !== "failed" && content) {
         try {

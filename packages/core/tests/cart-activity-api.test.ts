@@ -37,7 +37,7 @@ test("Cart action endpoint rejects invalid pagination and a foreign/missing scop
 
 test("existing committed transfer request keeps its typed requester separate from recovery, without exposing snapshots", async t => {
   t.mock.method(MedusaModule, "isInstalled", () => true);
-  const { cartTransferRequestFact } = await import("../src/lib/admin-cart-activity");
+  const { cartTransferRequestFact } = await import("../src/lib/admin-cart-activity.js");
   let committed = true;
   const req: any = { auth_context: { actor_type: "user", actor_id: "merchant" }, rbac_context: { role_ids: ["role"], permissions: ["b2b_company:read", "user:read"] }, scope: {
     hasRegistration: (key: string) => key === "b2b_proposition_management",

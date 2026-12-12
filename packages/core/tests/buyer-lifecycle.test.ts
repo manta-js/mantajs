@@ -14,7 +14,7 @@ test("Company directory paginates active memberships only, independently of invi
 });
 
 test("Buyer Companies retain exact accepted invitation history without email matching",async()=>{
- const {withBuyerCompanies}=await import("../src/lib/buyers");
+ const {withBuyerCompanies}=await import("../src/lib/buyers.js");
  const scope={resolve:()=>({listBuyers:async()=>[{id:"membership_A",customer_id:"native",company_id:"A",active:true}],listCompanies:async()=>[{id:"A",name:"Company A",status:"active"},{id:"B",name:"Company B",status:"active"}],raw:async(sql:string)=>{assert.match(sql,/distinct on \(customer.id, invitation.company_id\)/);assert.match(sql,/accepted_customer_id = customer.id/);assert.doesNotMatch(sql,/lower|customer.has_account = true/);return {rows:[{customer_id:"native",company_id:"A",id:"invite_A",status:"accepted",delivery_status:"sent"},{customer_id:"native",company_id:"B",id:"invite_B",status:"accepted",expires_at:new Date(Date.now()+60000),delivery_status:"failed"}]};}})} as any;
  const [customer]=await withBuyerCompanies(scope,[{id:"native",has_account:true}]);
  assert.equal(customer.has_account,true);assert.equal(customer.b2b_companies.length,2);
@@ -25,7 +25,7 @@ test("Buyer Companies retain exact accepted invitation history without email mat
 
 
 test("Customer classification never associates pending email invitations, preserving accepted identities and memberships",async()=>{
- const {companyCustomerRelation}=await import("../src/lib/company-customer-relation");
+ const {companyCustomerRelation}=await import("../src/lib/company-customer-relation.js");
  const relation=companyCustomerRelation("c",column=>({sql:`${column} = ?`,bindings:["company"]}));
  assert.match(relation.sql,/association_buyer.customer_id = c.id/);
  assert.match(relation.sql,/association_invitation.accepted_customer_id = c.id/);assert.doesNotMatch(relation.sql,/lower|has_account|\.email/);

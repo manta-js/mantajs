@@ -15,7 +15,7 @@ const result = await build({
  stdin: { contents: `export {CurrencySelect} from ${JSON.stringify(path.join(root,"src/admin/components/currency-select.tsx"))}; export {AddressForm} from ${JSON.stringify(path.join(root,"src/admin/components/address-form.tsx"))}; export {date,money} from ${JSON.stringify(path.join(root,"src/admin/lib/api.ts"))};`,loader:"tsx",resolveDir:root },
  bundle:true,write:false,platform:"node",format:"esm",jsx:"automatic",
  plugins:[{name:"copy-resource-boundaries",setup(builder){
-  builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|@medusajs\/ui)$/}, args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
+  builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|@medusajs\/(?:ui|icons))$/}, args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
   builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:"permissions",namespace:"boundary"}));
   builder.onResolve({filter:/^@medusajs\/dashboard\/components$/},()=>({path:"native-country",namespace:"boundary"}));
   builder.onResolve({filter:/^react-i18next$/},()=>({path:"translation",namespace:"boundary"}));

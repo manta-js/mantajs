@@ -182,7 +182,10 @@ test("B2B search scopes commerce to Company records and keeps the common catalog
   const [orderSql] = fragments(graphOf(h.graphs, "order")[0].filters);
   assert.match(orderSql, /^exists \(\s*select 1 from b2b_order_context/);
   assert.doesNotMatch(orderSql, /b2b_order_placement/);
-  assert.match(fragments(graphOf(h.graphs, "customer")[0].filters)[0], /^exists/);
+  const customerScope = fragments(graphOf(h.graphs, "customer")[0].filters)[0];
+  assert.match(customerScope, /^\(exists/);
+  assert.match(customerScope, /b2b_buyer.*deleted_at is null/s);
+  assert.match(customerScope, /or exists.*b2b_company_invitation.*accepted_customer_id/s);
   assert.doesNotMatch(fragments(graphOf(h.graphs, "customer")[0].filters)[0], /^not/);
   assert.match(fragments(graphOf(h.graphs, "price_list")[0].filters)[0], /"b2b"/);
   assert.doesNotMatch(fragments(graphOf(h.graphs, "price_list")[0].filters)[0], /"b2c"/);

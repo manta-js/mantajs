@@ -10,6 +10,7 @@ import { grantCompanyBuyerWorkflow } from "../src/workflows/company-buyer";
 import subscriber, {config} from "../src/subscribers/company-buyer-granted";
 
 test("privileged grant workflow, decorated module and local bus carry the actual Admin grant envelope into notice delivery",async()=>{
+ const subscriberId = config.context?.subscriberId;assert.ok(subscriberId);
  const warnings:string[]=[],notifications:any[]=[],events:any[]=[],buyers:any[]=[];
  const logger={warn:(message:string)=>warnings.push(message),error:()=>{},info:()=>{},debug:()=>{}};
  const bus=new LocalEventBus({logger} as any,{}, {worker_mode:"shared"}as any);
@@ -30,5 +31,5 @@ test("privileged grant workflow, decorated module and local bus carry the actual
   await new Promise(resolve=>setImmediate(resolve));await delivered;
   assert.equal(events.length,1);assert.equal(events[0].data.actor.type,"user");assert.equal(events[0].data.origin,"admin");
   assert.equal(notifications.length,1);assert.equal(notifications[0].resource_id,"buyer");assert.equal(warnings.length,1);
- }finally{(B2BCoreService as any).__type=previousModuleType;bus.unsubscribe(config.event as string,listener,{subscriberId:config.context?.subscriberId});}
+ }finally{(B2BCoreService as any).__type=previousModuleType;bus.unsubscribe(config.event as string,listener,{subscriberId});}
 });

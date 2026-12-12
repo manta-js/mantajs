@@ -71,6 +71,7 @@ function harness(size: number, query: Record<string, unknown> = {}) {
     };
   }
   const svc = {
+    async listCartActivities() { return []; },
     async listAndCountCartContexts(...args: any[]) {
       calls.contexts.push(args);
       return [contexts, 137];

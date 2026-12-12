@@ -5,13 +5,13 @@ import { createMedusaContainer, MedusaError, Modules } from "@medusajs/framework
 import { asValue } from "@medusajs/framework/awilix";
 import * as admin from "../src/lib/admin";
 import { B2BExtensionRegistry } from "../src/extensions";
-import { assertInvitationIssuance, invitationToken, tokenHash } from "../src/lib/admission-policy";
+import { assertInvitationIssuance, invitationToken, tokenHash, type AdmissionSettings } from "../src/lib/admission-policy";
 import { PENDING_INVITATION_CONFLICT_CODE, PENDING_INVITATION_CONFLICT_MESSAGE } from "../src/lib/invitation-error-contract";
 function fixture(options: { customer?: "registered" | "guest"; disabled?: boolean; noUrl?: boolean; refuse?: boolean } = {}) {
   const customers: any[] = options.customer ? [{ id: "existing", email: "buyer@example.test", has_account: options.customer === "registered", first_name: "Canonical", last_name: "Person" }] : [];
   const buyers: any[] = [], invitations: any[] = [], grants: any[] = [], locks: string[] = [];
   let customerCreates = 0;
-  const settings = { registration_mode: "review", invitations_enabled: !options.disabled, enabled: false, accept_url: options.noUrl ? null : "https://owned-store.test/account/invite" };
+  const settings: AdmissionSettings = { registration_mode: "review", invitations_enabled: !options.disabled, enabled: false, accept_url: options.noUrl ? null : "https://owned-store.test/account/invite" };
   const container = createMedusaContainer();
   const db = () => { const q: any = { distinctOn: () => q, select: () => q, where: () => q, whereNull: () => q, whereIn: () => q, orderBy: () => q, then: (resolve: any) => resolve([]) }; return q; };
   container.register({ logger: asValue({ info() {}, warn() {}, error() {}, debug() {} }), pg_connection: asValue(db),
@@ -66,13 +66,13 @@ test("missing Company refuses before invitation or identity writes",async()=>{
  const f=fixture();f.req.scope.resolve("b2b_core").retrieveCompany=async()=>{throw Error("Company not found");};await assert.rejects(admin.createBuyer(f.req,f.res),{message:/Company not found/});assert.deepEqual(f.invitations,[]);assert.equal(f.customerCreates(),0);
 });
 test("generic workflow runner cannot forge onboarding actor or bypass dedicated route permissions",async()=>{
- const {guardCoreWorkflowMutation}=await import("../src/lib/workflow-http");for(const suffix of ["run","steps/success","steps/failure"])assert.throws(()=>guardCoreWorkflowMutation({originalUrl:`/admin/workflows-executions/b2b-create-company-buyer/${suffix}`} as any,{} as any,()=>{throw Error("bypass allowed");}),/dedicated B2B/);
+ const {guardCoreWorkflowMutation}=await import("../src/lib/workflow-http.js");for(const suffix of ["run","steps/success","steps/failure"])assert.throws(()=>guardCoreWorkflowMutation({originalUrl:`/admin/workflows-executions/b2b-create-company-buyer/${suffix}`} as any,{} as any,()=>{throw Error("bypass allowed");}),/dedicated B2B/);
 });
 
 test("Company onboarding refuses a portfolio outside the current selection before reading its target identity", async () => {
   for (const handler of [admin.buyers, admin.createBuyer]) {
     const f = fixture({ customer: "registered" });
-    const { SALES_SCOPE_KEY } = await import("../src/sales-scope");
+    const { SALES_SCOPE_KEY } = await import("../src/sales-scope.js");
     f.req.scope.register({ [SALES_SCOPE_KEY]: asValue({ actor_id: "merchant", restricted: true, user_ids: [] }) });
     f.req.scope.resolve("b2b_core").listCompanies = async () => [];
     f.req.scope.resolve(Modules.CUSTOMER).retrieveCustomer = async () => { throw Error("Do not read a target identity outside the Company portfolio"); };
