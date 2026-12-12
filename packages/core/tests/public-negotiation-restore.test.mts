@@ -9,7 +9,7 @@ import {tmpdir} from 'node:os';
 const root=path.resolve(import.meta.dirname,'../../..');
 const canonicalRecipe=path.join(root,'packages/core/docs/recipes/negotiation.mts');
 const recipe=process.env.MANTA_RECIPE_TEST_EMITTED==='1'?canonicalRecipe.replace(/\.mts$/,'.mjs'):canonicalRecipe;
-async function exercise(mode:'rfq'|'sales',failure?:'accept'|'verify'){
+async function exercise(mode:'rfq'|'sales',failure?:'accept'|'verify'|'revocation-and-accept'){
  const directory=await mkdtemp(path.join(tmpdir(),'manta-public-restore-'));
  const token='A'.repeat(43),link='https://store.example/business-invitation?token='+token;
  const requests:{method:string;path:string}[]=[],proposition={id:'quote',revision:4,status:'confirmed',draft_order_id:'order',order_id:'order'};
@@ -28,11 +28,11 @@ async function exercise(mode:'rfq'|'sales',failure?:'accept'|'verify'){
   }
   if(route==='/store/b2b/invitations/accept'&&method==='POST'){
    assert.equal(req.headers.authorization,'Bearer fixture-buyer');assert.deepEqual(body,{token});
-   if(failure==='accept')return send(403,{type:'not_allowed',message:link+' '+token});
+   if(failure==='accept'||failure==='revocation-and-accept')return send(403,{type:'not_allowed',message:link+' '+token});
    active=failure!=='verify';return send(200,{company:{id:'company'},buyer:{active:true}});
   }
   if(route==='/store/b2b/companies/company')return send(active?200:403,active?{company:{id:'company'}}:{type:'not_allowed',message:link});
-  if(route.startsWith('/store/b2b/companies/company/quotes/'))return send(active?200:403,active?{proposition}:{type:'not_allowed'});
+  if(route.startsWith('/store/b2b/companies/company/quotes/'))return send(active||failure==='revocation-and-accept'?200:403,active||failure==='revocation-and-accept'?{proposition}:{type:'not_allowed'});
   return send(404,{type:'not_found'});
  });
  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -67,3 +67,12 @@ for(const mode of ['rfq','sales']as const){
   for(const output of [result.serialized,result.stdout,result.stderr]){assert(!output.includes(result.token));assert(!output.includes(result.link));}
  });
 }
+
+for(const mode of ['rfq','sales']as const)test(`${mode} preserves both revocation and restoration failure phases`,async()=>{
+ const result=await exercise(mode,'revocation-and-accept');
+ assert.notEqual(result.exit,0);assert.equal(result.state.membership_restore_required,true);
+ assert.equal(result.state.membership_restore_invitation_id,'restore-invitation');
+ assert.match(result.stderr,/Revocation checks failed/);assert.match(result.stderr,/Membership restoration failed/);
+ assert(result.requests.some(r=>r.path==='/store/b2b/invitations/accept'));
+ for(const output of [result.serialized,result.stdout,result.stderr]){assert(!output.includes(result.token));assert(!output.includes(result.link));}
+});

@@ -249,12 +249,14 @@ if(command==='prepare'){
 }else if(command==='revocation'){
  assert.ok(state.confirmed);assert.ok(!state.membership_restore_required,'Previous membership restoration is pending; accept a renewed invitation and verify Company access before clearing the compensation flag');const me=(await ok('buyer','GET','/store/customers/me')).data.customer;assert.ok(me);assert.equal(me.id,c.customer_id);
  const before=await adminRead();const path=`${A}/buyers/${id(me.id)}`;delete state.membership_restore_invitation_id;state.membership_restore_required=true;save();
+ let revocationFailed=false,restorationFailed=false;
  try{
   await ok('admin','DELETE',path);await denied('buyer','GET',sp());
   await denied('buyer','POST',sp()+'/confirm',state.confirm_body);
   const after=await adminRead();assert.equal(after.revision,before.revision);assert.equal(after.order_id,before.order_id);assert.equal(after.status,before.status);
   state.revoked_session_refused=true;save();
- }finally{
+ }catch{revocationFailed=true;}
+ try{
   // Admin addition issues a pending invitation; it is never an active grant.
   const issued=(await ok('admin','POST',A+'/buyers',{customer_id:me.id})).data;
   assert.equal(issued.mode,'invited');
@@ -271,6 +273,11 @@ if(command==='prepare'){
   const restored=object((await ok('buyer','GET',S)).data.company,'Restored Company access');
   assert.equal(text(restored.id,'Restored Company ID'),c.company_id);
   state.membership_restore_required=false;save();
- }
+ }catch{restorationFailed=true;}
+ // Keep both phase failures visible without exposing response bodies or private links.
+ const failures: Error[]=[];
+ if(revocationFailed)failures.push(new Error('Revocation checks failed'));
+ if(restorationFailed)failures.push(new Error('Membership restoration failed'));
+ if(failures.length)throw new AggregateError(failures,'Revocation workflow failed');
 }else throw new Error('COMMAND: prepare | init | negotiate | confirm | revocation');
 console.log(JSON.stringify({mode,command,state:statePath,proposition_id:state.proposition_id,draft_order_id:state.draft_order_id,revision:state.revision,checks:state.checks.length}));
