@@ -10,6 +10,6 @@ Cart transfer sends variant/quantity to the native batch workflow, refreshing pr
 
 Admin routes `/admin/lists` and `/admin/lists/:id` expose all scopes under native unscoped `store:read`/`store:update` policies. Creation accepts `scope`, `title`, corresponding `customer_id`/`company_id`, optional `published` (templates only). Detail POST accepts title/publication. Admin items routes mirror Store item writes. `/admin/lists/settings` GET/POST accepts `enabled`, `personal_enabled`, `company_enabled`, `templates_enabled`. Disabled usages retain data and block Store access.
 
-Lists may contain unavailable/deleted variants; add-to-cart reevaluates them and reports the native failure. Unique active variant per list; quantity is a positive integer up to 10000. List detail loads all lines; cart batches accept at most 200 lines. Collection pagination uses `limit` (1..100, default 50) and `offset`.
+Lists may contain unavailable/deleted variants; add-to-cart reevaluates them and reports the native failure. Unique active variant per list; quantity is a positive integer up to 10000. List detail loads all lines; cart transfer accepts all lines or an explicit selection. Collection pagination uses `limit` (1..100, default 50) and `offset`.
 
 DEV only. No UI, publication, deployment or connected runtime qualification is claimed by this package.

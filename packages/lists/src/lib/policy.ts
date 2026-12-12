@@ -36,7 +36,7 @@ export function validateItem(input:Item):Pick<Item,'variant_id'|'quantity'> {
 export function selectItems(items:readonly Item[],ids?:readonly string[]):Array<Pick<Item,'variant_id'|'quantity'>> {
  if(ids && (!ids.length||new Set(ids).size!==ids.length||ids.some(id=>!items.some(item=>item.id===id))))invalid('Select existing distinct list items');
  const selected=ids?items.filter(item=>ids.includes(item.id!)):items;
- if(!selected.length||selected.length>200) invalid('Select between 1 and 200 items');
+ if(!selected.length) invalid('Select at least one item');
  // A variant occurs once per list, enforced by the persistence uniqueness constraint.
  return selected.map(validateItem);
 }

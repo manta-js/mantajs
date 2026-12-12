@@ -1,6 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from '@medusajs/framework/http';
 import { MedusaError, Modules } from '@medusajs/framework/utils';
 import { z } from '@medusajs/framework/zod';
+import { assertGlobalAdminContext } from '@mantajs/core/lib/authorize-admin';
 import { requireCompany, getCart } from '@mantajs/core/lib/context';
 import { addCompanyCartLineItemsWorkflow } from '@mantajs/core/workflows';
 import { addToCartWorkflow } from '@medusajs/medusa/core-flows';
@@ -13,10 +14,17 @@ const itemSchema=z.object({variant_id:id,quantity:z.number().int().min(1).max(10
 const createSchema=z.object({title:name}).strict();
 const patchSchema=z.object({title:name.optional()}).strict();
 const copySchema=z.object({title:name}).strict();
-const cartSchema=z.object({cart_id:id,item_ids:z.array(id).min(1).max(200).optional()}).strict();
+const cartSchema=z.object({cart_id:id,item_ids:z.array(id).min(1).optional()}).strict();
 const adminCreate=z.object({title:name,scope:z.enum(['personal','company','template']),customer_id:id.nullable().optional(),company_id:id.nullable().optional(),published:z.boolean().optional()}).strict();
 function parse<T>(schema:z.ZodType<T>,input:unknown):T{const result=schema.safeParse(input);if(!result.success)throw new MedusaError(MedusaError.Types.INVALID_DATA,'Invalid Lists request');return result.data;}
 export function boundary(fn:(req:Req,res:MedusaResponse)=>Promise<unknown>){return async(req:Req,res:MedusaResponse)=>{try{return await fn(req,res);}catch(error){if(error instanceof ListsError){const type=error.kind==='invalid'?MedusaError.Types.INVALID_DATA:error.kind==='not_found'?MedusaError.Types.NOT_FOUND:MedusaError.Types.NOT_ALLOWED;throw new MedusaError(type,error.message);}throw error;}};}
+function adminBoundary(fn:(req:Req,res:MedusaResponse)=>Promise<unknown>){
+ return boundary(async(req,res)=>{
+  assertGlobalAdminContext(req);
+  await req.scope.resolve(Modules.USER).retrieveUser(req.auth_context.actor_id);
+  return fn(req,res);
+ });
+}
 export async function context(req:Req, requireOwnedUsage=true):Promise<ListContext>{
  const {actor_id,actor_type}=req.auth_context??{};
  if(!actor_id||actor_type!=='customer')throw new MedusaError(MedusaError.Types.UNAUTHORIZED,'Customer authentication required');
@@ -63,13 +71,13 @@ export const cartPost=boundary(async(req,res)=>{
 });
 export const templatesGet=boundary(async(req,res)=>{await context(req,false);if(!(await getSettings(req.scope)).templates_enabled)throw new ListsError('disabled','Templates usage is disabled');const p=page(req);const [rows,count]=await lists(req.scope).listAndCountSavedLists({scope:'template',published:true},p);res.setHeader('Cache-Control','private, no-store');return res.json({lists:rows,count,limit:p.take,offset:p.skip});});
 // Native RBAC middleware authenticates and authorizes every Admin call before these handlers.
-export const adminGet=boundary(async(req,res)=>{const p=page(req);const filter=parse(z.object({scope:z.enum(['personal','company','template']).optional(),company_id:id.optional(),customer_id:id.optional()}),req.query);const [rows,count]=await lists(req.scope).listAndCountSavedLists(filter,p);return res.json({lists:rows,count,limit:p.take,offset:p.skip});});
-export const adminPost=boundary(async(req,res)=>{const input=parse(adminCreate,req.body);const data=validateList({...input,customer_id:input.customer_id??null,company_id:input.company_id??null,published:input.published??false});if(data.customer_id)await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(data.customer_id);if(data.company_id)await req.scope.resolve('b2b_core').retrieveCompany(data.company_id);return res.status(201).json({list:await lists(req.scope).createSavedLists(data)});});
-export const adminDetailGet=boundary(async(req,res)=>res.json({list:await row(req)}));
-export const adminDetailPost=boundary(async(req,res)=>{const list=await row(req);const patch=parse(z.object({title:name.optional(),published:z.boolean().optional()}).strict(),req.body);validateList({...list,...patch});return res.json({list:await lists(req.scope).updateSavedLists({id:list.id,...patch})});});
-export const adminDetailDelete=boundary(async(req,res)=>{const list=await row(req);await lists(req.scope).softDeleteSavedLists(list.id);return res.json({id:list.id,deleted:true});});
-export const adminItemsPost=boundary(async(req,res)=>{const list=await row(req);const input=parse(itemSchema,req.body);if(list.items.some(i=>i.variant_id===input.variant_id))throw new ListsError('invalid','Variant is already in this list; update its quantity');return res.status(201).json({item:await lists(req.scope).createSavedListItems({list_id:list.id,...input})});});
-export const adminItemPost=boundary(async(req,res)=>{const list=await row(req);const input=parse(z.object({quantity:z.number().int().min(1).max(10000)}).strict(),req.body);const item=list.items.find(i=>i.id===identifier(req.params.item_id));if(!item)throw new ListsError('not_found','List item not found');return res.json({item:await lists(req.scope).updateSavedListItems({id:item.id,...input})});});
-export const adminItemDelete=boundary(async(req,res)=>{const list=await row(req);const item=list.items.find(i=>i.id===identifier(req.params.item_id));if(!item)throw new ListsError('not_found','List item not found');await lists(req.scope).softDeleteSavedListItems(item.id);return res.json({id:item.id,deleted:true});});
-export const settingsGet=boundary(async(req,res)=>res.json({settings:await getSettings(req.scope)}));
-export const settingsPost=boundary(async(req,res)=>{const patch=parse(z.object({enabled:z.boolean().optional(),personal_enabled:z.boolean().optional(),company_enabled:z.boolean().optional(),templates_enabled:z.boolean().optional()}).strict(),req.body);await setSettings(req.scope,patch);return res.json({settings:await getSettings(req.scope)});});
+export const adminGet=adminBoundary(async(req,res)=>{const p=page(req);const filter=parse(z.object({scope:z.enum(['personal','company','template']).optional(),company_id:id.optional(),customer_id:id.optional()}),req.query);const [rows,count]=await lists(req.scope).listAndCountSavedLists(filter,p);return res.json({lists:rows,count,limit:p.take,offset:p.skip});});
+export const adminPost=adminBoundary(async(req,res)=>{const input=parse(adminCreate,req.body);const data=validateList({...input,customer_id:input.customer_id??null,company_id:input.company_id??null,published:input.published??false});if(data.customer_id)await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(data.customer_id);if(data.company_id)await req.scope.resolve('b2b_core').retrieveCompany(data.company_id);return res.status(201).json({list:await lists(req.scope).createSavedLists(data)});});
+export const adminDetailGet=adminBoundary(async(req,res)=>res.json({list:await row(req)}));
+export const adminDetailPost=adminBoundary(async(req,res)=>{const list=await row(req);const patch=parse(z.object({title:name.optional(),published:z.boolean().optional()}).strict(),req.body);validateList({...list,...patch});return res.json({list:await lists(req.scope).updateSavedLists({id:list.id,...patch})});});
+export const adminDetailDelete=adminBoundary(async(req,res)=>{const list=await row(req);await lists(req.scope).softDeleteSavedLists(list.id);return res.json({id:list.id,deleted:true});});
+export const adminItemsPost=adminBoundary(async(req,res)=>{const list=await row(req);const input=parse(itemSchema,req.body);if(list.items.some(i=>i.variant_id===input.variant_id))throw new ListsError('invalid','Variant is already in this list; update its quantity');return res.status(201).json({item:await lists(req.scope).createSavedListItems({list_id:list.id,...input})});});
+export const adminItemPost=adminBoundary(async(req,res)=>{const list=await row(req);const input=parse(z.object({quantity:z.number().int().min(1).max(10000)}).strict(),req.body);const item=list.items.find(i=>i.id===identifier(req.params.item_id));if(!item)throw new ListsError('not_found','List item not found');return res.json({item:await lists(req.scope).updateSavedListItems({id:item.id,...input})});});
+export const adminItemDelete=adminBoundary(async(req,res)=>{const list=await row(req);const item=list.items.find(i=>i.id===identifier(req.params.item_id));if(!item)throw new ListsError('not_found','List item not found');await lists(req.scope).softDeleteSavedListItems(item.id);return res.json({id:item.id,deleted:true});});
+export const settingsGet=adminBoundary(async(req,res)=>res.json({settings:await getSettings(req.scope)}));
+export const settingsPost=adminBoundary(async(req,res)=>{const patch=parse(z.object({enabled:z.boolean().optional(),personal_enabled:z.boolean().optional(),company_enabled:z.boolean().optional(),templates_enabled:z.boolean().optional()}).strict(),req.body);await setSettings(req.scope,patch);return res.json({settings:await getSettings(req.scope)});});
