@@ -59,7 +59,7 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
   const id=`apolicy_${key([input.company_id,input.buyer_id,input.currency_code])}`;
   // Policy and budget lock order is consistent with every placement transaction.
   await context.transactionManager!.execute(`select pg_advisory_xact_lock(hashtextextended(?,0))`,[id]);
-  await context.transactionManager!.execute(`insert into approval_policy(id,company_id,buyer_id,currency_code,"limit",version) values(?,?,?,?,?,1) on conflict(id) do update set "limit"=excluded."limit",version=approval_policy.version+1,updated_at=now()`,[id,input.company_id,input.buyer_id,input.currency_code,limit]);
+  await context.transactionManager!.execute(`insert into approval_policy(id,company_id,buyer_id,currency_code,"limit",raw_limit,version) values(?,?,?,?,?,jsonb_build_object('value',?::text,'precision',20),1) on conflict(id) do update set "limit"=excluded."limit",raw_limit=excluded.raw_limit,version=approval_policy.version+1,updated_at=now()`,[id,input.company_id,input.buyer_id,input.currency_code,limit,limit]);
  }
  @InjectTransactionManager()
  protected async command_(command:Command,@MedusaContext() context:Ctx={}) {
@@ -104,7 +104,7 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
   return {
    policy:async()=>policy,
    budget:async()=>(await manager.execute<Budget[]>(`select id,company_id,buyer_id,currency_code,period,reserved::text,committed::text from approval_budget where id=?`,[budgetId]))[0],
-   saveBudget:async v=>{await manager.execute(`update approval_budget set reserved=?,committed=?,updated_at=now() where id=?`,[v.reserved,v.committed,v.id]);},
+   saveBudget:async v=>{await manager.execute(`update approval_budget set reserved=?,committed=?,raw_reserved=jsonb_build_object('value',?::text,'precision',20),raw_committed=jsonb_build_object('value',?::text,'precision',20),updated_at=now() where id=?`,[v.reserved,v.committed,v.reserved,v.committed,v.id]);},
    reservation:async key=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where idempotency_key=? and deleted_at is null`,[key]);return row?.data;},
    reservationById:async id=>read<Reservation>("approval_reservation",id),
    reservationForSnapshot:async hash=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where budget_id=? and data->>'snapshot_hash'=? and data->>'status' in ('held','committed') and deleted_at is null order by created_at desc limit 1`,[budgetId,hash]);return row?.data;},

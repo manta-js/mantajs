@@ -48,8 +48,12 @@ export function createApprovalsExtension(options:{resolvePlacement:ApprovalPlace
    if(input.commerce_type!=="b2b")return;
    if(input.actor.type==="user")return;
    if(input.actor.type!=="customer")throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Authenticated placement actor required");
+   if(!input.company_id || !input.actor.id)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Authenticated Company placement required");
+   const actor=await resolveApprovalActor(context.container,input.company_id,input.actor.id);
+   // Admin rights never depend on an Employee monetary/snapshot adapter.
+   if(actor.role==="admin")return;
    const candidate=await placement(input,context,`approvals:${input.idempotency_key}`);
-   if(candidate.role!=="admin" && !(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Employee approval provider is disabled");
+   if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Employee approval provider is disabled");
    return await approvalService(context.container).preparePlacement(candidate)??undefined;
   },
   completeCheckout:async({receipt,order_id},context)=>{await approvalService(context.container).completePlacement({receipt:parseReceipt(receipt),order_id});},
