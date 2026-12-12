@@ -1,3 +1,5 @@
+> Candidate1.0.6: use the [local candidate installation](../../installation.md). Version1.0.4 installation examples below are historical and do not assert availability or acceptance of1.0.6.
+
 # Install and extend the Dashboard
 
 Install the exact npm version, preserve the application configuration and run the normal Medusa Admin build.

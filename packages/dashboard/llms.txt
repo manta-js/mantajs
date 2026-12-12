@@ -1,6 +1,6 @@
-# Manta Dashboard 1.0.4
+# Manta Dashboard 1.0.6
 
-Reference for `@mantajs/dashboard` 1.0.4, targeting Medusa 2.23.1 and UI 4.3.1.
+Local candidate reference for `@mantajs/dashboard`1.0.6, targeting Medusa2.23.1 and UI4.3.1. Final archive/native/browser qualification and public registry availability are unverified.
 
 [Online documentation](https://mantajs.com/docs/dashboard/).
 
@@ -22,5 +22,6 @@ Reference for `@mantajs/dashboard` 1.0.4, targeting Medusa 2.23.1 and UI 4.3.1.
 - [Dashboard overview](docs/guides/en/dashboard.md)
 - [Configuration and ejection](docs/dashboard-guide.md)
 
-- [This web edition](https://mantajs.com/releases/dashboard/1.0.4/r2/docs/index.md)
-- [Runtime archive identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json)
+- [Historical1.0.4 web edition](https://mantajs.com/releases/dashboard/1.0.4/r2/docs/index.md)
+- [Historical1.0.4 archive identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json)
+- [B2B settings navigation](docs/settings-navigation.md)

@@ -1,6 +1,6 @@
-> Launch candidate 1.0.5: final archive/dependency/native/browser/registry reseal is pending. Historical 1.0.4 receipts do not qualify this version. Registry availability is unverified.
+> Launch candidate 1.0.6: final archive/dependency/native/browser/registry reseal is pending. Historical 1.0.4 receipts do not qualify this version. Registry availability is unverified.
 
-# Install Dashboard 1.0.4
+# Install the local Dashboard1.0.6 candidate
 
 [Reference](index.md) · [Compatibility](compatibility.md)
 
@@ -10,10 +10,10 @@ The prerequisite is a functioning, supported **Medusa 2.23.1 application**. If n
 
 ## Install and configure
 
-From the backend directory:
+After the local archive has been qualified for your isolated consumer, install its exact path from the backend directory. This example does not assert registry availability:
 
 ```sh
-npm install @mantajs/dashboard@1.0.5
+npm install --strict-peer-deps /absolute/path/to/mantajs-dashboard-1.0.6.tgz
 ```
 
 Import the helper in `medusa-config.ts` and wrap the existing `admin` options inside `defineConfig`. Preserve their content, including any Vite callback, `backendUrl` and `storefrontUrl`. If there is no `admin` property yet, add `admin: withB2BDashboard({})`.
@@ -36,7 +36,7 @@ npx medusa build
 npx medusa develop
 ```
 
-Sign in with a merchant User. With Core installed, open **Companies**, create a company and add an existing Customer in its **Buyers** section. In **Settings → Commerce**, choose **B2C and B2B** or **B2B only** and check the navigation after reloading. The catalogue remains shared; menu visibility grants no backend permission.
+Sign in with a merchant User. With Core installed, open **Companies**, create a company and add an existing Customer in its **Buyers** section. In **Settings → B2B → Commerce**, choose **B2C and B2B** or **B2B only** and check the navigation after reloading. The catalogue remains shared; menu visibility grants no backend permission.
 
 ## Further configuration
 
@@ -46,3 +46,5 @@ Sign in with a merchant User. With Core installed, open **Companies**, create a 
 - Read [operations](operations.md) before upgrading or removing an installation, especially if you maintain an ejected copy.
 
 This version changes Dashboard runtime as well as documentation: permitted B2B/B2C navigation, grouping of Core-owned Company settings, and Company/Company-group offer targeting. Qualify the exact rebuilt Admin assets with the matching Core and consumer dependency graph; historical runtime receipts do not qualify these changes.
+
+The B2B settings group also contains the permitted, registered Quotation, Sales Proposals, Purchase Rules and Company Credit settings. Generic Bank Transfer and Documents entries retain their extension placement. See [settings navigation](settings-navigation.md).
