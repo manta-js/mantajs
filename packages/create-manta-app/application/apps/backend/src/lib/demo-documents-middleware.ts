@@ -24,11 +24,19 @@ export const demoDocumentMiddlewares: MiddlewareRoute[] = [
       available,
       (req, _res, next) => {
         // Client cannot replace fields or restrict the export to its first UI page.
-        if (Object.keys(req.query).some(key => !["region_id", "sales_channel_id"].includes(key)))
+        const query = { ...req.query }
+        if (Object.keys(query).some(key => !["region_id", "sales_channel_id"].includes(key)))
           throw new MedusaError(MedusaError.Types.INVALID_DATA, "Line sheet accepts only region_id and sales_channel_id query parameters")
-        req.query.fields = "id,title,type_id,variants.id,variants.title,variants.sku,variants.calculated_price.*"
-        req.query.limit = "100"
-        req.query.offset = "0"
+        // Express 5 reparses req.query on each read. Establish one request-local
+        // query value so native validation receives the server-owned projection.
+        Object.defineProperty(req, "query", {
+          configurable: true, enumerable: true, writable: true,
+          value: {
+            ...query,
+            fields: "id,title,type_id,variants.id,variants.title,variants.sku,variants.calculated_price.*",
+            limit: "100", offset: "0",
+          },
+        })
         next()
       },
       ...(productRoute.middlewares ?? []),
