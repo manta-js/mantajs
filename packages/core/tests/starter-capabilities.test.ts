@@ -39,9 +39,10 @@ test("application capabilities retain optional plugin flags with the shared Core
   addons:async value=>{observed=value;return {purchaseRules:{installed:true,canInitiate:true},companyCredit:{installed:true,canInitiate:false},bankTransfer:{installed:false,canInitiate:false}};},
  });
  assert.equal(observed,container);
- assert.deepEqual(result.purchaseRules,{installed:true,canInitiate:true});
- assert.deepEqual(result.companyCredit,{installed:true,canInitiate:false});
- assert.deepEqual(result.bankTransfer,{installed:false,canInitiate:false});
+ const addons:Record<string,unknown>=result;
+ assert.deepEqual(addons.purchaseRules,{installed:true,canInitiate:true});
+ assert.deepEqual(addons.companyCredit,{installed:true,canInitiate:false});
+ assert.deepEqual(addons.bankTransfer,{installed:false,canInitiate:false});
  assert.equal(result.quotation.canInitiate,true);
 });
 test("an application addon outage is not represented as a successful partial capability response", async () => {
