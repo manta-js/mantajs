@@ -1,3 +1,4 @@
+import {connectDocumentationCli} from '../application/scripts/connect-docs.mjs';
 import {parseArgs} from 'node:util';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -9,6 +10,7 @@ const help=`create-manta-app ${version}
 
 Create your complete Manta B2B commerce application.
 Usage: create-manta-app [project-name] [options]
+       create-manta-app connect-docs --client codex|claude|cursor [--manta-only]
 
   --mode b2b|mixed     B2B only (default) or B2B + B2C
   --starter manta|forge  Storefront source (default manta)
@@ -42,6 +44,7 @@ Generated applications use Node 24.x.
 Docker mode supplies PostgreSQL and Redis; the applications run with Node.
 `;
 export async function main(args=process.argv.slice(2)){
+  if(args[0]==='connect-docs')return connectDocumentationCli(args.slice(1));
   let parsed;
   try{parsed=parseArgs({args,allowPositionals:true,strict:true,options:{help:{type:'boolean'},version:{type:'boolean'},mode:{type:'string'},starter:{type:'string'},composition:{type:'string'},database:{type:'string'},'admin-email':{type:'string'},'db-host':{type:'string'},'db-port':{type:'string'},'db-user':{type:'string'},'db-name':{type:'string'},'redis-url':{type:'string'},'redis-port':{type:'string'},'template-dir':{type:'string'},'packages-dir':{type:'string'},storefront:{type:'boolean'},'no-storefront':{type:'boolean'},'no-install':{type:'boolean'},'skip-db':{type:'boolean'},'no-start':{type:'boolean'},'no-browser':{type:'boolean'},'dry-run':{type:'boolean'},yes:{type:'boolean'}}});}
   catch{throw new Error('Invalid options. Use --help.');}

@@ -1,0 +1,24 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,mkdir,readFile,writeFile,symlink,readdir} from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {connectDocumentation} from '../application/scripts/connect-docs.mjs';
+async function fixture(){const directory=await mkdtemp(path.join(os.tmpdir(),'manta-docs-test-'));const project=path.join(directory,'project'),userDirectory=path.join(directory,'user');await mkdir(project);await mkdir(userDirectory);return{project,userDirectory};}
+for(const client of ['claude','cursor'])test(`${client}: empty project creates the native pair and is idempotent`,async()=>{
+ const fixtureOptions=await fixture();const first=await connectDocumentation({...fixtureOptions,client});assert.equal(first.added.length,2);
+ const source=await readFile(first.file,'utf8'),config=JSON.parse(source);assert.deepEqual(Object.keys(config.mcpServers),['manta','medusa']);
+ if(client==='claude')assert.equal(config.mcpServers.medusa.type,'http');else assert.equal(config.mcpServers.medusa.type,undefined);
+ const replay=await connectDocumentation({...fixtureOptions,client});assert.equal(replay.added.length,0);assert.equal(replay.existing.length,2);assert.equal(await readFile(first.file,'utf8'),source);
+ assert.deepEqual(await readdir(fixtureOptions.userDirectory),[]);
+});
+for(const client of ['claude','cursor'])test(`${client}: preserve collision, disabled alias and global URL without copying secrets`,async()=>{
+ const options=await fixture();const file=path.join(options.project,client==='claude'?'.mcp.json':'.cursor/mcp.json');await mkdir(path.dirname(file),{recursive:true});
+ const existing={custom:true,mcpServers:{manta:{command:'existing-command',env:{PRIVATE:'keep'}},disabledAlias:{url:'https://docs.medusajs.com/mcp/',disabled:true}}};await writeFile(file,JSON.stringify(existing));
+ const result=await connectDocumentation({...options,client});assert.equal(result.added[0].name,'manta-2');const config=JSON.parse(await readFile(file));assert.deepEqual(config.mcpServers.manta,existing.mcpServers.manta);assert.deepEqual(config.mcpServers.disabledAlias,existing.mcpServers.disabledAlias);assert.equal(config.custom,true);
+ const globalFile=path.join(options.userDirectory,client==='claude'?'.claude.json':'.cursor/mcp.json');await mkdir(path.dirname(globalFile),{recursive:true});const global=JSON.stringify({mcpServers:{otherName:{url:'https://docs.mantajs.com/mcp',headers:{Authorization:'private'}}}});await writeFile(globalFile,global);
+ await writeFile(file,'{}');const dedup=await connectDocumentation({...options,client});assert.equal(dedup.added.length,1);assert.equal(dedup.added[0].name,'medusa');assert.equal(await readFile(globalFile,'utf8'),global);assert.doesNotMatch(await readFile(file,'utf8'),/private|Authorization/);
+});
+test('Manta only does not remove existing Medusa or alter its settings',async()=>{const options=await fixture();const initial=await connectDocumentation({...options,client:'claude'});const before=await readFile(initial.file,'utf8');const result=await connectDocumentation({...options,client:'claude',mantaOnly:true});assert.equal(result.added.length,0);assert.equal(await readFile(initial.file,'utf8'),before);});
+test('invalid existing JSON and symlink targets are refused without overwrite',async()=>{const options=await fixture(),file=path.join(options.project,'.mcp.json');await writeFile(file,'invalid');await assert.rejects(connectDocumentation({...options,client:'claude'}),/Invalid JSON/);assert.equal(await readFile(file,'utf8'),'invalid');const other=await fixture();await symlink(file,path.join(other.project,'.mcp.json'));await assert.rejects(connectDocumentation({...other,client:'claude'}),/regular project file/);});
+test('unknown client fails before any file is created',async()=>{const options=await fixture();await assert.rejects(connectDocumentation({...options,client:'other'}),/Choose a client/);assert.deepEqual(await readdir(options.project),[]);});

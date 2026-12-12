@@ -70,3 +70,11 @@ These policies belong to the application that installs Medusa. npm ignores overr
 DOMPurify 3.4.17 is pinned by Medusa Cloud; its SAFE_FOR_TEMPLATES bypass requires sanitized output to be reparsed. Glob 14.0.2 is pinned by Medusa CLI/framework/admin-bundler; its advisories concern ignore-pattern expansion and brace-containing root/cwd paths. Rushstack pins AJV ~8.13.0; the AJV advisory requires the $data option. These dependency advisories do not by themselves establish that a specific application route exposes the prerequisite. See [DOMPurify](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j), [Glob](https://github.com/advisories/GHSA-qxr8-q827-836c), and [AJV](https://github.com/advisories/GHSA-2g4f-4pwh-qvx6).
 
 The scoped Glob policy leaves older Glob versions used only by the Jest development toolchain unchanged. Check the full audit separately from the production audit; do not infer a clean development graph from a clean production graph.
+
+## Developer documentation: Manta + Medusa
+
+From the project root, run `npm run docs:connect -- --client codex` (or `claude`, `cursor`). Manta + Medusa is the default; `--manta-only` retains the narrower choice. The equivalent creator command is `create-manta-app connect-docs --client codex` inside an existing project. No client is installed automatically and no global client configuration is written.
+
+Codex uses its native TOML editor to write `.codex/config.toml`; an installed Codex CLI is required. Claude Code uses project `.mcp.json` with HTTP transport; Cursor uses `.cursor/mcp.json`. Existing configuration is preserved, entries with the same URL are retained, and occupied names receive a suffix. Project trust, disabled servers, approval choices and tool permissions remain yours. Open the project in your chosen client and review/approve its documentation servers normally. A configured file does not prove a live connection.
+
+Use Medusa for native APIs and extension guides, Manta for Company permissions and its plugins; mixed tasks should consult both. See `AGENTS.md`. Client formats: [Codex](https://developers.openai.com/codex/mcp/), [Claude Code](https://code.claude.com/docs/en/mcp), [Cursor](https://cursor.com/docs/context/mcp).

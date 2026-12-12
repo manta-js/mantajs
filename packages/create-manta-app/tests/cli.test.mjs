@@ -11,7 +11,7 @@ const bin = new URL('../bin/create-manta-app.mjs', import.meta.url).pathname;
 async function fixture() {
   const cwd = await mkdtemp(path.join(tmpdir(), 'manta-cli-'));
   const template = path.join(cwd, 'template');
-  for(const name of ['src','bin','package.json'])await cp(new URL(`../${name}`,import.meta.url),path.join(cwd,'.creator',name),{recursive:true});
+  for(const name of ['src','bin','package.json','application/scripts/connect-docs.mjs'])await cp(new URL(`../${name}`,import.meta.url),path.join(cwd,'.creator',name),{recursive:true});
   for (const dir of ['apps/backend', 'apps/storefront', 'scripts']) await mkdir(path.join(template, dir), {recursive:true});
   await writeFile(path.join(template, 'package.json'), JSON.stringify({name:'carbon',private:true,workspaces:['apps/backend','apps/storefront'],scripts:{setup:'node scripts/setup.mjs',dev:'node scripts/dev.mjs'}}));
   await writeFile(path.join(template, 'apps/backend/package.json'), JSON.stringify({name:'backend',dependencies:{'@mantajs/core':'1.1.0','@mantajs/dashboard':'1.0.5'}}));
@@ -332,4 +332,9 @@ test('bundled archives do not bypass registry availability failure before projec
  assert.notEqual(result.status,0);assert.equal(existsSync(path.join(cwd,'shop')),false);
  const calls=(await readFile(env.TRACE,'utf8')).trim().split('\n').map(JSON.parse);
  assert.deepEqual(calls.map(x=>[x.command,x.args]),[['npm',['--version']],['npm',['view',`@mantajs/core@${versions.core}`,'version']]]);
+});
+
+test('connect-docs help is available without generation or client installation',()=>{
+ const help=spawnSync(process.execPath,[bin,'connect-docs','--help'],{encoding:'utf8'});
+ assert.equal(help.status,0,help.stderr);assert.match(help.stdout,/Manta \+ Medusa/);
 });

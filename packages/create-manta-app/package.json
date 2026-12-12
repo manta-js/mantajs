@@ -24,7 +24,8 @@
     "THIRD_PARTY_NOTICES.md",
     "upstream",
     "templates/application-forge",
-    "starter-forge-source.json"
+    "starter-forge-source.json",
+    "application/scripts/connect-docs.mjs"
   ],
   "scripts": {
     "test": "node --test tests/*.test.mjs",

@@ -15,7 +15,8 @@
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test:starter --workspace apps/backend && npm test --workspace apps/storefront",
-    "start": "npm run start --workspace apps/backend"
+    "start": "npm run start --workspace apps/backend",
+    "docs:connect": "node scripts/connect-docs.mjs"
   },
   "overrides": {
     "@medusajs/cloud": {

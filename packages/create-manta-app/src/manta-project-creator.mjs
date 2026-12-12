@@ -28,7 +28,7 @@ export class MantaProjectCreator {
         o.databaseUrl=database.databaseUrl;o.dbName=database.databaseName;
       }
     }
-    await scaffold(o);versionProject(this.dest);console.log(`Manta project created: ${o.name}`);
+    await scaffold(o);console.log('Developer documentation: npm run docs:connect -- --client codex|claude|cursor (Manta + Medusa; optional --manta-only). Review the project MCP servers in your client.');versionProject(this.dest);console.log(`Manta project created: ${o.name}`);
   }
   async setupProject(){
     const o=this.options;

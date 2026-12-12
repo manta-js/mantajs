@@ -141,3 +141,9 @@ Configure the invitation acceptance URL and enable admission email delivery afte
 For Cloud external recipients, verify the sender domain and set `MANTA_EMAIL_FROM` to a permitted address on that domain (for example your application's sender address). Core passes it as native notification `from`; this variable never selects Resend. Without it, Cloud uses its default organization sender, with the organization-member recipient restriction. When using Resend, `RESEND_FROM_EMAIL` configures that provider's sender instead. No external address or sender is seeded by the generator.
 
 Selecting Resend replaces Cloud automatic email for this application. Every other email notification sent through this provider must also supply `content.subject` and `content.html`; template/data-only notifications require their own renderer before dispatch.
+
+## Connect developer documentation
+
+Inside a generated project, run `npm run docs:connect -- --client codex` (or `claude`, `cursor`). The creator also supports `create-manta-app connect-docs --client codex` in an existing project. Both documentation MCPs, Manta and Medusa, are selected by default; `--manta-only` is optional. No client is installed and no global configuration is changed. Existing project/global entries are checked by URL; existing names and settings are retained. The client still controls project trust, server activation and tool approval. Generation with `--no-install` and planning with `--dry-run` do not invoke the configurator or access the network.
+
+Codex configuration uses the installed native client, not a custom TOML parser. Claude Code and Cursor receive their respective project JSON formats. Verify both servers in the actual client before claiming a live connection or a task using both corpora. See the generated `AGENTS.md` for native Medusa versus Manta source selection and fallback documentation access.

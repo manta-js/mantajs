@@ -110,6 +110,9 @@ export async function scaffold(options) {
     root.name=options.name;
     if(options.storefront===false)root.workspaces=root.workspaces.filter(workspace=>workspace!=='apps/storefront');
     root.scripts ||= {};
+    root.scripts['docs:connect']='node scripts/connect-docs.mjs';
+    await mkdir(path.join(dest,'scripts'),{recursive:true});
+    await cp(new URL('../application/scripts/connect-docs.mjs',import.meta.url),path.join(dest,'scripts/connect-docs.mjs'));
     root.scripts.test='npm run test:starter --workspace apps/backend'+(options.storefront===false?'':' && npm test --workspace apps/storefront');
     await writeFile(path.join(dest,'package.json'),json(root));
     const backendPath=path.join(getBackendDirectory(dest),'package.json');
