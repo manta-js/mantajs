@@ -1,5 +1,5 @@
 import { existsSync, realpathSync } from "node:fs"
-import { dirname, relative, resolve, sep } from "node:path"
+import { basename, dirname, relative, resolve, sep } from "node:path"
 
 /** STARTER_ASSET_URL is the complete public upload directory URL (for example
  * https://cdn.example.test/shop/static); no /static is appended to that override.
@@ -21,10 +21,17 @@ export function fileProviderModule(environment: Readonly<Record<string, string |
   const backend_url = assetUrl === undefined
     ? `${parsed.origin}/static`
     : `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}`;
-  const publicRoot = resolve("static");
+  // The supported production launcher runs from .medusa/server. Storage belongs
+  // to the backend root in both modes and must survive recursive build cleanup.
+  const runtimeRoot = resolve(".");
+  const backendRoot = basename(runtimeRoot) === "server" && basename(dirname(runtimeRoot)) === ".medusa"
+    ? resolve(runtimeRoot, "../..")
+    : runtimeRoot;
+  const buildRoot = resolve(backendRoot, ".medusa/server");
+  const publicRoots = [resolve(backendRoot, "static"), resolve(runtimeRoot, "static")];
   const configuredPrivate = environment.STARTER_PRIVATE_UPLOAD_DIR ?? ".medusa/private";
   if (!configuredPrivate.trim()) throw new Error("Private storage must be separate from public uploads");
-  const privateRoot = resolve(configuredPrivate);
+  const privateRoot = resolve(backendRoot, configuredPrivate);
   const canonical = (value: string): string => {
     if (existsSync(value)) return realpathSync(value);
     const parent = dirname(value);
@@ -34,9 +41,14 @@ export function fileProviderModule(environment: Readonly<Record<string, string |
     const delta = relative(parent, child);
     return delta === "" || (delta !== ".." && !delta.startsWith(".." + sep));
   };
-  const canonicalPublic = canonical(publicRoot), canonicalPrivate = canonical(privateRoot);
-  if (inside(canonicalPublic, canonicalPrivate) || inside(canonicalPrivate, canonicalPublic))
-    throw new Error("Private storage must be separate from the public upload directory");
+  const canonicalPrivate = canonical(privateRoot);
+  const canonicalBuild = canonical(buildRoot);
+  if (inside(canonicalBuild, canonicalPrivate) || inside(canonicalPrivate, canonicalBuild))
+    throw new Error("Private storage must be separate from disposable build output");
+  if (publicRoots.some(publicRoot => {
+    const canonicalPublic = canonical(publicRoot);
+    return inside(canonicalPublic, canonicalPrivate) || inside(canonicalPrivate, canonicalPublic);
+  })) throw new Error("Private storage must be separate from the public upload directory");
   return {
     resolve: "@medusajs/medusa/file",
     options: { providers: [{
