@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "enabled": false,
+  "repository": "manta-js/mantajs",
+  "releaseId": 1,
+  "releaseTag": "suite-REPLACE-QUALIFIED-RELEASE",
+  "sourceCommit": "566d053f3dd36a00bac53fb1621daddf2459e335",
+  "qualification": {
+    "assetId": 99,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "documentation": {
+    "preparedAt": "REPLACE_WITH_ACTUAL_ISO_TIMESTAMP",
+    "branch": "docs/REPLACE-WITH-PREPARED-BRANCH",
+    "baseCommit": "0000000000000000000000000000000000000000",
+    "coverageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "owner": "REPLACE-OWNER"
+  },
+  "packages": [
+    {
+      "name": "@mantajs/core",
+      "workspace": "packages/core",
+      "version": "1.1.0",
+      "sourceCommit": "566d053f3dd36a00bac53fb1621daddf2459e335",
+      "sourceTree": "bd1efd95a81b9c616c158e144aa18ff210ad90b3",
+      "filename": "mantajs-core-1.1.0.tgz",
+      "assetId": 100,
+      "bytes": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "tag": "latest"
+    },
+    {
+      "name": "@mantajs/dashboard",
+      "workspace": "packages/dashboard",
+      "version": "1.0.5",
+      "sourceCommit": "566d053f3dd36a00bac53fb1621daddf2459e335",
+      "sourceTree": "a1a183e6bae5460f645a440c9fd5a9c2633858ec",
+      "filename": "mantajs-dashboard-1.0.5.tgz",
+      "assetId": 101,
+      "bytes": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "tag": "latest"
+    },
+    {
+      "name": "@mantajs/quotation",
+      "workspace": "packages/quotation",
+      "version": "1.0.1",
+      "sourceCommit": "566d053f3dd36a00bac53fb1621daddf2459e335",
+      "sourceTree": "2ec41ba96db046328b9d610c730e2c76c5f87030",
+      "filename": "mantajs-quotation-1.0.1.tgz",
+      "assetId": 102,
+      "bytes": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "tag": "latest"
+    },
+    {
+      "name": "@mantajs/sales-proposals",
+      "workspace": "packages/sales-proposals",
+      "version": "1.0.1",
+      "sourceCommit": "566d053f3dd36a00bac53fb1621daddf2459e335",
+      "sourceTree": "0987973e5f59fdee31fda389097620397d629e75",
+      "filename": "mantajs-sales-proposals-1.0.1.tgz",
+      "assetId": 103,
+      "bytes": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "tag": "latest"
+    },
+    {
+      "name": "@mantajs/purchase-rules",
+      "workspace": "packages/purchase-rules",
+      "version": "1.0.0",
+      "sourceCommit": "566d053f3dd36a00bac53fb1621daddf2459e335",
+      "sourceTree": "cf1d88b696be442886c6c36765cd4e1b08816866",
+      "filename": "mantajs-purchase-rules-1.0.0.tgz",
+      "assetId": 104,
+      "bytes": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "tag": "latest"
+    },
+    {
+      "name": "@mantajs/company-credit",
+      "workspace": "packages/company-credit",
+      "version": "0.1.0",
+      "sourceCommit": "566d053f3dd36a00bac53fb1621daddf2459e335",
+      "sourceTree": "3968030dc41702b818a12bff7852e94532696e8e",
+      "filename": "mantajs-company-credit-0.1.0.tgz",
+      "assetId": 105,
+      "bytes": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "tag": "latest"
+    },
+    {
+      "name": "create-manta-app",
+      "workspace": "packages/create-manta-app",
+      "version": "0.3.0",
+      "sourceCommit": "566d053f3dd36a00bac53fb1621daddf2459e335",
+      "sourceTree": "05d8d5996cabaeaebe6961430837459e803cde23",
+      "filename": "create-manta-app-0.3.0.tgz",
+      "assetId": 106,
+      "bytes": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "tag": "latest"
+    }
+  ],
+  "external": [
+    {
+      "name": "@mantajs/bank-transfer",
+      "version": "1.0.0",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "qualificationSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceRepository": "manta-js/medusa-payment-bank-transfer",
+      "sourceCommit": "0000000000000000000000000000000000000000",
+      "sourceTree": "0000000000000000000000000000000000000000"
+    }
+  ]
+}

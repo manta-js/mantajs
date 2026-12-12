@@ -1,0 +1,95 @@
+# Suite releases from qualified archives
+
+This workflow is installed as source tooling only. `plan.json` is disabled and the
+repository variable `SUITE_NPM_RELEASE_ENABLED` is unset/false by default. A Git
+push does **not** configure npm permissions, trusted publishers or this variable.
+No current package/version is republished to test the workflow.
+
+## Operator contract
+
+1. Qualify the exact TARs in Factory, including a fresh consumer, runtime,
+   separately supplied application peers, bundled dependencies, examples,
+   licences/privacy and dependency audits. Prepare the real documentation branch,
+   its changes, FR/EN coverage and owner **before** the release-triggering commit.
+2. Produce an expurgated qualification attestation using the example's schema.
+   It identifies the frozen private qualification by SHA256, date and reviewer;
+   it contains no private paths, evidence, account IDs, tokens or local URLs.
+   This is an operator trust model: CI verifies the committed hashes/contracts;
+   it does not pretend to have rerun or independently signed the Factory gates.
+3. An authorised operator stages these exact archives and that attestation as
+   assets of a draft GitHub release. The draft's target is the qualified source
+   commit. `suite-release.yml` never builds, repacks, uploads input TARs or copies
+   private evidence. Asset upload and review are a separate authorised operation.
+4. Replace the disabled plan with a reviewed plan. Pin the draft release ID/tag,
+   asset IDs, file names, byte counts, SHA256, SHA512 SRI and per-package Git tree.
+   Source commits may differ only when Git proves identical complete package
+   subtrees at both the qualified commit and the workflow HEAD. All seven actual
+   workspaces are required. The npm root stays private. Bank is an exact qualified
+   external reference from its own repository/publisher, never a fake workspace.
+5. Configure npm trusted publishing **for every one of the seven package names**:
+   GitHub owner `manta-js`, repository `mantajs`, workflow `suite-release.yml`,
+   environment `npm-release`. The publisher must permit publication of that name.
+   Configure that GitHub environment and review its access. Only then deliberately
+   set `SUITE_NPM_RELEASE_ENABLED=true`. No static npm token is accepted. Bank's
+   separate publisher is not configured by this workflow.
+
+The public examples are deliberately disabled/unqualified placeholders, not an
+attestation for today's published versions. Fill/review every value; do not flip
+one boolean and reuse the placeholder claims.
+
+## Execution and safe resumption
+
+A main push changing `release/plan.json`, or a dispatch on main, validates the
+plan. An absent/disabled plan is a successful no-op. Prepare uses read-only GitHub
+API calls, downloads bounded qualified assets, inspects native TARs, and compares
+all seven CLI vendor TARs against the six workspace archives plus external Bank.
+It checks documentation timing, all required qualification fields and dependency
+audits younger than 24h. No dependency installation or product lifecycle runs.
+
+Publish independently repeats prepare with the exact same plan digest. It checks
+Bank's already-public exact archive first, then Core before dependent workspaces,
+CLI last. Existing npm version + identical SRI, SHA256, bytes and dist-tag is a
+verified skip; any mismatch stops. It never moves tags or overwrites versions.
+
+Before each new native `npm publish <exact.tgz> --ignore-scripts --provenance`,
+the workflow appends an immutable intention asset and downloads it again. Its
+name is **package/version**, independent of the plan hash, so changing a plan
+cannot escape a previous intention. Concurrency serialises normal workflow runs;
+a conflicting asset creation stops before npm. No intent/result asset is deleted
+or overwritten. Readback confirmations are separate append-only assets.
+
+A previous intention with an invisible version, a 202/security-processing delay,
+DNS failure or interrupted invocation stays pending/uncertain. A rerun may confirm
+public identical bytes but cannot invoke publish a second time. An operator must
+reconcile an actually rejected or uncertain version separately; the workflow has
+no automatic reset, retry-publish, force or version-renaming escape hatch.
+
+GitHub API asset redirects are limited to its two official asset CDN hosts, HTTPS,
+with no forwarded GitHub credentials. Registry redirects are refused. Native npm
+uses version 11.21.3 in a sterile directory/config on a GitHub-hosted runner with
+OIDC; no source `prepare`/`prepublish` scripts are run. No project installation is
+needed. Dependency-audit expiry is checked again between packages.
+
+A final registry readback is **not delivery**. Repeat the announced public
+consumer profile and interfaces/examples on exact registry TARs, then finalise,
+qualify and deploy the documentation and verify public HTML/Markdown/MCP/legacy
+accesses. This workflow leaves that task open; it does not invent a public consumer
+receipt or promote a documentation deployment.
+
+## Local verification
+
+Run in the project's Factory runner with Node24:
+
+```sh
+node --test release/tests/*.test.mjs
+node --check release/prepare-suite.mjs
+node --check release/publish-suite.mjs
+```
+
+Tests use labelled simulated API/registry responses and native generated fixture
+TARs. They test failure/replay boundaries; they are not proof of OIDC settings,
+GitHub-hosted execution, registry acceptance or live publication. A real hosted
+trial requires the external settings and a genuinely new qualified version.
+
+References: [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/),
+[npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
