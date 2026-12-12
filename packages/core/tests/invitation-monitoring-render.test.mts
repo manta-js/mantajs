@@ -20,6 +20,7 @@ const result = await build({
   plugins: [{ name: "resource-boundary", setup(builder) {
     builder.onResolve({ filter: /^file:\/\// }, args => ({ path: args.path, external: true }));
     builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui|@medusajs\/icons)$/ }, args => ({ path: args.kind === "require-call" ? require.resolve(args.path) : pathToFileURL(require.resolve(args.path)).href, external: true }));
+    builder.onResolve({filter:/^@medusajs\/dashboard\/components$/},()=>({path:fileURLToPath(new URL("../../dashboard/src/components/utilities/keybound-form/keybound-form.tsx",import.meta.url))}));
     builder.onResolve({ filter: /^@medusajs\/dashboard\/hooks$/ }, () => ({ path: "permissions", namespace: "boundary" }));
     builder.onResolve({ filter: /^react-i18next$/ }, () => ({ path: "translation", namespace: "boundary" }));
     builder.onResolve({ filter: /^@medusajs\/admin-sdk$/ }, () => ({ path: "config", namespace: "boundary" }));

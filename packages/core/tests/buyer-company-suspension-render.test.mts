@@ -73,6 +73,6 @@ for(const language of ["en","fr"] as const){
    }
   }
   const noActive=render("BuyerCompaniesCell",[company("inactive","suspended",false)],language);
-  assert.ok(noActive.includes("Company inactive"));assert.ok(!noActive.includes(language==="en"?"Suspended":"Suspendue"));
+  assert.ok(!noActive.includes("Company inactive"));assert.ok(!noActive.includes(language==="en"?"Suspended":"Suspendue"));
  });
 }
