@@ -3,6 +3,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import type { IFileModuleService } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { authorizeCompanyCatalog, requireCompanyCatalogContext, listCompanyProducts } from "@mantajs/core/lib/company-catalog"
+import { requireCompany, readCompanyOrder } from "@mantajs/core/steps/company-resources"
 import { assertGlobalAdminContext } from "@mantajs/core/lib/authorize-admin"
 import { documentRequester, submitDocumentJob, type DocumentJob } from "@mantajs/documents"
 import { demoLineSheetPdf, demoLineSheetXlsx, type LineSheetSnapshot } from "../documents/demo-line-sheet"
@@ -63,7 +64,7 @@ async function existing(req: Request, owner_scope: string, idempotency_key: stri
   return rows[0]
 }
 function assertCompanyDocument(job: DocumentJob, id: string) {
-  if (job.owner_scope !== companyScope(id) || job.source_ref !== `company:${id}` || job.metadata?.company_id !== id || job.access !== "private") missing()
+  if (job.owner_scope !== companyScope(id) || job.source_ref !== `company:${id}` || job.metadata?.company_id !== id || job.metadata?.kind !== "company-line-sheet" || job.access !== "private") missing()
 }
 function assertOrderDocument(job: DocumentJob, id: string) {
   if (job.owner_scope !== orderScope(id) || job.source_ref !== `order:${id}` || job.metadata?.order_id !== id || job.access !== "private") missing()
@@ -81,7 +82,7 @@ export async function listCompanyDocuments(req: Request, res: MedusaResponse) {
   const { limit, offset } = pagination(req)
   const id = req.params.company_id
   const [rows, count] = await service(req).listAndCountDocumentJobs(
-    { owner_scope: companyScope(id), source_ref: `company:${id}`, access: "private" },
+    { owner_scope: companyScope(id), source_ref: `company:${id}`, access: "private", metadata: { $contains: { kind: "company-line-sheet" } } },
     { take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
   )
   res.setHeader("Cache-Control", "private, no-store")
@@ -238,7 +239,75 @@ async function streamDocument(req: Request, res: MedusaResponse, job: DocumentJo
   stream.pipe(res)
 }
 
-// Public Buyer Order interfaces: implemented after the Factory RED receipt.
-export async function listBuyerOrderDocuments(_req: Request, _res: MedusaResponse) { throw new Error("Buyer Order Documents behavior is not implemented") }
-export async function retrieveBuyerOrderDocument(_req: Request, _res: MedusaResponse) { throw new Error("Buyer Order Documents behavior is not implemented") }
-export async function downloadBuyerOrderDocument(_req: Request, _res: MedusaResponse) { throw new Error("Buyer Order Documents behavior is not implemented") }
+type BuyerOrderSource = {
+  id: string
+  fulfillments?: { id: string; canceled_at?: Date | string | null }[]
+}
+async function buyerOrder(req: Request): Promise<BuyerOrderSource> {
+  assertDemoDocumentsAvailable(req)
+  const actor = req.auth_context?.actor_id
+  if (typeof actor !== "string" || !actor || req.auth_context.actor_type !== "customer")
+    throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication required")
+  // Match Core's actual Store Order boundary. Neither storage namespace nor
+  // historical catalogue settings grant access to the persisted Company order.
+  await requireCompany(req.scope, req.params.company_id, actor)
+  const source = await readCompanyOrder(
+    req.scope, req.params.company_id, req.params.order_id, actor,
+    ["id", "fulfillments.id", "fulfillments.canceled_at"],
+  )
+  if (!source || source.id !== req.params.order_id) missing()
+  return source
+}
+
+/** Deliberate application sharing policy, applied by native storage before
+ * count/pagination. Future document types need their own explicit admission. */
+function sharedPackingSlipFilter(orderId: string) {
+  return {
+    owner_scope: orderScope(orderId), source_ref: `order:${orderId}`, access: "private",
+    provider_id: "documents-templates", format: "pdf",
+    metadata: { $contains: { kind: "packing-slip", order_id: orderId } },
+    input: { $contains: {
+      templateRef: packingSlipTemplate.id, templateVersion: packingSlipTemplate.version,
+      data: { order_id: orderId },
+    } },
+  }
+}
+function sharedPackingSlipView(job: DocumentJob, source: BuyerOrderSource) {
+  assertOrderDocument(job, source.id)
+  if (job.metadata?.kind !== "packing-slip" || job.provider_id !== "documents-templates" || job.format !== "pdf" ||
+      job.input.templateRef !== packingSlipTemplate.id || job.input.templateVersion !== packingSlipTemplate.version) missing()
+  const snapshot = job.input.data
+  const fulfillmentId = job.metadata.fulfillment_id
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) ||
+      typeof fulfillmentId !== "string" || !fulfillmentId ||
+      snapshot.order_id !== source.id || snapshot.fulfillment_id !== fulfillmentId) missing()
+  // The immutable admitted snapshot survives source cancellation/removal. This
+  // status describes the current source, not a shipping or accounting claim.
+  const fulfillment = source.fulfillments?.find(item => item.id === fulfillmentId)
+  const source_status = !fulfillment ? "unavailable" : fulfillment.canceled_at ? "cancelled" : "active"
+  return { ...documentView(job), source_status }
+}
+export async function listBuyerOrderDocuments(req: Request, res: MedusaResponse) {
+  const source = await buyerOrder(req)
+  const { limit, offset } = pagination(req)
+  const [rows, count] = await service(req).listAndCountDocumentJobs(
+    sharedPackingSlipFilter(source.id),
+    { take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
+  )
+  const documents = rows.map((job: DocumentJob) => sharedPackingSlipView(job, source))
+  res.setHeader("Cache-Control", "private, no-store")
+  res.json({ documents, count, limit, offset })
+}
+export async function retrieveBuyerOrderDocument(req: Request, res: MedusaResponse) {
+  const source = await buyerOrder(req)
+  const job = await service(req).retrieveDocumentJob(req.params.document_id) as DocumentJob
+  const document = sharedPackingSlipView(job, source)
+  res.setHeader("Cache-Control", "private, no-store")
+  res.json({ document })
+}
+export async function downloadBuyerOrderDocument(req: Request, res: MedusaResponse) {
+  const source = await buyerOrder(req)
+  const job = await service(req).retrieveDocumentJob(req.params.document_id) as DocumentJob
+  sharedPackingSlipView(job, source)
+  await streamDocument(req, res, job)
+}

@@ -18,6 +18,7 @@ const productRoute = companyCatalogMiddlewares.find(route =>
 if (!productRoute) throw new Error("Core Company product catalogue middleware is unavailable")
 
 export const demoDocumentMiddlewares: MiddlewareRoute[] = [
+  { matcher: "/store/b2b/companies/:company_id/orders/:order_id/documents", middlewares: [authenticate("customer", ["session", "bearer"]), available] },
   { matcher: companyPath, middlewares: [authenticate("customer", ["session", "bearer"]), available] },
   {
     matcher: lineSheetPath, method: ["POST"], middlewares: [

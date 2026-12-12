@@ -16,6 +16,7 @@ const mocks={
     assertGlobalAdminContext:req=>{if(req.auth_context?.actor_type!=="user"||!req.auth_context?.actor_id)throw new MedusaError("unauthorized","Admin merchant authentication required");if(req.rbac_context?.scope!=null)throw new MedusaError("forbidden","Global B2B Admin APIs require an unscoped RBAC context")},
     authorizeAdmin:policies=>async(req,res,next)=>{mocks["@mantajs/core/lib/authorize-admin"].assertGlobalAdminContext(req);if(!policies.some(p=>p.resource==="order"&&p.operation==="read")||req.allowedOrderRead===false)throw new MedusaError("forbidden","Order read permission denied");next()},
   },
+  "@mantajs/core/steps/company-resources":{requireCompany:(...args)=>mocks["@mantajs/core/lib/context"].requireCompany(...args),readCompanyOrder:async()=>{throw new Error("Unexpected Buyer Order access")}},
   "@mantajs/core/lib/context":{requireCompany:async(scope,id,actor)=>{if(!actor||!scope.active||id!=="company_a")throw new Error("Company access denied");return{id,currency_code:"eur"}}},
   "@mantajs/core/lib/company-catalog":{
     companyCatalogMiddlewares:[{matcher:"/store/b2b/companies/:company_id/products",method:["GET"],middlewares:[]}],
