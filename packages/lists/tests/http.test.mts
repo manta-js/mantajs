@@ -84,7 +84,7 @@ function fixture() {
   let writes = 0;
   const svc = {
     listListsSettings: async () => [settings],
-    upsertListsSettings: async (input: Record<string, unknown>) => {
+    updateListsSettings: async (input: Record<string, unknown>) => {
       writes++;
       Object.assign(settings, input);
       return settings;
@@ -108,6 +108,9 @@ function fixture() {
       const row = { id: "new_" + writes, ...structuredClone(input) };
       rows.push(row);
       return row;
+    },
+    copySavedList: async(input:Record<string,unknown>,items:unknown[])=>{
+      writes++;const row={id:"new_"+writes,...structuredClone(input),items:structuredClone(items)};rows.push(row);return row;
     },
   };
   const scope = {

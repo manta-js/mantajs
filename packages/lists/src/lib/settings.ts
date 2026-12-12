@@ -16,5 +16,20 @@ export async function setSettings(
   scope: MedusaContainer,
   patch: Partial<typeof defaultSettings>,
 ) {
-  return lists(scope).upsertListsSettings({ id: "lists_settings", ...patch });
+  const service=lists(scope);
+  const id="lists_settings";
+  const [existing]=await service.listListsSettings({id});
+  if(existing)return service.updateListsSettings({id,...patch});
+  try {return await service.createListsSettings({id,...patch});}
+  catch(error) {
+    // Native generated creates own their transaction; a concurrent initializer
+    // can win the fixed primary key. Apply only this caller's changed columns.
+    const duplicate=(value:unknown):boolean=>{
+      if(!value||typeof value!=="object")return false;
+      const row=value as {code?:unknown;cause?:unknown;originalError?:unknown};
+      return row.code==="23505"||duplicate(row.cause)||duplicate(row.originalError);
+    };
+    if(!duplicate(error))throw error;
+    return service.updateListsSettings({id,...patch});
+  }
 }

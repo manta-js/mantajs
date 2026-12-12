@@ -5,7 +5,7 @@ import type {
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
 import { assertGlobalAdminContext } from "@mantajs/core/lib/authorize-admin";
-import { requireCompany, getCart } from "@mantajs/core/lib/context";
+import { requireCompany, getCart, core } from "@mantajs/core/lib/context";
 import { addCompanyCartLineItemsWorkflow } from "@mantajs/core/workflows";
 import { addToCartWorkflow } from "@medusajs/medusa/core-flows";
 import {
@@ -246,13 +246,7 @@ export const copyPost = boundary(async (req, res) => {
   return res
     .status(201)
     .json({
-      list: await lists(req.scope).createSavedLists({
-        ...copy,
-        items: list.items.map((i) => ({
-          variant_id: i.variant_id,
-          quantity: i.quantity,
-        })),
-      }),
+      list: await lists(req.scope).copySavedList(copy,list.items.map((i)=>({variant_id:i.variant_id,quantity:i.quantity}))),
     });
 });
 export const cartPost = boundary(async (req, res) => {
@@ -275,9 +269,7 @@ export const cartPost = boundary(async (req, res) => {
       },
     });
   else {
-    const bindings = await req.scope
-      .resolve("b2b_core")
-      .listCartContexts({ cart_id: cart.id });
+    const bindings = await core(req.scope).listCartContexts({ cart_id: cart.id });
     if (
       cart.customer_id !== ctx.customer_id ||
       bindings.length ||
@@ -336,7 +328,7 @@ export const adminPost = adminBoundary(async (req, res) => {
       .resolve(Modules.CUSTOMER)
       .retrieveCustomer(data.customer_id);
   if (data.company_id)
-    await req.scope.resolve("b2b_core").retrieveCompany(data.company_id);
+    await core(req.scope).retrieveCompany(data.company_id);
   return res
     .status(201)
     .json({ list: await lists(req.scope).createSavedLists(data) });
