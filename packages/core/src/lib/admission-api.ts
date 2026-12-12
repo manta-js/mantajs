@@ -111,13 +111,26 @@ export async function deliverCompanyInvitation(req: MedusaRequest, result: any) 
   if (config.accept_url && result.token) { const url = new URL(config.accept_url); url.searchParams.set("token", result.token); invitation_url = url.href; }
   let delivery = { delivery_status: "not_sent", delivery_error: config.enabled ? "accept_url_required" : "notifications_disabled" };
   if (config.enabled && invitation_url) {
+    let from: string | undefined;
     try {
-      const company = await core(req).retrieveCompany(result.invitation.company_id);
-      const content = await invitationEmailContent({ companyName: company.name, invitationUrl: invitation_url, expiresAt: new Date(result.invitation.expires_at).toISOString() });
-      const from = invitationEmailFrom();
-      await req.scope.resolve(Modules.NOTIFICATION).createNotifications({ ...(from ? { from } : {}), to: result.invitation.email, channel: "email", template: "manta-company-invitation", content, data: { invitation_id: result.invitation.id, company_id: result.invitation.company_id, expires_at: result.invitation.expires_at } });
-      delivery = { delivery_status: "sent", delivery_error: "" };
-    } catch { delivery = { delivery_status: "failed", delivery_error: "notification_provider_failed" }; }
+      from = invitationEmailFrom();
+    } catch { delivery = { delivery_status: "failed", delivery_error: "sender_configuration_invalid" }; }
+    if (delivery.delivery_status !== "failed") {
+      let content: Awaited<ReturnType<typeof invitationEmailContent>> | undefined;
+      let notification: any;
+      try {
+        const company = await core(req).retrieveCompany(result.invitation.company_id);
+        content = await invitationEmailContent({ companyName: company.name, invitationUrl: invitation_url, expiresAt: new Date(result.invitation.expires_at).toISOString() });
+        notification = req.scope.resolve(Modules.NOTIFICATION);
+        if (typeof notification?.createNotifications !== "function") throw new Error("Notification service unavailable");
+      } catch { delivery = { delivery_status: "failed", delivery_error: "notification_preparation_failed" }; }
+      if (delivery.delivery_status !== "failed" && content) {
+        try {
+          await notification.createNotifications({ ...(from ? { from } : {}), to: result.invitation.email, channel: "email", template: "manta-company-invitation", content, data: { invitation_id: result.invitation.id, company_id: result.invitation.company_id, expires_at: result.invitation.expires_at } });
+          delivery = { delivery_status: "sent", delivery_error: "" };
+        } catch { delivery = { delivery_status: "failed", delivery_error: "notification_provider_failed" }; }
+      }
+    }
   }
   const recorded = await core(req).recordInvitationDeliveryAtomic(
     result.invitation.id, tokenHash(result.token), delivery, !!(config.enabled && invitation_url),

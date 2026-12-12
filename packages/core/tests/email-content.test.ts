@@ -86,3 +86,79 @@ test("native invitation carries the explicit verified Cloud sender", async (t) =
   assert.equal(notification.from, "Sender <sender@example.test>");
   assert.match(notification.content.html, /opaque-fixture/);
 });
+
+test("invalid invitation sender stays pending with a manual link and a specific safe failure code", async (t) => {
+  const previous = process.env.MANTA_EMAIL_FROM;
+  t.after(() => { if (previous === undefined) delete process.env.MANTA_EMAIL_FROM; else process.env.MANTA_EMAIL_FROM = previous; });
+  process.env.MANTA_EMAIL_FROM = "invalid-sender\r\nprivate-configuration";
+  const token = "opaque-sender-failure";
+  const row = { id: "inv", company_id: "company", email: "member@example.test", status: "pending", expires_at: "2026-12-20T00:00:00Z" };
+  let providerCalls = 0, persisted: any;
+  const service = {
+    listAdmissionSettings: async () => [{ enabled: true, accept_url: "https://shop.example/accept" }],
+    retrieveCompany: async () => ({ name: "Company" }),
+    recordInvitationDeliveryAtomic: async (_id: string, _hash: string, delivery: any) => {
+      persisted = { ...delivery }; return { applied: true, invitation: { ...row, ...delivery } };
+    },
+  };
+  const req: any = { scope: { resolve: (name: string) => name === "b2b_core" ? service : { createNotifications: async () => { providerCalls++; } } } };
+  const result = await deliverCompanyInvitation(req, { invitation: row, token });
+  assert.equal(result.invitation.status, "pending");
+  assert.equal(result.invitation.delivery_status, "failed");
+  assert.equal(result.invitation.delivery_error, "sender_configuration_invalid");
+  assert.equal(new URL(result.invitation_url).searchParams.get("token"), token);
+  assert.equal(providerCalls, 0);
+  assert.deepEqual(persisted, { delivery_status: "failed", delivery_error: "sender_configuration_invalid" });
+  assert.doesNotMatch(JSON.stringify(persisted), /opaque-sender-failure|shop\.example|private-configuration|invalid-sender/);
+});
+
+test("lookup and render preparation failures preserve the invitation without blaming the provider", async (t) => {
+  const previous = process.env.MANTA_EMAIL_FROM;
+  t.after(() => { if (previous === undefined) delete process.env.MANTA_EMAIL_FROM; else process.env.MANTA_EMAIL_FROM = previous; });
+  delete process.env.MANTA_EMAIL_FROM;
+  for (const stage of ["company-lookup", "render-input", "notification-lookup"]) {
+    const token = "opaque-preparation-failure", rawFailure = "private lookup shop.example opaque-preparation-failure";
+    const row = { id: "inv", company_id: "company", email: "member@example.test", status: "pending", expires_at: stage === "render-input" ? "not-a-date" : "2026-12-20T00:00:00Z" };
+    let providerCalls = 0, persisted: any;
+    const service = {
+      listAdmissionSettings: async () => [{ enabled: true, accept_url: "https://shop.example/accept" }],
+      retrieveCompany: async () => { if (stage === "company-lookup") throw Error(rawFailure); return { name: "Company" }; },
+      recordInvitationDeliveryAtomic: async (_id: string, _hash: string, delivery: any) => {
+        persisted = { ...delivery }; return { applied: true, invitation: { ...row, ...delivery } };
+      },
+    };
+    const req: any = { scope: { resolve: (name: string) => {
+      if (name === "b2b_core") return service;
+      if (stage === "notification-lookup") throw Error(rawFailure);
+      return { createNotifications: async () => { providerCalls++; } };
+    } } };
+    const result = await deliverCompanyInvitation(req, { invitation: row, token });
+    assert.equal(result.invitation.status, "pending", stage);
+    assert.equal(new URL(result.invitation_url).searchParams.get("token"), token, stage);
+    assert.equal(providerCalls, 0, stage);
+    assert.deepEqual(persisted, { delivery_status: "failed", delivery_error: "notification_preparation_failed" }, stage);
+    assert.doesNotMatch(JSON.stringify(persisted), /private lookup|opaque-preparation-failure|shop\.example/);
+  }
+});
+
+test("only a native notification call failure is classified as a provider failure", async (t) => {
+  const previous = process.env.MANTA_EMAIL_FROM;
+  t.after(() => { if (previous === undefined) delete process.env.MANTA_EMAIL_FROM; else process.env.MANTA_EMAIL_FROM = previous; });
+  delete process.env.MANTA_EMAIL_FROM;
+  const row = { id: "inv", company_id: "company", email: "member@example.test", status: "pending", expires_at: "2026-12-20T00:00:00Z" };
+  let providerCalls = 0, persisted: any;
+  const service = {
+    listAdmissionSettings: async () => [{ enabled: true, accept_url: "https://shop.example/accept" }],
+    retrieveCompany: async () => ({ name: "Company" }),
+    recordInvitationDeliveryAtomic: async (_id: string, _hash: string, delivery: any) => {
+      persisted = { ...delivery }; return { applied: true, invitation: { ...row, ...delivery } };
+    },
+  };
+  const req: any = { scope: { resolve: (name: string) => name === "b2b_core" ? service : { createNotifications: async () => { providerCalls++; throw Error("private native-provider-error opaque-provider-failure"); } } } };
+  const result = await deliverCompanyInvitation(req, { invitation: row, token: "opaque-provider-failure" });
+  assert.equal(providerCalls, 1);
+  assert.equal(result.invitation.status, "pending");
+  assert.equal(new URL(result.invitation_url).searchParams.get("token"), "opaque-provider-failure");
+  assert.deepEqual(persisted, { delivery_status: "failed", delivery_error: "notification_provider_failed" });
+  assert.doesNotMatch(JSON.stringify(persisted), /private|native-provider-error|opaque-provider-failure/);
+});
