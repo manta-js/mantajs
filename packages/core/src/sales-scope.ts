@@ -29,6 +29,8 @@ export interface SalesPortfolioCapability {
     portfolioPredicate(column: string, userIds: string[]): SalesSql;
     anyRepresentativePredicate(column: string): SalesSql;
     groupPredicate(column: string, userIds: string[]): SalesSql;
+    orderPredicate?(column: string, userIds: string[]): SalesSql;
+    anyOrderRepresentativePredicate?(column: string): SalesSql;
   };
   getProfile(
     userId: string,
@@ -113,6 +115,16 @@ export function salesResourceSql(
       return { sql: `(${any.sql} and not (${assigned.sql}))`, bindings: assigned.bindings };
     }
     return companyCustomerRelation(alias, column => salesCompanySql(scope, column)!);
+  }
+  if (kind === "order") {
+    const selection = currentSalesScope(scope);
+    const query = salesCapability(scope)?.portfolioQuery;
+    if (selection?.unassigned && query?.anyOrderRepresentativePredicate) {
+      const any = query.anyOrderRepresentativePredicate(`${alias}.id`);
+      return { sql: `not (${any.sql})`, bindings: any.bindings };
+    }
+    if (selection?.user_ids !== undefined && query?.orderPredicate)
+      return query.orderPredicate(`${alias}.id`, selection.user_ids);
   }
   const column =
     kind === "company"
