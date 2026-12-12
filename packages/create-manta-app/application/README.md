@@ -78,3 +78,5 @@ From the project root, run `npm run docs:connect -- --client codex` (or `claude`
 Codex uses its native TOML editor to write `.codex/config.toml`; an installed Codex CLI is required. Claude Code uses project `.mcp.json` with HTTP transport; Cursor uses `.cursor/mcp.json`. Existing configuration is preserved, entries with the same URL are retained, and occupied names receive a suffix. Project trust, disabled servers, approval choices and tool permissions remain yours. Open the project in your chosen client and review/approve its documentation servers normally. A configured file does not prove a live connection.
 
 Use Medusa for native APIs and extension guides, Manta for Company permissions and its plugins; mixed tasks should consult both. See `AGENTS.md`. Client formats: [Codex](https://developers.openai.com/codex/mcp/), [Claude Code](https://code.claude.com/docs/en/mcp), [Cursor](https://cursor.com/docs/context/mcp).
+
+Codex uses its native TOML editor, which can normalize formatting and comments; configuration values are retained. The project configuration is written with private file permissions.

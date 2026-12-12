@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {lstat,readFile,mkdir,mkdtemp,writeFile,rename,rm} from 'node:fs/promises';
+import {lstat,readFile,mkdir,mkdtemp,writeFile,rename,rm,chmod} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -44,6 +44,7 @@ export async function connectDocumentation({project=process.cwd(),client,mantaOn
     if(before!==null)await writeFile(path.join(stagingDirectory,'config.toml'),before,{mode:0o600});
     for(const server of plan.added)executeCodex(['add',server.name,'--url',server.url],{directory:stagingDirectory,environment:{...process.env,CODEX_HOME:stagingDirectory}});
     if(await readOptional(file)!==before)throw new Error('Client configuration changed during setup; retry.');
+    await chmod(path.join(stagingDirectory,'config.toml'),0o600);
     await rename(path.join(stagingDirectory,'config.toml'),file);
    }finally{await rm(stagingDirectory,{recursive:true,force:true});}
   }
