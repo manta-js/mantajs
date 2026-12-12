@@ -173,6 +173,7 @@ export class B2BExtensionRegistry {
 
   has(
     hook:
+      | "authorizeEmployeePlacement"
       | "authorizeCompanyAction"
       | "validatePurchase"
       | "validateRegistration"
@@ -181,6 +182,15 @@ export class B2BExtensionRegistry {
       | CheckoutHook,
   ) {
     return this.#extensions.some((e) => typeof e[hook] === "function");
+  }
+
+  async authorizeEmployeePlacement(input: B2BPurchaseInput, context: B2BExtensionContext): Promise<boolean> {
+    const providers = this.#extensions.filter(e => typeof e.authorizeEmployeePlacement === "function");
+    if (!providers.length) return false;
+    for (const extension of providers) {
+      if (await extension.authorizeEmployeePlacement!(protectedCopy(input), context) !== true) return false;
+    }
+    return true;
   }
 
   /** An optional refusal-only policy; Core identity checks remain authoritative. */

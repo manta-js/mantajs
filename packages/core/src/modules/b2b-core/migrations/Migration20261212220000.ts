@@ -1,4 +1,4 @@
-import { Migration } from "@mikro-orm/migrations";
+import { Migration } from "@medusajs/framework/mikro-orm/migrations";
 export class Migration20261212220000 extends Migration {
  async up(): Promise<void> {
   this.addSql(`alter table "b2b_buyer" add column if not exists "role" text not null default 'admin';`);

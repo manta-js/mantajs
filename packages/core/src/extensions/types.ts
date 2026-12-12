@@ -187,6 +187,12 @@ export type B2BExtension = {
   readonly order?: number;
   /** Commercial attribute keys this extension owns. Required to return attributes. */
   readonly commercial_keys?: readonly string[];
+  /** Explicit optional permission for an Employee placement. Missing/false denies.
+   * Providers must revalidate during prepareCheckout under their quota locks. */
+  readonly authorizeEmployeePlacement?: (
+    input: B2BPurchaseInput,
+    context: B2BExtensionContext,
+  ) => boolean | Promise<boolean>;
   /** Called by Core only after native Customer identity and active Buyer checks.
    * No policy return value can grant or expand the underlying membership. */
   readonly authorizeCompanyAction?: (

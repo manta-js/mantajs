@@ -1,3 +1,4 @@
+import { companyRole, assertCompanyAdministrator, assertNotLastAdministrator } from "../../lib/company-roles";
 import { admissionSettingsWrite } from "../../lib/invitation-configuration";
 import { type AdmissionSettings } from "../../lib/admission-policy";
 import * as admission from "./admission";
@@ -49,7 +50,7 @@ import type {
  * The provenance travels in the historical @MedusaContext argument so the
  * positional signatures stay unchanged; the native keys (transactionManager,
  * manager, messageAggregator, eventGroupId...) keep their usual meaning. */
-export type B2BAuditedContext = Context & B2BAudit;
+export type B2BAuditedContext = Context & B2BAudit & { buyer_role?: "admin" | "employee" };
 
 const ACTOR_TYPES: readonly B2BActorType[] = ["customer", "user", "system"];
 const ORIGINS: readonly B2BOrigin[] = [
@@ -641,6 +642,31 @@ export default class B2BCoreService extends MedusaService({
     return serialized;
   }
 
+  /** Caller derives audit actor from native authentication. Company lock serializes
+   * demotions with invitation acceptance and membership revocation. */
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async setCompanyBuyerRole(companyId: string, customerId: string, role: "admin" | "employee", @MedusaContext() context: B2BAuditedContext = {}) {
+    const actor = context.actor;
+    if (!actor?.id || !["user", "customer"].includes(actor.type))
+      throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Authenticated role manager required");
+    await (context.transactionManager as any).execute("select id from b2b_company where id = ? and deleted_at is null for update", [companyId]);
+    const service = this.__container__.b2bBuyerService;
+    const members = await service.list({ company_id: companyId, active: true }, { take: null }, context);
+    if (actor.type === "customer") {
+      const manager = members.find((row: any) => row.customer_id === actor.id);
+      if (!manager) throw new MedusaError(MedusaError.Types.FORBIDDEN, "Company Admin access required");
+      assertCompanyAdministrator(companyRole(manager.role));
+    }
+    const target = members.find((row: any) => row.customer_id === customerId);
+    if (!target) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Active Buyer not found in Company");
+    const next = companyRole(role);
+    assertNotLastAdministrator(companyRole(target.role), next, members.filter((row: any) => companyRole(row.role) === "admin").length);
+    const [updated] = await service.update([{ selector: { id: target.id }, data: { role: next } }], context);
+    return await this.baseRepository_.serialize(updated);
+  }
+
   /** Caller validates the native Customer before granting this module-local membership. */
   @InjectManager()
   @EmitEvents()
@@ -675,13 +701,14 @@ export default class B2BCoreService extends MedusaService({
     );
     if (existing?.active) return await this.baseRepository_.serialize(existing);
     const previousActive = existing ? !!existing.active : null;
+    const role = companyRole(context.buyer_role);
     const [buyer] = existing
       ? await service.update(
-          [{ selector: { id: existing.id }, data: { active: true } }],
+          [{ selector: { id: existing.id }, data: { active: true, role } }],
           context,
         )
       : await service.create(
-          [{ company_id: companyId, customer_id: customerId, active: true }],
+          [{ company_id: companyId, customer_id: customerId, active: true, role }],
           context,
         );
     const serialized = await this.baseRepository_.serialize(buyer);

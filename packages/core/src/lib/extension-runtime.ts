@@ -1,3 +1,4 @@
+import { companyRole, assertRolePlacement } from "./company-roles";
 import { assertCheckoutCreditOwners } from "../extensions/checkout-credit-owner";
 import { checkoutActor } from "./checkout-actor";
 import { requireCompany } from "./context";
@@ -249,7 +250,15 @@ export function registrationInput(
 }
 
 export async function validatePurchase(scope: Scope, input: B2BPurchaseInput) {
-  await extensionRegistry(scope)?.validatePurchase(input, {
+  const registry = extensionRegistry(scope);
+  if (input.commerce_type === "b2b" && input.company_id && input.actor.type === "customer" &&
+      (input.operation === "cart.complete" || input.operation === "order.create")) {
+    const service = scope.resolve("b2b_core") as { listBuyers(filters: Record<string, unknown>, config: Record<string, unknown>): Promise<any[]> };
+    const [buyer] = await service.listBuyers({ company_id: input.company_id, customer_id: input.actor.id, active: true }, { take: 1 });
+    if (!buyer) throw new Error("Company membership is no longer active");
+    await assertRolePlacement(companyRole(buyer.role), registry ? () => registry.authorizeEmployeePlacement(input, { container: scope as MedusaContainer }) : undefined);
+  }
+  await registry?.validatePurchase(input, {
     container: scope as MedusaContainer,
   });
 }
@@ -262,10 +271,7 @@ export async function validateCheckoutPurchase(
 ) {
   const registry = extensionRegistry(scope);
   if (company) assertCheckoutCreditOwners(cart.credit_lines, registry);
-  if (!registry?.has("validatePurchase")) return;
-  await registry.validatePurchase(checkoutPurchaseInput(cart, company), {
-    container: scope as MedusaContainer,
-  });
+  await validatePurchase(scope, checkoutPurchaseInput(cart, company));
 }
 
 /** Purchase snapshot of a native completion, including calls bypassing the Company wrapper. */
