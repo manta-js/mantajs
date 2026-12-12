@@ -1,3 +1,4 @@
+import type { PaymentSessionDTO } from "@medusajs/framework/types";
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -54,7 +55,7 @@ test("a failed native payment update leaves no successful action", async () => {
   assert.ok(result.errors.length);
   assert.deepEqual(f.events, []);
 });
-const failAfter = createStep("cart-audit-test-later-failure", async (_data: Record<string, unknown>): Promise<StepResponse<undefined>> => { throw Error("later failure"); });
+const failAfter = createStep("cart-audit-test-later-failure", async (_data: PaymentSessionDTO): Promise<StepResponse<undefined>> => { throw Error("later failure"); });
 const parent = createWorkflow("cart-audit-test-parent", (data: typeof input) => {
   const changed = updateCompanyPaymentSessionWorkflow.runAsStep({ input: data });
   failAfter(changed);
