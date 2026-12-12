@@ -237,3 +237,8 @@ async function streamDocument(req: Request, res: MedusaResponse, job: DocumentJo
   stream.once("error", () => res.destroy())
   stream.pipe(res)
 }
+
+// Public Buyer Order interfaces: implemented after the Factory RED receipt.
+export async function listBuyerOrderDocuments(_req: Request, _res: MedusaResponse) { throw new Error("Buyer Order Documents behavior is not implemented") }
+export async function retrieveBuyerOrderDocument(_req: Request, _res: MedusaResponse) { throw new Error("Buyer Order Documents behavior is not implemented") }
+export async function downloadBuyerOrderDocument(_req: Request, _res: MedusaResponse) { throw new Error("Buyer Order Documents behavior is not implemented") }
