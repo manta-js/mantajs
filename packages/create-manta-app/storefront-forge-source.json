@@ -1,5 +1,5 @@
 {
   "repository": "https://github.com/manta-js/starter-forge.git",
-  "commit": "0336477b52e8a60b05aeac1ed9282352cf929cf8",
-  "distribution": "Exact local launch candidate; source commit and anonymous availability not yet verified publicly"
+  "commit": "b75822f47c70cb2291afeb56720db5c362f4717b",
+  "distribution": "Canonical source snapshot bundled with this release."
 }
