@@ -81,8 +81,8 @@ test("forged native checkout actor fields cannot impersonate the historical buye
 });
 
 test("orphaned marked Company credit is refused even without any registered validators", async () => {
-  const { checkoutCreditOwnerMetadata } = await import("../src/extensions/checkout-credit-owner");
-  const { validateCheckoutPurchase } = await import("../src/lib/extension-runtime");
+  const { checkoutCreditOwnerMetadata } = await import("../src/extensions/checkout-credit-owner.js");
+  const { validateCheckoutPurchase } = await import("../src/lib/extension-runtime.js");
   const service = { listCartContexts: async () => [{ company_id: "company_a", customer_id: "buyer_a" }] };
   const scope: any = { resolve: () => service };
   const cart = { id: "orphan", items: [], total: 0, credit_lines: [{ amount: 200, metadata: checkoutCreditOwnerMetadata("test.ledger") }] };
