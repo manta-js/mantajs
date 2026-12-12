@@ -326,7 +326,7 @@ export const CreateCampaignFormFields = ({
                         currencyValue ? getCurrencySymbol(currencyValue) : ""
                       }
                       {...field}
-                      value={value}
+                      value={value ?? ""}
                       disabled={!currency && isTypeSpend}
                     />
                   ) : (
@@ -335,7 +335,7 @@ export const CreateCampaignFormFields = ({
                       key="usage"
                       {...field}
                       min={0}
-                      value={value}
+                      value={value ?? ""}
                       onChange={(e) => {
                         onChange(
                           e.target.value === ""

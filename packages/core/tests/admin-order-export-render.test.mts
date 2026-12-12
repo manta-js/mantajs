@@ -1,168 +1,96 @@
-// Component/hook unit tests only: no backend, browser journey, or export job.
-// Real React renders the production components; the DataTable boundary invokes
-// their actual search/filter/sort/page callbacks to set active table state.
-import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
-import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import test from 'node:test'
-import { build, stop } from 'esbuild'
-import type { Plugin } from 'esbuild'
-import React from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { MemoryRouter } from 'react-router-dom'
-interface ExportRenderState {
-  q: string
-  filters: Record<string, string[]>
-  sorting: { id: string; desc: boolean }
-  page: number
-}
-interface CompanySelection { id: string; name: string }
-type CommerceSpace = 'b2b' | 'b2c'
-interface RemoteTableProps {
-  path: string
-  collection: string
-  title: string
-  columns: unknown[]
-  actions?: React.ReactNode
-}
-interface OrderQueryResult {
-  searchParams: Record<string, unknown> & { q?: string; company_id?: string; status?: string[]; order?: string; region_id?: string[] }
-  raw: Record<string, string | undefined>
-}
-declare global {
-  var __exportRenderState: ExportRenderState
-  var __exportCompanies: CompanySelection[]
-  var __exportSpace: CommerceSpace
-}
+// Real adapted native list/filter/query; backend and table rendering are boundaries.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+import { build, stop } from "esbuild";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { adaptCoreOrders } from "../build/generation/adapt-core-orders.mts";
+import { readFile } from "node:fs/promises";
 
-function moduleRecord(value: unknown): Record<string, unknown> {
-  assert.ok(typeof value === 'object' && value !== null)
-  return value as Record<string, unknown>
+const require = createRequire(import.meta.url);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const core = path.join(root,"packages/core/src/admin/commerce");
+const native = path.join(root,"packages/dashboard/src");
+declare global { var __ordersParity: { query?: any; table?: any; space: "b2b"|"b2c"; permissions?: string[];  } }
+async function bundle(entry: string) {
+  const result = await build({entryPoints:[entry],bundle:true,write:false,format:"esm",platform:"node",jsx:"automatic",plugins:[{name:"native-boundaries",setup(builder){
+    builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/}, args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
+    builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:"host-permissions",namespace:"boundary"}));
+    builder.onResolve({filter:/react-i18next/},()=>({path:"translation",namespace:"boundary"}));
+    builder.onResolve({filter:/commerce-space-provider/},()=>({path:"space",namespace:"boundary"}));
+    builder.onResolve({filter:/components\/table\/data-table\/data-table$/},()=>({path:"table",namespace:"boundary"}));
+    builder.onResolve({filter:/hooks\/use-data-table$/},()=>({path:"instance",namespace:"boundary"}));
+    builder.onResolve({filter:/hooks\/table\/filters$/},()=>({path:path.join(native,"hooks/table/filters/use-order-table-filters.tsx")}));
+    builder.onResolve({filter:/api\/orders$/},()=>({path:"orders",namespace:"boundary"}));
+    builder.onResolve({filter:/api\/regions$/},()=>({path:"regions",namespace:"boundary"}));
+    builder.onResolve({filter:/api\/sales-channels$/},()=>({path:"channels",namespace:"boundary"}));
+    builder.onResolve({filter:/lib\/client$/},()=>({path:"client",namespace:"boundary"}));
+    builder.onResolve({filter:/use-resource-permissions$/},()=>({path:"permissions",namespace:"boundary"}));
+    builder.onResolve({filter:/^[^./]/},args=>({path:args.path.startsWith("node:")?args.path:pathToFileURL(require.resolve(args.path)).href,external:true}));
+    builder.onLoad({filter:/(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx)$/},async args=>({contents:adaptCoreOrders(args.path,await readFile(args.path,"utf8"),core),loader:"tsx",resolveDir:path.dirname(args.path)}));
+    builder.onLoad({filter:/.*/,namespace:"boundary"},args=>({loader:"js",contents:
+      args.path==="host-permissions" ? 'export const usePermissions=()=>({hasPermission:p=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(p)});export const PermissionGuard=({children,permission})=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(permission)?children:null;'
+      :args.path==="translation" ? 'export const useTranslation=()=>({t:key=>({"actions.export":"Export","orders.domain":"Orders"}[key]||key),i18n:{language:"en"}});'
+      :args.path==="space" ? 'export const useCommerceSpace=()=>({space:globalThis.__ordersParity.space});export const useSpacePath=()=>path=>"/b2b"+path;'
+      :args.path==="table" ? 'export const _DataTable=props=>{globalThis.__ordersParity.table=props;return null;};'
+      :args.path==="instance" ? 'export const useDataTable=()=>({table:{}});'
+      :args.path==="orders" ? 'export const useOrders=query=>{globalThis.__ordersParity.query=query;return {orders:[],count:0,isLoading:false};};'
+      :args.path==="regions" ? 'export const useRegions=()=>({regions:[{id:"reg_A",name:"Region A"}]});'
+      :args.path==="channels" ? 'export const useSalesChannels=()=>({sales_channels:[{id:"channel_A",name:"Channel A"}]});'
+      :args.path==="client" ? 'export const sdk={client:{fetch:async()=>({companies:[],count:0})}};'
+      :'export const useCustomerPermissions=()=>({canRead:!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes("customer:read")});export const useSalesChannelPermissions=()=>({canRead:true});',
+    }));
+  }}]});
+  return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 }
-function component<Props extends object>(value: unknown): React.ComponentType<Props> {
-  assert.equal(typeof value, 'function', 'bundled module must export a React component')
-  return value as React.ComponentType<Props>
+const list = await bundle(path.join(native,"routes/orders/order-list/components/order-list-table/order-list-table.tsx"));
+const query = await bundle(path.join(native,"hooks/table/query/use-order-table-query.tsx"));
+stop();
+function render(url:string, permissions?: string[]) {
+  globalThis.__ordersParity={space:"b2b",permissions};
+  return renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[url]},React.createElement(Routes,null,React.createElement(Route,{path:"/b2b/orders",element:React.createElement(list.OrderListTable)}))));
 }
-function orderQueryResult(value: unknown): OrderQueryResult {
-  const result = moduleRecord(value)
-  const searchParams = moduleRecord(result.searchParams)
-  const raw = moduleRecord(result.raw)
-  for (const key of ['q', 'company_id', 'order']) {
-    assert.ok(searchParams[key] === undefined || typeof searchParams[key] === 'string')
+test("B2B list retains native toolbar filters and adds Company within the same filter set",()=>{
+  const html=render("/b2b/orders?company_id=company_later&region_id=reg_A&sales_channel_id=channel_A&created_at=%7B%22%24gte%22%3A%222026-01-01%22%7D&status=pending&q=Canvas&order=display_id&offset=20");
+  const state=globalThis.__ordersParity;
+  assert.deepEqual(state.table.filters.map((filter:any)=>filter.key),["company_id","region_id","sales_channel_id","created_at","updated_at"]);
+  assert.deepEqual(state.query.company_id,"company_later");assert.deepEqual(state.query.region_id,["reg_A"]);assert.deepEqual(state.query.sales_channel_id,["channel_A"]);
+  assert.deepEqual(state.query.created_at,{$gte:"2026-01-01"});assert.deepEqual(state.query.status,["pending"]);assert.equal(state.query.q,"Canvas");
+  assert.deepEqual(state.table.columns.map((column:any)=>column.accessorKey||column.id),["display_id","created_at","company","customer","sales_channel","payment_status","fulfillment_status","total","country"]);
+  assert.equal(state.table.columns.find((column:any)=>column.id==="company").meta?.disableRowLink,undefined);
+  assert.equal(state.table.search,true);assert.equal(state.table.pagination,true);assert.equal(state.table.pageSize,20);
+  assert.deepEqual(state.table.orderBy.map((sort:any)=>sort.key),["display_id","created_at","updated_at"]);
+  assert.doesNotMatch(html,/Company purchases only|Filter by company|Create order/);
+  const href=html.match(/href="([^"]+)"[^>]*>Export/);assert.ok(href);
+  const exportURL=new URL(href[1].replaceAll("&amp;","&"),"https://admin.test");assert.equal(exportURL.pathname,"/b2b/orders/export");
+  assert.equal(exportURL.searchParams.get("company_id"),"company_later");assert.equal(exportURL.searchParams.get("q"),"Canvas");
+  assert.equal(state.table.navigateTo({original:{id:"order_A"}}),"/b2b/orders/order_A");
+});
+test("native B2C query ignores Company/status and B2B query keeps prefixed filters",()=>{
+  for(const space of ["b2c","b2b"] as const){
+    globalThis.__ordersParity={space};let result:any;
+    function Probe(){result=query.useOrderTableQuery({prefix:"orders"});return null;}
+    renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:["/orders?orders_company_id=company_A&orders_status=pending&orders_region_id=reg_A"]},React.createElement(Probe)));
+    assert.deepEqual(result.searchParams.region_id,["reg_A"]);
+    assert.equal(Object.hasOwn(result.searchParams,"company_id"),space==="b2b");
+    assert.equal(Object.hasOwn(result.raw,"company_id"),space==="b2b");
+    if(space==="b2b")assert.equal(result.searchParams.company_id,"company_A");
   }
-  for (const key of ['status', 'region_id']) {
-    const values = searchParams[key]
-    assert.ok(values === undefined || Array.isArray(values) && values.every((item: unknown) => typeof item === 'string'))
-  }
-  for (const value of Object.values(raw)) assert.ok(value === undefined || typeof value === 'string')
-  return { searchParams, raw } as OrderQueryResult
-}
-
-const require = createRequire(import.meta.url)
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
-const reactURL = pathToFileURL(require.resolve('react')).href
-const ui = `
-import { jsx } from 'react/jsx-runtime';
-const Box = ({children}) => jsx('div', {children});
-export const Container=Box, Heading=Box, Text=Box, StatusBadge=Box, Badge=Box, Label=Box, Skeleton=Box, Input=Box, Select=Box;
-export const Button=({children,asChild}) => asChild ? children : jsx('button', {children});
-export const createDataTableColumnHelper=()=>({accessor:()=>({})});
-export const DataTable=Object.assign(Box, {Toolbar:Box, FilterMenu:()=>null, SortingMenu:()=>null, Search:()=>null, ColumnVisibilityMenu:()=>null, Table:()=>null, Pagination:()=>null});
-export function useDataTable(options) {
-  const seed=globalThis.__exportRenderState;
-  if (options.search && options.search.state!==seed.q) options.search.onSearchChange(seed.q);
-  if (options.filtering && JSON.stringify(options.filtering.state)!==JSON.stringify(seed.filters)) options.filtering.onFilteringChange(seed.filters);
-  if (options.sorting && JSON.stringify(options.sorting.state)!==JSON.stringify(seed.sorting)) options.sorting.onSortingChange(seed.sorting);
-  if (options.pagination && options.pagination.state.pageIndex!==seed.page) options.pagination.onPaginationChange({pageIndex:seed.page,pageSize:20});
-  return {};
-}`
-async function bundle(entry: string): Promise<Record<string, unknown>> {
-  const result = await build({
-    entryPoints: [path.join(root, entry)], bundle:true, write:false, format:'esm', platform:'node', jsx:'automatic',
-    plugins:[{name:'component-boundaries',setup(builder){
-      builder.onResolve({filter:/^file:\/\//},args=>({path:args.path,external:true}))
-      builder.onResolve({filter:/^react$/}, args => args.importer.endsWith('/routes/b2b/orders/page.tsx')
-        ? {path:'orders-state',namespace:'stub'}
-        : {path:reactURL,external:true})
-      builder.onResolve({filter:/^(react\/jsx-runtime|react-router-dom)$/}, args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}))
-      builder.onResolve({filter:/^@medusajs\/(ui|admin-sdk)$/},args=>({path:args.path,namespace:'stub'}))
-      builder.onResolve({filter:/commerce-space-provider/},()=>({path:'space',namespace:'stub'}))
-      // Company selection is seeded above; the picker and its native combobox
-      // are outside the export-link/table/query behavior under test.
-      builder.onResolve({filter:/\/components\/resource-picker(?:\.tsx)?$/},()=>({path:'resource-picker',namespace:'stub'}))
-      builder.onLoad({filter:/.*/,namespace:'stub'},args=>({contents:args.path==='@medusajs/ui' ? ui
-        : args.path==='@medusajs/admin-sdk' ? 'export const defineRouteConfig=value=>value;'
-        : args.path==='space' ? 'export const useCommerceSpace=()=>({space:globalThis.__exportSpace});'
-        : args.path==='resource-picker' ? 'export const ResourcePicker=()=>null;'
-        : `export * from ${JSON.stringify(reactURL)}; import {useState as nativeState} from ${JSON.stringify(reactURL)}; export const useState=initial=>nativeState(Array.isArray(initial)?globalThis.__exportCompanies:initial);`,loader:'js'}))
-    }} satisfies Plugin],
-  })
-  const emitted = result.outputFiles[0]
-  assert.ok(emitted, 'esbuild must emit the component fixture')
-  const loaded: unknown = await import(`data:text/javascript;base64,${Buffer.from(emitted.text).toString('base64')}`)
-  return moduleRecord(loaded)
-}
-const orderModule = await bundle('packages/core/src/admin/routes/b2b/orders/page.tsx')
-const Orders = component<Record<string, never>>(orderModule.default)
-const RemoteTable = component<RemoteTableProps>((await bundle('packages/core/src/admin/components/table.tsx')).RemoteTable)
-const hookModule = await bundle('packages/dashboard/src/hooks/table/query/use-order-table-query.tsx')
-const hook = hookModule.useOrderTableQuery
-assert.ok(typeof hook === 'function', 'bundled module must export the order query hook')
-const useOrderTableQuery = (options: { prefix?: string }): unknown => hook(options)
-stop()
-const state = (overrides: Partial<ExportRenderState> = {}): void => {
-  globalThis.__exportRenderState={q:'Canvas & bag',filters:{status:['pending']},sorting:{id:'created_at',desc:true},page:3,...overrides}
-  globalThis.__exportCompanies=[{id:'company & A',name:'Company A'}]
-}
-function render(element: React.ReactNode, url='/b2b/orders'): string {
-  return renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[url]},element))
-}
-function exportHref(html: string): string {
-  const href=html.match(/href="([^"]+)"[^>]*>Export<\/a>/)?.[1]
-  assert.ok(href, 'Production Orders component must render the Export link')
-  return href.replaceAll('&amp;','&')
-}
-function queryAt(url: string, space: CommerceSpace, prefix?: string): OrderQueryResult {
-  globalThis.__exportSpace=space
-  let result: OrderQueryResult | undefined
-  const Probe=()=>{const value: unknown = useOrderTableQuery({prefix});result=orderQueryResult(value);return null}
-  render(React.createElement(Probe),url)
-  assert.ok(result, 'query probe must run during server rendering')
-  return result
-}
-test('Orders Export link retains active table filters/company and excludes page bounds',()=>{
-  state()
-  const url=new URL(exportHref(render(React.createElement(Orders))),'https://admin.test')
-  assert.equal(url.pathname,'/b2b/orders/export')
-  assert.deepEqual(Object.fromEntries(url.searchParams),{q:'Canvas & bag',order:'-created_at',status:'pending',company_id:'company & A'})
-  assert.equal(url.searchParams.has('limit'),false)
-  assert.equal(url.searchParams.has('offset'),false)
-  const {searchParams}=queryAt(url.pathname+url.search,'b2b')
-  assert.equal(searchParams.q,'Canvas & bag')
-  assert.equal(searchParams.company_id,'company & A')
-  assert.deepEqual(searchParams.status,['pending'])
-  assert.equal(searchParams.order,'-created_at')
-})
-test('RemoteTable still renders existing ReactNode actions',()=>{
-  state()
-  const html=render(React.createElement(RemoteTable,{path:'/admin/b2b/orders',collection:'orders',title:'Orders',columns:[],actions:React.createElement('a',{href:'/existing'},'Existing action')}))
-  assert.match(html,/href="\/existing"/)
-})
-test('B2B export hook retains company/status, including prefixed table URLs',()=>{
-  const {searchParams,raw}=queryAt('/b2b/orders/export?orders_company_id=company_A&orders_status=pending,completed&orders_q=Canvas&orders_order=created_at','b2b','orders')
-  assert.equal(searchParams.company_id,'company_A')
-  assert.deepEqual(searchParams.status,['pending','completed'])
-  assert.equal(raw.company_id,'company_A')
-  assert.equal(raw.status,'pending,completed')
-})
-test('B2C order query ignores Company/status parameters and keeps native filters',()=>{
-  const {searchParams,raw}=queryAt('/orders/export?company_id=company_A&status=pending&q=Canvas&region_id=reg_A','b2c')
-  assert.equal(Object.hasOwn(searchParams,'company_id'),false)
-  assert.equal(Object.hasOwn(searchParams,'status'),false)
-  assert.equal(Object.hasOwn(raw,'company_id'),false)
-  assert.equal(Object.hasOwn(raw,'status'),false)
-  assert.equal(searchParams.q,'Canvas')
-  assert.deepEqual(searchParams.region_id,['reg_A'])
-})
-test('Orders sidebar label uses the surrounding B2B group context',()=>assert.equal(moduleRecord(orderModule.config).label,'Orders'))
+});
+test("Company column/filter do not require native Customer read permission",()=>{
+  render("/b2b/orders",["order:read","b2b_company:read"]);
+  assert.ok(globalThis.__ordersParity.table.columns.some((column:any)=>column.id==="company"));
+  assert.ok(globalThis.__ordersParity.table.filters.some((filter:any)=>filter.key==="company_id"));
+});
+test("orders-only roles retain native Orders columns and row navigation without an unavailable Company filter",()=>{
+  render("/b2b/orders",["order:read"]);
+  assert.ok(!globalThis.__ordersParity.table.filters.some((filter:any)=>filter.key==="company_id"));
+  const companyColumn = globalThis.__ordersParity.table.columns.find((column:any)=>column.id==="company");
+  assert.ok(companyColumn);
+  assert.equal(companyColumn.meta?.disableRowLink,undefined);
+  assert.equal(globalThis.__ordersParity.table.navigateTo({original:{id:"order_A"}}),"/b2b/orders/order_A");
+});

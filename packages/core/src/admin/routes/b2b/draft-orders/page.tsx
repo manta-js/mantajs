@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
-import { commerceScreen } from "../../../commerce/screen";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
+import { DraftOrdersList } from "../../../components/draft-orders-list";
 
-const view = commerceScreen("draftList");
-const Page = () => <view.Page />;
+const Page = () => <PermissionGuard permission="order:read"><DraftOrdersList /></PermissionGuard>;
 export default Page;
-export const config = defineRouteConfig({ label: "Draft Orders", rank: 8 });
-export const handle = { breadcrumb: () => "Draft Orders" };
+export const config = defineRouteConfig({ label: "Draft Orders", rank: 8, permissions: ["order:read"] });
+const Breadcrumb = () => { const { t } = useTranslation(); return <>{t("draftOrders.domain")}</>; };
+export const handle = { permissions: ["order:read"], breadcrumb: () => <Breadcrumb /> };

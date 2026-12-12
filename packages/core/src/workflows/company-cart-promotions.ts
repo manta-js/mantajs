@@ -1,3 +1,4 @@
+import { recordCartActionStep } from "./cart-action-audit";
 import {
   createStep,
   createWorkflow,
@@ -27,6 +28,7 @@ import { resolveCompanyShippingOptionsWorkflow } from "./company-shipping-resolu
 export type UpdateCompanyCartPromotionsInput = CompanyCartRefreshIdentity & {
   promo_codes?: string[];
   action?: PromotionActions;
+  audit_internal_refresh?: boolean;
   force_refresh_payment_collection?: boolean;
   additional_data?: Record<string, unknown>;
 };
@@ -175,9 +177,10 @@ const b2bUpdateCompanyCartPromotionsWorkflow = createWorkflow(
         input: { cart: current.cart },
       });
     });
+    const activity = recordCartActionStep(transform({ input, first, shipping, second, payment }, ({ input }) => ({ ...input, action: "promotions_updated" as const, skip: input.audit_internal_refresh === true })));
     releaseLockStep({
       key: transform(
-        { input, first, shipping, second, payment },
+        { activity, input, first, shipping, second, payment },
         ({ input }) => input.cart_id,
       ),
     });

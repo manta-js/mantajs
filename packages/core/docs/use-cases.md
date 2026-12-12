@@ -14,10 +14,10 @@ Retain IDs and initial stock quantities. Define expected prices/taxes in fixture
 
 Use the default review policy to prepare a third Company for Alice, separate from Companies A/B used below:
 
-1. Configure the storefront acceptance URL and leave native email delivery disabled for this synthetic recipe. Keep invitation issuance enabled.
+1. Select review registration. Invitation issuance and the acceptance URL do not affect approval; leave email delivery disabled.
 2. With Alice's native Customer session/token and publishable key, submit the [application example](admission.md#store-application) using her matching email. Expect 202 with a pending `admission_request`, no Company or Buyer, and no new membership in `GET /store/b2b/me/companies`. The historical `POST /store/b2b/me/companies` follows this same policy.
-3. As the authorized merchant User, approve the request through the native **Admission requests** page or `POST /admin/b2b/admission-requests/:id/approve` with `{}`. Expect Company/billing and a pending invitation, with no active Buyer. Copy the private link deliberately; keep its secret out of logs.
-4. As Alice, explicitly accept with `POST /store/b2b/invitations/accept` and `{token}`. Read the resulting membership through `GET /store/b2b/me/companies` and retain its Company ID as `COMPANY_ID`. Existing-account login and the invited guest identity-claim alternative are described in [admission](admission.md).
+3. As the authorized merchant User, approve the request through the native **Admission requests** page or `POST /admin/b2b/admission-requests/:id/approve` with `{}`. Expect `{admission_request,company,buyer}` with Company/billing and an active Buyer for Alice. No first-contact invitation or token is created.
+4. As Alice, refresh and read the resulting membership through `GET /store/b2b/me/companies` and retain its Company ID as `COMPANY_ID`.
 
 Save this Node JavaScript example as `company-checkout.mjs` and run `node company-checkout.mjs` with Alice's native Customer token, publishable key and admitted `COMPANY_ID`. Replace environment variables with application resources. `PAYMENT_PROVIDER_ID` must identify the configured test provider; this code must never be used to collect real payment. The script starts from the active membership; it does not resubmit the application after approval.
 
@@ -75,7 +75,7 @@ Then verify `GET /store/b2b/companies/:company_id/orders/:order_id`: expected Co
 | Case | Actions and assertions |
 | --- | --- |
 | Personal + A + B | Run guest/personal checkout through native Store, then A and B through Company routes. Open two A/B tabs; every Cart/Order retains its attribution, prices and cache. Personal history excludes A/B. |
-| Admission modes | Default review creates only a pending request; approval prepares an invitation without Buyer activation. Explicit matching-identity acceptance grants membership. Separately test immediate intake (201 Company/Buyer) and invitation-only intake refusal (403); changing modes preserves older pending requests. |
+| Admission modes | Default review creates only a pending request; approval atomically activates the recorded applicant without an invitation, including with issuance disabled or no acceptance URL. Employee invitations separately retain explicit matching-identity acceptance. Separately test immediate intake (201 Company/Buyer) and invitation-only intake refusal (403); changing modes preserves older pending requests. |
 | Team invitations | Alice and Karim can each list A's team and invite a colleague without roles. Lists contain no token/link; retry rotates the secret. Test revoked/foreign Buyer refusal, paused issuance, expired/wrong-identity links and old tokens after Buyer revocation. An accepted invitation cannot remove membership through revoke. |
 | Shared cart | Alice creates for A; Karim reads/edits and finalizes. CartContext retains Alice, placement actor = Karim, exactly one Order/reservation and a consistent snapshot. |
 | Revocation | Revoke Alice from B through Admin and retain her existing token. B calls are refused; personal and A continue. Karim can take over Alice’s A cart if his own membership remains active. |

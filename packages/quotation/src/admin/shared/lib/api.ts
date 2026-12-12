@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { getI18n } from "react-i18next";
 import { fetchAdminResponse } from "./client";
 export type Row = Record<string, any> & { id: string };
 export async function api<T = Record<string, any>>(
@@ -125,11 +126,15 @@ export function query(params: Record<string, unknown>) {
       .map(([key, value]) => [key, String(value)]),
   ).toString();
 }
+const formattingLocale = () => {
+  try { return Intl.getCanonicalLocales(getI18n()?.language || "en")[0] || "en"; }
+  catch { return "en"; }
+};
 export const date = (value?: string) =>
-  value ? new Date(value).toLocaleString() : "—";
+  value ? new Date(value).toLocaleString(formattingLocale()) : "—";
 export const money = (value: unknown, currency = "eur") =>
   typeof value === "number"
-    ? new Intl.NumberFormat("en", { style: "currency", currency }).format(value)
+    ? new Intl.NumberFormat(formattingLocale(), { style: "currency", currency }).format(value)
     : "—";
 export const label = (value: unknown) =>
   String(value || "—").replaceAll("_", " ");

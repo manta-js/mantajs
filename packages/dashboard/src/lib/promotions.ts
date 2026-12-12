@@ -11,22 +11,18 @@ export enum PromotionStatus {
 
 export type StatusColors = "grey" | "orange" | "green" | "red" | "grey"
 export type StatusMap = Record<string, [StatusColors, string]>
+/** Resolve labels when the status is rendered. Core may load these native
+ * screens before the host's translation resources are initialized. */
 export const promotionStatusMap: StatusMap = {
-  [PromotionStatus.ACTIVE]: ["green", i18n.t("statuses.active")],
-  [PromotionStatus.INACTIVE]: ["red", i18n.t("statuses.inactive")],
-  [PromotionStatus.DRAFT]: ["grey", i18n.t("statuses.draft")],
-  [PromotionStatus.SCHEDULED]: [
-    "orange",
-    `${i18n.t("promotions.fields.campaign")} ${i18n
-      .t("statuses.scheduled")
-      .toLowerCase()}`,
-  ],
-  [PromotionStatus.EXPIRED]: [
-    "red",
-    `${i18n.t("promotions.fields.campaign")} ${i18n
-      .t("statuses.expired")
-      .toLowerCase()}`,
-  ],
+  get [PromotionStatus.ACTIVE](): [StatusColors, string] { return ["green", i18n.t("statuses.active")] },
+  get [PromotionStatus.INACTIVE](): [StatusColors, string] { return ["red", i18n.t("statuses.inactive")] },
+  get [PromotionStatus.DRAFT](): [StatusColors, string] { return ["grey", i18n.t("statuses.draft")] },
+  get [PromotionStatus.SCHEDULED](): [StatusColors, string] {
+    return ["orange", `${i18n.t("promotions.fields.campaign")} ${i18n.t("statuses.scheduled").toLowerCase()}`]
+  },
+  get [PromotionStatus.EXPIRED](): [StatusColors, string] {
+    return ["red", `${i18n.t("promotions.fields.campaign")} ${i18n.t("statuses.expired").toLowerCase()}`]
+  },
 }
 
 export const getPromotionStatus = (promotion: HttpTypes.AdminPromotion) => {

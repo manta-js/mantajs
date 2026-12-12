@@ -11,7 +11,8 @@ const loadScreens = () => import("./screens.js");
 export function commerceScreen(name: string) {
   const Screen = lazy(async () => {
     const { screens, queryClient } = await loadScreens();
-    const { Component, handle } = screens[name];
+    const { Component, handle: nativeHandle } = screens[name];
+    const handle = { ...commercePermissions[name], ...nativeHandle };
     return {
       default: () => (
         <QueryClientProvider client={queryClient}>

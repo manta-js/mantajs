@@ -83,6 +83,7 @@ test("Core-owned commercial keys cannot be claimed and two extensions cannot cla
     "commerce_type",
     "company_id",
     "company_group_ids",
+    "company_audience",
     "customer",
     "customer_id",
     "customer_group_id",

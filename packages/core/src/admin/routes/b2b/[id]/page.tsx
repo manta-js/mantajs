@@ -1,8 +1,20 @@
+import { KeyboundForm } from "@medusajs/dashboard/components";
+import { useUnsavedForm } from "../../../components/unsaved-form";
+import { CompanyInvitations } from "../../../components/company-invitations";
+import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusFilter } from "../../../components/invitation-cells";
+import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
+import { CompanyMetadataSections } from "../../../commerce/company-metadata";
+import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
+import { CompanyBuyerAccess } from "../../../components/company-buyer-access";
+import { useBuyerPersonalAccount } from "../../../components/buyer-personal-account";
+import { CustomerAccountCell, CustomerNameCell, CustomerFirstSeenCell } from "../../../commerce/customer-cells";
 import { SalesAssignmentSection } from "../../../lib/sales-portfolio";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Link,
+  Outlet,
   useNavigate,
+  useLocation,
   useParams,
   useRevalidator,
   type LoaderFunctionArgs,
@@ -31,14 +43,14 @@ import {
   addressError,
   blankAddress,
 } from "../../../components/address-form";
-import { ResourcePicker } from "../../../components/resource-picker";
-import { BuyerCreateForm } from "../../../components/buyer-create-form";
+import { CompanyGroupsSection } from "../../../components/company-groups-section";
+import { CompanyOrdersSection } from "../../../commerce/company-orders-section";
 import { CurrencySelect } from "../../../components/currency-select";
 import { ErrorState, RemoteTable } from "../../../components/table";
 import { api, date, personName, Row, useResource } from "../../../lib/api";
 const column = createDataTableColumnHelper<Row>();
 type Modal = {
-  kind: "company" | "billing" | "shipping" | "employees" | "create-buyer";
+  kind: "company" | "billing" | "shipping";
   address?: Row;
 } | null;
 
@@ -48,12 +60,14 @@ function AddressEditor({
   companyName,
   onSubmit,
   busy,
+  onDirtyChange,
 }: {
   billing: boolean;
   existing?: Row;
   companyName: string;
   onSubmit: (value: AddressValues) => Promise<void>;
   busy: boolean;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const [value, setValue] = useState<AddressValues>(() => {
     const defaults = blankAddress(companyName, billing ? "Billing" : "");
@@ -65,13 +79,16 @@ function AddressEditor({
     ) as AddressValues;
   });
   const [error, setError] = useState("");
+  const initial = useRef(JSON.stringify(value));
+  useEffect(() => { onDirtyChange(JSON.stringify(value) !== initial.current); }, [value, onDirtyChange]);
   return (
-    <form
+    <KeyboundForm
       id="address-editor"
       className="flex flex-col gap-y-6"
       noValidate
       onSubmit={async (event) => {
         event.preventDefault();
+        if (busy) return;
         const message = addressError(value);
         if (message) {
           setError(message);
@@ -94,10 +111,7 @@ function AddressEditor({
         </Text>
       )}
       {billing && (
-        <Text size="small" className="text-ui-fg-subtle">
-          This is the company’s only billing address. Updating it does not
-          change addresses on existing orders.
-        </Text>
+        <Text size="small" className="text-ui-fg-subtle">{coreLabel("This is the company’s only billing address. Updating it does not change addresses on existing orders.")}</Text>
       )}
       <fieldset disabled={busy}>
         <AddressForm
@@ -107,17 +121,19 @@ function AddressEditor({
           prefix="edit-address"
         />
       </fieldset>
-    </form>
+    </KeyboundForm>
   );
 }
 function CompanyEditor({
   company,
   onSubmit,
   busy,
+  onDirtyChange,
 }: {
   company: Row;
   onSubmit: (value: Record<string, unknown>) => Promise<void>;
   busy: boolean;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const [name, setName] = useState(company.name as string),
     [slug, setSlug] = useState(company.slug as string),
@@ -125,8 +141,10 @@ function CompanyEditor({
   const [vatNumber, setVatNumber] = useState(typeof company.metadata?.vat_number === "string" ? company.metadata.vat_number : "");
   const [vatEdited, setVatEdited] = useState(false);
   const [error, setError] = useState("");
+  const initial = useRef(JSON.stringify([name, slug, currency, vatNumber]));
+  useEffect(() => { onDirtyChange(JSON.stringify([name, slug, currency, vatNumber]) !== initial.current); }, [name, slug, currency, vatNumber, onDirtyChange]);
   return (
-    <form
+    <KeyboundForm
       id="company-editor"
       className="flex flex-col gap-y-6"
       noValidate
@@ -138,7 +156,7 @@ function CompanyEditor({
           !/^[a-z]{3}$/.test(currency)
         ) {
           setError(
-            "Enter a company name, a valid identifier and a three-letter currency code.",
+            coreLabel("Enter a company name, a valid identifier and a three-letter currency code."),
           );
           return;
         }
@@ -162,7 +180,7 @@ function CompanyEditor({
         </Text>
       )}
       <div className="flex flex-col gap-y-2">
-        <Label htmlFor="edit-company-name">Company name</Label>
+        <Label htmlFor="edit-company-name">{coreLabel("Company name")}</Label>
         <Input
           id="edit-company-name"
           value={name}
@@ -171,7 +189,7 @@ function CompanyEditor({
         />
       </div>
       <div className="flex flex-col gap-y-2">
-        <Label htmlFor="edit-company-slug">Identifier</Label>
+        <Label htmlFor="edit-company-slug">{coreLabel("Identifier")}</Label>
         <Input
           id="edit-company-slug"
           value={slug}
@@ -186,7 +204,7 @@ function CompanyEditor({
         disabled={busy}
       />
       <div className="flex flex-col gap-y-2">
-        <Label htmlFor="edit-company-vat-number">VAT number (optional)</Label>
+        <Label htmlFor="edit-company-vat-number">{coreLabel("VAT number (optional)")}</Label>
         <Input
           id="edit-company-vat-number"
           value={vatNumber}
@@ -195,11 +213,16 @@ function CompanyEditor({
           disabled={busy}
         />
       </div>
-    </form>
+    </KeyboundForm>
   );
 }
 const CompanyDetail = () => {
+  useCoreLocale();
+  const { hasPermission } = usePermissions();
+  const canUpdate = hasPermission("b2b_company:update");
+  const canReadBuyers = hasPermission("customer:read");
   const { id } = useParams();
+  const location = useLocation();
   const revalidator = useRevalidator();
   const navigate = useNavigate(),
     prompt = usePrompt();
@@ -207,10 +230,20 @@ const CompanyDetail = () => {
   const companyResource = useResource(base),
     billingResource = useResource(base + "/billing-address");
   const company = companyResource.data?.company as Row | undefined;
-  const [buyerSelection, setBuyerSelection] = useState<Row[]>([]);
+  useEffect(() => {
+    if (location.state?.isSubmitSuccessful) {
+      companyResource.refresh();
+      billingResource.refresh();
+      setRevision((value) => value + 1);
+    }
+  }, [location.key, location.state?.isSubmitSuccessful, companyResource.refresh, billingResource.refresh]);
   const [modal, setModal] = useState<Modal>(null),
     [busy, setBusy] = useState(false),
     [revision, setRevision] = useState(0);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const unsaved = useUnsavedForm(Boolean(modal) && editorDirty, busy);
+  const closeEditor = async () => { if (await unsaved.confirmClose()) setModal(null); };
+  useEffect(() => { setEditorDirty(false); }, [modal?.kind, modal?.address?.id]);
   const refresh = () => {
     companyResource.refresh();
     billingResource.refresh();
@@ -226,9 +259,9 @@ const CompanyDetail = () => {
       await fn();
       refresh();
       toast.success(message);
-      if (close) setModal(null);
+      if (close) { unsaved.markSaved(); setModal(null); }
     } catch (reason) {
-      toast.error((reason as Error).message);
+      if (!close) toast.error(reason instanceof Error ? reason.message : String(reason));
       throw reason;
     } finally {
       setBusy(false);
@@ -236,166 +269,111 @@ const CompanyDetail = () => {
   };
   const remove = async (path: string, title: string, description: string) => {
     const confirmed = await prompt({
-      title,
-      description,
-      confirmText: "Remove",
-      cancelText: "Cancel",
+      title: coreLabel(title),
+      description: coreLabel(description),
+      confirmText: coreLabel("Remove"),
+      cancelText: coreLabel("Cancel"),
     });
     if (confirmed) {
       try {
-        await perform(() => api(path, "DELETE"), "Removed", false);
+        await perform(() => api(path, "DELETE"), coreLabel("Removed"), false);
       } catch {}
     }
   };
+  const personalAccount = useBuyerPersonalAccount();
   const employeeColumns = useMemo(
     () => [
       column.display({
-        id: "employee",
-        header: "Buyer",
-        cell: ({ row }) => (
-          <Link
-            to={`/b2b/buyers/${row.original.customer_id}`}
-            className="hover:underline"
-          >
-            {personName(row.original.customer)}
-          </Link>
-        ),
+        id: "email", header: () => coreLabel("Email"),
+        cell: ({ row }) => canReadBuyers ? <Link className="hover:underline" to={`/b2b/buyers/${row.original.customer_id}`}>{row.original.customer?.email || "—"}</Link> : <span>{row.original.customer?.email || "—"}</span>,
       }),
       column.display({
-        id: "email",
-        header: "Email",
-        cell: ({ row }) => row.original.customer?.email || "—",
+        id: "name", header: () => coreLabel("Name"),
+        cell: ({ row }) => <CustomerNameCell firstName={row.original.customer?.first_name} lastName={row.original.customer?.last_name} />,
       }),
+      ...(personalAccount ? [column.display({ id: "personal_account", header: () => coreLabel("Personal account"), cell: ({ row }) => <CustomerAccountCell hasAccount={row.original.customer?.has_account} /> })] : []),
+      column.display({ id: "access", header: () => coreLabel("Access"), cell: ({ row }) => <CompanyBuyerAccess active={!!row.original.active} hasMembership={!!row.original.buyer_id} /> }),
       column.display({
-        id: "account",
-        header: "Account",
-        cell: ({ row }) => {
-          const registered = row.original.customer?.has_account;
-          return registered === true
-            ? "Registered"
-            : registered === false
-              ? "No store account"
-              : "—";
-        },
-      }),
-      column.display({
-        id: "access",
-        header: "Access",
-        cell: () => <StatusBadge color="green">Can purchase</StatusBadge>,
+        id: "created_at", header: () => coreLabel("First seen"),
+        cell: ({ row }) => <CustomerFirstSeenCell createdAt={row.original.customer?.created_at} />,
       }),
       column.display({
         id: "actions",
-        cell: ({ row }) => (
+        cell: ({ row }) => canReadBuyers || canUpdate ? (
           <ActionMenu
             groups={[
               {
                 actions: [
-                  {
-                    label: "View customer",
+                  ...(canReadBuyers ? [{
+                    label: coreLabel("View buyer"),
                     icon: <Users />,
                     to: `/b2b/buyers/${row.original.customer_id}`,
-                  },
-                  {
-                    label: "Remove buyer",
+                  }] : []),
+                  ...(canUpdate && row.original.active && row.original.buyer_id ? [{
+                    label: coreLabel("Remove buyer"),
                     icon: <Trash />,
                     onClick: () =>
                       void remove(
                         base + "/buyers/" + row.original.customer_id,
                         "Remove buyer?",
-                        "This person will lose access to this company. Their personal account and other companies are preserved.",
+                        coreLabel("This person will lose access to this company. Their personal account and other companies are preserved."),
                       ),
-                  },
+                  }] : []),
                 ],
               },
             ]}
           />
-        ),
+        ) : null,
       }),
     ],
-    [base],
+    [base, canReadBuyers, canUpdate, personalAccount],
   );
   const addressColumns = useMemo(
     () => [
-      column.accessor("label", { header: "Name" }),
+      column.accessor("label", { header: () => coreLabel("Name") }),
       column.display({
         id: "address",
-        header: "Address",
+        header: () => coreLabel("Address"),
         cell: ({ row }) =>
           [row.original.address_1, row.original.postal_code, row.original.city]
             .filter(Boolean)
             .join(", "),
       }),
       column.accessor("country_code", {
-        header: "Country",
+        header: () => coreLabel("Country"),
         cell: ({ getValue }) => String(getValue()).toUpperCase(),
       }),
       column.display({
         id: "actions",
         cell: ({ row }) => (
-          <ActionMenu
+          <PermissionGuard permission="b2b_company:update"><ActionMenu
             groups={[
               {
                 actions: [
                   {
-                    label: "Edit address",
+                    label: coreLabel("Edit address"),
                     icon: <PencilSquare />,
                     onClick: () =>
                       setModal({ kind: "shipping", address: row.original }),
                   },
                   {
-                    label: "Delete address",
+                    label: coreLabel("Delete address"),
                     icon: <Trash />,
                     onClick: () =>
                       void remove(
                         base + "/addresses/" + row.original.id,
-                        "Delete shipping address?",
-                        "Existing order addresses will be preserved.",
+                        coreLabel("Delete shipping address?"),
+                        coreLabel("Existing order addresses will be preserved."),
                       ),
                   },
                 ],
               },
             ]}
-          />
+          /></PermissionGuard>
         ),
       }),
     ],
     [base],
-  );
-  const orderColumns = useMemo(
-    () => [
-      column.display({
-        id: "order",
-        header: "Order",
-        cell: ({ row }) => (
-          <Link
-            to={`/b2b/orders/${row.original.id}`}
-            className="hover:underline"
-          >
-            #{row.original.display_id || row.original.id}
-          </Link>
-        ),
-      }),
-      column.accessor("created_at", {
-        header: "Date",
-        cell: ({ getValue }) => date(getValue()),
-      }),
-      column.accessor("status", {
-        header: "Status",
-        cell: ({ getValue }) => <StatusBadge>{String(getValue())}</StatusBadge>,
-      }),
-      column.display({
-        id: "total",
-        header: "Total",
-        cell: ({ row }) =>
-          typeof row.original.total === "number"
-            ? new Intl.NumberFormat("en", {
-                style: "currency",
-                currency: row.original.currency_code || "eur",
-              }).format(row.original.total)
-            : "—",
-      }),
-    ],
-    [],
   );
   if (companyResource.error)
     return (
@@ -414,61 +392,51 @@ const CompanyDetail = () => {
         <Skeleton className="h-64 w-full" />
       </div>
     );
-  const isPicker = modal?.kind === "employees";
   const modalTitles = {
     company: "Edit company",
     billing: "Edit billing address",
     shipping: modal?.address ? "Edit shipping address" : "Add shipping address",
-    employees: "Add existing customers",
-    "create-buyer": "Create buyer",
   };
-  const modalTitle = modal ? modalTitles[modal.kind] : "Company";
+  const modalTitle = coreLabel(modal ? modalTitles[modal.kind] : "Company");
   return (
     <div className="flex flex-col gap-y-4">
       <SalesAssignmentSection kind="companies" id={id || ""} />
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-w-0 flex-col gap-y-4">
+      <div className="flex w-full flex-col items-start gap-x-4 gap-y-3 xl:grid xl:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="flex w-full min-w-0 flex-col gap-y-4">
           <Container className="divide-y p-0">
             <div className="flex items-center justify-between gap-4 px-6 py-4">
               <div>
-                <Heading>{company.name}</Heading>
-                <Text size="small" className="text-ui-fg-subtle">
-                  B2B company
-                </Text>
+                <Heading level="h1">{company.name}</Heading>
+                <Text size="small" className="text-ui-fg-subtle">{coreLabel("B2B company")}</Text>
               </div>
               <div className="flex items-center gap-2">
                 <StatusBadge
                   color={company.status === "active" ? "green" : "orange"}
                 >
-                  {company.status === "active" ? "Active" : "Suspended"}
+                  {coreLabel(company.status === "active" ? "Active" : "Suspended")}
                 </StatusBadge>
-                <ActionMenu
+                <PermissionGuard permission="b2b_company:update"><ActionMenu
                   groups={[
                     {
                       actions: [
                         {
-                          label: "Edit company",
+                          label: coreLabel("Edit company"),
                           icon: <PencilSquare />,
                           onClick: () => setModal({ kind: "company" }),
                         },
                         {
-                          label:
-                            company.status === "active"
-                              ? "Suspend company"
-                              : "Activate company",
+                          label: coreLabel(company.status === "active" ? "Suspend company" : "Activate company"),
                           icon: <Buildings />,
                           onClick: async () => {
                             const suspended = company.status === "active";
                             if (
                               await prompt({
-                                title: suspended
-                                  ? "Suspend company?"
-                                  : "Activate company?",
+                                title: coreLabel(suspended ? "Suspend company?" : "Activate company?"),
                                 description: suspended
-                                  ? "Employees will not be able to purchase for this company until it is activated again."
-                                  : "Employees will be able to purchase for this company again.",
-                                confirmText: suspended ? "Suspend" : "Activate",
-                                cancelText: "Cancel",
+                                  ? coreLabel("Employees will not be able to purchase for this company until it is activated again.")
+                                  : coreLabel("Employees will be able to purchase for this company again."),
+                                confirmText: coreLabel(suspended ? "Suspend" : "Activate"),
+                                cancelText: coreLabel("Cancel"),
                               })
                             ) {
                               try {
@@ -480,8 +448,8 @@ const CompanyDetail = () => {
                                         : "active",
                                     }),
                                   suspended
-                                    ? "Company suspended"
-                                    : "Company activated",
+                                    ? coreLabel("Company suspended")
+                                    : coreLabel("Company activated"),
                                   false,
                                 );
                               } catch {}
@@ -491,89 +459,60 @@ const CompanyDetail = () => {
                       ],
                     },
                   ]}
-                />
+                /></PermissionGuard>
               </div>
             </div>
-            <SectionRow title="Identifier" value={company.slug} />
-            <SectionRow title="VAT number" value={company.metadata?.vat_number || "Not supplied"} />
+            <SectionRow title={coreLabel("Identifier")} value={company.slug} />
+            <SectionRow title={coreLabel("VAT number")} value={company.metadata?.vat_number || coreLabel("Not supplied")} />
             <SectionRow
-              title="Currency"
+              title={coreLabel("Currency")}
               value={String(company.currency_code).toUpperCase()}
             />
-            <SectionRow title="Created" value={date(company.created_at)} />
+            <SectionRow title={coreLabel("Created")} value={date(company.created_at)} />
           </Container>
+          <CompanyInvitations companyId={company.id} revision={revision} onRefresh={refresh} />
           <RemoteTable
             path={base + "/buyers"}
             collection="buyers"
-            title="Buyers"
-            description="Customers authorized to purchase for this company."
+            title={coreLabel("Buyers")}
             columns={employeeColumns}
             refreshKey={revision}
-            enableSearch={false}
-            actions={
-              <div className="flex gap-x-2">
-                <Link to={`/b2b/invitations?company_id=${company.id}`} className="text-ui-fg-interactive hover:underline">Invite employee</Link>
-                <Button
-                  size="small"
-                  variant="secondary"
-                  onClick={() => setModal({ kind: "create-buyer" })}
-                >
-                  Create buyer
-                </Button>
-                <Button
-                  size="small"
-                  variant="secondary"
-                  onClick={() => {
-                    setBuyerSelection([]);
-                    setModal({ kind: "employees" });
-                  }}
-                >
-                  Add existing customers
-                </Button>
-              </div>
-            }
           />
+          <CompanyGroupsSection companyId={company.id} refreshKey={revision} />
           <RemoteTable
             path={base + "/addresses?kind=shipping"}
             collection="addresses"
-            title="Shipping addresses"
-            description="Delivery locations shared by this company’s employees."
+            title={coreLabel("Shipping addresses")}
+            description={coreLabel("Delivery locations shared by this company’s employees.")}
             columns={addressColumns}
             refreshKey={revision}
             enableSearch={false}
             actions={
-              <Button
+              <PermissionGuard permission="b2b_company:update"><Button
                 size="small"
                 variant="secondary"
                 onClick={() => setModal({ kind: "shipping" })}
               >
-                Add address
-              </Button>
+                {coreLabel("Add address")}
+              </Button></PermissionGuard>
             }
           />
-          <RemoteTable
-            path={base + "/orders"}
-            collection="orders"
-            title="Orders"
-            columns={orderColumns}
-            refreshKey={revision}
-            enableSearch={false}
-            onRowClick={(row) => navigate(`/b2b/orders/${row.id}`)}
-          />
+          <CompanyOrdersSection companyId={company.id} />
+          <CompanyMetadataSections data={company} canUpdate={canUpdate} />
         </div>
-        <div className="flex min-w-0 flex-col gap-y-4">
+        <div className="flex w-full min-w-0 flex-col gap-y-4">
           <Container className="divide-y p-0">
             <div className="flex items-center justify-between px-6 py-4">
-              <Heading level="h2">Billing address</Heading>
-              <Button
+              <Heading level="h2">{coreLabel("Billing address")}</Heading>
+              <PermissionGuard permission="b2b_company:update"><Button
                 variant="transparent"
                 size="small"
                 onClick={() => setModal({ kind: "billing" })}
-                aria-label="Edit billing address"
+                aria-label={coreLabel("Edit billing address")}
                 disabled={billingResource.loading || !!billingResource.error}
               >
                 <PencilSquare />
-              </Button>
+              </Button></PermissionGuard>
             </div>
             <div className="px-6 py-4">
               {billingResource.error ? (
@@ -590,48 +529,32 @@ const CompanyDetail = () => {
               )}
             </div>
           </Container>
-          <Container className="divide-y p-0">
-            <div className="px-6 py-4">
-              <Heading level="h2">Company access</Heading>
-            </div>
-            <div className="flex flex-col gap-y-3 px-6 py-4">
-              <Text size="small" className="text-ui-fg-subtle">
-                Employees use their customer account to purchase for this
-                company.
-              </Text>
-              <Text size="small" className="text-ui-fg-subtle">
-                The billing address belongs to the company. Shipping addresses
-                may be shared by all its employees.
-              </Text>
-            </div>
-          </Container>
+
         </div>
       </div>
+      {unsaved.guard}
       <Drawer
         open={!!modal}
         onOpenChange={(open) => {
-          if (!open && !busy) setModal(null);
+          if (!open) void closeEditor();
         }}
       >
-        <Drawer.Content className={isPicker ? "sm:max-w-[720px]" : undefined}>
+        <Drawer.Content>
           <Drawer.Header>
             <Drawer.Title>{modalTitle}</Drawer.Title>
-            {modal?.kind === "create-buyer" && (
-              <Drawer.Description>
-                Creates a buyer contact without a store account. To authorize an
-                existing store account, use Add existing customers.
-              </Drawer.Description>
-            )}
+            <Drawer.Description className="sr-only">{coreLabel("Update the company details or address, then save your changes.")}</Drawer.Description>
+
           </Drawer.Header>
           <Drawer.Body className="overflow-y-auto">
             {modal?.kind === "company" && (
               <CompanyEditor
                 company={company}
                 busy={busy}
+                onDirtyChange={setEditorDirty}
                 onSubmit={(value) =>
                   perform(
                     () => api(base, "POST", value),
-                    "Company updated",
+                    coreLabel("Company updated"),
                   ).then(() => {
                     revalidator.revalidate();
                   })
@@ -649,6 +572,7 @@ const CompanyDetail = () => {
                 }
                 companyName={company.name}
                 busy={busy}
+                onDirtyChange={setEditorDirty}
                 onSubmit={(value) =>
                   perform(
                     () =>
@@ -662,33 +586,12 @@ const CompanyDetail = () => {
                             { ...value, kind: "shipping" },
                           ),
                     modal.kind === "billing"
-                      ? "Billing address updated"
+                      ? coreLabel("Billing address updated")
                       : modal.address
-                        ? "Shipping address updated"
-                        : "Shipping address added",
+                        ? coreLabel("Shipping address updated")
+                        : coreLabel("Shipping address added"),
                   ).then(() => {})
                 }
-              />
-            )}
-            {modal?.kind === "create-buyer" && (
-              <BuyerCreateForm
-                busy={busy}
-                onSubmit={(value) =>
-                  perform(
-                    () => api(base + "/buyers/create", "POST", value),
-                    "Buyer created",
-                  )
-                }
-              />
-            )}
-            {isPicker && (
-              <ResourcePicker
-                path={base + "/buyer-candidates"}
-                collection="customers"
-                label="Customer"
-                selected={buyerSelection}
-                onChange={setBuyerSelection}
-                disabled={busy}
               />
             )}
           </Drawer.Body>
@@ -696,53 +599,32 @@ const CompanyDetail = () => {
             <Button
               size="small"
               variant="secondary"
-              onClick={() => setModal(null)}
+              onClick={() => { void closeEditor(); }}
               disabled={busy}
             >
-              {isPicker ? "Done" : "Cancel"}
+              {coreLabel("Cancel")}
             </Button>
-            {isPicker && (
-              <Button
-                size="small"
-                isLoading={busy}
-                disabled={!buyerSelection.length}
-                onClick={async () => {
-                  try {
-                    await perform(
-                      () => api(base + "/buyers", "POST", {
-                        customer_id: buyerSelection[0].id,
-                      }),
-                      "Buyer added",
-                    );
-                  } catch {}
-                }}
-              >
-                Add customer
-              </Button>
-            )}
-            {!isPicker && (
-              <Button
+            <Button
                 size="small"
                 type="submit"
                 form={
-                  modal?.kind === "create-buyer"
-                    ? "buyer-create"
-                    : modal?.kind === "company"
+                  modal?.kind === "company"
                     ? "company-editor"
                     : "address-editor"
                 }
                 isLoading={busy}
               >
-                {modal?.kind === "create-buyer" ? "Create buyer" : "Save"}
+                {coreLabel("Save")}
               </Button>
-            )}
           </Drawer.Footer>
         </Drawer.Content>
       </Drawer>
+      <Outlet />
     </div>
   );
 };
-export default CompanyDetail;
+const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><CompanyDetail /></PermissionGuard>;
+export default GuardedPage;
 
 type CompanyLoaderData = { company: Row };
 export async function loader({
@@ -753,7 +635,7 @@ export async function loader({
 export const handle = {
   breadcrumb: (match: UIMatch<CompanyLoaderData>) => (
     <span aria-current="page">
-      {match.loaderData?.company.name || "Company"}
+      {match.loaderData?.company.name || coreLabel("Company")}
     </span>
   ),
   seo: (match: UIMatch<CompanyLoaderData>) => ({

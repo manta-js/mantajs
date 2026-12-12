@@ -1,4 +1,5 @@
 import { AdminGetB2BCampaignsParams } from "./admin/b2b/campaigns/validators";
+import { offerCompanyOptionsMiddlewares } from "../lib/offer-company-options";
 import { listTransformQueryConfig as campaignListQueryConfig } from "@medusajs/medusa/api/admin/campaigns/query-config";
 import { adminCampaignRoutesMiddlewares } from "@medusajs/medusa/api/admin/campaigns/middlewares";
 import { campaignList, campaignResource, campaignResponse, promotionResponse, commercialIdentityFields, promotionCampaign, campaignPromotions } from "../lib/campaign-segmentation";
@@ -381,11 +382,20 @@ export default defineMiddlewares({
         ["price-lists", "price_list"],
         ["promotions", "promotion"],
       ] as const
-    ).map(([path, resource]) => ({
+    ).flatMap(([path, resource]) => [{
+      matcher: `/admin/b2b/${path}/:id/audience`,
+      method: ["GET" as const],
+      middlewares: [authorize([{ resource, operation: "read" }])],
+    }, {
       matcher: `/admin/b2b/${path}/:id/audience`,
       method: ["POST" as const],
       middlewares: [authorize([{ resource, operation: "update" }])],
-    })),
+    }, {
+      matcher: `/admin/b2b/${path}/:id/audience/validate`,
+      method: ["POST" as const],
+      middlewares: [authorize([{ resource, operation: "update" }])],
+    }]),
+    ...offerCompanyOptionsMiddlewares,
     // Company order lists: native list validator and query config, Company scope in SQL.
     ...companyOrderListMiddlewares.map(withGlobalAdminContext),
     {
@@ -450,6 +460,11 @@ export default defineMiddlewares({
       matcher: "/admin/b2b/carts/:id/draft",
       method: ["POST"],
       middlewares: [authorize([{ resource: "order", operation: "create" }])],
+    },
+    {
+      matcher: "/admin/b2b/commerce-context",
+      method: ["GET"],
+      middlewares: [authorize([{ resource: "customer", operation: "read" }])],
     },
     {
       matcher: "/admin/b2b/settings/commerce",

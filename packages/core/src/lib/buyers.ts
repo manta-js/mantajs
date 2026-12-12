@@ -1,12 +1,18 @@
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { salesCompanySql } from "../sales-scope";
 import { withSalesFilter } from "../sales-scope";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { adminCustomerRoutesMiddlewares } from "@medusajs/medusa/api/admin/customers/middlewares";
 import { core } from "./context";
 
 export type BuyerCompanyLink = {
-  buyer_id: string;
+  buyer_id: string | null;
+  invitation_id?: string;
+  invitation_status?: string | null;
+  delivery_status?: string | null;
   company_id: string;
   name: string;
+  available: boolean;
   status: string;
   active: boolean;
 };
@@ -24,22 +30,37 @@ export async function buyerCompanyLinks(
     withSalesFilter(scope, { customer_id: customerIds }, "owned"),
     { take: null },
   );
-  const companies = buyers.length
-    ? await core(scope).listCompanies(
-        { id: [...new Set(buyers.map((buyer) => buyer.company_id))] },
-        { take: null },
-      )
-    : [];
-  const byId = new Map(companies.map((company) => [company.id, company]));
+  const portfolio = salesCompanySql(scope, "invitation.company_id");
+  const { rows: invitations } = await scope.resolve(ContainerRegistrationKeys.PG_CONNECTION).raw(`
+    select distinct on (customer.id, invitation.company_id) customer.id as customer_id,
+      invitation.id, invitation.company_id, invitation.status, invitation.expires_at, invitation.delivery_status
+    from customer join b2b_company_invitation invitation on invitation.accepted_customer_id = customer.id
+    join b2b_company company on company.id = invitation.company_id and company.deleted_at is null
+    where customer.id = any(?::text[]) and customer.deleted_at is null and invitation.deleted_at is null
+      ${portfolio ? `and (${portfolio.sql})` : ""}
+    order by customer.id, invitation.company_id, coalesce(invitation.token_issued_at, invitation.created_at) desc, invitation.id desc
+  `, [customerIds, ...(portfolio?.bindings ?? [])] as any[]);
+  const companyIds = [...new Set([...buyers.map(buyer => buyer.company_id), ...invitations.map((invite: any) => invite.company_id)])];
+  const companies = companyIds.length ? await core(scope).listCompanies({ id: companyIds }, { take: null }) : [];
+  const byId = new Map(companies.map(company => [company.id, company]));
   for (const buyer of buyers) {
     const company = byId.get(buyer.company_id);
-    links.get(buyer.customer_id)?.push({
-      buyer_id: buyer.id,
-      company_id: buyer.company_id,
-      name: company?.name ?? buyer.company_id,
-      status: company?.status ?? "active",
-      active: buyer.active,
-    });
+    links.get(buyer.customer_id)?.push({ buyer_id: buyer.id, company_id: buyer.company_id,
+      name: company?.name ?? "Company unavailable", available: !!company,
+      status: company?.status ?? "active", active: buyer.active });
+  }
+  for (const invitation of invitations) {
+    const list = links.get(invitation.customer_id);
+    if (!list) continue;
+    let link = list.find(link => link.company_id === invitation.company_id);
+    if (!link) {
+      const company = byId.get(invitation.company_id);
+      link = { buyer_id: null, company_id: invitation.company_id, name: company?.name ?? "Company unavailable", available: !!company, status: company?.status ?? "active", active: false };
+      list.push(link);
+    }
+    link.invitation_id = invitation.id;
+    link.invitation_status = invitation.status === "pending" && new Date(invitation.expires_at).getTime() <= Date.now() ? "expired" : invitation.status;
+    link.delivery_status = invitation.delivery_status;
   }
   for (const list of links.values())
     list.sort((a, b) => a.name.localeCompare(b.name));
@@ -68,6 +89,7 @@ export const buyerRouteMiddlewares = adminCustomerRoutesMiddlewares
   .filter((route) => {
     const matcher = String(route.matcher);
     const methods = [route.method ?? []].flat();
+    if (matcher === "/admin/customers/{*splat}") return true;
     if (matcher === "/admin/customers") return methods.includes("GET");
     if (!matcher.startsWith("/admin/customers/:id")) return false;
     if (matcher.includes("/customer-groups")) return false;

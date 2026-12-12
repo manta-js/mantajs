@@ -6,6 +6,7 @@ export {
   CompanyAddress,
   Buyer,
   CartContext,
+  CartActivity,
   CartHold,
   OrderContext,
   CompanyGroup,

@@ -206,6 +206,13 @@ export const CompanyInvitation = model.define("b2b_company_invitation", {
   status: model.enum(["pending", "accepted", "revoked", "expired"]).default("pending"),
   expires_at: model.dateTime(),
   created_by: model.text(),
+  created_by_type: model.enum(["user", "customer"]).nullable(),
+  last_issued_by: model.text().nullable(),
+  last_issued_by_type: model.enum(["user", "customer"]).nullable(),
+  revoked_by: model.text().nullable(),
+  revoked_by_type: model.enum(["user", "customer"]).nullable(),
+  revoked_at: model.dateTime().nullable(),
+  expires_in_hours: model.number().nullable(),
   accepted_customer_id: model.text().nullable(),
   accepted_at: model.dateTime().nullable(),
   delivery_status: model.enum(["not_sent", "sent", "failed"]).default("not_sent"),
@@ -219,3 +226,15 @@ export const AdmissionSetting = model.define("b2b_admission_setting", {
   enabled: model.boolean().default(false),
   accept_url: model.text().nullable(),
 });
+
+/** Prospective action log. No contact, address, provider payload or raw request data. */
+export const CartActivity = model.define("b2b_cart_activity", {
+  id: model.id({ prefix: "bcact" }).primaryKey(),
+  cart_id: model.text().index(),
+  company_id: model.text().index(),
+  action: model.text(),
+  actor_type: model.enum(["customer", "user", "system"]),
+  actor_id: model.text().nullable(),
+  occurred_at: model.dateTime(),
+  details: model.json().nullable(),
+}).indexes([{ on: ["cart_id", "occurred_at"] }]);

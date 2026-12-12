@@ -174,18 +174,29 @@ test("the dashboard only deduplicates menu links", () => {
   assert.equal(isOwnedMenuPath("/b2b/audiences"), false)
 })
 
-const CORE_ROUTES = ["/b2b", "/b2b/companies", "/b2b/buyers", "/b2b/company-groups", "/b2b/orders", "/b2b/audiences", "/b2b/reservations", "/b2b/draft-orders", "/b2b/price-lists", "/b2b/promotions", "/b2b/campaigns"]
-const flat = (links: MenuLink[]) => links.flatMap((l) => [l.to, ...(l.items ?? []).map((i) => i.to)])
+const CORE_ROUTES = ["/b2b", "/b2b/buyers", "/b2b/companies", "/b2b/company-groups", "/b2b/orders", "/b2b/audiences", "/b2b/reservations", "/b2b/draft-orders", "/b2b/price-lists", "/b2b/promotions", "/b2b/campaigns"]
+const flat = (links: MenuLink[]): string[] => links.flatMap((l) => [l.to, ...flat(l.items ?? [])])
 
-test("commercial pages appear under B2B orders only when their plugin is registered", () => {
-  const commercial = ["/b2b/sales-proposals", "/b2b/carts", "/b2b/quote-requests"]
-  const menu = buildCommerceMenu("mixed", { b2b: true, extensionRoutes: [...CORE_ROUTES, ...commercial] })
-  const orders = defined(menu.find((section) => section.id === "b2b")).links.find((link) => link.to === "/b2b/orders")
-  assert.deepEqual(defined(defined(orders).items).slice(0, 4).map((link) => link.to), ["/b2b/draft-orders", ...commercial])
-  for (const route of commercial) assert.equal(isOwnedMenuPath(route), true)
-  const coreOnly = buildCommerceMenu("mixed", { b2b: true, extensionRoutes: CORE_ROUTES })
-  assert.equal(flat(defined(coreOnly.find((section) => section.id === "b2b")).links).includes("/b2b/sales-proposals"), false)
-  assert.deepEqual(menu.find((section) => section.id === "b2c"), coreOnly.find((section) => section.id === "b2c"))
+test("full B2B composition places commercial and access pages at their approved levels", () => {
+  const commercial = ["/b2b/sales-proposals", "/b2b/carts", "/b2b/quote-requests", "/b2b/invitations", "/b2b/admission-requests"]
+  for (const mode of ["mixed", "b2b_only"] as const) {
+    const menu = buildCommerceMenu(mode, { b2b: true, extensionRoutes: [...CORE_ROUTES, ...commercial] })
+    const links = defined(menu.find((section) => section.id === "b2b")).links
+    const at = (to: string) => defined(links.find(link => link.to === to))
+    assert.deepEqual(at("/b2b/orders").items, [{ label: "b2b.menu.salesProposals", to: "/b2b/sales-proposals", items: [{ label: "b2b.menu.drafts", to: "/b2b/draft-orders" }] }])
+    assert.deepEqual(at("/b2b/carts").items, [{ label: "b2b.menu.quotations", to: "/b2b/quote-requests" }])
+    assert.deepEqual(at("/b2b/buyers").items, [{ label: "b2b.menu.teamInvitations", to: "/b2b/invitations" }])
+    assert.deepEqual(at("/b2b/companies").items, [{ label: "b2b.menu.accessRequests", to: "/b2b/admission-requests" }, { label: "b2b.menu.companyGroups", to: "/b2b/company-groups" }])
+    assert.equal(links.some(link => link.to === "/b2b/draft-orders"), false)
+    assert.equal(new Set(flat(links)).size, flat(links).length)
+    for (const route of commercial) assert.equal(isOwnedMenuPath(route), true)
+  }
+})
+
+test("registered children remain reachable when their normal parents are absent", () => {
+  const routes = ["/b2b/invitations", "/b2b/admission-requests", "/b2b/quote-requests", "/b2b/draft-orders"]
+  const menu = buildCommerceMenu("mixed", { b2b: true, extensionRoutes: routes })
+  assert.deepEqual(new Set(flat(menu[2].links)), new Set(routes))
 })
 
 test("without the Manta Core the menu is the native one", () => {
@@ -211,7 +222,7 @@ test("the mixed menu has the catalog, then a B2C and a B2B section", () => {
   ])
   assert.deepEqual(flat(menu[2].links), [
     "/b2b/orders", "/b2b/draft-orders",
-    "/b2b/companies", "/b2b/buyers", "/b2b/company-groups",
+    "/b2b/buyers", "/b2b/companies", "/b2b/company-groups",
     "/b2b/price-lists", "/b2b/promotions", "/b2b/campaigns",
   ])
 })

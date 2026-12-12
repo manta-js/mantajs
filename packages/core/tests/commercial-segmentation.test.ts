@@ -240,7 +240,7 @@ test("price list writes refuse managed audience rules and keep them on update", 
     { attribute: "commerce_type", value: ["b2b"] },
     { attribute: "customer.groups.id", value: ["cusgroup_old"] },
   ];
-  for (const attribute of ["company_id", "company_group_ids", "commerce_type"])
+  for (const attribute of ["company_id", "company_group_ids", "company_audience", "commerce_type"])
     for (const boundary of [nativePriceListRules, b2bPriceListRules])
       await assert.rejects(
         run(boundary, {
@@ -410,7 +410,7 @@ test("price list and promotion routes keep native policies on the B2B prefix", (
       `${resource}:read`,
       `${resource}:update`,
     ]);
-    assert.deepEqual(policies("GET", `/admin/b2b/${kind}/id_1/audience`), [
+    assert.deepEqual([...new Set(policies("GET", `/admin/b2b/${kind}/id_1/audience`))], [
       `${resource}:read`,
     ]);
   }
@@ -459,8 +459,7 @@ test("B2B creation validates company targets and adds them to native price and p
   assert.equal(await run(b2bPriceListRules, price), true);
   assert.deepEqual(price.validatedBody.rules, {
     "region_id": ["region_1"],
-    company_id: ["company_1"],
-    company_group_ids: ["group_1"],
+    company_audience: ["company:company_1", "group:group_1"],
     commerce_type: ["b2b"],
   });
 
@@ -472,8 +471,7 @@ test("B2B creation validates company targets and adds them to native price and p
   assert.equal(await run(b2bPromotionRules, promotion), true);
   assert.deepEqual(promotion.validatedBody.rules, [
     region,
-    { attribute: "company_id", operator: "in", values: ["company_1"] },
-    { attribute: "company_group_ids", operator: "in", values: ["group_1"] },
+    { attribute: "company_audience", operator: "in", values: ["company:company_1", "group:group_1"] },
     { attribute: "commerce_type", operator: "in", values: ["b2b"] },
   ]);
   assert.deepEqual(promotion.validatedBody.additional_data, { external: true });

@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
+import { readNativeRoutePermissions } from './native-route-permissions.mts'
 
 type Data = string | boolean | Data[] | { [key: string]: Data }
 type Binding = { name: string; from?: string }
@@ -112,9 +113,10 @@ export function readCommercePermissions({ dashboardRoot, draftSource, entries, d
     return { permissions: meta.permissions, requireAll: meta.requireAll ?? true }
   }
   const out: Record<string, PermissionMetadata> = {}
+  const nativeRoutes = readNativeRoutePermissions(dashboardRoot, Object.values(entries))
   for (const [name, route] of Object.entries(entries)) {
     const m = moduleAt(path.join(dashboardRoot, 'src/routes', route)), r = exported(m, 'handle')
-    out[name] = r ? normalize(value(r.node, r.m, r.seen)) : {}
+    out[name] = r ? normalize(value(r.node, r.m, r.seen)) : nativeRoutes.get(route) ?? {}
   }
   const draft = moduleAt(draftSource)
   for (const [name, routePath] of Object.entries(draftScreens)) {

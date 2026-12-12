@@ -1,4 +1,4 @@
-import { enrichSalesContext, withSalesFilter } from "../sales-scope";
+import { enrichSalesContext, withSalesFilter, salesCompanySql, hasSalesSelection } from "../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -8,6 +8,8 @@ import { raw } from "@medusajs/framework/mikro-orm/core";
 import { z } from "@medusajs/framework/zod";
 import { core } from "./context";
 import { getCartPurchaseState } from "./cart-hold";
+import { cartMilestones, cartTransferRequestFact } from "./admin-cart-activity";
+import { cartCheckoutFact, cartDetailAllows } from "./admin-cart-checkout";
 import {
   cartPurchaseState,
   type CartPurchaseStateDTO,
@@ -19,6 +21,7 @@ const listSchema = z
     limit: z.coerce.number().int().min(1).max(100).default(20),
     company_id: key.optional(),
     q: z.string().trim().max(200).optional(),
+    order: z.enum(["created_at", "-created_at", "updated_at", "-updated_at"]).optional(),
   })
   .strict();
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
@@ -45,7 +48,10 @@ const adminCartFields = [
   "shipping_total",
   "tax_total",
   "customer_id",
-  "customer.*",
+  "customer.id",
+  "customer.email",
+  "customer.first_name",
+  "customer.last_name",
   "items.*",
   "items.variant.*",
   "items.variant.product.*",
@@ -57,23 +63,45 @@ async function cartProjection(req: MedusaRequest, ctx: any) {
     .resolve(ContainerRegistrationKeys.QUERY)
     .graph({
       entity: "cart",
-      fields: adminCartFields,
+      fields: [...adminCartFields, "items.variant.options.value", "items.subtotal", "items.total", "items.tax_total", "items.discount_total"],
       filters: { id: ctx.cart_id },
     });
-  if (!data[0]) notFound();
-  const cart: any = data[0];
-  const purchase_state = await getCartPurchaseState(req.scope, ctx.cart_id);
+  const cart: any = data.find((row: any) => row.id === ctx.cart_id);
+  if (!cart) notFound();
+  const svc = core(req.scope);
+  const canReadBuyer = !!ctx.customer_id && await cartDetailAllows(req, "customer");
+  const [purchase_state, holds, buyerResult, checkout, latestAction, transferRequest] = await Promise.all([
+    getCartPurchaseState(req.scope, ctx.cart_id),
+    svc.listCartHolds({ cart_id: ctx.cart_id }, { take: 1 }),
+    canReadBuyer ? req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+      entity: "customer", fields: ["id", "first_name", "last_name", "email"],
+      filters: { id: ctx.customer_id }, pagination: { take: 1 },
+    }) : Promise.resolve({ data: [] }),
+    cartCheckoutFact(req, ctx.cart_id, ctx.company_id),
+    svc.listCartActivities({ cart_id: ctx.cart_id, company_id: ctx.company_id }, { take: 1, order: { occurred_at: "DESC", id: "DESC" } }),
+    cartTransferRequestFact(req, ctx.company_id, ctx.cart_id),
+  ]);
+  const person = buyerResult.data.find((row: any) => row.id === ctx.customer_id);
+  const buyer = person ? { id: person.id, first_name: person.first_name ?? null, last_name: person.last_name ?? null, email: person.email ?? null } : null;
+  const activity = cartMilestones(cart, { customer_id: canReadBuyer ? ctx.customer_id : null, origin: ctx.origin }, holds.find(hold => hold.cart_id === ctx.cart_id), checkout);
+  // Cart read retains native checkout fields (email/customer/addresses).
+  // customer:read protects the separate immutable Buyer profile expansion.
   return {
     ...cart,
     company: await core(req.scope).retrieveCompany(ctx.company_id),
     company_id: ctx.company_id,
     purchase_state,
     contact: cart.email ?? cart.customer?.email ?? null,
+    buyer,
+    creator: ctx.origin === "store" ? buyer : null,
+    activity: transferRequest ? [...activity, transferRequest].sort((a, b) => b.at.localeCompare(a.at)) : activity,
+    last_activity_at: [activity[0]?.at, latestAction[0]?.occurred_at ? new Date(latestAction[0].occurred_at).toISOString() : null].filter(Boolean).sort().at(-1) ?? null,
+    checkout,
   };
 }
 export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
   const input = parse(
-    listSchema.pick({ offset: true, limit: true, company_id: true, q: true }),
+    listSchema.pick({ offset: true, limit: true, company_id: true, q: true, order: true }),
     req.query,
   );
   const filters: any = input.company_id ? { company_id: input.company_id } : {};
@@ -83,22 +111,51 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
   );
   filters[live.toString()] = [];
   if (input.q) {
-    const term = `%${input.q}%`;
+    const term = `%${input.q.replace(/[\\%_]/g, "\\$&")}%`;
     const predicate = raw(
       (alias) =>
-        `(${alias}.cart_id ilike ? or exists (select 1 from b2b_company c where c.id = ${alias}.company_id and c.deleted_at is null and c.name ilike ?) or exists (select 1 from cart c where c.id = ${alias}.cart_id and c.deleted_at is null and c.email ilike ?))`,
-      [term, term, term],
+        `(${alias}.cart_id ilike ? or exists (select 1 from b2b_company company where company.id = ${alias}.company_id and company.deleted_at is null and company.name ilike ?) or exists (
+          select 1 from cart c left join customer buyer on buyer.id = c.customer_id and buyer.deleted_at is null
+          where c.id = ${alias}.cart_id and c.deleted_at is null and (
+            c.email ilike ? or buyer.email ilike ? or buyer.first_name ilike ? or buyer.last_name ilike ?
+            or concat_ws(' ', buyer.first_name, buyer.last_name) ilike ?
+          )
+        ))`,
+      [term, term, term, term, term, term, term],
     );
     filters[predicate.toString()] = [];
   }
-  const [contexts, count] = await core(req.scope).listAndCountCartContexts(
-    withSalesFilter(req.scope, filters, "owned"),
-    {
-      skip: input.offset,
-      take: input.limit,
-      order: { created_at: "DESC", id: "ASC" },
-    },
-  );
+  let contexts: any[], count: number;
+  if (input.order) {
+    // Sort the actual Cart timestamps in SQL before paging; Context timestamps
+    // describe attribution and must never impersonate a Cart's Updated value.
+    const database = req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+    const selected = database("b2b_cart_context as ctx")
+      .innerJoin("cart as c", "c.id", "ctx.cart_id")
+      .whereNull("ctx.deleted_at").whereNull("c.deleted_at");
+    if (input.company_id) selected.where("ctx.company_id", input.company_id);
+    const portfolio = salesCompanySql(req.scope, "ctx.company_id");
+    if (portfolio) selected.whereRaw(portfolio.sql, portfolio.bindings as any[]);
+    else if (hasSalesSelection(req.scope)) selected.whereRaw("false");
+    if (input.q) {
+      const term = `%${input.q.replace(/[\\%_]/g, "\\$&")}%`;
+      selected.whereRaw(`(ctx.cart_id ilike ? or exists (select 1 from b2b_company company where company.id=ctx.company_id and company.deleted_at is null and company.name ilike ?) or exists (
+        select 1 from customer buyer where buyer.id=c.customer_id and buyer.deleted_at is null and (
+          buyer.email ilike ? or buyer.first_name ilike ? or buyer.last_name ilike ? or concat_ws(' ',buyer.first_name,buyer.last_name) ilike ?
+        )) or c.email ilike ?)`, [term,term,term,term,term,term,term]);
+    }
+    const [{ total }] = await selected.clone().countDistinct("ctx.id as total");
+    count = Number(total);
+    contexts = await selected.clone().select("ctx.*")
+      .orderBy(`c.${input.order.replace(/^-/, "")}`, input.order.startsWith("-") ? "desc" : "asc")
+      .orderBy("c.id", "asc").limit(input.limit).offset(input.offset);
+  } else {
+    // Retain the existing default order for callers which did not request a sort.
+    [contexts, count] = await core(req.scope).listAndCountCartContexts(
+      withSalesFilter(req.scope, filters, "owned"),
+      { skip: input.offset, take: input.limit, order: { created_at: "DESC", id: "ASC" } },
+    );
+  }
   let carts: Record<string, unknown>[] = [];
   if (contexts.length) {
     const svc = core(req.scope);
@@ -146,9 +203,9 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
 }
 export async function cartDetail(req: MedusaRequest, res: MedusaResponse) {
   const [ctx] = await core(req.scope).listCartContexts(
-    { cart_id: req.params.id },
+    withSalesFilter(req.scope, { cart_id: req.params.id }, "owned"),
     { take: 1 },
   );
-  if (!ctx) notFound();
+  if (!ctx || ctx.cart_id !== req.params.id) notFound();
   return res.json({ cart: await cartProjection(req, ctx) });
 }

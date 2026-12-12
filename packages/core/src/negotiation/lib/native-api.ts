@@ -1,3 +1,4 @@
+import { attributedCompany } from "../../steps/company-resources";
 import {
   assertGlobalAdminContext,
   requireGlobalAdminContext,
@@ -11,6 +12,7 @@ import type {
 import { MedusaError } from "@medusajs/framework/utils";
 import {
   companyDraftOrderMiddlewares,
+  assertCompanyDraftSalesChannelMutable,
   requireCompanyDraft,
   getCompanyDraft,
   updateCompanyDraft,
@@ -95,13 +97,17 @@ export function nativeNegotiationOperation(operation: string): Handler {
       const binding = await requireCompanyDraft(req.scope, req.params.id);
       assertNativeDraftIdentity(p, req.params.id, binding);
       assertNegotiationOrigin(req.scope, p.origin);
-      await b2b(req.scope).retrieveCompany(p.company_id);
+      const company = await b2b(req.scope).retrieveCompany(p.company_id);
       await assertPropositionTransferComplete(req.scope, p);
       if (req.method !== "GET") {
         const bodies = [...new Set([req.body, req.validatedBody])].filter(
           (value): value is Record<string, any> =>
             !!value && typeof value === "object",
         );
+        // A rejected immutable field must not first stage a new commercial
+        // revision. Keep this check under the existing draft/proposition leases.
+        if (operation === "draft-orders" && req.method === "POST" && bodies.some(value => value.sales_channel_id !== undefined))
+          await assertCompanyDraftSalesChannelMutable(req.scope, req.params.id);
         let stored: Record<string, any> | null = null;
         if (bodies.some((value) => value.metadata !== undefined)) {
           const { data } = await query(req.scope).graph({
@@ -148,6 +154,7 @@ export function nativeNegotiationOperation(operation: string): Handler {
                 order: {
                   ...value.order,
                   company_id: p.company_id,
+                  company: attributedCompany(binding, { name: company.name }),
                   b2b_context: binding,
                 },
               }

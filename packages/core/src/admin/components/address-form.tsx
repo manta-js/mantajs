@@ -1,4 +1,6 @@
+import { coreLabel } from "../i18n/core-labels";
 import { CountrySelect } from "@medusajs/dashboard/components";
+import { getFormattedCountry } from "@medusajs/dashboard/lib";
 import { Input, Label, Text } from "@medusajs/ui";
 export type AddressValues = {
   label: string;
@@ -31,7 +33,7 @@ export function addressError(value: AddressValues) {
     !value.city.trim() ||
     !value.postal_code.trim() ||
     !value.country_code
-    ? "Enter the address, city, postal code and country."
+    ? coreLabel("Enter the address, city, postal code and country.")
     : "";
 }
 export function AddressForm({
@@ -56,8 +58,8 @@ export function AddressForm({
       key={key}
     >
       <Label htmlFor={`${prefix}-${key}`}>
-        {label}
-        {optional && <span className="text-ui-fg-muted ml-1">(optional)</span>}
+        {coreLabel(label)}
+        {optional && <span className="text-ui-fg-muted ml-1">{coreLabel("(optional)")}</span>}
       </Label>
       <Input
         id={`${prefix}-${key}`}
@@ -69,16 +71,16 @@ export function AddressForm({
   );
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      {showLabel && input("label", "Address name", true, true)}
-      {input("first_name", "First name", true)}
-      {input("last_name", "Last name", true)}
+      {showLabel && input("label", coreLabel("Address name"), true, true)}
+      {input("first_name", coreLabel("First name"), true)}
+      {input("last_name", coreLabel("Last name"), true)}
       {input("company", "Company", true, true)}
       {input("address_1", "Address", false, true)}
-      {input("address_2", "Apartment, suite, etc.", true, true)}
-      {input("postal_code", "Postal code")}
+      {input("address_2", coreLabel("Apartment, suite, etc."), true, true)}
+      {input("postal_code", coreLabel("Postal code"))}
       {input("city", "City")}
       <div className="flex flex-col gap-y-2">
-        <Label htmlFor={`${prefix}-country_code`}>Country</Label>
+        <Label htmlFor={`${prefix}-country_code`}>{coreLabel("Country")}</Label>
         <CountrySelect
           id={`${prefix}-country_code`}
           value={value.country_code || ""}
@@ -87,7 +89,7 @@ export function AddressForm({
           }
         />
       </div>
-      {input("province", "Province / state", true)}
+      {input("province", coreLabel("Province / state"), true)}
       {input("phone", "Phone", true, true)}
     </div>
   );
@@ -97,25 +99,21 @@ export function AddressSummary({
 }: {
   address: Partial<AddressValues> | null;
 }) {
+  const name = [address?.first_name, address?.last_name].map(value => value?.trim()).filter(Boolean).join(" ");
   return address ? (
     <div className="flex flex-col gap-y-1">
-      <Text size="small" weight="plus">
-        {[address.first_name, address.last_name].filter(Boolean).join(" ") ||
-          address.company}
-      </Text>
-      {address.company && <Text size="small">{address.company}</Text>}
+      {(name || address.company) && <Text size="small" weight="plus">{name || address.company}</Text>}
+      {name && address.company && <Text size="small">{address.company}</Text>}
       <Text size="small">{address.address_1}</Text>
       {address.address_2 && <Text size="small">{address.address_2}</Text>}
       <Text size="small">
         {[address.postal_code, address.city].filter(Boolean).join(" ")}
       </Text>
       {address.province && <Text size="small">{address.province}</Text>}
-      <Text size="small">{address.country_code?.toUpperCase()}</Text>
+      <Text size="small">{getFormattedCountry(address.country_code) || address.country_code?.toUpperCase()}</Text>
       {address.phone && <Text size="small">{address.phone}</Text>}
     </div>
   ) : (
-    <Text size="small" className="text-ui-fg-subtle">
-      No billing address. Add the company’s billing details.
-    </Text>
+    <Text size="small" className="text-ui-fg-subtle">{coreLabel("No billing address. Add the company’s billing details.")}</Text>
   );
 }

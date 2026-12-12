@@ -1,3 +1,8 @@
+import { adaptNativeCartActivity } from "./generation/adapt-cart-activity.mts"
+import { adaptCoreBuyers } from "./generation/adapt-core-buyers.mts"
+import { adaptCoreCompanyBuyerCreate } from "./generation/adapt-core-company-buyer-create.mts"
+import { adaptNativeCartItem } from "./generation/adapt-cart-detail.mts"
+import { adaptCoreOrders, adaptCompanyOrdersSource } from "./generation/adapt-core-orders.mts"
 import { adaptCoreDraftRuntime } from "./generation/adapt-core-draft-runtime.mts"
 import { readCommercePermissions } from "./generation/core-commerce-permissions.mts"
 import { assertCoreDashboardHooks, adaptCoreDraftSource } from "./generation/adapt-core-draft-order.mts"
@@ -36,6 +41,12 @@ if (process.argv.includes("--write")) await writeFile(nativeComboboxPath, native
 if (process.argv.includes("--check") && await readFile(nativeComboboxPath, "utf8") !== nativeCombobox)
   throw Error("Core native combobox is stale. Regenerate it with --write.")
 const entries = {
+  customerList: "customers/customer-list",
+  customerDetail: "customers/customer-detail",
+  customerEdit: "customers/customer-edit",
+  customerMetadata: "customers/customer-metadata",
+  companyBuyerCreate: "customers/customer-create",
+  orderList: "orders/order-list",
   orderExport: "orders/order-export",
   orderDetail: "orders/order-detail",
   orderCreateFulfillment: "orders/order-create-fulfillment",
@@ -51,6 +62,10 @@ const entries = {
   orderEditShippingAddress: "orders/order-edit-shipping-address",
   orderEditBillingAddress: "orders/order-edit-billing-address",
   orderMetadata: "orders/order-metadata",
+  reservationList: "reservations/reservation-list",
+  reservationDetail: "reservations/reservation-detail",
+  reservationEdit: "reservations/reservation-detail/components/edit-reservation",
+  reservationMetadata: "reservations/reservation-metadata",
   priceListList: "price-lists/price-list-list",
   priceListCreate: "price-lists/price-list-create",
   priceListDetail: "price-lists/price-list-detail",
@@ -79,6 +94,7 @@ const draftScreens = {
   draftCreate: "/draft-orders/create",
   draftDetail: "/draft-orders/:id",
   draftEmail: "/draft-orders/:id/email",
+  draftSalesChannel: "/draft-orders/:id/sales-channel",
   draftItems: "/draft-orders/:id/items",
   draftMetadata: "/draft-orders/:id/metadata",
   draftPromotions: "/draft-orders/:id/promotions",
@@ -94,11 +110,21 @@ const permissionSource = [
   "",
 ].join("\n")
 const content = [
+  `import * as accountCells from ${JSON.stringify(path.join(native, "components/table/table-cells/customer/account-cell/account-cell"))};`,
+  `import * as nameCells from ${JSON.stringify(path.join(native, "components/table/table-cells/common/name-cell/name-cell"))};`,
+  `import * as firstSeenCells from ${JSON.stringify(path.join(native, "components/table/table-cells/customer/first-seen-cell/first-seen-cell"))};`,
+  `export const customerCells = { ...accountCells, ...nameCells, ...firstSeenCells };`,
   ...Object.entries(entries).map(([key, source]) => `import * as ${key} from ${JSON.stringify(path.join(native,"routes",source))};`),
   `import draftExtension from ${JSON.stringify(path.join(core,"draft-source.mjs"))};`,
   `const draftRoutes = draftExtension.routeModule.routes.flatMap(route => [route, ...route.children ?? []]);`,
   `const draftScreens = Object.fromEntries(Object.entries(${JSON.stringify(draftScreens)}).map(([name, path]) => [name, draftRoutes.find(route => route.path === path)]));`,
   `export const screens = { ${Object.keys(entries).join(", ")}, ...draftScreens };`,
+  `export { CompanyOrdersSection } from ${JSON.stringify(path.join(core,"company-orders-native.tsx.source"))};`,
+  `export { NativeCartActivity } from ${JSON.stringify(path.join(core,"cart-activity-native.tsx.source"))};`,
+  `export { CartItemsSection } from ${JSON.stringify(path.join(core,"cart-items-native.tsx.source"))};`,
+  `export { NativeRemoteTable } from ${JSON.stringify(path.join(core,"native-remote-table.tsx.source"))};`,
+  `export { NativeInvitationTable } from ${JSON.stringify(path.join(core,"invitation-table-native.tsx.source"))};`,
+  `export { CompanyMetadataSections, CompanyMetadataEditor } from ${JSON.stringify(path.join(core,"company-metadata-native.tsx.source"))};`,
   `export { queryClient } from ${JSON.stringify(path.join(native,"lib/query-client"))};`,
 ].join("\n")
 
@@ -121,8 +147,20 @@ const result = await build({
   plugins: [{
     name: "standalone-core-host",
     setup(builder) {
-      builder.onResolve({ filter: /\/hooks\/use-offer-targeting$/ }, () => ({
-        path: path.join(core, "use-offer-targeting.tsx"),
+      builder.onLoad({ filter: /(?:buyer-companies\.tsx|customer-list-table\.tsx|customer-detail\.tsx|customers\/customer-detail\/loader\.ts|customer-order-section\.tsx|customer-general-section\.tsx|edit-customer-form\.tsx|customer-edit\.tsx|use-customer-table-filters\.tsx|use-customer-table-columns\.tsx|use-customer-table-query\.tsx|hooks\/api\/customers\.tsx)$/ }, async ({ path: source }) => ({
+        contents: adaptCoreBuyers(source, await readFile(source, "utf8"), core),
+        loader: source.endsWith(".tsx") ? "tsx" : "ts", resolveDir: path.dirname(source),
+      }))
+      builder.onLoad({ filter: /(?:customer-create|create-customer-form)\.tsx$/ }, async ({path: source}) => ({
+        contents: adaptCoreCompanyBuyerCreate(source, await readFile(source, "utf8"), core),
+        loader: "tsx", resolveDir: path.dirname(source),
+      }))
+      builder.onLoad({ filter: /order-activity-section\/order-timeline\.tsx$/ }, async ({path: source}) => ({
+        contents: adaptNativeCartActivity(await readFile(source, "utf8")), loader: "tsx", resolveDir: path.dirname(source),
+      }))
+      builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx|order-detail\.tsx|data-table-root\.tsx|order-list-table\.tsx|order-summary-section\.tsx)$/ }, async ({ path: source }) => ({
+        contents: adaptNativeCartItem(source, adaptCoreOrders(source, await readFile(source, "utf8"), core)),
+        loader: "tsx", resolveDir: path.dirname(source),
       }))
       builder.onLoad({ filter: /\/lib\/client\/client\.ts$/ }, () => ({
         contents: `
@@ -171,6 +209,25 @@ const result = await build({
         contents: adaptCoreDraftRuntime(await readFile(source, "utf8"), native, core),
         loader: "js",
         resolveDir: path.dirname(source),
+      }))
+      builder.onLoad({ filter: /company-metadata-native\.tsx\.source$/ }, async ({path: source}) => ({
+        contents: (await readFile(source, "utf8"))
+          .replaceAll('"@manta/native-metadata-form"', JSON.stringify(path.join(native, "components/forms/metadata-form")))
+          .replaceAll('"@manta/native-metadata-section"', JSON.stringify(path.join(native, "components/common/metadata-section"))),
+        loader: "tsx", resolveDir: core,
+      }))
+      builder.onLoad({ filter: /(?:cart-items-native|cart-activity-native)\.tsx\.source$/ }, async ({path: source}) => ({
+        contents: await readFile(source, "utf8"), loader: "tsx", resolveDir: native,
+      }))
+      builder.onLoad({ filter: /(?:invitation-table-native|native-remote-table)\.tsx\.source$/ }, async ({path: source}) => ({
+        contents: (await readFile(source, "utf8"))
+          .replaceAll('"@manta/native-data-table"', JSON.stringify(path.join(native, "components/table/data-table/data-table")))
+          .replaceAll('"@manta/native-use-data-table"', JSON.stringify(path.join(native, "hooks/use-data-table"))),
+        loader: "tsx", resolveDir: core,
+      }))
+      builder.onLoad({ filter: /company-orders-native\.tsx\.source$/ }, async ({path: source}) => ({
+        contents: adaptCompanyOrdersSource(await readFile(source, "utf8"), native),
+        loader: "tsx", resolveDir: core,
       }))
       builder.onLoad({ filter: /\.tsx\.source$/ }, async ({path: source}) => ({
         contents: (await readFile(source, "utf8")).replace(

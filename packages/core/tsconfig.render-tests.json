@@ -1,17 +1,30 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": ["node", "react", "react-dom"],
-    "noEmit": true
+    "types": [
+      "node",
+      "react",
+      "react-dom"
+    ],
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "tests/admin-order-export-render.test.mts",
-    "tests/order-company-widget-render.test.mts"
+    "tests/order-company-widget-render.test.mts",
+    "tests/invitation-monitoring-render.test.mts",
+    "tests/cart-identity-render.test.mts",
+    "tests/buyer-company-render.test.mts",
+    "tests/company-copy-currency.test.mts",
+    "tests/core-table-labels.test.mts"
   ]
 }

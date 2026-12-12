@@ -35,6 +35,7 @@ export const useComboboxData = <
   selectedValue,
   pageSize = 10, 
   enabled = true,
+  keepPreviousOptions = true,
 }: {
   queryKey: QueryKey
   queryFn: (params: TParams) => Promise<TResponse>
@@ -44,6 +45,8 @@ export const useComboboxData = <
   selectedValue?: string
   pageSize?: number
   enabled?: boolean
+  /** Opt out when options from another filter could become invalid choices. */
+  keepPreviousOptions?: boolean
 }) => {
   const { searchValue, onSearchValueChange, query } = useDebouncedSearch()
 
@@ -86,7 +89,7 @@ export const useComboboxData = <
       const moreItemsExist = lastPage.count > lastPage.offset + lastPage.limit
       return moreItemsExist ? lastPage.offset + lastPage.limit : undefined
     },
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousOptions ? keepPreviousData : undefined,
     enabled: enabled,
   })
 

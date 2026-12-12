@@ -1,13 +1,18 @@
+import { effectiveAdmissionSettings } from "./invitation-configuration";
 import { invitationEmailContent, invitationEmailFrom } from "../emails";
+import { assertSalesCompany } from "../sales-scope";
+import { invitationConflictResponse } from "./invitation-error-response";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
+import { raw } from "@medusajs/framework/mikro-orm/core";
 import { body } from "./admin";
 import { pagination } from "./context";
 import { assertGlobalAdminContext } from "./authorize-admin";
-import { normalizeInvitationEmail, publicAdmission, publicInvitation, tokenHash, admissionSettingsValue, validateAdmissionSettings } from "./admission-policy";
+import { normalizeInvitationEmail, publicAdmission, publicInvitation, tokenHash } from "./admission-policy";
 import { registerCompanyWorkflow } from "../workflows/company-registration";
 import { grantCompanyBuyerWorkflow } from "../workflows/company-buyer";
+import { merchantInvitationList } from "./invitation-issuers";
 const core = (req: MedusaRequest): any => req.scope.resolve("b2b_core");
 const email = z.string().email().max(254).transform(normalizeInvitationEmail);
 const address = z.object({ address_1: z.string().trim().min(1).max(200), address_2: z.string().max(200).optional(), city: z.string().trim().min(1).max(100), postal_code: z.string().trim().min(1).max(30), country_code: z.string().regex(/^[a-z]{2}$/), province: z.string().max(100).optional() }).strict();
@@ -68,12 +73,28 @@ export async function acceptCompanyInvitation(req: MedusaRequest, res: MedusaRes
     throw error;
   }
 }
+const admissionListQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  offset: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).default(0),
+  q: z.string().trim().max(200).optional(),
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
+  order: z.enum(["created_at", "-created_at", "updated_at", "-updated_at", "status", "-status"]).default("-created_at"),
+}).strict();
 export async function adminAdmissionRequests(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
-  const { limit, offset } = pagination(req.query);
-  const filters = req.query.status ? body(z.object({ status: z.enum(["pending", "approved", "rejected"]) }).strict(), { body: { status: req.query.status } } as MedusaRequest) : {};
-  const [rows, count] = await core(req).listAndCountAdmissionRequests(filters, { take: limit, skip: offset, order: { created_at: "DESC", id: "ASC" } });
-  return res.json({ admission_requests: rows, count, limit, offset });
+  const input = body(admissionListQuery, { body: req.query ?? {} } as MedusaRequest);
+  const filters: Record<string, unknown> = input.status ? { status: input.status } : {};
+  if (input.q) {
+    const term = `%${input.q.replace(/[\\%_]/g, "\\$&")}%`;
+    const predicate = raw(alias => `(
+      ${alias}.payload->>'legal_name' ilike ?
+      or concat_ws(' ', ${alias}.payload->'contact'->>'first_name', ${alias}.payload->'contact'->>'last_name') ilike ?
+    )`, [term, term]);
+    filters[predicate.toString()] = [];
+  }
+  const field = input.order.replace(/^-/, ""), direction = input.order.startsWith("-") ? "DESC" : "ASC";
+  const [rows, count] = await core(req).listAndCountAdmissionRequests(filters, { take: input.limit, skip: input.offset, order: { [field]: direction, id: "ASC" } });
+  return res.json({ admission_requests: rows, count, limit: input.limit, offset: input.offset });
 }
 export async function adminAdmissionRequest(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
@@ -81,7 +102,7 @@ export async function adminAdmissionRequest(req: MedusaRequest, res: MedusaRespo
 }
 export async function settings(req: MedusaRequest) {
   const [row] = await core(req).listAdmissionSettings({ id: "default" }, { take: 1 });
-  return admissionSettingsValue(row);
+  return effectiveAdmissionSettings(row);
 }
 export async function deliverCompanyInvitation(req: MedusaRequest, result: any) {
   if (!result.invitation) return result;
@@ -94,7 +115,7 @@ export async function deliverCompanyInvitation(req: MedusaRequest, result: any) 
       const company = await core(req).retrieveCompany(result.invitation.company_id);
       const content = await invitationEmailContent({ companyName: company.name, invitationUrl: invitation_url, expiresAt: new Date(result.invitation.expires_at).toISOString() });
       const from = invitationEmailFrom();
-      await req.scope.resolve(Modules.NOTIFICATION).createNotifications({ to: result.invitation.email, ...(from ? { from } : {}), channel: "email", template: "manta-company-invitation", content, data: { invitation_id: result.invitation.id, company_id: result.invitation.company_id, invitation_url, expires_at: result.invitation.expires_at } });
+      await req.scope.resolve(Modules.NOTIFICATION).createNotifications({ ...(from ? { from } : {}), to: result.invitation.email, channel: "email", template: "manta-company-invitation", content, data: { invitation_id: result.invitation.id, company_id: result.invitation.company_id, expires_at: result.invitation.expires_at } });
       delivery = { delivery_status: "sent", delivery_error: "" };
     } catch { delivery = { delivery_status: "failed", delivery_error: "notification_provider_failed" }; }
   }
@@ -109,13 +130,23 @@ export async function approveAdmission(req: MedusaRequest, res: MedusaResponse) 
   assertGlobalAdminContext(req); noStore(res);
   const input = body(z.object({ company_id: z.string().min(1).optional() }).strict(), req);
   const request = await core(req).retrieveAdmissionRequest(req.params.id);
-  await registerCompanyWorkflow(req.scope).run({ input: {
-    name: request.payload.legal_name, currency_code: request.payload.currency_code,
-    billing_address: request.payload.billing_address, customer_id: request.customer_id,
-    validate_only: true,
-  } });
+  // A pending request may outlive its native Customer. Never approve an orphan
+  // membership merely because the request retained the historical actor ID.
+  await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(request.customer_id);
+  if (input.company_id) {
+    await grantCompanyBuyerWorkflow(req.scope).run({ input: {
+      company_id: input.company_id, customer_id: request.customer_id,
+      actor_id: req.auth_context.actor_id, actor_type: "user", origin: "admin", validate_only: true,
+    } });
+  } else {
+    await registerCompanyWorkflow(req.scope).run({ input: {
+      name: request.payload.legal_name, currency_code: request.payload.currency_code,
+      billing_address: request.payload.billing_address, customer_id: request.customer_id,
+      validate_only: true,
+    } });
+  }
   const result = await core(req).reviewAdmissionRequest(req.params.id, { ...input, decision: "approve", actor: req.auth_context.actor_id });
-  return res.json(await deliverCompanyInvitation(req, result));
+  return res.json(result);
 }
 export async function rejectAdmission(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
@@ -124,32 +155,57 @@ export async function rejectAdmission(req: MedusaRequest, res: MedusaResponse) {
 }
 export async function companyInvitations(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
+  await assertSalesCompany(req.scope, req.params.company_id);
   const svc = core(req);
   await svc.retrieveCompany(req.params.company_id);
   if (req.method === "POST") {
     const input = body(z.object({ email, expires_in_hours: z.number().int().min(1).max(168).default(72) }).strict(), req);
-    return res.status(201).json(await deliverCompanyInvitation(req, await svc.issueCompanyInvitation(req.params.company_id, input.email, req.auth_context.actor_id, input.expires_in_hours)));
+    try {
+      return res.status(201).json(await deliverCompanyInvitation(req, await svc.issueCompanyInvitation(req.params.company_id, input.email, req.auth_context.actor_id, input.expires_in_hours)));
+    } catch (error) { return invitationConflictResponse(error, res); }
   }
   const { limit, offset } = pagination(req.query);
-  const [rows, count] = await svc.listAndCountCompanyInvitations({ company_id: req.params.company_id }, { take: limit, skip: offset, order: { created_at: "DESC", id: "ASC" } });
-  return res.json({ invitations: rows.map(publicInvitation), count, limit, offset });
+  const query = req.query || {}, filters: Record<string, any> = { company_id: req.params.company_id };
+  if (query.q !== undefined) {
+    if (typeof query.q !== "string" || query.q.length > 254) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Use an invitation email search of at most 254 characters");
+    const search = query.q.trim().replace(/[\\%_]/g, "\\$&");
+    if (search) filters.email = { $ilike: `%${search}%` };
+  }
+  if (query.status !== undefined && query.status !== "") {
+    if (typeof query.status !== "string") throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unknown invitation status");
+    const now = new Date();
+    if (query.status === "pending") Object.assign(filters, { status: "pending", expires_at: { $gt: now } });
+    else if (query.status === "expired") filters.$or = [{ status: "expired" }, { status: "pending", expires_at: { $lte: now } }];
+    else if (["accepted", "revoked"].includes(String(query.status))) filters.status = query.status;
+    else throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unknown invitation status");
+  }
+  const requested = query.order ?? "-created_at";
+  if (typeof requested !== "string") throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unsupported invitation sort field");
+  const field = requested.replace(/^-/, ""), direction = requested.startsWith("-") ? "DESC" : "ASC";
+  if (!["email", "created_at", "token_issued_at", "expires_at", "accepted_at", "revoked_at"].includes(field))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unsupported invitation sort field");
+  // Search and effective status are part of the database selection before count
+  // and paging; expired pending rows cannot leak onto a Pending result page.
+  const [rows, count] = await svc.listAndCountCompanyInvitations(filters, { take: limit, skip: offset, order: { [field]: direction, id: "ASC" } });
+  return res.json({ invitations: await merchantInvitationList(req, svc, rows), count, limit, offset });
 }
 export async function revokeInvitation(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
   body(z.object({}).strict(), req);
-  const result = await core(req).changeCompanyInvitation(req.params.id, "revoke");
+  const result = await core(req).changeCompanyInvitation(req.params.id, "revoke", req.auth_context.actor_id);
   return res.json({ invitation: publicInvitation(result.invitation) });
 }
 export async function retryInvitation(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
   body(z.object({}).strict(), req);
-  return res.json(await deliverCompanyInvitation(req, await core(req).changeCompanyInvitation(req.params.id, "retry")));
+  try {
+    return res.json(await deliverCompanyInvitation(req, await core(req).changeCompanyInvitation(req.params.id, "retry", req.auth_context.actor_id)));
+  } catch (error) { return invitationConflictResponse(error, res); }
 }
 export async function admissionSettings(req: MedusaRequest, res: MedusaResponse) {
   assertGlobalAdminContext(req); noStore(res);
   if (req.method === "POST") {
-    const input = body(z.object({ registration_mode: z.enum(["review", "immediate", "invitation_only"]).optional(), invitations_enabled: z.boolean().optional(), enabled: z.boolean(), accept_url: z.string().url().max(2048).nullable() }).strict(), req);
-    validateAdmissionSettings({ ...await settings(req), ...input });
+    const input = body(z.object({ registration_mode: z.enum(["review", "immediate", "invitation_only"]).optional(), invitations_enabled: z.boolean().optional(), enabled: z.boolean(), accept_url: z.string().url().max(2048).nullable().optional() }).strict(), req);
     await core(req).saveAdmissionSettings(input);
   }
   return res.json({ admission_settings: await settings(req) });

@@ -58,6 +58,23 @@ export const DataTableFilter = ({
     getInitialFilters({ searchParams, filters, prefix })
   )
 
+  // Company directories may arrive after a URL filter has mounted. Keep the
+  // native chip and its searchable options in sync without remounting search.
+  useEffect(() => {
+    setActiveFilters(previous => {
+      let changed = false
+      const next = previous.map(active => {
+        const current = filters.find(filter => filter.key === active.key)
+        if (active.type !== "select" || current?.type !== "select") return active
+        const same = active.options.length === current.options.length && active.options.every((option, index) => option.label === current.options[index].label && option.value === current.options[index].value)
+        if (same) return active
+        changed = true
+        return { ...active, options: current.options }
+      })
+      return changed ? next : previous
+    })
+  }, [filters])
+
   const availableFilters = filters.filter(
     (f) => !activeFilters.find((af) => af.key === f.key)
   )
@@ -123,7 +140,7 @@ export const DataTableFilter = ({
         [removeAllFilters, removeFilter]
       )}
     >
-      <div className="max-w-2/3 flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {activeFilters.map((filter) => {
           switch (filter.type) {
             case "select":
@@ -231,6 +248,7 @@ type ClearAllFiltersProps = {
 }
 
 const ClearAllFilters = ({ filters, prefix }: ClearAllFiltersProps) => {
+  const { t } = useTranslation()
   const { removeAllFilters } = useDataTableFilterContext()
   const [_, setSearchParams] = useSearchParams()
 
@@ -253,12 +271,12 @@ const ClearAllFilters = ({ filters, prefix }: ClearAllFiltersProps) => {
       type="button"
       onClick={handleRemoveAll}
       className={clx(
-        "txt-compact-small-plus rounded-md px-2 py-1 text-ui-fg-muted transition-fg",
+        "txt-compact-small-plus shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-ui-fg-muted transition-fg",
         "hover:text-ui-fg-subtle",
         "focus-visible:shadow-borders-focus"
       )}
     >
-      Clear all
+      {t("actions.clearAll")}
     </button>
   )
 }

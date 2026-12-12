@@ -10,6 +10,7 @@ const tokenHash = (token: string) => createHash("sha256").update(token).digest("
 export default async function ({ container }: any) {
   assert(readFileSync("/proc/self/cgroup", "utf8").includes("factory-jobs.slice"));
   assert.equal(process.env.MANTA_ADMISSION_TEST, "1");
+  const sourceCommit=process.env.QA_BACKEND_SOURCE;assert.match(sourceCommit??"",/^[a-f0-9]{40}$/, "QA_BACKEND_SOURCE must identify the exact installed candidate before fixture writes");
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
   assert.equal((await db.raw("select current_database() as name")).rows[0].name, "medusa_admission_test");
   const require = createRequire(path.join(process.cwd(), "package.json"));
@@ -22,18 +23,21 @@ export default async function ({ container }: any) {
   };
   await svc.saveAdmissionSettings({ registration_mode: "review", invitations_enabled: true, enabled: false, accept_url: "https://shop.example.test/accept" });
   const company = await svc.createCompanyWithBilling({ name: `Claim ${key}`, slug: `claim-${key}`, currency_code: "eur" });
-  const [guest] = await customers.createCustomers([{ email: `guest-claim-${key}@example.test` }]);
+  const [guest] = await customers.createCustomers([{ email: `guest-claim-${key}@example.test`, first_name:"Historical", last_name:"Guest", metadata:{historical_reference:"preserved"} }]);
   const identity = await auth.createAuthIdentities({ provider_identities: [{ provider: "emailpass", entity_id: guest.email }] });
   const invitation = await svc.issueCompanyInvitation(company.id, guest.email, "synthetic-global-user", 72);
   const input = { token_hash: tokenHash(invitation.token), auth_identity_id: identity.id, auth_provider: "emailpass" };
   const results = await Promise.allSettled([claimCompanyInvitationWorkflow(container).run({ input }), claimCompanyInvitationWorkflow(container).run({ input })]);
   assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
-  assert.equal((await customers.listCustomers({ email: guest.email })).length, 1);
-  assert.equal((await customers.retrieveCustomer(guest.id)).has_account, true);
-  assert.equal((await auth.retrieveAuthIdentity(identity.id)).app_metadata.customer_id, guest.id);
+  assert.equal((await customers.listCustomers({ email: guest.email })).length, 2);
+  const originalGuest=await customers.retrieveCustomer(guest.id);
+  assert.equal(originalGuest.has_account,false);assert.equal(originalGuest.first_name,"Historical");assert.equal(originalGuest.last_name,"Guest");assert.equal(originalGuest.metadata.historical_reference,"preserved");
+  const boundId=(await auth.retrieveAuthIdentity(identity.id)).app_metadata.customer_id;
+  assert.notEqual(boundId,guest.id);assert.equal((await customers.retrieveCustomer(boundId)).has_account,true);
+  assert.equal((await svc.listBuyers({company_id:company.id,customer_id:boundId})).length,0);
   assert.equal((await svc.retrieveCompanyInvitation(invitation.invitation.id)).status, "pending");
   assert.equal((await svc.listBuyers({ company_id: company.id, customer_id: guest.id })).length, 0);
-  record("concurrent_guest_claim_reuses_customer_once_without_grant_or_token_consumption");
+  record("concurrent_claim_creates_distinct_account_preserves_guest_and_has_no_membership");
   const newEmail = `new-claim-${key}@example.test`;
   const newIdentity = await auth.createAuthIdentities({ provider_identities: [{ provider: "emailpass", entity_id: newEmail }] });
   const newInvitation = await svc.issueCompanyInvitation(company.id, newEmail, "synthetic-global-user", 72);
@@ -46,12 +50,15 @@ export default async function ({ container }: any) {
   const previousBuyer = await svc.grantBuyer(company.id, preGranted.id, { actor: { type: "user", id: "synthetic-global-user" }, origin: "admin" });
   const preGrantedIdentity = await auth.createAuthIdentities({ provider_identities: [{ provider: "emailpass", entity_id: preGranted.email }] });
   const preGrantedInvitation = await svc.issueCompanyInvitation(company.id, preGranted.email, "synthetic-global-user", 72);
-  await claimCompanyInvitationWorkflow(container).run({ input: { token_hash: tokenHash(preGrantedInvitation.token), auth_identity_id: preGrantedIdentity.id, auth_provider: "emailpass" } });
+  const {result:claimedPreGranted}=await claimCompanyInvitationWorkflow(container).run({ input: { token_hash: tokenHash(preGrantedInvitation.token), auth_identity_id: preGrantedIdentity.id, auth_provider: "emailpass" } });
   const sameBuyer = await svc.listBuyers({ company_id: company.id, customer_id: preGranted.id });
   assert.equal(sameBuyer.length, 1); assert.equal(sameBuyer[0].id, previousBuyer.id); assert.equal(sameBuyer[0].active, true);
   assert.equal((await svc.retrieveCompanyInvitation(preGrantedInvitation.invitation.id)).status, "pending");
-  record("claim_preserves_same_pregranted_buyer_without_creating_or_reactivating_membership");
-  // Native auth metadata failure after guest activation must roll the flag back.
+  assert.notEqual(claimedPreGranted.customer.id,preGranted.id);
+  assert.equal((await svc.listBuyers({company_id:company.id,customer_id:claimedPreGranted.customer.id})).length,0);
+  assert.equal((await customers.retrieveCustomer(preGranted.id)).has_account,false);
+  record("claim_preserves_historical_guest_membership_without_associating_new_native_account");
+  // Native auth metadata failure removes only the newly created account.
   const [faultGuest] = await customers.createCustomers([{ email: `fault-claim-${key}@example.test` }]);
   const faultIdentity = await auth.createAuthIdentities({ provider_identities: [{ provider: "emailpass", entity_id: faultGuest.email }] });
   const faultInvitation = await svc.issueCompanyInvitation(company.id, faultGuest.email, "synthetic-global-user", 72);
@@ -64,7 +71,8 @@ export default async function ({ container }: any) {
     assert.equal((await customers.retrieveCustomer(faultGuest.id)).has_account, false);
     assert.equal((await auth.retrieveAuthIdentity(faultIdentity.id)).app_metadata?.customer_id, undefined);
     assert.equal((await svc.retrieveCompanyInvitation(faultInvitation.invitation.id)).status, "pending");
-    record("native_auth_metadata_fault_compensates_guest_flag_and_preserves_invitation");
+    assert.equal((await customers.listCustomers({email:faultGuest.email})).length,1);
+    record("native_auth_metadata_fault_removes_new_account_and_preserves_guest_and_invitation");
   } finally {
     try { await db.raw(`drop trigger if exists "${trigger}" on auth_identity`); }
     finally { await db.raw(`drop function if exists "${fn}"()`); }
@@ -81,7 +89,7 @@ export default async function ({ container }: any) {
       update auth_identity set app_metadata = jsonb_set(app_metadata, '{customer_id}', to_jsonb('${otherCustomer.id}'::text)) || '{"concurrent_note":"preserved"}'::jsonb where id = NEW.id;
       return NEW;
     end $$`);
-    await db.raw(`create trigger "${raceTrigger}" after update on auth_identity for each row when (NEW.id = '${raceIdentity.id}' and NEW.app_metadata->>'customer_id' = '${raceGuest.id}') execute function "${raceFn}"()`);
+    await db.raw(`create trigger "${raceTrigger}" after update on auth_identity for each row when (NEW.id = '${raceIdentity.id}' and NEW.app_metadata->>'customer_id' is not null and NEW.app_metadata->>'customer_id' <> '${otherCustomer.id}') execute function "${raceFn}"()`);
     await assert.rejects(claimCompanyInvitationWorkflow(container).run({ input: { token_hash: tokenHash(raceInvitation.token), auth_identity_id: raceIdentity.id, auth_provider: "emailpass" } }));
     const afterRace = await auth.retrieveAuthIdentity(raceIdentity.id);
     assert.equal(afterRace.app_metadata.customer_id, otherCustomer.id);
@@ -120,25 +128,25 @@ export default async function ({ container }: any) {
       assert.equal(observed.length, 1, "The late fault must follow a committed native Customer binding");
       const customerId = observed[0].customer_id;
       assert.match(customerId, /^cus_[A-Za-z0-9_-]+$/);
-      if (existing) assert.equal(customerId, existing.id);
+      if (existing) assert.notEqual(customerId, existing.id);
       const physicalIdentity = (await db.raw("select app_metadata from auth_identity where id = ?", [lateIdentity.id])).rows[0];
       assert.equal(Object.prototype.hasOwnProperty.call(physicalIdentity.app_metadata ?? {}, "customer_id"), false, "Native compensation must physically remove customer_id, not merge it back or set null");
       assert.equal(physicalIdentity.app_metadata.fixture_note, "preserved");
       const publicIdentity = await auth.retrieveAuthIdentity(lateIdentity.id);
       assert.equal(Object.prototype.hasOwnProperty.call(publicIdentity.app_metadata ?? {}, "customer_id"), false);
       const physicalCustomer = (await db.raw("select id, has_account, deleted_at from customer where id = ?", [customerId])).rows;
-      if (kind === "guest") { assert.equal(physicalCustomer.length, 1); assert.equal(physicalCustomer[0].has_account, false); assert.equal(physicalCustomer[0].deleted_at, null); }
-      else assert.equal(physicalCustomer.length, 0, "A newly created native Customer must be physically removed after the parent late fault");
+      assert.equal(physicalCustomer.length,0,"Only the newly created native account is removed after the parent late fault");
+      if(existing){const kept=await customers.retrieveCustomer(existing.id);assert.equal(kept.has_account,false);assert.equal(kept.email,email);}
       assert.equal((await svc.retrieveCompanyInvitation(lateInvitation.invitation.id)).status, "pending");
       assert.equal((await svc.listBuyers({ company_id: company.id, customer_id: customerId })).length, 0);
-      lateOwnershipProofs.push({ kind, native_binding_committed_before_failure: true, physical_customer_id_key_absent: true, unrelated_metadata_preserved: true, original_guest_flag_restored: kind === "guest", new_customer_physically_removed: kind === "new", invitation_pending: true, buyer_created_or_reactivated: false });
-      record(`native_${kind}_late_parent_fault_physically_removes_owned_auth_key_and_restores_customer`);
+      lateOwnershipProofs.push({ kind, native_binding_committed_before_failure: true, physical_customer_id_key_absent: true, unrelated_metadata_preserved: true, original_guest_unchanged: kind === "guest", new_customer_physically_removed: true, invitation_pending: true, buyer_created_or_reactivated: false });
+      record(`native_${kind}_late_parent_fault_removes_new_account_and_preserves_guest`);
     } finally {
       try { await db.raw(`drop trigger if exists "${trigger}" on auth_identity`); }
       finally { try { await db.raw(`drop function if exists "${fn}"()`); } finally { await db.raw(`drop table if exists "${probe}"`); } }
       await svc.updateCompany(company.id, { status: "active" });
     }
   }
-  if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(path.join(path.dirname(process.env.INVITATION_CLAIM_RECEIPT), "INVITATION_CLAIM_LATE_OWNERSHIP.json"), JSON.stringify({ status: "passed", build_commit: "9bf1dd7b710828ed25e3f035b9776b70b8602366", scope: "Private test-only extension of the committed 9bf fixture; installed Core archive unchanged", proofs: lateOwnershipProofs }, null, 2));
-  if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(process.env.INVITATION_CLAIM_RECEIPT, JSON.stringify({ status: "passed", checks, scope: "Native Auth/Customer/workflows/PostgreSQL; synthetic identities, no HTTP JWT or password authentication and no email sent" }, null, 2));
+  if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(path.join(path.dirname(process.env.INVITATION_CLAIM_RECEIPT), "INVITATION_CLAIM_LATE_OWNERSHIP.json"), JSON.stringify({ status: "passed", build_commit: sourceCommit, scope: "Actual installed candidate: distinct native account, untouched same-email Guest, owned binding and newly created account compensation", proofs: lateOwnershipProofs }, null, 2));
+  if (process.env.INVITATION_CLAIM_RECEIPT) writeFileSync(process.env.INVITATION_CLAIM_RECEIPT, JSON.stringify({ status: "passed", source_commit: sourceCommit, checks, scope: "Native Auth/Customer/workflows/PostgreSQL; synthetic identities, no HTTP JWT or password authentication and no email sent" }, null, 2));
 }

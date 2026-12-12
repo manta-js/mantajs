@@ -1,4 +1,4 @@
-import { enrichSalesContext, withSalesFilter } from "../../../../sales-scope";
+import { assertSalesCompany, enrichSalesContext, withSalesFilter } from "../../../../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError } from "@medusajs/framework/utils";
 import { raw } from "@medusajs/framework/mikro-orm/core";
@@ -14,8 +14,29 @@ const groupInput = z
   })
   .strict();
 
+const groupDateRange = z.object({
+  $gte: z.string().datetime({ offset: true }).optional(),
+  $lte: z.string().datetime({ offset: true }).optional(),
+}).strict().refine(value => !value.$gte || !value.$lte || Date.parse(value.$gte) <= Date.parse(value.$lte), "Date range start must precede its end");
+const groupDateFilters = z.object({ created_at: groupDateRange.optional(), updated_at: groupDateRange.optional() }).strict();
+
 export async function listGroups(req: MedusaRequest, res: MedusaResponse) {
   const { limit, offset } = pagination(req.query);
+  const { company_id } = body(
+    z.object({ company_id: z.string().trim().min(1).max(255).optional() }).strict(),
+    { body: { company_id: req.query.company_id } } as MedusaRequest,
+  );
+  const dates = body(groupDateFilters, { body: { created_at: req.query.created_at, updated_at: req.query.updated_at } } as MedusaRequest);
+  if (company_id) await assertSalesCompany(req.scope, company_id);
+  const membership = company_id ? raw(
+    alias => `exists (
+      select 1 from b2b_company_group_membership membership
+      where membership.company_group_id = ${alias}.id
+        and membership.company_id = ?
+        and membership.deleted_at is null
+    )`,
+    [company_id],
+  ) : undefined;
   const search = String(req.query.q || "").trim();
   const requestedOrder = String(req.query.order || "-created_at");
   const field = requestedOrder.replace(/^-/, "");
@@ -29,7 +50,12 @@ export async function listGroups(req: MedusaRequest, res: MedusaResponse) {
   ).listAndCountCompanyGroups(
     withSalesFilter(
       req.scope,
-      search ? { name: { $ilike: `%${search}%` } } : {},
+      {
+        ...(dates.created_at && Object.keys(dates.created_at).length ? { created_at: dates.created_at } : {}),
+        ...(dates.updated_at && Object.keys(dates.updated_at).length ? { updated_at: dates.updated_at } : {}),
+        ...(search ? { name: { $ilike: `%${search}%` } } : {}),
+        ...(membership ? { [membership.toString()]: [] } : {}),
+      },
       "group",
     ),
     {

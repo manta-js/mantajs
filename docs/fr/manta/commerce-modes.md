@@ -24,7 +24,7 @@ La présentation de la boutique, la politique de commerce backend et le rattache
 <a id="settings"></a>
 ## Où se trouvent les politiques
 
-Le déploiement Manta fourni choisit son profil de boutique. Dans l’Admin, la page **Settings → Company commerce** de Core conserve le mode backend : `mixed` ou `b2b_only`. Ce réglage contrôle les accès Store et informe la présentation Admin. Dashboard est facultatif. L’opérateur de l’application aligne le profil de boutique avec la politique backend.
+Le déploiement Manta fourni choisit son profil de boutique. Dans l’Admin, la page **Settings → Commerce** de Core conserve le mode backend : `mixed` ou `b2b_only`. Ce réglage contrôle les accès Store et informe la présentation Admin. Dashboard est facultatif. L’opérateur de l’application aligne le profil de boutique avec la politique backend.
 
 Les trois profils Manta ne sont pas trois valeurs du réglage de commerce Core. B2C est un profil de boutique ; la politique persistante Core a deux valeurs. Modifier la navigation seule ne peut accorder d’accès entreprise.
 

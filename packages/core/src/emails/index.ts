@@ -1,6 +1,6 @@
 import { MedusaError } from "@medusajs/framework/utils";
 import { createElement as h, type ReactElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { render } from "@react-email/render";
 
 const subject = (value: string) => value.replace(/[\r\n\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 250);
 function layout(title: string, children: ReactElement[]) {
@@ -20,8 +20,18 @@ export function CompanyInvitationEmail({ companyName, invitationUrl, expiresAt }
     h("p", { key: "ignore" }, "If you did not expect this invitation, you can ignore this email."),
   ]);
 }
+export function MemberAddedEmail({ companyName, customerName }: { companyName: string; customerName: string }) {
+  return layout("Company access added", [
+    h("p", { key: "greeting" }, customerName ? `Hello ${customerName},` : "Hello,"),
+    h("p", { key: "notice" }, `An administrator has added your account to ${companyName}. Your access is already active.`),
+    h("p", { key: "help" }, "If you did not expect this change, contact the merchant."),
+  ]);
+}
 export async function invitationEmailContent(input: Parameters<typeof CompanyInvitationEmail>[0]) {
-  return { subject: subject(`Invitation to join ${input.companyName}`), html: "<!DOCTYPE html>" + renderToStaticMarkup(h(CompanyInvitationEmail, input)) };
+  return { subject: subject(`Invitation to join ${input.companyName}`), html: await render(h(CompanyInvitationEmail, input)) };
+}
+export async function memberAddedEmailContent(input: Parameters<typeof MemberAddedEmail>[0]) {
+  return { subject: subject(`Company access added: ${input.companyName}`), html: await render(h(MemberAddedEmail, input)) };
 }
 
 /** Optional verified Cloud sender; omission preserves Cloud's organization sender. */

@@ -30,6 +30,7 @@ export const CORE_LAYOUTS: LayoutDefinition[] = [
     id: CORE_LAYOUT_IDS.SETTINGS_SIDEBAR,
     sections: [
       { id: "general", ordering: "list" },
+      { id: "b2b", ordering: "list" },
       { id: "developer", ordering: "list" },
       { id: "myAccount", ordering: "list" },
       { id: "extensions", ordering: "list" },

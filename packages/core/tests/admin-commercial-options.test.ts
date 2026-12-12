@@ -4,6 +4,16 @@ import assert from "node:assert/strict";
 import middlewares from "../src/api/middlewares";
 const routes = (middlewares as any).routes as any[];
 
+test("audience DTO and validation keep explicit native offer policies", () => {
+  for (const [path, resource] of [["price-lists", "price_list"], ["promotions", "promotion"]]) {
+    for (const [suffix, method, operation] of [["audience", "GET", "read"], ["audience", "POST", "update"], ["audience/validate", "POST", "update"]]) {
+      const contract = routes.find(route => route.matcher === `/admin/b2b/${path}/:id/${suffix}` && route.methods?.includes(method));
+      assert.ok(contract, `${method} ${path}/${suffix}`);
+      assert.ok(contract.middlewares.some((guard: any) => guard.policies?.some((policy: any) => policy.resource === resource && policy.operation === operation)));
+    }
+  }
+});
+
 test("B2B commercial option endpoints receive native validators and policy checks", () => {
   for (const suffix of ["rule-attribute-options/:rule_type", "rule-value-options/:rule_type/:rule_attribute_id"]) {
     const matches = routes.filter((route: any) => route.matcher === `/admin/b2b/promotions/${suffix}`);
@@ -25,6 +35,22 @@ test("B2B price lists reject personal Customer group criteria instead of silentl
 test("B2B promotions reject personal Customer group criteria", async () => {
   const request = { validatedBody: { rules: [{ attribute: "customer.groups.id", operator: "in", values: ["cusgroup_personal"] }] }, body: {}, params: {}, scope: {} } as any;
   await assert.rejects(() => b2bPromotionRules(request, {} as any, () => undefined), /company groups/i);
+});
+test("B2B promotion batches still reject creating or updating legacy personal group conditions", async () => {
+  for (const mutation of ["create", "update"]) {
+    const req = { originalUrl: "/admin/b2b/promotions/promo/rules/batch", validatedBody: { [mutation]: [{ id: "legacy", attribute: "customer.groups.id", operator: "in", values: ["personal"] }] } } as any;
+    await assert.rejects(guardPromotionRuleBatch(req, {} as any, () => undefined), /Use Company groups/);
+  }
+});
+test("explicit legacy group deletion retains exclusive-rule ownership checks", async () => {
+  const req = { originalUrl: "/admin/b2b/promotions/promo/rules/batch", params: { id: "promo" }, validatedBody: { delete: ["legacy"] }, scope: {
+    resolve: () => ({ graph: async ({ entity }: any) => ({ data: entity === "promotion" ? [{ id: "promo", rules: [{ id: "legacy", attribute: "customer.groups.id" }] }] : [{ id: "legacy", attribute: "customer.groups.id", promotions: [{ id: "promo" }], method_target_rules: [], method_buy_rules: [] }] }) }),
+  } } as any;
+  let allowed = false;
+  await guardPromotionRuleBatch(req, {} as any, () => { allowed = true; });
+  assert.equal(allowed, true);
+  req.scope.resolve = () => ({ graph: async ({ entity }: any) => ({ data: entity === "promotion" ? [{ id: "promo", rules: [{ id: "legacy", attribute: "customer.groups.id" }] }] : [{ id: "legacy", attribute: "customer.groups.id", promotions: [{ id: "promo" }, { id: "other" }], method_target_rules: [], method_buy_rules: [] }] }) });
+  await assert.rejects(guardPromotionRuleBatch(req, {} as any, () => undefined), /Shared rules cannot/);
 });
 
 import { GET as attributes } from "../src/api/admin/b2b/promotions/rule-attribute-options/[rule_type]/route";
@@ -369,3 +395,24 @@ for (const prefix of ["/admin/promotions", "/admin/b2b/promotions"]) {
     }
   });
 }
+
+for (const [name, response, body] of [
+  ["campaign", campaignResponse("b2b"), {campaign:{promotions:[{id:"promotion"}]}}],
+  ["promotion", promotionResponse("b2b"), {promotion:{campaign:{id:"campaign"}}}],
+] as const) test(`${name} response forwards an asynchronous scope failure before sending JSON`,async()=>{
+  const failure = new Error("Context query failed")
+  let queryCount=0,jsonCount=0,errorCount=0,nextCount=0,settle!:()=>void
+  const complete = new Promise<void>(resolve=>{settle=resolve})
+  const req={scope:{resolve:()=>({graph:async()=>{queryCount++;throw failure}})}} as any
+  const res={headersSent:false,json:(value:any)=>{jsonCount++;res.headersSent=true;return value}} as any
+  response(req,res,(error?:unknown)=>{
+    if(!error){nextCount++;return}
+    errorCount++;assert.equal(error,failure);assert.equal(res.headersSent,false)
+    res.json({message:"Context unavailable"});settle()
+  })
+  assert.equal(nextCount,1)
+  res.json(body)
+  assert.equal(jsonCount,0,"the original success body is not sent before scope validation")
+  await complete
+  assert.equal(errorCount,1);assert.equal(queryCount,1);assert.equal(jsonCount,1)
+})

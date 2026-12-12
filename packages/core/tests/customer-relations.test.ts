@@ -109,7 +109,7 @@ function database() {
                 listBuyers: async () => [],
                 listCompanies: async () => [],
               }
-            : { graph },
+            : { graph, raw: async () => ({ rows: [] }) },
     } as any,
   };
 }
@@ -250,6 +250,7 @@ test("customer lists keep native count and pagination with scoped orders", async
   // The Buyer segment is a SQL predicate on the customer query.
   const args = buyerDb.remote[0].__value.customers.__args;
   assert.match(rawSql(args.filters), /b2b_buyer/);
+  assert.doesNotMatch(rawSql(args.filters), /buyer\.active = true/);
 });
 
 test("customer detail answers native 404 and scoped orders", async () => {
@@ -438,3 +439,22 @@ for (const batchSize of [1, 2, 100]) {
     assert.ok(pageLengths.every((length) => length <= Math.min(batchSize, 100)));
   });
 }
+
+test("Buyer history preserves native account filtering before count and pagination", async () => {
+  const rows = [
+    { id: "registered", email: "registered@example.test", has_account: true, active: true },
+    { id: "guest", email: "guest@example.test", has_account: false, active: true },
+    { id: "inactive", email: "inactive@example.test", has_account: false, active: false },
+  ];
+  let args: any;
+  const scope: any = { resolve: (key: string) => key === "remoteQuery" ? async (query: any) => {
+    args = query.__value.customers.__args;
+    assert.doesNotMatch(rawSql(args.filters), /buyer\.active = true/);
+    const active = rows.filter(row => row.has_account === args.filters.has_account);
+    return { rows: active.slice(args.skip, args.skip + args.take).map(({ active: _, ...customer }) => customer), metadata: { count: active.length, skip: args.skip, take: args.take } };
+  } : { listBuyers: async () => [], listCompanies: async () => [], raw: async () => ({ rows: [] }) } };
+  const result = await call(listCustomers(buyerSegment), { scope, filterableFields: { has_account: false }, queryConfig: { fields: ["id", "email", "has_account"], pagination: { skip: 0, take: 1 } } });
+  assert.equal(args.filters.has_account, false);
+  assert.equal(result.body.count, 2); assert.equal(result.body.offset, 0);
+  assert.deepEqual(result.body.customers, [{ id: "guest", email: "guest@example.test", has_account: false, b2b_companies: [] }]);
+});

@@ -1,3 +1,4 @@
+import { persistCartAction } from "../../lib/cart-action-audit";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { prepareSalesOrder, salesCapability } from "../../sales-scope";
 import { checkoutActor } from "../../lib/checkout-actor";
@@ -58,7 +59,7 @@ refreshCartItemsWorkflow.hooks.setPricingContext(
 );
 createOrderWorkflow.hooks.setPricingContext(priceHook);
 createCartWorkflow.hooks.cartCreated(
-  async ({ cart, additional_data }: any, { container }: any) => {
+  async ({ cart, additional_data }: any, { container, idempotencyKey }: any) => {
     const ctx = additional_data?.b2b;
     if (!ctx) return;
     await requireCompany(container, ctx.company_id, ctx.customer_id);
@@ -68,13 +69,19 @@ createCartWorkflow.hooks.cartCreated(
       customer_id: ctx.customer_id,
       origin: "store",
     });
-    return new StepResponse(
-      undefined,
-      attached.created ? attached.context.id : undefined,
-    );
+    let activityId: string | null;
+    try {
+      activityId = await persistCartAction(container, { cart_id: cart.id, company_id: ctx.company_id, customer_id: ctx.customer_id, action: "created" }, idempotencyKey);
+    } catch (error) {
+      if (attached.created) await core(container).deleteCartContexts(attached.context.id);
+      throw error;
+    }
+    return new StepResponse(undefined, { contextId: attached.created ? attached.context.id : undefined, activityId });
   },
-  async (id: string | undefined, { container }: any) => {
-    if (id) await core(container).deleteCartContexts(id);
+  async (snapshot: { contextId?: string; activityId?: string | null } | string | undefined, { container }: any) => {
+    if (typeof snapshot === "string") { await core(container).deleteCartContexts(snapshot); return; }
+    if (snapshot?.activityId) await core(container).deleteCartActivities(snapshot.activityId);
+    if (snapshot?.contextId) await core(container).deleteCartContexts(snapshot.contextId);
   },
 );
 completeCartWorkflow.hooks.validate(

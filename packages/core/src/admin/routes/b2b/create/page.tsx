@@ -1,3 +1,7 @@
+import { KeyboundForm } from "@medusajs/dashboard/components";
+import { useUnsavedForm } from "../../../components/unsaved-form";
+import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
+import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { useSalesPortfolio } from "../../../lib/sales-portfolio";
 import {
   FocusModal,
@@ -19,6 +23,7 @@ import { api } from "../../../lib/api";
 import { CurrencySelect } from "../../../components/currency-select";
 
 const CreateCompany = () => {
+  useCoreLocale();
   const navigate = useNavigate();
   const portfolio = useSalesPortfolio();
   const [name, setName] = useState(""),
@@ -29,17 +34,18 @@ const CreateCompany = () => {
   const [address, setAddress] = useState(blankAddress("", "Billing"));
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const close = () => {
-    if (!busy) navigate("/b2b/companies");
-  };
+  const dirty = Boolean(name || vatNumber || slug || Object.entries(address).some(([key, value]) => !["label"].includes(key) && value));
+  const unsaved = useUnsavedForm(dirty, busy);
+  const close = async () => { if (await unsaved.confirmClose()) navigate("/b2b/companies"); };
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     const validation = !name.trim()
-      ? "Enter the company name."
+      ? coreLabel("Enter the company name.")
       : !/^[a-z0-9][a-z0-9-]{0,99}$/.test(slug)
-        ? "Use lowercase letters, numbers and hyphens for the identifier."
+        ? coreLabel("Use lowercase letters, numbers and hyphens for the identifier.")
         : !currency
-          ? "Select a currency."
+          ? coreLabel("Select a currency.")
           : addressError(address);
     if (validation) {
       setError(validation);
@@ -59,7 +65,8 @@ const CreateCompany = () => {
           label: "Billing",
         },
       });
-      toast.success("Company created");
+      toast.success(coreLabel("Company created"));
+      unsaved.markSaved();
       navigate(`/b2b/companies/${result.company.id}`, { replace: true });
     } catch (value) {
       setError((value as Error).message);
@@ -71,36 +78,30 @@ const CreateCompany = () => {
     <FocusModal
       open
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) void close();
       }}
     >
       <FocusModal.Content>
-        <form
+        {unsaved.guard}
+        <KeyboundForm
           onSubmit={submit}
           className="flex h-full flex-col overflow-hidden"
           noValidate
         >
           <FocusModal.Header>
             <FocusModal.Title asChild>
-              <span className="sr-only">Create company</span>
+              <span className="sr-only">{coreLabel("Create company")}</span>
             </FocusModal.Title>
-            <FocusModal.Description className="sr-only">
-              Create a company and its billing address.
-            </FocusModal.Description>
+            <FocusModal.Description className="sr-only">{coreLabel("Create a company and its billing address.")}</FocusModal.Description>
           </FocusModal.Header>
           <FocusModal.Body className="flex flex-1 flex-col items-center overflow-y-auto px-6 py-16">
-            <div className="flex w-full max-w-[720px] flex-col gap-y-8">
+            <fieldset disabled={busy} className="flex w-full max-w-[720px] flex-col gap-y-8">
               <div>
-                <Heading>Create company</Heading>
-                <Text size="small" className="text-ui-fg-subtle">
-                  Add the company details and its billing address. Employees and
-                  shipping addresses can be added afterwards.
-                </Text>
+                <Heading>{coreLabel("Create company")}</Heading>
+                <Text size="small" className="text-ui-fg-subtle">{coreLabel("Add the company details and its billing address. Employees and shipping addresses can be added afterwards.")}</Text>
               </div>
               {portfolio.context?.profile?.active && (
-                <Text size="small" className="text-ui-fg-subtle">
-                  This company will be added to your portfolio.
-                </Text>
+                <Text size="small" className="text-ui-fg-subtle">{coreLabel("This company will be added to your portfolio.")}</Text>
               )}
               {error && (
                 <Text role="alert" size="small" className="text-ui-fg-error">
@@ -108,10 +109,10 @@ const CreateCompany = () => {
                 </Text>
               )}
               <section className="flex flex-col gap-y-4">
-                <Heading level="h2">Company details</Heading>
+                <Heading level="h2">{coreLabel("Company details")}</Heading>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="flex flex-col gap-y-2">
-                    <Label htmlFor="company-name">Company name</Label>
+                    <Label htmlFor="company-name">{coreLabel("Company name")}</Label>
                     <Input
                       id="company-name"
                       autoFocus
@@ -133,7 +134,7 @@ const CreateCompany = () => {
                     />
                   </div>
                   <div className="flex flex-col gap-y-2">
-                    <Label htmlFor="company-slug">Identifier</Label>
+                    <Label htmlFor="company-slug">{coreLabel("Identifier")}</Label>
                     <Input
                       id="company-slug"
                       value={slug}
@@ -142,9 +143,7 @@ const CreateCompany = () => {
                         setSlug(event.target.value);
                       }}
                     />
-                    <Text size="xsmall" className="text-ui-fg-subtle">
-                      A unique identifier, such as atelier-rivage.
-                    </Text>
+                    <Text size="xsmall" className="text-ui-fg-subtle">{coreLabel("A unique identifier, such as atelier-rivage.")}</Text>
                   </div>
                   <CurrencySelect
                     value={currency}
@@ -153,7 +152,7 @@ const CreateCompany = () => {
                     disabled={busy}
                   />
                   <div className="flex flex-col gap-y-2">
-                    <Label htmlFor="company-vat-number">VAT number (optional)</Label>
+                    <Label htmlFor="company-vat-number">{coreLabel("VAT number (optional)")}</Label>
                     <Input
                       id="company-vat-number"
                       value={vatNumber}
@@ -166,10 +165,8 @@ const CreateCompany = () => {
               </section>
               <section className="flex flex-col gap-y-4">
                 <div>
-                  <Heading level="h2">Billing address</Heading>
-                  <Text size="small" className="text-ui-fg-subtle">
-                    One billing address per company.
-                  </Text>
+                  <Heading level="h2">{coreLabel("Billing address")}</Heading>
+                  <Text size="small" className="text-ui-fg-subtle">{coreLabel("One billing address per company.")}</Text>
                 </div>
                 <AddressForm
                   value={address}
@@ -178,7 +175,7 @@ const CreateCompany = () => {
                   prefix="billing"
                 />
               </section>
-            </div>
+            </fieldset>
           </FocusModal.Body>
           <FocusModal.Footer>
             <Button
@@ -188,20 +185,21 @@ const CreateCompany = () => {
               disabled={busy}
               type="button"
             >
-              Cancel
+              {coreLabel("Cancel")}
             </Button>
             <Button size="small" isLoading={busy} type="submit">
-              Create company
+              {coreLabel("Create company")}
             </Button>
           </FocusModal.Footer>
-        </form>
+        </KeyboundForm>
       </FocusModal.Content>
     </FocusModal>
   );
 };
-export default CreateCompany;
+const GuardedPage = () => <PermissionGuard permission="b2b_company:create"><CreateCompany /></PermissionGuard>;
+export default GuardedPage;
 
 export const handle = {
-  breadcrumb: () => "Create company",
-  seo: () => ({ title: "Create company" }),
+  breadcrumb: () => coreLabel("Create company"),
+  seo: () => ({ title: coreLabel("Create company") }),
 };

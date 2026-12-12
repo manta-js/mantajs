@@ -1,9 +1,4 @@
-import { adaptNativeDraftDeletion } from "./native-draft-deletion.mts";
-import { adaptNativeDraftItemsSave } from "./native-draft-items-save.mts";
-import { adaptNativeDraftPromotions } from "./native-draft-promotions.mts";
-import { adaptNativeActivityActorDisclosure } from "./native-activity-actor-disclosure.mts";
-import { adaptBoundNegotiationDraft } from "./negotiation-native-draft-adapter.mts";
-import { adaptNativeDraftEditInitiation } from "./native-draft-edit-initiation.mts";
+import { adaptCommercialDraftRuntime } from "./adapt-commercial-draft-runtime.mts";
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,21 +15,7 @@ const facades = selected === -1
   : [process.argv[selected + 1] ?? ""];
 if (facades.some((name) => !["quotation", "sales-proposals"].includes(name)))
   throw Error("--package must name quotation or sales-proposals");
-// Company owns the billing identity; bound negotiation routes intentionally
-// expose neither billing-address editing nor customer ownership transfer.
-function adaptCompanyContactMenu(source: string) {
-  const start = source.indexOf("var Header = () => {");
-  const end = source.indexOf("var ID$1 =", start);
-  const header = source.slice(start, end);
-  if (start < 0 || end < start || createHash("sha256").update(header).digest("hex") !==
-      "bdb73cc1775ba2e6b33d707d3ae058f72f37a93aa61c08bcd8501ffa86a8b44e")
-    throw Error("Native Customer actions changed; review negotiation Company routes");
-  const adapted = header.replace(
-    "const canTransfer = hasAllPermissions(TRANSFER_DRAFT_ORDER_PERMISSIONS);",
-    "const canTransfer = false;",
-  ).replace(/, \{\n\t\t\tlabel: "Edit billing address",[\s\S]*?jsx\(CurrencyDollar, \{\}\)\n\t\t\}/, "");
-  return source.slice(0, start) + adapted + source.slice(end);
-}
+
 for (const facade of facades) {
 const product = path.join(root, "packages", facade, "src/admin/shared/commerce");
 const source = path.join(
@@ -80,17 +61,7 @@ const result = await build({
       name: "scoped-negotiation-native-runtime",
       setup(builder) {
         builder.onLoad({ filter: /\/draft-source\.mjs$/ }, () => {
-          let contents = native.replace(
-            'from "@medusajs/dashboard/hooks";',
-            `from ${JSON.stringify(path.join(product, "runtime.tsx"))};`,
-          );
-          contents = adaptBoundNegotiationDraft(contents);
-          contents = adaptNativeDraftDeletion(contents);
-          contents = adaptCompanyContactMenu(contents);
-          contents = adaptNativeActivityActorDisclosure(contents);
-          contents = adaptNativeDraftEditInitiation(contents);
-          contents = adaptNativeDraftPromotions(contents);
-          contents = adaptNativeDraftItemsSave(contents, path.join(root, "packages/core/src/admin/commerce/draft-item-editor-context.tsx"));
+          const contents = adaptCommercialDraftRuntime(native, path.join(product, "runtime.tsx"), path.join(root, "packages/core/src/admin/commerce"));
           return { contents, loader: "js", resolveDir: path.dirname(source) };
         });
       },

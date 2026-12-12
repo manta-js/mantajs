@@ -1,3 +1,4 @@
+import { companyCustomerRelation } from "./company-customer-relation";
 import { currentSalesScope, withSalesFilter } from "../sales-scope";
 import type {
   MedusaRequest,
@@ -145,31 +146,34 @@ export async function restrictNativeDraftOrderList(
   return next();
 }
 
-const buyerLink = (alias: string) => `exists (
+const buyerLink = (alias: string, activeOnly = false) => `exists (
       select 1 from b2b_buyer buyer
-      where buyer.customer_id = ${alias}.id and buyer.deleted_at is null
+      where buyer.customer_id = ${alias}.id and buyer.deleted_at is null${activeOnly ? " and buyer.active = true" : ""}
     )`;
 
-/**
- * B2C customer: no Buyer link, or at least one personal (non-Company) order.
- * Create at the database call boundary; never persist the raw key.
- */
+/** B2C directory: no Company association, including pending invitations and
+ * revoked memberships. Personal Orders do not put a Buyer back in this list. */
 export function b2bCustomerFilter() {
-  const predicate = raw(
-    (alias) => `(not ${buyerLink(alias)} or exists (
-      select 1 from "order" personal_order
-      where personal_order.customer_id = ${alias}.id
-        and personal_order.deleted_at is null
-        and personal_order.is_draft_order = false
-        and not ${companyOriginOrder("personal_order")}
-    ))`,
-  );
+  const predicate = raw(alias => `not ${companyCustomerRelation(alias).sql}`);
   return { [predicate.toString()]: [] };
 }
 
-/** Customer linked to at least one Company, whatever the link state. */
-export function buyerCustomerFilter() {
-  const predicate = raw((alias) => buyerLink(alias));
+/** A native personal Order may still open its own Customer detail. Directory
+ * exclusivity does not turn a valid personal Order's native Customer link into404.
+ * Its expanded Orders remain B2C-scoped; Company relations stay in Buyer views. */
+function personalCustomerResourceFilter() {
+  const predicate = raw(alias => `(not ${buyerLink(alias, true)} or exists (
+    select 1 from "order" personal_order where personal_order.customer_id = ${alias}.id
+      and personal_order.deleted_at is null and personal_order.is_draft_order = false
+      and not ${companyOriginOrder("personal_order")}
+  ))`);
+  return { [predicate.toString()]: [] };
+}
+
+/** Directory/history reads include invitations and inactive memberships. Active
+ * access checks continue to use requireCompany or an explicit activeOnly query. */
+export function buyerCustomerFilter(activeOnly = false) {
+  const predicate = raw(alias => activeOnly ? buyerLink(alias, true) : companyCustomerRelation(alias).sql);
   return { [predicate.toString()]: [] };
 }
 
@@ -290,7 +294,7 @@ export async function guardNativeCustomerResource(
 ) {
   const id = segmentedResourceId(req.originalUrl, nativeCustomerPrefix);
   if (!id) return next();
-  if (!(await matchingCustomerIds(req.scope, id, b2bCustomerFilter())).has(id))
+  if (!(await matchingCustomerIds(req.scope, id, personalCustomerResourceFilter())).has(id))
     throw notFound(`Customer with id: ${id} was not found`);
   const addressId = customerAddressId(req.originalUrl, nativeCustomerPrefix);
   if (addressId && !(await customerOwnsAddress(req.scope, id, addressId)))

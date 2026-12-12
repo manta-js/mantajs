@@ -4074,11 +4074,16 @@
       "drafts": "Drafts",
       "buyers": "Buyers",
       "companies": "Companies",
-      "companyGroups": "Company groups"
+      "companyGroups": "Company groups",
+      "salesProposals": "Sales proposals",
+      "carts": "Carts",
+      "quotations": "Quotations",
+      "teamInvitations": "Invitations",
+      "accessRequests": "Access requests"
     },
     "orders": {
       "company": "Company",
-      "contact": "Contact"
+      "contact": "Buyer"
     },
     "drafts": {
       "create": {
@@ -4124,6 +4129,36 @@
       "companyGroups": "Company groups",
       "everyCompany": "All companies",
       "saved": "Audience saved"
+    },
+    "offers": {
+      "title": "Company availability",
+      "hint": "The offer applies to a selected Company or a member of any selected Company group. Other offer conditions still apply. Group members are hidden from Company search; existing selections remain until you remove them.",
+      "companies": "Companies",
+      "groups": "Company groups",
+      "context": "Purchase context",
+      "business": "Business purchases only",
+      "personal": "Personal purchases only",
+      "both": "Personal and business purchases",
+      "unrestricted": "No company restriction",
+      "loading": "Loading company availability…",
+      "unavailable": "Unavailable target",
+      "readOnly": "Read only. You do not have access to this directory.",
+      "limit": "{{count}} / {{limit}} selected",
+      "tooMany": "Select at most {{limit}} Companies and {{limit}} Company groups.",
+      "select": "Select {{label}}",
+      "noResults": "No results found.",
+      "retry": "Retry",
+      "companyCount_one": "{{count}} company",
+      "companyCount_other": "{{count}} companies",
+      "groupCount_one": "{{count}} company group",
+      "groupCount_other": "{{count}} company groups",
+      "legacyTitle": "Legacy Customer group condition",
+      "legacyHint": "This existing condition still applies. It is read only for business offers; remove it explicitly to stop applying it.",
+      "legacyGroupCount_one": "{{count}} existing Customer group",
+      "legacyGroupCount_other": "{{count}} existing Customer groups",
+      "legacyRemovalPending": "This condition will be removed when you save.",
+      "undoRemoval": "Undo removal",
+      "legacyPersonalHint": "This existing offer targets personal purchases. Choose a business context before changing Company availability."
     }
   }
 }

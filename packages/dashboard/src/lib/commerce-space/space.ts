@@ -340,6 +340,8 @@ export const B2B_PLUGIN_PAGES = {
   orders: `${B2B_PATH}/orders`,
   drafts: `${B2B_PATH}/draft-orders`,
   salesProposals: `${B2B_PATH}/sales-proposals`,
+  invitations: `${B2B_PATH}/invitations`,
+  admissionRequests: `${B2B_PATH}/admission-requests`,
   carts: `${B2B_PATH}/carts`,
   quoteRequests: `${B2B_PATH}/quote-requests`,
   companies: `${B2B_PATH}/companies`,
@@ -372,6 +374,7 @@ export type MenuLink = {
 
 export type MenuIcon =
   | "orders"
+  | "carts"
   | "products"
   | "inventory"
   | "customers"
@@ -444,42 +447,29 @@ function b2cLinks(routes: readonly string[]): MenuLink[] {
 }
 
 function b2bLinks(routes: readonly string[]): MenuLink[] {
-  const companyChildren: MenuLink[] = []
-  if (has(routes, B2B_PLUGIN_PAGES.buyers)) {
-    companyChildren.push({ label: "b2b.menu.buyers", to: B2B_PLUGIN_PAGES.buyers })
-  }
-  if (has(routes, B2B_PLUGIN_PAGES.companyGroups)) {
-    companyChildren.push({ label: "b2b.menu.companyGroups", to: B2B_PLUGIN_PAGES.companyGroups })
-  }
-  const [firstChild, ...otherChildren] = companyChildren
-  const companies: MenuLink | undefined = has(routes, B2B_PLUGIN_PAGES.companies)
-    ? {
-        label: "b2b.menu.companies",
-        to: B2B_PLUGIN_PAGES.companies,
-        icon: "companies",
-        items: companyChildren,
-      }
-    : firstChild && { ...firstChild, icon: "companies", items: otherChildren }
-
-  const orderLinks: MenuLink[] = []
-  if (has(routes, B2B_PLUGIN_PAGES.drafts)) {
-    orderLinks.push({ label: "b2b.menu.drafts", to: `${B2B_PATH}/draft-orders` })
-  }
-  for (const [label, to] of [
-    ["Sales proposals", B2B_PLUGIN_PAGES.salesProposals],
-    ["Carts", B2B_PLUGIN_PAGES.carts],
-    ["Quote requests", B2B_PLUGIN_PAGES.quoteRequests],
-  ]) {
-    if (has(routes, to)) orderLinks.push({ label, to })
-  }
+  const link = (label: string, to: string): MenuLink => ({ label, to })
+  // Promote registered children when a composition omits their usual parent.
+  const group = (parent: MenuLink, children: MenuLink[]): MenuLink[] =>
+    has(routes, parent.to) ? [{ ...parent, items: children }] : children
+  const available = (label: string, to: string): MenuLink[] =>
+    has(routes, to) ? [link(label, to)] : []
+  const proposalLinks = group(
+    link("b2b.menu.salesProposals", B2B_PLUGIN_PAGES.salesProposals),
+    has(routes, B2B_PLUGIN_PAGES.salesProposals) ? available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts) : []
+  )
+  const orderChildren = has(routes, B2B_PLUGIN_PAGES.salesProposals)
+    ? proposalLinks
+    : [...available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts), ...proposalLinks]
   return [
-    ...(has(routes, B2B_PLUGIN_PAGES.orders) ? [{
-      label: "orders.domain",
-      to: B2B_PLUGIN_PAGES.orders,
-      icon: "orders" as const,
-      items: orderLinks,
-    }] : orderLinks),
-    ...(companies ? [companies] : []),
+    ...group({ ...link("orders.domain", B2B_PLUGIN_PAGES.orders), icon: "orders" }, orderChildren),
+    ...group({ ...link("b2b.menu.carts", B2B_PLUGIN_PAGES.carts), icon: "carts" },
+      available("b2b.menu.quotations", B2B_PLUGIN_PAGES.quoteRequests)),
+    ...group({ ...link("b2b.menu.buyers", B2B_PLUGIN_PAGES.buyers), icon: "customers" },
+      available("b2b.menu.teamInvitations", B2B_PLUGIN_PAGES.invitations)),
+    ...group({ ...link("b2b.menu.companies", B2B_PLUGIN_PAGES.companies), icon: "companies" }, [
+      ...available("b2b.menu.accessRequests", B2B_PLUGIN_PAGES.admissionRequests),
+      ...available("b2b.menu.companyGroups", B2B_PLUGIN_PAGES.companyGroups),
+    ]),
     ...(has(routes, B2B_PLUGIN_PAGES.priceLists) ? [{
       label: "priceLists.domain",
       to: B2B_PLUGIN_PAGES.priceLists,

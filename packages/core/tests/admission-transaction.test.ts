@@ -34,10 +34,9 @@ test("invitation-only refuses intake without creating a Company, Buyer or reques
   await assert.rejects(submitAdmission(f.owner, payload, "customer", f.context));
   assert.deepEqual(f.writes, []);
 });
-test("closed issuance refuses approve, issue and retry before any business lookup or mutation", async () => {
+test("closed issuance refuses issue and retry before any business lookup or mutation", async () => {
   for (const settings of [{ invitations_enabled: false, accept_url: "https://shop.example/accept" }, { invitations_enabled: true, accept_url: null }]) {
     const f = fixture({ registration_mode: "review", enabled: false, ...settings });
-    await assert.rejects(reviewAdmission(f.owner, "pending", { decision: "approve", actor: "user" }, f.context));
     await assert.rejects(issueInvitation(f.owner, "company", "a@example.test", "user", 72, f.context));
     await assert.rejects(changeInvitation(f.owner, "invitation", "retry", f.context));
     assert.deepEqual(f.writes, []);
@@ -136,4 +135,45 @@ test("Late delivery never returns a no longer usable invitation even when its ge
     const result = await admission.recordInvitationDelivery(f.owner, row.id, row.token_hash, { delivery_status: "sent", delivery_error: "" }, true, f.context);
     assert.equal(result.applied, false, state); assert.deepEqual(f.writes, []); assert.equal(row.delivery_attempts, 2);
   }
+});
+
+function reviewFixture(companyId?: string) {
+  const f = fixture({ registration_mode: "review", invitations_enabled: false, enabled: false, accept_url: null });
+  const request = { id: "pending", customer_id: "authenticated-applicant", fingerprint: "fingerprint", payload, status: "pending" };
+  f.rows.push(request);
+  f.context.transactionManager.execute = async () => [{ id: "pending" }] as any;
+  f.owner.__container__.b2bAdmissionRequestService.update = async ([input]: any[]) => { Object.assign(request, input); return [request]; };
+  f.owner.createCompanyWithBilling_ = async () => { f.writes.push("company-created"); return { id: "company" }; };
+  f.owner.grantBuyer = async (company: string, customer: string, context: any) => {
+    f.writes.push({ company, customer, context });
+    return { id: "buyer", company_id: company, customer_id: customer, active: true };
+  };
+  return { ...f, request, input: { decision: "approve", actor: "merchant", ...(companyId ? { company_id: companyId } : {}) } };
+}
+for (const existing of [false, true]) {
+  test(`review approval activates the recorded applicant ${existing ? "in an explicit existing Company" : "in a new Company"} without invitation settings or email`, async () => {
+    const f = reviewFixture(existing ? "company" : undefined);
+    // Contact email is presentation data, never the membership identity.
+    f.request.payload = { ...payload, contact: { ...payload.contact, email: "different@example.test" } };
+    const result = await reviewAdmission(f.owner, "pending", f.input, f.context);
+    assert.equal(result.admission_request.status, "approved");
+    assert.equal(result.buyer.customer_id, "authenticated-applicant");
+    assert.equal(result.buyer.active, true);
+    assert.equal("invitation" in result, false); assert.equal("token" in result, false);
+    const grant = f.writes.find(row => row?.customer);
+    assert.equal(grant.company, "company");
+    assert.equal(grant.customer, "authenticated-applicant");
+    assert.equal(grant.context.transactionManager, f.context.transactionManager);
+    assert.deepEqual(grant.context.actor, { type: "user", id: "merchant" });
+    assert.equal(grant.context.origin, "admin");
+    assert.equal(f.writes.some(row => row?.token_hash), false);
+    await assert.rejects(reviewAdmission(f.owner, "pending", f.input, f.context), /already been reviewed/);
+    assert.equal(f.writes.filter(row => row?.customer).length, 1);
+  });
+}
+test("explicit Company approval refuses suspended Company before granting applicant", async () => {
+  const f = reviewFixture("company");
+  f.owner.__container__.b2bCompanyService.list = async () => [{ id: "company", status: "suspended" }];
+  await assert.rejects(reviewAdmission(f.owner, "pending", f.input, f.context), /Company is suspended/);
+  assert.equal(f.request.status, "pending"); assert.deepEqual(f.writes, []);
 });

@@ -4126,6 +4126,66 @@
       "saved": "Mode de commerce enregistré",
       "forbidden": "Vous n’avez pas accès aux réglages de commerce.",
       "unavailable": "Les réglages de commerce nécessitent le plugin Manta Core sur le serveur."
+    },
+    "menu": {
+      "salesProposals": "Propositions commerciales",
+      "carts": "Paniers",
+      "quotations": "Devis",
+      "teamInvitations": "Invitations",
+      "accessRequests": "Demandes d’accès",
+      "buyers": "Acheteurs",
+      "companies": "Entreprises",
+      "companyGroups": "Groupes d’entreprises",
+      "drafts": "Brouillons",
+      "b2cHeading": "Vente aux particuliers",
+      "b2bHeading": "Vente aux entreprises",
+      "invitations": "Invitations d’équipe",
+      "admissionRequests": "Demandes d’accès",
+      "orders": "Commandes",
+      "quoteRequests": "Demandes de devis"
+    },
+    "offers": {
+      "title": "Disponibilité par entreprise",
+      "hint": "L’offre s’applique à une entreprise sélectionnée ou membre d’un des groupes sélectionnés. Les autres conditions de l’offre restent applicables. Les membres des groupes sont masqués dans la recherche d’entreprises ; les sélections existantes restent visibles jusqu’à leur retrait explicite.",
+      "companies": "Entreprises",
+      "groups": "Groupes d’entreprises",
+      "context": "Contexte d’achat",
+      "business": "Achats professionnels uniquement",
+      "personal": "Achats personnels uniquement",
+      "both": "Achats personnels et professionnels",
+      "unrestricted": "Aucune restriction d’entreprise",
+      "loading": "Chargement de la disponibilité par entreprise…",
+      "unavailable": "Cible indisponible",
+      "readOnly": "Lecture seule. Vous n’avez pas accès à cet annuaire.",
+      "limit": "{{count}} / {{limit}} sélectionnés",
+      "tooMany": "Sélectionnez au maximum {{limit}} entreprises et {{limit}} groupes d’entreprises.",
+      "select": "Sélectionner : {{label}}",
+      "noResults": "Aucun résultat.",
+      "retry": "Réessayer",
+      "companyCount_one": "{{count}} entreprise",
+      "companyCount_other": "{{count}} entreprises",
+      "groupCount_one": "{{count}} groupe d’entreprises",
+      "groupCount_other": "{{count}} groupes d’entreprises",
+      "legacyTitle": "Ancienne condition de groupe de clients",
+      "legacyHint": "Cette condition existante reste active. Elle est en lecture seule pour les offres professionnelles ; supprimez-la explicitement pour ne plus l’appliquer.",
+      "legacyGroupCount_one": "{{count}} groupe de clients existant",
+      "legacyGroupCount_other": "{{count}} groupes de clients existants",
+      "legacyRemovalPending": "Cette condition sera supprimée lors de l’enregistrement.",
+      "undoRemoval": "Annuler le retrait",
+      "legacyPersonalHint": "Cette offre existante cible les achats personnels. Choisissez un contexte professionnel avant de modifier sa disponibilité par entreprise."
+    },
+    "buyers": {
+      "companies": "Entreprise",
+      "companiesTitle": "Entreprises",
+      "access": "Accès",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "noMemberships": "Aucune appartenance à une entreprise.",
+      "editHeader": "Modifier l’acheteur"
+    },
+    "orders": {
+      "company": "Entreprise",
+      "contact": "Acheteur"
     }
   }
 }

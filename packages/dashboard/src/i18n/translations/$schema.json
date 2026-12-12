@@ -17706,6 +17706,121 @@
             "saved"
           ],
           "additionalProperties": false
+        },
+        "offers": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "companies": {
+              "type": "string"
+            },
+            "groups": {
+              "type": "string"
+            },
+            "context": {
+              "type": "string"
+            },
+            "business": {
+              "type": "string"
+            },
+            "personal": {
+              "type": "string"
+            },
+            "both": {
+              "type": "string"
+            },
+            "unrestricted": {
+              "type": "string"
+            },
+            "loading": {
+              "type": "string"
+            },
+            "unavailable": {
+              "type": "string"
+            },
+            "readOnly": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "string"
+            },
+            "tooMany": {
+              "type": "string"
+            },
+            "select": {
+              "type": "string"
+            },
+            "noResults": {
+              "type": "string"
+            },
+            "retry": {
+              "type": "string"
+            },
+            "companyCount_one": {
+              "type": "string"
+            },
+            "companyCount_other": {
+              "type": "string"
+            },
+            "groupCount_one": {
+              "type": "string"
+            },
+            "groupCount_other": {
+              "type": "string"
+            },
+            "legacyTitle": {
+              "type": "string"
+            },
+            "legacyHint": {
+              "type": "string"
+            },
+            "legacyGroupCount_one": {
+              "type": "string"
+            },
+            "legacyGroupCount_other": {
+              "type": "string"
+            },
+            "legacyRemovalPending": {
+              "type": "string"
+            },
+            "undoRemoval": {
+              "type": "string"
+            },
+            "legacyPersonalHint": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "hint",
+            "companies",
+            "groups",
+            "context",
+            "business",
+            "personal",
+            "both",
+            "unrestricted",
+            "loading",
+            "unavailable",
+            "readOnly",
+            "limit",
+            "tooMany",
+            "select",
+            "noResults",
+            "retry",
+            "companyCount_one",
+            "companyCount_other",
+            "groupCount_one",
+            "groupCount_other",
+            "legacyTitle",
+            "legacyHint"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

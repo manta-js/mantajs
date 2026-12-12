@@ -1,0 +1,25 @@
+import { useMemo } from "react";
+import { _DataTable } from "@manta/native-data-table";
+import { useDataTable } from "@manta/native-use-data-table";
+
+/** The actual native Orders/Customers table. Columns are TanStack definitions,
+ * including definitions created by the public UI column helper. No UI4 table is mounted. */
+export const NativeRemoteTable = ({ rows, count, loading, columns, filters, orderBy, queryObject, prefix, search = true, onRowClick, navigateTo, emptyState }) => {
+  const nativeColumns = useMemo(() => columns, [columns]);
+  const { table } = useDataTable({ data: rows, columns: nativeColumns, count, pageSize: 20, prefix, enablePagination: true, getRowId: row => row.id });
+  // Legacy Core columns may contain their own links/actions. Preserve those and
+  // their keyboard behavior without nesting a native row link around an anchor.
+  const click = event => {
+    if (!onRowClick || event.defaultPrevented || event.target.closest("a,button,input,select,textarea,[role=menuitem]")) return;
+    const row = event.target.closest("tbody tr"), ownTable = event.currentTarget.querySelector("table");
+    if (!row || row.closest("table") !== ownTable) return;
+    const original = table.getRowModel().rows[row.sectionRowIndex]?.original;
+    if (original) onRowClick(original);
+  };
+  return <div onClick={click} className={onRowClick ? "[&_tbody_tr]:cursor-pointer" : undefined}>
+    <_DataTable table={table} columns={nativeColumns} count={count} pageSize={20} pagination prefix={prefix} search={search}
+      filters={filters} orderBy={orderBy} queryObject={queryObject} isLoading={loading}
+      navigateTo={navigateTo ? row => navigateTo(row.original) : undefined}
+      noRecords={emptyState} />
+  </div>;
+};

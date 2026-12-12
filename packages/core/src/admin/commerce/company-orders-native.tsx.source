@@ -1,0 +1,8 @@
+import { OrderListTable } from "@manta/native-order-list";
+import { CompanyOrdersProvider } from "./company-order-scope";
+/** The key resets native paging/placeholder state when another Company is opened. */
+export const CompanyOrdersSection = ({ companyId }: { companyId: string }) => (
+  <CompanyOrdersProvider key={companyId} companyId={companyId}>
+    <OrderListTable />
+  </CompanyOrdersProvider>
+);

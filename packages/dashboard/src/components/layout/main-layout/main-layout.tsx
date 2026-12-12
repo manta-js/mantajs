@@ -1,3 +1,5 @@
+// Type-only names for optional Core menu resources; Core owns registration and policies.
+import type {} from "../../../types/company-rbac"
 import {
   Buildings,
   BuildingStorefront,
@@ -6,6 +8,7 @@ import {
   EllipsisHorizontal,
   MagnifyingGlass,
   OpenRectArrowOut,
+  Receipt,
   ReceiptPercent,
   ShoppingCart,
   SquaresPlus,
@@ -221,6 +224,7 @@ const Header = () => {
 }
 
 const NATIVE_MENU_PERMISSIONS: Record<string, Permission> = {
+  "/companies": "b2b_company:read", "/company-groups": "b2b_company_group:read", "/invitations": "b2b_company:read", "/admission-requests": "b2b_company:read", "/carts": "b2b_company:read", "/draft-orders": "order:read", "/sales-proposals": "order:read", "/quote-requests": "order:read",
   "/orders": "order:read", "/products": "product:read", "/collections": "product_collection:read", "/categories": "product_category:read", "/product-options": "product_option:read", "/inventory": "inventory_item:read", "/reservations": "reservation_item:read", "/customers": "customer:read", "/buyers": "customer:read", "/customer-groups": "customer_group:read", "/promotions": "promotion:read", "/campaigns": "campaign:read", "/price-lists": "price_list:read",
 }
 const menuPermissions = (to: string): Permission[] | undefined => {
@@ -230,7 +234,8 @@ const menuPermissions = (to: string): Permission[] | undefined => {
 }
 
 const MENU_ICONS: Record<MenuIcon, ReactNode> = {
-  orders: <ShoppingCart />,
+  orders: <Receipt />,
+  carts: <ShoppingCart />,
   products: <Tag />,
   inventory: <Buildings />,
   customers: <Users />,
@@ -264,11 +269,7 @@ const useCoreSections = (): NavSection[] | null => {
     label: t(link.label as never),
     to: link.to,
     permissions: menuPermissions(link.to),
-    items: (link.items ?? []).map((item) => ({
-      label: t(item.label as never),
-      to: item.to,
-      permissions: menuPermissions(item.to),
-    })),
+    items: (link.items ?? []).map(toItem),
   })
 
   return buildCommerceMenu(commerce.mode, {

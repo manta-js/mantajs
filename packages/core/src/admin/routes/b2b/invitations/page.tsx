@@ -1,61 +1,114 @@
-import { AdmissionCompanyPicker } from "../../../components/admission-company-picker";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
-import { useSearchParams, Link } from "react-router-dom";
-import { Button, Container, Heading, Input, Label, Text, Switch, Select } from "@medusajs/ui";
-import { api, useResource, date } from "../../../lib/api";
-const Invitations = () => {
-  const [params] = useSearchParams();
-  const [company, setCompany] = useState(params.get("company_id") || ""), [selected, setSelected] = useState(params.get("company_id") || "");
-  const [offset, setOffset] = useState(0);
-  const { data, error, refresh } = useResource(selected ? `/admin/b2b/companies/${encodeURIComponent(selected)}/invitations?limit=20&offset=${offset}` : null);
-  const settings = useResource("/admin/b2b/admission-settings");
-  const [email, setEmail] = useState(""), [acceptUrl, setAcceptUrl] = useState<string | null>(null), [enabled, setEnabled] = useState<boolean | null>(null);
-  const [mode, setMode] = useState<string | null>(null), [invitationsEnabled, setInvitationsEnabled] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false), [failure, setFailure] = useState(""), [delivery, setDelivery] = useState<any>(null);
-  async function act(path: string, input: unknown) {
-    setBusy(true); setFailure(""); setDelivery(null);
-    try { const result = await api(path, "POST", input); setDelivery(result); refresh(); settings.refresh(); }
-    catch (error) { setFailure((error as Error).message); refresh(); settings.refresh(); } finally { setBusy(false); }
-  }
-  const config = settings.data?.admission_settings;
-  const issuanceReady = !!config?.invitations_enabled && !!config?.accept_url;
-  return <div className="flex flex-col gap-y-4">
-    <Container className="flex flex-col gap-y-4"><Heading level="h1">Company invitations</Heading>
-      <Text>Merchant invitations activate access only after a Customer accepts. Expired and revoked invitations grant nothing. Revoking an accepted invitation does not revoke its Buyer.</Text>
-      <Link to="/b2b/companies">Find a company</Link>
-      <Label htmlFor="invitation-company">Company</Label><AdmissionCompanyPicker id="invitation-company" value={company} onChange={setCompany} />
-      <Button variant="secondary" disabled={busy || !company.trim()} onClick={() => { setSelected(company.trim()); setOffset(0); setDelivery(null); refresh(); }}>Load invitations</Button>
-      {selected && <form className="flex flex-col gap-y-4" onSubmit={event => { event.preventDefault(); void act(`/admin/b2b/companies/${encodeURIComponent(selected)}/invitations`, { email }); }}>
-        <Label htmlFor="invitation-email">Employee email</Label><Input id="invitation-email" type="email" required value={email} onChange={event => setEmail(event.target.value)} />
-        <Button type="submit" disabled={busy || !issuanceReady}>Prepare invitation</Button>
-      </form>}
-      {(error || failure) && <Text role="alert">{failure || error}</Text>}
-      {delivery?.invitation && <><Text>Delivery: {delivery.invitation.delivery_status} · {delivery.invitation.delivery_error || "No delivery error"}</Text>{delivery.invitation_url && <><Label htmlFor="manual-invitation">Private link to copy</Label><Input id="manual-invitation" readOnly value={delivery.invitation_url} /></>}</>}
-      {data?.invitations?.map((row: any) => <div key={row.id} className="flex flex-col gap-y-2 border-t pt-4"><Text>{row.email} · {row.status} · expires {date(row.expires_at)}</Text><Text>Delivery: {row.delivery_status} · attempts {row.delivery_attempts} · {row.delivery_error || ""}</Text>{["pending", "expired"].includes(row.status) && <div className="flex gap-x-2"><Button size="small" disabled={busy || !issuanceReady} onClick={() => act(`/admin/b2b/invitations/${row.id}/retry`, {})}>Rotate link and retry</Button><Button size="small" variant="secondary" disabled={busy} onClick={() => act(`/admin/b2b/invitations/${row.id}/revoke`, {})}>Revoke</Button></div>}</div>)}
-      {data && !data.invitations.length && <Text>No invitations for this company.</Text>}
-      {data && <div className="flex gap-x-2"><Button variant="secondary" size="small" disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</Button><Text>{offset + (data.invitations.length ? 1 : 0)}–{offset + data.invitations.length} of {data.count}</Text><Button variant="secondary" size="small" disabled={busy || offset + 20 >= data.count} onClick={() => setOffset(offset + 20)}>Next</Button></div>}
-    </Container>
-    <Container className="flex flex-col gap-y-4"><Heading level="h2">Admission and invitation settings</Heading>
-      <Label htmlFor="registration-mode">Company registration</Label>
-      <Select value={mode ?? config?.registration_mode ?? "review"} onValueChange={setMode}>
-        <Select.Trigger id="registration-mode"><Select.Value /></Select.Trigger><Select.Content>
-          <Select.Item value="review">Review requests, then invite (default)</Select.Item><Select.Item value="immediate">Immediate access to a new company</Select.Item><Select.Item value="invitation_only">Merchant invitations only</Select.Item>
-        </Select.Content>
-      </Select>
-      <Label htmlFor="invitations-enabled">Allow new invitations and link rotation</Label><Switch id="invitations-enabled" checked={invitationsEnabled ?? config?.invitations_enabled ?? true} onCheckedChange={setInvitationsEnabled} />
-      <Text>Existing links stay valid until expiry or explicit revocation. Registration changes never revoke existing Buyers. Review requests stay pending until invitations are enabled and an acceptance URL is configured.</Text>
-      {!issuanceReady && <Text>Approval and new invitations are paused. Enable invitations and configure the storefront acceptance URL to resume.</Text>}
-      <Text>Invitation emails include ready-to-send content for the native Medusa email provider. Cloud supplies the provider automatically when no other email provider is configured; external recipients require a verified sender domain. Outside Cloud, configure a provider such as Resend. Set the acceptance URL, then enable email notifications.</Text>
-      {settings.error && <Text role="alert">{settings.error}</Text>}
-      <Label htmlFor="invitation-accept-url">Storefront acceptance URL</Label><Input id="invitation-accept-url" type="url" placeholder="https://shop.example/business/invitations/accept" value={acceptUrl ?? config?.accept_url ?? ""} onChange={event => setAcceptUrl(event.target.value)} />
-      <Label htmlFor="invitation-notifications">Enable configured email notifications</Label><Switch id="invitation-notifications" checked={enabled ?? config?.enabled ?? false} onCheckedChange={setEnabled} />
-      <Button disabled={busy || !config} onClick={() => act("/admin/b2b/admission-settings", { registration_mode: mode ?? config?.registration_mode ?? "review", invitations_enabled: invitationsEnabled ?? config?.invitations_enabled ?? true, enabled: enabled ?? config?.enabled ?? false, accept_url: (acceptUrl ?? config?.accept_url ?? "").trim() || null })}>Save admission settings</Button>
-      {delivery?.admission_settings && <Text>Admission settings saved.</Text>}
-    </Container>
-  </div>;
-};
-export default Invitations;
+import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
+import { Button, Container, Heading, Text, toast, usePrompt } from "@medusajs/ui";
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { NativeInvitationTable } from "../../../commerce/screens";
+import { listOrderCompanies, type CompanyOptionPage } from "../../../commerce/order-identity";
+import { InvitationActorCell, InvitationRecipientCell, InvitationStatusCell, invitationStatusLabels } from "../../../components/invitation-cells";
+import { ErrorState } from "../../../components/table";
+import { coreLabel } from "../../../i18n/core-labels";
+import { api, useResource, date, query, type Row } from "../../../lib/api";
+import { invitationErrorMessage } from "../../../lib/invitation-error-message";
+import { InvitationActions, InvitationDelivery, type InvitationReceipt, type InvitationsContext } from "./components/invitation-ui";
 
-export const config = defineRouteConfig({ label: "Invitations", rank: 6 });
-export const handle = { breadcrumb: () => "Invitations" };
+export const Invitations = () => {
+  const { t } = useTranslation();
+  const { hasPermission } = usePermissions();
+  const canUpdate = hasPermission("b2b_company:update");
+  const prompt = usePrompt();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const previousPath = useRef(location.pathname);
+  const [params, setParams] = useSearchParams();
+  const selected = params.get("company_id") || "";
+  const [companyOptions, setCompanyOptions] = useState<{ value: string; label: string }[]>([]);
+  const [companyDirectoryError, setCompanyDirectoryError] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void listOrderCompanies(offset => api<CompanyOptionPage>(`/admin/b2b/companies?limit=100&offset=${offset}&order=name`))
+      .then(options => { if (live) setCompanyOptions(options); }).catch(() => { if (live) { setCompanyOptions([]); setCompanyDirectoryError(true); } });
+    return () => { live = false; };
+  }, []);
+  const [revision, setRevision] = useState(0);
+  const [receipt, setReceipt] = useState<InvitationReceipt | null>(null);
+  const clearReceipt = useCallback(() => setReceipt(null), []);
+  useEffect(() => {
+    const previous = previousPath.current;
+    previousPath.current = location.pathname;
+    if (receipt && previous !== location.pathname && previous === `/b2b/invitations/${encodeURIComponent(receipt.invitation.id)}`) clearReceipt();
+  }, [location.pathname, receipt, clearReceipt]);
+  const [busy, setBusy] = useState(false);
+  const refresh = () => setRevision(value => value + 1);
+  const settings = useResource("/admin/b2b/admission-settings");
+  const config = settings.data?.admission_settings;
+  const issuanceReady = !settings.loading && !settings.error && !!config?.invitations_enabled && !!config?.accept_url;
+  const details = (row: Row) => navigate({ pathname: `/b2b/invitations/${encodeURIComponent(row.id)}`, search: params.toString() });
+  async function act(invitation: Row, action: "retry" | "revoke") {
+    if (!canUpdate || busy) return;
+    if (action === "retry" && !issuanceReady) return;
+    const confirmed = await prompt(action === "retry" ? {
+      title: coreLabel("Renew invitation?"), description: coreLabel("The previous link will expire. A new invitation link will be prepared."), confirmText: coreLabel("Renew invitation"), cancelText: coreLabel("Cancel"),
+    } : {
+      title: coreLabel("Revoke invitation?"), description: coreLabel("The invitation link will no longer grant access. Existing memberships are preserved."), confirmText: coreLabel("Revoke"), cancelText: coreLabel("Cancel"),
+    });
+    if (!confirmed) return;
+    setBusy(true); setReceipt(null);
+    try {
+      const result = await api<InvitationReceipt>(`/admin/b2b/invitations/${encodeURIComponent(invitation.id)}/${action}`, "POST", {});
+      setReceipt(result);
+      refresh(); settings.refresh(); details(invitation);
+    } catch (error) { toast.error(invitationErrorMessage(error)); refresh(); settings.refresh(); }
+    finally { setBusy(false); }
+  }
+  const context: InvitationsContext = { refresh, revision, receipt, clearReceipt, act, busy, canUpdate, issuanceReady: !!issuanceReady, settings: { loading: settings.loading, error: settings.error, refresh: settings.refresh, config } };
+  const offset = Number(params.get("offset") || 0);
+  const activeQuery = {
+    ...(params.get("q") ? { q: params.get("q")! } : {}),
+    ...(params.get("order") ? { order: params.get("order")! } : {}),
+    ...(params.get("status") ? { status: params.get("status")! } : {}),
+    ...(selected ? { company_id: selected } : {}),
+  };
+  const invitations = useResource(`/admin/b2b/invitations?${query({ ...activeQuery, limit: 20, offset: Number.isSafeInteger(offset) && offset >= 0 ? offset : 0 })}`, revision);
+  // Keep the native query controls mounted while filtering, searching or paging.
+  const previousResult = useRef<typeof invitations.data>(null);
+  useEffect(() => { if (invitations.data) previousResult.current = invitations.data; }, [invitations.data]);
+  const result = invitations.data ?? previousResult.current;
+  const options = selected && !companyOptions.some(option => option.value === selected)
+    ? [...companyOptions, { value: selected, label: t("b2b.orders.selectedCompany") }] : companyOptions;
+  return <>
+    <Container className="divide-y p-0">
+      <div className="flex items-center justify-between px-6 py-4">
+        <Heading level="h1">{coreLabel("Invitations")}</Heading>
+        {canUpdate && <Button size="small" variant="secondary" asChild><Link to={{ pathname: "/b2b/invitations/create", search: params.toString() }}>{coreLabel("Invite")}</Link></Button>}
+      </div>
+      {invitations.error ? <>
+        <ErrorState message={invitations.error} retry={invitations.refresh} />
+        {selected && <div className="px-6 pb-4"><Button size="small" variant="secondary" onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.delete("company_id"); next.delete("offset"); return next; }, { replace: true })}>{coreLabel("Clear company filter")}</Button></div>}
+      </> : <NativeInvitationTable
+        rows={result?.invitations || []} count={result?.count || 0} loading={invitations.loading && !result}
+        queryObject={activeQuery} navigateTo={row => `/b2b/invitations/${encodeURIComponent(row.id)}${location.search}`}
+        emptyMessage={coreLabel("Invitations sent by merchants or company members will appear here.")}
+        filters={[
+          ...(!companyDirectoryError || selected ? [{ key: "company_id", label: coreLabel("Company"), type: "select" as const, searchable: true, multiple: false, options }] : []),
+          { key: "status", label: coreLabel("Status"), type: "select", multiple: false, options: Object.entries(invitationStatusLabels).map(([value, label]) => ({ value, label: coreLabel(label) })) },
+        ]}
+        columns={[
+          { id: "email", header: coreLabel("Email"), render: row => <InvitationRecipientCell email={row.email} /> },
+          { id: "company", header: coreLabel("Company"), render: row => <Text size="small" className="block w-36 truncate" title={row.company?.name}>{row.company?.name || coreLabel("Unavailable company")}</Text> },
+          { id: "status", header: coreLabel("Status"), render: row => <InvitationStatusCell status={row.status} /> },
+          { id: "issuer", header: coreLabel("Sent by"), render: row => <InvitationActorCell actor={row.issuer} compact /> },
+          { id: "delivery", header: coreLabel("Email delivery"), render: row => <InvitationDelivery status={row.delivery_status} /> },
+          { id: "created_at", header: coreLabel("Created"), render: row => <Text size="small" className="whitespace-nowrap">{date(row.created_at)}</Text> },
+          { id: "actions", header: "", render: row => <InvitationActions invitation={row} onDetails={() => details(row)} onAction={action => { void act(row, action); }} canUpdate={canUpdate} busy={busy} issuanceReady={!!issuanceReady} /> },
+        ]}
+      />}
+    </Container>
+    <Outlet context={context} />
+  </>;
+};
+const GuardedPage = () => <PermissionGuard permission="b2b_company:read"><Invitations /></PermissionGuard>;
+export default GuardedPage;
+export const config = defineRouteConfig({ label: "b2b.core.invitations", translationNs: "translation", permissions: ["b2b_company:read"], rank: 6 });
+export const handle = { breadcrumb: () => coreLabel("Invitations") };

@@ -10,7 +10,7 @@ With Manta Dashboard, open **Price Lists** or **Promotions** in the B2B section.
 
 ## Send the same targeting through the API
 
-Send the following optional field with the native create payload to `POST /admin/b2b/price-lists` or `POST /admin/b2b/promotions`. This fragment targets named Companies only. For groups, use `company_group_ids`, alone or with `company_ids`. When both are supplied, the Company must match both criteria. The endpoint still requires the usual offer fields. Each selector accepts up to 100 existing IDs. Verify the result with `GET /admin/b2b/price-lists/:id/audience` or `GET /admin/b2b/promotions/:id/audience`.
+Send the following optional field with the native create payload to `POST /admin/b2b/price-lists` or `POST /admin/b2b/promotions`. This fragment targets named Companies only. For groups, use `company_group_ids`, alone or with `company_ids`. When both are supplied, either a directly selected Company or a current member of any selected group is eligible (OR). Overlap does not apply the same promotion twice. All other native offer conditions still apply. The endpoint still requires the usual offer fields. Each selector accepts up to 100 existing IDs. Verify the result with `GET /admin/b2b/price-lists/:id/audience` or `GET /admin/b2b/promotions/:id/audience`.
 
 ```json
 {

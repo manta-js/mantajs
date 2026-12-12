@@ -19,6 +19,7 @@ const RuleSchema = z.array(
 
 export const CreatePromotionSchema = z
   .object({
+    company_availability_changed: z.boolean().optional(),
     template_id: z.string().optional(),
     campaign_id: z.string().optional(),
     campaign_choice: z.enum(["none", "existing", "new"]).optional(),

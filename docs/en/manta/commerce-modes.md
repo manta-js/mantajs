@@ -24,7 +24,7 @@ Storefront presentation, backend commerce policy and company membership serve di
 <a id="settings"></a>
 ## Where the policies live
 
-The supplied Manta deployment chooses its storefront profile. In the Admin, Core’s **Settings → Company commerce** page persists the backend commerce mode: `mixed` or `b2b_only`. This setting controls Store access and informs Admin presentation. Dashboard is optional. Your application operator aligns the storefront profile with the backend policy.
+The supplied Manta deployment chooses its storefront profile. In the Admin, Core’s **Settings → Commerce** page persists the backend commerce mode: `mixed` or `b2b_only`. This setting controls Store access and informs Admin presentation. Dashboard is optional. Your application operator aligns the storefront profile with the backend policy.
 
 The three Manta profiles are not three values of the Core commerce setting. B2C is a storefront profile; Core’s persisted policy has two values. Changing navigation alone cannot grant company access.
 

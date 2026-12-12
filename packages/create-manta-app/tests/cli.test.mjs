@@ -216,7 +216,8 @@ for(const mode of ['b2b','mixed']) for(const storefront of [true,false]) test(`g
   assert.equal(existsSync(path.join(root,'apps/storefront')),storefront);
   assert.equal(existsSync(path.join(root,'.git/HEAD')),true,'generated app is versioned');
   const env=await readFile(path.join(root,'apps/backend/.env'),'utf8');
-  if(!storefront) {assert.doesNotMatch(env,/STARTER_STOREFRONT_URL|FRONTEND_PORT/);assert.doesNotMatch(r.stdout,/Your boutique/);}
+  if(storefront) assert.match(env,/^MANTA_INVITATION_ACCEPT_URL="http:\/\/localhost:8000\/business-invitation"$/m);
+  if(!storefront) {assert.doesNotMatch(env,/MANTA_INVITATION_ACCEPT_URL|STARTER_STOREFRONT_URL|FRONTEND_PORT/);assert.doesNotMatch(r.stdout,/Your boutique/);}
 });
 test('storefront flags cannot contradict one another',async()=>{
  const {cwd,template}=await fixture();

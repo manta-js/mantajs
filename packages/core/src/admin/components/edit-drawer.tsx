@@ -1,3 +1,4 @@
+import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { useState, type ReactNode } from "react";
 import { Button, Drawer, Text } from "@medusajs/ui";
 
@@ -6,12 +7,15 @@ export const EditDrawer = ({
   onClose,
   onSave,
   children,
+  saveDisabled = false,
 }: {
   title: string;
   onClose: () => void;
   onSave: (data: FormData) => Promise<unknown>;
   children: ReactNode;
+  saveDisabled?: boolean;
 }) => {
+  useCoreLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,7 +31,7 @@ export const EditDrawer = ({
           className="flex h-full flex-col"
           onSubmit={async (event) => {
             event.preventDefault();
-            if (busy) return;
+            if (busy || saveDisabled) return;
             const data = new FormData(event.currentTarget);
             setBusy(true);
             setError("");
@@ -46,7 +50,7 @@ export const EditDrawer = ({
           <Drawer.Header>
             <Drawer.Title>{title}</Drawer.Title>
             <Drawer.Description>
-              Update the details and save your changes.
+              {coreLabel("Update the details and save your changes.")}
             </Drawer.Description>
           </Drawer.Header>
           <Drawer.Body className="flex flex-col gap-y-4">
@@ -66,10 +70,10 @@ export const EditDrawer = ({
               disabled={busy}
               onClick={onClose}
             >
-              Cancel
+              {coreLabel("Cancel")}
             </Button>
-            <Button type="submit" isLoading={busy}>
-              Save
+            <Button type="submit" isLoading={busy} disabled={saveDisabled}>
+              {coreLabel("Save")}
             </Button>
           </Drawer.Footer>
         </form>

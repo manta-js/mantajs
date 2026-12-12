@@ -1,3 +1,5 @@
+import { adaptCoreDraftIdentity } from "./adapt-core-draft-identity.mts";
+import { adaptCoreDraftManagement } from "./adapt-core-draft-management.mts";
 import { adaptNativeDraftDeletion } from "./native-draft-deletion.mts";
 import path from "node:path";
 import { adaptNativeDraftPromotions } from "./native-draft-promotions.mts";
@@ -18,11 +20,13 @@ export function adaptCoreDraftRuntime(source: string, native: string, core: stri
   adapted = adaptNativeDraftDeletion(adapted);
   adapted = adaptNativeActivityActorDisclosure(adapted);
   adapted = adaptCoreDraftCustomerActions(adapted);
+  adapted = adaptCoreDraftIdentity(adapted, core);
   adapted = adaptReportedDraftMutationErrors(adapted);
   adapted = adaptNativeDraftEditInitiation(adapted);
   adapted = rewriteCoreDraftHooks(adapted, native, core);
-  return adaptNativeDraftItemsSave(
+  adapted = adaptNativeDraftItemsSave(
     adapted,
     path.join(core, "draft-item-editor-context.tsx"),
   );
+  return adaptCoreDraftManagement(adapted);
 }

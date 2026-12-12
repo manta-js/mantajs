@@ -20,4 +20,4 @@ Functional documentation for the unreleased 1.1.0 main candidate, targeting Medu
 - [Agent entry](docs/agents.md)
 - [Historical 1.0.5 distribution manifest](docs/release-manifest.json)
 
-Native Medusa owns authentication/passwords; Buyer membership authorizes a Customer for one Company. Default review approval prepares an invitation, not an active Buyer. All active Buyers have equal company access; there are no Buyer roles or financial approval chains. Never infer cross-company access from a CompanyGroup.
+Native Medusa owns authentication/passwords; Buyer membership authorizes a Customer for one Company. Default review approval atomically activates the recorded authenticated applicant as a Buyer; it creates no first-contact invitation. Employee invitations retain explicit acceptance. All active Buyers have equal company access; there are no Buyer roles or financial approval chains. Never infer cross-company access from a CompanyGroup.

@@ -22,10 +22,11 @@ A fresh installation applies module and link migrations through `npx medusa db:m
 | `Migration20261203120000` | Adds `b2b_campaign_context` and its active-campaign unique index. Rollback removes the recorded campaign contexts, not native Campaigns or Promotions. |
 | `Migration20261209090000` | Adds admission requests, Company invitations and singleton admission settings. Down migration refuses to erase admission/invitation rows; export and explicitly migrate them first. |
 | `Migration20261209160000` | Adds registration/issuance policies, invitation `token_issued_at` and Buyer `revoked_at`. Previously inactive Buyers receive the migration time as their revocation cutoff; older tokens no longer authorize them. Down migration refuses retained cutoffs or nondefault policy settings until explicitly reconciled. |
+| `Migration20261211050000` | Adds typed initial/latest invitation attribution, revocation actor/time and the chosen lifetime. Legacy latest/revocation actors remain unknown; a valid rounded issued-to-expiry lifetime (1–168 h) is retained, otherwise 72 h. Rollback refuses retained attribution until exported and reconciled. |
 
-Existing active Buyer rights are preserved. Inventory pending links for previously inactive Buyers before upgrading: a merchant must rotate or issue a link after migration to explicitly reauthorize them. Historical `updated_at` is not a revocation timestamp. Verify pending/no access, merchant approval/no active Buyer, explicit acceptance and revocation on the migrated copy. Changing registration mode affects new intake; it does not approve old pending requests automatically.
+Existing active Buyer rights are preserved. Inventory pending links for previously inactive Buyers before upgrading: a merchant must rotate or issue a link after migration to explicitly reauthorize them. Historical `updated_at` is not a revocation timestamp. Verify pending/no access, self-submitted applicant approval/recorded Customer membership, explicit acceptance and revocation on the migrated copy. Changing registration mode affects new intake; it does not approve old pending requests automatically.
 
-Before approval, invitation issuance or retry, configure the full storefront acceptance URL through `/admin/b2b/admission-settings`. Email delivery defaults to disabled; merchants and active Buyers can deliberately copy/share a configured link. To enable email, configure the native Notification provider and `manta-company-invitation` template. A failed delivery retains the approved Company and invitation; inspect delivery state, then retry to rotate the token and invalidate the old link. Issuance pause blocks new links and rotation while existing links retain their expiry/revocation rules. See [admission operations and notification contracts](admission.md).
+Before invitation issuance or retry, configure `MANTA_INVITATION_ACCEPT_URL` on the backend to the connected storefront `/business-invitation` page. ENV takes priority over the legacy DB URL; the Admin shows it read-only. The CLI derives the local URL when generating a storefront and omits it with `--no-storefront`. Email delivery defaults to disabled; merchants and active Buyers can deliberately copy/share a configured link. Core renders the React Email `manta-company-invitation` subject/HTML. To enable email, configure the native Cloud transport or explicitly register optional `@mantajs/core/notification-resend`; Core never auto-registers a provider. Approval uses the recorded authenticated self-applicant and their submitted consent. Default Admin additions always issue an invitation, including for registered Customers; selecting a Customer only selects its email. Claim creates a distinct native Customer for a new identity and never merges a historical Guest by email; the person saves their own profile. A failed invitation delivery retains the Company and invitation; inspect delivery state, then retry to rotate the token and invalidate the old link. Issuance pause blocks new links and rotation while existing links retain their expiry/revocation rules. See [admission operations and notification contracts](admission.md).
 
 Customer contact details, CompanyAddress phones and existing snapshots are not removed by `Migration20261104103000`. If old general contact details are needed, export them before migration and explicitly decide their destination; do not inject them arbitrarily into an order contact.
 
@@ -219,3 +220,48 @@ The product provides no sweeper, automatic repair or recovery by another merchan
 ### Older `ready` preparations
 
 Journals from older versions may show `ready` without a v1 server completion receipt. They are refused with HTTP 409 and preparation state `needs_recovery`: the former status does not prove workflow completion. No migration automatically certifies these operations. Inventory and reconcile these journals before upgrading; an authorized operator procedure must establish actual effects before any correction. Do not inject a receipt to bypass this refusal.
+
+
+### Company offer audiences: union upgrade
+
+`Migration20261211120000` is an explicit business change from the historical
+Company AND Company-group intersection to Company OR Company-group targeting.
+For an existing native Pricing/Promotion schema, run with commercial writes
+stopped before serving the new Core. Medusa's default fresh-install order runs
+plugin migrations before native Pricing/Promotion. When **all** relevant native
+tables are absent, this migration records an explicit fresh-install marker and
+empty state; no legacy offers exist to convert. Native modules then create their
+own empty tables, and new writes use the union attribute. A partially present
+native schema is refused; finish native migrations and retry rather than skip
+legacy offers. No migration write is deferred to application startup. This applies to existing audiences as well
+as new ones; there is no selectable legacy intersection mode.
+
+The native managed attribute `company_audience` holds `company:<id>` and
+`group:<id>` tokens in one rule. The trusted purchase context computes the same
+tokens from the acting Company and its current group memberships on every
+calculation. No group member list is flattened into stored offer rules. Other
+native conditions (purchase type, region, country, channel, dates, usage and
+campaign budget) remain cumulative and unchanged. Core extensions and native
+Admin rule writes cannot override this reserved attribute. The audience API
+continues to accept/return `company_ids` and `company_group_ids`.
+
+The migration archives original and applied native audience rows, values,
+links and affected PriceList rule counts in `b2b_offer_audience_union_upgrade`.
+Pricing's denormalized `rules_count` is recalculated. Promotion general-rule
+links are replaced per promotion, preserving shared rule objects and buy/target
+method links. Campaign budgets and historical Orders are not rewritten.
+
+Legacy Promotion Company rules must use `in` and nonempty values; scalar
+`company_id` also accepts `eq` (equivalent for a single acting Company). Legacy price
+Company rules must contain nonempty string arrays. Unsupported operators such
+as `ne`, array `company_group_ids` with `eq`, or handwritten empty rules stop the migration transaction with an
+explicit error. Export and repair these rules deliberately before retrying;
+they are never silently widened. Back up the database before upgrading.
+
+A downgrade restores the exact former targeting only while the managed state
+still matches the applied migration snapshot. Later audience edits, new
+Company-targeted offers, deleted targets/links, or changed relevant counts make
+rollback refuse rather than overwrite newer work. Export and reconcile these
+changes before downgrading. Keep the archive until the deployment is accepted.
+The migration is not optional: running new Core against unmigrated legacy
+rules retains the old native intersection until the deployment is corrected.

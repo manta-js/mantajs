@@ -1,3 +1,4 @@
+import { recordCartActionStep } from "./cart-action-audit";
 import {
   createStep,
   createWorkflow,
@@ -140,8 +141,9 @@ const b2bAddCompanyShippingMethodWorkflow = createWorkflow(
         id: input.cart_id,
       })),
     });
+    const activity = recordCartActionStep(transform({ input, emitted }, ({ input }) => ({ ...input, action: "shipping_updated" as const,  })));
     releaseLockStep({
-      key: transform({ input, emitted }, ({ input }) => input.cart_id),
+      key: transform({ activity, input, emitted }, ({ input }) => input.cart_id),
     });
     return new WorkflowResponse(methods);
   },

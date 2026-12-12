@@ -1,4 +1,4 @@
-import { useCommerceMenuState } from "../../../hooks/api/b2b"
+import { placeCommerceSettings } from "../../../lib/commerce-space/settings-navigation"
 import { CORE_LAYOUT_IDS } from "@medusajs/admin-shared"
 import { ArrowUturnLeft } from "@medusajs/icons"
 import { clx, Divider, Text } from "@medusajs/ui"
@@ -49,8 +49,6 @@ export const SettingsLayout = () => {
 }
 
 const useSettingRoutes = (): INavItem[] => {
-  const commerce = useCommerceMenuState()
-  const hasCommerceSettings = commerce.ready && commerce.b2b
   const { isInstalled: isRbacEnabled } = useIsModuleInstalled(RBAC_MODULE_KEY)
   const { isInstalled: isAuditEnabled } = useIsModuleInstalled(AUDIT_MODULE_KEY)
   const isViewConfigEnabled = useFeatureFlag("view_configurations")
@@ -80,7 +78,6 @@ const useSettingRoutes = (): INavItem[] => {
 
   return useMemo(
     () => [
-      ...(hasCommerceSettings ? [{ label: t("b2b.settings.domain"), to: "/settings/commerce" }] : []),
       ...(canReadStore
         ? [
             {
@@ -217,7 +214,6 @@ const useSettingRoutes = (): INavItem[] => {
       canReadTaxRegions,
       canReadStockLocations,
       canReadPropertyLabels,
-      hasCommerceSettings,
       canReadStore,
       canReadUsers,
       isViewConfigEnabled,
@@ -306,10 +302,22 @@ const toNavEntries = (items: INavItem[]) =>
 const SettingsSidebar = () => {
   const { getMenu } = useExtension()
 
-  const routes = useSettingRoutes()
+  const nativeRoutes = useSettingRoutes()
   const developerRoutes = useDeveloperRoutes()
   const myAccountRoutes = useMyAccountRoutes()
-  const extensionRoutes = usePermittedNavItems(getMenu("settingsExtensions"))
+  const { general: routes, b2b: b2bRoutes, extensions: extensionRoutes } = placeCommerceSettings(
+    nativeRoutes,
+    usePermittedNavItems(getMenu("settingsExtensions")),
+  )
+
+  // The registered Manta layout adds B2B while retaining all native sections.
+  const settingsSections = {
+    general: toNavEntries(routes),
+    b2b: toNavEntries(b2bRoutes),
+    developer: toNavEntries(developerRoutes),
+    myAccount: toNavEntries(myAccountRoutes),
+    extensions: toNavEntries(extensionRoutes),
+  }
 
   return (
     <aside className="relative flex flex-1 flex-col justify-between overflow-y-auto">
@@ -328,12 +336,7 @@ const SettingsSidebar = () => {
             disableWidgets
             customizeId={CUSTOMIZE_IDS.SETTINGS_SIDEBAR}
             controlSize="small"
-            sections={{
-              general: toNavEntries(routes),
-              developer: toNavEntries(developerRoutes),
-              myAccount: toNavEntries(myAccountRoutes),
-              extensions: toNavEntries(extensionRoutes),
-            }}
+            sections={settingsSections}
           />
         </div>
         <div className="sticky bottom-0 bg-ui-bg-subtle">

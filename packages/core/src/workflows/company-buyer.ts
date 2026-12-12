@@ -7,7 +7,7 @@ import {
   WorkflowResponse,
   transform,
 } from "@medusajs/framework/workflows-sdk";
-import { Modules } from "@medusajs/framework/utils";
+import { MedusaContextType, Modules } from "@medusajs/framework/utils";
 import type { B2BBuyerGrantInput } from "../extensions/types";
 import {
   buyerGrantInput,
@@ -61,13 +61,18 @@ const b2bValidateCompanyBuyerGrant = createStep(
 
 const b2bGrantCompanyBuyer = createStep(
   "b2b-grant-company-buyer",
-  async (input: { grant: B2BBuyerGrantInput; validate_only?: boolean }, { container }) => {
+  async (input: { grant: B2BBuyerGrantInput; validate_only?: boolean }, { container, context }) => {
     const { grant } = input;
     if (input.validate_only) return new StepResponse({ validated: true });
     // Locked, idempotent; emits b2b.buyer.granted only on a real transition.
     const buyer = await container
       .resolve<any>("b2b_core")
       .grantBuyer(grant.company.id, grant.customer.id, {
+        // Native module proxies replace an unbranded @MedusaContext argument
+        // with workflow context. Preserve both the native event group and the
+        // authenticated provenance; otherwise the committed event is system.
+        ...context,
+        __type: MedusaContextType,
         actor: grant.actor,
         origin: grant.origin,
       });

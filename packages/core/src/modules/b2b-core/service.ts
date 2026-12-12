@@ -1,4 +1,5 @@
-import { admissionSettingsValue, validateAdmissionSettings, type AdmissionSettings } from "../../lib/admission-policy";
+import { admissionSettingsWrite } from "../../lib/invitation-configuration";
+import { type AdmissionSettings } from "../../lib/admission-policy";
 import * as admission from "./admission";
 import { SALES_PORTFOLIO_LOCK, type SalesCoreAdapter } from "../../sales-scope";
 import { randomUUID } from "node:crypto";
@@ -20,6 +21,7 @@ import {
   CompanyAddress,
   Buyer,
   CartContext,
+  CartActivity,
   CartHold,
   OrderContext,
   CompanyGroup,
@@ -187,6 +189,7 @@ export default class B2BCoreService extends MedusaService({
   CompanyAddress,
   Buyer,
   CartContext,
+  CartActivity,
   CartHold,
   OrderContext,
   CompanyGroup,
@@ -226,8 +229,9 @@ export default class B2BCoreService extends MedusaService({
   @InjectManager()
   @EmitEvents()
   @InjectTransactionManager()
-  async changeCompanyInvitation(id: string, action: "retry" | "revoke", @MedusaContext() context: Context = {}) {
-    return admission.changeInvitation(this, id, action, context);
+  async changeCompanyInvitation(id: string, action: "retry" | "revoke", actorId: string, @MedusaContext() context: Context = {}) {
+    if (typeof actorId !== "string" || !actorId) throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Merchant actor required");
+    return admission.changeInvitation(this, id, action, context, undefined, { id: actorId, type: "user" });
   }
 
   /** Store actor is explicit data, never a caller-supplied Medusa manager context. */
@@ -269,7 +273,7 @@ export default class B2BCoreService extends MedusaService({
     await (context.transactionManager as any).execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", ["b2b-admission-settings"]);
     const internal = this.__container__.b2bAdmissionSettingService;
     const [existing] = await internal.list({ id: "default" }, { take: 1 }, context);
-    const validated = validateAdmissionSettings({ ...admissionSettingsValue(existing), ...input });
+    const validated = admissionSettingsWrite(existing, input);
     const [row] = existing ? await internal.update([{ id: "default", ...validated }], context) : await internal.create([{ id: "default", ...validated }], context);
     return this.baseRepository_.serialize(row);
   }
@@ -720,14 +724,29 @@ export default class B2BCoreService extends MedusaService({
       context,
     );
     const previouslyActive = rows.filter((row: any) => row.active);
-    if (rows.length)
-      await service.update(
-        rows.map((row: any) => ({
-          selector: { id: row.id },
-          data: { active: false, revoked_at: new Date() },
-        })),
-        context,
-      );
+    // A repeated DELETE must not move an established cutoff or cancel a fresh
+    // invitation deliberately issued after that revocation.
+    const transitions = rows.filter((row: any) => row.active || !row.revoked_at);
+    if (!transitions.length) return;
+    const revokedAt = new Date();
+    await service.update(
+      transitions.map((row: any) => ({
+        selector: { id: row.id },
+        data: { active: false, revoked_at: revokedAt },
+      })),
+      context,
+    );
+    const actor = audit?.actor;
+    const identified = actor?.id && (actor.type === "user" || actor.type === "customer");
+    // Cancel email credentials, never associate identities. The native email
+    // is read through the exact revoked Customer ID inside this transaction;
+    // accepted history and every other Company remain untouched.
+    await (context.transactionManager as any).execute(
+      `update b2b_company_invitation set status = 'revoked', revoked_at = ?, revoked_by = ?, revoked_by_type = ?, updated_at = ?
+       where company_id = ? and status = 'pending' and deleted_at is null
+         and lower(trim(email)) = (select lower(trim(customer.email)) from customer where customer.id = ? and customer.deleted_at is null)`,
+      [revokedAt, identified ? actor.id : null, identified ? actor.type : null, revokedAt, companyId, customerId],
+    );
     for (const row of previouslyActive)
       recordBusinessEvent(
         context,
@@ -1217,6 +1236,7 @@ export default class B2BCoreService extends MedusaService({
         CompanyAddress,
         Buyer,
         CartContext,
+        CartActivity,
         CartHold,
         OrderContext,
         CompanyGroup,

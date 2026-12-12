@@ -6,7 +6,7 @@ import { asValue } from "@medusajs/framework/awilix";
 import { B2BExtensionRegistry } from "../src/extensions/registry";
 import { registerCompanyWorkflow } from "../src/workflows/company-registration";
 import { grantCompanyBuyerWorkflow } from "../src/workflows/company-buyer";
-import { storeAdmissionRequests, acceptCompanyInvitation } from "../src/lib/admission-api";
+import { storeAdmissionRequests, acceptCompanyInvitation, approveAdmission } from "../src/lib/admission-api";
 const payload = { legal_name: "Reviewed Ltd", country_code: "fr", currency_code: "eur", contact: { first_name: "A", last_name: "B", email: "buyer@example.test" }, billing_address: { address_1: "1 Street", city: "Paris", postal_code: "75001", country_code: "fr" } };
 let refuseRegistration = false, refuseBuyer = false;
 (registerCompanyWorkflow.hooks as any).validateCompanyRegistration((data: any) => {
@@ -32,6 +32,8 @@ function fixture(registry = new B2BExtensionRegistry()) {
     listCompanyInvitations: async () => [{ id: "invitation", company_id: "company" }],
     retrieveCompany: async () => ({ id: "company", name: "Company", status: "active", currency_code: "eur" }),
     listBuyers: async () => [],
+    retrieveAdmissionRequest: async () => ({ id: "request", customer_id: customer.id, payload }),
+    reviewAdmissionRequest: async (_id: string, input: any) => { writes.push("approve"); assert.equal(input.actor, "merchant"); return { admission_request: { id: "request", status: "approved" }, company: { id: input.company_id || "company" }, buyer: { customer_id: customer.id, active: true } }; },
     acceptCompanyInvitation: async (_token: string, actor: any) => { writes.push("accept"); assert.equal(actor.id, customer.id); return { company: { id: "company" }, buyer: { customer_id: actor.id } }; },
   }), [Modules.CUSTOMER]: asValue({ retrieveCustomer: async () => customer }), logger: asValue({ info() {}, warn() {}, error() {}, debug() {} }) });
   const req = { scope: container, method: "POST", body: payload, params: {}, query: {}, auth_context: { actor_type: "customer", actor_id: customer.id } } as any;
@@ -78,4 +80,38 @@ test("merchant approval validation returns only validation state, never an invit
   const f = fixture();
   const { result } = await registerCompanyWorkflow(f.req.scope).run({ input: { customer_id: "customer", name: payload.legal_name, currency_code: payload.currency_code, billing_address: payload.billing_address, validate_only: true } });
   assert.deepEqual(result, { validated: true }); assert.deepEqual(f.writes, []);
+});
+
+test("merchant approval grants the recorded applicant without invitation setup or notification", async () => {
+  for (const body of [{}, { company_id: "existing-company" }]) {
+    const f = fixture();
+    f.req.auth_context = { actor_type: "user", actor_id: "merchant" };
+    f.req.params = { id: "request" }; f.req.body = body;
+    await approveAdmission(f.req, f.res);
+    assert.equal(f.res.value.buyer.customer_id, "customer");
+    assert.equal(f.res.value.buyer.active, true);
+    assert.equal(f.res.value.invitation, undefined);
+    assert.deepEqual(f.writes, ["approve"]);
+  }
+});
+
+test("approval preserves registration validation for new companies and buyer validation for existing companies", async () => {
+  for (const existing of [false, true]) {
+    const f = fixture();
+    f.req.auth_context = { actor_type: "user", actor_id: "merchant" };
+    f.req.params = { id: "request" }; f.req.body = existing ? { company_id: "company" } : {};
+    refuseRegistration = !existing; refuseBuyer = existing;
+    try { await assert.rejects(approveAdmission(f.req, f.res), (error: any) => { assert.match(error.message, /native (registration|buyer) refused/); return true; }); }
+    finally { refuseRegistration = false; refuseBuyer = false; }
+    assert.deepEqual(f.writes, []);
+  }
+});
+
+test("an access request whose native applicant was deleted cannot create an orphan company membership", async () => {
+  const f = fixture();
+  f.req.auth_context = { actor_type: "user", actor_id: "merchant" };
+  f.req.params = { id: "request" }; f.req.body = {};
+  f.req.scope.resolve(Modules.CUSTOMER).retrieveCustomer = async () => { throw new Error("Customer no longer exists"); };
+  await assert.rejects(approveAdmission(f.req, f.res), /Customer no longer exists/);
+  assert.deepEqual(f.writes, []);
 });

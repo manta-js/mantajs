@@ -1,96 +1,48 @@
+import { z } from "@medusajs/framework/zod";
 import { createHash } from "node:crypto";
-import { acquireLockStep, createCustomersWorkflow } from "@medusajs/medusa/core-flows";
-import {
-  createStep,
-  createWorkflow,
-  StepResponse,
-  transform,
-  WorkflowResponse,
-} from "@medusajs/framework/workflows-sdk";
+import { acquireLockStep } from "@medusajs/medusa/core-flows";
+import { createStep, createWorkflow, StepResponse, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
-import { grantCompanyBuyerWorkflow } from "./company-buyer";
 
 export type CreateCompanyBuyerInput = {
   company_id: string;
-  customer: {
-    email: string;
-    first_name?: string;
-    last_name?: string;
-    phone?: string;
-  };
+  /** Existing selection supplies its canonical email only. */
+  customer_id?: string;
+  customer: { email: string };
   actor_id?: string | null;
 };
-
-const prepareNewCompanyBuyer = createStep(
-  "prepare-new-company-buyer",
-  async (input: CreateCompanyBuyerInput, { container }) => {
-    await container.resolve<any>("b2b_core").retrieveCompany(input.company_id);
-    const customer = {
-      ...input.customer,
-      email: input.customer.email.trim().toLowerCase(),
-      created_by: input.actor_id ?? null,
-    };
-    const existing = await container
-      .resolve(Modules.CUSTOMER)
-      .listCustomers(
-        { email: { $ilike: customer.email.replace(/[\\%_]/g, "\\$&") } },
-        { take: 1, select: ["id"] },
-      );
-    if (existing.length)
-      throw new MedusaError(
-        MedusaError.Types.DUPLICATE_ERROR,
-        "This email belongs to an existing customer. Use Add existing customers to associate that account.",
-      );
-    return new StepResponse(customer);
-  },
+const prepareCompanyOnboarding = createStep("prepare-company-buyer-onboarding", async (input: CreateCompanyBuyerInput, { container }) => {
+  const service = container.resolve<any>("b2b_core");
+  await service.retrieveCompany(input.company_id);
+  if (!input.actor_id) throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Merchant actor required");
+  // Selecting an existing identity reads only its delivery address. It never
+  // grants access or edits the profile; acceptance identifies the actual Buyer.
+  const selected = input.customer_id ? await container.resolve(Modules.CUSTOMER).retrieveCustomer(input.customer_id) : null;
+  const email = (selected ? selected.email : input.customer.email)?.trim().toLowerCase();
+  if (!email || !z.string().email().max(254).safeParse(email).success) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Add a valid email address to this customer before inviting them");
+  return new StepResponse({ email });
+});
+const prepareCompanyInvitation = createStep("prepare-company-buyer-invitation", async (input: { company_id: string; email: string; actor_id: string }, { container }) =>
+  new StepResponse(await container.resolve<any>("b2b_core").issueCompanyInvitation(input.company_id, input.email, input.actor_id, 72)),
 );
-
-const releaseBuyerEmailLock = createStep(
-  "release-buyer-email-lock",
-  async (key: string, { container }) => {
-    try {
-      await container.resolve(Modules.LOCKING).release(key);
-    } catch {
-      container
-        .resolve(ContainerRegistrationKeys.LOGGER)
-        .warn("Buyer created; email lock will expire after its TTL.");
-    }
-    return new StepResponse();
-  },
-);
-
-/** Customer creation uses Medusa's compensatable native workflow. A rejected
- * membership removes only the newly created identity. Existing identities must
- * be selected explicitly. The lock serializes this endpoint across Companies. */
+const releaseBuyerEmailLock = createStep("release-buyer-email-lock", async ({ key }: { key: string; result: unknown }, { container }) => {
+  try { await container.resolve(Modules.LOCKING).release(key); }
+  catch { container.resolve(ContainerRegistrationKeys.LOGGER).warn("Company onboarding processed; email lock will expire after its TTL."); }
+  return new StepResponse();
+});
+/** Admin additions always request the recipient's consent through an expiring
+ * invitation, including registered accounts. No Customer or Buyer is created.
+ * Privileged approval/import callers keep their independent grant primitive. */
 export const createCompanyBuyerWorkflow = createWorkflow(
-  // eslint-disable-next-line @medusajs/workflow-id-matches-export-or-filename -- Stable B2B command ID follows other Company workflows.
-  "b2b-create-company-buyer",
+  // eslint-disable-next-line @medusajs/workflow-id-matches-export-or-filename -- Stable public B2B command ID.
+  { name: "b2b-create-company-buyer", store: false, idempotent: false },
   (input: CreateCompanyBuyerInput) => {
-    const key = transform(
-      input,
-      (input) =>
-        "b2b-buyer-email:" +
-        createHash("sha256")
-          .update(input.customer.email.trim().toLowerCase())
-          .digest("hex"),
-    );
+    const key = transform(input, input => "b2b-buyer-email:" + createHash("sha256").update(input.customer_id || input.customer.email.trim().toLowerCase()).digest("hex"));
     acquireLockStep({ key, timeout: 10, ttl: 120, executeOnSubWorkflow: true });
-    const customer = prepareNewCompanyBuyer(input);
-    const customers = createCustomersWorkflow.runAsStep({
-      input: { customersData: transform(customer, (customer) => [customer]) },
-    });
-    const grantInput = transform(
-      { input, customers },
-      ({ input, customers }) => ({
-        company_id: input.company_id,
-        customer_id: customers[0].id,
-        actor_id: input.actor_id,
-        actor_type: "user" as const,
-        origin: "admin" as const,
-      }),
-    );
-    const buyer = grantCompanyBuyerWorkflow.runAsStep({ input: grantInput });
-    releaseBuyerEmailLock(key);
-    return new WorkflowResponse(buyer);
+    const prepared = prepareCompanyOnboarding(input);
+    const invitation = prepareCompanyInvitation(transform({ input, prepared }, ({ input, prepared }) => ({ company_id: input.company_id, email: prepared.email, actor_id: input.actor_id! })));
+    const result = transform({ invitation }, ({ invitation }) => ({ mode: "invited" as const, ...invitation }));
+    releaseBuyerEmailLock({ key, result });
+    return new WorkflowResponse(result);
   },
 );

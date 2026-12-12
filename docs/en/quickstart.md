@@ -27,16 +27,18 @@ The request is recorded; company access is still pending. English interface in a
 <a id="review"></a>
 ## 2. Admit the company in the Admin
 
-Sign in to the Admin with the merchant User account. Find the pending company request and approve it. Approval prepares the company and invitation. In the customer session, open that invitation, authenticate with its intended email and accept it to activate Buyer membership. Refresh the company workspace: the admitted company and its active Buyer can now purchase. If the installation uses immediate, admission is immediate; invitation_only requires an invitation. Read [accounts and access](manta/accounts-access.md) for these policies.
+Sign in to the Admin with the merchant User account. Open **Companies → Access requests**, select the pending application and choose **Approve and grant access**. Approval creates the company and activates the recorded applicant’s Buyer membership. In the applicant’s existing customer session, refresh the workspace selector and open the company: purchasing is available directly, without an invitation or another acceptance step. If the installation uses immediate, admission is immediate; invitation_only requires an invitation. Read [accounts and access](manta/accounts-access.md) for these policies.
 
-![Merchant view of Atelier Rivage’s admission request in the native Medusa Admin.](../assets/core/03-merchant-request-review.png)
+![Historical merchant view of Atelier Rivage’s admission request in the native Medusa Admin.](../assets/core/03-merchant-request-review.png)
 
-The merchant checks the application before approval and invitation preparation. English interface in a synthetic test environment; private values are masked. [Open full size](../assets/core/03-merchant-request-review.png).
+Historical screenshot from the earlier invitation-based approval flow. The current action is **Approve and grant access** and activates the applicant directly. English interface in a synthetic test environment; private values are masked. [Open full size](../assets/core/03-merchant-request-review.png).
 
 <a id="invite"></a>
 ## 3. Invite a colleague
 
 From the company workspace, invite a second synthetic customer using an inbox controlled by the trial operator. Every active Buyer can invite; this does not depend on a company administrator role. Open the invitation in a separate customer session, authenticate with its intended email and accept. The colleague joins the same company. If trial email is unavailable, ask the maintainer to supply the invitation through the test environment.
+
+In the Admin, open **Buyers → Team invitations** and select that company. Check the member issuer, invitation state and delivery state. Merchant-issued invitations appear in the same list.
 
 <a id="4-first-company-order"></a>
 ## 4. Choose the company and order

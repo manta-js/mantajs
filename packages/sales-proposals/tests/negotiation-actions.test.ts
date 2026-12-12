@@ -5,6 +5,7 @@ import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import * as actualApi from "../src/admin/shared/lib/api";
+import locales from "../src/admin/i18n";
 
 // Exercise the real component's event handlers and HTTP helper. A small hook
 // host supplies server observations; integrated browser coverage remains E2E.
@@ -50,6 +51,12 @@ function mount(initial: Record<string, any>, kind = "quote-requests") {
     Date,
     setTimeout,
     require(name: string) {
+      if (name === "@medusajs/dashboard/hooks")
+        return { PermissionGuard: "PermissionGuard", usePermissions: () => ({ hasPermission: () => true }) };
+      if (name === "react-i18next") return { useTranslation: () => ({ t: (key: string, fallback?: string) => {
+        const value = key.split(".").reduce((row: any, part) => row?.[part], locales.en.translation);
+        return typeof value === "string" ? value : fallback || key;
+      } }) };
       if (name === "react") return react;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
       if (name === "@medusajs/ui") return components;

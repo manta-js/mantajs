@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   companyDraftCreateSchema,
+  createCompanyDraft,
+  validateCompanyDraftSalesChannel,
   companyDraftDetailQueryConfig,
   companyDraftUpdateSchema,
   companyDraftOperation,
@@ -165,7 +167,7 @@ test("every delegated native action checks B2B attribution before invoking Medus
   assert.equal(calls, 1);
 });
 test("Company draft contracts reject caller identity, arbitrary addresses and attribution overrides", () => {
-  const valid = { company_id: "A", region_id: "reg", sales_channel_id: "sc" };
+  const valid = { company_id: "A", customer_id: "buyer", region_id: "reg", sales_channel_id: "sc" };
   assert.equal(companyDraftCreateSchema.safeParse(valid).success, true);
   assert.equal(
     companyDraftCreateSchema.safeParse({
@@ -207,7 +209,8 @@ test("Company draft contracts reject caller identity, arbitrary addresses and at
     { metadata: "unsupported" },
     { shipping_address: {} },
     { billing_address: {} },
-    { sales_channel_id: "other" },
+    { sales_channel_id: "" },
+    { sales_channel_id: null },
   ])
     assert.equal(companyDraftUpdateSchema.safeParse(forged).success, false);
 });
@@ -294,4 +297,57 @@ test("merchant draft contact stays out of native Customer discovery", async () =
     result.additional_data.b2b.contact_email,
     "receiving@company.test",
   );
+});
+
+test("Company draft accepts the native sales channel payload and rejects missing or disabled channels",async()=>{
+  assert.deepEqual(companyDraftUpdateSchema.parse({sales_channel_id:"channel"}),{sales_channel_id:"channel"})
+  for(const rows of [[{id:"channel",is_disabled:false}],[],[{id:"channel",is_disabled:true}],[{id:"other",is_disabled:false}]]){
+    const scope = {
+      resolve: () => ({
+        graph: async (input: any) => {
+          assert.deepEqual(input, { entity: "sales_channel", fields: ["id", "is_disabled"], filters: { id: "channel" } });
+          return { data: rows };
+        },
+      }),
+    } as any;
+    if(rows.length===1&&rows[0].id==="channel"&&!rows[0].is_disabled)await validateCompanyDraftSalesChannel(scope,"channel")
+    else await assert.rejects(validateCompanyDraftSalesChannel(scope,"channel"),/active sales channel/)
+  }
+})
+
+test("public Company draft creation rejects missing or empty Buyer before starting any workflow", async () => {
+  for (const customerId of [undefined, ""]) {
+    const input = { company_id: "A", region_id: "reg", sales_channel_id: "sc", email: "contact@example.test", ...(customerId === undefined ? {} : { customer_id: customerId }) };
+    assert.equal(companyDraftCreateSchema.safeParse(input).success, false);
+    let resolutions = 0;
+    await assert.rejects(createCompanyDraft({ body: input, scope: { resolve: () => { resolutions++; throw new Error("must reject before native/workflow services"); } } } as any, {} as any), /customer_id/);
+    assert.equal(resolutions, 0);
+  }
+});
+
+test("new public Draft Buyers must be existing active members of the selected Company, including Guests", async () => {
+  for (const mode of ["guest", "registered", "missing", "non-buyer", "inactive", "wrong-company"] as const) {
+    const base = scope();
+    const customer = { id: "buyer", has_account: mode === "registered", email: "buyer@example.test" };
+    const input = { company_id: "A", customer_id: "buyer", email: "billing@example.test", region_id: "reg", sales_channel_id: "sc" };
+    const service = base.resolve("b2b_core");
+    const filtersSeen: Record<string, unknown>[] = [];
+    service.listBuyers = async (filters: Record<string, unknown>) => {
+      filtersSeen.push(filters);
+      if (mode === "non-buyer") return [];
+      const membership = { company_id: mode === "wrong-company" ? "B" : "A", customer_id: "buyer", active: mode !== "inactive" };
+      return Object.entries(filters).every(([key, value]) => membership[key as keyof typeof membership] === value) ? [membership] : [];
+    };
+    const container = { ...base, resolve: (name: string) => name === "b2b_core" ? service : name === "customer" ? { retrieveCustomer: async () => {
+      if (mode === "missing") throw new Error("Customer not found");
+      return customer;
+    } } : base.resolve(name) } as any;
+    if (mode === "guest" || mode === "registered") {
+      const prepared = await prepareCompanyDraftInput(container, input);
+      assert.equal(prepared.customer_id, "buyer");
+      assert.equal(prepared.additional_data.b2b.customer_id, "buyer");
+      assert.equal(prepared.additional_data.b2b.contact_email, "billing@example.test", "transaction email stays independently editable");
+    } else await assert.rejects(prepareCompanyDraftInput(container, input), /Company access|Customer not found/);
+    if (mode !== "missing") assert.deepEqual(filtersSeen, [{ company_id: "A", customer_id: "buyer", active: true }]);
+  }
 });

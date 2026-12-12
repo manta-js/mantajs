@@ -1,3 +1,6 @@
+import { KeyboundForm } from "@medusajs/dashboard/components";
+import { useUnsavedForm } from "./unsaved-form";
+import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { useState } from "react";
 import {
   Button,
@@ -18,14 +21,18 @@ export function CompanyGroupEditor({
   onClose: () => void;
   onSaved: (group: Row) => void;
 }) {
+  useCoreLocale();
   const [name, setName] = useState(group?.name || "");
   const [description, setDescription] = useState(group?.description || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const unsaved = useUnsavedForm(name !== (group?.name || "") || description !== (group?.description || ""), busy);
+  const close = async () => { if (await unsaved.confirmClose()) onClose(); };
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    if (busy) return;
     if (!name.trim()) {
-      setError("Enter the company group name.");
+      setError(coreLabel("Enter the company group name."));
       return;
     }
     setBusy(true);
@@ -36,7 +43,8 @@ export function CompanyGroupEditor({
         "POST",
         { name: name.trim(), description: description.trim() || null },
       );
-      toast.success(group ? "Company group updated" : "Company group created");
+      toast.success(group ? coreLabel("Company group updated") : coreLabel("Company group created"));
+      unsaved.markSaved();
       onSaved(company_group);
     } catch (reason) {
       setError((reason as Error).message);
@@ -48,21 +56,21 @@ export function CompanyGroupEditor({
     <Drawer
       open
       onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+        if (!open) void close();
       }}
     >
       <Drawer.Content>
+        {unsaved.guard}
         <Drawer.Header>
           <Drawer.Title>
-            {group ? "Edit company group" : "Create company group"}
+            {coreLabel(group ? "Edit company group" : "Create company group")}
           </Drawer.Title>
-          <Drawer.Description>
-            Group companies to target native price lists and promotions.
-          </Drawer.Description>
+          <Drawer.Description>{coreLabel("Group companies to target native price lists and promotions.")}</Drawer.Description>
         </Drawer.Header>
         <Drawer.Body>
-          <form
+          <KeyboundForm
             id="company-group-editor"
+            noValidate
             onSubmit={save}
             className="flex flex-col gap-y-6"
           >
@@ -72,18 +80,18 @@ export function CompanyGroupEditor({
               </Text>
             )}
             <div className="flex flex-col gap-y-2">
-              <Label htmlFor="company-group-name">Name</Label>
+              <Label htmlFor="company-group-name">{coreLabel("Name")}</Label>
               <Input
                 id="company-group-name"
                 value={name}
                 maxLength={200}
-                required
+                aria-invalid={Boolean(error && !name.trim())}
                 disabled={busy}
                 onChange={(event) => setName(event.target.value)}
               />
             </div>
             <div className="flex flex-col gap-y-2">
-              <Label htmlFor="company-group-description">Description</Label>
+              <Label htmlFor="company-group-description">{coreLabel("Description")}</Label>
               <Textarea
                 id="company-group-description"
                 value={description}
@@ -92,16 +100,16 @@ export function CompanyGroupEditor({
                 onChange={(event) => setDescription(event.target.value)}
               />
             </div>
-          </form>
+          </KeyboundForm>
         </Drawer.Body>
         <Drawer.Footer>
           <Button
             size="small"
             variant="secondary"
             disabled={busy}
-            onClick={onClose}
+            onClick={() => { void close(); }}
           >
-            Cancel
+            {coreLabel("Cancel")}
           </Button>
           <Button
             size="small"
@@ -109,7 +117,7 @@ export function CompanyGroupEditor({
             type="submit"
             isLoading={busy}
           >
-            {group ? "Save" : "Create company group"}
+            {coreLabel(group ? "Save" : "Create company group")}
           </Button>
         </Drawer.Footer>
       </Drawer.Content>

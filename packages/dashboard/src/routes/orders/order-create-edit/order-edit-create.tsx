@@ -1,5 +1,4 @@
 import { toast } from "@medusajs/ui"
-import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 
@@ -9,8 +8,7 @@ import { DEFAULT_FIELDS } from "../order-detail/constants"
 import { OrderEditCreateForm } from "./components/order-edit-create-form"
 import { useCreateOrderEdit } from "../../../hooks/api/order-edits"
 import { useSpacePath } from "../../../providers/commerce-space-provider"
-
-let IS_REQUEST_RUNNING = false
+import { useOrderChangeIntent } from "../../../hooks/use-order-change-intent"
 
 export const OrderEditCreate = () => {
   const spacePath = useSpacePath()
@@ -22,46 +20,36 @@ export const OrderEditCreate = () => {
     fields: DEFAULT_FIELDS,
   })
 
-  const { order: preview } = useOrderPreview(id!)
+  const { order: preview, isFetchedAfterMount, isFetching, error: previewError } = useOrderPreview(id!, undefined, { refetchOnMount: "always" })
   const { mutateAsync: createOrderEdit } = useCreateOrderEdit(order?.id ?? "")
 
-  useEffect(() => {
-    async function run() {
-      if (IS_REQUEST_RUNNING || !preview) {
-        return
-      }
+  useOrderChangeIntent({
+    orderId: order?.id === id ? id : undefined,
+    preview,
+    previewReady: isFetchedAfterMount && !isFetching && !previewError,
+    changeType: "edit",
+    create: async () => {
+      await createOrderEdit({
+        order_id: preview!.id,
+      })
+    },
+    onActiveChange: () => {
+      navigate(spacePath(`/orders/${preview!.id}`), { replace: true })
+      toast.error(t("orders.edits.activeChangeError"))
+    },
+    onError: error => {
+      toast.error(
+        error instanceof Error ? error.message : t("errorBoundary.defaultTitle")
+      )
+      navigate(spacePath(`/orders/${preview!.id}`), { replace: true })
+    },
+  })
 
-      if (preview.order_change) {
-        if (preview.order_change.change_type !== "edit") {
-          navigate(spacePath(`/orders/${preview.id}`), { replace: true })
-          toast.error(t("orders.edits.activeChangeError"))
-        }
-
-        return
-      }
-
-      IS_REQUEST_RUNNING = true
-
-      try {
-        await createOrderEdit({
-          order_id: preview.id,
-        })
-      } catch (e) {
-        toast.error(
-          e instanceof Error ? e.message : t("errorBoundary.defaultTitle")
-        )
-        navigate(spacePath(`/orders/${preview.id}`), { replace: true })
-      } finally {
-        IS_REQUEST_RUNNING = false
-      }
-    }
-
-    run()
-  }, [preview])
+  if (previewError) throw previewError
 
   return (
     <RouteFocusModal>
-      {preview && order && (
+      {isFetchedAfterMount && !isFetching && preview?.order_change?.change_type === "edit" && order && (
         <OrderEditCreateForm order={order} preview={preview} />
       )}
     </RouteFocusModal>

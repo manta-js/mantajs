@@ -26,7 +26,7 @@ export default async function ({ container }: any) {
   };
   const expectedColumns: Record<string, string[]> = {
     b2b_admission_request: ["id", "customer_id", "fingerprint", "status", "payload", "company_id", "reviewed_by", "reviewed_at", "reason", "created_at", "updated_at", "deleted_at"],
-    b2b_company_invitation: ["id", "company_id", "email", "token_hash", "token_issued_at", "status", "expires_at", "created_by", "accepted_customer_id", "accepted_at", "delivery_status", "delivery_attempts", "delivery_error", "created_at", "updated_at", "deleted_at"],
+    b2b_company_invitation: ["id", "company_id", "email", "token_hash", "token_issued_at", "status", "expires_at", "created_by", "created_by_type", "last_issued_by", "last_issued_by_type", "revoked_by", "revoked_by_type", "revoked_at", "expires_in_hours", "accepted_customer_id", "accepted_at", "delivery_status", "delivery_attempts", "delivery_error", "created_at", "updated_at", "deleted_at"],
     b2b_admission_setting: ["id", "registration_mode", "invitations_enabled", "enabled", "accept_url", "created_at", "updated_at", "deleted_at"],
   };
   const tables = Object.keys(expectedColumns);
@@ -50,12 +50,7 @@ export default async function ({ container }: any) {
   const [, after] = await svc.listAndCountCompanies({}, { take: 1 });
   assert.equal(after, before); assert.equal((await svc.listBuyers({ customer_id: customer.id })).length, 0); record("pending_is_not_company_or_buyer");
   await assert.rejects(svc.submitAdmissionRequest(payload, foreign.id)); record("duplicate_pending_refused");
-  await svc.saveAdmissionSettings({ invitations_enabled: false });
-  await assert.rejects(svc.reviewAdmissionRequest(request.id, { decision: "approve", actor: "synthetic-global-user" }));
-  assert.equal((await svc.retrieveAdmissionRequest(request.id)).status, "pending");
-  assert.equal((await svc.listAndCountCompanies({}, { take: 1 }))[1], before);
-  await svc.saveAdmissionSettings({ invitations_enabled: true });
-  record("paused_issuance_leaves_review_pending_without_company");
+  await svc.saveAdmissionSettings({ invitations_enabled: false, accept_url: null });
   const reviews = await Promise.allSettled([svc.reviewAdmissionRequest(request.id, { decision: "approve", actor: "synthetic-global-user" }), svc.reviewAdmissionRequest(request.id, { decision: "approve", actor: "synthetic-global-user" })]);
   const reviewDiagnostic = reviews.map(result => result.status === "fulfilled" ? { status: result.status } : {
     status: result.status,
@@ -70,31 +65,53 @@ export default async function ({ container }: any) {
   assert.equal(reviews.filter(result => result.status === "rejected").length, 1);
   const approved = (reviews.find(result => result.status === "fulfilled") as PromiseFulfilledResult<any>).value;
   const [, afterApproval] = await svc.listAndCountCompanies({}, { take: 1 });
-  assert.equal(afterApproval, before + 1); record("concurrent_approval_creates_one_company_and_invitation");
+  assert.equal(afterApproval, before + 1); record("concurrent_approval_creates_one_company_and_buyer_with_issuance_disabled");
   const companyRows = (await db.raw("select id, status from b2b_company where id = ?", [approved.admission_request.company_id])).rows;
   writeFileSync(path.join(path.dirname(process.env.ADMISSION_RECEIPT!), "APPROVAL_DTO_DIAGNOSTIC.json"), JSON.stringify({ company_dto_kind: Array.isArray(approved.company) ? "array" : typeof approved.company, company_dto_keys: Object.keys(approved.company || {}), company_dto_id: approved.company?.id ?? null, company_dto_status: approved.company?.status ?? null, database_company: companyRows }, null, 2));
   assert.equal(companyRows.length, 1); assert.equal(companyRows[0].status, "active");
   assert.equal(approved.company.id, companyRows[0].id);
   assert.equal(approved.admission_request.status, "approved"); assert.equal(approved.company.status, "active");
-  assert.equal((await svc.listBuyers({ customer_id: customer.id })).length, 0); record("approval_prepares_invitation_without_buyer");
-  assert.notEqual(approved.invitation.token_hash, approved.token);
-  await assert.rejects(svc.acceptCompanyInvitation(approved.token, { id: foreign.id, email: foreign.email }));
-  assert.equal((await svc.listBuyers({ customer_id: foreign.id })).length, 0); record("token_plus_wrong_identity_refused");
-  const attempts = await Promise.allSettled([svc.acceptCompanyInvitation(approved.token, customer), svc.acceptCompanyInvitation(approved.token, customer)]);
+  const buyers = await svc.listBuyers({ company_id: approved.company.id, customer_id: customer.id });
+  assert.equal(buyers.length, 1); assert.equal(buyers[0].active, true);
+  assert.equal(approved.buyer.id, buyers[0].id); assert.equal(approved.buyer.customer_id, request.customer_id);
+  assert.equal(approved.invitation, undefined); assert.equal(approved.token, undefined);
+  assert.equal((await svc.listCompanyInvitations({ company_id: approved.company.id })).length, 0);
+  await assert.rejects(svc.reviewAdmissionRequest(request.id, { decision: "approve", actor: "synthetic-global-user" }));
+  assert.equal((await svc.listBuyers({ company_id: approved.company.id, customer_id: customer.id })).length, 1);
+  record("approval_grants_recorded_applicant_once_without_invitation_or_link_configuration");
+  // Reusing a Company is explicit and attaches the request identity, even when
+  // the contact's display email points at a different native Customer.
+  const { admission_request: joinRequest } = await svc.submitAdmissionRequest({ ...payload, vat_number: `JOIN${key}`, contact: { ...payload.contact, email: customer.email } }, foreign.id);
+  await svc.updateCompany(approved.company.id, { status: "suspended" });
+  await assert.rejects(svc.reviewAdmissionRequest(joinRequest.id, { decision: "approve", actor: "synthetic-global-user", company_id: approved.company.id }));
+  assert.equal((await svc.retrieveAdmissionRequest(joinRequest.id)).status, "pending");
+  await svc.updateCompany(approved.company.id, { status: "active" });
+  const joined = await svc.reviewAdmissionRequest(joinRequest.id, { decision: "approve", actor: "synthetic-global-user", company_id: approved.company.id });
+  assert.equal(joined.buyer.customer_id, foreign.id); assert.equal(joined.buyer.active, true);
+  assert.equal((await svc.listAndCountCompanies({}, { take: 1 }))[1], afterApproval);
+  assert.equal((await svc.listBuyers({ company_id: approved.company.id, customer_id: foreign.id })).length, 1);
+  record("explicit_existing_company_uses_recorded_customer_and_requires_active_company");
+  await svc.revokeBuyer(approved.company.id, foreign.id);
+  await svc.saveAdmissionSettings({ invitations_enabled: true, accept_url: "https://shop.example.test/business/invitations/accept" });
+  // Merchant invitations keep their separate explicit acceptance contract.
+  const employeeInvitation = await svc.issueCompanyInvitation(approved.company.id, foreign.email, "synthetic-global-user", 72);
+  assert.notEqual(employeeInvitation.invitation.token_hash, employeeInvitation.token);
+  await assert.rejects(svc.acceptCompanyInvitation(employeeInvitation.token, customer));
+  const attempts = await Promise.allSettled([svc.acceptCompanyInvitation(employeeInvitation.token, foreign), svc.acceptCompanyInvitation(employeeInvitation.token, foreign)]);
   assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
   assert.equal(attempts.filter(result => result.status === "rejected").length, 1);
-  const buyers = await svc.listBuyers({ company_id: approved.company.id, customer_id: customer.id });
-  assert.equal(buyers.length, 1); assert.equal(buyers[0].active, true); record("concurrent_accept_is_one_time_with_one_buyer");
-  await assert.rejects(svc.changeCompanyInvitation(approved.invitation.id, "retry")); record("accepted_invitation_cannot_be_retried");
+  assert.equal((await svc.listBuyers({ company_id: approved.company.id, customer_id: foreign.id })).length, 1);
+  await assert.rejects(svc.changeCompanyInvitation(employeeInvitation.invitation.id, "retry", "upgrade-merchant"));
+  record("merchant_invitation_still_requires_matching_identity_and_one_time_acceptance");
   const invitation = await svc.issueCompanyInvitation(approved.company.id, foreign.email, "synthetic-global-user", 72);
   await svc.updateCompany(approved.company.id, { status: "suspended" });
-  await svc.changeCompanyInvitation(invitation.invitation.id, "revoke");
+  await svc.changeCompanyInvitation(invitation.invitation.id, "revoke", "upgrade-merchant");
   await svc.updateCompany(approved.company.id, { status: "active" });
   await assert.rejects(svc.acceptCompanyInvitation(invitation.token, foreign)); record("revocation_while_suspended_survives_reactivation");
   const expiring = await svc.issueCompanyInvitation(approved.company.id, foreign.email, "synthetic-global-user", 72);
   await svc.updateCompanyInvitations({ id: expiring.invitation.id, expires_at: new Date(0) });
   await assert.rejects(svc.acceptCompanyInvitation(expiring.token, foreign)); record("expired_invitation_does_not_grant");
-  const retry = await svc.changeCompanyInvitation(expiring.invitation.id, "retry");
+  const retry = await svc.changeCompanyInvitation(expiring.invitation.id, "retry", "upgrade-merchant");
   await assert.rejects(svc.acceptCompanyInvitation(expiring.token, foreign));
   await svc.updateCompany(approved.company.id, { status: "suspended" });
   await assert.rejects(svc.acceptCompanyInvitation(retry.token, foreign)); record("rotation_invalidates_old_token_and_suspended_company_refused");
@@ -104,9 +121,9 @@ export default async function ({ container }: any) {
   await svc.revokeBuyer(approved.company.id, foreign.id);
   await assert.rejects(svc.acceptCompanyInvitation(revocable.token, foreign));
   await svc.saveAdmissionSettings({ invitations_enabled: false });
-  await assert.rejects(svc.changeCompanyInvitation(revocable.invitation.id, "retry"));
+  await assert.rejects(svc.changeCompanyInvitation(revocable.invitation.id, "retry", "upgrade-merchant"));
   await svc.saveAdmissionSettings({ invitations_enabled: true });
-  const postRevocation = await svc.changeCompanyInvitation(revocable.invitation.id, "retry");
+  const postRevocation = await svc.changeCompanyInvitation(revocable.invitation.id, "retry", "upgrade-merchant");
   await svc.saveAdmissionSettings({ invitations_enabled: false, registration_mode: "invitation_only" });
   await svc.acceptCompanyInvitation(postRevocation.token, foreign);
   await assert.rejects(svc.submitAdmissionRequest({ ...payload, vat_number: `CLOSED${key}` }, customer.id));
@@ -170,6 +187,29 @@ export default async function ({ container }: any) {
   const consumed = (await db.raw("select status, accepted_customer_id, accepted_at is not null as accepted from b2b_company_invitation where id = ?", [faultInvitation.invitation.id])).rows;
   assert.equal(consumed[0].status, "accepted"); assert.equal(consumed[0].accepted_customer_id, faultCustomer.id); assert.equal(consumed[0].accepted, true);
   record("after_fault_cleanup_same_token_creates_one_buyer_and_consumes_invitation");
+  // Fail the review trace after Company + Buyer creation; both writes must
+  // physically roll back with the still-pending request available for retry.
+  const reviewFaultFunction = `admission_review_fault_${key.replace(/-/g, "")}`;
+  const reviewFaultTrigger = `admission_review_trigger_${key.replace(/-/g, "")}`;
+  const { admission_request: reviewFault } = await svc.submitAdmissionRequest({ ...payload, legal_name: `Review fault ${key}`, vat_number: `REVIEWFAULT${key}` }, faultCustomer.id);
+  assert.match(reviewFault.id, /^badm_[A-Za-z0-9_-]+$/);
+  const companiesBeforeReviewFault = (await svc.listAndCountCompanies({}, { take: 1 }))[1];
+  const buyersBeforeReviewFault = (await svc.listBuyers({ customer_id: faultCustomer.id }, { take: null })).length;
+  try {
+    await db.raw(`create function "${reviewFaultFunction}"() returns trigger language plpgsql as $$ begin raise exception 'admission_fixture_after_review_buyer'; end $$`);
+    await db.raw(`create trigger "${reviewFaultTrigger}" before update on b2b_admission_request for each row when (NEW.id = '${reviewFault.id}' and NEW.status = 'approved') execute function "${reviewFaultFunction}"()`);
+    await assert.rejects(svc.reviewAdmissionRequest(reviewFault.id, { decision: "approve", actor: "synthetic-global-user" }), /admission_fixture_after_review_buyer/);
+    assert.equal((await svc.listAndCountCompanies({}, { take: 1 }))[1], companiesBeforeReviewFault);
+    assert.equal((await svc.listBuyers({ customer_id: faultCustomer.id }, { take: null })).length, buyersBeforeReviewFault);
+    assert.equal((await svc.retrieveAdmissionRequest(reviewFault.id)).status, "pending");
+    record("review_trace_fault_physically_rolls_back_company_and_buyer");
+  } finally {
+    try { await db.raw(`drop trigger if exists "${reviewFaultTrigger}" on b2b_admission_request`); }
+    finally { await db.raw(`drop function if exists "${reviewFaultFunction}"()`); }
+  }
+  const recoveredReview = await svc.reviewAdmissionRequest(reviewFault.id, { decision: "approve", actor: "synthetic-global-user" });
+  assert.equal(recoveredReview.buyer.customer_id, faultCustomer.id);
+  record("review_retry_after_database_fault_grants_recorded_applicant");
   // Force the immediate admission trace write to fail after Company + Buyer
   // creation. A transaction must physically roll both records back.
   const immediateFaultFunction = `admission_immediate_fault_${key.replace(/-/g, "")}`;
@@ -189,5 +229,22 @@ export default async function ({ container }: any) {
     finally { await db.raw(`drop function if exists "${immediateFaultFunction}"()`); }
     await svc.saveAdmissionSettings({ registration_mode: "review", invitations_enabled: true });
   }
+  // Actual newly migrated model persistence and actor/lifetime transitions.
+  const memberIssued = await svc.issueCompanyTeamInvitation(approved.company.id, `member-audit-${key}@example.test`, customer.id, 24);
+  assert.equal(memberIssued.invitation.created_by, customer.id); assert.equal(memberIssued.invitation.created_by_type, "customer");
+  const merchantRenewed = await svc.changeCompanyInvitation(memberIssued.invitation.id, "retry", "audit-merchant");
+  assert.equal(merchantRenewed.invitation.created_by, customer.id); assert.equal(merchantRenewed.invitation.last_issued_by, "audit-merchant");
+  assert.equal(merchantRenewed.invitation.last_issued_by_type, "user");
+  assert.equal(+new Date(merchantRenewed.invitation.expires_at) - +new Date(merchantRenewed.invitation.token_issued_at), 24 * 3600000);
+  const merchantRevoked = await svc.changeCompanyInvitation(memberIssued.invitation.id, "revoke", "audit-merchant");
+  assert.equal(merchantRevoked.invitation.revoked_by, "audit-merchant"); assert.equal(merchantRevoked.invitation.revoked_by_type, "user"); assert(merchantRevoked.invitation.revoked_at);
+  record("member_invitation_merchant_renew_and_revoke_persist_typed_authors_without_changing_original_or_lifetime");
+  const merchantIssued = await svc.issueCompanyInvitation(approved.company.id, `merchant-audit-${key}@example.test`, "audit-merchant", 6);
+  const memberRenewed = await svc.changeCompanyTeamInvitation(approved.company.id, merchantIssued.invitation.id, "retry", customer.id);
+  assert.equal(memberRenewed.invitation.created_by, "audit-merchant"); assert.equal(memberRenewed.invitation.created_by_type, "user");
+  assert.equal(memberRenewed.invitation.last_issued_by, customer.id); assert.equal(memberRenewed.invitation.last_issued_by_type, "customer"); assert.equal(memberRenewed.invitation.expires_in_hours, 6);
+  const memberRevoked = await svc.changeCompanyTeamInvitation(approved.company.id, merchantIssued.invitation.id, "revoke", customer.id);
+  assert.equal(memberRevoked.invitation.revoked_by, customer.id); assert.equal(memberRevoked.invitation.revoked_by_type, "customer"); assert(memberRevoked.invitation.revoked_at);
+  record("merchant_invitation_member_renew_and_revoke_persist_member_attribution_with_original_merchant_retained");
   writeFileSync(process.env.ADMISSION_RECEIPT!, JSON.stringify({ status: "passed", candidate_kind: process.env.CORE_ADMISSION_SOURCE_OVERLAY_SHA256 ? "private_source_overlay" : "installed_archive", source_overlay_sha256: process.env.CORE_ADMISSION_SOURCE_OVERLAY_SHA256 || null, checks, migration_contract, fault_trigger_and_function_removed: faultCleanupComplete, scope: "Actual candidate native service + fresh PostgreSQL; no HTTP middleware/auth/UI, no email sent", customer_ids: [customer.id, foreign.id, faultCustomer.id], company_id: approved.company.id }, null, 2));
 }

@@ -21,7 +21,7 @@ import { getCreateCompanyRules } from "./audiences";
  * Server-side segmentation of native price lists and promotions.
  *
  * The audience is read from the native rules managed by the audience API
- * (company_id, company_group_ids, commerce_type). A rule on a Company or a
+ * (company_audience, commerce_type; legacy company_id/company_group_ids). A rule on a Company or a
  * Company group makes the resource B2B only. Without one, commerce_type
  * decides; without commerce_type the resource serves both channels and is
  * listed on both prefixes.
@@ -32,7 +32,7 @@ import { getCreateCompanyRules } from "./audiences";
  * New resources are created for the channel of their prefix.
  */
 
-const companyAttributes = `'company_id', 'company_group_ids'`;
+const companyAttributes = `'company_id', 'company_group_ids', 'company_audience'`;
 
 function priceListRule(alias: string, condition: string) {
   return `exists (
@@ -193,11 +193,11 @@ export const guardB2BPromotion = guardResource(
   { collections: promotionCollections, open: ["audience"], allowRuleDefaults: true },
 );
 
-const managedAttributes = ["company_id", "company_group_ids", "commerce_type"];
+const managedAttributes = ["company_id", "company_group_ids", "company_audience", "commerce_type"];
 const managedRule = () =>
   new MedusaError(
     MedusaError.Types.INVALID_DATA,
-    "Set company_id and company_group_ids through B2B creation or the audience API. Set commerce_type through the audience API",
+    "Set company_id, company_group_ids and company_audience through B2B creation or the audience API. Set commerce_type through the audience API",
   );
 
 /**

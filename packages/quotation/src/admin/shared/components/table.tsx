@@ -1,4 +1,7 @@
-import { ReactNode, useState } from "react";
+import { ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { readTableState, patchTableState } from "../lib/table-state";
 import {
   Button,
   Container,
@@ -26,6 +29,7 @@ export function ErrorState({
   message: string;
   retry: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
@@ -35,7 +39,7 @@ export function ErrorState({
         {message}
       </Text>
       <Button size="small" variant="secondary" onClick={retry}>
-        Retry
+        {t("b2b.negotiations.retry", "Retry")}
       </Button>
     </div>
   );
@@ -71,13 +75,16 @@ export function RemoteTable({
 }) {
   const portfolioEnabled = hasPortfolioList(path);
   const portfolio = useSalesPortfolio(portfolioEnabled);
-  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize });
-  const [search, setSearch] = useState("");
-  const [sorting, setSorting] = useState<DataTableSortingState | null>(null);
-  const [columnVisibility, setColumnVisibility] = useState<
-    Record<string, boolean>
-  >({});
-  const [filtering, setFiltering] = useState<DataTableFilteringState>({});
+  const { t } = useTranslation();
+  const [urlParams, setUrlParams] = useSearchParams();
+  const state = readTableState(urlParams, collection);
+  const pagination = { pageIndex: state.pageIndex, pageSize };
+  const { search, sorting, filtering, columns: columnVisibility } = state;
+  const patchState = (patch: Parameters<typeof patchTableState>[2]) => setUrlParams(previous => patchTableState(previous, collection, patch), { replace: true });
+  const setPagination = (value: typeof pagination | ((previous: typeof pagination) => typeof pagination)) => {
+    const next = typeof value === "function" ? value(pagination) : value;
+    patchState({ pageIndex: next.pageIndex });
+  };
   const suffix = query({
     limit: pagination.pageSize,
     offset: pagination.pageIndex * pagination.pageSize,
@@ -119,8 +126,7 @@ export function RemoteTable({
           search: {
             state: search,
             onSearchChange: (value: string) => {
-              setSearch(value);
-              setPagination((p) => ({ ...p, pageIndex: 0 }));
+              patchState({ search: value, pageIndex: 0 });
             },
           },
         }
@@ -131,8 +137,7 @@ export function RemoteTable({
           filtering: {
             state: filtering,
             onFilteringChange: (value: DataTableFilteringState) => {
-              setFiltering(value);
-              setPagination((p) => ({ ...p, pageIndex: 0 }));
+              patchState({ filtering: value, pageIndex: 0 });
             },
           },
         }
@@ -142,8 +147,7 @@ export function RemoteTable({
           sorting: {
             state: sorting,
             onSortingChange: (value: DataTableSortingState) => {
-              setSorting(value);
-              setPagination((p) => ({ ...p, pageIndex: 0 }));
+              patchState({ sorting: value, pageIndex: 0 });
             },
           },
         }
@@ -152,7 +156,7 @@ export function RemoteTable({
       ? {
           columnVisibility: {
             state: columnVisibility,
-            onColumnVisibilityChange: setColumnVisibility,
+            onColumnVisibilityChange: value => patchState({ columns: value }),
           },
         }
       : {}),
@@ -202,16 +206,16 @@ export function RemoteTable({
             enableSorting ||
             enableColumnVisibility) && (
             <DataTable.Toolbar>
-              {filters && <DataTable.FilterMenu tooltip="Filter" />}
-              {enableSorting && <DataTable.SortingMenu tooltip="Sort" />}
+              {filters && <DataTable.FilterMenu tooltip={t("b2b.negotiations.filter", "Filter")} />}
+              {enableSorting && <DataTable.SortingMenu tooltip={t("b2b.negotiations.sort", "Sort")} />}
               {enableSearch && (
                 <DataTable.Search
-                  placeholder={`Search ${title.toLowerCase()}`}
+                  placeholder={t("b2b.negotiations.search", { title, defaultValue: "Search {{title}}" })}
                 />
               )}
               {enableColumnVisibility && (
                 <div className="ml-auto">
-                  <DataTable.ColumnVisibilityMenu tooltip="Columns" />
+                  <DataTable.ColumnVisibilityMenu tooltip={t("b2b.negotiations.columns", "Columns")} />
                 </div>
               )}
             </DataTable.Toolbar>
@@ -220,12 +224,12 @@ export function RemoteTable({
             <DataTable.Table
               emptyState={{
                 empty: {
-                  heading: `No ${title.toLowerCase()} yet`,
-                  description: `New ${title.toLowerCase()} will appear here.`,
+                  heading: t("b2b.negotiations.empty", { title, defaultValue: "No {{title}} yet" }),
+                  description: t("b2b.negotiations.emptyDescription", { title, defaultValue: "New {{title}} will appear here." }),
                 },
                 filtered: {
-                  heading: "No results",
-                  description: "Try a different search or filter.",
+                  heading: t("b2b.negotiations.noResults", "No results"),
+                  description: t("b2b.negotiations.noResultsDescription", "Try a different search or filter."),
                 },
               }}
             />

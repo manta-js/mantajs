@@ -5,7 +5,7 @@ import { FieldPath, useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { HttpTypes, PriceListStatus, PriceListType } from "@medusajs/types"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { z } from "zod"
 import {
   RouteFocusModal,
@@ -64,6 +64,7 @@ export const PriceListCreateForm = ({
   const direction = useDocumentDirection()
   const form = useForm<PricingCreateSchemaType>({
     defaultValues: {
+      company_availability_changed: false,
       type: "sale",
       status: "active",
       title: "",
@@ -80,8 +81,15 @@ export const PriceListCreateForm = ({
   })
 
   const { mutateAsync, isPending } = useCreatePriceList()
+  useEffect(() => {
+    form.setValue("company_availability_changed", targeting.dirty, { shouldDirty: true })
+  }, [form, targeting.dirty])
 
   const handleSubmit = form.handleSubmit(async (data) => {
+    if (targeting.loading || targeting.error) {
+      toast.error(targeting.error?.message || t("b2b.offers.loading"))
+      return
+    }
     const { rules, products } = data
 
     const rulesPayload = rules?.customer_group_id?.length
@@ -321,6 +329,7 @@ export const PriceListCreateForm = ({
                 tab={tab}
                 next={handleNextTab}
                 isLoading={isPending}
+                disabled={targeting.loading || !!targeting.error}
               />
             </div>
           </RouteFocusModal.Footer>
@@ -334,9 +343,10 @@ type PrimaryButtonProps = {
   tab: Tab
   next: (tab: Tab) => void
   isLoading?: boolean
+  disabled?: boolean
 }
 
-const PrimaryButton = ({ tab, next, isLoading }: PrimaryButtonProps) => {
+const PrimaryButton = ({ tab, next, isLoading, disabled }: PrimaryButtonProps) => {
   const { t } = useTranslation()
 
   if (tab === Tab.PRICE) {
@@ -347,6 +357,7 @@ const PrimaryButton = ({ tab, next, isLoading }: PrimaryButtonProps) => {
         variant="primary"
         size="small"
         isLoading={isLoading}
+        disabled={disabled}
       >
         {t("actions.save")}
       </Button>
