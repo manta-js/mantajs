@@ -1,9 +1,111 @@
 {
   "schema_version": 1,
-  "status": "pending",
+  "status": "passed",
   "package": "@mantajs/sales-proposals",
   "version": "1.0.1",
-  "runtime_source": "3eee0b7abe15c502f6c23f33478634781007e2c4",
-  "scope": "Candidate documentation reseal. Historical executed receipts remain in docs/history; no current archive, registry, browser or Cloud receipt is inferred.",
-  "required": "Exact final archives, dependency graphs, native/browser scenarios and registry checks must be matched by the release owner before promotion."
+  "scope": "115 public negotiation HTTP checks against an owned disposable existing backend with compared candidate runtime bytes. Not an npm cold-install, browser, registry, payment-capture or Cloud receipt.",
+  "evidence_id": "public-negotiation-recipes-20261211-1958",
+  "source_receipt_sha256": "1842cbb19b108374d08023cd8ef10c823b78f6874f4ce3ea46638204e5f4e1dd",
+  "declared_backend_source_revision": "b6816eca6c6c3469d97bbcdd9650b586e83a2e34",
+  "backend_artifact_sha256_before": "1d5fa26ca662ee1590856b70d0f8617a2fff76ca988e1f1f1613ed983f42fd84",
+  "backend_artifact_sha256_after": "1d5fa26ca662ee1590856b70d0f8617a2fff76ca988e1f1f1613ed983f42fd84",
+  "module_graph_sha256": "20a942b853ae14ea26d401ceb8e23ed491bdbbf09de8b034af24cb0b4d334f83",
+  "tested_base_archives": [
+    {
+      "package": "@mantajs/core",
+      "version": "1.1.0",
+      "sha256": "5a891f56b9c1232ac9e5844de662704404ca1e675362053d98d17e8de3179699",
+      "recipe_sha256": "52301535fd3a3c4240a75467f6f41c2c1713e7ca285ca1148284507d61223d28"
+    },
+    {
+      "package": "@mantajs/quotation",
+      "version": "1.0.1",
+      "sha256": "455cf6cd8c0f47899d7227e450426d4ccb9db6f2af8a88d428862922273c6e66",
+      "recipe_sha256": "52301535fd3a3c4240a75467f6f41c2c1713e7ca285ca1148284507d61223d28"
+    },
+    {
+      "package": "@mantajs/sales-proposals",
+      "version": "1.0.1",
+      "sha256": "c925348620c27dab26c7ac6a019f5a1b4de63cf61b75c21483bff8c437bfc274",
+      "recipe_sha256": "52301535fd3a3c4240a75467f6f41c2c1713e7ca285ca1148284507d61223d28"
+    }
+  ],
+  "runtime_files_compared": [
+    {
+      "package": "@mantajs/core",
+      "version": "1.1.0",
+      "compiled_backend_files_compared": 460
+    },
+    {
+      "package": "@mantajs/quotation",
+      "version": "1.0.1",
+      "compiled_backend_files_compared": 5
+    },
+    {
+      "package": "@mantajs/sales-proposals",
+      "version": "1.0.1",
+      "compiled_backend_files_compared": 5
+    }
+  ],
+  "recipes": {
+    "rfq": {
+      "status": "passed",
+      "http_check_count": 67,
+      "phases": [
+        {
+          "command": "prepare",
+          "exit_code": 0
+        },
+        {
+          "command": "init",
+          "exit_code": 0
+        },
+        {
+          "command": "negotiate",
+          "exit_code": 0
+        },
+        {
+          "command": "confirm",
+          "exit_code": 0
+        },
+        {
+          "command": "revocation",
+          "exit_code": 0
+        }
+      ]
+    },
+    "sales": {
+      "status": "passed",
+      "http_check_count": 48,
+      "phases": [
+        {
+          "command": "prepare",
+          "exit_code": 0
+        },
+        {
+          "command": "init",
+          "exit_code": 0
+        },
+        {
+          "command": "negotiate",
+          "exit_code": 0
+        },
+        {
+          "command": "confirm",
+          "exit_code": 0
+        },
+        {
+          "command": "revocation",
+          "exit_code": 0
+        }
+      ]
+    }
+  },
+  "http_check_count": 115,
+  "cleanup": {
+    "fixture_memberships_restored": true,
+    "quotation_settings_restored": true
+  },
+  "artifact_relation": "The hashes above identify the tested base archives. A documentation-only reseal changes archive hashes; the final distribution manifest must bind the resealed archive and prove unchanged runtime and recipe bytes. Historical receipts remain historical.",
+  "release_status": "Final distribution reseal, exact consumer/registry qualification and public availability remain separate gates."
 }

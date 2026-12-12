@@ -4,7 +4,7 @@ The verification tool is maintained as TypeScript source (`negotiation.mts`). Bu
 
 This recipe uses `@mantajs/core@1.1.0` and `@mantajs/quotation@1.0.1` on Medusa 2.23.1 / Node 24. From the built package, copy `negotiation.mjs` beside this document (TypeScript source: [negotiation.mts](negotiation.mts)); it uses Node built-ins and requires no Manta source checkout.
 
-Status: **candidate replay pending**. The [recipe status](../recipe-verification.json) must identify the exact candidate archives and executed script before this recipe is qualified. Historical published Core1.0.5/facade1.0.0 results remain in the versioned documentation and do not qualify this candidate.
+Status: **candidate runtime API replay passed**. The [verification receipt](../recipe-verification.json) records 67 RFQ HTTP checks (115 across both recipes), the exact tested Core 1.1.0/facade 1.0.1 base archives and script bytes. Runtime bytes were compared with the disposable backend. This is not a registry, npm cold-install or browser qualification; documentation resealing requires a new distribution identity.
 
 ## Prepare the isolated consumer
 
@@ -99,6 +99,6 @@ If `membership_restore_required:true`, re-add only the dedicated fixture Custome
 
 ## Verification scope
 
-The final [verification receipt](../recipe-verification.json) must identify the exact Core1.1.0/facade1.0.1 archives and executed script, observed native draft/Order identity, replay and foreign/revoked Buyer refusals. Preserve owned fixture membership and record actual results; historical check counts are not current evidence.
+The [verification receipt](../recipe-verification.json) identifies the tested Core 1.1.0 and facade 1.0.1 base archives, the executed script, 115 HTTP checks across both recipes, and before/after backend artifact identity. All five commands passed for each recipe; the dedicated fixture memberships and quotation settings were restored. The compared compiled backend contained 460 Core files and 5 files per facade. Historical Core 1.0.5/facade 1.0.0 receipts do not qualify these versions.
 
 Run this recipe on an isolated synthetic backend with local PostgreSQL/Redis, native local test providers and notification capture. Record same-key/same-body transfer replay and identical confirmation replay results explicitly. These commands do not execute SIGKILL or interrupted-transfer recovery. Browser UI, external PSP/SMTP delivery, real funds, Enterprise roles, load/SLA and general production readiness require their own qualification. Archive consumption and public npm resolution are separate checks; neither is inferred from this recipe.

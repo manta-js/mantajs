@@ -1,4 +1,4 @@
-# Install negotiation in Core 1.0.5
+# Install negotiation in Core 1.1.0
 
 [Reference](index.md) · [Core installation](../installation.md) · [Operations](operations.md)
 
@@ -9,12 +9,12 @@ The engine is included in Core. Do not separately install/register `@b2b/proposi
 
 Use a working Medusa 2.23.1 application with PostgreSQL, native locking and its configured region/currency, catalogue, stock, tax, shipping and payment providers. Preserve File, Redis, CORS and authentication settings. See [exact peers](compatibility.md). Node 24.14.1/npm 11.21.3 are qualification targets; the declared Node minimum is not a tested version matrix.
 
-Install the published npm packages below. The source monorepo is not needed; preserve the existing application configuration.
+The commands below target launch candidate versions. Verify registry availability first; use exact qualified archives before publication. Install the packages below only when available. The source monorepo is not needed; preserve the existing application configuration.
 
 ## Core alone
 
 ```sh
-npm install --strict-peer-deps @mantajs/core@1.0.5
+npm install --strict-peer-deps @mantajs/core@1.1.0
 ```
 
 Add only Core to the existing plugins array:
@@ -30,10 +30,10 @@ The backend is present without negotiation UI or active initiation origins. Exis
 <a id="quotation-etou-sales-proposals"></a>
 ## Quotation and/or Sales Proposals
 
-Install published facade1.0.0 with Core1.0.5 (`^1.0.4` dependency/peer):
+Install candidate facade 1.0.1 with Core 1.1.0 (`^1.1.0` dependency/peer):
 
 ```sh
-npm install --strict-peer-deps @mantajs/core@1.0.5 @mantajs/quotation@1.0.0
+npm install --strict-peer-deps @mantajs/core@1.1.0 @mantajs/quotation@1.0.1
 ```
 
 ```ts
@@ -43,7 +43,7 @@ plugins: [
 ]
 ```
 
-For Sales Proposals alone, install @mantajs/sales-proposals@1.0.0 and `@mantajs/sales-proposals` entry. For both, install all three npm packages together and declare each once after Core. There is no separate engine entry.
+For Sales Proposals alone, install @mantajs/sales-proposals@1.0.1 and `@mantajs/sales-proposals` entry. For both, install all three npm packages together and declare each once after Core. There is no separate engine entry.
 
 ```sh
 npx medusa db:migrate

@@ -1,11 +1,11 @@
-# Backend negotiation — Core 1.0.5
+# Backend negotiation — Core 1.1.0
 
 [Core reference](../index.md) · [Compatibility](compatibility.md)
 
-`@mantajs/core@1.0.5` contains the shared negotiation engine: commercial records, revisions, published snapshots, decisions and concurrency/recovery guards backed by native Medusa Draft Orders. Core adds no negotiation menu, page or widget.
+`@mantajs/core@1.1.0` contains the shared negotiation engine: commercial records, revisions, published snapshots, decisions and concurrency/recovery guards backed by native Medusa Draft Orders. Core adds no negotiation menu, page or widget.
 
-`@mantajs/quotation@1.0.0` enables customer requests; `@mantajs/sales-proposals@1.0.0` enables merchant proposals. These facades require Core `^1.0.4`. Each facade owns its UI and enables its origin; both use one engine. A custom backend plugin can enable an origin through the [extension contract](extensions.md).
+`@mantajs/quotation@1.0.1` enables customer requests; `@mantajs/sales-proposals@1.0.1` enables merchant proposals. These facades require Core `^1.1.0`. Each facade owns its UI and enables its origin; both use one engine. A custom backend plugin can enable an origin through the [extension contract](extensions.md).
 
 Integrate through [domain](overview.md), [installation](installation.md), [API](api.md) and [use cases](use-cases.md). Extend through [data](data.md), [exports](extensions.md) and [security](security.md). Operate through [recovery](operations.md), [compatibility](compatibility.md) and [release](release.md). The [detailed reference](reference.md) covers transfer, follow-up and confirmation. [Documents](documents.md) and [transactional delivery](delivery.md) are optional.
 
-This edition adds terminal retained RFQ cancellation, reversible pending native editing and a separate native payment display. It does not provide arbitrary workflows, multiple approvals or signatures. This runtime is published on npm. Earlier1.0.3 receipts and screenshots remain historical; read the distribution identity and compatibility scope for the exact current edition.
+The engine includes terminal retained RFQ cancellation, reversible pending native editing and a separate native payment display. It does not provide arbitrary workflows, multiple approvals or signatures. This is a launch candidate; registry availability remains unverified. The [public negotiation recipe receipt](../recipe-verification.json) covers 115 HTTP checks against compared candidate runtime bytes. Earlier1.0.3 receipts and screenshots remain historical; final distribution, browser and cold npm qualification are separate.
