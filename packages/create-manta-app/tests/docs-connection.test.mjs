@@ -28,3 +28,17 @@ test('failed native Codex edit leaves the existing project file unchanged',async
  await assert.rejects(connectDocumentation({...options,client:'codex',executeCodex(args){if(args[0]==='list')return '[]';throw new Error('Client unavailable');}}),/Client unavailable/);
  assert.equal(await readFile(file,'utf8'),before);assert.deepEqual(await readdir(directory),['config.toml']);
 });
+test('disabled inherited Codex URL stays disabled and is reported explicitly',async()=>{
+ const options=await fixture(),globalDirectory=path.join(options.userDirectory,'.codex');await mkdir(globalDirectory);const globalFile=path.join(globalDirectory,'config.toml'),before='[mcp_servers.globalMedusa]\nurl = "https://docs.medusajs.com/mcp"\nenabled = false\n';await writeFile(globalFile,before);
+ const {writeFileSync}=await import('node:fs');
+ const result=await connectDocumentation({...options,client:'codex',executeCodex(args,context){if(args[0]==='list')return JSON.stringify([{name:'globalMedusa',enabled:false,transport:{type:'streamable_http',url:'https://docs.medusajs.com/mcp'}}]);writeFileSync(path.join(context.environment.CODEX_HOME,'config.toml'),'[mcp_servers.manta]\nurl = "https://docs.mantajs.com/mcp"\n');return '';}});
+ assert.equal(result.added.length,1);assert.equal(result.added[0].name,'manta');assert.deepEqual(result.existingDisabled.map(server=>server.name),['medusa']);assert.equal(await readFile(globalFile,'utf8'),before);
+});
+test('project name precedence does not count a shadowed global URL as connected',async()=>{
+ const options=await fixture();await writeFile(path.join(options.userDirectory,'.claude.json'),JSON.stringify({mcpServers:{medusa:{type:'http',url:'https://docs.medusajs.com/mcp'}}}));await writeFile(path.join(options.project,'.mcp.json'),JSON.stringify({mcpServers:{medusa:{type:'http',url:'https://example.test/other'}}}));
+ const result=await connectDocumentation({...options,client:'claude'});assert.equal(result.added.find(server=>server.url==='https://docs.medusajs.com/mcp').name,'medusa-2');
+});
+test('Manta-only CLI output refers to selected servers and never claims a connected pair',async()=>{
+ const options=await fixture(),{execFileSync}=await import('node:child_process');const output=execFileSync(process.execPath,[new URL('../application/scripts/connect-docs.mjs',import.meta.url).pathname,'--client','cursor','--manta-only'],{cwd:options.project,env:{...process.env,HOME:options.userDirectory},encoding:'utf8'});
+ assert.match(output,/selected documentation servers/);assert.doesNotMatch(output,/verify both|Added medusa|pair connected/);
+});

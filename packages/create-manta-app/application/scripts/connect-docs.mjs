@@ -16,17 +16,17 @@ async function jsonConfig(file){const text=await readOptional(file);if(text===nu
 async function safeDirectory(project,relative){let current=project;for(const part of relative.split('/').filter(Boolean)){current=path.join(current,part);try{const stat=await lstat(current);if(!stat.isDirectory()||stat.isSymbolicLink())throw new Error('Client configuration directory must be a regular project directory.');}catch(error){if(error.code!=='ENOENT')throw error;await mkdir(current);}}return current;}
 async function regularTarget(file){try{const stat=await lstat(file);if(!stat.isFile()||stat.isSymbolicLink())throw new Error('Client configuration must be a regular project file.');}catch(error){if(error.code!=='ENOENT')throw error;}}
 function planServers(local,inherited,servers){
- const entries=[...Object.entries(local),...Object.entries(inherited)],urls=new Set(entries.map(([,entry])=>object(entry)?canonicalUrl(entry.url):null));
- const names=new Set(entries.map(([name])=>name)),added=[],existing=[];
- for(const server of servers){if(urls.has(canonicalUrl(server.url))){existing.push(server);continue;}let name=server.name;for(let i=2;names.has(name);i++)name=`${server.name}-${i}`;names.add(name);urls.add(canonicalUrl(server.url));added.push({...server,name});}
- return {added,existing};
+ const entries=Object.entries({...inherited,...local}),urls=new Set(entries.map(([,entry])=>object(entry)?canonicalUrl(entry.url):null));
+ const names=new Set([...Object.keys(local),...Object.keys(inherited)]),added=[],existing=[],existingDisabled=[];
+ for(const server of servers){if(urls.has(canonicalUrl(server.url))){existing.push(server);const matches=entries.filter(([,entry])=>object(entry)&&canonicalUrl(entry.url)===canonicalUrl(server.url));if(matches.every(([,entry])=>entry.enabled===false||entry.disabled===true))existingDisabled.push(server);continue;}let name=server.name;for(let i=2;names.has(name);i++)name=`${server.name}-${i}`;names.add(name);urls.add(canonicalUrl(server.url));added.push({...server,name});}
+ return {added,existing,existingDisabled};
 }
 function nativeCodex(args,{directory,environment}){try{return execFileSync('codex',['mcp',...args],{cwd:directory,env:environment,encoding:'utf8',timeout:15000,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']});}catch{throw new Error('Codex configuration failed. Install Codex separately and check the existing TOML configuration; no trust settings are changed.');}}
 async function codexEntries(text,execute){
  if(text===null)return{};
  // Let Codex parse its own full TOML grammar. No user config is rewritten.
  const stagingDirectory=await mkdtemp(path.join(os.tmpdir(),'manta-docs-codex-'));
- try{await writeFile(path.join(stagingDirectory,'config.toml'),text,{mode:0o600});let entries;try{entries=JSON.parse(execute(['list','--json'],{directory:stagingDirectory,environment:{...process.env,CODEX_HOME:stagingDirectory}}));}catch{throw new Error('Codex could not read the existing configuration. No project configuration was changed.');}if(!Array.isArray(entries))throw new Error('Invalid Codex MCP list response.');return Object.fromEntries(entries.map(entry=>[entry.name,entry.transport??entry]));}finally{await rm(stagingDirectory,{recursive:true,force:true});}
+ try{await writeFile(path.join(stagingDirectory,'config.toml'),text,{mode:0o600});let entries;try{entries=JSON.parse(execute(['list','--json'],{directory:stagingDirectory,environment:{...process.env,CODEX_HOME:stagingDirectory}}));}catch{throw new Error('Codex could not read the existing configuration. No project configuration was changed.');}if(!Array.isArray(entries))throw new Error('Invalid Codex MCP list response.');return Object.fromEntries(entries.map(entry=>[entry.name,{...(entry.transport??entry),...(entry.enabled===undefined?{}:{enabled:entry.enabled}),...(entry.disabled===undefined?{}:{disabled:entry.disabled})}]));}finally{await rm(stagingDirectory,{recursive:true,force:true});}
 }
 export async function connectDocumentation({project=process.cwd(),client,mantaOnly=false,userDirectory=os.homedir(),executeCodex=nativeCodex}={}){
  if(client==='claude'&&process.env.CLAUDE_CONFIG_DIR)throw new Error('Custom CLAUDE_CONFIG_DIR detected. Use Claude Code project MCP setup directly to preserve its inherited configuration.');
@@ -72,7 +72,7 @@ export async function connectDocumentationCli(args=process.argv.slice(2)){
  const result=await connectDocumentation({client,mantaOnly:Boolean(values['manta-only'])});
  console.log(`Project ${client} configuration: ${path.relative(process.cwd(),result.file)}`);
  for(const server of result.added)console.log(`Added ${server.name}: ${server.url}`);
- for(const server of result.existing)console.log(`Already configured by URL: ${server.url} (existing settings retained)`);
- console.log(result.trust);console.log('In the client, verify both documentation servers and ask a task using native Medusa APIs plus Manta Company permissions. Configuration alone is not a connection receipt.');
+ for(const server of result.existing)console.log(result.existingDisabled.some(item=>item.url===server.url)?`Already configured but disabled: ${server.url}. Enable explicitly in your client if wanted; the preference was retained.`:`Already configured by URL: ${server.url} (existing settings retained)`);
+ console.log(result.trust);console.log('In the client, verify the selected documentation servers and ask a task using native Medusa APIs plus Manta Company permissions. Configuration alone is not a connection receipt.');
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))connectDocumentationCli().catch(error=>{console.error(error.message);process.exitCode=1;});
