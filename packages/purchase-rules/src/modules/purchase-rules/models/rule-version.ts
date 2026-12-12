@@ -6,6 +6,7 @@ export const PurchaseRuleVersion = model
     name: model.text(),
     kind: model.enum(["quantity", "amount"]),
     product_id: model.text().nullable(),
+    variant_id: model.text().nullable(),
     currency_code: model.text().nullable(),
     audience: model.enum(["default", "all_b2b", "groups", "companies"]),
     audience_ids: model.json(),

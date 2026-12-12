@@ -2,7 +2,7 @@
 
 Unpublished candidate. Final archive, dependency graph, native/browser acceptance and npm availability are pending final reseal. Historical receipts do not qualify these bytes.
 
-Minimum product quantity aggregates all variants of one product; minimum Company cart merchandise amount excludes tax/shipping and credits. Applicable audience lists resolve to the smallest explicit value.
+Quantity lot is checked independently per variant, without rounding or mixing variants; minimum Company cart merchandise amount excludes tax/shipping and credits. Applicable audience lists resolve to the smallest explicit value.
 
 Purchase registers itself through its workflow loader; add its Medusa plugin once. Settings remain in the plugin.
 

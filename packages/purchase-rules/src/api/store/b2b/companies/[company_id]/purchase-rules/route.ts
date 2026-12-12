@@ -25,16 +25,23 @@ export async function GET(
       MedusaError.Types.INVALID_DATA,
       "product_id is required",
     );
+  const variantId = req.query.variant_id;
+  if (variantId !== undefined && (typeof variantId !== "string" || !/^[a-zA-Z0-9_-]{1,120}$/.test(variantId)))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA,"Invalid variant_id");
   const rule = await effectiveQuantity(
     req.scope,
     req.params.company_id,
     productId,
+    variantId as string | undefined,
   );
   res.setHeader("Cache-Control", "private, no-store");
   res.json({
     product_id: productId,
-    minimum_quantity: Number(rule.value),
-    aggregation: "product_all_variants",
+    variant_id: variantId ?? null,
+    quantity_multiple: Number(rule.value),
+    minimum_quantity: Number(rule.value), // Deprecated multiple alias.
+    aggregation: "variant",
+    ...(variantId ? {} : {applies_to:"all_product_variants",deprecated_product_query:true}),
     ...rule,
   });
 }

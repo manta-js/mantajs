@@ -21,6 +21,7 @@ export const writeRuleSchema = z
     name: z.string().trim().min(1).max(200),
     kind: z.enum(["quantity", "amount"]),
     product_id: id.nullable(),
+    variant_id: id.nullable().optional(),
     currency_code: z
       .string()
       .regex(/^[a-z]{3}$/)
@@ -41,7 +42,7 @@ export const writeRuleSchema = z
   .superRefine((r, ctx) => {
     if (
       (r.kind === "quantity" && (!r.product_id || r.currency_code !== null)) ||
-      (r.kind === "amount" && (r.product_id !== null || !r.currency_code))
+      (r.kind === "amount" && (r.product_id !== null || r.variant_id != null || !r.currency_code))
     )
       ctx.addIssue({
         code: "custom",
@@ -100,7 +101,9 @@ export async function effectiveQuantity(
   container: MedusaContainer,
   companyId: string,
   productId: string,
+  variantId?: string,
 ) {
+  if (variantId) await requireProductVariant(container, productId, variantId);
   if (!(await purchaseRulesEnabled(container)))
     return {
       value: "1",
@@ -116,6 +119,7 @@ export async function effectiveQuantity(
         ...(await companyRuleContext(container, companyId)),
         kind: "quantity",
         product_id: productId,
+        variant_id: variantId ?? null,
       },
       await currentRuleVersions(container, {
         kind: "quantity",
@@ -152,7 +156,7 @@ export async function writeRule(
       "default_" +
       createHash("sha256")
         .update(
-          JSON.stringify([input.kind, input.product_id, input.currency_code]),
+          JSON.stringify(input.variant_id ? [input.kind, input.product_id, input.currency_code, input.variant_id] : [input.kind, input.product_id, input.currency_code]),
         )
         .digest("hex");
   const value =
@@ -166,15 +170,17 @@ export async function writeRule(
   )
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      "Minimum quantity must be a positive safe integer",
+      "Quantity multiple must be a positive safe integer",
     );
   const record = {
     ...input,
     value,
     audience_ids: [...new Set(input.audience_ids)].sort(),
   };
+  // Null/absent variant keeps pre-upgrade fingerprints and retry identities.
+  const { variant_id, ...legacyRecord } = record;
   const fingerprint = createHash("sha256")
-    .update(JSON.stringify({ ...record, ...actor }))
+    .update(JSON.stringify(variant_id ? { ...legacyRecord, ...actor, variant_id } : { ...legacyRecord, ...actor }))
     .digest("hex");
   const svc = rules(container);
   const [prior] = await svc.listPurchaseRuleVersions(
@@ -200,6 +206,7 @@ export async function writeRule(
     if (!data.length)
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "Product not found");
   }
+  if (input.variant_id) await requireProductVariant(container, input.product_id!, input.variant_id);
   const core = container.resolve<{
     retrieveCompany(id: string): Promise<unknown>;
     retrieveCompanyGroup(id: string): Promise<unknown>;
@@ -223,17 +230,19 @@ export async function writeRule(
     current &&
     (current.kind !== input.kind ||
       current.product_id !== input.product_id ||
+      (current.variant_id ?? null) !== (input.variant_id ?? null) ||
       current.currency_code !== input.currency_code ||
       current.audience !== input.audience)
   )
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      "Create another list to change rule kind, product, currency or audience",
+      "Create another list to change rule kind, product, variant, currency or audience",
     );
   try {
     const { expected_version, ...stored } = record;
     return await svc.createPurchaseRuleVersions({
       ...stored,
+      variant_id: stored.variant_id ?? null,
       audience_ids: { ids: stored.audience_ids },
       ...actor,
       fingerprint,
@@ -259,7 +268,14 @@ export async function writeRule(
   }
 }
 export type QuantityItem = { variant_id: string | null; quantity: number };
-/** Product quantity is summed across all variants; no implicit corrections. */
+async function requireProductVariant(container: MedusaContainer, productId: string, variantId: string) {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "product_variant",fields:["id","product_id"],filters:{id:variantId},
+  });
+  if (!data.some((variant) => variant.id === variantId && variant.product_id === productId))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA,"Variant does not belong to product");
+}
+/** Sum only identical variants in the final cart, never mix product variants. */
 export async function evaluateQuantities(
   container: MedusaContainer,
   companyId: string,
@@ -292,13 +308,13 @@ export async function evaluateQuantities(
         MedusaError.Types.INVALID_DATA,
         "Product variant not found",
       );
-    const quantity = (totals.get(product) ?? 0) + item.quantity;
+    const quantity = (totals.get(item.variant_id) ?? 0) + item.quantity;
     if (!Number.isSafeInteger(quantity))
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
         "Unsafe aggregate quantity",
       );
-    totals.set(product, quantity);
+    totals.set(item.variant_id, quantity);
   }
   const enabled = await purchaseRulesEnabled(container);
   const [context, rows] = await Promise.all([
@@ -306,22 +322,26 @@ export async function evaluateQuantities(
     enabled
       ? currentRuleVersions(container, {
           kind: "quantity",
-          product_ids: [...totals.keys()],
+          product_ids: [...new Set(products.values())],
         })
       : Promise.resolve([]),
   ]);
-  return [...totals].map(([product_id, quantity]) => {
+  return [...totals].map(([variant_id, quantity]) => {
+    const product_id = products.get(variant_id)!;
     const rule = resolveRule(
-      { ...context, kind: "quantity", product_id },
+      { ...context, kind: "quantity", product_id, variant_id },
       rows,
     );
     return {
       product_id,
+      variant_id,
       quantity,
+      quantity_multiple: Number(rule.value),
+      // Deprecated compatibility alias; this is a multiple, not a threshold.
       minimum_quantity: Number(rule.value),
       enabled,
-      allowed: quantity >= Number(rule.value),
-      aggregation: "product_all_variants" as const,
+      allowed: quantity % Number(rule.value) === 0,
+      aggregation: "variant" as const,
       ...rule,
     };
   });
@@ -336,8 +356,8 @@ export async function validateCartQuantities(
   if (refused)
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      `Product ${refused.product_id} requires minimum quantity ${refused.minimum_quantity}; received ${refused.quantity} (rule ${refused.rule_key ?? "default"}, version ${refused.policy_version ?? 0})`,
-      "purchase_quantity_not_met",
+      `Variant ${refused.variant_id} requires a multiple of ${refused.quantity_multiple}; received ${refused.quantity} (rule ${refused.rule_key ?? "default"}, version ${refused.policy_version ?? 0})`,
+      "purchase_quantity_multiple_not_met",
     );
   return quantities;
 }
