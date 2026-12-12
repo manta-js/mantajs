@@ -15,7 +15,7 @@ for(const client of ['claude','cursor'])test(`${client}: empty project creates t
 for(const client of ['claude','cursor'])test(`${client}: preserve collision, disabled alias and global URL without copying secrets`,async()=>{
  const options=await fixture();const file=path.join(options.project,client==='claude'?'.mcp.json':'.cursor/mcp.json');await mkdir(path.dirname(file),{recursive:true});
  const existing={custom:true,mcpServers:{manta:{command:'existing-command',env:{PRIVATE:'keep'}},disabledAlias:{url:'https://docs.medusajs.com/mcp/',disabled:true}}};await writeFile(file,JSON.stringify(existing));
- const result=await connectDocumentation({...options,client});assert.equal(result.added[0].name,'manta-2');const config=JSON.parse(await readFile(file));assert.deepEqual(config.mcpServers.manta,existing.mcpServers.manta);assert.deepEqual(config.mcpServers.disabledAlias,existing.mcpServers.disabledAlias);assert.equal(config.custom,true);
+ const result=await connectDocumentation({...options,client});assert.equal(result.added[0].name,'manta-2');const config=JSON.parse(await readFile(file));assert.deepEqual(config.mcpServers.manta,existing.mcpServers.manta);assert.deepEqual(config.mcpServers.disabledAlias,existing.mcpServers.disabledAlias);assert.equal(config.custom,true);assert.deepEqual(result.existingDisabled,[]);
  const globalFile=path.join(options.userDirectory,client==='claude'?'.claude.json':'.cursor/mcp.json');await mkdir(path.dirname(globalFile),{recursive:true});const global=JSON.stringify({mcpServers:{otherName:{url:'https://docs.mantajs.com/mcp',headers:{Authorization:'private'}}}});await writeFile(globalFile,global);
  await writeFile(file,'{}');const dedup=await connectDocumentation({...options,client});assert.equal(dedup.added.length,1);assert.equal(dedup.added[0].name,'medusa');assert.equal(await readFile(globalFile,'utf8'),global);assert.doesNotMatch(await readFile(file,'utf8'),/private|Authorization/);
 });
@@ -41,4 +41,33 @@ test('project name precedence does not count a shadowed global URL as connected'
 test('Manta-only CLI output refers to selected servers and never claims a connected pair',async()=>{
  const options=await fixture(),{execFileSync}=await import('node:child_process');const output=execFileSync(process.execPath,[new URL('../application/scripts/connect-docs.mjs',import.meta.url).pathname,'--client','cursor','--manta-only'],{cwd:options.project,env:{...process.env,HOME:options.userDirectory},encoding:'utf8'});
  assert.match(output,/selected documentation servers/);assert.doesNotMatch(output,/verify both|Added medusa|pair connected/);
+});
+
+for(const client of ['claude','cursor','codex'])for(const alias of [false,true])test(`${client}: refuse home project${alias?' alias':''} before changing global configuration`,async()=>{
+ const options=await fixture();let project=options.userDirectory;if(alias){project=path.join(options.project,'home-alias');await symlink(options.userDirectory,project);}
+ const globalFile=path.join(options.userDirectory,client==='codex'?'.codex/config.toml':client==='cursor'?'.cursor/mcp.json':'.claude.json');await mkdir(path.dirname(globalFile),{recursive:true});const before=client==='codex'?'# private user settings\n':'{"privateUserSetting":true}';await writeFile(globalFile,before);
+ await assert.rejects(connectDocumentation({...options,project,client,executeCodex(){throw new Error('Native client must not run for a global target');}}),/project.*global|home directory/i);
+ assert.equal(await readFile(globalFile,'utf8'),before);
+});
+test('Codex refuses a canonical global target and CODEX_HOME project even through aliases',async()=>{
+ const options=await fixture(),configDirectory=path.join(options.project,'.codex');await mkdir(configDirectory);const globalFile=path.join(configDirectory,'config.toml'),before='# retain global\n';await writeFile(globalFile,before);const alias=path.join(options.userDirectory,'codex-alias');await symlink(configDirectory,alias);const prior=process.env.CODEX_HOME;
+ try{process.env.CODEX_HOME=alias;for(const project of [options.project,alias])await assert.rejects(connectDocumentation({...options,project,client:'codex',executeCodex(){throw new Error('Native client must not run for a global target');}}),/project.*global|CODEX_HOME/i);assert.equal(await readFile(globalFile,'utf8'),before);}finally{if(prior===undefined)delete process.env.CODEX_HOME;else process.env.CODEX_HOME=prior;}
+});
+test('Claude local scope shadows the project URL and all approval preferences are retained',async()=>{
+ const options=await fixture(),globalFile=path.join(options.userDirectory,'.claude.json');const before=JSON.stringify({mcpServers:{legacy:{type:'http',url:'https://example.test/user'}},projects:{[options.project]:{mcpServers:{medusa:{type:'http',url:'https://example.test/local'}},disabledMcpjsonServers:['medusa'],enabledMcpjsonServers:['legacy'],enableAllProjectMcpServers:false}}});await writeFile(globalFile,before);
+ const projectFile=path.join(options.project,'.mcp.json');await writeFile(projectFile,JSON.stringify({mcpServers:{medusa:{type:'http',url:'https://docs.medusajs.com/mcp'}}}));
+ const result=await connectDocumentation({...options,client:'claude'});assert.equal(result.added.find(server=>server.url==='https://docs.medusajs.com/mcp')?.name,'medusa-2');assert.equal(await readFile(globalFile,'utf8'),before);assert.equal(JSON.parse(await readFile(projectFile)).mcpServers.medusa.url,'https://docs.medusajs.com/mcp');
+});
+test('CLI invoked through a symlink runs setup instead of silently succeeding',async()=>{
+ const options=await fixture(),{execFileSync}=await import('node:child_process');const entry=path.join(options.project,'connect-docs-alias.mjs');await symlink(new URL('../application/scripts/connect-docs.mjs',import.meta.url).pathname,entry);
+ const output=execFileSync(process.execPath,[entry,'--client','cursor','--manta-only'],{cwd:options.project,env:{...process.env,HOME:options.userDirectory},encoding:'utf8'});assert.match(output,/Added manta/);assert.equal(JSON.parse(await readFile(path.join(options.project,'.cursor/mcp.json'))).mcpServers.manta.url,'https://docs.mantajs.com/mcp');
+});
+
+test('Codex parser staging is private and is removed after a native parse failure',async()=>{
+ const options=await fixture();await mkdir(path.join(options.userDirectory,'.codex'));await writeFile(path.join(options.userDirectory,'.codex/config.toml'),'private_setting = "synthetic"\n');const {stat}=await import('node:fs/promises');const {statSync}=await import('node:fs');let staged;
+ await assert.rejects(connectDocumentation({...options,client:'codex',executeCodex(args,{directory}){staged=directory;assert.equal(statSync(directory).mode&0o777,0o700);assert.equal(statSync(path.join(directory,'config.toml')).mode&0o777,0o600);throw new Error('synthetic parser failure');}}),/Codex could not read/);
+ assert(staged);await assert.rejects(stat(staged),{code:'ENOENT'});
+});
+test('JSON client CLI does not infer approval or activation from configuration alone',async()=>{
+ const options=await fixture(),{execFileSync}=await import('node:child_process');await connectDocumentation({...options,client:'cursor'});const output=execFileSync(process.execPath,[new URL('../application/scripts/connect-docs.mjs',import.meta.url).pathname,'--client','cursor'],{cwd:options.project,env:{...process.env,HOME:options.userDirectory},encoding:'utf8'});assert.match(output,/Configured by URL: .*approval state is managed by the client/);assert.doesNotMatch(output,/Already configured but disabled|pair connected/);
 });

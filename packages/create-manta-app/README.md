@@ -149,3 +149,7 @@ Inside a generated project, run `npm run docs:connect -- --client codex` (or `cl
 Codex configuration uses the installed native client, not a custom TOML parser. Claude Code and Cursor receive their respective project JSON formats. Verify both servers in the actual client before claiming a live connection or a task using both corpora. See the generated `AGENTS.md` for native Medusa versus Manta source selection and fallback documentation access.
 
 Codex uses its native TOML editor, which can normalize formatting and comments; configuration values are retained. The project configuration is written with private file permissions.
+
+The configurator refuses the home directory, CODEX_HOME, and project targets that resolve to global client configuration, including directory aliases. Claude resolution follows local scope over project scope over user scope; a shadowed name gets a distinct project name. Claude/Cursor approval and enablement are managed by the client, not inferred from JSON configuration. Existing approval lists remain unchanged.
+
+Native Codex parsing/editing uses temporary directories with permissions0700 and config copies0600; normal success and error paths remove them in finally. Forced process termination can interrupt that cleanup, so temporary copies may remain accessible to the same user until cleaned. No claim is made that every interruption cleans temporary files.
