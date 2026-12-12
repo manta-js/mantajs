@@ -9,9 +9,9 @@ import { demoLineSheetPdf, demoLineSheetXlsx, type LineSheetSnapshot } from "../
 import { packingSlipSnapshot, packingSlipTemplate, type PackingOrder, type PackingFulfillment } from "../documents/demo-packing-slip"
 
 type Request = AuthenticatedMedusaRequest
-const invalid = (message: string): never => { throw new MedusaError(MedusaError.Types.INVALID_DATA, message) }
-const missing = (): never => { throw new MedusaError(MedusaError.Types.NOT_FOUND, "Document or source not found") }
-export function assertDemoDocumentsAvailable(req: Request) {
+function invalid(message: string): never { throw new MedusaError(MedusaError.Types.INVALID_DATA, message) }
+function missing(): never { throw new MedusaError(MedusaError.Types.NOT_FOUND, "Document or source not found") }
+export function assertDemoDocumentsAvailable(req: Pick<Request, "scope">) {
   if (!req.scope.hasRegistration("manta_documents"))
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "Documents is not enabled")
 }

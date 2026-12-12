@@ -1,11 +1,11 @@
 import { authenticate } from "@medusajs/framework/http"
-import type { MiddlewareRoute } from "@medusajs/framework/http"
+import type { MiddlewareRoute, MedusaRequest, MedusaResponse, MedusaNextFunction } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import { authorizeAdmin } from "@mantajs/core/lib/authorize-admin"
 import { assertDemoDocumentsAvailable } from "./demo-documents"
 import { companyCatalogMiddlewares } from "@mantajs/core/lib/company-catalog"
 
-const available = (req: any, _res: any, next: () => void) => { assertDemoDocumentsAvailable(req); next() }
+const available = (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => { assertDemoDocumentsAvailable(req); next() }
 const canReadOrders = authorizeAdmin([{ resource: "order", operation: "read" }])
 
 const companyPath = "/store/b2b/companies/:company_id/documents"
@@ -22,7 +22,7 @@ export const demoDocumentMiddlewares: MiddlewareRoute[] = [
   {
     matcher: lineSheetPath, method: ["POST"], middlewares: [
       available,
-      (req, _res, next) => {
+      (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => {
         // Client cannot replace fields or restrict the export to its first UI page.
         const query = { ...req.query }
         if (Object.keys(query).some(key => !["region_id", "sales_channel_id"].includes(key)))
