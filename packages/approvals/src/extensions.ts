@@ -36,7 +36,6 @@ export function createApprovalsExtension(options:{resolvePlacement:ApprovalPlace
  };
  return {
   id:"mantajs.approvals",feature:{key:"approvals",label:"Approvals",isEnabled:enabled},
-  storeRoutes:[{path:"/store/b2b/companies/:company_id/approval-policies",methods:["GET","POST"]},{path:"/store/b2b/companies/:company_id/approvals",methods:["GET","POST"],prefix:true}],
   authorizeCompanyAction:async(input,context)=>{
    if(await enabled(context) && input.action==="cart.prepare" && input.cart_id)await approvalService(context.container).assertCartMutable(input.cart_id);
   },
