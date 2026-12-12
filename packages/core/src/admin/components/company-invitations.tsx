@@ -18,9 +18,9 @@ export function CompanyInvitations({ companyId, revision, onRefresh }: { company
   const rawOffset = Number(params.get(`${prefix}_offset`) || 0);
   const offset = Number.isSafeInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
   const resource = useResource(`/admin/b2b/invitations?${query({ company_id: companyId, ...active, limit: 20, offset })}`, revision);
-  const previous = useRef<typeof resource.data>(null);
-  useEffect(() => { if (resource.data) previous.current = resource.data; }, [resource.data]);
-  const result = resource.data ?? previous.current;
+  const previous = useRef<{ companyId: string; data: typeof resource.data } | null>(null);
+  useEffect(() => { if (resource.data) previous.current = { companyId, data: resource.data }; }, [companyId, resource.data]);
+  const result = resource.data ?? (previous.current?.companyId === companyId ? previous.current.data : null);
   const detailPath = (row: { id: string }) => `/b2b/invitations/${encodeURIComponent(row.id)}?${new URLSearchParams({ company_id: companyId, return_to: `/b2b/companies/${encodeURIComponent(companyId)}` })}`;
   return <Container className="divide-y p-0">
     <div className="flex items-center justify-between px-6 py-4"><Heading level="h2">{coreLabel("Invitations")}</Heading><BuyerInviteAction companyId={companyId} onRefresh={() => { resource.refresh(); onRefresh?.(); }} /></div>
