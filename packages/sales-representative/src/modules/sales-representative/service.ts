@@ -22,7 +22,6 @@ import {
   normalizeFact,
   orderValidationAction,
   type CommercialFactInput,
-  type CommercialFact,
   type Representative,
 } from "../../portfolio";
 
