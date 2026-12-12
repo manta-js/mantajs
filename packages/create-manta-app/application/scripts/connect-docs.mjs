@@ -26,7 +26,7 @@ async function codexEntries(text,execute){
  if(text===null)return{};
  // Let Codex parse its own full TOML grammar. No user config is rewritten.
  const stagingDirectory=await mkdtemp(path.join(os.tmpdir(),'manta-docs-codex-'));
- try{await writeFile(path.join(stagingDirectory,'config.toml'),text,{mode:0o600});const entries=JSON.parse(execute(['list','--json'],{directory:stagingDirectory,environment:{...process.env,CODEX_HOME:stagingDirectory}}));if(!Array.isArray(entries))throw new Error('Invalid Codex MCP list response.');return Object.fromEntries(entries.map(entry=>[entry.name,entry.transport??entry]));}finally{await rm(stagingDirectory,{recursive:true,force:true});}
+ try{await writeFile(path.join(stagingDirectory,'config.toml'),text,{mode:0o600});let entries;try{entries=JSON.parse(execute(['list','--json'],{directory:stagingDirectory,environment:{...process.env,CODEX_HOME:stagingDirectory}}));}catch{throw new Error('Codex could not read the existing configuration. No project configuration was changed.');}if(!Array.isArray(entries))throw new Error('Invalid Codex MCP list response.');return Object.fromEntries(entries.map(entry=>[entry.name,entry.transport??entry]));}finally{await rm(stagingDirectory,{recursive:true,force:true});}
 }
 export async function connectDocumentation({project=process.cwd(),client,mantaOnly=false,userDirectory=os.homedir(),executeCodex=nativeCodex}={}){
  if(client==='claude'&&process.env.CLAUDE_CONFIG_DIR)throw new Error('Custom CLAUDE_CONFIG_DIR detected. Use Claude Code project MCP setup directly to preserve its inherited configuration.');
