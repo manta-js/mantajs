@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createApprovalsExtension} from "../src/extensions";
+import {B2BExtensionRegistry} from "@mantajs/core/extensions";
 import type {B2BCheckoutPrepareInput,B2BExtensionContext} from "@mantajs/core/extensions";
 const input:B2BCheckoutPrepareInput={schema_version:1,operation:"cart.complete",commerce_type:"b2b",company_id:"A",customer_id:"customer",actor:{type:"customer",id:"customer"},origin:"store",cart_id:"cart",currency_code:"eur",region_id:"region",sales_channel_id:"channel",email:null,items:[],total:10,credit_lines:[],idempotency_key:"checkout1"};
 function context(role:"admin"|"employee",calls:{checks:number;holds:number}):B2BExtensionContext {
@@ -30,4 +31,11 @@ test("Admin takeover of pending Employee cart requires explicit invalidation",as
  const wrapped={container:{resolve:(name:string)=>name==="approval"?{assertCartMutable:async()=>{throw new Error("pending approval");}}:original(name)}} as unknown as B2BExtensionContext;
  const extension=createApprovalsExtension({resolvePlacement:async()=>{throw new Error("unused");}});
  await assert.rejects(extension.prepareCheckout!(input,wrapped));
+});
+
+test("factory registers with the real Core extension registry",()=>{
+ const extension=createApprovalsExtension({resolvePlacement:async()=>{throw new Error("not invoked at registration");}});
+ const registry=new B2BExtensionRegistry();registry.register(extension);
+ assert.equal(registry.has("authorizeEmployeePlacement"),true);assert.equal(registry.has("authorizeCompanyAction"),true);
+ assert.equal(registry.list()[0].id,"mantajs.approvals");
 });

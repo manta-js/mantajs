@@ -3,8 +3,16 @@
   "compilerOptions": {
     "noEmit": true,
     "module": "ESNext",
-    "moduleResolution": "Bundler"
+    "moduleResolution": "Bundler",
+    "paths": {
+      "@mantajs/core/extensions": [
+        "../core/src/extensions/index.ts"
+      ]
+    }
   },
-  "include": ["src/admin/**/*", "tests/**/*"],
+  "include": [
+    "src/admin/**/*",
+    "tests/**/*"
+  ],
   "exclude": []
 }
