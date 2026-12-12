@@ -14,7 +14,8 @@
     "./package.json": "./package.json",
     "./modules/*": "./.medusa/server/src/modules/*/index.js",
     "./extensions": "./.medusa/server/src/extensions.js",
-    "./workflows": "./.medusa/server/src/workflows/index.js"
+    "./workflows": "./.medusa/server/src/workflows/index.js",
+    "./notifications": "./.medusa/server/src/lib/notifications.js"
   },
   "scripts": {
     "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.ts",
