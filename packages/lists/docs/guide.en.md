@@ -28,7 +28,7 @@ A copy has its own owner, title and line records. Later edits to the template or
 
 ## Merchant management
 
-Open `/app/lists` in the native Admin. The table shows all list types, owner names and template publication. Search titles or list IDs, filter by type/publication/Company, and filter by Customer in personal scope. Lists and owner-option requests use twenty-row pages. Owner names are plain text; opening a row opens its list.
+Open `/app/lists` in the native Admin. The table shows all list types, owner names and template publication. Search titles or list IDs, filter by type/publication/Company, and filter by Customer in personal scope. Lists and owner-option requests use twenty-row pages. Owner names are plain text; opening a row opens its list. Select personal scope before adding a Customer filter. Clearing all filters returns to the first results page.
 
 Create a personal list, Company list or template using the native drawer. Details show current product/variant references, SKU and quantity. Edit the title, add products, change quantities, remove lines and publish/unpublish templates. Deletion uses a native confirmation. Copies and existing carts remain separate.
 

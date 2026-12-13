@@ -28,7 +28,7 @@ La copie possède son propre propriétaire, son titre et ses lignes. Les modific
 
 ## Gérer les listes dans l’Admin
 
-Ouvrez `/app/lists` dans l’Admin natif. La table présente tous les types de listes, les noms des propriétaires et la publication des modèles. Recherchez un titre ou un identifiant de liste, filtrez par type/publication/entreprise, puis par client dans le contexte personnel. Les listes et les options de propriétaires sont chargées par pages de vingt. Les propriétaires sont du texte simple ; ouvrir une ligne ouvre sa liste.
+Ouvrez `/app/lists` dans l’Admin natif. La table présente tous les types de listes, les noms des propriétaires et la publication des modèles. Recherchez un titre ou un identifiant de liste, filtrez par type/publication/entreprise, puis par client dans le contexte personnel. Les listes et les options de propriétaires sont chargées par pages de vingt. Les propriétaires sont du texte simple ; ouvrir une ligne ouvre sa liste. Sélectionnez les listes personnelles avant d’ajouter un filtre client. Effacer tous les filtres revient à la première page des résultats.
 
 Créez une liste personnelle, une liste d’entreprise ou un modèle dans le panneau natif. La fiche affiche les références actuelles des produits et variantes, leur SKU et leur quantité. Modifiez le titre, ajoutez des produits, changez les quantités, retirez des lignes et publiez ou dépubliez les modèles. Une confirmation native précède la suppression. Les copies et les paniers existants restent indépendants.
 

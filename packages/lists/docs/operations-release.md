@@ -28,7 +28,7 @@ Those layers do not establish native full-cart pricing/stock/compensation, start
 
 ## Candidate release
 
-Package source version:0.1.0, MIT. Candidate changes include personal/Company/template Lists, four independent settings, native authenticated APIs, locked personal cart authorization, native merchant management and public usage capabilities.
+Package source version:0.1.0, MIT. Candidate changes include personal/Company/template Lists, four independent settings, native authenticated APIs, locked personal cart authorization, native merchant management and public usage capabilities. The Admin table uses the shared Core Add filter menu. Clearing personal scope and Customer filters keeps the native table rendered, and the Customer menu choice is unavailable until its personal scope is selected.
 
 No npm or website publication is claimed here. The release identity in `release-manifest.json` remains pending until the runtime, archive, documentation and integrated compositions have passed their required checks. A release must replace pending identity fields with the qualified runtime source and public documentation URL and regenerate file hashes; it must not fabricate a publication or reuse an earlier candidate's receipt.
 
