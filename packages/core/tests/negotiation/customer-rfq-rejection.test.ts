@@ -36,7 +36,7 @@ function fixture(origin = "customer", status = "published") {
       assert.equal(id, p.id);
       return p;
     },
-    listQuoteMessages: async () => [],
+    listPropositionAcceptances: async () => [], listQuoteMessages: async () => [],
     applyCommercialFact: async (input: any) => {
       assert.equal(
         holdsPropositionLease(p.id),

@@ -48,7 +48,7 @@ function splitState({
   const engine = {
     negotiationFeatures: new Set(["quotation"]),
     retrieveProposition: async () => p,
-    listQuoteMessages: async () => [],
+    listPropositionAcceptances: async () => [], listQuoteMessages: async () => [],
     applyCommercialFact: async (input: any) => {
       assert.equal(holdsPropositionLease(p.id), true);
       assertCommercialWrite(p, input.update, input.expect, false);

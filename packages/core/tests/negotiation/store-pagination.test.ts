@@ -72,7 +72,7 @@ function fixture(options: { features?: string[]; active?: boolean; suspended?: b
     negotiationFeatures: new Set(options.features ?? ["quotation", "sales-proposals"]),
     listAndCountPropositions: list,
     listPropositions: async (filters: Row, config: Row) => (await list(filters, config))[0],
-    listQuoteMessages: async () => [],
+    listPropositionAcceptances: async () => [], listQuoteMessages: async () => [],
   };
   const scope = {
     hasRegistration: () => false,

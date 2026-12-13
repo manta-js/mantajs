@@ -201,5 +201,5 @@ export const PropositionPlacementAttempt = model.define("b2b_proposition_placeme
  id: model.id({ prefix: "bpplace" }).primaryKey(), proposition_id: model.text().index(), company_id: model.text().index(), draft_order_id: model.text().index(), revision: model.number(), acceptance_id: model.text(),
  customer_id: model.text(), buyer_id: model.text(), role: model.enum(["admin", "employee"]), authority_hash: model.text(), snapshot: model.json(), snapshot_hash: model.text(), idempotency_key: model.text().unique(),
  state: model.enum(["preparing", "prepared", "provider_pending", "session_bound", "converting", "converted", "committed", "canceled", "reconciliation_required"]).default("preparing"),
- receipts: model.json().default({}), payment_sessions: model.json().default([]), confirmation_input: model.json().nullable(), native_conversion: model.text().nullable(), order_id: model.text().nullable(), version: model.number().default(1),
+ receipts: model.json().default({}), payment_sessions: model.json<any[]>().default([]), confirmation_input: model.json().nullable(), native_conversion: model.text().nullable(), order_id: model.text().nullable(), version: model.number().default(1),
 }).indexes([{ name: "IDX_b2b_proposition_placement_live_draft", on: ["draft_order_id"], unique: true, where: "state <> 'canceled' AND deleted_at IS NULL" }]);
