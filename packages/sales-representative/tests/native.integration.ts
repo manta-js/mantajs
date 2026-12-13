@@ -7,7 +7,6 @@ import type SalesRepresentativeService from "../src/modules/sales-representative
 /** Executed by `medusa exec` after native migrations in a disposable application.
  * A second invocation after migration replay proves persisted state, not fixtures. */
 export default async function verify({ container }: ExecArgs) {
-  const sales = container.resolve<SalesRepresentativeService>("sales_representative");
   const users = container.resolve(Modules.USER);
   const orders = container.resolve(Modules.ORDER);
   const core = container.resolve("b2b_core");
@@ -15,6 +14,25 @@ export default async function verify({ container }: ExecArgs) {
   const phase = process.env.SALES_NATIVE_PHASE ?? "fresh";
   const statePath = process.env.SALES_NATIVE_STATE!;
   assert(statePath, "SALES_NATIVE_STATE must point into the disposable recipe");
+  if (phase === "preinstall") {
+    const user = await users.createUsers({ email: "sales-existing@example.test", first_name: "Existing" });
+    const company = await core.createCompanyWithBilling({ name: "Company before Sales install" });
+    const order = await orders.createOrders({ currency_code: "eur", items: [] });
+    await writeFile(statePath + ".existing", JSON.stringify({user:user.id,company:company.id,order:order.id}));
+    console.log("SALES_NATIVE_PREINSTALL_PASS");
+    return;
+  }
+  const sales = container.resolve<SalesRepresentativeService>("sales_representative");
+  if (phase === "upgrade") {
+    const { readFile } = await import("node:fs/promises");
+    const existing = JSON.parse(await readFile(statePath + ".existing", "utf8"));
+    assert.equal((await users.retrieveUser(existing.user)).email, "sales-existing@example.test");
+    assert.equal((await core.retrieveCompany(existing.company)).name, "Company before Sales install");
+    assert.equal((await orders.retrieveOrder(existing.order)).currency_code, "eur");
+    assert.deepEqual(await sales.factsForResources("order", [existing.order]), {});
+    assert.deepEqual((await sales.effectiveRepresentatives([existing.company]))[existing.company], []);
+    console.log("SALES_NATIVE_EXISTING_DATA_PASS");
+  }
   if (phase === "replay") {
     const { readFile } = await import("node:fs/promises");
     const state = JSON.parse(await readFile(statePath, "utf8"));
