@@ -45,7 +45,7 @@ test("commercial acceptance replay keeps its original actor, date and immutable 
  await salesAPI.accept(f.req, f.res); assert.deepEqual(f.response().acceptance, first); assert.equal(f.acceptances.length, 1); assert.equal(f.proposition.status, "published"); assert.equal(f.native.is_draft_order, true); assert.deepEqual(f.effects, []);
 });
 test("accepted financial snapshot retains the gross exact amount after native financing credits", async () => {
- const { readNegotiatedDraftPurchase } = await import("../../src/negotiation/lib/draft-purchase");
+ const { readNegotiatedDraftPurchase } = await import("../../src/negotiation/lib/draft-purchase.js");
  const f = fixture("merchant"); f.native.raw_total = { value: "250.12345678901234567890", precision: 20 }; f.native.total = 250.12345678901235; f.proposition.published_snapshot = publicSnapshot(f.native);
  await salesAPI.accept(f.req, f.res);
  f.native.raw_total = { value: "150.12345678901234567890", precision: 20 }; f.native.total = 150.12345678901235; f.native.raw_credit_line_total = { value: "100", precision: 20 }; f.native.credit_line_total = 100;

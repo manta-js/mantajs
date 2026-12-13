@@ -17,7 +17,7 @@ function fixture(status = "draft") {
   };
   let channelReads = 0;
   const modules = new Map<string, any>([
-    ["__pg_connection__", fakePg()],
+    ["b2b_proposition_financial_connection", fakePg()],
     ["b2b_core", {
       listOrderContexts: async () => [{ company_id: "company_A" }],
       retrieveCompany: async () => ({ id: "company_A" }),
