@@ -159,3 +159,30 @@ export async function assertPaymentCartMutable(scope:MedusaContainer,cartId:stri
   paymentConflict("A payment authorization is active; reconcile it before changing the cart");
 }
 export { withCheckoutActor };
+
+export type CompanyPaymentAuthorizationStatus =
+  | Readonly<{state:"none";resume_available:false}>
+  | Readonly<{
+      state:PaymentAttemptState;
+      actor_matches:boolean;
+      candidate_matches:boolean;
+      authority_matches:boolean;
+      receipt_providers_available:boolean;
+      /** Core binding eligibility only; current extension placement policy still applies. */
+      resume_available:boolean;
+    }>;
+/** Authenticated readonly view for Cart status. No receipts, secrets, actor IDs or
+ * opaque attempt keys escape. A GET never changes or compensates an authorization. */
+export async function readCompanyPaymentAuthorization(scope:MedusaContainer,actor:CheckoutActor):Promise<CompanyPaymentAuthorizationStatus>{
+  const cart=await requireCart(scope,actor.company_id,actor.cart_id,actor.customer_id);
+  const attempt=await activePaymentAttempt(scope,cart.id);
+  if(!attempt)return {state:"none",resume_available:false};
+  const current=await authority(scope,actor);
+  const actor_matches=attempt.company_id===actor.company_id && attempt.actor_customer_id===actor.customer_id;
+  const candidate_matches=paymentFingerprint(paymentCandidate(cart))===attempt.snapshot_fingerprint;
+  const authority_matches=current.digest===attempt.authority_fingerprint;
+  const providers=new Set(runtime.extensionRegistry(scope)?.list().filter(extension=>typeof extension.completeCheckout==="function").map(extension=>extension.id));
+  const receipt_providers_available=Object.keys(attempt.receipts).every(id=>providers.has(id));
+  return {state:attempt.state,actor_matches,candidate_matches,authority_matches,receipt_providers_available,
+    resume_available:actor_matches&&candidate_matches&&authority_matches&&receipt_providers_available&&["prepared","session_bound"].includes(attempt.state)};
+}

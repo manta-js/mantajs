@@ -79,6 +79,8 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
     const attempt=await activePaymentAttempt(scope,linked.cart.id);
     if(!attempt || attempt.state!=="prepared")paymentConflict("Company provider creation requires a prepared payment authorization");
     await verifyPaymentAttempt(scope,attempt,linked.cart,actor);
+    try { await validateNativeCheckoutPurchase(scope,linked.cart); }
+    catch { return reconcilePaymentAttempt(scope,attempt,"Current placement policy changed before provider creation; authorization retained"); }
     const input=record(args[1]);
     if(attempt.provider_id!==input.provider_id || attempt.payment_collection_id!==collectionId)paymentConflict("Provider does not match the prepared authorization");
     if(!MathBN.eq(input.amount as number,linked.cart.total) || input.currency_code!==linked.cart.currency_code)paymentConflict("Provider amount or currency does not match the authorized cart");
@@ -90,7 +92,10 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
     const sessionId=record(result).id;if(typeof sessionId!=="string")paymentConflict("Native provider did not return a session identity");
     if(!await core(scope).bindCheckoutAttemptSession(attemptId,sessionId))paymentConflict("Native session binding requires reconciliation");
   });
-  wrap("authorizePaymentSession",async args=>{if(typeof args[0]==="string")await checkedSession(scope,args[0]);return args;});
+  wrap("authorizePaymentSession",async args=>{
+    const attempt=typeof args[0]==="string"?await checkedSession(scope,args[0]):undefined;
+    return attempt?[args[0],{...record(args[1]),idempotency_key:`${attempt.idempotency_key}:authorize`},...args.slice(2)]:args;
+  });
   wrap("capturePayment",async args=>{
     const id=record(args[0]).payment_id;
     if(typeof id==="string"){const sessionId=await paymentSession(scope,id);if(typeof sessionId==="string")await checkedSession(scope,sessionId);}

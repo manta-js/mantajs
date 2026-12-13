@@ -2,13 +2,13 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { asValue } from "@medusajs/framework/awilix";
-import { ContainerRegistrationKeys, Modules, createMedusaContainer } from "@medusajs/framework/utils";
+import { BigNumber, ContainerRegistrationKeys, Modules, createMedusaContainer } from "@medusajs/framework/utils";
 import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
 import { B2BExtensionRegistry } from "../src/extensions";
 import { withCheckoutActor } from "../src/lib/checkout-actor";
 import { paymentCandidate,paymentFingerprint } from "../src/lib/company-payment-snapshot";
 import { validateNativeCheckoutPurchase } from "../src/lib/extension-runtime";
-import { prepareCompanyPaymentAuthorization, initialPaymentHold, retainPaymentAttempt, commitPaymentAttempt, assertPaymentCartMutable, type PaymentAttempt } from "../src/lib/company-payment-authorization";
+import { readCompanyPaymentAuthorization, prepareCompanyPaymentAuthorization, initialPaymentHold, retainPaymentAttempt, commitPaymentAttempt, assertPaymentCartMutable, type PaymentAttempt } from "../src/lib/company-payment-authorization";
 import { bootstrapCompanyPaymentAuthorization } from "../src/workflows/hooks/payment-authorization";
 
 const checked={company_id:"company_a",cart_id:"cart_a",customer_id:"employee_a"};
@@ -67,10 +67,10 @@ test("unauthorized Employee prepare refuses before receipt and provider",async()
   const f=fixture();f.attempts.length=0;await assert.rejects(()=>prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock"));assert.equal(f.calls.prepare,0);assert.equal(f.calls.psp.length,0);assert.equal(f.attempts.length,0);
 });
 test("amount mismatch refuses before provider even with prepared receipt",async()=>{
-  const f=fixture();f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await f.install();await assert.rejects(()=>withCheckoutActor(checked,f.container,()=>f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:999,currency_code:"eur"})));assert.equal(f.calls.psp.length,0);
+  const f=fixture();f.state.allowed=true;f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await f.install();await assert.rejects(()=>withCheckoutActor(checked,f.container,()=>f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:999,currency_code:"eur"})));assert.equal(f.calls.psp.length,0);
 });
 test("transport ambiguity retains reservation and prevents another provider invocation",async()=>{
-  const f=fixture();f.state.failProvider=true;f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,1);
+  const f=fixture();f.state.allowed=true;f.state.failProvider=true;f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,1);
 });
 test("3DS interruption keeps same receipt and permits same-session verified callback",async()=>{
   const f=fixture();f.state.allowed=true;await f.install();await retainPaymentAttempt(f.container,f.serverAttempt.id);assert.equal(f.serverAttempt.state,"session_bound");await f.payment.authorizePaymentSession("payses_a");await validateNativeCheckoutPurchase(f.container,f.cart);assert.equal(f.calls.compensate,0);assert.equal(f.calls.prepare,0);
@@ -87,4 +87,28 @@ test("initial receipts commit once without a second prepare, missing provider st
 });
 test("financial mutations and deletion are frozen while same-session client data remains possible",async()=>{
   const f=fixture();await assert.rejects(()=>assertPaymentCartMutable(f.container,"cart_a"));await assert.doesNotReject(()=>assertPaymentCartMutable(f.container,"cart_a","payses_a"));f.state.allowed=true;await f.install();await assert.rejects(()=>f.payment.deletePaymentSession("payses_a"));assert.equal(f.calls.compensate,0);
+});
+
+test("prepared receipt cannot bypass a policy revoked before provider creation",async()=>{
+  const f=fixture();f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;
+  await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,0);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);
+});
+test("native personal authorize/capture and committed Company settlement retain native paths",async()=>{
+  const f=fixture(false);await f.install();await f.payment.authorizePaymentSession("payses_a");await f.payment.capturePayment({payment_id:"pay_a"});assert.equal(f.calls.authorize,1);assert.equal(f.calls.capture,1);
+  const committed=fixture();committed.serverAttempt.state="committed";committed.serverAttempt.order_id="order_a";committed.state.role="admin";await committed.install();await committed.payment.authorizePaymentSession("payses_a");await committed.payment.capturePayment({payment_id:"pay_a"});assert.equal(committed.calls.authorize,1);assert.equal(committed.calls.capture,1);assert.equal(committed.calls.prepare,0);
+});
+test("commit refuses an unrelated native order without losing its receipt",async()=>{
+  const f=fixture();f.serverAttempt.receipts={"test.policy":{reservation:"original"}};await assert.rejects(()=>commitPaymentAttempt(f.container,f.serverAttempt.id,"unrelated_order"),/authorized native cart/i);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.complete.length,0);assert.equal(f.calls.compensate,0);
+});
+
+test("readonly Cart status exposes binding eligibility without secrets, receipts or mutation",async()=>{
+  const f=fixture();f.serverAttempt.receipts={"test.policy":{reservation:"private"}};
+  const before=JSON.stringify(f.serverAttempt);const status=await readCompanyPaymentAuthorization(f.container,checked);assert.equal(status.resume_available,true);assert.equal(JSON.stringify(f.serverAttempt),before);assert(!JSON.stringify(status).includes("private"));assert(!JSON.stringify(status).includes("employee_a"));
+  f.cart.items.push({id:"changed",variant_id:"variant_other",quantity:1});const mismatch=await readCompanyPaymentAuthorization(f.container,checked);assert.equal(mismatch.resume_available,false);assert.equal(f.serverAttempt.state,"session_bound");assert.equal(f.calls.compensate,0);
+});
+
+test("financial fingerprint persists native 20-digit raw values before BigNumber JSON rounding",()=>{
+  const a=paymentCandidate({id:"cart",total:new BigNumber("0.00000000000000000001"),raw_total:{value:"0.00000000000000000001",precision:20},items:[{id:"line",raw_unit_price:{value:"0.00000000000000000001",precision:20}}]});
+  const b=paymentCandidate({id:"cart",total:new BigNumber("0.00000000000000000002"),raw_total:{value:"0.00000000000000000002",precision:20},items:[{id:"line",raw_unit_price:{value:"0.00000000000000000002",precision:20}}]});
+  assert.notEqual(paymentFingerprint(a),paymentFingerprint(b));assert.equal(paymentFingerprint(a),paymentFingerprint(JSON.parse(JSON.stringify(a))));assert(JSON.stringify(a).includes("0.00000000000000000001"));
 });

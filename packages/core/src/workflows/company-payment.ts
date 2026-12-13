@@ -3,7 +3,6 @@ import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
 import { Modules } from "@medusajs/framework/utils";
 import { requirePurchasableCart, cartHasOrder } from "../lib/cart-hold";
 import { assertCheckoutContact } from "../lib/checkout-contact";
-import { authorizeCompanyCartMutation } from "../lib/extension-runtime";
 import { activePaymentAttempt, prepareCompanyPaymentAuthorization, verifyPaymentAttempt, withCheckoutActor } from "../lib/company-payment-authorization";
 import { paymentConflict } from "../lib/company-payment-snapshot";
 import type { CompanyCartInput } from "./company-cart-mutations";
@@ -15,7 +14,9 @@ export const guardCompanyPaymentPreparationStep=createStep(
     const cart=await requirePurchasableCart(container,input.company_id,input.cart_id,input.customer_id);
     if(await cartHasOrder(container,cart))paymentConflict("Completed carts cannot create payment sessions");
     assertCheckoutContact(cart);
-    await authorizeCompanyCartMutation(container,input);
+    // This prepares a placement candidate, not an ordinary cart.prepare edit.
+    // Current placement policy and exact approved snapshot are checked after
+    // refresh, before any receipt or provider operation.
     const attempt=await activePaymentAttempt(container,cart.id);
     if(attempt){
       await verifyPaymentAttempt(container,attempt,cart,input);

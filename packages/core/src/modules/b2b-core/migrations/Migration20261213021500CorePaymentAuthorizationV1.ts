@@ -1,7 +1,7 @@
 import { Migration } from "@medusajs/framework/mikro-orm/migrations";
 export class Migration20261213021500CorePaymentAuthorizationV1 extends Migration {
   override async up(): Promise<void> {
-    this.addSql(`create table if not exists b2b_checkout_attempt (
+    this.addSql(`create table b2b_checkout_attempt (
       id text primary key, cart_id text not null, company_id text not null,
       actor_customer_id text not null, buyer_id text not null, placement_id text not null,
       idempotency_key text not null, payment_collection_id text null, provider_id text null,

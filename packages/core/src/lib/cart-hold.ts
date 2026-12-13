@@ -170,6 +170,7 @@ export async function holdCompanyCart(
       "Completed carts cannot be held",
       "cart_completed",
     );
+  await assertPaymentCartMutable(scope,hold.cart_id);
   // The module re-checks CartContext ownership and Company existence in its transaction.
   return await core(scope).holdCart(hold);
 }
