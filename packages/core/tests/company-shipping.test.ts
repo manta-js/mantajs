@@ -85,6 +85,7 @@ function fixture(
   container.register({
     logger: asValue({ info() {}, warn() {}, error() {}, debug() {} }),
     b2b_core: asValue({
+      listCheckoutAttempts: async () => [],
       listCartActivities: async ({ id }: { id: string }) => activities.has(id) ? [activities.get(id)] : [],
       createCartActivities: async (row: any) => { activities.set(row.id, row); return row; },
       deleteCartActivities: async (id: string) => { activities.delete(id); },

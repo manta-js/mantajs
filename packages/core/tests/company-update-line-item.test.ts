@@ -75,6 +75,7 @@ function fixture(
     }),
     [Modules.CUSTOMER]: asValue({ retrieveCustomer: async () => customer }),
     b2b_core: asValue({
+      listCheckoutAttempts: async () => [],
       extensions: registry,
       retrieveCompany: async () => ({
         id: "company",
