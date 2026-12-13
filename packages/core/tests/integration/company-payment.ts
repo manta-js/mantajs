@@ -6,7 +6,7 @@ import { BigNumber,MathBN,Modules,ContainerRegistrationKeys,PaymentActions } fro
 import { createPaymentCollectionForCartWorkflow,createPaymentSessionsWorkflow,processPaymentWorkflow } from "@medusajs/medusa/core-flows";
 import { paymentCandidate,paymentFingerprint } from "@mantajs/core/lib/company-payment-snapshot";
 import { prepareCompanyPaymentAuthorization,initialPaymentHold,retainPaymentAttempt,commitPaymentAttempt,assertPaymentCartMutable } from "@mantajs/core/lib/company-payment-authorization";
-import { createCompanyCartPaymentWorkflow,completeCompanyCartWorkflow } from "@mantajs/core/workflows";
+import { updateCompanyPaymentSessionWorkflow,createCompanyCartPaymentWorkflow,completeCompanyCartWorkflow } from "@mantajs/core/workflows";
 import { withCheckoutActor } from "@mantajs/core/lib/checkout-actor";
 import { getCart,requireCompany } from "@mantajs/core/lib/context";
 import { bankTransferExtension } from "@mantajs/bank-transfer/lib/extension";
@@ -42,6 +42,7 @@ export default async function({container}:any){
   const {result:session}=await createCompanyCartPaymentWorkflow(container).run({input:{...checked,provider_id:"pp_system_default"}});
   const attempt=(await svc.listCheckoutAttempts({cart_id:cart.id}))[0];assert(attempt);assert.equal(prepared,1);record("Company_payment_workflow_treats_approved_candidate_as_placement_not_cart_edit");
   const stored=(await svc.listCheckoutAttempts({id:attempt.id}))[0];assert.equal(stored.payment_session_id,session.id);assert.equal(stored.state,"session_bound");assert.equal(stored.actor_customer_id,customers[1].id);record("native_ORM_CAS_prepares_and_binds_one_System_session");
+  await updateCompanyPaymentSessionWorkflow(container).run({input:{...checked,payment_session_id:session.id,client_data:{next_action:"synthetic-3ds"}}});assert.equal(prepared,1);assert.equal(compensated,0);record("same_session_verified_Buyer_client_data_update_preserves_frozen_approved_candidate");
   await validateNativeCheckoutPurchase(container,await getCart(container,cart.id));assert.equal(received.at(-1).actor.id,customers[1].id);assert.notEqual(received.at(-1).actor.id,customers[0].id);record("fresh_native_callback_restores_server_Customer_not_creator");
   await retainPaymentAttempt(container,attempt.id);await validateNativeCheckoutPurchase(container,await getCart(container,cart.id));assert.equal(compensated,0);assert.equal(prepared,1);record("interrupted_completion_retains_original_receipt_for_same_session");
   await assert.rejects(()=>assertPaymentCartMutable(container,cart.id));await assertPaymentCartMutable(container,cart.id,session.id);record("durable_financial_mutation_gate_and_matching_client_data");

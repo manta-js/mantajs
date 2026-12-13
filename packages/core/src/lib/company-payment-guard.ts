@@ -140,7 +140,7 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
     const data=record(args[0]);if(typeof data.id!=="string")return args;
     const attempt=await checkedSession(scope,data.id);if(!attempt)return args;
     const cart=await getCart(scope,attempt.cart_id);
-    if((data.amount!==undefined && String(data.amount)!==String(cart.total)) || (data.currency_code!==undefined && data.currency_code!==cart.currency_code))
+    if((data.amount!==undefined && !MathBN.eq(data.amount as number,cart.raw_total??cart.total)) || (data.currency_code!==undefined && data.currency_code!==cart.currency_code))
       return reconcilePaymentAttempt(scope,attempt,"A native payment update changed the authorized amount or currency");
     return args;
   });

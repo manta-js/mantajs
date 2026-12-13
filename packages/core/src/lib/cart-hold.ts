@@ -1,4 +1,4 @@
-import { assertPaymentCartMutable } from "./company-payment-authorization";
+import { assertPaymentCartMutable,verifyPaymentAttempt } from "./company-payment-authorization";
 import { authorizeCompanyCartMutation } from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
@@ -83,8 +83,12 @@ export async function guardCompanyCartMutation(
     input.cart_id,
     input.customer_id,
   );
-  await assertPaymentCartMutable(scope,cart.id,input.payment_session?.id);
-  await authorizeCompanyCartMutation(scope, input);
+  const paymentAttempt=await assertPaymentCartMutable(scope,cart.id,input.payment_session?.id);
+  if(paymentAttempt && input.payment_session){
+    // Same-session client data completes an already admitted payment; it is
+    // not an ordinary cart.prepare edit of an approved candidate.
+    await verifyPaymentAttempt(scope,paymentAttempt,cart,input);
+  }else await authorizeCompanyCartMutation(scope, input);
   if (cart.completed_at)
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,

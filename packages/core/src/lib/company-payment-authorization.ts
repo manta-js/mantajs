@@ -189,7 +189,7 @@ export async function retainPaymentAttempt(scope:MedusaContainer,attemptId:strin
 export async function assertPaymentCartMutable(scope:MedusaContainer,cartId:string,sessionId?:string) {
   const attempt=await activePaymentAttempt(scope,cartId);
   if(!attempt)return;
-  if(sessionId && attempt.payment_session_id===sessionId && attempt.state==="session_bound")return;
+  if(sessionId && attempt.payment_session_id===sessionId && attempt.state==="session_bound")return attempt;
   paymentConflict("A payment authorization is active; reconcile it before changing the cart");
 }
 export { withCheckoutActor };
