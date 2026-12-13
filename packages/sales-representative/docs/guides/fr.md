@@ -8,7 +8,7 @@ Utilisez **My companies** dans la liste des entreprises pour retrouver vos affec
 
 Si Alice est responsable d’une entreprise et Bob passe sa commande, Alice reste la référente commerciale et Bob reste la personne ayant effectué l’action. Réaffecter ensuite l’entreprise à Camille ne réécrit pas cette commande. Une commande sans responsabilité enregistrée reste sans affectation ; le référent actuel ne sert pas à inventer son historique.
 
-L’acceptation commerciale seule ne crée pas une commande dans My orders. La responsabilité y apparaît après le passage effectif de la commande. Une reprise conserve le référent initial sans dupliquer l’attribution.
+L’acceptation commerciale seule ne crée pas une commande dans My orders. La responsabilité y apparaît après le passage effectif de la commande. Reprendre le même placement conservé garde son référent sans dupliquer le fait. Une nouvelle validation peut remplacer une préparation non committée ; une responsabilité committée reste immuable.
 
 Cette première version apporte du suivi, sans restriction d’accès commercial, commissions, quotas ou CRM. Les permissions natives du marchand restent applicables. Les starters ne proposent pas de portail de représentant côté client.
 

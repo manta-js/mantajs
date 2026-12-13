@@ -8,7 +8,7 @@ All money fields are exact decimal strings. Read operations never reserve or mut
 - GET `/approvals`: filters `status,buyer_id,resource_type,q,order,limit,offset`; Employee Buyer is forced to self, Admin can filter Company requesters. `q` searches request/cart reference and snapshot text. Order whitelist `created_at,-created_at,amount,-amount,status,-status`; default -created_at. Amount order uses numeric comparison.
 - GET `/approvals/:id`: `{approval}`; own Employee or Company Admin only.
 - POST `/approvals`: legacy `{cart_id}` or `{resource_reference:{type:"cart"|"draft_order",id},expected_revision?:number}` (never both); returns `{approval}` with status201. Native server candidate only, active candidate retries reuse its request; terminal requests can create a new generation.
-- POST `/approvals/:id`: `{status:"approved"|"rejected"|"invalidated"}`. Distinct Company Admin decides; authorized requester/Admin invalidates under Cart locks.
+- POST `/approvals/:id`: `{status:"approved"|"rejected"|"invalidated"}`. Distinct Company Admin decides; authorized requester/Admin invalidates under native Cart locks for Cart resources or the proposition financial lease for accepted native Draft resources.
 - GET `/approval-policies`: filters `buyer_id,currency_code,limit,offset,order` (created_at only). Employees see self. Returns exact `limit`, version and timestamps plus batch-enriched Buyer and Company.
 - POST `/approval-policies`: `{buyer_id,currency_code,limit}`. Company Admin only; target must be an active Company Employee. Currency is lowercase ISO-style three letters, limit exact nonnegative supported decimal.
 
