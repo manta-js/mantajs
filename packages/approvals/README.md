@@ -22,30 +22,35 @@ Company and Buyer roles on every call; role is never stored on Customer identity
 All Core Buyers default to Admin, so installing the plugin changes no existing
 Admin's rights. Core alone refuses Employee placement without an explicit provider.
 
-Configure `createApprovalsExtension({resolvePlacement,isEnabled?})` from
-`@mantajs/approvals/extensions` in Core's extension registry. Its optional
-`authorizeEmployeePlacement` callback is a read-only preflight returning explicit
-true only for eligible Employee checkout. It cannot grant merchant authority or
-bypass Core validators. `prepareCheckout` rechecks under the budget lock and
-reserves; Core's existing lifecycle invokes `completeCheckout` or compensation.
-There is no second checkout engine. Disabling the extension refuses new Employee
-placement; historical receipts still complete/compensate safely.
+The plugin loader registers `createApprovalsExtension()` with Core 1.2 automatically.
+The native resolver reloads the authorized Company cart and current Buyer. Company
+carts remain shared: the historical cart creator is not a private-cart ACL. The
+requester is the authenticated Buyer, whose Company must match the cart binding.
 
-The required server resolver reads the final native cart total and a complete
-snapshot (items, quantities, prices, discounts, taxes, shipping, total, currency,
-Company/requester, resource revision and conditions). It must verify cart scope,
-including ownership and Company. Amount is a nonnegative decimal **string in
-native major currency units**, up to 12 fractional digits; no client total or
-arbitrary minor-unit conversion. The extension adds a canonical snapshot hash
-and re-resolves Buyer identity. An approval ID may originate from UI selection,
-but the service binds it to requester, Company, cart, total, currency, snapshot,
-policy version, period and a single execution.
+The budget amount is **native cart total + native credit_line_total**, calculated
+with Medusa MathBN, after discounts/taxes/shipping and before credit financing.
+It is an exact nonnegative decimal string in native currency units, up to 12
+fractional digits (the financial candidate is being extended to 20). Client totals and metadata never supply this amount. Native
+snapshots capture commercial items, shipping, addresses, currency and scoped
+requester identity; payment sessions, credit lines and volatile cart timestamps
+are excluded so funding changes do not change the purchase being approved.
+A cloned canonical snapshot hash detects changed commercial conditions. The
+server selects the scoped approved request and the ledger verifies its exact
+snapshot, policy version, month and single execution before reservation.
 
-The same resolver must be registered as `approvalPlacementResolver` in the
-application container for Store approval request APIs. These APIs verify the
-scoped cart before invoking it. Without this resolver, requests fail closed.
-The resolver receives nullable fields on request creation and must load native
-resources itself, rather than relying on a checkout-only snapshot.
+Store approval submission and checkout use this resolver by default. To customize
+both, register a trusted `approvalPlacementResolver` in the application container;
+it receives nullable checkout fields on request submission and must reload native
+resources itself. Programmatic composition can still call
+`createApprovalsExtension({resolvePlacement,isEnabled})`; do not register a second
+extension with the same ID alongside the plugin loader. Custom resolvers retain
+the responsibility for resource scope, exact amount and complete snapshots.
+
+`authorizeEmployeePlacement` is a read-only preflight returning explicit true only
+for eligible Employee checkout. `prepareCheckout` rechecks under the budget lock
+and reserves; Core invokes `completeCheckout` or compensation. Disabling the
+extension refuses new Employee placement; historical receipts still complete or
+compensate safely. Admin checkout remains unlimited.
 
 Supported settlement integration is `cart.complete`. Employee `order.create`,
 draft conversion and quote conversion are refused by this adapter until their
@@ -83,6 +88,44 @@ the migration refuses to infer this relation or reinterpret upstream zero limits
 
 ## HTTP and notifications
 
+All Store paths below require an authenticated Customer with an active Buyer in
+`:company_id`. Identity, role, amount and quota are resolved on the server.
+
+`GET /store/b2b/companies/:company_id/carts/:cart_id/approval` is advisory and
+strictly read-only. It returns:
+
+```ts
+{
+  role: "admin" | "employee", buyer_id: string,
+  can_place: boolean, approval_required: boolean,
+  currency_code: string, amount: string, period: string,
+  limit: string | null, committed: string, reserved: string,
+  remaining: string | null,
+  request: ApprovalRequest | { id: string; status: string; buyer_id: string } | null,
+  blocked_reason?: "another_requester"
+}
+```
+
+Amounts use exact decimal strings in native currency units; clients must preserve
+them without Number conversion. `period` is the current UTC calendar-month start.
+`remaining` is the current Employee limit minus committed and held usage, floored
+at zero. Admin has `limit: null` and `remaining: null` (unlimited); an active
+Employee request still makes Admin `can_place: false` until explicit invalidation.
+For Admin, `approval_required` stays false because the block concerns takeover.
+An Employee viewing another Buyer's shared cart sees only the three-field request
+summary plus `blocked_reason: another_requester`, and only their own quota/usage.
+The requester and a Company Admin can read the complete immutable request.
+An approved request is selected on the server and is usable only for its exact
+current candidate. A positive GET response does not reserve anything.
+
+`ApprovalRequest` contains `id`, `company_id`, `buyer_id`, `customer_id`, `cart_id`,
+`currency_code`, `amount`, `snapshot`, `snapshot_hash`, `period`, `policy_version`,
+`status`, `type`, `handled_by`, `handled_at`, `invalidated_by`, `invalidated_at`,
+`reservation_id` and `consumed_order_id`. Native reads also include creation/update
+timestamps. Status values are `pending`, `approved`, `rejected`, `invalidated`;
+an approved request with `consumed_order_id` is already consumed.
+
+
 Store under `/store/b2b/companies/:company_id`:
 - `GET/POST /approvals`: scoped list / create request with `{cart_id}`.
 - `POST /approvals/:id`: `{status: approved|rejected|invalidated}`.
@@ -90,8 +133,17 @@ Store under `/store/b2b/companies/:company_id`:
   active member's `{buyer_id,currency_code,limit}`.
 
 Merchant `GET/POST /admin/b2b/companies/:company_id/approval-policies` uses native
-merchant authentication/policies and the same exact decimal payload. Read lists
-are currently bounded to 100 records; production pagination is not qualified.
+merchant authentication/policies and the same exact decimal payload. 
+
+The list response is `{approvals: NativeApprovalRow[]}`. Each native row carries
+its immutable `ApprovalRequest` in `data`, with native identity/status/timestamps
+on the row itself; a storefront can normalize with `row.data ?? row`. Creation
+and decision responses are `{approval: ApprovalRequest}` directly. Lists are
+currently bounded to 100 records; production pagination is not yet qualified.
+`POST /approvals` accepts only `{cart_id}` as business input. The decision endpoint
+accepts `{status: "approved" | "rejected" | "invalidated"}`: only a distinct current
+Company Admin may approve/reject; the requester or a Company Admin may invalidate
+an unreserved, unconsumed request. Merchant users do not become Company Buyers.
 
 Notifications are written to an outbox in the same transaction as decisions.
 Call `dispatchApprovalNotifications(container,resolveRecipients)` from
@@ -109,3 +161,11 @@ Native composition must verify all placement and cart-mutation bypass routes,
 final total/currency basis, concurrent placements, rollback/replay, notification
 submission and archive installation on the exact candidate before activation.
 No UI, npm publication, deployment or full recipe qualification is claimed here.
+
+
+Checkout completion hooks authorize placement. External PSP session initiation
+also requires Core's durable pre-payment authorization gateway; a client-secret
+flow cannot rely on this advisory GET or a completion-only hook as its financial
+reservation. The launch composition targets native System and Bank paths; actual
+PSP callbacks, requires_more, cancellation/reconciliation and actor restoration
+need their own exact-candidate qualification.

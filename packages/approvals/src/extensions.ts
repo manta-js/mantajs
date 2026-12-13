@@ -3,6 +3,8 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import type { B2BExtension, B2BExtensionContext, B2BPurchaseInput, B2BCompanyActionInput } from "@mantajs/core/extensions";
 import { MedusaError } from "@medusajs/framework/utils";
 import type ApprovalModuleService from "./modules/approval/service";
+import { resolveApprovalPlacement } from "./lib/native-placement";
+export { nativeApprovalPlacementResolver, resolveApprovalPlacement } from "./lib/native-placement";
 import type { Actor, Placement, Receipt } from "./lib/types";
 export type { Actor, Placement, Receipt } from "./lib/types";
 export const approvalService=(container:MedusaContainer)=>container.resolve<ApprovalModuleService>("approval");
@@ -12,7 +14,7 @@ export async function resolveApprovalActor(container:MedusaContainer,company_id:
  const core=container.resolve("b2b_core") as {retrieveCompany:(id:string)=>Promise<{status:string}>;listBuyers:(filter:Record<string,unknown>,config?:Record<string,unknown>)=>Promise<Buyer[]>};
  const company=await core.retrieveCompany(company_id);
  const [buyer]=await core.listBuyers({company_id,customer_id,active:true},{take:1});
- if(company.status!=="active" || !buyer || (buyer.role!=null && !["admin","employee"].includes(buyer.role)))throw new MedusaError(MedusaError.Types.FORBIDDEN,"Active Company membership required");
+ if(company.status!=="active" || !buyer || buyer.company_id!==company_id || buyer.customer_id!==customer_id || !buyer.active || (buyer.role!=null && !["admin","employee"].includes(buyer.role)))throw new MedusaError(MedusaError.Types.FORBIDDEN,"Active Company membership required");
  return {company_id,buyer_id:buyer.id,customer_id,role:buyer.role??"admin"};
 }
 function canonical(value:unknown):unknown {
@@ -23,14 +25,13 @@ function canonical(value:unknown):unknown {
 export function approvalSnapshotHash(snapshot:Readonly<Record<string,unknown>>):string {return createHash("sha256").update(JSON.stringify(canonical(snapshot))).digest("hex");}
 export type ApprovalPlacementResolver=(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<Omit<Placement,"role"|"buyer_id"|"company_id"|"customer_id"|"snapshot_hash"|"idempotency_key">>;
 export type ApprovalsExtension=B2BExtension & {authorizeCompanyAction:(input:B2BCompanyActionInput,context:B2BExtensionContext)=>Promise<void>;authorizeEmployeePlacement:(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<boolean>};
-/** Server-owned resolver must read the final native total/snapshot and intended request.
- * No automatic resolver: amount basis and quote conversion require application qualification. */
-export function createApprovalsExtension(options:{resolvePlacement:ApprovalPlacementResolver;isEnabled?:(context:B2BExtensionContext)=>boolean|Promise<boolean>}):ApprovalsExtension {
+/** Native Company cart resolver by default; applications can override the server adapter. */
+export function createApprovalsExtension(options:{resolvePlacement?:ApprovalPlacementResolver;isEnabled?:(context:B2BExtensionContext)=>boolean|Promise<boolean>} = {}):ApprovalsExtension {
  const enabled=async(context:B2BExtensionContext)=>options.isEnabled?await options.isEnabled(context):true;
  const placement=async(input:B2BPurchaseInput,context:B2BExtensionContext,idempotency_key:string):Promise<Placement>=>{
   if(!input.company_id || input.actor.type!=="customer" || !input.actor.id || input.operation!=="cart.complete" || !input.cart_id)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Qualified Company cart checkout required");
   const actor=await resolveApprovalActor(context.container,input.company_id,input.actor.id);
-  const candidate=await options.resolvePlacement(input,context);
+  const candidate=await (options.resolvePlacement ?? resolveApprovalPlacement)(input,context);
   if(candidate.cart_id!==input.cart_id || candidate.currency_code!==input.currency_code)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Approval candidate scope mismatch");
   return {...candidate,...actor,snapshot_hash:approvalSnapshotHash(candidate.snapshot),idempotency_key};
  };

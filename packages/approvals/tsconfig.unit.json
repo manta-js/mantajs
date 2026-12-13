@@ -5,6 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "paths": {
+      "@mantajs/core/lib/context": ["../core/src/lib/context.ts"],
       "@mantajs/core/extensions": [
         "../core/src/extensions/index.ts"
       ]
