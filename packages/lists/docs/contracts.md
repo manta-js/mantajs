@@ -56,3 +56,8 @@ Workflow discovery synchronously registers the Lists extension after modules ini
 There are no Lists-scheduled jobs or custom payment/mail providers. There is no public sharing link, per-list access-role editor, automatic synchronization of copies, fixed-price list or inventory reservation.
 
 The new [Cart intent workflow](cart-intents.md) holds the same native Cart lock across live source/destination authorization and its nested child. It stores the complete server-derived binding for86400 seconds. The helper is consumed from the validated Core1.2 candidate exposing `@mantajs/core/lib/cart-line-item-intents`; older Core builds lacking that public helper cannot install this edition.
+
+
+## Personal identity selection
+
+Personal Lists are owned by a native Customer identity, including one also linked as a Buyer. Merchant selection uses `/admin/lists/personal-owners` and its minimal detail route, requiring both native `store:read` and `customer:read` in a global merchant context. The public Customer module owns native search, count, sorting and pagination; no Buyer role becomes a personal-list access rule. Company and native B2C directory boundaries remain intact. Filter and creation keep native Combobox/RHF controls and shared asynchronous twenty-row lookup. The existing immutable-owner write contract is unchanged.
