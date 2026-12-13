@@ -30,10 +30,10 @@ findings, separate from the exact distributed Manta runtime consumer audits.
 4. Replace the disabled plan with a reviewed plan. Pin the draft release ID/tag,
    asset IDs, file names, byte counts, SHA256, SHA512 SRI and per-package Git tree.
    Source commits may differ only when Git proves identical complete package
-   subtrees at both the qualified commit and the workflow HEAD. All seven actual
+   subtrees at both the qualified commit and the workflow HEAD. All ten actual
    workspaces are required. The npm root stays private. Bank is an exact qualified
    external reference from its own repository/publisher, never a fake workspace.
-5. Configure npm trusted publishing **for every one of the seven package names**:
+5. Configure npm trusted publishing **for every one of the ten package names**:
    GitHub owner `manta-js`, repository `mantajs`, workflow `suite-release.yml`,
    environment `npm-release`. The publisher must permit publication of that name.
    Configure that GitHub environment and review its access. Only then deliberately
@@ -49,7 +49,10 @@ one boolean and reuse the placeholder claims.
 A main push changing `release/plan.json`, or a dispatch on main, validates the
 plan. An absent/disabled plan is a successful no-op. Prepare pins the native npm toolchain (including its shipped semver7.8.6); no project dependency installation occurs. Prepare uses read-only GitHub
 API calls, downloads bounded qualified assets, inspects native TARs, and compares
-all seven CLI vendor TARs against the six workspace archives plus external Bank.
+all ten CLI vendor TARs against the nine workspace plugin archives plus external Bank.
+The closed workspace set is Core, Dashboard, Quotation, Sales Proposals, Purchase
+Rules, Company Credit, Lists, Approvals, Sales Representative and create-manta-app.
+Every member is mandatory in both plan and attestation; Bank remains external.
 It checks the declared documentation timestamp and equality with the operator attestation, all required qualification fields and dependency
 audits younger than 24h. No project dependency installation or product lifecycle runs. Internal dependency and peer ranges are checked using that exact native npm semver tooling. The hashed TAR buffer is interpreted via stdin; only regular files/directories are admitted, without filesystem extraction.
 
@@ -71,8 +74,10 @@ or overwritten. Readback confirmations are separate append-only assets.
 The actual seven-package publication campaign on 12 December 2026 observed accepted
 versions remaining invisible for approximately 14–17 minutes during npm scanning.
 Readback therefore allows 240 polls at 5 second intervals (a 20 minute polling allowance
-per package); the sequential seven-package publish job is bounded to 180 minutes,
-including native calls and transport. This is not a promised npm visibility time.
+per package). The current ten-workspace sequential publish job is bounded to
+240 minutes: ten 20-minute polling allowances, ten native calls bounded to two
+minutes each, and 20 minutes for prepare, readbacks and transport. Disabled plans
+remain no-ops; this budget does not activate publication. This is not a promised npm visibility time.
 
 A previous intention with an invisible version, a 202/security-processing delay,
 DNS failure or interrupted invocation stays pending/uncertain. A rerun may confirm
@@ -97,13 +102,19 @@ receipt or promote a documentation deployment.
 
 ## Local verification
 
-Run in the project's Factory runner with Node24:
+Run in the project's Factory runner with Node24 and the pinned npm11.21.3 /
+semver7.8.6 provider:
 
 ```sh
 node --test release/tests/*.test.mjs
 node --check release/prepare-suite.mjs
 node --check release/publish-suite.mjs
 ```
+
+Contract-only tests may read exact npm metadata and its complete bundled semver
+from an explicitly read-only partial provider; they do not execute or qualify a
+complete npm executable. Any executable/toolchain qualification requires the full
+native npm installation.
 
 Tests use labelled simulated API/registry responses and native generated fixture
 TARs. They test failure/replay boundaries; they are not proof of OIDC settings,
