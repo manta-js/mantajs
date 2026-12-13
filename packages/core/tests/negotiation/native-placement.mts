@@ -55,6 +55,15 @@ export default async function({ container }: any) {
  await confirm(f.req, f.res); assert.equal(prepares, 1); assert.equal(completes, 1); record("native_committed_replay_never_prepares_or_converts_again");
  const [binding] = await core.listOrderContexts({ order_id: f.draft.id }); assert.equal(binding.placed_by_actor_id, customer.id); assert.equal(binding.placed_by_actor_type, "customer");
  const state = await readDraftPlacementAuthorization(container, { company_id: company.id, customer_id: customer.id, draft_order_id: f.draft.id }); assert.equal(state.order_id, f.draft.id); assert.equal(state.resume_available, false); record("native_public_Order_actor_and_readonly_committed_projection");
+ const compensated = await fresh("100"); const originalUpdate = nativeOrder.updateOrders; const beforePrepare = prepares, beforeCompensate = compensates, beforeComplete = completes;
+ const failConversion = async function(this: any, ...args: any[]) { const rows = Array.isArray(args[0]) ? args[0] : [args[0]]; if (rows.some((row: any) => row.id === compensated.draft.id && row.is_draft_order === false)) throw new Error("synthetic native conversion write failed"); return originalUpdate.apply(this, args); };
+ for (const symbol of Object.getOwnPropertySymbols(originalUpdate)) Object.defineProperty(failConversion, symbol, Object.getOwnPropertyDescriptor(originalUpdate, symbol)!);
+ nativeOrder.updateOrders = failConversion;
+ try { await assert.rejects(() => confirm(compensated.req, compensated.res), error => JSON.stringify(error).includes("synthetic native conversion")); } finally { nativeOrder.updateOrders = originalUpdate; }
+ assert.equal((await nativeOrder.retrieveOrder(compensated.draft.id)).is_draft_order, true); assert.equal(prepares, beforePrepare + 1); assert.equal(compensates, beforeCompensate + 1); assert.equal(completes, beforeComplete);
+ const attempts = await engine.listPropositionPlacementAttempts({ draft_order_id: compensated.draft.id }); assert.equal(attempts.length, 1); assert.equal(attempts[0].state, "canceled"); record("native_proven_prePSP_conversion_rollback_compensates_initial_receipt_once");
+ await confirm(compensated.req, compensated.res); assert.equal((await nativeOrder.retrieveOrder(compensated.draft.id)).is_draft_order, false); assert.equal(prepares, beforePrepare + 2); assert.equal(compensates, beforeCompensate + 1); assert.equal(completes, beforeComplete + 1); record("native_compensated_attempt_retry_uses_one_new_authorization_and_real_conversion");
+ const compensatedCount = compensates;
  const interrupted = await fresh("100"); const originalFact = engine.applyCommercialFact;
  engine.applyCommercialFact = async function(input: any, ...rest: any[]) { if (input.fact === "confirmed") throw new Error("synthetic crash after real conversion and receipt commit"); return originalFact.call(this, input, ...rest); };
  try { await assert.rejects(() => confirm(interrupted.req, interrupted.res), error => JSON.stringify(error).includes("synthetic crash")); } finally { engine.applyCommercialFact = originalFact; }
@@ -63,7 +72,7 @@ export default async function({ container }: any) {
  await db.raw("update b2b_proposition set expires_at=? where id=?", [new Date("2020-01-01"), interrupted.p.id]);
  await core.updateBuyers({ id: buyer.id, role: "admin" }); rejectNewAuthorization = true;
  const finalization = await readDraftPlacementAuthorization(container, { company_id: company.id, customer_id: customer.id, draft_order_id: interrupted.draft.id }); assert.equal(finalization.finalization_available, true); assert.equal(finalization.order_id, interrupted.draft.id);
- await confirm(interrupted.req, interrupted.res); assert.equal(interrupted.response().order.id, interrupted.draft.id); assert.equal(prepares, beforeFinalization); assert.equal(compensates, 0); record("native_crash_after_conversion_finalizes_original_receipts_after_expiry_role_policy_change");
+ await confirm(interrupted.req, interrupted.res); assert.equal(interrupted.response().order.id, interrupted.draft.id); assert.equal(prepares, beforeFinalization); assert.equal(compensates, compensatedCount); record("native_crash_after_conversion_finalizes_original_receipts_after_expiry_role_policy_change");
  const order = await nativeNegotiatedDraft(container, f.draft.id); assert.equal(order.is_draft_order, false); assert.equal(buyer.role, "employee");
  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; }); let started = 0; let allInside!: () => void; const ready = new Promise<void>(resolve => { allInside = resolve; });
  const concurrent = Array.from({ length: 4 }, (_, index) => withPropositionLease(container, `native-capacity:${index}`, async () => {
