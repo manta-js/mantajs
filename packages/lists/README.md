@@ -1,4 +1,4 @@
-# @mantajs/lists (DEV)
+# @mantajs/lists
 
 Medusa 2.23.1 / Manta Core ^1.2.0 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
 
@@ -17,5 +17,7 @@ Lists registers its capabilities during native Medusa workflow discovery, after 
 Backend callers can import `addPersonalListToCartWorkflow` from `@mantajs/lists/workflows`. This is a privileged workflow: HTTP callers must authenticate the Customer and supply trusted publishable sales channel IDs.
 
 The optional `tests/postgres.integration.mts` suite requires `LISTS_TEST_DATABASE_URL` pointing to an isolated disposable database and the package build. It checks native module bootstrap, migrations, independent copies, transaction rollback and preservation after migration replay.
+
+Admin pages are available at `/app/lists` and `/app/settings/lists`. The list uses native filters, search, sorting and pagination (20 rows), with named owners and current product variants in list details. Native drawers manage creation, titles, quantities and template publication; native confirmation protects deletion. Settings independently control global, personal, Company and template usage. Merchant access follows the same native `store:read` / `store:update` policies as the API.
 
 No publication, deployment or full connected cart acceptance is claimed by this package.

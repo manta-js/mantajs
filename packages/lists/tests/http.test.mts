@@ -13,6 +13,7 @@ import { POST as copyPost } from "../src/api/store/lists/[id]/copy/route";
 import { GET as companyGet } from "../src/api/store/b2b/companies/[company_id]/lists/route";
 import { GET as templatesGet } from "../src/api/store/list-templates/route";
 import { GET as adminGet } from "../src/api/admin/lists/route";
+import { GET as adminDetailGet } from "../src/api/admin/lists/[id]/route";
 import { POST as settingsPost } from "../src/api/admin/lists/settings/route";
 
 // Memory module port exercises the public HTTP behavior; not PostgreSQL or native cart workflow proof.
@@ -91,11 +92,19 @@ function fixture() {
     },
     listAndCountSavedLists: async (
       filter: Record<string, unknown>,
-      config: { skip: number; take: number },
+      config: { skip: number; take: number; order?: Record<string, "ASC" | "DESC"> },
     ) => {
-      const hits = rows.filter((r) =>
-        Object.entries(filter).every(([k, v]) => v === undefined || r[k] === v),
-      );
+      const match = (row: Record<string, unknown>, filter: Record<string, unknown>): boolean => Object.entries(filter).every(([key, value]) => {
+        if (value === undefined) return true;
+        if (key === "$or") return (value as Record<string, unknown>[]).some(part => match(row, part));
+        if (value && typeof value === "object" && "$ilike" in value) {
+          const term = String(value.$ilike).slice(1, -1).replace(/\\(.)/g, "$1");
+          return String(row[key]).toLowerCase().includes(term.toLowerCase());
+        }
+        return row[key] === value;
+      });
+      const hits = rows.filter(row => match(row, filter));
+      for (const [key, direction] of Object.entries(config.order ?? {}).reverse()) hits.sort((a, b) => String(a[key] ?? "").localeCompare(String(b[key] ?? "")) * (direction === "DESC" ? -1 : 1));
       return [hits.slice(config.skip, config.skip + config.take), hits.length];
     },
     retrieveSavedList: async (id: string) => {
@@ -117,7 +126,7 @@ function fixture() {
     resolve(key: string) {
       if (key === "lists") return svc;
       if (key === "customer")
-        return { retrieveCustomer: async (id: string) => ({ id }) };
+        return { retrieveCustomer: async (id: string) => ({ id }), listCustomers: async ({ id }: { id: string[] }) => id.map(value => ({ id: value, first_name: "Customer", last_name: value, email: `${value}@example.test` })) };
       if (key === "user")
         return {
           retrieveUser: async (id: string) => {
@@ -128,11 +137,13 @@ function fixture() {
       if (key === "b2b_core")
         return {
           retrieveCompany: async (id: string) => ({ id, status: "active" }),
+          listCompanies: async ({ id }: { id: string[] }) => id.map(value => ({ id: value, name: `Company ${value}` })),
           listBuyers: async (filter: { company_id: string }) =>
             active && filter.company_id === "co1"
               ? [{ company_id: "co1", customer_id: "cus1", active: true }]
               : [],
         };
+      if (key === "query") return { graph: async () => ({ data: [{ id: "v1", title: "Size M", sku: "SKU-M", product: { id: "prod_1", title: "Glove", thumbnail: "https://example.test/glove.png" } }] }) };
       throw new Error(key);
     },
   };
@@ -285,4 +296,33 @@ test("native merchant can inspect every list and persist independent usage toggl
     actor_id: "gone_user",
   };
   await assert.rejects(() => f.invoke(adminGet));
+});
+
+test("merchant table filters publication and searches before native pagination and stable title sorting", async () => {
+  const f = fixture();
+  f.req.auth_context = { ...f.req.auth_context, actor_type: "user", actor_id: "user1" };
+  for (let index = 0; index < 25; index++) f.rows.push({ id: `bulk_${index}`, title: `Bulk ${String(index).padStart(2, "0")}`, scope: "template", customer_id: null, company_id: null, published: true, items: [] });
+  f.req.query = { limit: "20", offset: "20", scope: "template", published: "true", order: "title" };
+  let response = (await f.invoke(adminGet)).body as { lists: { title: string }[]; count: number };
+  assert.equal(response.count, 26);
+  assert.deepEqual(response.lists.map(list => list.title), ["Bulk 20", "Bulk 21", "Bulk 22", "Bulk 23", "Bulk 24", "Template"]);
+  f.req.query = { q: "Bulk 0", scope: "template", published: "true" };
+  response = (await f.invoke(adminGet)).body as typeof response;
+  assert.equal(response.count, 10);
+  f.req.query = { published: "false", scope: "template" };
+  response = (await f.invoke(adminGet)).body as typeof response;
+  assert.equal(response.count, 1);
+  assert.equal(response.lists[0].title, "Draft");
+  f.req.query = { order: "customer.password_hash" };
+  await assert.rejects(() => f.invoke(adminGet));
+});
+test("merchant list detail resolves current product variants without a stored price snapshot", async () => {
+  const f = fixture();
+  f.req.auth_context = { ...f.req.auth_context, actor_type: "user", actor_id: "user1" };
+  f.req.params = { id: "l1" };
+  const response = (await f.invoke(adminDetailGet)).body as { list: { items: { quantity: number; variant: { sku: string; product: { title: string } } }[] } };
+  assert.equal(response.list.items[0].quantity, 2);
+  assert.equal(response.list.items[0].variant.sku, "SKU-M");
+  assert.equal(response.list.items[0].variant.product.title, "Glove");
+  assert.equal("unit_price" in response.list.items[0], false);
 });

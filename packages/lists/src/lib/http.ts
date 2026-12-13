@@ -294,20 +294,38 @@ export const templatesGet = boundary(async (req, res) => {
 });
 // Native RBAC middleware authenticates and authorizes every Admin call before these handlers.
 export const adminGet = adminBoundary(async (req, res) => {
-  const p = page(req);
-  const filter = parse(
-    z.object({
-      scope: z.enum(["personal", "company", "template"]).optional(),
-      company_id: id.optional(),
-      customer_id: id.optional(),
-    }),
-    req.query,
-  );
-  const [rows, count] = await lists(req.scope).listAndCountSavedLists(
-    filter,
-    p,
-  );
-  return res.json({ lists: rows, count, limit: p.take, offset: p.skip });
+  const query = parse(z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    offset: z.coerce.number().int().min(0).max(100000).default(0),
+    q: z.string().trim().max(200).optional(),
+    scope: z.enum(["personal", "company", "template"]).optional(),
+    published: z.enum(["true", "false"]).optional(),
+    company_id: id.optional(),
+    customer_id: id.optional(),
+    order: z.enum(["title", "-title", "scope", "-scope", "published", "-published", "created_at", "-created_at", "updated_at", "-updated_at"]).default("-created_at"),
+  }), req.query);
+  const { limit, offset, q, order, published, ...ownership } = query;
+  const pattern = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : undefined;
+  const filter = {
+    ...ownership,
+    ...(published !== undefined ? { published: published === "true" } : {}),
+    ...(pattern ? { $or: [{ title: { $ilike: pattern } }, { id: { $ilike: pattern } }] } : {}),
+  };
+  const sort = order.startsWith("-") ? order.slice(1) : order;
+  const [rows, count] = await lists(req.scope).listAndCountSavedLists(filter, {
+    take: limit, skip: offset,
+    order: { [sort]: order.startsWith("-") ? "DESC" : "ASC", id: "DESC" },
+  });
+  const customerIds = [...new Set(rows.flatMap(list => list.customer_id ? [list.customer_id] : []))];
+  const companyIds = [...new Set(rows.flatMap(list => list.company_id ? [list.company_id] : []))];
+  const customers = customerIds.length ? await req.scope.resolve(Modules.CUSTOMER).listCustomers({ id: customerIds }) : [];
+  const companies = companyIds.length ? await core(req.scope).listCompanies({ id: companyIds }) : [];
+  const enriched = rows.map(list => {
+    const customer = customers.find((customer: { id: string }) => customer.id === list.customer_id);
+    const company = companies.find(company => company.id === list.company_id);
+    return { ...list, owner_label: company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") || customer.email : null) || list.company_id || list.customer_id || "Merchant" };
+  });
+  return res.json({ lists: enriched, count, limit, offset });
 });
 export const adminPost = adminBoundary(async (req, res) => {
   const input = parse(adminCreate, req.body);
@@ -327,9 +345,17 @@ export const adminPost = adminBoundary(async (req, res) => {
     .status(201)
     .json({ list: await lists(req.scope).createSavedLists(data) });
 });
-export const adminDetailGet = adminBoundary(async (req, res) =>
-  res.json({ list: await row(req) }),
-);
+export const adminDetailGet = adminBoundary(async (req, res) => {
+  const list = await row(req);
+  const variantIds = list.items.map(item => item.variant_id);
+  const variants = variantIds.length ? (await req.scope.resolve("query").graph({
+    entity: "variant", filters: { id: variantIds },
+    fields: ["id", "title", "sku", "product.id", "product.title", "product.thumbnail"],
+  })).data : [];
+  return res.json({ list: { ...list, items: list.items.map(item => ({
+    ...item, variant: variants.find((variant: { id: string }) => variant.id === item.variant_id) ?? null,
+  })) } });
+});
 export const adminDetailPost = adminBoundary(async (req, res) => {
   const list = await row(req);
   const patch = parse(
