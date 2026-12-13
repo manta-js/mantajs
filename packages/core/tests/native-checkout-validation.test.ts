@@ -93,3 +93,10 @@ test("orphaned marked Company credit is refused even without any registered vali
   await assert.doesNotReject(() => validateNativeCheckoutPurchase(personal, cart));
   await assert.doesNotReject(() => validateCheckoutPurchase(personal, cart, null));
 });
+
+test("Core alone refuses an unattributed Company checkout instead of inheriting the cart creator's rights",async()=>{
+ const {B2BExtensionRegistry}=await import("../src/extensions/registry");
+ const core={extensions:new B2BExtensionRegistry(),listCartContexts:async()=>[{company_id:"company_a",customer_id:"historical_admin"}]};
+ const scope:any={resolve:()=>core};
+ await assert.rejects(validateNativeCheckoutPurchase(scope,{id:"shared_cart",customer_id:"historical_admin",items:[],total:1,currency_code:"eur"}),/authenticated.*Buyer/i);
+});
