@@ -15,7 +15,7 @@ export async function GET(req:AuthenticatedMedusaRequest,res:MedusaResponse){
   const service=approvalService(req.scope),budget=await service.monthlyAutonomy({company_id:actor.company_id,buyer_id:actor.buyer_id,currency_code:candidate.currency_code});
   const [record]=await service.listApprovals({company_id:actor.company_id,resource_type:"draft_order",resource_id:id,status:["pending","approved"],consumed_order_id:null},{take:1});
   const anotherRequester=!!record&&record.buyer_id!==actor.buyer_id;
-  const native=await import("@mantajs/core/negotiation") as unknown as {readDraftPlacementAuthorization?:(scope:typeof req.scope,input:{company_id:string;customer_id:string;draft_order_id:string})=>Promise<{state:string;resume_available:boolean}>};
+  const native=await import("@mantajs/core/negotiation");
   if(typeof native.readDraftPlacementAuthorization!=="function")throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Qualified native Draft authorization unavailable");
   const payment=await native.readDraftPlacementAuthorization(req.scope,{company_id:actor.company_id,customer_id:actor.customer_id,draft_order_id:id});
   const placementAllowed=actor.role==="admin"?!record:anotherRequester?false:await service.canPlace(candidate);

@@ -1,17 +1,16 @@
 import {MathBN,MedusaError,ContainerRegistrationKeys} from "@medusajs/framework/utils";
-import type {B2BExtensionContext,B2BCheckoutCompleteInput,B2BCheckoutCompensateInput,B2BCheckoutReceipt} from "@mantajs/core/extensions";
+import type {B2BExtensionContext} from "@mantajs/core/extensions";
+import type {DraftPlacementInput,DraftPlacementExtension} from "@mantajs/core/negotiation";
+export type {DraftPlacementInput,DraftPlacementExtension} from "@mantajs/core/negotiation";
 import type {Placement} from "./types";
 import {amount} from "./flow";
 import {approvalService,resolveApprovalActor,approvalSnapshotHash} from "../extensions";
-/** Dedicated negotiation protocol; it never broadens the Cart purchase union. */
-export type DraftPlacementInput={schema_version:1;operation:"draft.complete";resource_reference:{type:"draft_order";id:string};cart_id:null;company_id:string;customer_id:string;actor:{type:"customer";id:string};proposition_id:string;resource_revision:number;acceptance_id:string;idempotency_key:string};
-export type DraftPlacementExtension={validateDraftPlacement(input:DraftPlacementInput,context:B2BExtensionContext):Promise<void>;prepareDraftPlacement(input:DraftPlacementInput,context:B2BExtensionContext):Promise<B2BCheckoutReceipt|undefined>;completeDraftPlacement(input:B2BCheckoutCompleteInput,context:B2BExtensionContext):Promise<void>;compensateDraftPlacement(input:B2BCheckoutCompensateInput,context:B2BExtensionContext):Promise<void>};
 export type DraftApprovalCandidate=Omit<Placement,"role"|"buyer_id"|"company_id"|"customer_id"|"snapshot_hash"|"idempotency_key">;
 export type DraftApprovalPlacementResolver=(input:DraftPlacementInput,context:B2BExtensionContext)=>Promise<DraftApprovalCandidate>;
 type NativeDraftView={order:Record<string,any>;proposition_id:string;revision:number;acceptance_id:string};
 /** Dynamic import keeps Cart-only applications from loading negotiation workflows. */
 export async function readDraftPurchase(container:B2BExtensionContext["container"],input:{company_id:string;customer_id:string;draft_order_id:string}):Promise<NativeDraftView>{
- const native=await import("@mantajs/core/negotiation") as unknown as {readNegotiatedDraftPurchase?:(scope:B2BExtensionContext["container"],input:{company_id:string;customer_id:string;draft_order_id:string})=>Promise<NativeDraftView>};
+ const native=await import("@mantajs/core/negotiation");
  if(typeof native.readNegotiatedDraftPurchase!=="function")throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Qualified native Draft integration unavailable");
  return native.readNegotiatedDraftPurchase(container,input);
 }
