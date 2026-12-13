@@ -10,6 +10,8 @@ import {
 } from "@medusajs/framework/utils";
 import {
   Proposition,
+  PropositionAcceptance,
+  PropositionPlacementAttempt,
   QuoteSettings,
   QuoteMessage,
   CartTransfer,
@@ -142,6 +144,8 @@ function transferConflict(code: string, message: string): never {
 
 export default class PropositionManagementService extends MedusaService({
   Proposition,
+  PropositionAcceptance,
+  PropositionPlacementAttempt,
   QuoteSettings,
   QuoteMessage,
   CartTransfer,
@@ -149,6 +153,32 @@ export default class PropositionManagementService extends MedusaService({
   FollowupEntry,
   InternalNote,
 }) {
+  /** One immutable Company agreement per revision; evidence and outbox share a transaction. */
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async recordPropositionAcceptance(input: {
+    proposition_id: string; company_id: string; draft_order_id: string; revision: number;
+    accepted_by_customer_id: string; accepted_by_buyer_id: string; snapshot: Record<string, unknown>;
+    commercial_signature: string; financial_snapshot: Record<string, unknown>; snapshot_hash: string;
+  }, @MedusaContext() context: Context = {}): Promise<any> {
+    const p = await this.lockedProposition_(input.proposition_id, input.company_id, context);
+    if (p.status !== "published" || p.revision !== input.revision || p.draft_order_id !== input.draft_order_id || (p.expires_at && new Date(p.expires_at).getTime() <= Date.now()))
+      transferConflict("acceptance_revision_conflict", "The published offer changed or expired before acceptance");
+    const storage = this.__container__.b2bPropositionAcceptanceService;
+    const [existing] = await storage.list({ proposition_id: p.id, revision: p.revision }, { take: 1 }, context);
+    if (existing) {
+      if (existing.company_id !== input.company_id || existing.accepted_by_customer_id !== input.accepted_by_customer_id || existing.snapshot_hash !== input.snapshot_hash || existing.commercial_signature !== input.commercial_signature)
+        transferConflict("acceptance_conflict", "This offer revision was already accepted with another actor or snapshot");
+      return this.baseRepository_.serialize(existing);
+    }
+    const [accepted] = await storage.create([{ ...input, accepted_at: new Date(), idempotency_key: `proposition-accept:${p.id}:${p.revision}` }], context);
+    await this.__container__.b2bPropositionService.update([{ selector: { id: p.id }, data: { history: [...(p.history ?? []), { action: "accepted", actor_id: input.accepted_by_customer_id, revision: p.revision, acceptance_id: accepted.id, created_at: accepted.accepted_at }], follow_up_state: "closed", follow_up_action: null, follow_up_due_at: null, follow_up_version: (p.follow_up_version ?? 1) + 1 } }], context);
+    await this.__container__.b2bPropositionFollowupEntryService.create([{ proposition_id: p.id, company_id: p.company_id, kind: "fact", fact: "accepted", actor_type: "customer", actor_id: input.accepted_by_customer_id, revision: p.revision, version: (p.follow_up_version ?? 1) + 1, from_state: null, to_state: null }], context);
+    await this.recordCommercialEvent_({ name: "b2b.proposition.accepted", company_id: p.company_id, subject_type: "proposition", subject_id: p.id, dedupe_key: `proposition-accept:${p.id}:${p.revision}`, payload: { proposition_id: p.id, revision: p.revision, acceptance_id: accepted.id, customer_id: input.accepted_by_customer_id } }, context);
+    return this.baseRepository_.serialize(accepted);
+  }
+
   /** Registered once by each installed business facade; no duplicated tables. */
   readonly negotiationFeatures = new Set<string>();
   readonly documentProfiles: PublishedOfferDocumentProfiles;

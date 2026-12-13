@@ -22,6 +22,7 @@ export const publish = canonical(api.publish);
 export const cancel = canonical(api.cancel);
 export const withdraw = canonical(api.withdraw);
 export const requestChange = canonical(api.requestChange);
+export const accept = canonical(api.accept);
 export const confirm = canonical(api.confirm);
 export const messages = canonical(api.quoteMessage);
 export const reject = canonical(api.reject);

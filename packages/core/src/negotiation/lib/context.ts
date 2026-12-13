@@ -1,3 +1,4 @@
+import { projectDraftCommercial } from "./commercial-acceptance";
 import { assertNegotiationOrigin } from "./features";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
@@ -94,6 +95,7 @@ export async function project(
   store = false,
   resolvedPolicy?: any,
   bankProjection?: any,
+  customerId?: string,
 ) {
   const draft = store
     ? (p.published_snapshot ?? { items: [], total: 0, currency_code: null })
@@ -149,6 +151,7 @@ export async function project(
     // Store reads an explicit allowlist; Admin keeps the full row.
     ...(store ? storePropositionBase(p) : p),
     ...lifecycleView(p),
+    ...await projectDraftCommercial(scope, p, customerId),
     bank_transfer_settings,
     bank_transfer_state,
     bank_transfer_proofs,

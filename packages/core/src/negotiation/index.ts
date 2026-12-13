@@ -20,3 +20,8 @@ export {
 export { assertRevision, assertTransition } from "./lib/policy";
 export { lifecycleOf, lifecycleView, isStoreVisible } from "./lib/lifecycle";
 export type { default as NegotiationService } from "../modules/b2b-proposition-management/service";
+
+export { acceptProposition } from "./lib/commercial-acceptance";
+export { readNegotiatedDraftPurchase } from "./lib/draft-purchase";
+export type { DraftPlacementInput, DraftPlacementExtension, DraftPlacementReceipt } from "./lib/draft-placement-types";
+export { readDraftPlacementAuthorization } from "./lib/draft-placement";

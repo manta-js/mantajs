@@ -1,3 +1,4 @@
+import { acceptProposition, publicAcceptance } from "./commercial-acceptance";
 import { assertNegotiationOrderPlacement } from "./placement-role";
 import { negotiationFeatures } from "./features";
 import { randomUUID } from "node:crypto";
@@ -368,7 +369,7 @@ export async function cancel(req: MedusaRequest, res: MedusaResponse) {
       store,
     );
     const updated = await cancelRequest(req, p, input, store);
-    return res.json({ proposition: await project(req.scope, updated, store) });
+    return res.json({ proposition: await project(req.scope, updated, store, undefined, undefined, store ? actor(req) : undefined) });
   });
 }
 export async function withdraw(req: MedusaRequest, res: MedusaResponse) {
@@ -454,6 +455,7 @@ export async function storeCollection(req: MedusaRequest, res: MedusaResponse) {
           true,
           await policyReader(p.draft_order_id),
           bankProjections?.get(p.draft_order_id),
+          actor(req),
         ),
       ),
     ),
@@ -470,7 +472,7 @@ export async function storeDetail(req: MedusaRequest, res: MedusaResponse) {
     actor(req),
     true,
   );
-  return res.json({ proposition: await project(req.scope, p, true) });
+  return res.json({ proposition: await project(req.scope, p, true, undefined, undefined, actor(req)) });
 }
 async function createRfq(req: MedusaRequest, res: MedusaResponse) {
   const input = body(
@@ -498,7 +500,7 @@ async function createRfq(req: MedusaRequest, res: MedusaResponse) {
     );
     if (existing)
       return res.json({
-        proposition: await project(req.scope, existing, true),
+        proposition: await project(req.scope, existing, true, undefined, undefined, actor(req)),
       });
     await assertCartOpenForCopy(req.scope, cart.id);
     const addresses = await b2b(req.scope).listCompanyAddresses({
@@ -587,7 +589,7 @@ async function createRfq(req: MedusaRequest, res: MedusaResponse) {
     // Created and linked: a projection or response failure leaves it in place.
     return res
       .status(201)
-      .json({ proposition: await project(req.scope, p, true) });
+      .json({ proposition: await project(req.scope, p, true, undefined, undefined, actor(req)) });
   };
   // Legacy copy: the Cart stays purchasable. The Cart locks (after rfq-cart, never
   // before) keep it from racing a transfer claim on the same Cart.
@@ -667,10 +669,10 @@ export async function quoteMessage(req: MedusaRequest, res: MedusaResponse) {
         payment_due: await paymentDue(req, p),
       });
       return res.json({
-        proposition: await project(req.scope, proposition, store),
+        proposition: await project(req.scope, proposition, store, undefined, undefined, store ? actor(req) : undefined),
       });
     }
-    return res.json({ proposition: await project(req.scope, p, store) });
+    return res.json({ proposition: await project(req.scope, p, store, undefined, undefined, store ? actor(req) : undefined) });
   };
   return req.method === "GET"
     ? execute()
@@ -827,7 +829,7 @@ export async function reject(req: MedusaRequest, res: MedusaResponse) {
         true,
         "customer_rejected",
       );
-      return res.json({ proposition: await project(req.scope, updated, true) });
+      return res.json({ proposition: await project(req.scope, updated, true, undefined, undefined, actor(req)) });
     }
     assertRevision(p, input.revision);
     assertQuoteOpen(p);
@@ -850,7 +852,7 @@ export async function reject(req: MedusaRequest, res: MedusaResponse) {
       fact: "rejected",
       actor: { type: store ? "customer" : "user", id: actor(req) },
     });
-    return res.json({ proposition: await project(req.scope, updated, store) });
+    return res.json({ proposition: await project(req.scope, updated, store, undefined, undefined, store ? actor(req) : undefined) });
   });
 }
 export async function requestChange(req: MedusaRequest, res: MedusaResponse) {
@@ -891,9 +893,17 @@ export async function requestChange(req: MedusaRequest, res: MedusaResponse) {
       fact: "changes_requested",
       actor: { type: "customer", id: actor(req) },
     });
-    return res.json({ proposition: await project(req.scope, updated, true) });
+    return res.json({ proposition: await project(req.scope, updated, true, undefined, undefined, actor(req)) });
   });
 }
+/** Commercial agreement only: neither payment initialization nor native conversion. */
+export async function accept(req: MedusaRequest, res: MedusaResponse) {
+  const input = body(req, z.object({ revision: revisionSchema }).strict());
+  const acceptance = await acceptProposition(req.scope, { company_id: companyId(req), proposition_id: propositionId(req), customer_id: actor(req), revision: input.revision });
+  const p = await getProposition(req.scope, companyId(req), propositionId(req), actor(req), true);
+  return res.json({ proposition: await project(req.scope, p, true, undefined, undefined, actor(req)), acceptance: publicAcceptance(acceptance), order: null, placement: { resource_reference: { type: "draft_order", id: p.draft_order_id }, state: "not_started" } });
+}
+
 export async function confirm(req: MedusaRequest, res: MedusaResponse) {
   const payments = paymentCapability(req.scope);
   const input = body(
@@ -926,7 +936,7 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
           "This proposition was already confirmed with another payment or buyer",
         );
       return res.json({
-        proposition: await project(req.scope, p, true),
+        proposition: await project(req.scope, p, true, undefined, undefined, actor(req)),
         order: publicSnapshot(await order(req.scope, p.order_id!)),
         payment_schedule: await getOrderSchedule(req.scope, p.order_id!),
       });
@@ -1025,7 +1035,7 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
       payments: initial.payments,
     });
     return res.json({
-      proposition: await project(req.scope, updated, true),
+      proposition: await project(req.scope, updated, true, undefined, undefined, actor(req)),
       order: publicSnapshot(await order(req.scope, p.draft_order_id)),
       payment_schedule: await getOrderSchedule(req.scope, p.draft_order_id),
     });
