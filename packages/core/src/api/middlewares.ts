@@ -20,6 +20,7 @@ import {
 } from "../lib/provenance";
 import { rejectCrossCommerceFields } from "../lib/commerce-fields";
 import { companySearchMiddlewares } from "../lib/company-search";
+import { salesListSelectionRoutes } from "../lib/sales-list-selection";
 import { companyCatalogMiddlewares } from "../lib/company-catalog";
 import { companyDraftOrderMiddlewares } from "../lib/drafts";
 import { restrictNativeOrderList } from "../lib/order-segmentation";
@@ -190,6 +191,7 @@ function authenticateB2BStore(
 
 export default defineMiddlewares({
   routes: [
+    ...salesListSelectionRoutes,
     {
       matcher: "/admin/b2b/companies/:company_id/buyers/create",
       method: ["POST"],
