@@ -1,6 +1,8 @@
+> Historical notes relocated into this candidate’s history. Local links open the current reference for navigation; use the original version’s registry archive for its exact documentation and behavior.
+
 # Install Dashboard 1.0.4
 
-[Reference](index.md) · [Compatibility](compatibility.md)
+[Reference](../index.md) · [Compatibility](../compatibility.md)
 
 Dashboard is optional. Core already provides its Company pages in the native Medusa Admin. Add Dashboard to organise navigation for B2B or mixed B2B/B2C commerce.
 
@@ -39,6 +41,6 @@ Sign in with a merchant User. With Core installed, open **Companies**, create a 
 ## Further configuration
 
 - Keep `admin.storefrontUrl` for customer payment links and verify the destination storefront route exists.
-- Read [the walkthrough](dashboard-guide.md) for extensions, source ejection and the optional configuration CLI. The helper above is sufficient for installation.
-- Read [compatibility](compatibility.md) for detailed dependency versions, the official Medusa 2.23.1 source provenance and license scope. Native feature and permission gates remain effective.
-- Read [operations](operations.md) before upgrading or removing an installation, especially if you maintain an ejected copy.
+- Read [the walkthrough](../dashboard-guide.md) for extensions, source ejection and the optional configuration CLI. The helper above is sufficient for installation.
+- Read [compatibility](../compatibility.md) for detailed dependency versions, the official Medusa 2.23.1 source provenance and license scope. Native feature and permission gates remain effective.
+- Read [operations](../operations.md) before upgrading or removing an installation, especially if you maintain an ejected copy.

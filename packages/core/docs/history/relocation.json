@@ -1,0 +1,119 @@
+{
+  "scope": "Local navigation of relocated notes in this new candidate only; original published archives and documentation editions are unchanged.",
+  "files": [
+    {
+      "file": "docs/history/release.1.0.5.md",
+      "before_sha256": "5d24c72669ab38ae767e6dde9b9ef96190270ff51278a60846643f7ea2081f45",
+      "after_sha256": "974fbe2924e0f7c0eb47825f51e3d541a8f2eab38978e69b885b25da63dc49e2",
+      "link_relocations": [
+        {
+          "from": "index.md",
+          "to": "../index.md"
+        },
+        {
+          "from": "installation.md",
+          "to": "../installation.md"
+        },
+        {
+          "from": "compatibility.md",
+          "to": "../compatibility.md"
+        },
+        {
+          "from": "admission.md",
+          "to": "../admission.md"
+        },
+        {
+          "from": "operations.md",
+          "to": "../operations.md"
+        },
+        {
+          "from": "compatibility.md#native-admin-product-creation-limitation",
+          "to": "../compatibility.md#native-admin-product-creation-limitation"
+        },
+        {
+          "from": "operations.md#remove-old-merchant-assignments-102",
+          "to": "../operations.md#remove-old-merchant-assignments-102"
+        },
+        {
+          "from": "../LICENSE",
+          "to": "../../LICENSE"
+        },
+        {
+          "from": "../upstream/README.md",
+          "to": "../../upstream/README.md"
+        }
+      ]
+    },
+    {
+      "file": "docs/history/installation.1.0.5.md",
+      "before_sha256": "8de9545918868d603d243f739098e212ed66dafa7ef3badec729509b68122114",
+      "after_sha256": "708b2bcb71c182debb4877e509e3842e02ee7d9d4ba764a4d04bf16ebf5ac1d4",
+      "link_relocations": [
+        {
+          "from": "index.md",
+          "to": "../index.md"
+        },
+        {
+          "from": "compatibility.md",
+          "to": "../compatibility.md"
+        },
+        {
+          "from": "operations.md",
+          "to": "../operations.md"
+        },
+        {
+          "from": "admission.md",
+          "to": "../admission.md"
+        },
+        {
+          "from": "operations.md#migrate-a-fresh-or-existing-database",
+          "to": "../operations.md#migrate-a-fresh-or-existing-database"
+        },
+        {
+          "from": "operations.md#company-search",
+          "to": "../operations.md#company-search"
+        },
+        {
+          "from": "operations.md#migrate-a-fresh-or-existing-database",
+          "to": "../operations.md#migrate-a-fresh-or-existing-database"
+        },
+        {
+          "from": "compatibility.md#native-admin-product-creation-limitation",
+          "to": "../compatibility.md#native-admin-product-creation-limitation"
+        },
+        {
+          "from": "api.md#buyer-contact-and-store-account",
+          "to": "../api.md#buyer-contact-and-store-account"
+        },
+        {
+          "from": "use-cases.md#first-company-registration-and-store-checkout",
+          "to": "../use-cases.md#first-company-registration-and-store-checkout"
+        },
+        {
+          "from": "api.md",
+          "to": "../api.md"
+        },
+        {
+          "from": "operations.md",
+          "to": "../operations.md"
+        },
+        {
+          "from": "release.md",
+          "to": "../release.md"
+        },
+        {
+          "from": "extensions.md",
+          "to": "../extensions.md"
+        },
+        {
+          "from": "compatibility.md",
+          "to": "../compatibility.md"
+        },
+        {
+          "from": "extensions.md",
+          "to": "../extensions.md"
+        }
+      ]
+    }
+  ]
+}

@@ -1,8 +1,10 @@
+> Historical notes relocated into this candidate’s history. Local links open the current reference for navigation; use the original version’s registry archive for its exact documentation and behavior.
+
 # Install Core 1.0.5
 
-[Reference](index.md) · [Compatibility](compatibility.md) · [Operations](operations.md)
+[Reference](../index.md) · [Compatibility](../compatibility.md) · [Operations](../operations.md)
 
-This npm walkthrough installs the published Core 1.0.5 edition. The current source also documents the unreleased Core 1.1.0 candidate: its [admission, invitations and team access](admission.md) are not installed by the command below. For an authorized candidate build, retain its exact source/archive identity and apply its additional [migrations](operations.md#migrate-a-fresh-or-existing-database); historical release manifests describe 1.0.5 only.
+This npm walkthrough installs the published Core 1.0.5 edition. The current source also documents the unreleased Core 1.1.0 candidate: its [admission, invitations and team access](../admission.md) are not installed by the command below. For an authorized candidate build, retain its exact source/archive identity and apply its additional [migrations](../operations.md#migrate-a-fresh-or-existing-database); historical release manifests describe 1.0.5 only.
 
 The only prerequisite for installing Core is a working Medusa application. The supported Medusa version is **2.23.1**. To prepare that application, use the official Medusa guides: [installation](https://docs.medusajs.com/resources/create-medusa-app) and [configuration](https://docs.medusajs.com/learn/configurations/medusa-config).
 
@@ -22,11 +24,11 @@ Add this entry to the `plugins` array in `defineConfig` in `medusa-config.ts`. C
 { resolve: "@mantajs/core", options: {} }
 ```
 
-No Core option is needed to get started. The package provides modules, migrations, routes and Admin pages. The **Companies** directory requires native Search and an initialized `b2b_company` index. Medusa 2.23.1 configures PostgreSQL Search by default; keep that module enabled and its normal indexing/event processing running. In the default setup, `db:migrate` creates the index and shared/worker startup fills it automatically in the background. Allow initialization to finish and inspect Search logs for errors; the manual reindex script is for recovery or explicit reindexing, not a required first-install step. With Search disabled, the directory fails rather than falling back to an unindexed list. This does not require an additional Core-specific provider or a separately configured worker in the default shared application. See [Search operations](operations.md#company-search) for custom deployments and index recovery.
+No Core option is needed to get started. The package provides modules, migrations, routes and Admin pages. The **Companies** directory requires native Search and an initialized `b2b_company` index. Medusa 2.23.1 configures PostgreSQL Search by default; keep that module enabled and its normal indexing/event processing running. In the default setup, `db:migrate` creates the index and shared/worker startup fills it automatically in the background. Allow initialization to finish and inspect Search logs for errors; the manual reindex script is for recovery or explicit reindexing, not a required first-install step. With Search disabled, the directory fails rather than falling back to an unindexed list. This does not require an additional Core-specific provider or a separately configured worker in the default shared application. See [Search operations](../operations.md#company-search) for custom deployments and index recovery.
 
 ## Migrate and start
 
-Before the first migration on a database containing data, back up and restore it in isolation, then rehearse the upgrade as described in [operations](operations.md#migrate-a-fresh-or-existing-database).
+Before the first migration on a database containing data, back up and restore it in isolation, then rehearse the upgrade as described in [operations](../operations.md#migrate-a-fresh-or-existing-database).
 
 ```sh
 npx medusa db:migrate
@@ -39,19 +41,19 @@ Open the Admin and sign in with a merchant User account. Core Company pages are 
 ## Prepare the first order
 
 1. In Medusa, configure a region and its currency.
-2. Prepare the catalog: products, variants, prices and stock. Make these products available in the sales channel used by your storefront. The default native Admin has a [documented product-creation accessibility limitation](compatibility.md#native-admin-product-creation-limitation); pointer interaction may still work.
+2. Prepare the catalog: products, variants, prices and stock. Make these products available in the sales channel used by your storefront. The default native Admin has a [documented product-creation accessibility limitation](../compatibility.md#native-admin-product-creation-limitation); pointer interaction may still work.
 3. Configure shipping options and payment methods.
 4. Open **Companies** and create a company with that currency and its billing address.
-5. In **Buyers**, use **Add existing customers** to authorize an existing Customer account. **Create buyer** creates only a guest contact, without a store account or login. See [Buyer contracts](api.md#buyer-contact-and-store-account).
-6. From the company detail page, create a draft order, add products and shipping, then enter the contact email and shipping phone before converting it to an order. To connect your storefront afterward, see the [Company journey](use-cases.md#first-company-registration-and-store-checkout) and [API contracts](api.md).
+5. In **Buyers**, use **Add existing customers** to authorize an existing Customer account. **Create buyer** creates only a guest contact, without a store account or login. See [Buyer contracts](../api.md#buyer-contact-and-store-account).
+6. From the company detail page, create a draft order, add products and shipping, then enter the contact email and shipping phone before converting it to an order. To connect your storefront afterward, see the [Company journey](../use-cases.md#first-company-registration-and-store-checkout) and [API contracts](../api.md).
 
 **Dashboard 1.0.4 is optional.** It organizes navigation for the same pages in B2B-only or mixed commerce. Follow its installation guide to wrap existing `admin` options with `withB2BDashboard`; it is not added to the `plugins` array and adds no migration.
 
 ## Configuration and upgrades
 
 - Set `admin.storefrontUrl` to the storefront origin for customer payment links, then verify that the target route exists. Preserve this option when using Dashboard.
-- See [operations](operations.md) for search, workers, migrations and recovery of interrupted operations. Before upgrading, back up the database and read the [release notes](release.md); some older rollbacks do not restore deleted data.
-- See [extensions](extensions.md) to customize behavior and [compatibility](compatibility.md) for composition limits and embedded-source notices.
+- See [operations](../operations.md) for search, workers, migrations and recovery of interrupted operations. Before upgrading, back up the database and read the [release notes](../release.md); some older rollbacks do not restore deleted data.
+- See [extensions](../extensions.md) to customize behavior and [compatibility](../compatibility.md) for composition limits and embedded-source notices.
 
 ## Enterprise/RBAC reference
 
@@ -61,4 +63,4 @@ This licensed profile requires separate qualification and is not qualified with 
 npx medusa exec ./node_modules/@mantajs/core/.medusa/server/src/migration-scripts/create-b2b-policies.js
 ```
 
-Assign policies through native mechanisms and verify allowed and denied access. Type augmentation and its limits are described in [extensions](extensions.md).
+Assign policies through native mechanisms and verify allowed and denied access. Type augmentation and its limits are described in [extensions](../extensions.md).

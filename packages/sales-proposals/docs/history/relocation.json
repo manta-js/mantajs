@@ -1,0 +1,119 @@
+{
+  "scope": "Local navigation of relocated notes in this new candidate only; original published archives and documentation editions are unchanged.",
+  "files": [
+    {
+      "file": "docs/history/index.1.0.0.md",
+      "before_sha256": "c5a249ee7897212731c4f8d6a8c0dcaa1ca3a189f35be608ae9714ce7a5c2309",
+      "after_sha256": "e4ae26f69466a65e4fc3871c1bf85e25efb9096ca64be4d0b56a051e344ba596",
+      "link_relocations": [
+        {
+          "from": "overview.md",
+          "to": "../overview.md"
+        },
+        {
+          "from": "installation.md",
+          "to": "../installation.md"
+        },
+        {
+          "from": "use-cases.md",
+          "to": "../use-cases.md"
+        },
+        {
+          "from": "api.md",
+          "to": "../api.md"
+        },
+        {
+          "from": "extensions.md",
+          "to": "../extensions.md"
+        },
+        {
+          "from": "security.md",
+          "to": "../security.md"
+        },
+        {
+          "from": "operations.md",
+          "to": "../operations.md"
+        },
+        {
+          "from": "compatibility.md",
+          "to": "../compatibility.md"
+        },
+        {
+          "from": "release.md",
+          "to": "../release.md"
+        },
+        {
+          "from": "data.md",
+          "to": "../data.md"
+        },
+        {
+          "from": "overview.md",
+          "to": "../overview.md"
+        },
+        {
+          "from": "installation.md",
+          "to": "../installation.md"
+        },
+        {
+          "from": "api.md",
+          "to": "../api.md"
+        },
+        {
+          "from": "use-cases.md",
+          "to": "../use-cases.md"
+        },
+        {
+          "from": "data.md",
+          "to": "../data.md"
+        },
+        {
+          "from": "extensions.md",
+          "to": "../extensions.md"
+        },
+        {
+          "from": "security.md",
+          "to": "../security.md"
+        },
+        {
+          "from": "operations.md",
+          "to": "../operations.md"
+        },
+        {
+          "from": "compatibility.md",
+          "to": "../compatibility.md"
+        },
+        {
+          "from": "release.md",
+          "to": "../release.md"
+        },
+        {
+          "from": "recipe-verification.json",
+          "to": "../recipe-verification.json"
+        },
+        {
+          "from": "recipes/customer-rfq.md",
+          "to": "../recipes/customer-rfq.md"
+        },
+        {
+          "from": "recipes/merchant-sales-proposal.md",
+          "to": "../recipes/merchant-sales-proposal.md"
+        }
+      ]
+    },
+    {
+      "file": "docs/history/compatibility.1.0.0.md",
+      "before_sha256": "491964c1936891693ce588bc08dfedf635d859ea16273c2126bcfa2ba0e47fc8",
+      "after_sha256": "9c85e29826e255c3a96f2c7530193a1622d01d06a2075ad79e2dcd770102474a",
+      "link_relocations": [
+        {
+          "from": "installation.md",
+          "to": "../installation.md"
+        },
+        {
+          "from": "release.md",
+          "to": "../release.md"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "scope": "Local navigation of relocated notes in this new candidate only; original published archives and documentation editions are unchanged.",
+  "files": [
+    {
+      "file": "docs/history/installation.1.0.4.md",
+      "before_sha256": "22990c1ec80007092de2d02a7f440fa13c322e03f24d5182f591ef64a8a604e6",
+      "after_sha256": "38a2fdcb6d5faed3b4d7f4650cd2723bc2cdc93c70826cd7183cae564e0862bf",
+      "link_relocations": [
+        {
+          "from": "index.md",
+          "to": "../index.md"
+        },
+        {
+          "from": "compatibility.md",
+          "to": "../compatibility.md"
+        },
+        {
+          "from": "dashboard-guide.md",
+          "to": "../dashboard-guide.md"
+        },
+        {
+          "from": "compatibility.md",
+          "to": "../compatibility.md"
+        },
+        {
+          "from": "operations.md",
+          "to": "../operations.md"
+        }
+      ]
+    },
+    {
+      "file": "docs/history/release.1.0.4.md",
+      "before_sha256": "3846a75dae17b8eaf4768c99e436fe647e5b3c5966a6a162474eb8d987e28f34",
+      "after_sha256": "b99fd0068af52ca27b83c6d94fda67390cfbc012b21eca18c3a9457275c034f2",
+      "link_relocations": [
+        {
+          "from": "index.md",
+          "to": "../index.md"
+        },
+        {
+          "from": "installation.md",
+          "to": "../installation.md"
+        },
+        {
+          "from": "compatibility.md",
+          "to": "../compatibility.md"
+        },
+        {
+          "from": "compatibility.md#native-admin-product-creation-limitation",
+          "to": "../compatibility.md#native-admin-product-creation-limitation"
+        },
+        {
+          "from": "../LICENSE",
+          "to": "../../LICENSE"
+        },
+        {
+          "from": "../NOTICE.md",
+          "to": "../../NOTICE.md"
+        }
+      ]
+    }
+  ]
+}
