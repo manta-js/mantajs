@@ -65,5 +65,5 @@ function ListsPage() {
     <ListForm open={creating} onOpenChange={setCreating} onSaved={list => navigate(`/lists/${list.id}`)} />
   </Container>;
 }
-export const config = defineRouteConfig({ label: label("Lists"), icon: ListBullet });
+export const config = defineRouteConfig({ label: "Lists", translationNs: "manta-lists", icon: ListBullet });
 export default function Lists() { return <PermissionGuard permission="store:read"><ListsPage /></PermissionGuard>; }

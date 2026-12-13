@@ -31,9 +31,9 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   const json = (value: unknown, status = 200) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(value)); };
   try {
-    if (url.pathname === "/app.js") { res.writeHead(200, { "content-type": "text/javascript" }); res.end(javascript); return; }
+    if (url.pathname === "/app.js") { res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }); res.end(javascript); return; }
     if (url.pathname === "/admin.css") { res.writeHead(200, { "content-type": "text/css" }); res.end(css); return; }
-    if (!url.pathname.startsWith("/admin/")) { res.writeHead(200, { "content-type": "text/html" }); res.end('<!doctype html><html><head><link rel="stylesheet" href="/admin.css"></head><body><div id="root"></div><script src="/app.js"></script></body></html>'); return; }
+    if (!url.pathname.startsWith("/admin/")) { res.writeHead(200, { "content-type": "text/html" }); res.end('<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/admin.css"></head><body><div id="root"></div><script src="/app.js"></script></body></html>'); return; }
     if (req.method === "GET") queries.push(url.pathname + url.search);
     let body: Record<string, unknown> = {};
     if (req.method !== "GET") { const chunks: Buffer[] = []; for await (const chunk of req) chunks.push(Buffer.from(chunk)); body = JSON.parse(Buffer.concat(chunks).toString() || "{}"); mutations.push({ path: url.pathname, method: req.method!, body }); }
@@ -155,8 +155,8 @@ try {
   assert.equal(await page.locator('tbody a[href*="/b2b/companies/"],tbody a[href*="/customers/"]').count(), 0);
   await page.screenshot({ path: resolve(proof, "LISTS_FR.png"), fullPage: true }); checks.push("native French locale translates plugin controls without translating merchant content");
   assert.deepEqual(errors, []);
-  await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "passed", checks, mutations, queries, fixture: "real Medusa UI components and HTTP fixtures; no connected backend acceptance", page_errors: errors }, null, 2));
+  await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "passed", browser_version: browser.version(), checks, mutations, queries, fixture: "real Medusa UI components and HTTP fixtures; no connected backend acceptance", page_errors: errors }, null, 2));
 } catch (error) {
-  await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "failed", checks, mutations, queries, fixture: "real Medusa UI components and HTTP fixtures; no connected backend acceptance", page_errors: errors, error: String(error) }, null, 2));
+  await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "failed", browser_version: browser.version(), checks, mutations, queries, fixture: "real Medusa UI components and HTTP fixtures; no connected backend acceptance", page_errors: errors, error: String(error) }, null, 2));
   throw error;
 } finally { await browser.close(); await new Promise<void>(resolve => server.close(() => resolve())); }

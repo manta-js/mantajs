@@ -32,5 +32,5 @@ function SettingsPage() {
     <Text size="small" className="border-t px-6 py-4 text-ui-fg-subtle">{label("Disabling a feature preserves lists and their items. Merchant management remains available.")}</Text>
   </Container>;
 }
-export const config = defineRouteConfig({ label: label("Lists") });
+export const config = defineRouteConfig({ label: "Lists", translationNs: "manta-lists" });
 export default function ListsSettings() { return <PermissionGuard permission="store:read"><SettingsPage /></PermissionGuard>; }
