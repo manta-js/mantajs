@@ -9,3 +9,5 @@ No amount rule means no order constraint. Amounts use major currency units, exac
 B2C is unchanged. Purchase rules do not define price lists, promotions, bundles or approval roles. Prices and stocks remain per unit. Quantity checks apply on B2B cart mutations/purchase validation. Amount checks apply at Company cart checkout; negotiation/Draft conversion has no new amount minimum in this candidate.
 
 Feature activation is persisted by this plugin and exposed through its Core extension metadata. When disabled, existing rules/history remain readable, Store values become neutral with `enabled:false`, enforcement stops and new rule/exception writes are refused. Re-enable through the host B2B feature settings.
+
+In Admin **Settings → Purchase rules**, create a **Variant purchase lot** by selecting a native product and then one of its variants. A lot of 2 previews 2, 4, 6; a lot of 32 previews 32, 64, 96. Choose the existing Store fallback, all B2B, Company group or Company audience and record a reason. Edit/history retain the variant and lot independently from order minimum amounts. Existing product fallback rules remain editable and apply to each variant separately.

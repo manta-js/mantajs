@@ -1,4 +1,6 @@
 import EntityPicker from "./entity-picker";
+import VariantPicker from "./variant-picker";
+import { canSaveRule, lotExamples, ruleWriteBody, type AdminRule as Rule } from "./rule-form";
 import {
   Drawer,
   Button,
@@ -13,22 +15,12 @@ import {
   toast,
 } from "@medusajs/ui";
 import { useEffect, useState } from "react";
-type Rule = {
-  rule_key: string;
-  name: string;
-  kind: "quantity" | "amount";
-  product_id: string | null;
-  currency_code: string | null;
-  audience: "default" | "all_b2b" | "groups" | "companies";
-  audience_ids: string[];
-  value: string | null;
-  version: number;
-};
 const blank = (): Rule => ({
   rule_key: `rule_${crypto.randomUUID().replaceAll("-", "")}`,
   name: "",
   kind: "quantity",
   product_id: "",
+  variant_id: null,
   currency_code: null,
   audience: "all_b2b",
   audience_ids: [],
@@ -42,7 +34,7 @@ async function request(path: string, init: RequestInit = {}) {
   return data;
 }
 const audienceLabels = {
-  default: "Fallback (no applicable list)",
+  default: "Store fallback (no applicable list)",
   all_b2b: "All B2B companies",
   groups: "Company groups",
   companies: "Companies",
@@ -72,7 +64,7 @@ export default function RuleLists() {
       .then((data) => {
         if (!abort.signal.aborted) {
           setEnabled(data.enabled);
-          setRows(data.rules);
+          setRows(data.rules.map((rule: Rule) => ({...rule,variant_id:rule.variant_id ?? null})));
           setCount(data.count);
         }
       })
@@ -105,24 +97,16 @@ export default function RuleLists() {
     setRequestKey(null);
   };
   const save = async () => {
-    if (!editing || saving || !enabled) return;
+    if (!editing || saving || !enabled || !canSaveRule(editing, reason)) return;
     setSaving(true);
     setError("");
     const key = requestKey ?? crypto.randomUUID();
     setRequestKey(key);
     try {
-      const { version, ...rule } = editing;
       await request("/admin/b2b/purchase-rule-lists", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...rule,
-          product_id: rule.kind === "quantity" ? rule.product_id : null,
-          currency_code: rule.kind === "amount" ? rule.currency_code : null,
-          expected_version: version,
-          reason,
-          request_key: key,
-        }),
+        body: JSON.stringify(ruleWriteBody(editing, reason, key)),
       });
       toast.success("Purchase rule saved");
       setEditing(null);
@@ -137,7 +121,7 @@ export default function RuleLists() {
   return (
     <Container>
       <div className="flex items-center justify-between">
-        <Heading level="h2">Rule lists and product defaults</Heading>
+        <Heading level="h2">Variant lots and order minimums</Heading>
         <Button
           variant="secondary"
           disabled={!enabled}
@@ -152,8 +136,7 @@ export default function RuleLists() {
       </div>
       <Text className="text-ui-fg-subtle my-3">
         The lowest value from applicable lists wins. A fallback applies only
-        when no list has a value. Product quantities include all its variants;
-        without a rule the minimum is 1. No amount rule means no order minimum.
+        when no list has a value. Each variant has its own purchase lot: a lot of 2 allows 2, 4, 6… Units of different variants never combine. Without a rule the lot is 1. No amount rule means no order minimum.
       </Text>
       {!enabled && (
         <Text>
@@ -173,7 +156,7 @@ export default function RuleLists() {
           <Table>
             <Table.Header>
               <Table.Row>
-                {["Name", "Rule", "Audience", "Minimum", ""].map((h) => (
+                {["Name", "Rule", "Audience", "Lot / minimum", ""].map((h) => (
                   <Table.HeaderCell key={h}>{h}</Table.HeaderCell>
                 ))}
               </Table.Row>
@@ -187,7 +170,7 @@ export default function RuleLists() {
                   </Table.Cell>
                   <Table.Cell>
                     {r.kind === "quantity"
-                      ? `Product ${r.product_id}`
+                      ? (r.variant_id ? `Variant ${r.variant_id}` : `Inherited product lot · ${r.product_id}`)
                       : `Order · ${r.currency_code?.toUpperCase()}`}
                   </Table.Cell>
                   <Table.Cell>
@@ -195,7 +178,8 @@ export default function RuleLists() {
                     <Text size="small">{r.audience_ids.join(", ")}</Text>
                   </Table.Cell>
                   <Table.Cell>
-                    <Badge>{r.value ?? "Inherited"}</Badge>
+                    <Badge>{r.value === null ? "Inherited" : r.kind === "quantity" ? `Lot of ${r.value}` : r.value}</Badge>
+                    {r.kind === "quantity" && r.value && <Text size="small">{lotExamples(r.value).join(", ")}… per variant</Text>}
                   </Table.Cell>
                   <Table.Cell>
                     <Button
@@ -250,7 +234,7 @@ export default function RuleLists() {
                 {editing.version ? "Edit rule" : "Create rule"}
               </Drawer.Title>
               <Drawer.Description>
-                Configure a minimum and retain the reason in its history.
+                Configure a variant purchase lot or order amount minimum. Changes retain their actor and reason.
               </Drawer.Description>
             </Drawer.Header>
             <Drawer.Body>
@@ -278,6 +262,8 @@ export default function RuleLists() {
                       patch({
                         kind: v as Rule["kind"],
                         product_id: v === "quantity" ? "" : null,
+                        variant_id: null,
+                        value: null,
                         currency_code: v === "amount" ? "eur" : null,
                       })
                     }
@@ -287,7 +273,7 @@ export default function RuleLists() {
                     </Select.Trigger>
                     <Select.Content>
                       <Select.Item value="quantity">
-                        Product minimum quantity
+                        Variant purchase lot
                       </Select.Item>
                       <Select.Item value="amount">
                         Order minimum amount
@@ -296,13 +282,20 @@ export default function RuleLists() {
                   </Select>
                 </div>
                 {editing.kind === "quantity" ? (
-                  <EntityPicker
-                    kind="product"
-                    single
-                    selected={editing.product_id ? [editing.product_id] : []}
-                    onChange={(ids) => patch({ product_id: ids[0] ?? "" })}
-                    disabled={saving || !!editing.version || !enabled}
-                  />
+                  <>
+                    <EntityPicker
+                      kind="product"
+                      single
+                      selected={editing.product_id ? [editing.product_id] : []}
+                      onChange={(ids) => patch({ product_id: ids[0] ?? "", variant_id: null })}
+                      disabled={saving || !!editing.version || !enabled}
+                    />
+                    {editing.version && !editing.variant_id ? (
+                      <Text size="small">Inherited product lot: applies to each variant separately. Create a new rule to target a specific variant.</Text>
+                    ) : (
+                      <VariantPicker productId={editing.product_id ?? ""} selected={editing.variant_id} onChange={(variant_id)=>patch({variant_id})} disabled={saving || !!editing.version || !enabled}/>
+                    )}
+                  </>
                 ) : (
                   <div>
                     <Label htmlFor="list-currency">Currency</Label>
@@ -351,12 +344,11 @@ export default function RuleLists() {
                 )}
                 <div>
                   <Label htmlFor="list-value">
-                    Minimum{" "}
-                    {editing.kind === "quantity" ? "quantity" : "amount"}
+                    {editing.kind === "quantity" ? "Purchase lot per variant" : "Minimum amount"}
                   </Label>
                   <Input
                     id="list-value"
-                    inputMode="decimal"
+                    inputMode={editing.kind === "quantity" ? "numeric" : "decimal"}
                     value={editing.value ?? ""}
                     disabled={saving}
                     onChange={(e) =>
@@ -368,9 +360,10 @@ export default function RuleLists() {
                   <Text size="small">
                     Blank inherits.{" "}
                     {editing.kind === "quantity"
-                      ? "Positive whole quantity; default 1."
+                      ? "Positive whole lot; without a rule the lot is 1. Variants never combine."
                       : "Zero explicitly disables the minimum."}
                   </Text>
+                  {editing.kind === "quantity" && lotExamples(editing.value).length > 0 && <Text aria-live="polite" size="small">Allowed quantities: {lotExamples(editing.value).join(", ")}… for this variant.</Text>}
                 </div>
                 <div>
                   <Label htmlFor="list-reason">Reason for change</Label>
@@ -395,7 +388,7 @@ export default function RuleLists() {
                   <Button
                     isLoading={saving}
                     disabled={
-                      !reason.trim() || !editing.name.trim() || !enabled
+                      !canSaveRule(editing, reason) || !enabled
                     }
                     onClick={save}
                   >
@@ -409,7 +402,7 @@ export default function RuleLists() {
                       <Table.Header>
                         <Table.Row>
                           <Table.HeaderCell>Version</Table.HeaderCell>
-                          <Table.HeaderCell>Minimum</Table.HeaderCell>
+                          <Table.HeaderCell>Lot / minimum</Table.HeaderCell>
                           <Table.HeaderCell>Reason</Table.HeaderCell>
                           <Table.HeaderCell>Actor</Table.HeaderCell>
                         </Table.Row>
@@ -418,7 +411,7 @@ export default function RuleLists() {
                         {history.map((row) => (
                           <Table.Row key={row.version}>
                             <Table.Cell>{row.version}</Table.Cell>
-                            <Table.Cell>{row.value ?? "Inherited"}</Table.Cell>
+                            <Table.Cell>{row.value === null ? "Inherited" : row.kind === "quantity" ? `Lot of ${row.value}` : row.value}</Table.Cell>
                             <Table.Cell>{row.reason}</Table.Cell>
                             <Table.Cell>
                               {row.actor_type} · {row.actor_id}

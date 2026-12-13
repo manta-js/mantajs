@@ -186,7 +186,7 @@ const PurchaseRulesPage = () => {
           <Label htmlFor="purchase-rules-enabled">Enable Purchase Rules</Label>
         </div>
         <Text>
-          Product quantities and Company order minimums apply while enabled.
+          Variant purchase lots and Company order minimums apply while enabled.
           Deactivation preserves rules and change history, neutralizes minimums,
           and prevents new rule changes until re-enabled.
         </Text>

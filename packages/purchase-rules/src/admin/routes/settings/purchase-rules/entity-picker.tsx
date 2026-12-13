@@ -70,7 +70,7 @@ export default function EntityPicker({
     <div className="flex flex-col gap-2">
       <Label htmlFor={`pick-${kind}`}>
         {kind === "product"
-          ? "Product (all variants combined)"
+          ? "Product"
           : kind === "group"
             ? "Company groups"
             : "Companies"}

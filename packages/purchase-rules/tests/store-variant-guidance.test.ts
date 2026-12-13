@@ -31,3 +31,9 @@ test("single variant compatibility response stays available",async()=>{
  const response=await fixture({product_id:"prod_a",variant_id:"variant_l"}).run();
  assert.equal(response.variant_id,"variant_l");assert.equal(response.quantity_multiple,32);assert.equal(response.minimum_quantity,32);
 });
+
+test("batch can span products without a product_id, native canonical product IDs are returned",async()=>{
+ const f=fixture({variant_ids:["variant_m","wrong_variant"]});const response=await f.run();
+ assert.deepEqual(response.variants.map((v:any)=>[v.product_id,v.variant_id,v.quantity_multiple]),[["prod_a","variant_m",2],["prod_other","wrong_variant",1]]);
+ assert.deepEqual(f.calls,{graph:1,context:1,rules:1});
+});
