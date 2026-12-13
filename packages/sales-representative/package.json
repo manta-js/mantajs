@@ -16,7 +16,8 @@
     "./modules/*": "./.medusa/server/src/modules/*/index.js",
     "./portfolio": "./.medusa/server/src/portfolio.js",
     "./docs/*": "./docs/*",
-    "./llms.txt": "./llms.txt"
+    "./llms.txt": "./llms.txt",
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
   },
   "scripts": {
     "build": "medusa plugin:build && tsc -p tsconfig.types.json",
