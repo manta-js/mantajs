@@ -19,6 +19,7 @@ test("the installed Core policy permits an ordinary draft and refuses direct con
   const values = new Map<string, any>();
   let proposition: any = null;
   values.set(ContainerRegistrationKeys.PG_CONNECTION, fakePg());
+  values.set("b2b_proposition_financial_connection", fakePg());
   values.set("b2b_proposition_management", {
     listPropositions: async () => proposition ? [proposition] : [],
     listCartTransfers: async () => [],

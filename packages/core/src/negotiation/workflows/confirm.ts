@@ -71,7 +71,7 @@ async function finishConfirmation(container: any, input: any) {
     assertQuoteOpen(p);
   }
   const payments = paymentCapability(container);
-  const currentPolicy = payments
+  const currentPolicy = payments && placement?.state !== "committed"
     ? await payments.getPaymentPolicy(container, p.company_id, p.draft_order_id)
     : null;
   if (
@@ -358,7 +358,6 @@ export async function confirmProposition(
       return proposition;
     }
     assertRevision(proposition, input.revision); assertTransition(proposition.status, "confirm");
-    await assertNoPendingNativeEdit(scope, proposition);
     const live = await liveDraftAttempt(scope, input.order_id);
     if (live) {
       const verified = await verifyDraftAttempt(scope, live, input.customer_id);
@@ -370,6 +369,7 @@ export async function confirmProposition(
         return finishConfirmation(scope, { ...saved, draft_placement_attempt_id: live.id });
       }
     }
+    await assertNoPendingNativeEdit(scope, proposition);
     await assertNegotiationOrderPlacement(scope, proposition.company_id, input.customer_id);
     const [acceptance] = await service(scope).listPropositionAcceptances({ proposition_id: proposition.id, company_id: proposition.company_id, revision: proposition.revision }, { take: 1 });
     if (!acceptance) await acceptProposition(scope, { company_id: proposition.company_id, proposition_id: proposition.id, customer_id: input.customer_id, revision: input.revision });

@@ -195,13 +195,9 @@ export default class PropositionManagementService extends MedusaService({
     return this.baseRepository_.serialize(updated);
   }
 
-  private propositionLeaseManager?: { close?: () => Promise<void> };
-  getPropositionLeaseManager() { return this.propositionLeaseManager; }
-  setPropositionLeaseManager(manager: { close?: () => Promise<void> }) {
-    if (this.propositionLeaseManager && this.propositionLeaseManager !== manager) throw new MedusaError(MedusaError.Types.CONFLICT, "The negotiation financial lease manager is already installed");
-    this.propositionLeaseManager = manager;
-  }
-  readonly __hooks = { onApplicationShutdown: async () => { await this.propositionLeaseManager?.close?.(); } };
+  /** Shared holder survives scoped service views; native shutdown owns its pool. */
+  readonly financialLease: { manager?: { close?: () => Promise<void> } } = {};
+  readonly __hooks = { onApplicationShutdown: async () => { await this.financialLease.manager?.close?.(); } };
 
   /** Registered once by each installed business facade; no duplicated tables. */
   readonly negotiationFeatures = new Set<string>();

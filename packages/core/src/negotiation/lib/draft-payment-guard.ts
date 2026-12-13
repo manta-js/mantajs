@@ -61,14 +61,14 @@ async function collectionDraft(scope: MedusaContainer, collectionId: string) {
  return boundDraft(scope, data[0].order_id);
 }
 async function checkedSession(scope: MedusaContainer, id: string) {
- const { data } = await query(scope).graph({ entity: "payment_session", fields: ["id", "payment_collection_id", "provider_id", "context", "amount", "currency_code"], filters: { id } });
+ const { data } = await query(scope).graph({ entity: "payment_session", fields: ["id", "payment_collection_id", "provider_id", "context", "amount", "raw_amount", "currency_code"], filters: { id } });
  const session = data[0]; if (!session) return undefined;
  const p = await collectionDraft(scope, session.payment_collection_id); if (!p) return undefined;
  return withPropositionLease(scope, p.id, async () => {
   let attempt = await liveDraftAttempt(scope, p.draft_order_id); if (!attempt) refuse("Draft session has no durable placement authorization");
   await verifyDraftAttempt(scope, attempt);
   const claim = (attempt.payment_sessions ?? []).find((item: any) => item.payment_collection_id === session.payment_collection_id && item.provider_id === session.provider_id);
-  if (!claim || (claim.session_id && claim.session_id !== id) || (!claim.session_id && object(session.context)[contextKey] !== attempt.id) || !MathBN.eq(claim.amount, session.amount) || claim.currency_code !== session.currency_code) return reconcileDraftAttempt(scope, attempt, "Native Draft session does not match the initial server claim");
+  if (!claim || (claim.session_id && claim.session_id !== id) || (!claim.session_id && object(session.context)[contextKey] !== attempt.id) || !MathBN.eq(claim.amount, session.raw_amount ?? session.amount) || claim.currency_code !== session.currency_code) return reconcileDraftAttempt(scope, attempt, "Native Draft session does not match the initial server claim");
   if (!claim.session_id) attempt = await serialize(attempt.id, async () => {
    const fresh = await storedDraftAttempt(scope, attempt.id);
    return advanceDraftAttempt(scope, fresh, { payment_sessions: fresh.payment_sessions.map((item: any) => item.key === claim.key ? { ...item, session_id: id } : item) });

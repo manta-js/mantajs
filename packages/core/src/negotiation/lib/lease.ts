@@ -14,7 +14,8 @@ type LeaseConnection = { transaction<T>(job: (trx: any) => Promise<T>): Promise<
 export function initializePropositionLeaseConnection(scope: MedusaContainer): LeaseConnection {
  const registered = scope.resolve<LeaseConnection | undefined>(financialConnectionKey, { allowUnregistered: true }); if (registered) return registered;
  const engine = scope.resolve<any>("b2b_proposition_management");
- const existing = engine.getPropositionLeaseManager(); if (existing) { scope.register(financialConnectionKey, asValue(existing)); return existing; }
+ const existing = engine.financialLease?.manager; if (existing) { scope.register(financialConnectionKey, asValue(existing)); return existing; }
+ if (!engine.financialLease) throw new MedusaError(MedusaError.Types.INVALID_DATA, "The native negotiation module must own its financial lease lifecycle");
  const { projectConfig } = scope.resolve<any>(ContainerRegistrationKeys.CONFIG_MODULE);
  if (typeof projectConfig?.databaseUrl !== "string") throw new MedusaError(MedusaError.Types.INVALID_DATA, "Negotiation financial leases require the native application database configuration");
  const clientUrl = projectConfig.databaseUrl.replace(/(\?|&)ssl_mode=[^&]*(&|$)/gi, (_: string, prefix: string, suffix: string) => prefix === "?" && suffix === "&" ? "?" : prefix === "&" ? suffix : "");
@@ -31,7 +32,7 @@ export function initializePropositionLeaseConnection(scope: MedusaContainer): Le
   },
   close() { return closed ??= (async () => { closing = true; if (active) await new Promise<void>(resolve => drains.add(resolve)); await database.destroy(); })(); },
  };
- engine.setPropositionLeaseManager(connection); scope.register(financialConnectionKey, asValue(connection)); return connection;
+ engine.financialLease.manager = connection; scope.register(financialConnectionKey, asValue(connection)); return connection;
 }
 
 /** Financial exclusion of a proposition: a PostgreSQL advisory lock held by a dedicated
