@@ -44,3 +44,5 @@ Storefront UI is an application integration. Configure personal/Company navigati
 Back up the application database before installing a newer validated archive. Stop incompatible traffic using the application's normal release procedure, replace the package, run native migrations and rebuild/restart. Verify existing lists, quantities, ownership and independent copies after upgrade. Disabling features is the reversible way to suspend Store usage.
 
 The initial migration creates `saved_list`, `saved_list_item` and `lists_settings`. Its down migration refuses rollback if any saved-list record exists, including soft-deleted lists. An empty rollback drops these tables, including settings. Do not treat package removal or a schema reset as a migration strategy. Keep the module configured while data must remain readable; use a validated backup/restore procedure for recovery.
+
+The optional retry-safe `/cart-intents` surface additionally requires native Redis workflow storage and an explicitly default native Redis locking provider. Follow [the intent contract](cart-intents.md); a missing durable configuration returns503 before the mutation.

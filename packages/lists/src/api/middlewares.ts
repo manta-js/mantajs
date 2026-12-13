@@ -1,7 +1,9 @@
 import { authenticate, defineMiddlewares } from "@medusajs/framework/http";
 import { authorizeAdmin } from "@mantajs/core/lib/authorize-admin";
+import { guardListCartIntentRunner } from "../lib/cart-intents";
 export default defineMiddlewares({
   routes: [
+    { matcher: /^\/admin\/workflows-executions\/[^/]+\/(?:run|steps\/(?:success|failure))\/?$/i, method: ["POST"], middlewares: [guardListCartIntentRunner] },
     {
       matcher: "/admin/lists*",
       method: ["GET"],

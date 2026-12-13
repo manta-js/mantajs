@@ -8,6 +8,8 @@ import { assertGlobalAdminContext } from "@mantajs/core/lib/authorize-admin";
 import { requireCompany, getCart, core } from "@mantajs/core/lib/context";
 import { addCompanyCartLineItemsWorkflow } from "@mantajs/core/workflows";
 import { addPersonalListToCartWorkflow } from "../workflows/personal-cart";
+import { CartLineItemIntentError, executeCartLineItemIntent } from "@mantajs/core/lib/cart-line-item-intents";
+import { authorizeListCartIntent, listCartIntentWorkflowId, resolveListCartIntentItems, type ListCartIntentInput } from "./cart-intents";
 import {
   assertAccess,
   copyInput,
@@ -279,6 +281,29 @@ export const cartPost = boundary(async (req, res) => {
     });
   }
   return res.json({ cart: await getCart(req.scope, input.cart_id) });
+});
+/** An explicit gesture uses this new endpoint; legacy /cart remains additive. */
+export const cartIntentPost = boundary(async (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  const { ctx, list } = await authorized(req);
+  const data = parse(cartSchema.extend({ intent_id: z.string().uuid().transform(value => value.toLowerCase()) }), req.body);
+  const channels = (req as Req & { publishable_key_context?: { sales_channel_ids?: string[] } }).publishable_key_context?.sales_channel_ids;
+  const input: ListCartIntentInput = {
+    schema_version: 1, intent_id: data.intent_id, cart_id: data.cart_id, actor_id: ctx.customer_id,
+    scope: ctx.scope === "company" ? { type: "company", company_id: ctx.company_id! } : { type: "personal" },
+    list_id: list.id, selected_item_ids: data.item_ids ? [...data.item_ids].sort() : null,
+    sales_channel_ids: [...new Set(channels ?? [])].sort(),
+    items: resolveListCartIntentItems(list.items, data.item_ids),
+  };
+  try {
+    await authorizeListCartIntent(req.scope, input);
+    const intent = await executeCartLineItemIntent(req.scope, listCartIntentWorkflowId, input);
+    if (intent.status === "pending") return res.status(202).json(intent);
+    return res.status(200).json({ ...intent, cart: await authorizeListCartIntent(req.scope, input) });
+  } catch (error) {
+    if (error instanceof CartLineItemIntentError) return res.status(error.status).json({ type: error.code, message: error.message });
+    throw error;
+  }
 });
 export const templatesGet = boundary(async (req, res) => {
   await context(req, false);

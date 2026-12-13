@@ -62,3 +62,7 @@ curl "$BACKEND/store/lists/LIST_ID/cart?context=personal" -H "x-publishable-api-
 The last request is refused for an unknown/foreign/repeated item, a foreign/completed/Company-bound personal cart, an unavailable sales channel, or a failing native stock/price/purchase rule. A Company request also fails for revoked membership or a cart outside that Company. An unpublished template and a cross-owner list are unavailable.
 
 Mutations are not idempotent replacement APIs. Copies create new lists; successful repeated cart additions accumulate quantities. On timeout or lost response, inspect persisted state before retrying. Do not convert an error or missing capability into a successful journey. See [contracts](contracts.md) for workflow boundaries.
+
+## Durable Cart gestures
+
+See [Cart intents](cart-intents.md) for the new authenticated `/:id/cart-intents` POST on both list prefixes: `{intent_id,cart_id,item_ids?}`, 200 completed /202 pending /409 conflict /503 unavailable. Use it for retryable gestures; legacy `/:id/cart` is still additive without deduplication.

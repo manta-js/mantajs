@@ -18,7 +18,7 @@ Each active variant appears once in a list. Update its quantity rather than crea
 
 Select the required lines and choose the selection action, or add the entire list. An empty selection and references outside this list are refused. The destination must be your active personal cart or the active cart of the selected Company, in the current sales channel.
 
-The native cart workflow recalculates prices and validates availability and purchase policies. Lists never supplies a frozen unit price. A transfer leaves the source list unchanged. The application must report the native failure rather than a partial-success message. If a response is lost, inspect the cart before retrying: repeated successful additions accumulate quantities and are not an idempotent replacement operation.
+The native cart workflow recalculates prices and validates availability and purchase policies. Lists never supplies a frozen unit price. A transfer leaves the source list unchanged. The application must report the native failure rather than a partial-success message. For retryable gestures, use the [Cart intent endpoint](cart-intents.md): keep the gesture UUID when a response is lost. Pending is unconfirmed; reconcile before a new gesture. Distinct gestures remain additive. The legacy Cart endpoint has no deduplication.
 
 ## Use merchant templates
 

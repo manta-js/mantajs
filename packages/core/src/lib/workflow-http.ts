@@ -33,6 +33,7 @@ export const suitePolicyWorkflows: ReadonlySet<string> = new Set([
   "manta-company-cart-line-item-intent-v1",
   "manta-native-cart-line-item-intent-v1",
   "manta-saved-list-cart-intent-v1",
+  "lists-add-personal-to-cart",
   "b2b-update-company-cart",
   "b2b-refresh-company-cart",
   "b2b-reprice-company-cart-lines",
