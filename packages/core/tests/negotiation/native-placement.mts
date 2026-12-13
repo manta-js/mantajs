@@ -39,7 +39,8 @@ export default async function({ container }: any) {
  const f = await fresh("0.12345678901234567891"); record("native_public_Employee_acceptance_without_Order_or_PSP");
  const actualDraft = await nativeNegotiatedDraft(container, f.draft.id);
  await assert.rejects(() => container.resolve(Modules.INVENTORY).createReservationItems({ line_item_id: actualDraft.items[0].id, inventory_item_id: "never-used", location_id: "never-used", quantity: 1 }), /placement gateway/); record("native_Inventory_refused_before_any_reservation_or_stock_lookup");
- const { result: collection } = await createOrUpdateOrderPaymentCollectionWorkflow(container).run({ input: { order_id: f.draft.id } });
+ const { result: collections } = await createOrUpdateOrderPaymentCollectionWorkflow(container).run({ input: { order_id: f.draft.id } });
+ const collection = Array.isArray(collections) ? collections[0] : collections; assert(collection?.id); assert(collection.amount !== undefined);
  await assert.rejects(() => container.resolve(Modules.PAYMENT).createPaymentSession(collection.id, { provider_id: "pp_system_default", amount: collection.amount, currency_code: "eur" }), /placement gateway/);
  assert.equal(Number((await db.raw("select count(*) as count from payment_session where payment_collection_id=?", [collection.id])).rows[0].count), 0); record("native_Payment_refused_before_local_session_and_System_provider");
  const accepted = await readNegotiatedDraftPurchase(container, { company_id: company.id, customer_id: customer.id, draft_order_id: f.draft.id }); assert(accepted.acceptance_id); record("native_readonly_helper_real_Draft_and_immutable_acceptance");
