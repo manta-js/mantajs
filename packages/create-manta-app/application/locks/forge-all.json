@@ -69,7 +69,7 @@
     "apps/backend/node_modules/@mantajs/approvals": {
       "version": "0.1.0",
       "resolved": "file:vendor/mantajs-approvals-0.1.0.tgz",
-      "integrity": "sha512-Jkc7i5SmJe0VAJHwsJhLPerG7JoHNgyyKuFjceg8IcpzxodlARa7IL2IYcuwVt4jiOpP7QxbU+n4dkFbq90XiA==",
+      "integrity": "sha512-cKconGI4XV07ewNAOUty1EOTUbxki3BFYOEefIEhBi/ivctAe+C9xDXmeXRqfFSurhqey96KaJNcFM8PfBEt1Q==",
       "license": "MIT",
       "dependencies": {
         "react-hook-form": "7.92.0"
