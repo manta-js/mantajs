@@ -1,3 +1,4 @@
+import { assertNegotiationOrderPlacement } from "../lib/placement-role";
 import { prepareSalesOrder } from "../../sales-scope";
 import { assertNegotiationOrigin } from "../lib/features";
 import {
@@ -323,6 +324,7 @@ export async function confirmProposition(
       assertRevision(proposition, input.revision);
       assertTransition(proposition.status, "confirm");
       await assertNoPendingNativeEdit(scope, proposition);
+      await assertNegotiationOrderPlacement(scope, proposition.company_id, input.customer_id);
       const native = await order(scope, proposition.draft_order_id);
       await prepareSalesOrder(
         scope,

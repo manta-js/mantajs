@@ -1,3 +1,4 @@
+import { assertNegotiationOrderPlacement } from "./placement-role";
 import { negotiationFeatures } from "./features";
 import { randomUUID } from "node:crypto";
 import { assertCheckoutContact } from "../../lib/checkout-contact";
@@ -933,6 +934,7 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
     await assertPropositionTransferComplete(req.scope, p);
     assertTransition(p.status, "confirm");
     await assertNoPendingNativeEdit(req.scope, p);
+    await assertNegotiationOrderPlacement(req.scope, p.company_id, actor(req));
     await updateOrderTaxLinesWorkflow(req.scope).run({
       input: { order_id: p.draft_order_id },
     });
