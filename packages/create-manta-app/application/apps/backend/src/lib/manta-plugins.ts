@@ -11,6 +11,9 @@ type Load = (id: string) => Record<string, unknown>
  * Purchase rules registers itself with Core at bootstrap; credit and Bank give
  * Core a structural extension object (Core never imports them). */
 const optional = [
+  { flag: "MANTA_LISTS", resolve: "@mantajs/lists" },
+  { flag: "MANTA_APPROVALS", resolve: "@mantajs/approvals" },
+  { flag: "MANTA_SALES_REPRESENTATIVE", resolve: "@mantajs/sales-representative" },
   { flag: "MANTA_PURCHASE_RULES", resolve: "@mantajs/purchase-rules" },
   { flag: "MANTA_COMPANY_CREDIT", resolve: "@mantajs/company-credit", extension: ["@mantajs/company-credit/workflows", "companyCreditExtension"] },
   { flag: "MANTA_BANK_TRANSFER", resolve: "@mantajs/bank-transfer", extension: ["@mantajs/bank-transfer/lib/extension", "bankTransferExtension"] },

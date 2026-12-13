@@ -42,7 +42,7 @@
     "react-i18next": "18.0.1",
     "react-router-dom": "7.18.5",
     "zod": "4.6.7",
-    "@mantajs/core": "1.1.0",
+    "@mantajs/core": "1.2.0",
     "@mantajs/dashboard": "1.0.5",
     "@mantajs/quotation": "1.0.1",
     "@mantajs/sales-proposals": "1.0.1",

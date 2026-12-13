@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/purchase-rules",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Audited per-variant purchase multiples and order amount minimums for Medusa",
   "files": [
     ".medusa/server",

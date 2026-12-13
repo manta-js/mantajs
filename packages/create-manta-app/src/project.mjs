@@ -5,7 +5,7 @@ import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node
 import path from 'node:path';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
 // Candidate versions only. Registry availability is checked before any project/DB write.
-export const versions = { core:'1.1.0', dashboard:'1.0.5',quotation:'1.0.1','sales-proposals':'1.0.1','purchase-rules':'1.0.0','company-credit':'0.1.0','bank-transfer':'1.0.0' };
+export const versions = { core:'1.2.0', dashboard:'1.0.5',quotation:'1.0.1','sales-proposals':'1.0.1','purchase-rules':'2.0.0','company-credit':'0.1.0','bank-transfer':'1.0.0',lists:'0.1.0',approvals:'0.1.0','sales-representative':'0.1.0' };
 export const selectedVersions = options => Object.fromEntries(Object.entries(versions).filter(([name])=>(options.composition??'all')==='all'||['core','dashboard'].includes(name)));
 export const lockName = options => `${options.starter??'manta'}${(options.composition??'all')==='all'?'-all':''}${options.storefront===false?'-backend':''}.json`;
 export const json = (value) => `${JSON.stringify(value,null,2)}\n`;
@@ -156,13 +156,13 @@ export async function scaffold(options) {
     const postgresPassword=secret();
     const databaseUrl=options.database==='docker' ? `postgres://manta:${postgresPassword}@127.0.0.1:${options.dbPort}/manta` : options.databaseUrl||'';
     const env={DATABASE_URL:databaseUrl,JWT_SECRET:secret(),COOKIE_SECRET:secret(),PORT:'9000',FRONTEND_PORT:'8000',MANTA_PROFILE:options.mode,COMMERCE_MODE:options.mode==='b2b'?'b2b_only':'mixed',MANTA_COMPOSITION:options.composition??'all',MANTA_DASHBOARD:'true',STARTER_BACKEND_URL:'http://localhost:9000',STARTER_STOREFRONT_URL:'http://localhost:8000',STORE_CORS:'http://localhost:8000',AUTH_CORS:'http://localhost:8000,http://localhost:9000',ADMIN_CORS:'http://localhost:9000'};
-    if((options.composition??'all')==='all'){env.BANK_TRANSFER_CONTEXT_SECRET=secret();env.MANTA_PURCHASE_RULES='true';env.MANTA_COMPANY_CREDIT='true';env.MANTA_BANK_TRANSFER='true';}
+    if((options.composition??'all')==='all'){env.BANK_TRANSFER_CONTEXT_SECRET=secret();env.MANTA_PURCHASE_RULES='true';env.MANTA_COMPANY_CREDIT='true';env.MANTA_BANK_TRANSFER='true';env.MANTA_LISTS='true';env.MANTA_APPROVALS='true';env.MANTA_SALES_REPRESENTATIVE='true';}
     if(options.storefront===false){delete env.FRONTEND_PORT;delete env.STARTER_STOREFRONT_URL;env.STORE_CORS='';env.AUTH_CORS='http://localhost:9000';}
-    if(env.STARTER_STOREFRONT_URL)env.MANTA_INVITATION_ACCEPT_URL=new URL('/business-invitation',env.STARTER_STOREFRONT_URL).href;
+    if(env.STARTER_STOREFRONT_URL){env.MANTA_INVITATION_ACCEPT_URL=new URL('/business-invitation',env.STARTER_STOREFRONT_URL).href;if(env.MANTA_APPROVALS==='true')env.MANTA_APPROVALS_STOREFRONT_URL=new URL('/business-approvals',env.STARTER_STOREFRONT_URL).href;}
     if(options.redisUrl)env.REDIS_URL=options.redisUrl;
     else if(options.database==='docker')env.REDIS_URL=`redis://127.0.0.1:${options.redisPort||6379}`;
     await writeFile(path.join(getBackendDirectory(dest),'.env'),Object.entries(env).map(([k,v])=>`${k}=${JSON.stringify(v)}`).join('\n')+'\n',{mode:0o600});
-    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:options.composition??'all',storefront:options.storefront!==false,release:'0.3.0',databaseName:options.dbName||null}));
+    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:options.composition??'all',storefront:options.storefront!==false,release:'0.4.0',databaseName:options.dbName||null}));
     if(options.database==='docker') {
       await writeFile(path.join(dest,'.env'),`MANTA_PROJECT_ID=manta-${options.name}-${randomBytes(4).toString('hex')}\nPOSTGRES_PASSWORD=${postgresPassword}\nPOSTGRES_PORT=${options.dbPort}\nREDIS_PORT=${options.redisPort||6379}\n`,{mode:0o600});
     } else await rm(path.join(dest,'compose.yaml'),{force:true});
