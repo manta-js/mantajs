@@ -15,7 +15,7 @@ export async function addNativeCartLineItemIntent(req: MedusaRequest, res: Medus
   const { data: [cart] } = await query.graph({ entity: "cart", fields: ["id", "sales_channel_id", "metadata", "completed_at"], filters: { id: cartId } })
   if (!cart) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Cart not found")
   const channels: string[] | undefined = (req as any).publishable_key_context?.sales_channel_ids
-  if (!channels?.length || !channels.includes(cart.sales_channel_id)) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Sales channel not available")
+  if (!cart.sales_channel_id || !channels?.length || !channels.includes(cart.sales_channel_id)) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Sales channel not available")
   // Core's nativeGuard also enforces this for mixed deployments. This optional
   // public-service check keeps the new route closed regardless of route order.
   const core: any = req.scope.hasRegistration("b2b_core") ? req.scope.resolve("b2b_core") : null
