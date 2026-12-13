@@ -1,7 +1,8 @@
+import { B2BExtensionRegistry } from "../src/extensions/registry";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { validateNativeCheckoutPurchase } from "../src/lib/extension-runtime";
-test("native B2B completion runs purchase validators with authoritative binding", async () => {
+test("native B2B completion refuses an unverified actor before optional validators", async () => {
   const seen: any[] = [];
   const scope: any = {
     resolve: () => ({
@@ -26,13 +27,9 @@ test("native B2B completion runs purchase validators with authoritative binding"
         total: 1,
         metadata: { b2b_context: { company_id: "forged" } },
       }),
-    /minimum_not_met/,
+    /authenticated.*Buyer/,
   );
-  assert.equal(seen.length, 1);
-  assert.equal(seen[0].company_id, "company_a");
-  assert.equal(seen[0].customer_id, null);
-  assert.deepEqual(seen[0].actor, { type: "system", id: null, unknown: true });
-  assert.equal(seen[0].operation, "cart.complete");
+  assert.equal(seen.length, 0);
 });
 test("native personal completion keeps a null company scope", async () => {
   const seen: any[] = [];
@@ -69,15 +66,14 @@ test("forged native checkout actor fields cannot impersonate the historical buye
       },
     }),
   };
-  await validateNativeCheckoutPurchase(scope, {
+  await assert.rejects(validateNativeCheckoutPurchase(scope, {
     id: "cart_a",
     customer_id: "B",
     items: [],
     additional_data: { checked_actor: { customer_id: "A" } },
     metadata: { checkout_actor: "A", b2b_context: { customer_id: "A" } },
-  });
-  assert.deepEqual(seen[0].actor, { type: "system", id: null, unknown: true });
-  assert.equal(seen[0].customer_id, null);
+  }), /authenticated.*Buyer/);
+  assert.equal(seen.length, 0);
 });
 
 test("orphaned marked Company credit is refused even without any registered validators", async () => {
@@ -95,7 +91,6 @@ test("orphaned marked Company credit is refused even without any registered vali
 });
 
 test("Core alone refuses an unattributed Company checkout instead of inheriting the cart creator's rights",async()=>{
- const {B2BExtensionRegistry}=await import("../src/extensions/registry");
  const core={extensions:new B2BExtensionRegistry(),listCartContexts:async()=>[{company_id:"company_a",customer_id:"historical_admin"}]};
  const scope:any={resolve:()=>core};
  await assert.rejects(validateNativeCheckoutPurchase(scope,{id:"shared_cart",customer_id:"historical_admin",items:[],total:1,currency_code:"eur"}),/authenticated.*Buyer/i);

@@ -1,3 +1,4 @@
+import { MedusaError } from "@medusajs/framework/utils";
 import { companyRole, assertRolePlacement } from "./company-roles";
 import { assertCheckoutCreditOwners } from "../extensions/checkout-credit-owner";
 import { checkoutActor } from "./checkout-actor";
@@ -323,8 +324,14 @@ export async function validateNativeCheckoutPurchase(
   cart: Record<string, any>,
 ) {
   const input = await nativeCheckoutPurchaseInput(scope, cart);
-  if (input.commerce_type === "b2b")
+  if (input.commerce_type === "b2b") {
     assertCheckoutCreditOwners(cart.credit_lines, extensionRegistry(scope));
+    // Native payment callbacks or direct workflow calls must not inherit the
+    // historical creator's Admin rights. The Company wrapper supplies a checked,
+    // server-persisted actor envelope on initial execution and workflow replay.
+    if (input.actor.type !== "customer" || !input.actor.id)
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Company cart completion requires an authenticated Buyer");
+  }
   await validatePurchase(scope, input);
 }
 
