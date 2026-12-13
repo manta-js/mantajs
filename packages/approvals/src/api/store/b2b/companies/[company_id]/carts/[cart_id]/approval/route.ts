@@ -1,3 +1,5 @@
+import {readCompanyPaymentAuthorization} from "@mantajs/core/lib/company-payment-authorization";
+import {approvalDTO} from "../../../../../../../directory";
 import type {AuthenticatedMedusaRequest,MedusaResponse} from "@medusajs/framework/http";
 import {MedusaError} from "@medusajs/framework/utils";
 import {requireCart} from "@mantajs/core/lib/context";
@@ -20,14 +22,16 @@ export async function GET(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
  const budget=await service.monthlyAutonomy({company_id:actor.company_id,buyer_id:actor.buyer_id,currency_code:resolved.currency_code});
  const [record]=await service.listApprovals({company_id:actor.company_id,cart_id,status:["pending","approved"],consumed_order_id:null},{take:1});
  const anotherRequester=!!record && record.buyer_id!==actor.buyer_id;
- const can_place=actor.role==="admin" ? !record : anotherRequester ? false : await service.canPlace({
+ const payment=await readCompanyPaymentAuthorization(req.scope,{company_id:actor.company_id,customer_id:actor.customer_id,cart_id});
+ const placementAllowed=actor.role==="admin" ? !record : anotherRequester ? false : await service.canPlace({
   ...resolved,...actor,snapshot_hash:approvalSnapshotHash(resolved.snapshot),idempotency_key:`manta-checkout:${cart_id}:placement`,
  });
+ const can_place=placementAllowed && (payment.state==="none" || payment.resume_available);
  let request:Record<string,unknown>|null=null;
  if(record) {
   const summary={id:record.id,status:record.status,buyer_id:record.buyer_id};
   request=actor.role==="admin" || !anotherRequester
-   ? {...(record.data as Record<string,unknown>),...summary,company_id:record.company_id,cart_id:record.cart_id,created_at:record.created_at,updated_at:record.updated_at}
+   ? {...approvalDTO(record),...summary}
    : summary;
  }
  res.json({
@@ -35,6 +39,7 @@ export async function GET(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
   currency_code:resolved.currency_code,amount:resolved.amount,period:budget.period,
   limit:actor.role==="admin"?null:budget.limit,committed:budget.committed,reserved:budget.reserved,
   remaining:actor.role==="admin"?null:budget.remaining,request,
+  ...(payment.state!=="none"&&!payment.resume_available?{blocked_reason:"payment_reconciliation"}:{}),
   ...(actor.role==="employee" && anotherRequester?{blocked_reason:"another_requester"}:{}),
  });
 }

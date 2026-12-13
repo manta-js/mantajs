@@ -5,7 +5,7 @@ export type Budget = {id:string;company_id:string;buyer_id:string;currency_code:
 export type Approval = {id:string;company_id:string;buyer_id:string;customer_id:string;cart_id:string;currency_code:string;amount:string;snapshot:Readonly<Record<string,unknown>>;snapshot_hash:string;period:string;policy_version:number;policy_limit?:string;status:"pending"|"approved"|"rejected"|"invalidated";type:"admin"|"sales_manager";handled_by:string|null;handled_at:string|null;invalidated_by:string|null;invalidated_at:string|null;reservation_id:string|null;consumed_order_id:string|null};
 export type Reservation = {id:string;budget_id:string;cart_id:string;policy_version:number;idempotency_key:string;generation:number;amount:string;snapshot_hash:string;approval_id:string|null;status:"held"|"committed"|"released";order_id:string|null};
 export type Receipt = {id:string;generation:number;budget_id:string};
-export type Outbox = {id:string;event:string;approval_id:string;company_id:string;buyer_id:string;status:"pending"|"sent"};
+export type Outbox = {id:string;event:string;approval_id:string;company_id:string;buyer_id:string;status:"pending"|"processing"|"failed"|"sent";claim_token?:string;attempts?:number;total_attempts?:number};
 /** Port methods run inside ONE native transaction with the budget row locked. */
 export interface ApprovalPort {
  policy():Promise<Policy>; budget():Promise<Budget>; saveBudget(value:Budget):Promise<void>;
