@@ -2,7 +2,7 @@
 
 Find the exact routes, authentication requirements and request and response contracts.
 
-Unreleased Core 1.1.0 candidate · Medusa 2.23.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
+Unreleased Core 1.2.0 candidate · Medusa 2.23.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
 
 ## Store API
 

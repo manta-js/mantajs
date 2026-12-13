@@ -2,7 +2,7 @@
 
 [Discover Manta Core](../../index.md), [try company access in five minutes](try-manta.md), then [understand people and companies](understand-manta.md).
 
-These guides describe the **unreleased Core 1.1.0 candidate** for Medusa 2.23.1. Historical npm1.0.5 installation instructions do not provide the new admission and invitation journeys.
+These guides describe the **unreleased Core 1.2.0 candidate** for Medusa 2.23.1. Historical npm1.0.5 installation instructions do not provide the new admission and invitation journeys.
 
 ## Company, Customer, Buyer
 

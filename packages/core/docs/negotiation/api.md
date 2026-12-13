@@ -1,8 +1,8 @@
 # HTTP API
 
-Core 1.0.5 supplies the shared routes; facades supply their business collections. `company_id` is an actual Company ID; `quote_id` and `proposition_id` identify the same negotiation. See [security](security.md), [detailed transfer/confirmation contracts](reference.md) and the [complete source route inventory](api-route-inventory.md). A listed route is not runtime qualification.
+Core 1.2 supplies the shared routes; facades supply their business collections. `company_id` is an actual Company ID; `quote_id` and `proposition_id` identify the same negotiation. See [security](security.md), [detailed transfer/confirmation contracts](reference.md) and the [complete source route inventory](api-route-inventory.md). A listed route is not runtime qualification.
 
-Admin Company collections return up to 100 records in descending creation order. Store Company collections in the unreleased Core 1.1.0 candidate accept `offset=0..100000` and `limit=1..100` (defaults 0 and 50); numeric query strings are accepted and other query fields are refused. They return `{propositions,count,offset,limit}`, ordered by descending creation time and then descending ID. `count` covers all visible records for the authorized Company and installed origins, before pagination. Unshared merchant preparations are excluded; shared offers remain visible while a private revision is prepared. An offset past the last record returns an empty collection with the same count. Clients can request successive pages until `offset + propositions.length >= count`. Global collections filter/count before pagination; messages have separate pagination. Quotes aliases add `quote`/`quotes` to historical `proposition`/`propositions` response keys and preserve pagination metadata. Business validation may use INVALID_DATA/400; do not assume every conflict returns 409.
+Admin Company collections return up to 100 records in descending creation order. Store Company collections in the unreleased Core 1.2.0 candidate accept `offset=0..100000` and `limit=1..100` (defaults 0 and 50); numeric query strings are accepted and other query fields are refused. They return `{propositions,count,offset,limit}`, ordered by descending creation time and then descending ID. `count` covers all visible records for the authorized Company and installed origins, before pagination. Unshared merchant preparations are excluded; shared offers remain visible while a private revision is prepared. An offset past the last record returns an empty collection with the same count. Clients can request successive pages until `offset + propositions.length >= count`. Global collections filter/count before pagination; messages have separate pagination. Quotes aliases add `quote`/`quotes` to historical `proposition`/`propositions` response keys and preserve pagination metadata. Business validation may use INVALID_DATA/400; do not assume every conflict returns 409.
 
 On Medusa 2.23.1, the native HTTP handler normalizes CONFLICT to 409, `type:"conflict"`, `code:"invalid_state_error"` and its generic message. Names such as `commercial_revision_conflict`, `draft_edit_pending` and `proposition_busy` are internal diagnostics, not guaranteed HTTP JSON codes. Reload the record/revision/native state after a conflict. Other errors retain their own native envelope, e.g. NOT_ALLOWED/400 for `purchase_minimum_not_met`.
 
@@ -46,7 +46,7 @@ The [source inventory](api-route-inventory.md) enumerates every export/alias. Bo
 | GET/POST Store | `/store/b2b/companies/:company_id/quotes`; POST creates a legacy RFQ copy |
 | GET/POST Admin, GET Store | `.../propositions/:proposition_id` (Store has no detail POST) |
 | POST Admin | `.../publish`, `.../withdraw`, `.../reject` |
-| POST Store | `.../request-change`, `.../confirm`; rejection is under `quotes/:quote_id/reject` |
+| POST Store | `.../request-change`, `.../accept`, `.../confirm`; rejection is under `quotes/:quote_id/reject` |
 | POST Admin/Store | `.../cancel` for customer-origin RFQs, under both propositions and quotes aliases |
 | GET/POST Admin | `.../propositions/:proposition_id/messages` and quotes alias |
 | GET/POST Store | `.../quotes/:quote_id/messages` |
@@ -107,6 +107,7 @@ IDs are 1–120 characters; revision is an integer >=1. Action objects are stric
 | POST messages | `{revision,text}`, trimmed 1..4000; session author; closed cancelled records refuse new public messages |
 | Admin notes | `{text}` trimmed 1..4000; native User author, never Store-visible |
 | Admin follow-up | `{expected_version,action?,assignee_user_id?,due_at?,intent?}`; version >=1, User ID or null, future ISO date with offset or null; intent/action validated against state |
+| Store accept | `{revision}`; immutable commercial agreement only, returns `{proposition,acceptance,order:null,placement}` with the actual `draft_order` reference. Quotes use the equivalent accept alias. See [acceptance and placement](acceptance.en.md). |
 | Store confirm | `{revision,payment_code?,payment_policy_version?,payment_data?}`; code 1..100, policy version >=0, provider object. Use projected terms if Payment Options exists; otherwise send revision alone, no fabricated session/schedule |
 | Admin quote settings | `{merchant_initiated:boolean,customer_initiated:boolean}`, both required; `{quote_settings}` response |
 

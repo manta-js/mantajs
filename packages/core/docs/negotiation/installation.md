@@ -1,4 +1,4 @@
-# Install negotiation in Core 1.1.0
+# Install negotiation in Core 1.2.0
 
 [Reference](index.md) · [Core installation](../installation.md) · [Operations](operations.md)
 
@@ -14,7 +14,7 @@ The commands below target launch candidate versions. Verify registry availabilit
 ## Core alone
 
 ```sh
-npm install --strict-peer-deps @mantajs/core@1.1.0
+npm install --strict-peer-deps @mantajs/core@1.2.0
 ```
 
 Add only Core to the existing plugins array:
@@ -30,10 +30,10 @@ The backend is present without negotiation UI or active initiation origins. Exis
 <a id="quotation-etou-sales-proposals"></a>
 ## Quotation and/or Sales Proposals
 
-Install candidate facade 1.0.1 with Core 1.1.0 (`^1.1.0` dependency/peer):
+Install candidate facade 1.0.1 with Core 1.2.0 (`^1.1.0` dependency/peer):
 
 ```sh
-npm install --strict-peer-deps @mantajs/core@1.1.0 @mantajs/quotation@1.0.1
+npm install --strict-peer-deps @mantajs/core@1.2.0 @mantajs/quotation@1.0.1
 ```
 
 ```ts

@@ -17,7 +17,7 @@
 
 ## Qualification and compositions
 
-This source documents the unreleased Core 1.1.0 candidate, including [admission and team invitations](admission.md). Core 1.0.5 is the historical npm release; its distribution identity, release manifest, counts and screenshots remain tied to that version and do not certify this candidate.
+This source documents the unreleased Core 1.2.0 candidate, including [admission and team invitations](admission.md). Core 1.0.5 is the historical npm release; its distribution identity, release manifest, counts and screenshots remain tied to that version and do not certify this candidate.
 
 Core provides its pages, including Admission requests, Invitations and company commerce settings, in the native Medusa Admin. Dashboard is optional: 1.0.4 belongs to the published composition, while 1.0.5 is an unreleased candidate requiring its own tested composition. The `company-shop`, `reseller-portal`, `retail-reseller`, `professional-supplier` and `complete-commerce` scenarios describe test recipes, not enabled Core modes or implicit qualification of every business model. Each add-on/provider retains its own version and scenarios.
 

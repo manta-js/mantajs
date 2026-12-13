@@ -2,11 +2,11 @@
 
 `@mantajs/core` makes a company a purchasing account in Medusa. People keep their own logins, can buy for several businesses and share each company's carts, addresses and orders. The merchant controls business admission; colleagues can invite each other without sharing passwords. Medusa continues to run catalogue, pricing, payments, stock and order processing.
 
-> This source describes the **unreleased Core 1.1.0 candidate**. Admission, invitation identity linking and B2B-only enforcement belong to that candidate. Published 1.0.5 manifests remain historical; they do not identify or distribute this candidate.
+> This source describes the **unreleased Core 1.2.0 candidate**. Admission, invitation identity linking and B2B-only enforcement belong to that candidate. Published 1.0.5 manifests remain historical; they do not identify or distribute this candidate.
 
 ## Start with the experience
 
-The functional guides assume a prepared Manta application: backend, Carbon storefront and Admin. Learn what changes for the customer and for the merchant before exploring the implementation.
+The functional guides assume a prepared Manta application: backend, a connected Manta or Forge storefront and Admin. Learn what changes for the customer and for the merchant before exploring the implementation.
 
 1. [Discover Core and choose a reading path](docs/index.md).
 2. [Try company admission in five minutes](docs/guides/en/try-manta.md).
@@ -15,7 +15,7 @@ The functional guides assume a prepared Manta application: backend, Carbon store
 5. [Invite colleagues and remove access](docs/guides/en/invite-colleagues.md).
 6. [Choose a commerce mode and place company orders](docs/guides/en/commerce-and-orders.md).
 
-Review is the default: application, merchant approval, then explicit invitation acceptance. Immediate access is an option for a **new** company; matching a name or VAT number never automatically joins an existing company. Every active Buyer of an active Company has the same company access, including invitations when enabled. Core defines no founder role or purchase approval chain.
+Review is the default: application, merchant approval, then explicit invitation acceptance. Immediate access is an option for a **new** company; matching a name or VAT number never automatically joins an existing company. Core provides Admin and Employee roles per Company membership. Admin manages the team and places orders; Employee prepares purchases and needs an explicit order authorization extension. Both retain Company resource access within those controls. Core defines no founder role; the optional Approvals plugin manages purchase decisions and monthly allowances.
 
 ## Integrate or extend
 
@@ -23,7 +23,7 @@ Core targets Medusa **2.23.1** for this candidate. See [compatibility](docs/comp
 
 [Admission and authentication](docs/admission.md) · [API](docs/api.md) · [Data model](docs/data.md) · [Security](docs/security.md) · [Operations](docs/operations.md) · [Integration map](docs/integration-recipes.md) · [Agent instructions](docs/agents.md).
 
-The shared [negotiation engine](docs/negotiation/index.md) lives in Core. Optional Quotation and Sales Proposals activate their respective business journeys and screens. CompanyGroups are commercial audiences; Core does not define holding/subsidiary permission inheritance, buyer roles or purchasing budgets.
+The shared [negotiation engine](docs/negotiation/index.md) lives in Core. Optional Quotation and Sales Proposals activate their respective business journeys and screens. CompanyGroups are commercial audiences; Core does not define holding/subsidiary permission inheritance or purchasing budgets.
 
 ## License
 

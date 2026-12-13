@@ -1,6 +1,6 @@
 > Launch candidate 1.1.0: final archive/dependency/native/browser/registry reseal is pending. Historical 1.0.5 receipts do not qualify this version. Registry availability is unverified.
 
-# Install Core 1.1.0
+# Install Core 1.2.0
 
 [Reference](index.md) · [Compatibility](compatibility.md) · [Operations](operations.md)
 
@@ -14,7 +14,7 @@ From the backend directory:
 After npm registry confirmation only:
 
 ```sh
-npm install @mantajs/core@1.1.0
+npm install @mantajs/core@1.2.0
 ```
 
 Add this entry to the `plugins` array in `defineConfig` in `medusa-config.ts`. Create the array if it does not exist. Preserve the application’s other plugins, modules, providers and options:

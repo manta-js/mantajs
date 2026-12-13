@@ -13,3 +13,5 @@ Publication sends no implicit email. Optional delivery is a [separate action](de
 ## Shared engine and separate business plugins
 
 Install Quotation for customer initiation and Sales Proposals for merchant initiation, independently or together. They preserve one record when a merchant answers an RFQ. Core alone enables neither origin nor negotiation menus; a [custom backend capability](extensions.md) can enable an origin without a facade. Company carts, private drafts and promotion context belong to Core. Installing/removing a facade changes availability, never historical origins or decisions. See [API](api.md) before choosing legacy copy versus transfer routes; an available route is not proof of a qualified storefront journey.
+
+Core 1.2 separates the [commercial agreement from actual order placement](acceptance.en.md). An Employee may accept an offer without purchasing; later placement spends the authenticated Buyer’s own Company authorization, using the real native Draft and its durable attempt.

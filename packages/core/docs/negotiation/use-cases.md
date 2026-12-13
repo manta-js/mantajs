@@ -19,7 +19,7 @@ Open Items on a published offer without entering data, cancel and reload both Ad
 
 Reject as Buyer and verify no conversion. Separately cancel RFQs in requested, prepared draft, published and changes_requested states, including expired requests; verify terminal cancelled status, closed follow-up and preserved source Cart, draft, history and public document. Attempt edit/publish/confirm and stale revisions; they must fail. Reload and filter cancelled records in both Admins.
 
-Accept a published offer once; the same native draft ID becomes Order. Check the separate Payment badge against native Order: Authorized is not Paid; native captured means Paid, partial/refunded states remain distinct and an unreadable status is Unavailable. This uses native test collections, not a claim about real PSP settlement. Replay confirmation without a second Order.
+Accept a published offer with `/accept` and verify `order:null`, unchanged native Draft state and no payment or quota reservation. Replay that agreement without changing its original signatory/date. Separately place the accepted offer with `/confirm` under the current Buyer’s role and authorization; the same native Draft ID becomes Order. Check the separate Payment badge against native Order: Authorized is not Paid; native captured means Paid, partial/refunded states remain distinct and an unreadable status is Unavailable. This uses native test collections, not a claim about real PSP settlement. Replay confirmation without a second Order.
 
 Retry reads/writes as a different Company's Buyer and a revoked Buyer. Try direct native conversion/deletion of a bound draft. Do not reopen a transferred Cart after refusal/cancellation. Stop only recipe-owned resources and retain sanitized evidence.
 
