@@ -1,6 +1,6 @@
 # Confirmer une seule fois un ajout au panier
 
-[Contrat API](../../cart-line-item-intents.md) · [Comprendre les achats](commerce-and-orders.md)
+[Contrat API](../../cart-line-item-intents.md) · [Comprendre les achats (guide anglais)](../en/commerce-and-orders.md)
 
 Après une coupure réseau, le navigateur peut répéter un POST alors que la personne n'a cliqué qu'une fois. Le storefront crée donc un UUID pour chaque geste d'ajout, avant l'appel réseau, et conserve cet identifiant lors d'un rejeu. Un nouvel ajout volontaire reçoit un nouvel identifiant. La référence signée du panier doit déjà être enregistrée avant l'écriture des lignes.
 

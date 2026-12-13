@@ -4,6 +4,14 @@
 
 This page describes Company contracts. The [route and delegation inventory](api-route-inventory.md) lists the plugin’s HTTP exports; this structural inventory does not prove execution. Delegated endpoints retain the pinned Medusa version's validation and responses, detailed in [native contracts](native-api.md). Additional application routes must define their own permissions.
 
+## Explicit commercial tracking
+
+With Sales Representative V1 installed, native Admin Users can explicitly filter Company and Order lists. `portfolio=mine` selects the authenticated User, `sales_representative_id=<user_id>` selects a representative, and `unassigned=true` selects unassigned records. Select one criterion at a time; `portfolio=all` or no selection retains the ordinary native list. Company results use current assignments; Orders use committed placement responsibility. No separate Sales profile or restrictive ACL is installed.
+
+The selection applies to GET `/admin/b2b/companies`, GET `/admin/b2b/orders` and GET `/admin/b2b/orders/export`. For example, `/admin/b2b/orders/export?portfolio=mine&format=csv` exports the same tracking selection without limiting it to one UI page. The native Orders filter menu exposes **Portfolio → My orders / All orders**; an embedded Company Orders list keeps its fixed Company and does not inherit a hidden global preference.
+
+References below to an active Sales portfolio concern Core's optional explicit request-scope contract for application integrations. V1 tracking does not automatically scope invitations, offers, details or mutations, and grants no additional resource permissions.
+
 ## Authentication, errors and concurrency
 
 Store Company purchasing/team routes: a channel-associated `x-publishable-api-key` plus native Customer identity through a session or `Authorization: Bearer <token>`. The Customer comes from authentication, never an arbitrary field. The Company and current Buyer must be active. A merchant User is not a Store Buyer. Admission intake, claim/acceptance and anonymous bootstrap use the distinct checks in [admission](admission.md): intake and acceptance require no prior Buyer, claim requires a native authenticated unregistered bearer identity, and public settings/capabilities require the publishable key.
