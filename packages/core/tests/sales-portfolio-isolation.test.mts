@@ -17,7 +17,7 @@ const result = await build({
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
       args.path === "react" ? "export const useState=value=>globalThis.__salesHost.useState(value);export const useEffect=(run,deps)=>globalThis.__salesHost.useEffect(run,deps);"
       : args.path === "react/jsx-runtime" ? "export const jsx=()=>null;export const jsxs=jsx;"
-      : args.path === "react-router-dom" ? "export const useSearchParams=()=>[new URLSearchParams(),()=>{}];export const useLocation=()=>({pathname:"/b2b/companies"});"
+      : args.path === "react-router-dom" ? "export const useSearchParams=()=>[new URLSearchParams(),()=>{}];export const useLocation=()=>({pathname:'/b2b/companies'});"
       : args.path === "labels" ? "export const coreLabel=value=>value;export const useCoreLocale=()=>{};"
       : args.path === "@medusajs/ui" ? "export const Badge=()=>null;export const Button=()=>null;export const Container=()=>null;export const Heading=()=>null;export const Text=()=>null;export const Select={};export const createDataTableColumnHelper=()=>({});"
       : "export const api=path=>{globalThis.__salesRequests.calls.push(path);const next=globalThis.__salesRequests.responses.shift();if(!next)throw Error('Unexpected request '+path);return next();};",
