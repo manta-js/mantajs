@@ -237,6 +237,21 @@ export default class B2BCoreService extends MedusaService({
 
   @InjectManager()
   @InjectTransactionManager()
+  async bindCheckoutAttemptOrder(id: string, orderId: string, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set order_id = ?, state = 'completing', updated_at = now() where id = ? and (order_id is null or order_id = ?) and state in ('session_bound','completing','reconciliation_required') and deleted_at is null returning id",[orderId,id,orderId]);
+    return rows.length===1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async markCheckoutAttemptReconciliation(id: string, reason: string, @MedusaContext() context: Context = {}): Promise<void> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    await manager.execute("update b2b_checkout_attempt set state = 'reconciliation_required', error = ?, updated_at = now() where id = ? and state <> 'committed' and deleted_at is null",[reason,id]);
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
   async bindCheckoutAttemptSession(id: string, sessionId: string, @MedusaContext() context: Context = {}): Promise<boolean> {
     const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
     const bound=await manager.execute<{id:string}[]>(

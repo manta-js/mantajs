@@ -22,6 +22,8 @@ type AttemptStore = {
   createCheckoutAttempts(input:Record<string,unknown>):Promise<PaymentAttempt>;
   updateCheckoutAttempts(input:Record<string,unknown>):Promise<PaymentAttempt>;
   claimCheckoutAttemptForProvider(id:string):Promise<boolean>;
+  bindCheckoutAttemptOrder(id:string,orderId:string):Promise<boolean>;
+  markCheckoutAttemptReconciliation(id:string,reason:string):Promise<void>;
   finishCheckoutAttemptPreparation(id:string,receipts:B2BCheckoutReceipts):Promise<boolean>;
   cancelCheckoutAttemptPreparation(id:string,reason:string,receipts:B2BCheckoutReceipts):Promise<boolean>;
 };
@@ -36,7 +38,7 @@ export async function activePaymentAttempt(scope:MedusaContainer,cartId:string) 
   return attempt;
 }
 export async function reconcilePaymentAttempt(scope:MedusaContainer,attempt:PaymentAttempt,reason:string):Promise<never> {
-  await store(scope).updateCheckoutAttempts({id:attempt.id,state:"reconciliation_required",error:reason});
+  await store(scope).markCheckoutAttemptReconciliation(attempt.id,reason);
   return paymentConflict(reason);
 }
 async function authority(scope:MedusaContainer,actor:CheckoutActor) {
@@ -46,7 +48,7 @@ async function authority(scope:MedusaContainer,actor:CheckoutActor) {
   return {buyer_id:buyer.id,digest:paymentFingerprint({customer_id:actor.customer_id,buyer_id:buyer.id,role:buyer.role,active:buyer.active,company_id:company.id,status:company.status,currency_code:company.currency_code})};
 }
 export async function verifyPaymentAttempt(scope:MedusaContainer,attempt:PaymentAttempt,cart:Record<string,unknown>,actor?:CheckoutActor) {
-  if(attempt.cart_id!==cart.id || (actor && (actor.customer_id!==attempt.actor_customer_id || actor.company_id!==attempt.company_id)))
+  if(attempt.cart_id!==cart.id || record(cart.metadata).b2b_placement!==attempt.placement_id || (actor && (actor.customer_id!==attempt.actor_customer_id || actor.company_id!==attempt.company_id)))
     return reconcilePaymentAttempt(scope,attempt,"Payment attempt actor or Company does not match");
   let verified:Awaited<ReturnType<typeof authority>>;
   try { verified=await authority(scope,{cart_id:attempt.cart_id,company_id:attempt.company_id,customer_id:attempt.actor_customer_id}); }
@@ -58,11 +60,27 @@ export async function verifyPaymentAttempt(scope:MedusaContainer,attempt:Payment
   if(attempt.state==="reconciliation_required" || attempt.state==="canceled")paymentConflict("Payment attempt requires reconciliation");
   return attempt;
 }
+/** Native tuple/Region/provider checks precede every extension hold. */
+export async function assertCompanyPaymentSelection(scope:MedusaContainer,cart:Record<string,unknown>,providerId:string|null){
+  if(providerId===null)return undefined;
+  const collectionId=record(cart.payment_collection).id;
+  if(typeof collectionId!=="string" || typeof cart.region_id!=="string")paymentConflict("A native Cart collection and Region are required before payment authorization");
+  const query=scope.resolve<{graph(input:Record<string,unknown>):Promise<{data:Record<string,unknown>[]}>}>(ContainerRegistrationKeys.QUERY);
+  const {data:collections}=await query.graph({entity:"payment_collection",fields:["id","cart.id","cart.region_id"],filters:{id:collectionId}});
+  if(record(collections[0]?.cart).id!==cart.id || record(collections[0]?.cart).region_id!==cart.region_id)paymentConflict("Payment collection does not belong to this Cart and Region");
+  const {data:regions}=await query.graph({entity:"region",fields:["id","payment_providers.id"],filters:{id:cart.region_id}});
+  const regionProviders=regions[0]?.payment_providers;
+  if(!Array.isArray(regionProviders) || !regionProviders.some(value=>record(value).id===providerId))paymentConflict("Selected payment provider is not enabled in the Cart Region");
+  const enabled=await scope.resolve(Modules.PAYMENT).listPaymentProviders({id:providerId,is_enabled:true},{take:1});
+  if(!enabled.some((provider:{id:string})=>provider.id===providerId))paymentConflict("Selected native payment provider is disabled");
+  return Object.freeze({provider_id:providerId,payment_collection_id:collectionId});
+}
 /** Caller holds the raw Cart lock. This is the only pre-PSP financial admission. */
 export async function prepareCompanyPaymentAuthorization(scope:MedusaContainer,actor:CheckoutActor,providerId:string|null) {
   let cart=await requireCart(scope,actor.company_id,actor.cart_id,actor.customer_id);
   if(await cartHasOrder(scope,cart))paymentConflict("Completed carts cannot create payment authorizations");
   assertCheckoutContact(cart);
+  const selection=await assertCompanyPaymentSelection(scope,cart,providerId);
   const existing=await activePaymentAttempt(scope,cart.id);
   if(existing){
     await verifyPaymentAttempt(scope,existing,cart,actor);
@@ -87,7 +105,7 @@ export async function prepareCompanyPaymentAuthorization(scope:MedusaContainer,a
       receipts:{},order_id:null,provider_attempted_at:null,
     });
   }
-  const input={...runtime.checkoutPrepareInput(cart,runtime.checkoutPurchaseInput(cart,{company_id:actor.company_id,customer_id:actor.customer_id})),idempotency_key:attempt.idempotency_key};
+  const input={...runtime.checkoutPrepareInput(cart,runtime.checkoutPurchaseInput(cart,{company_id:actor.company_id,customer_id:actor.customer_id})),idempotency_key:attempt.idempotency_key,...(selection?{payment_selection:selection}:{})};
   const registry=runtime.extensionRegistry(scope);
   let receipts:B2BCheckoutReceipts={};
   let prepared=false;
@@ -144,6 +162,7 @@ export async function commitPaymentAttempt(scope:MedusaContainer,attemptId:strin
   const registry=runtime.extensionRegistry(scope);
   const providers=new Set(registry?.list().filter(extension=>typeof extension.completeCheckout==="function").map(extension=>extension.id));
   if(Object.keys(attempt.receipts).some(id=>!providers.has(id)))return reconcilePaymentAttempt(scope,attempt,"A receipt provider is absent; restore it before completing the payment");
+  if(!await store(scope).bindCheckoutAttemptOrder(attempt.id,orderId))paymentConflict("Payment receipt already targets another placement or requires reconciliation");
   await registry?.completeCheckout(attempt.receipts,orderId,attempt.idempotency_key,{container:scope});
   await store(scope).updateCheckoutAttempts({id:attempt.id,state:"committed",order_id:orderId,error:null});
 }

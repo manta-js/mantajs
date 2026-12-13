@@ -10,7 +10,7 @@ function sortedLines(value: unknown, fields: readonly string[]) {
 }
 function canonical(input:unknown):unknown {
   // Native BigNumber.toJSON rounds below epsilon; snapshot before JSON encoding.
-  if(input instanceof BigNumber)return input.raw.value;
+  if(input instanceof BigNumber)return String(input.raw?.value??input.numeric);
   if(input instanceof Date)return input.toISOString();
   if(Array.isArray(input))return input.map(canonical);
   if(input && typeof input==="object")return Object.fromEntries(Object.entries(input).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>[key,canonical(value)]));

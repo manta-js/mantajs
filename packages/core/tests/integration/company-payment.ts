@@ -7,9 +7,11 @@ import { prepareCompanyPaymentAuthorization,initialPaymentHold,retainPaymentAtte
 import { createCompanyCartPaymentWorkflow } from "@mantajs/core/workflows";
 import { withCheckoutActor } from "@mantajs/core/lib/checkout-actor";
 import { getCart } from "@mantajs/core/lib/context";
+import { recordBankReceipt } from "@mantajs/bank-transfer/lib/receipts";
+import { bankService,bankSnapshotSchema,saveBankSettings } from "@mantajs/bank-transfer/lib/bank-transfer";
 import { validateNativeCheckoutPurchase } from "@mantajs/core/lib/extension-runtime";
 
-/** Real Medusa startup + native services/PG, System provider only; not a PSP or HTTP receipt. */
+/** Real Medusa startup + native services/PG, System and exact historical Bank providers; not an external PSP or HTTP receipt. */
 export default async function({container}:any){
   assert(readFileSync("/proc/self/cgroup","utf8").includes("factory-jobs.slice"));
   const db=container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
@@ -48,9 +50,37 @@ export default async function({container}:any){
   await commitPaymentAttempt(container,attempt.id,orderId);assert.equal(prepared,1);assert.equal(compensated,0);assert.equal(committed.length,1);assert.equal(committed[0].receipt.reservation,"native-server-receipt");record("native_processPayment_completes_and_attributes_actual_Customer_with_original_receipt");
   const personal=await payment.createPaymentCollections({amount:100,currency_code:"eur"});const personalSession=await payment.createPaymentSession(personal.id,{provider_id:"pp_system_default",amount:100,currency_code:"eur"});assert(personalSession.id);record("native_order_only_System_creation_passes_through");
   await svc.updateBuyers({id:buyer.id,role:"admin"});await payment.authorizePaymentSession(session.id,{});record("committed_payment_settlement_preserves_original_authorization_after_role_change");
+  // Persist the exact state of a crash after order attribution and before
+  // receipt commit, then drive the actual native processPayment recovery path.
+  await svc.updateBuyers({id:buyer.id,role:"employee"});
+  const crashCart=await carts.createCarts({currency_code:"eur",region_id:region.id,customer_id:customers[0].id,email:"checkout@example.test",shipping_address:{phone:"0102030405",country_code:"fr"},items:[{title:"Crash window",quantity:1,unit_price:100,requires_shipping:false}]});
+  await svc.attachCartContext({company_id:company.id,cart_id:crashCart.id,customer_id:customers[0].id,origin:"store"});
+  const {result:crashSession}=await createCompanyCartPaymentWorkflow(container).run({input:{...checked,cart_id:crashCart.id,provider_id:"pp_system_default"}});
+  const [crashAttempt]=await svc.listCheckoutAttempts({cart_id:crashCart.id});await payment.authorizePaymentSession(crashSession.id,{});
+  const crashOrder=await container.resolve(Modules.ORDER).createOrders({currency_code:"eur",customer_id:customers[0].id,items:[{title:"Crash window",quantity:1,unit_price:100,requires_shipping:false}]});
+  await container.resolve(ContainerRegistrationKeys.LINK).create([{[Modules.ORDER]:{order_id:crashOrder.id},[Modules.CART]:{cart_id:crashCart.id}},{[Modules.ORDER]:{order_id:crashOrder.id},[Modules.PAYMENT]:{payment_collection_id:crashAttempt.payment_collection_id}}]);
+  await svc.attachOrderContext({order_id:crashOrder.id,company_id:company.id,customer_id:customers[0].id,origin:"store",placed_by_actor_type:"customer",placed_by_actor_id:customers[1].id,snapshot_version:1,placement_id:crashAttempt.placement_id,snapshot:{company:{id:company.id,name:company.name,slug:company.slug,currency_code:"eur"}}});
+  assert(await svc.bindCheckoutAttemptOrder(crashAttempt.id,crashOrder.id));await svc.updateBuyers({id:buyer.id,role:"admin"});
+  await processPaymentWorkflow(container).run({input:{action:PaymentActions.SUCCESSFUL,data:{session_id:crashSession.id,amount:100}}});
+  const [recovered]=await svc.listCheckoutAttempts({id:crashAttempt.id});assert.equal(recovered.state,"committed");assert.equal(recovered.order_id,crashOrder.id);assert.equal(prepared,2);assert.equal(compensated,0);assert.equal(committed.length,2);record("native_crash_checkpoint_after_Order_before_receipt_commit_recovers_original_authorization");
+  // Historical Company Bank order deliberately has no Core attempt. Its native
+  // session is created before seeding the historical Company association.
+  await container.resolve(ContainerRegistrationKeys.LINK).create({[Modules.REGION]:{region_id:region.id},[Modules.PAYMENT]:{payment_provider_id:"pp_bank-transfer_qa"}});
+  const oldCart=await carts.createCarts({currency_code:"eur",region_id:region.id,customer_id:customers[0].id,email:"checkout@example.test",shipping_address:{phone:"0102030405",country_code:"fr"},items:[{title:"Historical Bank",quantity:1,unit_price:100,requires_shipping:false}]});
+  const {result:oldCollection}=await createPaymentCollectionForCartWorkflow(container).run({input:{cart_id:oldCart.id}});
+  const {result:bankSession}=await createPaymentSessionsWorkflow(container).run({input:{payment_collection_id:oldCollection.id,provider_id:"pp_bank-transfer_qa",customer_id:customers[0].id}});
+  const oldOrder=await container.resolve(Modules.ORDER).createOrders({currency_code:"eur",customer_id:customers[0].id,items:[{title:"Historical Bank",quantity:1,unit_price:100,requires_shipping:false}]});
+  await container.resolve(ContainerRegistrationKeys.LINK).create([{[Modules.ORDER]:{order_id:oldOrder.id},[Modules.CART]:{cart_id:oldCart.id}},{[Modules.ORDER]:{order_id:oldOrder.id},[Modules.PAYMENT]:{payment_collection_id:oldCollection.id}}]);
+  await svc.attachCartContext({company_id:company.id,cart_id:oldCart.id,customer_id:customers[0].id,origin:"store"});
+  await svc.attachOrderContext({order_id:oldOrder.id,company_id:company.id,customer_id:customers[0].id,origin:"store",placed_by_actor_type:"system",placed_by_actor_id:null,snapshot_version:1,snapshot:{company:{id:company.id,name:company.name,slug:company.slug,currency_code:"eur"}}});
+  await bankService(container).createBankTransferSubmissions({order_id:oldOrder.id,customer_id:customers[0].id,settings:bankSnapshotSchema.parse({enabled:true,instructions:"Factory receiving instructions",proof_required:false,acceptance:"customer",release:"funds"}),status:"pending",committed:true,accepted_at:new Date()});
+  assert.equal((await svc.listCheckoutAttempts({cart_id:oldCart.id})).length,0);assert.equal(await payment.authorizePaymentSession(bankSession.id,{}),null);
+  const merchant=await container.resolve(Modules.USER).createUsers({email:`merchant-${key}@example.test`});
+  await saveBankSettings(container,{enabled:true,instructions:"Factory receiving instructions",proof_required:false},merchant.id);
+  const receipt=await recordBankReceipt(container,{order_id:oldOrder.id,actor_id:merchant.id,amount:100,reference:"Factory historical funds received",idempotency_key:key});assert.equal(receipt.receipt.status,"recorded");assert.equal((await svc.listCheckoutAttempts({cart_id:oldCart.id})).length,0);record("exact_historical_Bank_pending_authorization_and_native_merchant_receipt_without_CheckoutAttempt");
   const journal=(await db.raw("select name from mikro_orm_migrations order by name")).rows;
   assert(journal.some((row:any)=>row.name.includes("CorePaymentAuthorizationV1")));
   const columns=(await db.raw("select table_name,column_name from information_schema.columns where table_schema='public' and table_name in ('b2b_checkout_attempt','b2b_buyer','b2b_company_invitation')")).rows;
   assert(columns.some((row:any)=>row.table_name==="b2b_buyer"&&row.column_name==="role"));
-  writeFileSync(process.env.PAYMENT_RESULT!,JSON.stringify({status:"passed",checks,attempt:{id:attempt.id,key:attempt.idempotency_key,actor_customer_id:stored.actor_customer_id,creator_customer_id:customers[0].id,session_id:session.id},journal,columns,limits:["Native System provider, synthetic policy; no external PSP, HTTP authentication, Approval quota or storefront qualification"]},null,2));
+  writeFileSync(process.env.PAYMENT_RESULT!,JSON.stringify({status:"passed",checks,attempt:{id:attempt.id,key:attempt.idempotency_key,actor_customer_id:stored.actor_customer_id,creator_customer_id:customers[0].id,session_id:session.id},journal,columns,limits:["Native System and historical Bank providers, synthetic policy; no external PSP, HTTP authentication, Approval quota or storefront qualification","Crash checkpoint seeded through real native Order/link/Core services; not a killed PSP process"]},null,2));
 }

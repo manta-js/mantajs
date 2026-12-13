@@ -82,6 +82,9 @@ export type B2BCheckoutCreditLine = {
 export type B2BCheckoutPrepareInput = B2BPurchaseInput & {
   readonly operation: "cart.complete";
   readonly credit_lines: readonly B2BCheckoutCreditLine[];
+  /** Optional server-verified native Cart collection and active Region provider.
+   * A selector is input to preparation, never evidence of Buyer authorization. */
+  readonly payment_selection?: Readonly<{provider_id:string;payment_collection_id:string}>;
   /** Stable per cart placement: `manta-checkout:<cart_id>:<placement|native>`.
    * Shared by every extension; scope it with your extension id. */
   readonly idempotency_key: string;
