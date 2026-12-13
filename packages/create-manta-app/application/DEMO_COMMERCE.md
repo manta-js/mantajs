@@ -20,7 +20,7 @@ The buyer submits the proof. The merchant reviews it, then separately records fu
 
 The Company catalogue offers a PDF or Excel line sheet using the Company's current native calculated prices. The application adds its templates, guarded routes and private downloads. A job may be queued or running before its file is ready. Reloading retains the same admitted request; a failed connection does not justify creating a duplicate job.
 
-On an Admin order, the Documents widget generates a packing slip for an actual fulfillment. It uses that fulfillment's quantities and preserves the generated snapshot on replay. A packing slip does not mark a shipment as sent or delivered. These examples are not fiscal invoices or tax certifications.
+On an Admin order, the Documents widget generates a packing slip for an actual fulfillment. Company orders use the application’s `/admin/b2b/orders/:order_id` document routes; personal orders use `/admin/orders/:order_id`. Core checks the order segment on the server, and both routes retain merchant authentication and Order read permissions. It uses that fulfillment's quantities and preserves the generated snapshot on replay. A packing slip does not mark a shipment as sent or delivered. These examples are not fiscal invoices or tax certifications.
 
 Buyers can read packing slips shared with their Company from the order details. The application checks both Company membership and order ownership before listing or downloading. Internal merchant documents are excluded before pagination. A cancelled or unavailable source fulfillment is labelled explicitly; the original packing slip remains a historical snapshot. Buyer access does not permit generating a fulfillment document.
 

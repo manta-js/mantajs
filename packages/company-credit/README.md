@@ -53,7 +53,7 @@ The extension implements `validatePurchase`, `prepareCheckout`, `completeCheckou
 
 ## HTTP API
 
-Admin routes authenticate a Medusa `user` (session, bearer or API key) and are authorized with `authorizeAdmin` on resource `company_credit_account` (`read`, `create`, `update`).
+Admin routes require a global Medusa `user` through session or bearer authentication. API-key actors and scoped RBAC contexts are refused by Core. Native permissions still apply through `authorizeAdmin` on resource `company_credit_account` (`read`, `create`, `update`).
 
 | Method | Path | Body / query | Response |
 |---|---|---|---|
@@ -75,6 +75,8 @@ Store routes live under `/store/b2b/*` (customer authentication by Core). Every 
 | DELETE | `/store/b2b/companies/:company_id/carts/:cart_id/credit` | Remove this plugin's line |
 
 Admin pages: `/company-credits`, `/company-credits/:id` and Settings > Company credit (`/settings/company-credit`).
+
+To create an account, search for the Company by name, select it from the paginated results, then enter its currency and opening credit. The form resolves the selected Company before allowing creation. The account detail records manual credit or debit movements with a reason and the administrator identity; the ledger remains available when new buyer credit selections are disabled.
 
 `GET /admin/company-credits/settings` returns `{ enabled: boolean }`; `POST` to the same route accepts exactly `{ enabled: boolean }`. Native `store.read` / `store.update` permissions apply. This is the same persistent setting read by the extension metadata, not a second flag.
 

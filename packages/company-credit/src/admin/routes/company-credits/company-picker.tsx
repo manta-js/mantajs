@@ -27,7 +27,7 @@ export default function CompanyPicker({ value, onChange, onReadyChange, disabled
         if (!live) return;
         const company = companyChoice(data.company);
         if (company.id !== value) throw new Error("Company details do not match the selected Company");
-        setSelected(company); setQuery(company.name); onReadyChange(true);
+        setSelected(company); setQuery(company.name.slice(0, 200)); onReadyChange(true);
       })
       .catch(error => { if (live) { setSelected(null); setError(errorMessage(error)); } });
     return () => { live = false; };
@@ -49,7 +49,7 @@ export default function CompanyPicker({ value, onChange, onReadyChange, disabled
       <Table><Table.Body>{rows.map(company => <Table.Row key={company.id}>
         <Table.Cell>{company.name}<Text size="small" className="text-ui-fg-subtle">{company.id}</Text></Table.Cell>
         <Table.Cell><Button type="button" size="small" variant="secondary" disabled={disabled} onClick={() => {
-          setSelected(company); setQuery(company.name); onChange(company.id); onReadyChange(true);
+          setSelected(company); setQuery(company.name.slice(0, 200)); onChange(company.id); onReadyChange(true);
         }}>{value === company.id ? "Selected" : "Select"}</Button></Table.Cell>
       </Table.Row>)}</Table.Body></Table>
       {!rows.length && !error && <Text>No matching companies.</Text>}
