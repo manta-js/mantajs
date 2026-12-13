@@ -1,3 +1,4 @@
+import type {} from "../types/rbac";
 import {
   authorize,
   type AuthenticatedMedusaRequest,
