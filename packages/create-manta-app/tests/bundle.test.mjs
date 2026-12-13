@@ -30,6 +30,15 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   assert.equal(provenance.storefront.commit,revision);assert.equal(provenance.storefront.repository,'https://example.test/storefront.git');
   assert.equal(await readFile(path.join(cli,'templates/application/apps/storefront/LICENSE'),'utf8'),'reserved fixture license');
   assert.equal(await readFile(path.join(cli,'templates/application/apps/backend/package.json'),'utf8'),'{}');
+  // Check real Git identity/content, not a literal expected commit string.
+  assert.equal(provenance.storefront.snapshotTree,git(frontend,['rev-parse',revision+'^{tree}']));
+  for(const file of git(frontend,['ls-tree','-r','--name-only',revision]).split('\n')) {
+    const sourcePath='apps/storefront/'+file;
+    const bundledPath=provenance.transforms.find(item=>item.source===sourcePath)?.bundled??sourcePath;
+    const expected=spawnSync('git',['-C',frontend,'show',revision+':'+file]);
+    assert.equal(expected.status,0);
+    assert.deepEqual(await readFile(path.join(cli,'templates/application',bundledPath)),expected.stdout,file);
+  }
   // Forge exports the same canonical backend with a separate source reference.
   await writeFile(path.join(cli,'storefront-forge-source.json'),JSON.stringify({repository:'https://example.test/forge.git',commit:revision}));commit(cli);
   const forge=run('bundle-starter.mjs',[frontend,'-','forge']);assert.equal(forge.status,0,forge.stderr);
