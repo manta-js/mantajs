@@ -963,7 +963,7 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
     }
     const previous = await liveDraftAttempt(req.scope, p.draft_order_id);
     if (previous?.confirmation_input?.signature) {
-      if ((previous.confirmation_input.payment_code ?? undefined) !== input.payment_code) conflict("Resume the original payment option");
+      if (input.payment_code !== undefined && (previous.confirmation_input.payment_code ?? undefined) !== input.payment_code) conflict("Resume the original payment option");
       return replyDraftPlacement(req, res, p, previous.confirmation_input, previous);
     }
     assertQuoteOpen(p);
@@ -1044,7 +1044,7 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
     placement = await advanceDraftAttempt(req.scope, placement, { confirmation_input: { ...placement.confirmation_input, ...saved } });
     // Initial receipts and original server input are durable before the first provider call.
     const initial = payments
-      ? await withDraftPlacementInvocation(placement.id, "payment", () => payments.prepareInitialPayment(req.scope, p.draft_order_id, prepared, actor(req), input.payment_data ?? {}))
+      ? await withDraftPlacementInvocation<any>(placement.id, "payment", () => payments.prepareInitialPayment(req.scope, p.draft_order_id, prepared, actor(req), input.payment_data ?? {}))
       : { payments: [] };
     placement = await storedDraftAttempt(req.scope, placement.id);
     saved.payments = initial.payments;

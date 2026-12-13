@@ -3,7 +3,7 @@ import { BigNumber, MathBN, MedusaError } from "@medusajs/framework/utils";
 export const canonicalDraftValue = (value: any): any => Array.isArray(value) ? value.map(canonicalDraftValue) : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalDraftValue(value[key])])) : value;
 export const draftSnapshotHash = (value: unknown) => createHash("sha256").update(JSON.stringify(canonicalDraftValue(value))).digest("hex");
 function decimal(raw: any, fallback: any = 0): string {
- try { const result = new BigNumber(raw ?? fallback).numeric.toFixed(); if (!/^-?\d+(?:\.\d+)?$/.test(result)) throw new Error("Invalid decimal"); return result; } catch { throw new MedusaError(MedusaError.Types.INVALID_DATA, "Native Draft monetary data is unreadable"); }
+ try { const result = new BigNumber(raw ?? fallback).numeric.toFixed(); if (!/^-?\d+(?:\.\d+)?$/.test(result)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid decimal"); return result; } catch { throw new MedusaError(MedusaError.Types.INVALID_DATA, "Native Draft monetary data is unreadable"); }
 }
 const select = (value: any, keys: string[]) => Object.fromEntries(keys.filter(key => value?.[key] !== undefined).map(key => [key, value[key]]));
 const address = (value: any) => value ? select(value, ["first_name", "last_name", "company", "address_1", "address_2", "city", "province", "postal_code", "country_code", "phone"]) : null;

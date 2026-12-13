@@ -42,7 +42,7 @@ const scope = (rows: any[] | Error, pg = fakePg()) => ({
   resolve: (key: string) => {
     if (key === "b2b_proposition_management")
       return {
-        listPropositions: async () => {
+        listPropositionPlacementAttempts: async () => [], listPropositions: async () => {
           if (rows instanceof Error) throw rows;
           return rows;
         },

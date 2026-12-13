@@ -27,7 +27,7 @@ async function boundDraft(scope: MedusaContainer, orderId: string) {
 }
 async function checkedInvocation(scope: MedusaContainer, p: any, mode: "payment" | "conversion" | "rollback") {
  const token = invocation.getStore(); if (!token || token.mode !== mode) refuse("Use the negotiated Draft placement gateway before stock or payment");
- await assertPropositionLease(p.id); const attempt = await storedDraftAttempt(scope, token.attempt_id);
+ await assertPropositionLease(p.id); const attempt = await storedDraftAttempt(scope, token!.attempt_id);
  if (attempt.proposition_id !== p.id || attempt.draft_order_id !== p.draft_order_id || ["canceled", "committed", "reconciliation_required"].includes(attempt.state)) refuse("No current durable Draft placement attempt");
  await verifyDraftAttempt(scope, attempt);
  if (attempt.role === "employee" && !Object.keys(attempt.receipts ?? {}).length) refuse("Employee placement needs its original Approval receipt");
@@ -56,6 +56,12 @@ async function checkedSession(scope: MedusaContainer, id: string) {
   for (const provider of draftPlacementExtensions(scope)) await provider.validateDraftPlacement(draftPlacementInput(attempt), { container: scope });
   return attempt;
  });
+}
+async function withCheckedSession<T>(scope: MedusaContainer, id: string, job: (attempt: any | undefined) => Promise<T>): Promise<T> {
+ const { data } = await query(scope).graph({ entity: "payment_session", fields: ["id", "payment_collection_id"], filters: { id } });
+ const p = data[0] ? await collectionDraft(scope, data[0].payment_collection_id) : undefined;
+ if (!p) return job(undefined);
+ return withPropositionLease(scope, p.id, async () => job(await checkedSession(scope, id)));
 }
 function wrap(target: any, name: string, factory: (original: (...args: any[]) => any) => (...args: any[]) => any) {
  const original = target[name]; if (typeof original !== "function" || original[marker]) return;
@@ -117,8 +123,8 @@ export function installDraftPaymentGuard(scope: MedusaContainer) {
    return session;
   } catch (error) { const fresh = await storedDraftAttempt(scope, attempt.id); await advanceDraftAttempt(scope, fresh, { state: "reconciliation_required" }); throw error; }
  });
- wrap(payment, "authorizePaymentSession", original => async function(this: any, ...args: any[]) { const attempt = await checkedSession(scope, args[0]); if (attempt) args[1] = { ...object(args[1]), idempotency_key: `${attempt.idempotency_key}:authorize:${args[0]}` }; return original.apply(this, args); });
- wrap(payment, "capturePayment", original => async function(this: any, ...args: any[]) { if (!args[0]?.payment_id) return original.apply(this, args); const { data } = await query(scope).graph({ entity: "payment", fields: ["payment_session_id"], filters: { id: args[0].payment_id } }); if (data[0]?.payment_session_id) await checkedSession(scope, data[0].payment_session_id); return original.apply(this, args); });
+ wrap(payment, "authorizePaymentSession", original => async function(this: any, ...args: any[]) { return withCheckedSession(scope, args[0], async attempt => { if (attempt) args[1] = { ...object(args[1]), idempotency_key: `${attempt.idempotency_key}:authorize:${args[0]}` }; return original.apply(this, args); }); });
+ wrap(payment, "capturePayment", original => async function(this: any, ...args: any[]) { if (!args[0]?.payment_id) return original.apply(this, args); const { data } = await query(scope).graph({ entity: "payment", fields: ["payment_session_id"], filters: { id: args[0].payment_id } }); return data[0]?.payment_session_id ? withCheckedSession(scope, data[0].payment_session_id, async () => original.apply(this, args)) : original.apply(this, args); });
  wrap(payment, "updatePaymentSession", original => async function(this: any, ...args: any[]) { const attempt = await checkedSession(scope, args[0]?.id); if (attempt && (args[0]?.amount !== undefined || args[0]?.currency_code !== undefined)) refuse("Do not reprice a fundable negotiated Draft session"); return original.apply(this, args); });
  wrap(payment, "deletePaymentSession", original => async function(this: any, ...args: any[]) { if (await checkedSession(scope, args[0])) refuse("Do not delete a potentially fundable Draft session; reconcile its provider"); return original.apply(this, args); });
 }

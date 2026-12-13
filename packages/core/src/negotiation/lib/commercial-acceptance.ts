@@ -20,7 +20,7 @@ export async function projectDraftCommercial(scope: MedusaContainer, p: any, cus
  const current = Boolean(record && record.draft_order_id === p.draft_order_id && record.commercial_signature === commercialSignature(p.published_snapshot));
  const placement = current && customerId ? await readDraftPlacementAuthorization(scope, { company_id: p.company_id, customer_id: customerId, draft_order_id: p.draft_order_id }) : { state: "none", resume_available: false, finalization_available: false };
  actions.resume_placement = placement.state !== "none" && placement.resume_available;
- if (placement.finalization_available || p.status !== "published" || (p.expires_at && new Date(p.expires_at).getTime() <= Date.now())) return { commercial_acceptance: current ? publicAcceptance(record) : null, allowed_actions: actions, placement };
+ if (placement.finalization_available || (placement.state !== "none" && !placement.resume_available) || p.status !== "published" || (p.expires_at && new Date(p.expires_at).getTime() <= Date.now())) return { commercial_acceptance: current ? publicAcceptance(record) : null, allowed_actions: actions, placement };
  actions.accept = Boolean(customerId) && (!current || record.accepted_by_customer_id === customerId);
  if (current && customerId) {
   const buyer = await negotiationBuyer(scope, p.company_id, customerId); const providers = draftPlacementExtensions(scope);

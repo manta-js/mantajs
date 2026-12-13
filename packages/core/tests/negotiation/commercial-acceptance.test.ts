@@ -44,3 +44,13 @@ test("commercial acceptance replay keeps its original actor, date and immutable 
  const f = fixture("merchant"); await salesAPI.accept(f.req, f.res); const first = structuredClone(f.response().acceptance);
  await salesAPI.accept(f.req, f.res); assert.deepEqual(f.response().acceptance, first); assert.equal(f.acceptances.length, 1); assert.equal(f.proposition.status, "published"); assert.equal(f.native.is_draft_order, true); assert.deepEqual(f.effects, []);
 });
+test("accepted financial snapshot retains the gross exact amount after native financing credits", async () => {
+ const { readNegotiatedDraftPurchase } = await import("../../src/negotiation/lib/draft-purchase");
+ const f = fixture("merchant"); f.native.raw_total = { value: "250.12345678901234567890", precision: 20 }; f.native.total = 250.12345678901235; f.proposition.published_snapshot = publicSnapshot(f.native);
+ await salesAPI.accept(f.req, f.res);
+ f.native.raw_total = { value: "150.12345678901234567890", precision: 20 }; f.native.total = 150.12345678901235; f.native.raw_credit_line_total = { value: "100", precision: 20 }; f.native.credit_line_total = 100;
+ const checked = await readNegotiatedDraftPurchase(f.req.scope, { company_id: "company", customer_id: "employee", draft_order_id: f.native.id });
+ assert.equal(checked.acceptance_id, f.acceptances[0].id); assert.equal(f.acceptances[0].financial_snapshot.amount, "250.1234567890123456789");
+ f.native.raw_total = { value: "150.12345678901234567891", precision: 20 };
+ await assert.rejects(readNegotiatedDraftPurchase(f.req.scope, { company_id: "company", customer_id: "employee", draft_order_id: f.native.id }), /changed/);
+});

@@ -25,7 +25,7 @@ export async function readDraftPlacementAuthorization(scope: MedusaContainer, in
  if (!proposition) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Negotiated Company Draft not found");
  return withPropositionLease(scope, proposition.id, async () => {
   const [attempt] = await service(scope).listPropositionPlacementAttempts({ draft_order_id: input.draft_order_id, company_id: input.company_id, state: { $ne: "canceled" } }, { take: 1 });
-  if (!attempt) return { state: "none" as const, resume_available: false };
+  if (!attempt) return { state: "none" as const, resume_available: false, finalization_available: false };
   let resume = false, finalize = false; let orderId: string | undefined;
   try {
    const fresh = await service(scope).retrieveProposition(proposition.id); const native = await nativeNegotiatedDraft(scope, input.draft_order_id);
@@ -103,12 +103,18 @@ export async function prepareNegotiatedDraftPlacement(scope: MedusaContainer, in
   for (const provider of providers) await provider.validateDraftPlacement(payload, { container: scope });
   for (const provider of providers) {
    if (Object.prototype.hasOwnProperty.call(attempt.receipts, provider.id)) continue;
+   attempt = await advanceDraftAttempt(scope, attempt, { confirmation_input: { ...attempt.confirmation_input, preparing_provider: provider.id } });
    const receipt = await provider.prepareDraftPlacement(payload, { container: scope });
-   if (receipt !== undefined) attempt = await advanceDraftAttempt(scope, attempt, { receipts: { ...attempt.receipts, [provider.id]: receiptCopy(receipt) } });
+   attempt = await advanceDraftAttempt(scope, attempt, { receipts: receipt === undefined ? attempt.receipts : { ...attempt.receipts, [provider.id]: receiptCopy(receipt) }, confirmation_input: { ...attempt.confirmation_input, preparing_provider: null } });
   }
   if (buyer.role === "employee" && !Object.keys(attempt.receipts).length) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Employee Draft placement requires a returned reservation receipt");
   return advanceDraftAttempt(scope, attempt, { state: "prepared" });
- } catch (error) { await compensateDraftPlacement(scope, attempt).catch(() => undefined); throw error; }
+ } catch (error) {
+  const fresh = await storedDraftAttempt(scope, attempt.id);
+  if (fresh.confirmation_input?.preparing_provider) await advanceDraftAttempt(scope, fresh, { state: "reconciliation_required" });
+  else await compensateDraftPlacement(scope, fresh).catch(() => undefined);
+  throw error;
+ }
 }
 /** Only pure pre-PSP preparation or a proven native rollback can release holds. */
 export async function compensateDraftPlacement(scope: MedusaContainer, attempt: any, nativeRollbackProven = false) {

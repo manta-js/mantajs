@@ -1,3 +1,4 @@
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { requireCompany } from "../../lib/context";
 import { companyRole } from "../../lib/company-roles";
@@ -10,7 +11,7 @@ import { commercialSignature, conflict } from "./policy";
 import { negotiatedDraftSnapshot, draftSnapshotHash } from "./draft-snapshot";
 export const negotiatedDraftRawFields = ["raw_total", "raw_credit_line_total", "items.raw_unit_price", "items.raw_quantity", "items.raw_total", "items.adjustments.raw_amount", "shipping_methods.raw_amount", "shipping_methods.adjustments.raw_amount"];
 export async function nativeNegotiatedDraft(scope: MedusaContainer, id: string) {
- const { data } = await scope.resolve<any>("query").graph({ entity: "order", fields: [...new Set([...orderFields, ...negotiatedDraftRawFields])], filters: { id } }, { throwIfKeyNotFound: true });
+ const { data } = await scope.resolve<any>(ContainerRegistrationKeys.QUERY).graph({ entity: "order", fields: [...new Set([...orderFields, ...negotiatedDraftRawFields])], filters: { id } }, { throwIfKeyNotFound: true });
  if (data[0]?.id !== id) conflict("Native Draft not found"); return data[0];
 }
 export async function negotiationBuyer(scope: MedusaContainer, companyId: string, customerId: string) {
