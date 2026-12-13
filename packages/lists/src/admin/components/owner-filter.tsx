@@ -53,7 +53,7 @@ export function OwnerFilter({ scope, value, onChange, onSelected }: { scope: "co
     }).catch(error => { if (live) setError(message(error)); });
     return () => { live = false; };
   }, [selected, path]);
-  return <div className="w-80 p-3"><Combobox value={selected} options={options} placeholder={label(scope === "company" ? "Search companies…" : "Search customers…")} searchValue={search} onSearchValueChange={setSearch} isFetchingNextPage={loading} fetchNextPage={() => { if (!loading && cursor.current.offset < cursor.current.count) void fetchPage(cursor.current.offset, generation.current); }} onChange={next => {
+  return <div className="w-80 p-3"><Combobox aria-label={label(scope === "company" ? "Company" : "Customer")} value={selected} options={options} placeholder={label(scope === "company" ? "Search companies…" : "Search customers…")} searchValue={search} onSearchValueChange={setSearch} isFetchingNextPage={loading} fetchNextPage={() => { if (!loading && cursor.current.offset < cursor.current.count) void fetchPage(cursor.current.offset, generation.current); }} onChange={next => {
     const chosen = options.find(option => option.value === next);
     if (chosen) currentSelected.current(chosen);
     onChange(next || null);

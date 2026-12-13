@@ -109,7 +109,7 @@ try {
   await page.getByText("Restock 00", { exact: true }).waitFor();
   await page.getByRole("group", { name: "Add filter", exact: true }).getByRole("button").click();
   await page.getByRole("menuitem", { name: "Company", exact: true }).click();
-  await page.getByPlaceholder("Search companies…").fill("Rivage");
+  await page.getByRole("combobox", { name: "Company", exact: true }).fill("Rivage");
   await page.getByRole("option", { name: "Atelier Rivage", exact: true }).click();
   await page.waitForURL(/company_id=company_rivage/);
   await page.waitForFunction(() => !document.querySelector("tbody")?.textContent?.includes("Atelier Atlas"));
@@ -121,7 +121,7 @@ try {
   await page.getByText("Restock 39", { exact: true }).waitFor();
   await page.getByRole("group", { name: "Add filter", exact: true }).getByRole("button").click();
   await page.getByRole("menuitem", { name: "Customer", exact: true }).click();
-  await page.getByPlaceholder("Search customers…").fill("Camille");
+  await page.getByRole("combobox", { name: "Customer", exact: true }).fill("Camille");
   await page.getByRole("option", { name: "Camille Martin", exact: true }).click();
   await page.waitForURL(/customer_id=customer_1/);
   assert.equal(await page.locator('tbody a[href*="/customers/"]').count(), 0);
@@ -157,6 +157,8 @@ try {
   assert.deepEqual(errors, []);
   await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "passed", browser_version: browser.version(), checks, mutations, queries, fixture: "real Medusa UI components and HTTP fixtures; no connected backend acceptance", page_errors: errors }, null, 2));
 } catch (error) {
+  await page.screenshot({ path: resolve(proof, "BROWSER_FAILURE.png"), fullPage: true }).catch(() => undefined);
+  await writeFile(resolve(proof, "BROWSER_FAILURE.html"), await page.content());
   await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "failed", browser_version: browser.version(), checks, mutations, queries, fixture: "real Medusa UI components and HTTP fixtures; no connected backend acceptance", page_errors: errors, error: String(error) }, null, 2));
   throw error;
 } finally { await browser.close(); await new Promise<void>(resolve => server.close(() => resolve())); }
