@@ -11,3 +11,5 @@
 - [Operations, compatibility and release](docs/operations-release.md)
 
 The release manifest must name the final public documentation URL after publication. Do not infer registry availability or a deployed storefront from these local sources.
+
+- [Durable Cart gestures](docs/cart-intents.md): stable per-gesture UUID, personal/Company full or selected transfer, pending reconciliation and24h scope.

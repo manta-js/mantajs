@@ -18,7 +18,7 @@ Une variante active apparaît une seule fois dans une liste. Modifiez sa quantit
 
 Sélectionnez les lignes souhaitées et utilisez l’action correspondante, ou ajoutez la liste entière. Une sélection vide et des références extérieures à cette liste sont refusées. La destination doit être votre panier personnel actif ou le panier actif de l’entreprise sélectionnée, dans le canal de vente courant.
 
-Le workflow panier natif recalcule les prix et vérifie les disponibilités et les règles d’achat. Lists ne transmet jamais un prix unitaire figé. Le transfert laisse la liste source intacte. L’application doit afficher l’échec natif, sans annoncer un succès partiel. Si la réponse est perdue, relisez le panier avant de recommencer : plusieurs ajouts réussis cumulent les quantités et ne constituent pas un remplacement idempotent.
+Le workflow panier natif recalcule les prix et vérifie les disponibilités et les règles d’achat. Lists ne transmet jamais un prix unitaire figé. Le transfert laisse la liste source intacte. L’application doit afficher l’échec natif, sans annoncer un succès partiel. Pour les gestes pouvant être repris, utiliser les intentions de panier : conserver le même UUID si la réponse est perdue et rapprocher tout état pending avant un nouveau geste. Deux gestes distincts restent additifs ; l’ancien endpoint ne déduplique pas les reprises.
 
 ## Utiliser les modèles marchands
 
@@ -39,3 +39,5 @@ Dans `/app/settings/lists`, quatre interrupteurs indépendants contrôlent Lists
 Un modèle publié peut encore être ajouté directement au panier si les modèles sont activés alors que les listes personnelles ou d’entreprise sont désactivées. Sa copie exige également l’activation de l’usage de destination. La désactivation globale ferme tous les usages Store sans réinitialiser les trois autres réglages.
 
 Les accès marchands utilisent les permissions natives `store:read` et `store:update` selon l’action. Les sélecteurs natifs de propriétaires et de variantes conservent leurs permissions de lecture. Les contrats et les refus sont détaillés dans la [référence API](api.md).
+
+Pour les reprises réseau, utiliser [les intentions de panier](cart-intents.md) : même UUID pour le même geste, aucun succès sur202 pending, pas de retour automatique vers `/cart`. Deux gestes distincts restent additifs.
