@@ -1,17 +1,18 @@
 import "reflect-metadata";
+import { B2BExtensionRegistry } from "../src/extensions/registry";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { GET } from "../src/api/store/b2b/starter-capabilities/route";
 import { readStarterCapabilities, starterCapabilities } from "../src/lib/starter-capabilities";
 import { isPublicStoreBootstrap } from "../src/lib/store-access";
-function scope(features: string[] = [], mode?: string, settings: Record<string,boolean> = {}) {
+function scope(features: string[] = [], mode?: string, settings: Record<string,boolean> = {}, extensions = new B2BExtensionRegistry()) {
   const engine = { negotiationFeatures: new Set(features), listQuoteSettings: async()=>[settings] };
-  return {resolve: (name:string)=>name==="b2b_core" ? {listCommerceSettings: async()=>mode?[{mode}]:[]} : engine} as any;
+  return {resolve: (name:string)=>name==="b2b_core" ? {listCommerceSettings: async()=>mode?[{mode}]:[], extensions} : engine} as any;
 }
 test("Core alone bootstraps existing backends without optional plugin imports or customer data",async()=>{
  let body:any;const headers:Record<string,string>={};
  await GET({scope:scope()} as any,{setHeader:(key:string,value:string)=>headers[key]=value,json:(value:unknown)=>body=value} as any);
- assert.deepEqual(body,{version:1,core:true,mode:"mixed",quotation:{installed:false,read:false,canInitiate:false},salesProposals:{installed:false,read:false,canInitiate:false}});
+ assert.deepEqual(body,{version:1,core:true,mode:"mixed",quotation:{installed:false,read:false,canInitiate:false},salesProposals:{installed:false,read:false,canInitiate:false},extensions:{}});
  assert.equal(headers["Cache-Control"],"private, no-store");assert.doesNotMatch(JSON.stringify(body),/customer_id|company_id|email|secret|token/);
 });
 test("Persisted mode and installed registry flags preserve reads when initiation is disabled",async()=>{
@@ -51,4 +52,13 @@ test("an application addon outage is not represented as a successful partial cap
   settings:async()=>({customer_initiated:false,merchant_initiated:false}),
   addons:async()=>{throw Error("addon settings unavailable");},
  }),/addon settings unavailable/);
+});
+
+test("Core publishes registered extension availability without Company identity or optional imports", async()=>{
+ const registry=new B2BExtensionRegistry().register({id:"lists",feature:{key:"lists",label:"Lists",isEnabled:()=>false}}).register({id:"approvals",feature:{key:"approvals",label:"Approvals",isEnabled:()=>true}});
+ const result:any=await readStarterCapabilities(scope([],"mixed",{},registry));
+ assert.deepEqual(result.extensions,{lists:{installed:true,read:true,canInitiate:false,enabled:false},approvals:{installed:true,read:true,canInitiate:true,enabled:true}});
+ assert.doesNotMatch(JSON.stringify(result),/customer_id|company_id|token|email/);
+ const failed=new B2BExtensionRegistry().register({id:"lists",feature:{key:"lists",label:"Lists",isEnabled:()=>{throw Error("settings unavailable")}}});
+ await assert.rejects(readStarterCapabilities(scope([],"mixed",{},failed)),/settings unavailable/);
 });
