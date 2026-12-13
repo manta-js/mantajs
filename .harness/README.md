@@ -13,11 +13,13 @@ For the Extensions V2 candidate, preserve the base, exact source commit/tree, pa
 | Dépendances | Exact resolved graphs, archive integrity, current advisory analysis and reviewed disposition of findings. Record the analysis completion time. |
 | Secrets | Scan candidate source and distributed archives, review results without disclosing credentials, record completion time. |
 | Sécurité du code | Independent review of authentication, Company scope, roles, native entry points and durable funding boundaries; authorized and refused cases on owned data. |
-| Contrats natifs | Actual Medusa HTTP/workflow/module interactions for affected capabilities. Distinguish provider capture, native System payments and external provider delivery/funding. |
-| Migrations et reprise | Disposable fresh and existing synthetic databases, preserved histories, replay, interrupted placement and verified compensation/finalization. No human demo reset. |
-| Administration et storefronts | Applicable shared acceptance matrix: native B2C without Core, B2B, mixed, Core with native Admin; both pinned storefronts. UI navigation adapters share the same assertions. Missing targets stay blocked. |
+| API et migrations | Actual Medusa HTTP/workflow/module interactions for affected capabilities. Distinguish provider capture, native System payments and external provider delivery/funding. |
+| API et migrations (reprise) | Disposable fresh and existing synthetic databases, preserved histories, replay, interrupted placement and verified compensation/finalization. No human demo reset. |
+| Admin natif / Storefronts communs | Applicable shared acceptance matrix: native B2C without Core, B2B, mixed, Core with native Admin; both pinned storefronts. UI navigation adapters share the same assertions. Missing targets stay blocked. |
 | Installation CLI | Actual cold generated-consumer installation from exact candidate archives and matching npm-produced locks. A dry run, physical extraction or read-only dependency provider alone does not satisfy this check. |
-| Archives et documentation | Actual tarball exports/assets, offline agent-ready documentation identities/hashes/links, FR/EN guides and independent integration/reading evidence. Public npm/site availability is recorded separately when publication is authorized. |
+| Documentation embarquée | Actual tarball exports/assets, offline agent-ready documentation identities/hashes/links, FR/EN guides and independent integration/reading evidence. Public npm/site availability is recorded separately when publication is authorized. |
+
+The existing mandatory `Distribution npm` and `Connexion MCP documentaire` entries remain in the policy. Candidate preparation does not imply publication, registry availability or a qualified public release; record those states explicitly and preserve the publication mandate boundary. Validate the joint documentation connector separately from business-operation APIs.
 
 Every audit axis has its own reviewer, evidence and limits. Performance covers bounded pagination/search, current-request isolation, resource admission and concurrency/recovery on the affected native paths. Do not invent a response-time SLA from an unmeasured baseline or declare browser acceptance from component fixtures. CI covers reproducibility, owned resources and the delivery procedure. Components covers the native Admin and both storefront integrations.
 
