@@ -126,7 +126,7 @@ export async function prepareCompanyPaymentAuthorization(scope:MedusaContainer,a
     }):{};
     prepared=true;
     if(paymentFingerprint(paymentCandidate(await getCart(scope,cart.id)))!==attempt.snapshot_fingerprint)
-      throw Error("Cart changed during payment preparation");
+      paymentConflict("Cart changed during payment preparation");
     if(!await store(scope).finishCheckoutAttemptPreparation(attempt.id,token,receipts))paymentConflict("Payment preparation ownership changed; preserve the successor authorization");
     const [current]=await store(scope).listCheckoutAttempts({id:attempt.id},{take:1});
     if(!current || ["canceled","reconciliation_required"].includes(current.state))paymentConflict("Payment preparation was interrupted; preserve any existing authorization");

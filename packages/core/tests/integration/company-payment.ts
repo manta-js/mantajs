@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync,writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { Modules,ContainerRegistrationKeys,PaymentActions } from "@medusajs/framework/utils";
+import { BigNumber,MathBN,Modules,ContainerRegistrationKeys,PaymentActions } from "@medusajs/framework/utils";
 import { createPaymentCollectionForCartWorkflow,createPaymentSessionsWorkflow,processPaymentWorkflow } from "@medusajs/medusa/core-flows";
+import { paymentCandidate,paymentFingerprint } from "@mantajs/core/lib/company-payment-snapshot";
 import { prepareCompanyPaymentAuthorization,initialPaymentHold,retainPaymentAttempt,commitPaymentAttempt,assertPaymentCartMutable } from "@mantajs/core/lib/company-payment-authorization";
 import { createCompanyCartPaymentWorkflow } from "@mantajs/core/workflows";
 import { withCheckoutActor } from "@mantajs/core/lib/checkout-actor";
@@ -35,7 +36,7 @@ export default async function({container}:any){
   await assert.rejects(()=>withCheckoutActor(checked,container,()=>createPaymentSessionsWorkflow(container).run({input})));assert.equal(await count(),0);record("verified_Employee_without_preflight_cannot_create_session");
   await assert.rejects(()=>prepareCompanyPaymentAuthorization(container,checked,"pp_system_default"));assert.equal((await svc.listCheckoutAttempts({cart_id:cart.id})).length,0);record("Core_alone_refuses_Employee_before_receipt_and_provider");
   const received:any[]=[];let prepared=0,compensated=0;const committed:any[]=[];
-  svc.extensions.register({id:"qa.payment-policy",authorizeCompanyAction:async(input:any)=>{if(input.action==="cart.prepare")throw Error("approved candidate is frozen for ordinary edits");},authorizeEmployeePlacement:async()=>true,validatePurchase:async(input:any)=>{received.push(input);},prepareCheckout:async()=>{prepared++;return{reservation:"native-server-receipt"};},completeCheckout:async(input:any)=>{committed.push(input);},compensateCheckout:async()=>{compensated++;}});
+  svc.extensions.register({id:"qa.payment-policy",authorizeCompanyAction:async(input:any)=>{if(input.action==="cart.prepare")throw Error("approved candidate is frozen for ordinary edits");},authorizeEmployeePlacement:async()=>true,validatePurchase:async(input:any)=>{received.push(input);},prepareCheckout:async(input:any,context:any)=>{prepared++;const observed=await getCart(context.container,input.cart_id);const raw=new BigNumber(observed.raw_total);return{reservation:"native-server-receipt",observed_raw_total:String(raw.raw?.value??raw.numeric)};},completeCheckout:async(input:any)=>{committed.push(input);},compensateCheckout:async()=>{compensated++;}});
   const {result:session}=await createCompanyCartPaymentWorkflow(container).run({input:{...checked,provider_id:"pp_system_default"}});
   const attempt=(await svc.listCheckoutAttempts({cart_id:cart.id}))[0];assert(attempt);assert.equal(prepared,1);record("Company_payment_workflow_treats_approved_candidate_as_placement_not_cart_edit");
   const stored=(await svc.listCheckoutAttempts({id:attempt.id}))[0];assert.equal(stored.payment_session_id,session.id);assert.equal(stored.state,"session_bound");assert.equal(stored.actor_customer_id,customers[1].id);record("native_ORM_CAS_prepares_and_binds_one_System_session");
@@ -88,6 +89,16 @@ export default async function({container}:any){
   const merchant=await container.resolve(Modules.USER).createUsers({email:`merchant-${key}@example.test`});
   await saveBankSettings(container,{enabled:true,instructions:"Factory receiving instructions",proof_required:false},merchant.id);
   const receipt=await recordBankReceipt(container,{order_id:oldOrder.id,actor_id:merchant.id,amount:100,reference:"Factory historical funds received",idempotency_key:key});assert.equal(receipt.receipt.status,"recorded");assert.equal((await svc.listCheckoutAttempts({cart_id:oldCart.id})).length,0);record("exact_historical_Bank_pending_authorization_and_native_merchant_receipt_without_CheckoutAttempt");
+  const preciseAmount="123456789012345678.91";
+  const preciseCart=await carts.createCarts({currency_code:"eur",region_id:region.id,customer_id:customers[0].id,email:"checkout@example.test",shipping_address:{phone:"0102030405",country_code:"fr"},items:[{title:"Native20digits",quantity:1,unit_price:preciseAmount,requires_shipping:false}]});
+  await svc.attachCartContext({company_id:company.id,cart_id:preciseCart.id,customer_id:customers[0].id,origin:"store"});
+  await createPaymentCollectionForCartWorkflow(container).run({input:{cart_id:preciseCart.id}});
+  const preciseRead=await getCart(container,preciseCart.id);assert(MathBN.eq(preciseRead.raw_total,preciseAmount));assert(MathBN.eq(preciseRead.items[0].raw_unit_price,preciseAmount));
+  const preciseSnapshot=paymentCandidate(preciseRead);assert(JSON.stringify(preciseSnapshot).includes(preciseAmount));assert.equal(paymentFingerprint(preciseSnapshot),paymentFingerprint(JSON.parse(JSON.stringify(preciseSnapshot))));
+  await container.resolve(Modules.LOCKING).acquire(preciseCart.id,{ownerId:key,expire:0});let preciseAttempt:any;
+  try{preciseAttempt=await prepareCompanyPaymentAuthorization(container,{...checked,cart_id:preciseCart.id},"pp_system_default");}finally{await container.resolve(Modules.LOCKING).release(preciseCart.id,{ownerId:key});}
+  const persistedPrecision=(await svc.listCheckoutAttempts({id:preciseAttempt.id}))[0];assert.equal(paymentFingerprint(persistedPrecision.snapshot),persistedPrecision.snapshot_fingerprint);assert(JSON.stringify(persistedPrecision.snapshot).includes(preciseAmount));assert(MathBN.eq(persistedPrecision.receipts["qa.payment-policy"].observed_raw_total,preciseAmount));
+  const precisionSql=(await db.raw("select snapshot::text as snapshot,receipts::text as receipts from b2b_checkout_attempt where id = ?",[preciseAttempt.id])).rows[0];assert(precisionSql.snapshot.includes(preciseAmount));assert(precisionSql.receipts.includes(preciseAmount));record("real_native_20digit_Cart_raw_graph_snapshot_JSON_and_authorization_receipt_preserve_exact_money");
   const journal=(await db.raw("select name from mikro_orm_migrations order by name")).rows;
   assert(journal.some((row:any)=>row.name.includes("CorePaymentAuthorizationV1")));
   const columns=(await db.raw("select table_name,column_name from information_schema.columns where table_schema='public' and table_name in ('b2b_checkout_attempt','b2b_buyer','b2b_company_invitation')")).rows;
