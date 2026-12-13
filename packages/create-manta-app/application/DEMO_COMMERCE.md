@@ -22,6 +22,10 @@ The Company catalogue offers a PDF or Excel line sheet using the Company's curre
 
 On an Admin order, the Documents widget generates a packing slip for an actual fulfillment. It uses that fulfillment's quantities and preserves the generated snapshot on replay. A packing slip does not mark a shipment as sent or delivered. These examples are not fiscal invoices or tax certifications.
 
+Buyers can read packing slips shared with their Company from the order details. The application checks both Company membership and order ownership before listing or downloading. Internal merchant documents are excluded before pagination. A cancelled or unavailable source fulfillment is labelled explicitly; the original packing slip remains a historical snapshot. Buyer access does not permit generating a fulfillment document.
+
+The local storage configuration uses authenticated private downloads. The generic Documents interface hides temporary private link actions for this configuration; public document links are independent. If you select another storage provider, enable private download links only when that provider supplies working, appropriately scoped links.
+
 Documents and Bank have generic settings. Purchase Rules, Company Credit and negotiation settings belong to professional commerce. Access to Company files is rechecked when listing, generating and downloading. A known document ID does not grant access.
 
 ## Replay and storage
