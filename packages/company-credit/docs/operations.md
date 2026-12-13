@@ -32,3 +32,18 @@ backend. Never reset shared or production data to run that qualification.
 An early Core migration shared the initial Credit migration identity. The forward repairs preserve the originals and the native journal. A complete validated Credit schema is left unchanged, including balances and ledger history. A wholly absent initial schema is created through the original migration; partial schema or orphaned follow-up tables are refused before mutation.
 
 Back up and rehearse the upgrade in isolation. Reconcile a refusal rather than resetting accounts or changing journal entries. Repair down migrations are no-ops, not a guarantee of safe automated historical rollback.
+
+## Native migration assets
+
+The compiled package includes the native `.snapshot-company-credit.json` beside
+its historical migrations. The module key remains `companyCredit`; Medusa uses
+the kebab-case name for this snapshot. Building from source copies it explicitly.
+After migrating a cold installation, native generation should find no new model
+migration; generation is not a replacement for running the historical SQL.
+
+Review every proposed schema change. The historical SQL also enforces
+nonnegative balances, positive transaction and checkout amounts, and positive
+checkout generations. These four checks are not expressed by the DML snapshot:
+a direct database-to-model schema diff can propose dropping them. Do not apply
+that diff or a generated CREATE baseline blindly. Preserve these checks, the
+migration journal and financial rows when rehearsing an upgrade.
