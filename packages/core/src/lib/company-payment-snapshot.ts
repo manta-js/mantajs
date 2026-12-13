@@ -34,3 +34,16 @@ export function paymentFingerprint(value: unknown): string {
 export function paymentConflict(message: string): never {
   throw new MedusaError(MedusaError.Types.CONFLICT,message,"payment_reconciliation_required");
 }
+
+/** Optional optimistic check can only refuse; it never grants placement rights. */
+export function capturePaymentReview(cart:Record<string,unknown>,expectedUpdatedAt?:string):string|undefined {
+  if(expectedUpdatedAt===undefined)return undefined;
+  const actual=cart.updated_at instanceof Date?cart.updated_at.getTime():typeof cart.updated_at==="string"?Date.parse(cart.updated_at):NaN;
+  if(!Number.isFinite(actual) || actual!==Date.parse(expectedUpdatedAt))
+    throw new MedusaError(MedusaError.Types.CONFLICT,"Cart changed after review; review it again before payment","checkout_review_changed");
+  return paymentFingerprint(paymentCandidate(cart));
+}
+export function assertPaymentReview(cart:Record<string,unknown>,expectedFingerprint?:string):void {
+  if(expectedFingerprint!==undefined && paymentFingerprint(paymentCandidate(cart))!==expectedFingerprint)
+    throw new MedusaError(MedusaError.Types.CONFLICT,"Cart pricing, taxes or delivery changed during refresh; review it again before payment","checkout_review_changed");
+}

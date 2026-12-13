@@ -268,11 +268,12 @@ export async function payment(req: MedusaRequest, res: MedusaResponse) {
     actor(req),
   );
   assertCheckoutContact(cart);
-  const { provider_id, data } = body(
+  const { provider_id, data, expected_cart_updated_at } = body(
     z
       .object({
         provider_id: id,
         data: z.record(z.string(), z.unknown()).optional(),
+        expected_cart_updated_at:z.string().datetime({offset:true}).optional(),
       })
       .strict(),
     req,
@@ -285,6 +286,7 @@ export async function payment(req: MedusaRequest, res: MedusaResponse) {
       customer_id: actor(req)!,
       provider_id,
       data,
+      expected_cart_updated_at,
     },
   });
   const updated = await getCart(req.scope, cart.id);

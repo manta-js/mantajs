@@ -145,8 +145,10 @@ export async function paymentAttemptForCart(scope:MedusaContainer,cart:Record<st
 }
 export async function verifiedPaymentActor(scope:MedusaContainer,cart:Record<string,unknown>,companyId:string):Promise<CheckoutActor|undefined> {
   const live=checkoutActor(String(cart.id),companyId);
-  if(live)return live;
   const attempt=await paymentAttemptForCart(scope,cart);
+  if(live && attempt && (live.customer_id!==attempt.actor_customer_id || live.company_id!==attempt.company_id))
+    return reconcilePaymentAttempt(scope,attempt,"Another Customer cannot take over an active payment authorization");
+  if(live)return live;
   return attempt && attempt.company_id===companyId?{cart_id:attempt.cart_id,company_id:attempt.company_id,customer_id:attempt.actor_customer_id}:undefined;
 }
 export async function initialPaymentHold(scope:MedusaContainer,cart:Record<string,unknown>) {

@@ -253,9 +253,9 @@ export const completeCompanyCartWorkflow = createWorkflow(
       ({ prepared }) => !prepared.completed && !prepared.has_payment_attempt,
     ).then(() =>
       refreshPersistedCartItems({
+        // Internal placement refresh, not a cart.prepare edit. The current
+        // Buyer is checked under these locks before and after the refresh.
         cart_id: prepared.cart_id,
-        company_id: prepared.company_id,
-        customer_id: prepared.customer_id,
       }),
     );
     const checked = b2bCheckCurrentCheckoutActor(
