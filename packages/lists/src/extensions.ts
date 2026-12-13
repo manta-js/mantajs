@@ -3,6 +3,7 @@ import { getSettings, setSettings } from "./lib/settings";
 export function listsExtension(): B2BExtension {
   return {
     id: "lists",
+    storeRoutes: [{ path: "/store/lists-settings", methods: ["GET"] }],
     feature: {
       key: "lists",
       label: "Lists",

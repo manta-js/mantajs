@@ -23,3 +23,5 @@ Admin pages are available at `/app/lists` and `/app/settings/lists`. The FR/EN l
 No publication, deployment or full connected cart acceptance is claimed by this package.
 
 The optional browser component suite (`npm run test:ui`) requires `LISTS_CHROMIUM` and `LISTS_UI_PROOF_DIR`. It mounts the actual Medusa UI and Lists routes against controlled HTTP fixtures to verify permissions, row navigation, plain owner names, filters, CRUD, settings and French labels. It does not replace acceptance against a connected backend/storefront.
+
+Storefront capability bootstrap: `GET /store/lists-settings`, protected by the native publishable API key, requires no Customer/Admin session. It returns only `{settings:{enabled,personal_enabled,company_enabled,templates_enabled}}` with `Cache-Control: no-store`; it remains available when usage is disabled and in B2B-only mode. Display an entry only when `enabled` and its usage toggle are both true. Saved-list content APIs retain Customer authentication and their explicit personal/Company context.

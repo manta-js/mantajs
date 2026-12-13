@@ -1,4 +1,4 @@
-import { authenticate, defineMiddlewares } from "@medusajs/framework/http";
+import { authenticate, defineMiddlewares, ensurePublishableApiKeyMiddleware } from "@medusajs/framework/http";
 import { authorizeAdmin } from "@mantajs/core/lib/authorize-admin";
 export default defineMiddlewares({
   routes: [
@@ -19,7 +19,16 @@ export default defineMiddlewares({
       ],
     },
     {
-      matcher: "/store/lists*",
+      matcher: "/store/lists-settings",
+      method: ["GET"],
+      middlewares: [ensurePublishableApiKeyMiddleware],
+    },
+    {
+      matcher: "/store/lists",
+      middlewares: [authenticate("customer", ["session", "bearer"])],
+    },
+    {
+      matcher: "/store/lists/*",
       middlewares: [authenticate("customer", ["session", "bearer"])],
     },
     {
