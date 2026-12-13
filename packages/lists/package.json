@@ -9,9 +9,22 @@
   ],
   "exports": {
     "./package.json": "./package.json",
-    "./modules/*": "./.medusa/server/src/modules/*/index.js",
-    "./extensions": "./.medusa/server/src/extensions.js",
-    "./lib/*": "./.medusa/server/src/lib/*.js"
+    "./modules/*": {
+      "types": "./.medusa/server/src/modules/*/index.d.ts",
+      "default": "./.medusa/server/src/modules/*/index.js"
+    },
+    "./extensions": {
+      "types": "./.medusa/server/src/extensions.d.ts",
+      "default": "./.medusa/server/src/extensions.js"
+    },
+    "./lib/*": {
+      "types": "./.medusa/server/src/lib/*.d.ts",
+      "default": "./.medusa/server/src/lib/*.js"
+    },
+    "./workflows": {
+      "types": "./.medusa/server/src/workflows/index.d.ts",
+      "default": "./.medusa/server/src/workflows/index.js"
+    }
   },
   "scripts": {
     "build": "medusa plugin:build && tsc -p tsconfig.types.json",
