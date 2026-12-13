@@ -1,3 +1,4 @@
+import { installCompanyPaymentGuard } from "./company-payment-guard";
 import { Modules } from "@medusajs/framework/utils";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -31,6 +32,7 @@ export async function withCheckoutActor<T>(
     });
     await locking.acquire(input.cart_id, { ownerId, expire: 0 });
   }
+  if(typeof container.hasRegistration === "function" && container.hasRegistration(Modules.PAYMENT))installCompanyPaymentGuard(container);
   await requireCart(
     container,
     input.company_id,

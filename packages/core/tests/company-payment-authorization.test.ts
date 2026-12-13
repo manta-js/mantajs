@@ -1,0 +1,194 @@
+import "reflect-metadata";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { asValue } from "@medusajs/framework/awilix";
+import { BigNumber, ContainerRegistrationKeys, Modules, createMedusaContainer } from "@medusajs/framework/utils";
+import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
+import { guardCompanyCartMutation } from "../src/lib/cart-hold";
+import { createCompanyCartPaymentWorkflow } from "../src/workflows/company-cart-mutations";
+import { isCompensatedCheckoutPreparation } from "../src/extensions/registry";
+import { B2BExtensionRegistry } from "../src/extensions";
+import { withCheckoutActor } from "../src/lib/checkout-actor";
+import { paymentCandidate,paymentFingerprint,capturePaymentReview,assertPaymentReview } from "../src/lib/company-payment-snapshot";
+import { validateNativeCheckoutPurchase } from "../src/lib/extension-runtime";
+import { readCompanyPaymentAuthorization, prepareCompanyPaymentAuthorization, initialPaymentHold, retainPaymentAttempt, commitPaymentAttempt, assertPaymentCartMutable, type PaymentAttempt } from "../src/lib/company-payment-authorization";
+import { bootstrapCompanyPaymentAuthorization } from "../src/workflows/hooks/payment-authorization";
+
+const checked={company_id:"company_a",cart_id:"cart_a",customer_id:"employee_a"};
+function fixture(company=true) {
+  const calls={held:0,psp:[] as unknown[],validate:[] as any[],prepare:0,complete:[] as unknown[],compensate:0,capture:0,authorize:0};
+  const state={role:"employee",allowed:false,active:true,failProvider:false,failCompensation:false,existingOrder:false};
+  const cart={id:"cart_a",updated_at:"2026-12-13T00:00:00.000Z",customer_id:"historical_admin",currency_code:"eur",region_id:"reg_a",email:"buyer@example.test",shipping_address:{phone:"0102030405"},total:100,items:[] as any[],metadata:{b2b_placement:"placement_a"} as Record<string,unknown>,payment_collection:{id:"pc_a",payment_sessions:[{id:"payses_a",provider_id:"pp_mock",status:"pending"}]}};
+  const registry=new B2BExtensionRegistry().register({id:"test.policy",authorizeEmployeePlacement:async()=>state.allowed,validatePurchase:async input=>{calls.validate.push(input);},prepareCheckout:async()=>{calls.prepare++;calls.held=1;return{reservation:"original"};},completeCheckout:async input=>{calls.complete.push(input);},compensateCheckout:async()=>{calls.compensate++;if(state.failCompensation)throw Error("ledger release failed");calls.held=0;}});
+  const serverAttempt:PaymentAttempt={id:"attempt_a",state:"session_bound",cart_id:cart.id,company_id:"company_a",actor_customer_id:"employee_a",buyer_id:"buyer_a",placement_id:"placement_a",preparation_token:"token_initial",order_id:null,provider_attempted_at:null,payment_collection_id:"pc_a",payment_session_id:"payses_a",provider_id:"pp_mock",idempotency_key:"manta-checkout:cart_a:placement_a",snapshot:paymentCandidate(cart),snapshot_fingerprint:paymentFingerprint(paymentCandidate(cart)),authority_fingerprint:paymentFingerprint({customer_id:"employee_a",buyer_id:"buyer_a",role:"employee",active:true,company_id:"company_a",status:"active",currency_code:"eur"}),receipts:{}};
+  const attempts:PaymentAttempt[]=[serverAttempt];
+  const core={getPurchaseState:async()=>({state:"open"}),extensions:registry,retrieveCompany:async()=>({id:"company_a",status:"active",currency_code:"eur"}),listBuyers:async()=>state.active?[{id:"buyer_a",company_id:"company_a",customer_id:"employee_a",active:true,role:state.role}]:[],listCartContexts:async()=>company?[{cart_id:"cart_a",company_id:"company_a",customer_id:"historical_admin"}]:[],
+    listCheckoutAttempts:async(filters:Record<string,unknown>)=>attempts.filter(row=>Object.entries(filters).every(([key,value])=>Array.isArray(value)?value.includes(row[key as keyof PaymentAttempt]):row[key as keyof PaymentAttempt]===value)),
+    createCheckoutAttempts:async(input:Record<string,unknown>)=>{const value={id:"attempt_new",...input}as PaymentAttempt;attempts.push(value);return value;},
+    updateCheckoutAttempts:async(input:Record<string,unknown>)=>{const value=attempts.find(row=>row.id===input.id)!;Object.assign(value,input);return value;},
+    listOrderContexts:async()=>state.existingOrder?[{company_id:"company_a",order_id:"order_a",placed_by_actor_type:"customer",placed_by_actor_id:"employee_a"}]:[],
+    markCheckoutAttemptReconciliation:async(id:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="committed")a.state="reconciliation_required";},
+    bindCheckoutAttemptOrder:async(id:string,orderId:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.order_id && a.order_id!==orderId)return false;a.order_id=orderId;a.state="completing";return true;},
+    createOrderPlacements:async()=>({id:"placement_a"}),
+    claimCheckoutAttemptPreparation:async(id:string,previous:string,token:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="preparing"||a.preparation_token!==previous)return false;a.preparation_token=token;return true;},
+    finishCheckoutAttemptPreparation:async(id:string,token:string,receipts:Record<string,unknown>)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="preparing"||a.preparation_token!==token)return false;a.receipts=receipts;a.state="prepared";return true;},
+    cancelCheckoutAttemptPreparation:async(id:string,token:string,_reason:string,receipts:Record<string,unknown>)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="preparing"||a.preparation_token!==token)return false;a.receipts=receipts;a.state="reconciliation_required";return true;},
+    completeCheckoutAttemptCancellation:async(id:string,token:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="reconciliation_required"||a.preparation_token!==token||a.payment_session_id||a.order_id||a.provider_attempted_at)return false;a.state="canceled";return true;},
+    claimCheckoutAttemptForProvider:async(id:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="prepared")return false;a.state="provider_pending";a.provider_attempted_at=new Date();return true;},
+    bindCheckoutAttemptSession:async(id:string,sessionId:string)=>{const a=attempts.find(row=>row.id===id)!;if(!["provider_pending","session_bound"].includes(a.state))return false;a.payment_session_id=sessionId;a.state="session_bound";return true;},
+    markCheckoutAttemptAmbiguous:async(id:string)=>{attempts.find(row=>row.id===id)!.state="reconciliation_required";},
+  };
+  const payment={listPaymentProviders:async()=>[{id:"pp_mock",is_enabled:true}],marker:"native receiver",createAccountHolder:async()=>({id:"holder_a",provider_id:"pp_mock"}),async createPaymentSession(id:string,input:unknown){assert.equal(this.marker,"native receiver");calls.psp.push({id,input});if(state.failProvider)throw Error("transport interrupted");return{id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"};},retrievePaymentSession:async()=>({id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"}),deletePaymentSession:async(_id?:string)=>{},authorizePaymentSession:async(_id?:string)=>{calls.authorize++;return{id:"pay_a"};},capturePayment:async(_data?:unknown)=>{calls.capture++;return{id:"pay_a"};},updatePaymentSession:async()=>({id:"payses_a"})};
+  const container=createMedusaContainer();container.register({[Modules.LOCKING]:asValue({acquire:async()=>{},release:async()=>true}),b2b_core:asValue(core),[Modules.CUSTOMER]:asValue({retrieveCustomer:async(id:string)=>({id})}),[Modules.CART]:asValue({updateCarts:async(_id:string,input:{metadata:Record<string,unknown>})=>Object.assign(cart,input)}),[ContainerRegistrationKeys.QUERY]:asValue({graph:async({entity,filters}:any)=>({data:entity==="order_cart"?(filters.order_id||state.existingOrder?[{cart_id:"cart_a",order_id:"order_a"}]:[]):entity==="cart"?[cart]:entity==="payment_collection"?[{id:"pc_a",cart:{id:cart.id,region_id:"reg_a"}}]:entity==="payment_session"?[{id:"payses_a",provider_id:"pp_mock",payment_collection_id:"pc_a",context:{manta_checkout_attempt_id:attempts[0]?.id}}]:entity==="payment"?[{id:"pay_a",payment_session_id:"payses_a"}]:entity==="region"?[{id:"reg_a",payment_providers:[{id:"pp_mock"}]}]:[]})}),[ContainerRegistrationKeys.REMOTE_QUERY]:asValue(async({entryPoint}:any)=>entryPoint==="payment_collection"?[{id:"pc_a",amount:100,currency_code:"eur",payment_sessions:[]}]:entryPoint==="customer"?[{id:"employee_a",email:"buyer@example.test",addresses:[],account_holders:[{id:"holder_a",provider_id:"pp_mock"}]}]:[]),[Modules.PAYMENT]:asValue(payment),logger:asValue({info(){},warn(){},error(){},debug(){}})});
+  const native=()=>createPaymentSessionsWorkflow(container).run({input:{payment_collection_id:"pc_a",provider_id:"pp_mock",customer_id:"employee_a"}});
+  const install=async()=>bootstrapCompanyPaymentAuthorization(container);
+  return{container,cart,core,calls,serverAttempt,state,attempts,payment,native,install};
+}
+
+test("verified Employee cannot obtain a PSP session before placement authorization",async()=>{
+  const f=fixture();f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];
+  await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,0);
+});
+test("native personal session creation stays available through installed guard",async()=>{
+  const f=fixture(false);await f.install();const{result}=await f.native();assert.equal(f.calls.psp.length,1);assert.equal(result.id,"payses_a");
+});
+test("callback restores server attempt actor, never cart creator",async()=>{
+  const f=fixture();f.state.allowed=true;await validateNativeCheckoutPurchase(f.container,f.cart);assert.equal(f.calls.validate[0].actor.id,"employee_a");assert.equal(f.calls.validate[0].customer_id,"employee_a");assert.notEqual(f.calls.validate[0].actor.id,f.cart.customer_id);
+});
+test("callback without durable receipt rejects forged client metadata",async()=>{
+  const f=fixture();f.attempts.length=0;Object.assign(f.cart.metadata,{checkout_actor:"historical_admin",b2b_context:{customer_id:"historical_admin"},checkout_attempt:{checked:{...checked,customer_id:"historical_admin"}}});await assert.rejects(()=>validateNativeCheckoutPurchase(f.container,f.cart),/authenticated.*Buyer/i);assert.equal(f.calls.validate.length,0);
+});
+test("native loader is idempotent and preserves method receiver",async()=>{
+  const f=fixture(false);await f.install();const method=f.payment.createPaymentSession;await f.install();assert.equal(f.payment.createPaymentSession,method);await f.payment.createPaymentSession("pc_a",{});assert.equal(f.calls.psp.length,1);
+});
+test("public native session creation without actor refuses before PSP",async()=>{
+  const f=fixture();await f.install();await assert.rejects(f.native,(error:{message?:string})=>/authenticated.*Buyer/i.test(error.message??""));assert.equal(f.calls.psp.length,0);
+});
+test("prepare persists original receipt before provider; replay cannot create second intent",async()=>{
+  const f=fixture();f.state.allowed=true;f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];
+  const attempt=await prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock");assert.equal(f.calls.prepare,1);assert.equal(attempt.state,"prepared");assert.equal(f.calls.psp.length,0);assert.deepEqual(attempt.receipts,{"test.policy":{reservation:"original"}});
+  await withCheckoutActor(checked,f.container,f.native);assert.equal(attempt.state,"session_bound");assert.equal(f.calls.psp.length,1);
+  const input=(f.calls.psp[0]as {input:{context:Record<string,string>}}).input;assert.equal(input.context.idempotency_key,attempt.idempotency_key);
+  await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,1);assert.equal(f.calls.compensate,0);
+});
+test("unauthorized Employee prepare refuses before receipt and provider",async()=>{
+  const f=fixture();f.attempts.length=0;await assert.rejects(()=>prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock"));assert.equal(f.calls.prepare,0);assert.equal(f.calls.psp.length,0);assert.equal(f.attempts.length,0);
+});
+test("amount mismatch refuses before provider even with prepared receipt",async()=>{
+  const f=fixture();f.state.allowed=true;f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await f.install();await assert.rejects(()=>withCheckoutActor(checked,f.container,()=>f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:999,currency_code:"eur"})));assert.equal(f.calls.psp.length,0);
+});
+test("transport ambiguity retains reservation and prevents another provider invocation",async()=>{
+  const f=fixture();f.state.allowed=true;f.state.failProvider=true;f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,1);
+});
+test("3DS interruption keeps same receipt and permits same-session verified callback",async()=>{
+  const f=fixture();f.state.allowed=true;await f.install();await retainPaymentAttempt(f.container,f.serverAttempt.id);assert.equal(f.serverAttempt.state,"session_bound");await f.payment.authorizePaymentSession("payses_a");await validateNativeCheckoutPurchase(f.container,f.cart);assert.equal(f.calls.compensate,0);assert.equal(f.calls.prepare,0);
+});
+test("native authorize and capture reject policy change before PSP",async()=>{
+  for(const name of ["authorize","capture"]){const f=fixture();await f.install();await assert.rejects(()=>name==="authorize"?f.payment.authorizePaymentSession("payses_a"):f.payment.capturePayment({payment_id:"pay_a"}));assert.equal(f.calls.authorize+f.calls.capture,0);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);}
+});
+test("changed Buyer role or candidate never releases the original receipt",async()=>{
+  for(const change of ["role","cart"]){const f=fixture();f.state.allowed=true;if(change==="role")f.state.role="admin";else f.cart.items.push({id:"line_a",variant_id:"variant_other",quantity:1,unit_price:100});await assert.rejects(()=>validateNativeCheckoutPurchase(f.container,f.cart),/reconcile/i);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);}
+});
+test("initial receipts commit once without a second prepare, missing provider stays held",async()=>{
+  const f=fixture();f.state.allowed=true;f.serverAttempt.receipts={"test.policy":{reservation:"original"}};const hold=await initialPaymentHold(f.container,f.cart);assert.equal(hold?.payment_attempt_id,f.serverAttempt.id);await commitPaymentAttempt(f.container,f.serverAttempt.id,"order_a");assert.equal(f.calls.prepare,0);assert.equal(f.calls.complete.length,1);assert.equal(f.serverAttempt.state,"committed");
+  const missing=fixture();missing.serverAttempt.receipts={"removed.plugin":{id:"held"}};await assert.rejects(()=>commitPaymentAttempt(missing.container,missing.serverAttempt.id,"order_a"),/provider.*absent/i);assert.equal(missing.serverAttempt.state,"reconciliation_required");assert.equal(missing.calls.compensate,0);
+});
+test("financial mutations and deletion are frozen while same-session client data remains possible",async()=>{
+  const f=fixture();await assert.rejects(()=>assertPaymentCartMutable(f.container,"cart_a"));await assert.doesNotReject(()=>assertPaymentCartMutable(f.container,"cart_a","payses_a"));f.state.allowed=true;await f.install();await assert.rejects(()=>f.payment.deletePaymentSession("payses_a"));assert.equal(f.calls.compensate,0);
+});
+
+test("prepared receipt cannot bypass a policy revoked before provider creation",async()=>{
+  const f=fixture();f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;
+  await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,0);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);
+});
+test("native personal authorize/capture and committed Company settlement retain native paths",async()=>{
+  const f=fixture(false);await f.install();await f.payment.authorizePaymentSession("payses_a");await f.payment.capturePayment({payment_id:"pay_a"});assert.equal(f.calls.authorize,1);assert.equal(f.calls.capture,1);
+  const committed=fixture();committed.state.existingOrder=true;committed.serverAttempt.state="committed";committed.serverAttempt.order_id="order_a";committed.state.role="admin";await committed.install();await committed.payment.authorizePaymentSession("payses_a");await committed.payment.capturePayment({payment_id:"pay_a"});await committed.payment.deletePaymentSession("payses_a");assert.equal(committed.calls.authorize,1);assert.equal(committed.calls.capture,1);assert.equal(committed.calls.prepare,0);
+});
+test("commit refuses an unrelated native order without losing its receipt",async()=>{
+  const f=fixture();f.serverAttempt.receipts={"test.policy":{reservation:"original"}};await assert.rejects(()=>commitPaymentAttempt(f.container,f.serverAttempt.id,"unrelated_order"),/authorized native cart/i);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.complete.length,0);assert.equal(f.calls.compensate,0);
+});
+
+test("readonly Cart status exposes binding eligibility without secrets, receipts or mutation",async()=>{
+  const f=fixture();f.serverAttempt.receipts={"test.policy":{reservation:"private"}};
+  const before=JSON.stringify(f.serverAttempt);const status=await readCompanyPaymentAuthorization(f.container,checked);assert.equal(status.resume_available,true);assert.equal(JSON.stringify(f.serverAttempt),before);assert(!JSON.stringify(status).includes("private"));assert(!JSON.stringify(status).includes("employee_a"));
+  f.cart.items.push({id:"changed",variant_id:"variant_other",quantity:1});const mismatch=await readCompanyPaymentAuthorization(f.container,checked);assert.equal(mismatch.resume_available,false);assert.equal(f.serverAttempt.state,"session_bound");assert.equal(f.calls.compensate,0);
+});
+
+test("financial fingerprint persists native 20-digit raw values before BigNumber JSON rounding",()=>{
+  const a=paymentCandidate({id:"cart",total:new BigNumber("0.00000000000000000001"),raw_total:{value:"0.00000000000000000001",precision:20},items:[{id:"line",raw_unit_price:{value:"0.00000000000000000001",precision:20}}]});
+  const b=paymentCandidate({id:"cart",total:new BigNumber("0.00000000000000000002"),raw_total:{value:"0.00000000000000000002",precision:20},items:[{id:"line",raw_unit_price:{value:"0.00000000000000000002",precision:20}}]});
+  assert.notEqual(paymentFingerprint(a),paymentFingerprint(b));assert.equal(paymentFingerprint(a),paymentFingerprint(JSON.parse(JSON.stringify(a))));assert(JSON.stringify(a).includes("0.00000000000000000001"));
+});
+
+test("historical Company order settles without a new attempt or actor inference",async()=>{
+  const f=fixture();f.state.existingOrder=true;f.attempts.length=0;await f.install();await f.payment.authorizePaymentSession("payses_a");await f.payment.capturePayment({payment_id:"pay_a"});assert.equal(f.calls.authorize,1);assert.equal(f.calls.capture,1);assert.equal(f.calls.prepare,0);assert.equal(f.calls.validate.length,0);
+});
+test("crash after attributed order resumes original receipts before settlement despite new policy",async()=>{
+  const f=fixture();f.state.existingOrder=true;f.state.role="admin";f.serverAttempt.state="completing";f.serverAttempt.order_id="order_a";f.serverAttempt.receipts={"test.policy":{reservation:"original"}};await f.install();await f.payment.capturePayment({payment_id:"pay_a"});assert.equal(f.serverAttempt.state,"committed");assert.equal(f.calls.prepare,0);assert.equal(f.calls.complete.length,1);assert.equal(f.calls.capture,1);assert.equal(f.calls.compensate,0);
+});
+
+test("client provider context cannot bind or poison another server attempt on a personal payment",async()=>{
+  const f=fixture(false);f.serverAttempt.state="provider_pending";f.serverAttempt.payment_session_id=null;await f.install();await f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:100,currency_code:"eur",context:{manta_checkout_attempt_id:f.serverAttempt.id}});assert.equal(f.serverAttempt.state,"provider_pending");assert.equal(f.serverAttempt.payment_session_id,null);
+});
+test("merchant payment creation for an attributed historical order stays native",async()=>{
+  const f=fixture();f.state.existingOrder=true;f.attempts.length=0;await f.install();await f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:100,currency_code:"eur"});assert.equal(f.calls.psp.length,1);assert.equal(f.calls.prepare,0);
+});
+
+test("inactive or foreign Region provider is rejected before any extension reservation",async()=>{
+  const f=fixture();f.state.allowed=true;f.attempts.length=0;f.payment.listPaymentProviders=async()=>[];await assert.rejects(()=>prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock"),/disabled/i);assert.equal(f.calls.prepare,0);assert.equal(f.attempts.length,0);assert.equal(f.calls.psp.length,0);
+  const foreign=fixture();foreign.state.allowed=true;foreign.attempts.length=0;await assert.rejects(()=>prepareCompanyPaymentAuthorization(foreign.container,checked,"pp_other"),/Region/i);assert.equal(foreign.calls.prepare,0);assert.equal(foreign.attempts.length,0);
+});
+
+test("foreign reviewed revision refuses under native payment workflow lock before refresh, hold or PSP",async()=>{
+  const f=fixture();f.attempts.length=0;f.state.allowed=true;await assert.rejects(()=>createCompanyCartPaymentWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock",expected_cart_updated_at:"2026-12-12T00:00:00.000Z"}}),(error:{code?:string})=>error.code==="checkout_review_changed");assert.equal(f.calls.prepare,0);assert.equal(f.calls.psp.length,0);assert.equal(f.attempts.length,0);
+});
+test("reviewed financial candidate changing on refresh requires a new review before admission",()=>{
+  const f=fixture();const fingerprint=capturePaymentReview(f.cart,f.cart.updated_at);f.cart.total=101;assert.throws(()=>assertPaymentReview(f.cart,fingerprint),/changed during refresh/i);assert.equal(f.calls.prepare,0);assert.equal(f.calls.psp.length,0);assert.doesNotThrow(()=>assertPaymentReview(f.cart,undefined));
+});
+
+test("pre-provider refusal cancels only after proven complete registry cleanup",async()=>{
+  const f=fixture();f.state.allowed=true;f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];
+  f.core.extensions.register({id:"test.reject",order:100,prepareCheckout:async()=>{throw Error("budget raced");},completeCheckout:async()=>{},compensateCheckout:async()=>{}});
+  await assert.rejects(()=>prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock"),/budget raced/);assert.equal(f.attempts[0].state,"canceled");assert.equal(f.calls.held,0);assert.equal(f.calls.compensate,1);assert.equal(f.calls.psp.length,0);await assertPaymentCartMutable(f.container,"cart_a");
+});
+test("failed cleanup persists partial receipts and retains reconciliation without provider",async()=>{
+  const f=fixture();f.state.allowed=true;f.state.failCompensation=true;f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];
+  f.core.extensions.register({id:"test.reject",order:100,prepareCheckout:async()=>{throw Error("budget raced");},completeCheckout:async()=>{},compensateCheckout:async()=>{}});
+  await assert.rejects(()=>prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock"),/ledger release failed/);assert.equal(f.attempts[0].state,"reconciliation_required");assert.equal(f.calls.held,1);assert.deepEqual(f.attempts[0].receipts,{"test.policy":{reservation:"original"}});assert.equal(f.calls.psp.length,0);
+});
+test("old preparer failing after successor becomes fundable cannot release its receipt or quota",async()=>{
+  const f=fixture();f.state.allowed=true;f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];
+  let rejectOld!:(error:Error)=>void,oldReached!:()=>void;const reached=new Promise<void>(resolve=>{oldReached=resolve;});const blocked=new Promise<void>((_resolve,reject)=>{rejectOld=reject;});let invocation=0;
+  f.core.extensions.register({id:"test.slow",order:100,prepareCheckout:async()=>{if(++invocation===1){oldReached();await blocked;}},completeCheckout:async()=>{},compensateCheckout:async()=>{}});
+  const old=prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock").then(()=>undefined,error=>error);await reached;
+  const successor=await prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock");await withCheckoutActor(checked,f.container,f.native);const token=successor.preparation_token;assert.equal(successor.state,"session_bound");
+  rejectOld(Error("old worker failed"));assert(await old);assert.equal(successor.state,"session_bound");assert.equal(successor.preparation_token,token);assert.equal(f.calls.held,1);assert.equal(f.calls.compensate,0);assert.equal(f.calls.psp.length,1);assert.deepEqual(successor.receipts,{"test.policy":{reservation:"original"}});
+});
+
+test("cleanup evidence is the original server error identity, not serialized client flags",async()=>{
+  const f=fixture();f.state.allowed=true;f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];f.core.extensions.register({id:"test.reject",order:100,prepareCheckout:async()=>{throw Error("normal refusal");},completeCheckout:async()=>{},compensateCheckout:async()=>{}});
+  const error=await prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock").then(()=>undefined,error=>error);assert(isCompensatedCheckoutPreparation(error));assert.equal(isCompensatedCheckoutPreparation(JSON.parse(JSON.stringify(error))),false);assert.equal(isCompensatedCheckoutPreparation({cleanup_completed:true}),false);
+});
+
+test("another active Company colleague cannot take over the fundable actor envelope",async()=>{
+  const f=fixture();f.state.allowed=true;f.core.listBuyers=async(filters:Record<string,unknown>={})=>[{id:filters.customer_id==="employee_a"?"buyer_a":"buyer_other",company_id:"company_a",customer_id:String(filters.customer_id),active:true,role:"employee"}];
+  await assert.rejects(()=>withCheckoutActor({...checked,customer_id:"other_colleague"},f.container,()=>validateNativeCheckoutPurchase(f.container,f.cart)),/take over/i);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);assert.equal(f.calls.psp.length,0);
+});
+
+test("scoped native proxies of one module share the installed guard marker",async()=>{
+  const f=fixture(false);await f.install();const method=f.payment.createPaymentSession;const child=f.container.createScope();child.register({[Modules.PAYMENT]:asValue(new Proxy(f.payment,{}))});bootstrapCompanyPaymentAuthorization(child);assert.equal(f.payment.createPaymentSession,method);
+});
+
+test("native shallow module views retain a previously wrapped method without double claims",async()=>{
+  const f=fixture(false);await f.install();const method=f.payment.createPaymentSession;const child=f.container.createScope();const view={...f.payment};child.register({[Modules.PAYMENT]:asValue(view)});bootstrapCompanyPaymentAuthorization(child);assert.equal(view.createPaymentSession,method);
+});
+
+test("rounded native provider amount cannot exceed an exact raw financial authorization",async()=>{
+  const f=fixture();f.state.allowed=true;const exact="123456789012345678.91";Object.assign(f.cart,{total:Number(exact),raw_total:{value:exact,precision:20}});f.serverAttempt.snapshot=paymentCandidate(f.cart);f.serverAttempt.snapshot_fingerprint=paymentFingerprint(f.serverAttempt.snapshot);f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await f.install();await assert.rejects(()=>withCheckoutActor(checked,f.container,()=>f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:Number(exact),currency_code:"eur"})),/amount.*authorized cart/i);assert.equal(f.calls.psp.length,0);
+});
+
+test("same actor frozen-session client data bypasses ordinary edit denial, other mutations stay frozen",async()=>{
+  const f=fixture();f.state.allowed=true;f.core.extensions.register({id:"test.frozen",authorizeCompanyAction:async()=>{throw Error("approved candidate is frozen");}});
+  await guardCompanyCartMutation(f.container,{...checked,payment_session:{id:"payses_a"}});await assert.rejects(()=>guardCompanyCartMutation(f.container,{...checked}));
+});

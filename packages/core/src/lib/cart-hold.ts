@@ -1,3 +1,4 @@
+import { assertPaymentCartMutable,verifyPaymentAttempt } from "./company-payment-authorization";
 import { authorizeCompanyCartMutation } from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
@@ -82,7 +83,12 @@ export async function guardCompanyCartMutation(
     input.cart_id,
     input.customer_id,
   );
-  await authorizeCompanyCartMutation(scope, input);
+  const paymentAttempt=await assertPaymentCartMutable(scope,cart.id,input.payment_session?.id);
+  if(paymentAttempt && input.payment_session){
+    // Same-session client data completes an already admitted payment; it is
+    // not an ordinary cart.prepare edit of an approved candidate.
+    await verifyPaymentAttempt(scope,paymentAttempt,cart,input);
+  }else await authorizeCompanyCartMutation(scope, input);
   if (cart.completed_at)
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
@@ -113,8 +119,10 @@ export async function assertNativeCartMutable(
 ): Promise<void> {
   if (!cart?.id) return;
   const [binding] = await core(scope).listCartContexts({ cart_id: cart.id });
-  if (binding || cart.metadata?.b2b_context)
+  if (binding || cart.metadata?.b2b_context){
     await assertCartPurchasable(scope, cart.id);
+    await assertPaymentCartMutable(scope,cart.id);
+  }
 }
 
 /** True when native completion already produced an order for this Cart (replay). */
@@ -166,6 +174,7 @@ export async function holdCompanyCart(
       "Completed carts cannot be held",
       "cart_completed",
     );
+  await assertPaymentCartMutable(scope,hold.cart_id);
   // The module re-checks CartContext ownership and Company existence in its transaction.
   return await core(scope).holdCart(hold);
 }

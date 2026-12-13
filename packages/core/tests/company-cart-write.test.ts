@@ -24,6 +24,7 @@ function fixture(options: { state?: string; revoked?: boolean; country?: string;
     [Modules.CUSTOMER]: asValue({ retrieveCustomer: async () => customer }),
     [Modules.SALES_CHANNEL]: asValue({ retrieveSalesChannel: async () => ({ id: "channel", is_disabled: false }), listSalesChannels: async () => [{ id: "channel", is_disabled: false }] }),
     b2b_core: asValue({
+      listCheckoutAttempts: async () => [],
       retrieveCompany: async () => ({ id: "company", status: "active", currency_code: "eur" }),
       listBuyers: async () => options.revoked ? [] : [{ company_id: "company", customer_id: "customer", active: true }],
       listCartContexts: async () => [{ company_id: "company", cart_id: "cart" }], getCompanyGroupIds: async () => ["reseller"],

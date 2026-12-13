@@ -23,6 +23,7 @@ import {
   Buyer,
   CartContext,
   CartActivity,
+  CheckoutAttempt,
   CartHold,
   OrderContext,
   CompanyGroup,
@@ -191,6 +192,7 @@ export default class B2BCoreService extends MedusaService({
   Buyer,
   CartContext,
   CartActivity,
+  CheckoutAttempt,
   CartHold,
   OrderContext,
   CompanyGroup,
@@ -205,6 +207,82 @@ export default class B2BCoreService extends MedusaService({
   declare protected baseRepository_: {
     serialize: (value: any) => Promise<any>;
   };
+
+  /** A provider may be invoked once only. Ambiguous failures keep this claim. */
+  @InjectManager()
+  @InjectTransactionManager()
+  async claimCheckoutAttemptForProvider(id: string, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const claimed = await manager.execute<{ id: string }[]>(
+      "update b2b_checkout_attempt set state = 'provider_pending', provider_attempted_at = now(), updated_at = now() where id = ? and state = 'prepared' and deleted_at is null returning id", [id],
+    );
+    return claimed.length === 1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async claimCheckoutAttemptPreparation(id: string, previousToken: string, token: string, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set preparation_token = ?, updated_at = now() where id = ? and preparation_token = ? and state = 'preparing' and deleted_at is null returning id",[token,id,previousToken]);
+    return rows.length===1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async completeCheckoutAttemptCancellation(id: string, token: string, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set state = 'canceled', updated_at = now() where id = ? and preparation_token = ? and state = 'reconciliation_required' and provider_attempted_at is null and payment_session_id is null and order_id is null and deleted_at is null returning id",[id,token]);
+    return rows.length===1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async finishCheckoutAttemptPreparation(id: string, token: string, receipts: Record<string, unknown>, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set state = 'prepared', receipts = ?::jsonb, updated_at = now() where id = ? and preparation_token = ? and state = 'preparing' and deleted_at is null returning id",[JSON.stringify(receipts),id,token]);
+    return rows.length===1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async cancelCheckoutAttemptPreparation(id: string, token: string, reason: string, receipts: Record<string, unknown>, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set state = 'reconciliation_required', error = ?, receipts = ?::jsonb, updated_at = now() where id = ? and preparation_token = ? and state = 'preparing' and deleted_at is null returning id",[reason,JSON.stringify(receipts),id,token]);
+    return rows.length===1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async bindCheckoutAttemptOrder(id: string, orderId: string, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set order_id = ?, state = 'completing', updated_at = now() where id = ? and (order_id is null or order_id = ?) and state in ('session_bound','completing','reconciliation_required') and deleted_at is null returning id",[orderId,id,orderId]);
+    return rows.length===1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async markCheckoutAttemptReconciliation(id: string, reason: string, @MedusaContext() context: Context = {}): Promise<void> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    await manager.execute("update b2b_checkout_attempt set state = 'reconciliation_required', error = ?, updated_at = now() where id = ? and state <> 'committed' and deleted_at is null",[reason,id]);
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async bindCheckoutAttemptSession(id: string, sessionId: string, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const bound=await manager.execute<{id:string}[]>(
+      "update b2b_checkout_attempt set payment_session_id = ?, state = 'session_bound', updated_at = now() where id = ? and state in ('provider_pending', 'session_bound') and (payment_session_id is null or payment_session_id = ?) and deleted_at is null returning id",[sessionId,id,sessionId]);
+    if(bound.length===1)return true;
+    const completed=await manager.execute<{id:string}[]>("select id from b2b_checkout_attempt where id = ? and payment_session_id = ? and state = 'committed' and deleted_at is null",[id,sessionId]);
+    return completed.length===1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async markCheckoutAttemptAmbiguous(id: string, @MedusaContext() context: Context = {}): Promise<void> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    await manager.execute("update b2b_checkout_attempt set state = 'reconciliation_required', error = 'Provider creation outcome is ambiguous; authorization retained', updated_at = now() where id = ? and state <> 'committed' and deleted_at is null",[id]);
+  }
 
   @InjectManager()
   @EmitEvents()
@@ -1264,6 +1342,7 @@ export default class B2BCoreService extends MedusaService({
         Buyer,
         CartContext,
         CartActivity,
+  CheckoutAttempt,
         CartHold,
         OrderContext,
         CompanyGroup,

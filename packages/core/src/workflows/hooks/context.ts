@@ -1,7 +1,7 @@
+import { commitPaymentAttempt, retainPaymentAttempt, verifiedPaymentActor, initialPaymentHold } from "../../lib/company-payment-authorization";
 import { persistCartAction } from "../../lib/cart-action-audit";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { prepareSalesOrder, salesCapability } from "../../sales-scope";
-import { checkoutActor } from "../../lib/checkout-actor";
 import { StepResponse } from "@medusajs/framework/workflows-sdk";
 import {
   createCartWorkflow,
@@ -33,10 +33,11 @@ import {
 } from "../../lib/extension-runtime";
 import type { B2BCheckoutReceipts } from "../../extensions/types";
 
-type CheckoutHold = { receipts: B2BCheckoutReceipts; idempotency_key: string };
+type CheckoutHold = { receipts: B2BCheckoutReceipts; idempotency_key: string; payment_attempt_id?:string };
 /** Releases exactly the receipts obtained by this run (rollback of native checkout). */
 async function releaseCheckout(hold: CheckoutHold | undefined, container: any) {
   if (!hold) return;
+  if(hold.payment_attempt_id){await retainPaymentAttempt(container,hold.payment_attempt_id);return;}
   await extensionRegistry(container)?.compensateCheckout(
     hold.receipts,
     hold.idempotency_key,
@@ -116,7 +117,7 @@ completeCartWorkflow.hooks.validate(
       );
     }
     // Last step before native order writes: every validation above has passed.
-    if (!registry?.has("prepareCheckout"))
+    if (!registry?.has("prepareCheckout") && !await initialPaymentHold(container,await getCart(container,cart.id)))
       return new StepResponse<undefined, CheckoutHold>();
     const hold = await prepareNativeCheckout(
       container,
@@ -138,7 +139,7 @@ completeCartWorkflow.hooks.validate(
       return new StepResponse(undefined, { hold });
     }
     const company = await core(container).retrieveCompany(ctx.company_id);
-    const actor = checkoutActor(cart_id, ctx.company_id);
+    const actor = await verifiedPaymentActor(container,cart,ctx.company_id);
     const attached = await core(container).attachOrderContext({
       order_id,
       company_id: ctx.company_id,
@@ -196,9 +197,9 @@ async function commitCheckout(
   cart: Record<string, any>,
   orderId: string,
 ): Promise<CheckoutHold | undefined> {
-  if (!extensionRegistry(container)?.has("prepareCheckout")) return undefined;
   const hold = await prepareNativeCheckout(container, cart);
   if (!hold) return undefined;
+  if(hold.payment_attempt_id){await commitPaymentAttempt(container,hold.payment_attempt_id,orderId);return hold;}
   await extensionRegistry(container)!.completeCheckout(
     hold.receipts,
     orderId,
