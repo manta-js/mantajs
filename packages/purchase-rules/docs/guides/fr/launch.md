@@ -28,4 +28,4 @@ Après confirmation du registre seulement, utilisez la version npm correspondant
 
 [Installation](../../installation.md) · [API](../../api.md) · [Security](../../security.md) · [Compatibility](../../compatibility.md)
 
-Migration majeure : les anciennes règles produit deviennent des lots hérités appliqués séparément à chaque variante. Un lot de 2 accepte 2/4/6 ; aucun bundle. Les seuils de montant sont inchangés. [Migration depuis 1.x](../../migration-2.md).
+Migration majeure : les anciennes règles produit deviennent des lots hérités appliqués séparément à chaque variante. Un lot de 2 accepte 2/4/6 ; aucun bundle. Les valeurs des seuils et leur sélection sont conservées ; le contrôle couvre aussi le placement Buyer des offres acceptées, sans transfert des dérogations de panier au Draft. [Migration depuis 1.x](../../migration-2.md).

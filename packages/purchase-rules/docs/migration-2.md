@@ -16,3 +16,7 @@ Existing product rules keep their values and audited history. Their nullable `va
 Back up the rule and amount audit history before upgrading, apply native migrations, and qualify existing carts on disposable copies. A cart accepted by 1.x may now be refused on mutation or purchase validation. Recheck the affected variants and adjust quantities to their displayed lots. Qualify both storefronts, current/negotiated carts and the exact installed Core integration before promotion; historical tests or screenshots do not qualify the new contract.
 
 Order minimum amounts, currencies, merchandise basis after discounts excluding tax/shipping, and audited merchant cart amount exceptions are unchanged. Company credit remains a settlement. B2C remains unaffected.
+
+## Accepted offers
+
+The existing amount values, exact currency and targeted selection rules are preserved. Enforcement now also applies when a Company Buyer places an accepted negotiated offer through Core’s native Draft gateway. The agreement itself creates no Order. Both Buyer roles obey variant lots and the merchandise minimum at placement; no Cart waiver transfers to a Draft. Requalify accepted offers before rollout. Privileged merchant User manual Admin Draft/Order operations remain explicit and do not forge Buyer acceptance or autonomy.
