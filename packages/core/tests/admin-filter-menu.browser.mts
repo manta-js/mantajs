@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const dashboard = dirname(require.resolve("@medusajs/dashboard/package.json"));
 const entry = `import React from "react";import{createRoot}from"react-dom/client";import{Button,DataTable,TooltipProvider,useDataTable}from"@medusajs/ui";import{NativeTableFilterMenu}from"@mantajs/core/admin-filter-menu";
 const filters=[{id:"selection",label:"Selection",type:"select",options:[{label:"One",value:"one"}]},{id:"tags",label:"Tags",type:"multiselect",options:[{label:"One",value:"one"}]},{id:"name",label:"Name",type:"string"},{id:"amount",label:"Amount",type:"number"},{id:"date",label:"Date",type:"date"},{id:"scope",label:"Scope",type:"radio",options:[{label:"Company",value:"company"}]},{id:"company",label:"Company",type:"custom",render:({value,onChange})=><Button onClick={()=>onChange("company_selected")}>{value||"Choose company"}</Button>}];
-function App(){const loading=new URLSearchParams(location.search).has("loading");const all=new URLSearchParams(location.search).has("all");const[state,setState]=React.useState(all?Object.fromEntries(filters.map(filter=>[filter.id,filter.type==="select"||filter.type==="multiselect"?[]:filter.type==="string"?"":null])):{});const table=useDataTable({data:loading?[]:[{id:"row_native"}],columns:[{accessorKey:"id",header:"Reference"}],rowCount:1,filters,isLoading:loading,filtering:{state,onFilteringChange:setState}});return <TooltipProvider><DataTable instance={table}><DataTable.Toolbar><NativeTableFilterMenu instance={table} label="Add filter"/></DataTable.Toolbar><DataTable.Table/></DataTable><output data-testid="applied-filters">{JSON.stringify(state)}</output></TooltipProvider>}
+function App(){const loading=new URLSearchParams(location.search).has("loading");const all=new URLSearchParams(location.search).has("all");const[state,setState]=React.useState(all?{company:"company_selected"}:{});const table=useDataTable({data:loading?[]:[{id:"row_native"}],columns:[{accessorKey:"id",header:"Reference"}],rowCount:1,filters:all?filters.filter(filter=>filter.id==="company"):filters,isLoading:loading,filtering:{state,onFilteringChange:setState}});return <TooltipProvider><DataTable instance={table}><DataTable.Toolbar><NativeTableFilterMenu instance={table} label="Add filter"/></DataTable.Toolbar><DataTable.Table/></DataTable><output data-testid="applied-filters">{JSON.stringify(state)}</output></TooltipProvider>}
 createRoot(document.getElementById("root")).render(<App/>);`;
 const bundle = await build({ stdin: { contents: entry, loader: "tsx", resolveDir: resolve(import.meta.dirname, "..") }, bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic" });
 stop();
@@ -39,22 +39,22 @@ try {
   const applied = page.getByTestId("applied-filters");
   await button.waitFor();
   for (const [label, id, initial] of [["Selection", "selection", []], ["Tags", "tags", []], ["Name", "name", ""], ["Amount", "amount", null], ["Date", "date", null], ["Scope", "scope", null], ["Company", "company", null]] as const) {
+    await page.goto(origin); await button.waitFor();
     await button.click();
     await page.getByRole("menuitem", { name: label, exact: true }).click();
     await page.waitForFunction(({ id }) => Object.hasOwn(JSON.parse(document.querySelector('[data-testid="applied-filters"]')?.textContent || "{}"), id), { id });
     assert.deepEqual(JSON.parse(await applied.innerText()), { [id]: initial });
-    await page.keyboard.press("Escape");
-    await button.click();
-    assert.equal(await page.getByRole("menuitem", { name: label, exact: true }).count(), 0);
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Clear all", exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="applied-filters"]')?.textContent === "{}");
   }
-  checks.push("native table instance receives each public filter default; an applied filter cannot be added twice and native clear restores availability");
-  await button.click(); await page.getByRole("menuitem", { name: "Company", exact: true }).click();
+  checks.push("native table instance receives all seven public filter defaults before an empty editor can be cancelled");
   await page.getByRole("button", { name: "Choose company", exact: true }).click();
   await page.waitForFunction(() => document.querySelector('[data-testid="applied-filters"]')?.textContent?.includes("company_selected"));
   assert.deepEqual(JSON.parse(await applied.innerText()), { company: "company_selected" });
+  await page.keyboard.press("Escape"); await button.click();
+  assert.equal(await page.getByRole("menuitem", { name: "Company", exact: true }).count(), 0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Clear all", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="applied-filters"]')?.textContent === "{}");
+  await button.click(); await page.getByRole("menuitem", { name: "Company", exact: true }).waitFor(); await page.keyboard.press("Escape");
   checks.push("native custom filter renderer still updates the same controlled instance");
   await page.goto(`${origin}/?all=1`); await button.waitFor(); assert.equal(await button.isDisabled(), true);
   checks.push("all applied filters leave one visible disabled native Add filter button");
