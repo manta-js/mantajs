@@ -1,3 +1,4 @@
+import { assertPaymentCartMutable } from "./company-payment-authorization";
 import { authorizeCompanyCartMutation } from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
@@ -82,6 +83,7 @@ export async function guardCompanyCartMutation(
     input.cart_id,
     input.customer_id,
   );
+  await assertPaymentCartMutable(scope,cart.id,input.payment_session?.id);
   await authorizeCompanyCartMutation(scope, input);
   if (cart.completed_at)
     throw new MedusaError(
@@ -113,8 +115,10 @@ export async function assertNativeCartMutable(
 ): Promise<void> {
   if (!cart?.id) return;
   const [binding] = await core(scope).listCartContexts({ cart_id: cart.id });
-  if (binding || cart.metadata?.b2b_context)
+  if (binding || cart.metadata?.b2b_context){
     await assertCartPurchasable(scope, cart.id);
+    await assertPaymentCartMutable(scope,cart.id);
+  }
 }
 
 /** True when native completion already produced an order for this Cart (replay). */

@@ -1,3 +1,4 @@
+import { initialPaymentHold, verifiedPaymentActor } from "./company-payment-authorization";
 import { MedusaError } from "@medusajs/framework/utils";
 import { companyRole, assertRolePlacement } from "./company-roles";
 import { assertCheckoutCreditOwners } from "../extensions/checkout-credit-owner";
@@ -193,7 +194,9 @@ export function checkoutPrepareInput(
 export async function prepareNativeCheckout(
   scope: Scope,
   cart: Record<string, any>,
-): Promise<{ receipts: B2BCheckoutReceipts; idempotency_key: string } | undefined> {
+): Promise<{ receipts: B2BCheckoutReceipts; idempotency_key: string; payment_attempt_id?:string } | undefined> {
+  const durable = await initialPaymentHold(scope as MedusaContainer,cart);
+  if(durable)return durable;
   const registry = extensionRegistry(scope);
   if (!registry?.has("prepareCheckout")) return undefined;
   const input = checkoutPrepareInput(
@@ -294,7 +297,7 @@ async function nativeCheckoutPurchaseInput(
 ): Promise<B2BPurchaseInput> {
   const service = scope.resolve("b2b_core") as any;
   const [binding] = await service.listCartContexts({ cart_id: cart.id });
-  const actor = checkoutActor(cart.id, binding?.company_id);
+  const actor = binding ? await verifiedPaymentActor(scope as MedusaContainer,cart,binding.company_id) : checkoutActor(cart.id,binding?.company_id);
   if (actor) {
     await requireCompany(
       scope as MedusaContainer,

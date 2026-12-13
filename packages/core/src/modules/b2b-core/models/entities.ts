@@ -240,3 +240,25 @@ export const CartActivity = model.define("b2b_cart_activity", {
   occurred_at: model.dateTime(),
   details: model.json().nullable(),
 }).indexes([{ on: ["cart_id", "occurred_at"] }]);
+
+/** Server-only authorization for one immutable Company payment candidate. */
+export const CheckoutAttempt = model.define("b2b_checkout_attempt", {
+  id: model.id({prefix:"bcheckout"}).primaryKey(),
+  cart_id: model.text().index(),
+  company_id: model.text().index(),
+  actor_customer_id: model.text(),
+  buyer_id: model.text(),
+  placement_id: model.text(),
+  idempotency_key: model.text().unique(),
+  payment_collection_id: model.text().nullable(),
+  provider_id: model.text().nullable(),
+  payment_session_id: model.text().nullable().index(),
+  state: model.enum(["preparing","prepared","provider_pending","session_bound","reconciliation_required","completing","committed","canceled"]),
+  snapshot: model.json(),
+  snapshot_fingerprint: model.text(),
+  authority_fingerprint: model.text(),
+  receipts: model.json(),
+  order_id: model.text().nullable(),
+  provider_attempted_at: model.dateTime().nullable(),
+  error: model.text().nullable(),
+});

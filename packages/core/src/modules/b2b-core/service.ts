@@ -23,6 +23,7 @@ import {
   Buyer,
   CartContext,
   CartActivity,
+  CheckoutAttempt,
   CartHold,
   OrderContext,
   CompanyGroup,
@@ -191,6 +192,7 @@ export default class B2BCoreService extends MedusaService({
   Buyer,
   CartContext,
   CartActivity,
+  CheckoutAttempt,
   CartHold,
   OrderContext,
   CompanyGroup,
@@ -205,6 +207,17 @@ export default class B2BCoreService extends MedusaService({
   declare protected baseRepository_: {
     serialize: (value: any) => Promise<any>;
   };
+
+  /** A provider may be invoked once only. Ambiguous failures keep this claim. */
+  @InjectManager()
+  @InjectTransactionManager()
+  async claimCheckoutAttemptForProvider(id: string, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const claimed = await manager.execute<{ id: string }[]>(
+      "update b2b_checkout_attempt set state = 'provider_pending', provider_attempted_at = now(), updated_at = now() where id = ? and state = 'prepared' and deleted_at is null returning id", [id],
+    );
+    return claimed.length === 1;
+  }
 
   @InjectManager()
   @EmitEvents()
@@ -1264,6 +1277,7 @@ export default class B2BCoreService extends MedusaService({
         Buyer,
         CartContext,
         CartActivity,
+  CheckoutAttempt,
         CartHold,
         OrderContext,
         CompanyGroup,

@@ -6,7 +6,7 @@ import { ContainerRegistrationKeys, Modules, createMedusaContainer } from "@medu
 import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
 import { B2BExtensionRegistry } from "../src/extensions";
 import { withCheckoutActor } from "../src/lib/checkout-actor";
-import { checkoutCartFingerprint } from "../src/lib/checkout-invocation";
+import { paymentCandidate,paymentFingerprint } from "../src/lib/company-payment-snapshot";
 import { validateNativeCheckoutPurchase } from "../src/lib/extension-runtime";
 
 const checked = {company_id:"company_a",cart_id:"cart_a",customer_id:"employee_a"};
@@ -14,7 +14,7 @@ function fixture(company = true) {
   const calls = {psp: [] as unknown[], validate: [] as any[]};
   const cart = {id:"cart_a",customer_id:"historical_admin",currency_code:"eur",total:100,items:[],metadata:{},payment_collection:{id:"pc_a",payment_sessions:[{id:"payses_a",provider_id:"pp_mock",status:"pending"}]}};
   const registry = new B2BExtensionRegistry().register({id:"test.policy",authorizeEmployeePlacement:async()=>false,validatePurchase:async input=>{calls.validate.push(input);}});
-  const serverAttempt = {id:"attempt_a",state:"session_bound",cart_id:cart.id,company_id:"company_a",actor_customer_id:"employee_a",payment_collection_id:"pc_a",payment_session_id:"payses_a",provider_id:"pp_mock",idempotency_key:"manta-checkout:cart_a:placement_a",checked,snapshot:cart,snapshot_fingerprint:checkoutCartFingerprint(cart),receipts:{}};
+  const serverAttempt: import("../src/lib/company-payment-authorization").PaymentAttempt = {placement_id:"placement_a",buyer_id:"buyer_a",order_id:null,provider_attempted_at:null,id:"attempt_a",state:"session_bound",cart_id:cart.id,company_id:"company_a",actor_customer_id:"employee_a",payment_collection_id:"pc_a",payment_session_id:"payses_a",provider_id:"pp_mock",idempotency_key:"manta-checkout:cart_a:placement_a",snapshot:paymentCandidate(cart),snapshot_fingerprint:paymentFingerprint(paymentCandidate(cart)),authority_fingerprint:paymentFingerprint({customer_id:"employee_a",buyer_id:"buyer_a",role:"employee",active:true,company_id:"company_a",status:"active",currency_code:"eur"}),receipts:{}};
   const core = {
     extensions:registry,
     retrieveCompany:async()=>({id:"company_a",status:"active",currency_code:"eur"}),
