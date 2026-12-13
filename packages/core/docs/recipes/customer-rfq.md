@@ -1,5 +1,8 @@
 # Customer RFQ: Cart transfer, negotiation, acceptance and replay
 
+This recipe exercises the compatible combined `/confirm` action with a Company Admin. Core 1.2 additionally provides a separate `/accept` commercial agreement that creates no Order, stock reservation or payment. An Employee uses the separate acceptance and authorized placement journey; the optional Approvals plugin supplies monthly thresholds and decisions. See the installed Core `docs/negotiation/acceptance.en.md` and `acceptance.fr.md`.
+
+
 The verification tool is maintained as TypeScript source (`negotiation.mts`). Building the package emits the `negotiation.mjs` executable used by the commands below; no example application or template is included.
 
 This recipe uses `@mantajs/core@1.2.0` and `@mantajs/quotation@1.0.1` on Medusa 2.23.1 / Node 24. From the built package, copy `negotiation.mjs` beside this document (TypeScript source: [negotiation.mts](negotiation.mts)); it uses Node built-ins and requires no Manta source checkout.

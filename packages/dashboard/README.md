@@ -1,4 +1,4 @@
-> Local candidate: `@mantajs/dashboard@1.0.6`, not published. This candidate groups B2B settings and optional Approvals navigation while preserving native permission guards and stylesheet selection. The [1.0.4 distribution identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json) and documentation release manifests identify the previously published runtime, not this candidate. No npm availability or new release qualification is implied.
+> Local candidate: `@mantajs/dashboard@1.0.6`, not published. This candidate groups B2B settings and optional Approvals navigation while preserving native permission guards and stylesheet selection. The [1.0.4 distribution identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json) identifies the earlier published runtime. This candidate’s own release manifest identifies its separate source and documentation; public availability still requires verification. No npm availability or new release qualification is implied.
 
 # Manta Dashboard 1.0.6 — local candidate
 
