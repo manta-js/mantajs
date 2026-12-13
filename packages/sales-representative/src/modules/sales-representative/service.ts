@@ -91,7 +91,7 @@ export default class SalesRepresentativeService extends MedusaService({SalesAssi
     const bindings = q.trim() ? [`%${q.trim()}%`] : [];
     const list = await rows(context, `select u.id user_id,u.first_name,u.last_name from "user" u where u.deleted_at is null${search} order by u.first_name,u.last_name,u.id limit ? offset ?`,[...bindings,limit,offset]);
     const [count] = await rows(context, `select count(*)::int count from "user" u where u.deleted_at is null${search}`,bindings);
-    return {sales_representatives:list.map(row=>({...row,id:row.user_id,name:[row.first_name,row.last_name].filter(Boolean).join(" ") || row.user_id})),count:count.count,limit,offset};
+    return {sales_representatives:list.map((row: {user_id: string; first_name: string | null; last_name: string | null})=>({...row,id:row.user_id,name:[row.first_name,row.last_name].filter(Boolean).join(" ") || row.user_id})),count:count.count,limit,offset};
   }
 
   @InjectManager()
