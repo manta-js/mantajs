@@ -66,16 +66,16 @@ export default async function({container}:any){
   assert(await svc.bindCheckoutAttemptOrder(crashAttempt.id,crashOrder.id));await svc.updateBuyers({id:buyer.id,role:"admin"});
   await processPaymentWorkflow(container).run({input:{action:PaymentActions.SUCCESSFUL,data:{session_id:crashSession.id,amount:100}}});
   const [recovered]=await svc.listCheckoutAttempts({id:crashAttempt.id});assert.equal(recovered.state,"committed");assert.equal(recovered.order_id,crashOrder.id);assert.equal(prepared,2);assert.equal(compensated,0);assert.equal(committed.length,2);record("native_crash_checkpoint_after_Order_before_receipt_commit_recovers_original_authorization");
-  const reviewedCart=await carts.createCarts({currency_code:"eur",region_id:region.id,customer_id:customers[0].id,email:"checkout@example.test",shipping_address:{phone:"0102030405",country_code:"fr"},items:[{title:"Reviewed amount",quantity:1,unit_price:100,requires_shipping:false}]});
+  const reviewChannel=await container.resolve(Modules.SALES_CHANNEL).createSalesChannels({name:`Review ${key}`});
+  const reviewedCart=await carts.createCarts({currency_code:"eur",region_id:region.id,sales_channel_id:reviewChannel.id,customer_id:customers[0].id,email:"checkout@example.test",shipping_address:{phone:"0102030405",country_code:"fr"},items:[{title:"Reviewed amount",quantity:1,unit_price:100,requires_shipping:false}]});
+  await carts.addShippingMethods(reviewedCart.id,[{name:"Previously available delivery",amount:10,shipping_option_id:"so_factory_removed"}]);
   await svc.attachCartContext({company_id:company.id,cart_id:reviewedCart.id,customer_id:customers[0].id,origin:"store"});
   const beforeReview=await getCart(container,reviewedCart.id);const preparationCount=prepared;
   await assert.rejects(()=>createCompanyCartPaymentWorkflow(container).run({input:{...checked,cart_id:reviewedCart.id,provider_id:"pp_system_default",expected_cart_updated_at:"2000-01-01T00:00:00.000Z"}}));
   assert.equal((await svc.listCheckoutAttempts({cart_id:reviewedCart.id})).length,0);assert.equal(prepared,preparationCount);record("foreign_review_revision_refuses_before_refresh_receipt_or_provider");
-  const tax=container.resolve(Modules.TAX);const originalTax=tax.getTaxLines;let refreshChanged=false;
-  tax.getTaxLines=async function(...args:any[]){if(!refreshChanged){refreshChanged=true;await carts.updateLineItems({id:beforeReview.items[0].id,unit_price:101});}return originalTax.apply(this,args);};
-  try{await assert.rejects(()=>createCompanyCartPaymentWorkflow(container).run({input:{...checked,cart_id:reviewedCart.id,provider_id:"pp_system_default",expected_cart_updated_at:new Date(beforeReview.updated_at).toISOString()}}));}
-  finally{tax.getTaxLines=originalTax;}
-  assert(refreshChanged,"Native tax refresh must exercise the changed financial candidate");assert.equal((await svc.listCheckoutAttempts({cart_id:reviewedCart.id})).length,0);assert.equal(prepared,preparationCount);record("native_refresh_financial_drift_refuses_before_receipt_or_provider");
+  assert(MathBN.eq(beforeReview.shipping_total,10));
+  await assert.rejects(()=>createCompanyCartPaymentWorkflow(container).run({input:{...checked,cart_id:reviewedCart.id,provider_id:"pp_system_default",expected_cart_updated_at:new Date(beforeReview.updated_at).toISOString()}}),(error:{code?:string})=>error.code==="checkout_review_changed");
+  assert.equal((await svc.listCheckoutAttempts({cart_id:reviewedCart.id})).length,0);assert.equal(prepared,preparationCount);record("native_refresh_unavailable_delivery_financial_drift_refuses_before_receipt_or_provider");
   // Historical Company Bank order deliberately has no Core attempt. Its native
   // session is created before seeding the historical Company association.
   await container.resolve(ContainerRegistrationKeys.LINK).create({[Modules.REGION]:{region_id:region.id},[Modules.PAYMENT]:{payment_provider_id:"pp_bank-transfer_qa"}});
