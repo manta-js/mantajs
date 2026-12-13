@@ -82,3 +82,51 @@ test("large native amounts remain decimal strings instead of scientific notation
  await createApprovalsExtension().prepareCheckout!(input,f.context);
  assert.equal(f.candidate().amount,"1000000000000000000000000.3");
 });
+
+/** A normal approved Employee checkout already owns its durable native session
+ * and held Approval receipt before Medusa marks the Cart complete internally. */
+async function approvedPaymentFixture() {
+ const f=fixture();
+ const extension=createApprovalsExtension();
+ const registry=new B2BExtensionRegistry();registry.register(extension);f.services.b2b_core.extensions=registry;
+ f.services.approval.listApprovals=async()=>[{id:"approved-request"}];
+ f.cart.metadata.b2b_placement="placement";
+ f.cart.payment_collection={id:"collection",amount:"0.1",raw_amount:{value:"0.1",precision:20},currency_code:"eur",payment_sessions:[{id:"session"}]};
+ await extension.prepareCheckout!(input,f.context);
+ const original=f.candidate();
+ const reservation={id:"receipt",budget_id:"budget",data:{id:"receipt",budget_id:"budget",generation:1,status:"held",cart_id:"cart",idempotency_key:"approvals:attempt",snapshot_hash:original.snapshot_hash,approval_id:"approved-request"}};
+ f.services.approval.retrieveApprovalReservation=async(id:string)=>{assert.equal(id,"receipt");return reservation;};
+ let currentPolicy=true;
+ f.services.approval.canPlace=async(candidate:any)=>currentPolicy && candidate.snapshot_hash===original.snapshot_hash && candidate.approval_id==="approved-request" && reservation.data.status==="held";
+ const {paymentCandidate,paymentFingerprint}=await import("../../core/src/lib/company-payment-snapshot");
+ const attempt:any={id:"attempt",cart_id:"cart",company_id:"A",actor_customer_id:"customer",buyer_id:"buyer",placement_id:"placement",idempotency_key:"attempt",payment_collection_id:"collection",provider_id:"pp_system_default",payment_session_id:"session",state:"session_bound",receipts:{"mantajs.approvals":{id:"receipt",budget_id:"budget",generation:1}},snapshot_fingerprint:paymentFingerprint(paymentCandidate(f.cart)),authority_fingerprint:paymentFingerprint({customer_id:"customer",buyer_id:"buyer",role:"employee",active:true,company_id:"A",status:"active",currency_code:"eur"})};
+ f.services.b2b_core.listCheckoutAttempts=async()=>[attempt];
+ f.services.b2b_core.markCheckoutAttemptReconciliation=async()=>{attempt.state="reconciliation_required";};
+ return {...f,extension,attempt,reservation,original,refusePolicy:()=>{currentPolicy=false;}};
+}
+test("approved Employee native session revalidation survives Medusa's pre-authorization completed_at marker",async()=>{
+ const f=await approvedPaymentFixture();
+ assert.equal(await f.extension.authorizeEmployeePlacement(input,f.context),true);
+ // Medusa2.23.1 complete-cart updates completed_at before authorizePaymentSession.
+ f.cart.completed_at=new Date().toISOString();
+ assert.equal(await f.extension.authorizeEmployeePlacement(input,f.context),true);
+ assert.equal(f.attempt.state,"session_bound");
+ assert.equal(f.reservation.data.generation,1);
+ assert.equal(f.reservation.data.snapshot_hash,f.original.snapshot_hash);
+});
+test("a completed Cart still refuses a new preparation or approval request even with an existing receipt",async()=>{
+ const f=await approvedPaymentFixture();f.cart.completed_at=new Date().toISOString();
+ await assert.rejects(async()=>f.extension.prepareCheckout!({...input,idempotency_key:"new-placement"},f.context));
+ await assert.rejects(async()=>requestCandidate({scope:f.context.container,params:{company_id:"A"},auth_context:{actor_type:"customer",actor_id:"customer"}} as unknown as Parameters<typeof requestCandidate>[0],"cart"));
+});
+test("completed Cart revalidation still requires the initial live receipt and current approval policy",async()=>{
+ for(const change of ["session","receipt","generation","commercial","policy"] as const){
+  const f=await approvedPaymentFixture();f.cart.completed_at=new Date().toISOString();
+  if(change==="session")f.attempt.payment_session_id="other-session";
+  if(change==="receipt")f.attempt.receipts={};
+  if(change==="generation")f.reservation.data.generation++;
+  if(change==="commercial")f.cart.items[0].quantity++;
+  if(change==="policy")f.refusePolicy();
+  assert.equal(await f.extension.authorizeEmployeePlacement(input,f.context),false,change);
+ }
+});

@@ -7,7 +7,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import type { B2BExtension, B2BExtensionContext, B2BPurchaseInput, B2BCompanyActionInput } from "@mantajs/core/extensions";
 import { MedusaError } from "@medusajs/framework/utils";
 import type ApprovalModuleService from "./modules/approval/service";
-import { resolveApprovalPlacement } from "./lib/native-placement";
+import { resolveApprovalPlacement, resolveApprovalPlacementForRevalidation } from "./lib/native-placement";
 export { nativeApprovalPlacementResolver, resolveApprovalPlacement } from "./lib/native-placement";
 import type { Actor, Placement, Receipt } from "./lib/types";
 export type { Actor, Placement, Receipt } from "./lib/types";
@@ -32,10 +32,10 @@ export type ApprovalsExtension=B2BExtension & DraftPlacementExtension & {authori
 /** Native Company cart resolver by default; applications can override the server adapter. */
 export function createApprovalsExtension(options:{resolvePlacement?:ApprovalPlacementResolver;resolveDraftPlacement?:DraftApprovalPlacementResolver;isEnabled?:(context:B2BExtensionContext)=>boolean|Promise<boolean>} = {}):ApprovalsExtension {
  const enabled=async(context:B2BExtensionContext)=>options.isEnabled?await options.isEnabled(context):true;
- const placement=async(input:B2BPurchaseInput,context:B2BExtensionContext,idempotency_key:string):Promise<Placement>=>{
+ const placement=async(input:B2BPurchaseInput,context:B2BExtensionContext,idempotency_key:string,revalidation=false):Promise<Placement>=>{
   if(!input.company_id || input.actor.type!=="customer" || !input.actor.id || input.operation!=="cart.complete" || !input.cart_id)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Qualified Company cart checkout required");
   const actor=await resolveApprovalActor(context.container,input.company_id,input.actor.id);
-  const candidate=await (options.resolvePlacement ?? resolveApprovalPlacement)(input,context);
+  const candidate=await (options.resolvePlacement ?? (revalidation?resolveApprovalPlacementForRevalidation:resolveApprovalPlacement))(input,context);
   if(candidate.cart_id!==input.cart_id || candidate.currency_code!==input.currency_code)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Approval candidate scope mismatch");
   return {...candidate,...actor,snapshot_hash:approvalSnapshotHash(candidate.snapshot),idempotency_key};
  };
@@ -46,7 +46,7 @@ export function createApprovalsExtension(options:{resolvePlacement?:ApprovalPlac
   },
   authorizeEmployeePlacement:async(input,context)=>{
    if(!(await enabled(context)))return false;
-   try {const candidate=await placement(input,context,`manta-checkout:${input.cart_id}:placement`);return approvalService(context.container).canPlace(candidate);}catch{return false;}
+   try {const candidate=await placement(input,context,`manta-checkout:${input.cart_id}:placement`,true);return approvalService(context.container).canPlace(candidate);}catch{return false;}
   },
   validatePurchase:async(input,context)=>{
    if(input.operation==="cart.items.update" && input.cart_id)await approvalService(context.container).assertCartMutable(input.cart_id);

@@ -1,5 +1,7 @@
 import { MathBN, MedusaError, ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { requireCart, cartFields } from "@mantajs/core/lib/context";
+import { paymentAttemptForCart } from "@mantajs/core/lib/company-payment-authorization";
+import type { Actor, Receipt, Reservation } from "./types";
 import { approvalService, resolveApprovalActor, type ApprovalPlacementResolver } from "../extensions";
 import { amount } from "./flow";
 
@@ -14,7 +16,7 @@ const addressFields = ["first_name", "last_name", "company", "address_1", "addre
 /** Resolve the same Company cart for request submission and native checkout.
  * Financing is excluded: autonomy covers discounted, taxed, shipped purchase value.
  */
-export const nativeApprovalPlacementResolver: ApprovalPlacementResolver = async (input, context) => {
+async function nativePlacement(input: Parameters<ApprovalPlacementResolver>[0], context: Parameters<ApprovalPlacementResolver>[1], revalidation = false): ReturnType<ApprovalPlacementResolver> {
   if (!input.cart_id || !input.company_id || input.actor.type !== "customer" || !input.actor.id || input.operation !== "cart.complete") {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Authenticated Company cart required");
   }
@@ -37,7 +39,10 @@ export const nativeApprovalPlacementResolver: ApprovalPlacementResolver = async 
   }
 
 
-  if (!cart || cart.id !== input.cart_id || cart.completed_at || !/^[a-z]{3}$/.test(cart.currency_code)) {
+  if (!cart || cart.id !== input.cart_id || !/^[a-z]{3}$/.test(cart.currency_code)) {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Active native cart required");
+  }
+  if (cart.completed_at && (!revalidation || !await initialHeldNativeCompletion(cart, actor, context))) {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Active native cart required");
   }
   if (input.currency_code && input.currency_code !== cart.currency_code) {
@@ -83,12 +88,42 @@ export const nativeApprovalPlacementResolver: ApprovalPlacementResolver = async 
     cart_id: cart.id, currency_code: cart.currency_code, amount: purchaseTotal,
     snapshot, ...(approved ? { approval_id: approved.id } : {}),
   };
-};
+}
+
+/** Medusa marks its Cart complete before authorizing payment. Only read-only
+ * policy revalidation may cross that intermediate marker, using the original
+ * verified session and the still-held exact receipt. No new hold is issued. */
+async function initialHeldNativeCompletion(cart: Record<string, unknown>, actor: Actor, context: Parameters<ApprovalPlacementResolver>[1]) {
+  const attempt = await paymentAttemptForCart(context.container, cart);
+  if (!attempt || !["session_bound", "completing"].includes(attempt.state) ||
+      attempt.company_id !== actor.company_id || attempt.actor_customer_id !== actor.customer_id || attempt.buyer_id !== actor.buyer_id) return false;
+  const sessions = (cart.payment_collection as { payment_sessions?: { id?: unknown }[] } | undefined)?.payment_sessions;
+  if (!Array.isArray(sessions) || !sessions.some(session => session.id === attempt.payment_session_id)) return false;
+  const receipt = attempt.receipts["mantajs.approvals"] as Partial<Receipt> | undefined;
+  if (!receipt || typeof receipt.id !== "string" || typeof receipt.budget_id !== "string" || (!Number.isInteger(receipt.generation) || Number(receipt.generation) < 1)) return false;
+  const row = await approvalService(context.container).retrieveApprovalReservation(receipt.id);
+  const reservation = row.data as Partial<Reservation>;
+  return reservation.id === receipt.id && row.budget_id === receipt.budget_id && reservation.budget_id === receipt.budget_id &&
+    reservation.generation === receipt.generation && reservation.status === "held" && reservation.cart_id === cart.id &&
+    reservation.idempotency_key === `approvals:${attempt.idempotency_key}`;
+}
+
+/** Fresh requests and preparations always require an active native Cart. */
+export const nativeApprovalPlacementResolver: ApprovalPlacementResolver = (input, context) => nativePlacement(input, context);
 
 /** An application override applies to both Store submission and checkout. */
 export const resolveApprovalPlacement: ApprovalPlacementResolver = (input, context) => {
   const resolver = context.container.hasRegistration("approvalPlacementResolver")
     ? context.container.resolve<ApprovalPlacementResolver>("approvalPlacementResolver")
     : nativeApprovalPlacementResolver;
+  return resolver(input, context);
+};
+
+/** Internal read-only Employee policy hook. HTTP commands use the active-Cart
+ * resolver above, even when a prior payment receipt still exists. */
+export const resolveApprovalPlacementForRevalidation: ApprovalPlacementResolver = (input, context) => {
+  const resolver = context.container.hasRegistration("approvalPlacementResolver")
+    ? context.container.resolve<ApprovalPlacementResolver>("approvalPlacementResolver")
+    : (value: Parameters<ApprovalPlacementResolver>[0], scoped: Parameters<ApprovalPlacementResolver>[1]) => nativePlacement(value, scoped, true);
   return resolver(input, context);
 };
