@@ -1,6 +1,6 @@
 # @mantajs/approvals
 
-Company Employee monthly purchase autonomy and one-use Company Admin approvals for Medusa2.23.1/Core^1.2.0.
+Shared Cart/negotiated-native-Draft Company Employee monthly purchase autonomy and one-use Company Admin approvals for Medusa2.23.1/Core^1.2.0.
 
 - [English functional and operations guide](docs/guide.en.md)
 - [Guide fonctionnel et exploitation français](docs/guide.fr.md)

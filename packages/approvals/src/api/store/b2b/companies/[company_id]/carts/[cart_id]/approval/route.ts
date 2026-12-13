@@ -35,7 +35,7 @@ export async function GET(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
    : summary;
  }
  res.json({
-  role:actor.role,buyer_id:actor.buyer_id,can_place,approval_required:actor.role==="employee" && !can_place,
+  resource_reference:{type:"cart",id:cart_id},cart_id,role:actor.role,buyer_id:actor.buyer_id,can_place,approval_required:actor.role==="employee" && !can_place,
   currency_code:resolved.currency_code,amount:resolved.amount,period:budget.period,
   limit:actor.role==="admin"?null:budget.limit,committed:budget.committed,reserved:budget.reserved,
   remaining:actor.role==="admin"?null:budget.remaining,request,

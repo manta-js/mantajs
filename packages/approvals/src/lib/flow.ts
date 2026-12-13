@@ -1,15 +1,17 @@
+import {resourceReference,resourceFields,sameResource,resourceReservation,resourceApproval} from "./resources";
 import { createHash } from "node:crypto";
 import type { ApprovalPort, Actor, Placement, Receipt, Approval, Budget, Policy, Reservation } from "./types";
 export const periodOf = (now:Date) => new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString();
 export function amount(value:string):bigint {if(typeof value!=="string" || !/^(0|[1-9][0-9]{0,27})(\.[0-9]{1,20})?$/.test(value))throw new Error("Invalid exact amount");const [a,b=""]=value.split(".");return BigInt(a)*10n**20n+BigInt(b.padEnd(20,"0"));}
 export function decimal(value:bigint):string {const s=value<0n?-value:value;const whole=s/10n**20n;const frac=(s%10n**20n).toString().padStart(20,"0").replace(/0+$/,"");return `${value<0n?"-":""}${whole}${frac?"."+frac:""}`;}
 function scope(input:Placement,policy:Policy,budget:Budget) {
- if(!["admin","employee"].includes(input.role) || !/^[a-z]{3}$/.test(input.currency_code) || !input.snapshot_hash || !input.idempotency_key || !input.cart_id || !input.customer_id) throw new Error("Invalid placement");
+ if(!["admin","employee"].includes(input.role) || !/^[a-z]{3}$/.test(input.currency_code) || !input.snapshot_hash || !input.idempotency_key || !input.customer_id) throw new Error("Invalid placement");
+ resourceReference(input);
  for(const field of ["company_id","buyer_id","currency_code"] as const) if(input[field]!==policy[field] || input[field]!==budget[field]) throw new Error("Company budget scope mismatch");
  amount(input.amount);amount(policy.limit);amount(budget.committed);amount(budget.reserved);
 }
 function matches(input:Placement,approval:Approval,policy:Policy,budget:Budget) {
- return approval.company_id===input.company_id && approval.buyer_id===input.buyer_id && approval.customer_id===input.customer_id && approval.cart_id===input.cart_id && approval.currency_code===input.currency_code && amount(approval.amount)===amount(input.amount) && approval.snapshot_hash===input.snapshot_hash && approval.period===budget.period && approval.policy_version===policy.version && approval.type==="admin";
+ return approval.company_id===input.company_id && approval.buyer_id===input.buyer_id && approval.customer_id===input.customer_id && sameResource(approval,input) && approval.currency_code===input.currency_code && amount(approval.amount)===amount(input.amount) && approval.snapshot_hash===input.snapshot_hash && approval.period===budget.period && approval.policy_version===policy.version && approval.type==="admin";
 }
 function assertReceipt(reservation:Reservation|undefined,receipt:Receipt):asserts reservation is Reservation {
  if(!reservation || reservation.budget_id!==receipt.budget_id || reservation.generation!==receipt.generation) throw new Error("Stale reservation receipt");
@@ -18,20 +20,20 @@ export async function preparePlacement(port:ApprovalPort,input:Placement):Promis
  if(input.role==="admin") return null;
  const policy=await port.policy(),budget=await port.budget();scope(input,policy,budget);
  const previous=await port.reservation(input.idempotency_key);
- if(previous && (previous.cart_id!==input.cart_id || (previous.status!=="released" && previous.budget_id!==budget.id) || previous.snapshot_hash!==input.snapshot_hash || amount(previous.amount)!==amount(input.amount) || previous.approval_id!==(input.approval_id??null))) throw new Error("Placement key conflict");
- const cartHold=await port.cartReservation(input.cart_id);
- if(cartHold && cartHold.id!==previous?.id)throw new Error("Cart already reserved or consumed by another placement");
+ if(previous && (!sameResource(previous,input) || (previous.status!=="released" && previous.budget_id!==budget.id) || previous.snapshot_hash!==input.snapshot_hash || amount(previous.amount)!==amount(input.amount) || previous.approval_id!==(input.approval_id??null))) throw new Error("Placement key conflict");
+ const cartHold=await resourceReservation(port,input);
+ if(cartHold && cartHold.id!==previous?.id)throw new Error("Resource already reserved or consumed by another placement");
  if(previous && previous.status!=="released") {if(previous.policy_version!==policy.version)throw new Error("Reservation policy changed; reconcile the original checkout");return {id:previous.id,generation:previous.generation,budget_id:budget.id};}
  const approval=await permitted(port,input,policy,budget,previous);
- const reservation:Reservation={id:previous?.id??port.id(),budget_id:budget.id,cart_id:input.cart_id,policy_version:policy.version,idempotency_key:input.idempotency_key,generation:(previous?.generation??0)+1,amount:decimal(amount(input.amount)),snapshot_hash:input.snapshot_hash,approval_id:input.approval_id??null,status:"held",order_id:null};
+ const reservation:Reservation={id:previous?.id??port.id(),budget_id:budget.id,...resourceFields(input),policy_version:policy.version,idempotency_key:input.idempotency_key,generation:(previous?.generation??0)+1,amount:decimal(amount(input.amount)),snapshot_hash:input.snapshot_hash,approval_id:input.approval_id??null,status:"held",order_id:null};
  await port.saveBudget({...budget,reserved:decimal(amount(budget.reserved)+amount(reservation.amount))});
  await port.saveReservation(reservation);
  if(approval) await port.saveApproval({...approval,reservation_id:reservation.id});
  return {id:reservation.id,generation:reservation.generation,budget_id:budget.id};
 }
 async function permitted(port:ApprovalPort,input:Placement,policy:Policy,budget:Budget,previous?:Reservation):Promise<Approval|undefined> {
- const active=await port.cartApproval(input.cart_id);
- if(active && (active.status==="pending" || active.id!==input.approval_id))throw new Error("Cart awaiting approval or explicit approved request");
+ const active=await resourceApproval(port,input);
+ if(active && (active.status==="pending" || active.id!==input.approval_id))throw new Error("Resource awaiting approval or explicit approved request");
  if(input.approval_id) {
   const approval=await port.approval(input.approval_id);
   if(!approval || approval.status!=="approved" || !matches(input,approval,policy,budget) || approval.consumed_order_id || (approval.reservation_id && approval.reservation_id!==previous?.id)) throw new Error("Approval unavailable for this candidate");
@@ -42,12 +44,12 @@ async function permitted(port:ApprovalPort,input:Placement,policy:Policy,budget:
 export async function canPlace(port:ApprovalPort,input:Placement):Promise<boolean> {
  if(input.role==="admin")return true;
  try {const policy=await port.policy(),budget=await port.budget();scope(input,policy,budget);
- const cartHold=await port.cartReservation(input.cart_id);
+ const cartHold=await resourceReservation(port,input);
  const previous=await port.reservation(input.idempotency_key)??cartHold??await port.reservationForSnapshot(input.snapshot_hash);
  if(cartHold && (cartHold.status==="committed" || cartHold.id!==previous?.id))return false;
- const active=await port.cartApproval(input.cart_id);
+ const active=await resourceApproval(port,input);
  if(active && (active.status==="pending" || active.id!==input.approval_id))return false;
- if(previous && previous.status!=="released")return previous.status==="held" && previous.cart_id===input.cart_id && previous.policy_version===policy.version && previous.budget_id===budget.id && previous.snapshot_hash===input.snapshot_hash && amount(previous.amount)===amount(input.amount) && previous.approval_id===(input.approval_id??null);
+ if(previous && previous.status!=="released")return previous.status==="held" && sameResource(previous,input) && previous.policy_version===policy.version && previous.budget_id===budget.id && previous.snapshot_hash===input.snapshot_hash && amount(previous.amount)===amount(input.amount) && previous.approval_id===(input.approval_id??null);
  await permitted(port,input,policy,budget,previous);return true;}catch{return false;}
 }
 export async function completePlacement(port:ApprovalPort,receipt:Receipt,order_id:string):Promise<void> {
@@ -76,18 +78,20 @@ export async function compensatePlacement(port:ApprovalPort,receipt:Receipt):Pro
 export async function requestApproval(port:ApprovalPort,input:Placement):Promise<Approval> {
  const policy=await port.policy(),budget=await port.budget();scope(input,policy,budget);
  if(input.role!=="employee")throw new Error("Company Admin buys without approval");
- const id=`appr_${createHash("sha256").update(JSON.stringify([input.company_id,input.buyer_id,input.cart_id,input.snapshot_hash,decimal(amount(input.amount)),input.currency_code,budget.period,policy.version])).digest("hex").slice(0,32)}`;
- const active=await port.cartApproval(input.cart_id);
+ const reference=resourceReference(input);
+ const identity=reference.type==="cart"?reference.id:[reference.type,reference.id,input.resource_revision,input.proposition_id,input.acceptance_id];
+ const id=`appr_${createHash("sha256").update(JSON.stringify([input.company_id,input.buyer_id,identity,input.snapshot_hash,decimal(amount(input.amount)),input.currency_code,budget.period,policy.version])).digest("hex").slice(0,32)}`;
+ const active=await resourceApproval(port,input);
  if(active) {
   if(matches(input,active,policy,budget))return active;
   throw new Error("Invalidate the active approval before requesting a changed candidate");
  }
- if(await port.cartReservation(input.cart_id))throw new Error("Cart already reserved or consumed; reconcile its checkout first");
+ if(await resourceReservation(port,input))throw new Error("Resource already reserved or consumed; reconcile its checkout first");
  const existing=await port.approval(id);
- if(existing?.consumed_order_id)throw new Error("Cart approval already consumed");
+ if(existing?.consumed_order_id)throw new Error("Resource approval already consumed");
  const requestId=existing?`appr_${createHash("sha256").update(JSON.stringify([id,port.id()])).digest("hex").slice(0,32)}`:id;
- const approval:Approval={id:requestId,company_id:input.company_id,buyer_id:input.buyer_id,customer_id:input.customer_id,cart_id:input.cart_id,currency_code:input.currency_code,amount:decimal(amount(input.amount)),snapshot:input.snapshot,snapshot_hash:input.snapshot_hash,period:budget.period,policy_version:policy.version,policy_limit:decimal(amount(policy.limit)),status:"pending",type:"admin",handled_by:null,handled_at:null,invalidated_by:null,invalidated_at:null,reservation_id:null,consumed_order_id:null};
- await port.saveApproval(approval);await port.outbox({id:`${requestId}:pending`,event:"approval.pending",approval_id:requestId,company_id:input.company_id,buyer_id:input.buyer_id,status:"pending"});return approval;
+ const approval:Approval={id:requestId,company_id:input.company_id,buyer_id:input.buyer_id,customer_id:input.customer_id,...resourceFields(input),currency_code:input.currency_code,amount:decimal(amount(input.amount)),snapshot:input.snapshot,snapshot_hash:input.snapshot_hash,period:budget.period,policy_version:policy.version,policy_limit:decimal(amount(policy.limit)),status:"pending",type:"admin",handled_by:null,handled_at:null,invalidated_by:null,invalidated_at:null,reservation_id:null,consumed_order_id:null};
+ await port.saveApproval(approval);await port.outbox({id:`${requestId}:pending`,event:"approval.pending",...resourceFields(input),approval_id:requestId,company_id:input.company_id,buyer_id:input.buyer_id,status:"pending"});return approval;
 }
 export async function decideApproval(port:ApprovalPort,input:{id:string;actor:Actor;status:"approved"|"rejected"}):Promise<Approval> {
  const approval=await port.approval(input.id);
@@ -98,5 +102,5 @@ export async function decideApproval(port:ApprovalPort,input:{id:string;actor:Ac
  const policy=await port.policy(),budget=await port.budget();
  if(approval.period!==budget.period || approval.policy_version!==policy.version)throw new Error("Approval policy or period changed");
  const updated={...approval,status:input.status,handled_by:input.actor.buyer_id,handled_at:new Date().toISOString()};
- await port.saveApproval(updated);await port.outbox({id:`${approval.id}:${input.status}`,event:`approval.${input.status}`,approval_id:approval.id,company_id:approval.company_id,buyer_id:approval.buyer_id,status:"pending"});return updated;
+ await port.saveApproval(updated);await port.outbox({id:`${approval.id}:${input.status}`,event:`approval.${input.status}`,...resourceFields(approval),approval_id:approval.id,company_id:approval.company_id,buyer_id:approval.buyer_id,status:"pending"});return updated;
 }

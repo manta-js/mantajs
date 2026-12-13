@@ -18,7 +18,7 @@ Les demandes préviennent les Admins Company actifs distincts du demandeur. Les 
 
 L’état `sent` signifie soumis au fournisseur natif, sans preuve de réception en boîte mail. La reprise conserve l’identifiant d’idempotence natif/fournisseur ; le fournisseur doit respecter cette idempotence pour éviter un doublon externe après incident. Après correction, le marchand autorisé peut POST `/admin/approvals/:id/notifications/retry` : le compteur borné repart pour les états en attente ou échoués, le total reste conservé. Un bail actif ou un message soumis reste intact.
 
-Ne jamais libérer manuellement une réservation de paiement encore finançable ou inconnue. Les conversions Employee de devis, brouillons et commandes hors panier restent refusées sans adaptateur autoritaire. Un contrôle à la seule finalisation ne couvre pas tous les financements PSP côté client : qualifier aussi les gardes Core avant paiement et le fournisseur réellement installé.
+Ne jamais libérer manuellement une réservation de paiement encore finançable ou inconnue. Le placement du vrai Draft négocié utilise ses callbacks dédiés après acceptation commerciale ; les autres créations directes de commande Employee exigent leur propre adaptateur qualifié. Un contrôle à la seule finalisation ne couvre pas tous les financements PSP côté client : qualifier aussi les gardes Core avant paiement et le fournisseur réellement installé.
 
 ## Installation et adaptations
 
@@ -27,3 +27,11 @@ Medusa 2.23.1 et Core compatible ^1.2.0 sont requis. Déclarer le plugin natif `
 La migration monétaire défensive restaure le raw uniquement s’il correspond au nombre canonique ou à son ancien arrondi à douze décimales. Un historique contradictoire, malformé ou hors bornes arrête la migration pour rapprochement explicite. Sauvegarder la base ; ne jamais remplacer silencieusement le registre canonique. Le retour arrière des notifications exige l’archivage explicite de leur historique.
 
 [Contrat HTTP](api.md) · [English guide](guide.en.md)
+
+## Accepter l’offre puis placer le vrai Draft
+
+L’Employee peut accepter une offre publiée comme fait commercial de la Company, sans démarrer de paiement, réserver de quota ni créer de commande. Le premier signataire reste historique. Le Buyer authentifié qui place ensuite le véritable Draft est contrôlé séparément ; il utilise son propre budget mensuel Company/devise, commun avec ses achats Cart.
+
+La demande lie l’ID réel du Draft, sa proposition, la révision acceptée courante et l’identifiant immuable d’acceptation. Aucun panier fictif n’est créé. Toute dérive exige une nouvelle revue ; les modifications commerciales ordinaires sont bloquées pendant une demande en attente ou approuvée. Un Admin Company distinct décide si le plafond est dépassé. Une seule réservation porte sur le montant final complet avant financement et avant la première session de paiement, pour toutes les échéances.
+
+Une tentative de paiement conservée ne reprend qu’avec le même acteur courant, le même candidat accepté, les mêmes droits et les fournisseurs de reçus toujours installés. Une session encore finançable ou inconnue ne libère jamais automatiquement le quota. La migration additive conserve les instantanés, empreintes et générations de reçus des anciens Carts. [API et DTO de ressource](api.md).

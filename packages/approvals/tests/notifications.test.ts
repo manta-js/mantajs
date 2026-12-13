@@ -6,7 +6,7 @@ const storefront="https://store.example.test/fr/business-approvals";
 function fixture(event="approval.pending") {
  let available=true,submitted=0;const deferred:string[]=[],captured:any[]=[];
  const row={id:"event1",event,approval_id:"request1",company_id:"A",buyer_id:"requester",status:"processing",claim_token:"claim1",attempts:1,total_attempts:1};
- const approval:any={id:"request1",company_id:"A",buyer_id:"requester",customer_id:"customer-requester",amount:"0.12345678901234567891",currency_code:"eth",status:event.split(".")[1]};
+ const approval:any={cart_id:"cart",id:"request1",company_id:"A",buyer_id:"requester",customer_id:"customer-requester",amount:"0.12345678901234567891",currency_code:"eth",status:event.split(".")[1]};
  const buyers=[
   {id:"requester",company_id:"A",customer_id:"customer-requester",role:"admin",active:true},
   {id:"admin",company_id:"A",customer_id:"customer-admin",role:"admin",active:true},
