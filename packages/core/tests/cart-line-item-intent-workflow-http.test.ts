@@ -43,7 +43,7 @@ test("backend SDK normalized matchers refuse before the native HTTP handler", as
     for (const id of ["manta-company-cart-line-item-intent-v1", "manta-native-cart-line-item-intent-v1"])
       for (const action of ["run", "steps/success", "steps/failure"])
         for (const prefix of ["/admin/workflows-executions/", "/ADMIN/WORKFLOWS-EXECUTIONS/"]) {
-          const response = await fetch(`http://127.0.0.1:${address.port}${prefix}${id}/${action}`, { method: "POST" });
+          const response: { status: number } = await fetch(`http://127.0.0.1:${address.port}${prefix}${id}/${action}`, { method: "POST" });
           assert.equal(response.status, 403);
         }
     assert.equal(reached, 0);
