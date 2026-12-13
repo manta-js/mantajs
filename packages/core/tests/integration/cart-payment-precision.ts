@@ -16,7 +16,7 @@ export default async function({container}:any){
   const marker=(await db.raw("select current_database() as database,token from factory_payment_receipt")).rows[0];
   assert.equal(marker.database,process.env.PAYMENT_DATABASE);assert.equal(marker.token,process.env.PAYMENT_MARKER);
   const svc=container.resolve("b2b_core"),carts=container.resolve(Modules.CART),payment=container.resolve(Modules.PAYMENT);
-  const key=randomUUID(),results:any[]=[];const raw=(value:any)=>String(new BigNumber(value).raw.value);
+  const key=randomUUID(),results:any[]=[];const raw=(value:any)=>new BigNumber(value).toString();
   const save=()=>writeFileSync(process.env.PAYMENT_RESULT!,JSON.stringify({results},null,2));
   const customer=await container.resolve(Modules.CUSTOMER).createCustomers({email:`precision-${key}@example.test`});
   const company=await svc.createCompanies({name:`Precision ${key}`,slug:`precision-${key}`,currency_code:"eur"});
