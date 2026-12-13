@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { BigNumber, MathBN, MedusaError, Modules } from "@medusajs/framework/utils";
+import { MathBN, MedusaError, Modules } from "@medusajs/framework/utils";
 import { installCompanyPaymentGuard } from "../../lib/company-payment-guard";
 import { service, query } from "./context";
 import { assertPropositionLease, withPropositionLease } from "./lease";
@@ -46,9 +46,10 @@ async function boundDraft(scope: MedusaContainer, orderId: string) {
  return data[0].is_draft_order === true ? p : undefined;
 }
 async function checkedInvocation(scope: MedusaContainer, p: any, mode: "payment" | "conversion" | "rollback") {
- const token = invocation.getStore(); if (!token || token.mode !== mode) refuse("Use the negotiated Draft placement gateway before stock or payment");
+ const token = invocation.getStore(); if (!token || (token.mode !== mode && !(mode === "rollback" && token.mode === "conversion"))) refuse("Use the negotiated Draft placement gateway before stock or payment");
  await assertPropositionLease(p.id); const attempt = await storedDraftAttempt(scope, token!.attempt_id);
  if (attempt.proposition_id !== p.id || attempt.draft_order_id !== p.draft_order_id || ["canceled", "committed", "reconciliation_required"].includes(attempt.state)) refuse("No current durable Draft placement attempt");
+ if (mode === "rollback" && attempt.payment_sessions?.length) refuse("Do not roll back a potentially fundable converted Draft; reconcile the original placement");
  await verifyDraftAttempt(scope, attempt);
  if (attempt.role === "employee" && !Object.keys(attempt.receipts ?? {}).length) refuse("Employee placement needs its original Approval receipt");
  if (mode !== "rollback") for (const provider of draftPlacementExtensions(scope)) await provider.validateDraftPlacement(draftPlacementInput(attempt), { container: scope });
@@ -103,6 +104,18 @@ export function installDraftPaymentGuard(scope: MedusaContainer) {
    }
    return original.apply(this, args);
   });
+  wrap(inventory, "deleteReservationItems", original => async function(this: any, ...args: any[]) {
+   const token = invocation.getStore(); if (!token || !["conversion", "rollback"].includes(token.mode)) return original.apply(this, args);
+   const ids = Array.isArray(args[0]) ? args[0] : [args[0]];
+   const reservations = await inventory.listReservationItems({ id: ids }, { take: null, select: ["id", "line_item_id"] });
+   const items = reservations.length ? await scope.resolve<any>(Modules.ORDER).listOrderItems({ item_id: reservations.map((row: any) => row.line_item_id).filter(Boolean) }, { take: null, select: ["order_id"] }) : [];
+   for (const id of new Set(items.map((item: any) => item.order_id))) {
+    const [p] = await service(scope).listPropositions({ draft_order_id: id }, { take: 1 }); if (!p) continue;
+    const attempt = await liveDraftAttempt(scope, id as string);
+    if (attempt && attempt.id === token.attempt_id && (attempt.state === "committed" || attempt.payment_sessions?.length)) refuse("Keep stock belonging to a fundable or committed negotiated Order");
+   }
+   return original.apply(this, args);
+  });
  }
  if (scope.hasRegistration(Modules.ORDER)) {
   const orders = scope.resolve<any>(Modules.ORDER);
@@ -134,7 +147,7 @@ export function installDraftPaymentGuard(scope: MedusaContainer) {
   attempt = await serialize(attempt.id, async () => {
    const fresh = await storedDraftAttempt(scope, attempt.id);
    if (fresh.payment_sessions.some((item: any) => item.key === key)) refuse("Provider already claimed; resume the original Draft session");
-   return advanceDraftAttempt(scope, fresh, { state: "provider_pending", payment_sessions: [...fresh.payment_sessions, { key, payment_collection_id: args[0], provider_id: input.provider_id, amount: new BigNumber(collection.raw_amount ?? collection.amount).bigNumber.toFixed(), currency_code: collection.currency_code, session_id: null }] });
+   return advanceDraftAttempt(scope, fresh, { state: "provider_pending", payment_sessions: [...fresh.payment_sessions, { key, payment_collection_id: args[0], provider_id: input.provider_id, amount: MathBN.convert(collection.raw_amount ?? collection.amount).toFixed(), currency_code: collection.currency_code, session_id: null }] });
   });
   args[1] = { ...input, context: { ...object(input.context), [contextKey]: attempt.id, idempotency_key: `${attempt.idempotency_key}:${key}` } };
   try {
