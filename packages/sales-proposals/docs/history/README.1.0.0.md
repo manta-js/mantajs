@@ -1,3 +1,5 @@
+> Historical notes relocated into this candidate’s history. Local links open the current reference for navigation; use the original version’s registry archive for its exact documentation and behavior.
+
 > Published runtime: `@mantajs/sales-proposals@1.0.0`. Documentation revision2. [Distribution identity](https://mantajs.com/releases/sales-proposals/1.0.0/r2/distribution.json). Install the runtime from npm. These docs describe that runtime and do not install or activate another plugin.
 
 # Sales Proposals
@@ -29,4 +31,4 @@ npx medusa start
 
 Keep one Core entry when installing both facades. Do not register the former `@b2b/proposition-management` plugin with Core 1.0.4. No native file patch or postinstall rewrite is required. Documents and payment integrations remain optional.
 
-Read [the offline reference](docs/index.md), [installation and upgrade](docs/installation.md), [API](docs/api.md), [security](docs/security.md) and [compatibility](docs/compatibility.md). The installation page starts with the published npm command. Read the distribution identity for exact archive and runtime qualification scope.
+Read [the offline reference](../index.md), [installation and upgrade](../installation.md), [API](../api.md), [security](../security.md) and [compatibility](../compatibility.md). The installation page starts with the published npm command. Read the distribution identity for exact archive and runtime qualification scope.

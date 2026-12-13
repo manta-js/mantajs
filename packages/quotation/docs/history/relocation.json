@@ -114,6 +114,55 @@
           "to": "../release.md"
         }
       ]
+    },
+    {
+      "file": "docs/history/customer-rfq.1.0.0.md",
+      "before_sha256": "190db6bb0d8411d0e68bfa2b11c48544fac72ae24ad24ae591b2a5c5b4539ac5",
+      "after_sha256": "b447231bc570f53ba6bdd775290dcda11083e8f192a4e87b85f4949a0ca2bfec",
+      "link_relocations": [
+        {
+          "from": "negotiation.mts",
+          "to": "../recipes/negotiation.mts"
+        }
+      ]
+    },
+    {
+      "file": "docs/history/merchant-sales-proposal.1.0.0.md",
+      "before_sha256": "6916e01d7f182ed9ce42dd9df75594cd663979c2e82cb6fd08e7d906e9a6bb8d",
+      "after_sha256": "75aec23c2c37a84688798fcbd92b52709cf834bb91957c49341425858c43466d",
+      "link_relocations": [
+        {
+          "from": "negotiation.mts",
+          "to": "../recipes/negotiation.mts"
+        }
+      ]
+    },
+    {
+      "file": "docs/history/README.1.0.0.md",
+      "before_sha256": "8bb03dc7226fa12452dead7918b41b004744912c66060b6cddf75b709e054c93",
+      "after_sha256": "5a0e29d5f25bb7a931625b8330dab743d9786bc6d50bd45f5c01fe915555df9c",
+      "link_relocations": [
+        {
+          "from": "docs/index.md",
+          "to": "../index.md"
+        },
+        {
+          "from": "docs/installation.md",
+          "to": "../installation.md"
+        },
+        {
+          "from": "docs/api.md",
+          "to": "../api.md"
+        },
+        {
+          "from": "docs/security.md",
+          "to": "../security.md"
+        },
+        {
+          "from": "docs/compatibility.md",
+          "to": "../compatibility.md"
+        }
+      ]
     }
   ]
 }
