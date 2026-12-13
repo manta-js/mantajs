@@ -270,7 +270,12 @@ export const cartPost = boundary(async (req, res) => {
     });
   else {
     await addPersonalListToCartWorkflow(req.scope).run({
-      input: { cart_id: cart.id, customer_id: ctx.customer_id, sales_channel_ids: channels ?? [], items },
+      input: {
+        cart_id: cart.id,
+        customer_id: ctx.customer_id,
+        sales_channel_ids: channels ?? [],
+        items,
+      },
     });
   }
   return res.json({ cart: await getCart(req.scope, input.cart_id) });
