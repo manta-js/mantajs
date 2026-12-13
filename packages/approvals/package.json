@@ -30,7 +30,7 @@
   "scripts": {
     "test:unit": "tsx --tsconfig tsconfig.unit.json --test --test-concurrency=1 tests/*.test.ts tests/*.test.mts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json",
-    "build": "medusa plugin:build && tsc -p tsconfig.types.json",
+    "build": "medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts",
     "test:ui": "tsx --tsconfig tsconfig.admin.json tests/admin.browser.mts"
   },
   "peerDependencies": {
