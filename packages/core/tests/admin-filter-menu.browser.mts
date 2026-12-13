@@ -58,6 +58,14 @@ try {
   checks.push("all applied filters leave one visible disabled native Add filter button");
   await page.goto(`${origin}/?loading=1`); await button.waitFor(); assert.equal(await button.isDisabled(), true);
   checks.push("native loading state prevents opening the menu");
+  await page.goto(`${origin}/?blocked=1`); await button.waitFor(); await button.click();
+  assert.equal(await page.getByRole("menuitem", { name: "Name", exact: true }).getAttribute("aria-disabled"), "true");
+  assert.notEqual(await page.getByRole("menuitem", { name: "Company", exact: true }).getAttribute("aria-disabled"), "true");
+  await page.keyboard.press("Escape");
+  assert.deepEqual(JSON.parse(await applied.innerText()), {});
+  checks.push("unavailable dependent choice uses native disabled semantics without adding a filter");
+  await page.goto(`${origin}/?all=1&blocked=1`); await button.waitFor(); assert.equal(await button.isDisabled(), true);
+  checks.push("only unavailable choices leave the trigger disabled while metadata remains registered");
   assert.deepEqual(errors, []);
   await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "passed", checks, page_errors: errors, scope: "Actual public Medusa UI instance and controls; no backend acceptance" }, null, 2));
 } catch (error) {
