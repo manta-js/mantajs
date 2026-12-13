@@ -17,7 +17,8 @@ const filters = [
 function App() {
   const loading = new URLSearchParams(location.search).has("loading");
   const all = new URLSearchParams(location.search).has("all");
-  const [state, setState] = useState<DataTableFilteringState>(all ? { company: "company_selected" } : {});
+  const blocked = new URLSearchParams(location.search).has("blocked");
+  const [state, setState] = useState<DataTableFilteringState>(all && !blocked ? { company: "company_selected" } : {});
   const table = useDataTable<{ id: string }>({
     data: loading ? [] : [{ id: "row_native" }],
     columns: [{ accessorKey: "id", header: "Reference" }],
@@ -27,7 +28,7 @@ function App() {
     isLoading: loading,
     filtering: { state, onFilteringChange: setState },
   });
-  return <TooltipProvider><DataTable instance={table}><DataTable.Toolbar><NativeTableFilterMenu instance={table} label="Add filter" /></DataTable.Toolbar><DataTable.Table /></DataTable><output data-testid="applied-filters">{JSON.stringify(state)}</output></TooltipProvider>;
+  return <TooltipProvider><DataTable instance={table}><DataTable.Toolbar><NativeTableFilterMenu instance={table} label="Add filter" disabledFilterIds={blocked ? (all ? ["company"] : ["name"]) : []} /></DataTable.Toolbar><DataTable.Table /></DataTable><output data-testid="applied-filters">{JSON.stringify(state)}</output></TooltipProvider>;
 }
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing test fixture root");
