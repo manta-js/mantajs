@@ -69,3 +69,16 @@ test("snapshot ignores refresh timestamps and promotion usage but binds commerci
  f.cart.items[0].unit_price="0.31";
  await createApprovalsExtension().prepareCheckout!(input,f.context);assert.notEqual(f.candidate().snapshot_hash,hash);
 });
+
+test("native raw totals and raw item prices retain twenty decimals before hashing",async()=>{
+ const f=fixture(),value="0.12345678901234567891";
+ f.cart.total=0.12345678901234568;f.cart.raw_total={value,precision:20};f.cart.credit_line_total=0;f.cart.raw_credit_line_total={value:"0",precision:20};
+ f.cart.items[0].unit_price=0.12345678901234568;f.cart.items[0].raw_unit_price={value,precision:20};
+ await createApprovalsExtension().prepareCheckout!(input,f.context);
+ assert.equal(f.candidate().amount,value);assert.equal(f.candidate().snapshot.items[0].unit_price,value);
+});
+test("large native amounts remain decimal strings instead of scientific notation",async()=>{
+ const f=fixture();f.cart.total="1000000000000000000000000.1";f.cart.credit_line_total="0.2";
+ await createApprovalsExtension().prepareCheckout!(input,f.context);
+ assert.equal(f.candidate().amount,"1000000000000000000000000.3");
+});

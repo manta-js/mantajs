@@ -21,10 +21,24 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
   const manager=context.transactionManager??context.manager!;
   const policyId=`apolicy_${key([input.company_id,input.buyer_id,input.currency_code])}`;
   const policy=(await manager.execute<Policy[]>(`select id,company_id,buyer_id,currency_code,"limit"::text,version from approval_policy where id=? and deleted_at is null`,[policyId]))[0]??{id:policyId,company_id:input.company_id,buyer_id:input.buyer_id,currency_code:input.currency_code,limit:"0",version:0};
-  const period=periodOf(new Date()),id=`abudget_${key([input.company_id,input.buyer_id,input.currency_code,period])}`;
-  const existing=(await manager.execute<Budget[]>(`select id,company_id,buyer_id,currency_code,period,reserved::text,committed::text from approval_budget where id=?`,[id]))[0];
+  const active=await this.activeBudget_(manager,input);
+  const period=active?.period??periodOf(new Date()),id=active?.id??`abudget_${key([input.company_id,input.buyer_id,input.currency_code,period])}`;
+  const existing=active??(await manager.execute<Budget[]>(`select id,company_id,buyer_id,currency_code,period,reserved::text,committed::text from approval_budget where id=? and deleted_at is null`,[id]))[0];
   const port=this.port_(manager,policy,id);
   return canPlace({...port,budget:async()=>existing??{id,company_id:input.company_id,buyer_id:input.buyer_id,currency_code:input.currency_code,period,reserved:"0",committed:"0"}},input);
+ }
+ /** Read-only current UTC period: no policy/budget row is created by a status GET. */
+ @InjectManager()
+ async monthlyAutonomy(input:{company_id:string;buyer_id:string;currency_code:string},@MedusaContext() context:Ctx={}) {
+  const manager=context.transactionManager??context.manager!;
+  const period=periodOf(new Date());
+  const policyId=`apolicy_${key([input.company_id,input.buyer_id,input.currency_code])}`;
+  const budgetId=`abudget_${key([input.company_id,input.buyer_id,input.currency_code,period])}`;
+  const [policy]=await manager.execute<Policy[]>(`select "limit"::text,version from approval_policy where id=? and deleted_at is null`,[policyId]);
+  const [budget]=await manager.execute<Budget[]>(`select reserved::text,committed::text from approval_budget where id=? and deleted_at is null`,[budgetId]);
+  const limit=amount(policy?.limit??"0"),committed=amount(budget?.committed??"0"),reserved=amount(budget?.reserved??"0");
+  const remaining=limit-committed-reserved;
+  return {period,limit:decimal(limit),version:policy?.version??0,committed:decimal(committed),reserved:decimal(reserved),remaining:decimal(remaining>0n?remaining:0n)};
  }
  @InjectManager()
  async requestApproval(input:Placement,@MedusaContext() context:Ctx={}) {return this.command_({kind:"request",input},context) as Promise<Approval>;}
@@ -77,6 +91,13 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
   const target=input??forcedBudget!;
   const policyId=`apolicy_${key([target.company_id,target.buyer_id,target.currency_code])}`;
   await manager.execute(`select pg_advisory_xact_lock(hashtextextended(?,0))`,[policyId]);
+  if(command.kind==="prepare") {
+   const [prior]=await manager.execute<(Budget&{reservation_status:string})[]>(`select b.id,b.company_id,b.buyer_id,b.currency_code,b.period,b.reserved::text,b.committed::text,r.data->>'status' as reservation_status from approval_reservation r join approval_budget b on b.id=r.budget_id where r.idempotency_key=? and r.deleted_at is null and b.deleted_at is null`,[command.input.idempotency_key]);
+   if(prior) {
+    if(prior.company_id!==command.input.company_id || prior.buyer_id!==command.input.buyer_id || prior.currency_code!==command.input.currency_code)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Placement key belongs to another Company budget");
+    if(prior.reservation_status!=="released")forcedBudget=prior;
+   }
+  }
   const period=forcedBudget?.period??periodOf(new Date());
   const budgetId=forcedBudget?.id??`abudget_${key([target.company_id,target.buyer_id,target.currency_code,period])}`;
   await manager.execute(`insert into approval_budget(id,company_id,buyer_id,currency_code,period,reserved,committed) values(?,?,?,?,?,0,0) on conflict(id) do nothing`,[budgetId,target.company_id,target.buyer_id,target.currency_code,period]);
@@ -99,6 +120,10 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
    }
   }catch(error){throw new MedusaError(MedusaError.Types.NOT_ALLOWED,error instanceof Error?error.message:"Approval refused");}
  }
+ private async activeBudget_(manager:EntityManager,input:Placement):Promise<Budget|undefined> {
+  const [budget]=await manager.execute<Budget[]>(`select b.id,b.company_id,b.buyer_id,b.currency_code,b.period,b.reserved::text,b.committed::text from approval_reservation r join approval_budget b on b.id=r.budget_id where b.company_id=? and b.buyer_id=? and b.currency_code=? and b.deleted_at is null and r.deleted_at is null and r.data->>'status' in ('held','committed') and (r.idempotency_key=? or r.data->>'cart_id'=? or r.data->>'snapshot_hash'=?) order by (r.idempotency_key=?) desc,r.created_at desc limit 1`,[input.company_id,input.buyer_id,input.currency_code,input.idempotency_key,input.cart_id,input.snapshot_hash,input.idempotency_key]);
+  return budget;
+ }
  private port_(manager:EntityManager,policy:Policy,budgetId:string):ApprovalPort {
   const read=async<T>(table:string,id:string):Promise<T|undefined>=>{const [row]=await manager.execute<{data:T}[]>(`select data from ${table} where id=? and deleted_at is null`,[id]);return row?.data;};
   return {
@@ -107,8 +132,9 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
    saveBudget:async v=>{await manager.execute(`update approval_budget set reserved=?,committed=?,raw_reserved=jsonb_build_object('value',?::text,'precision',20),raw_committed=jsonb_build_object('value',?::text,'precision',20),updated_at=now() where id=?`,[v.reserved,v.committed,v.reserved,v.committed,v.id]);},
    reservation:async key=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where idempotency_key=? and deleted_at is null`,[key]);return row?.data;},
    reservationById:async id=>read<Reservation>("approval_reservation",id),
+   cartReservation:async cart=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where data->>'cart_id'=? and data->>'status' in ('held','committed') and deleted_at is null order by (data->>'status'='committed') desc,created_at desc limit 1`,[cart]);return row?.data;},
    reservationForSnapshot:async hash=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where budget_id=? and data->>'snapshot_hash'=? and data->>'status' in ('held','committed') and deleted_at is null order by created_at desc limit 1`,[budgetId,hash]);return row?.data;},
-   saveReservation:async v=>{await manager.execute(`insert into approval_reservation(id,budget_id,idempotency_key,data) values(?,?,?,?::jsonb) on conflict(id) do update set data=excluded.data,updated_at=now()`,[v.id,v.budget_id,v.idempotency_key,JSON.stringify(v)]);},
+   saveReservation:async v=>{await manager.execute(`insert into approval_reservation(id,budget_id,idempotency_key,data) values(?,?,?,?::jsonb) on conflict(id) do update set budget_id=excluded.budget_id,data=excluded.data,updated_at=now()`,[v.id,v.budget_id,v.idempotency_key,JSON.stringify(v)]);},
    approval:async id=>read<Approval>("approval",id),
    cartApproval:async cart=>{const [row]=await manager.execute<{data:Approval}[]>(`select data from approval where cart_id=? and status in ('pending','approved') and consumed_order_id is null and deleted_at is null`,[cart]);return row?.data;},
    saveApproval:async v=>{
