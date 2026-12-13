@@ -14,7 +14,7 @@ Usage: create-manta-app [project-name] [options]
 
   --mode b2b|mixed     B2B only (default) or B2B + B2C
   --starter manta|forge  Storefront source (default manta)
-  --composition all|core  Five commerce extensions (default all) or Core alone
+  --composition all|core  Suite plugins (default all) or Core alone
   --storefront        Include the selected storefront (default)
   --no-storefront     Backend and merchant Admin only
   --admin-email EMAIL Merchant account email (default admin@example.test)
@@ -68,7 +68,7 @@ export async function main(args=process.argv.slice(2)){
   if(o.database==='external'&&o.databaseUrl)o.dbName=new URL(o.databaseUrl).pathname.slice(1);
   if(o.install&&!o.skipDb&&process.env.NODE_ENV==='production')throw new Error('Demo setup is unavailable in production.');
   await assertNewDestination(path.resolve(o.cwd,o.name));
-  console.log(`\nWelcome to Manta\nProject: ${o.name}\nCommerce: ${o.mode==='b2b'?'B2B only':'B2B + B2C'}\nStorefront: ${o.storefront?(o.starter==='forge'?'Forge':'Manta'):'not installed'}\nDashboard + Core: included\nExtensions: ${o.composition==='all'?'Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer':'not installed'}\nPostgreSQL: ${o.database}\nMerchant: ${o.adminEmail}\nRelease: local fork preview\n`);
+  console.log(`\nWelcome to Manta\nProject: ${o.name}\nCommerce: ${o.mode==='b2b'?'B2B only':'B2B + B2C'}\nStorefront: ${o.storefront?(o.starter==='forge'?'Forge':'Manta'):'not installed'}\nDashboard + Core: included\nExtensions: ${o.composition==='all'?'Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals, Sales Representative':'not installed'}\nPostgreSQL: ${o.database}\nMerchant: ${o.adminEmail}\nRelease: local fork preview\n`);
   if(v['dry-run']){console.log('Dry run: no files written, processes started or network access.');return;}
   await new MantaProjectCreator(o).create();
 }

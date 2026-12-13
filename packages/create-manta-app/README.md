@@ -1,15 +1,15 @@
 # Create Manta App — source candidate
 
-Create a complete Manta B2B commerce application: Core, merchant Dashboard, five optional commerce extensions and a Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
+Create a complete Manta B2B commerce application: Core, merchant Dashboard, eight optional commerce plugins and a Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
 
-This is the 0.3.0 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
+This is the 0.4.0 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
 
 ## Start a project
 
 No global install is needed. With Node 24.x, npm and Git >=2.28:
 
 ```sh
-npx --yes --package=/absolute/path/create-manta-app-0.3.0.tgz create-manta-app
+npx --yes --package=/absolute/path/create-manta-app-0.4.0.tgz create-manta-app
 ```
 
 The interactive creator asks:
@@ -20,9 +20,9 @@ The interactive creator asks:
 4. Merchant account email.
 5. PostgreSQL: local, external, or Docker.
 
-Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
+Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals and Sales Representative are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
 
-The generated backend registers extensions only when their explicit `MANTA_*` flags are true. Purchase Rules bootstraps itself; Credit and Bank objects are passed to Core extensions. Modules come from native compiled plugin discovery; Bank's explicit module/provider configuration merges by native module key. Bank starts without receiving instructions, so its real capability remains unavailable until merchant/provider/region configuration is complete. A separate random `BANK_TRANSFER_CONTEXT_SECRET` is generated; JWT is never reused. No minimum amount or credit balance is seeded. Disabling a loaded feature preserves its readable history; removing its registration removes dependent UI.
+The generated backend registers extensions only when their explicit `MANTA_*` flags are true. Purchase Rules, Lists, Approvals and Sales Representative bootstrap themselves; Credit and Bank objects are passed to Core extensions. Modules come from native compiled plugin discovery; Bank's explicit module/provider configuration merges by native module key. Bank starts without receiving instructions, so its real capability remains unavailable until merchant/provider/region configuration is complete. A separate random `BANK_TRANSFER_CONTEXT_SECRET` is generated; JWT is never reused. No minimum amount or credit balance is seeded. Disabling a loaded feature preserves its readable history; removing its registration removes dependent UI.
 
 Store capabilities are read from current module registration and persisted feature state, not npm presence. Registered-module resolution or settings failures propagate. Bank reports its native registered/enabled/configured/available flags; the region-specific native payment-provider endpoint remains authoritative for checkout.
 
@@ -121,7 +121,7 @@ The final local source references are Manta
 `b75822f47c70cb2291afeb56720db5c362f4717b`. These source pins and generated
 bundles do not claim that the commits are anonymously available or published.
 Quotation/Sales Proposals are pinned to1.0.1; the other candidate versions are
-listed in src/project.mjs. Core-only installs Core/Dashboard and omits all five
+listed in src/project.mjs. Core-only installs Core/Dashboard and omits all eight
 optional packages. A false/absent Bank flag omits its plugin, provider and UI
 without importing the package; it does not disable other selected extensions.
 
@@ -153,3 +153,11 @@ Codex uses its native TOML editor, which can normalize formatting and comments; 
 The configurator refuses the home directory, CODEX_HOME, and project targets that resolve to global client configuration, including directory aliases. Claude resolution follows local scope over project scope over user scope; a shadowed name gets a distinct project name. Claude/Cursor approval and enablement are managed by the client, not inferred from JSON configuration. Existing approval lists remain unchanged.
 
 Native Codex parsing/editing uses temporary directories with permissions0700 and config copies0600; normal success and error paths remove them in finally. Forced process termination can interrupt that cleanup, so temporary copies may remain accessible to the same user until cleaned. No claim is made that every interruption cleans temporary files.
+
+## V2 candidate composition
+
+The 0.4 creator selects Core 1.2 (Company Admin/Employee roles), Purchase Rules 2.0 (per-variant quantity multiples), and the initial Lists, Approvals and Sales Representative plugins. The Purchase Rules major migration changes aggregated product minimums into independent variant multiples; review its migration guide before an existing-shop upgrade.
+
+When a storefront is selected, setup writes `MANTA_APPROVALS_STOREFRONT_URL` as that storefront’s absolute `/business-approvals` landing page. Integrators can configure a different authenticated landing route; no Admin URL or incoming Host header supplies authority. Invitation acceptance has its own existing configured storefront URL. SMTP/provider configuration remains explicit.
+
+These version references and assembled source changes are candidates. Final archive installation, migration, native payment/Approval lifecycle and both connected storefront receipts are required before promotion. Source preparation alone does not qualify every scenario.
