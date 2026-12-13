@@ -4,6 +4,7 @@ import type { ComponentType, ComponentProps, ReactNode } from "react";
 import type { LoaderFunction, UIMatch } from "react-router-dom";
 
 export const queryClient: QueryClient;
+export const sdk: import("@medusajs/js-sdk").default;
 export const CompanyOrdersSection: ComponentType<{ companyId: string }>;
 export const screens: Record<string, {
   Component: ComponentType;

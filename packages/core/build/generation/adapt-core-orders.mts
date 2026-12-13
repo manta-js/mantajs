@@ -18,10 +18,18 @@ export function adaptCoreOrders(sourcePath: string, source: string, core: string
     return replace(source, '      <Outlet />', '      {!companyId && <Outlet />}');
   }
   if (file.endsWith("/hooks/table/filters/use-order-table-filters.tsx")) {
-    source = `import { useOrderCompanyFilter } from ${JSON.stringify(path.join(core, "use-order-company-filter.ts"))};\nimport { sdk } from "../../../lib/client";\n` + source;
-    source = replace(source, '  const { t } = useTranslation()', '  const { t } = useTranslation()\n  const companyFilter = useOrderCompanyFilter(sdk.client)');
-    source = replace(source, '    const filters: Filter[] = []', '    const filters: Filter[] = companyFilter ? [companyFilter] : []');
-    return replace(source, '  }, [regions, sales_channels, t])', '  }, [regions, sales_channels, t, companyFilter])');
+    source = `import { useOrderSalesFilter } from ${JSON.stringify(path.join(core, "use-order-sales-filter.ts"))};\nimport { useOrderCompanyFilter } from ${JSON.stringify(path.join(core, "use-order-company-filter.ts"))};\nimport { sdk } from "../../../lib/client";\n` + source;
+    source = replace(source, '  const { t } = useTranslation()', '  const { t } = useTranslation()\n  const companyFilter = useOrderCompanyFilter(sdk.client)\n  const salesFilter = useOrderSalesFilter(sdk.client)');
+    source = replace(source, '    const filters: Filter[] = []', '    const filters: Filter[] = [...(companyFilter ? [companyFilter] : []), ...(salesFilter ? [salesFilter] : [])]');
+    return replace(source, '  }, [regions, sales_channels, t])', '  }, [regions, sales_channels, t, companyFilter, salesFilter])');
+  }
+  if (file.endsWith("/hooks/table/query/use-order-table-query.tsx")) {
+    source = `import { useCompanyOrderScope } from ${JSON.stringify(path.join(core, "company-order-scope.tsx"))};\n` + source;
+    source = replace(source, '  const { space } = useCommerceSpace()', '  const { space } = useCommerceSpace()\n  const fixedCompanyId = useCompanyOrderScope()');
+    source = replace(source, '...(space === "b2b" ? ["company_id", "status"] : []),', '...(space === "b2b" ? ["company_id", "status", ...(!fixedCompanyId ? ["portfolio"] : [])] : []),');
+    source = replace(source, '    company_id,\n    status,', '    company_id,\n    status,\n    portfolio,');
+    source = replace(source, '{ company_id?: string }', '{ company_id?: string; portfolio?: string }');
+    return replace(source, '          company_id,\n          status:', '          company_id,\n          ...(!fixedCompanyId ? { portfolio } : {}),\n          status:');
   }
   if (file.endsWith("/hooks/table/columns/use-order-table-columns.tsx")) {
     source = `import { useTranslation } from "react-i18next";\nimport { OrderCompanyCell } from ${JSON.stringify(path.join(core, "order-company-identity.tsx"))};\n` + source;

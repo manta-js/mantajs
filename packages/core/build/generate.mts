@@ -126,6 +126,7 @@ const content = [
   `export { NativeInvitationTable } from ${JSON.stringify(path.join(core,"invitation-table-native.tsx.source"))};`,
   `export { CompanyMetadataSections, CompanyMetadataEditor } from ${JSON.stringify(path.join(core,"company-metadata-native.tsx.source"))};`,
   `export { queryClient } from ${JSON.stringify(path.join(native,"lib/query-client"))};`,
+  `export { sdk } from ${JSON.stringify(path.join(native,"lib/client"))};`,
 ].join("\n")
 
 const result = await build({
@@ -158,7 +159,7 @@ const result = await build({
       builder.onLoad({ filter: /order-activity-section\/order-timeline\.tsx$/ }, async ({path: source}) => ({
         contents: adaptNativeCartActivity(await readFile(source, "utf8")), loader: "tsx", resolveDir: path.dirname(source),
       }))
-      builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx|order-detail\.tsx|data-table-root\.tsx|order-list-table\.tsx|order-summary-section\.tsx)$/ }, async ({ path: source }) => ({
+      builder.onLoad({ filter: /(?:use-order-table-(?:filters|columns|query)\.tsx|order-customer-section\.tsx|order-detail\.tsx|data-table-root\.tsx|order-list-table\.tsx|order-summary-section\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptNativeCartItem(source, adaptCoreOrders(source, await readFile(source, "utf8"), core)),
         loader: "tsx", resolveDir: path.dirname(source),
       }))

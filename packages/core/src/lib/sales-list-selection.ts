@@ -12,7 +12,7 @@ function value(input: unknown, name: string): string | undefined {
   return input;
 }
 
-/** An explicit list selection only. It grants no permissions and is never
+/** An explicit list or GET export selection only. It grants no permissions and is never
  * installed on detail, mutation or Store routes. The existing native policies
  * remain authoritative, including when no tracking filter is selected. */
 export const selectSalesList: MiddlewareFunction = async (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => {
@@ -59,7 +59,7 @@ export const selectSalesList: MiddlewareFunction = async (req: MedusaRequest, _r
 };
 
 export const salesListSelectionRoutes = [{
-  matcher: /^\/admin\/b2b\/(?:companies|orders)\/?$/i,
+  matcher: /^\/admin\/b2b\/(?:companies|orders(?:\/export)?)\/?$/i,
   method: ["GET" as const],
   middlewares: [selectSalesList],
 }];

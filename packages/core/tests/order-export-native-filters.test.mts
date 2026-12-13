@@ -51,7 +51,7 @@ test("CSV normalizes native URL filters, fixes Company and intersects caller ID 
     assert.equal(call[0], f.req.scope); assert.equal(call[1], "company_A");
     assert.deepEqual(call[2], { limit: 100, offset: 0, order: "id" });
     assert.deepEqual(call[4].$and[0], { created_at: { $gte: "2026-01-01" }, updated_at: { $lt: "2026-12-01" }, region_id: ["reg_A", "reg_B"], sales_channel_id: ["channel_A"], id: ["order_099", "order_100"] });
-    assert.equal(call[4].$and[0].company_id, undefined);
+    assert.equal(Object.hasOwn(call[4].$and[0], "company_id"), false);
   }
   assert.deepEqual((globalThis.__nativeExport.calls[1][4] as any).$and[1], { id: { $gt: "order_099" } });
   assert.ok(f.res.chunks.join("").includes("order_099"));
