@@ -1,4 +1,5 @@
-import { createStep, createWorkflow, StepResponse, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
+import { createStep, createWorkflow, StepResponse, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
+import { acquireLockStep, releaseLockStep } from "@medusajs/medusa/core-flows";
 import { MedusaError } from "@medusajs/framework/utils";
 import type { CartLineItemIntentInput } from "../lib/cart-line-item-intents";
 import { addCompanyCartLineItemsWorkflow } from "./company-add-line-item";
@@ -16,10 +17,12 @@ export const companyCartLineItemIntentWorkflowId = "manta-company-cart-line-item
 export const companyCartLineItemIntentWorkflow = createWorkflow(
   { name: companyCartLineItemIntentWorkflowId, store: true, idempotent: true, retentionTime: 86400 },
   (input: CartLineItemIntentInput) => {
+    acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 30 });
     const mutation = validateCompanyCartLineItemIntentStep(input);
-    // The existing child owns the native Cart lock, current Buyer checks,
-    // Company pricing, purchase rules, inventory and mutation guards.
-    addCompanyCartLineItemsWorkflow.runAsStep({ input: mutation });
+    // Native lock steps are skipped in sub-workflows. The parent owns the raw
+    // Cart lock while the child rechecks Buyer, pricing, policies and inventory.
+    const changed = addCompanyCartLineItemsWorkflow.runAsStep({ input: mutation });
+    releaseLockStep({ key: transform({ input, changed }, ({ input }) => input.cart_id) });
     return new WorkflowResponse({ cart_id: input.cart_id });
   },
 );
