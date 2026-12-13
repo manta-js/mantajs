@@ -1,48 +1,52 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ensurePublishableApiKeyMiddleware, type MedusaStoreRequest, type MedusaRequest, type MedusaResponse } from "@medusajs/framework/http";
+import { ApiLoader, type MedusaStoreRequest, type MedusaRequest, type MedusaResponse } from "@medusajs/framework/http";
+import { createMedusaContainer } from "@medusajs/framework/utils";
+import { asValue } from "@medusajs/framework/awilix";
+import { configManager } from "@medusajs/framework/config";
+import express from "express";
+import { resolve } from "node:path";
 import { B2BExtensionRegistry } from "@mantajs/core/extensions";
 import { guardStoreCommerceMode } from "@mantajs/core/lib/store-access";
-import { GET } from "../src/api/store/lists-settings/route";
 import middleware from "../src/api/middlewares";
 import { listsExtension } from "../src/extensions";
 
-function fixture(key?: string, revoked = false) {
+async function requestCapabilities(key?: string, revoked = false) {
   const settings = { id: "lists_settings", enabled: false, personal_enabled: true, company_enabled: false, templates_enabled: true, created_at: "private-timestamp", metadata: { private: true } };
-  let body: unknown;
-  const headers: Record<string, string> = {};
-  const req = { get: () => key, scope: { resolve: (name: string) => {
-    if (name === "query") return { graph: async (query: { entity: string; filters: { token: string } }) => {
+  const config = configManager.loadConfig({ baseDir: resolve(import.meta.dirname, ".."), projectConfig: { projectConfig: { http: { storeCors: "", adminCors: "", authCors: "", jwtSecret: "fixture", cookieSecret: "fixture" } } }, throwOnValidationError: false });
+  const scope = createMedusaContainer();
+  scope.register({
+    logger: asValue({ debug() {}, info() {}, warn() {}, error() {} }), configModule: asValue(config),
+    lists: asValue({ listListsSettings: async () => [settings] }),
+    query: asValue({ graph: async (query: { entity: string; filters: { token: string } }) => {
       assert.equal(query.entity, "api_key"); assert.equal(query.filters.token, key);
       return { data: key === "pk_valid" ? [{ token: key, revoked_at: revoked ? "2000-01-01" : null, sales_channels_link: [{ sales_channel_id: "sc_1" }] }] : [] };
-    } };
-    if (name === "lists") return { listListsSettings: async () => [settings] };
-    throw Error(`Capabilities must not resolve actor data: ${name}`);
-  } } } as unknown as MedusaStoreRequest;
-  const res = { setHeader: (name: string, value: string) => { headers[name] = value; }, json: (value: unknown) => { body = value; } } as unknown as MedusaResponse;
-  const request = async () => {
-    let error: unknown;
-    await ensurePublishableApiKeyMiddleware(req, res, failure => { error = failure; });
-    if (error) throw error;
-    await GET(req, res);
-    return body;
-  };
-  return { request, headers, req };
+    } }),
+  });
+  const app = express();
+  app.use((req, _res, next) => { (req as unknown as MedusaStoreRequest).scope = scope; next(); });
+  await new ApiLoader({ app, container: scope, sourceDir: resolve(import.meta.dirname, "../src/api") }).load();
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise<void>(resolve => server.once("listening", resolve));
+  const address = server.address(); assert.ok(address && typeof address !== "string");
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/store/lists-settings`, { headers: key ? { "x-publishable-api-key": key } : {} });
+    return { status: response.status, cache: response.headers.get("cache-control"), body: await response.json() };
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
 }
 test("anonymous publishable-key capability GET exposes exactly four shop toggles, including disabled usage", async () => {
-  const value = fixture("pk_valid");
-  assert.deepEqual(await value.request(), { settings: { enabled: false, personal_enabled: true, company_enabled: false, templates_enabled: true } });
-  assert.equal(value.headers["Cache-Control"], "no-store");
-  assert.equal(Object.hasOwn(value.req, "auth_context"), false);
+  const value = await requestCapabilities("pk_valid");
+  assert.equal(value.status, 200);
+  assert.deepEqual(value.body, { settings: { enabled: false, personal_enabled: true, company_enabled: false, templates_enabled: true } });
+  assert.equal(value.cache, "no-store");
 });
-test("native publishable key middleware rejects absent, unknown and revoked keys", async () => {
-  for (const [key, revoked] of [[undefined, false], ["pk_unknown", false], ["pk_valid", true]] as const) await assert.rejects(() => fixture(key, revoked).request());
+test("native Store router rejects absent, unknown and revoked publishable keys", async () => {
+  for (const [key, revoked] of [[undefined, false], ["pk_unknown", false], ["pk_valid", true]] as const) { const response = await requestCapabilities(key, revoked); assert.ok(response.status >= 400 && response.status < 500); assert.equal(Object.hasOwn(response.body as object, "settings"), false); }
 });
 test("capability middleware does not broaden authenticated personal list paths", () => {
   const routes = middleware.routes ?? [];
-  const route = routes.find(route => route.matcher === "/store/lists-settings");
-  assert.deepEqual(route?.method, ["GET"]);
-  assert.deepEqual(route?.middlewares, [ensurePublishableApiKeyMiddleware]);
+  // The actual ApiLoader above supplies native publishable-key validation for
+  // every Store route; this plugin adds no Customer authentication to bootstrap.
   assert.ok(routes.some(route => route.matcher === "/store/lists"));
   assert.ok(routes.some(route => route.matcher === "/store/lists/*"));
   assert.ok(!routes.some(route => route.matcher === "/store/lists*"));
