@@ -2,8 +2,8 @@ type SdkFetch = <T>(path: string, init: { method: string; body?: unknown }) => P
 type AdminWindow = Window & { __sdk?: { client?: { fetch?: SdkFetch } } };
 
 export async function creditApi<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-  const fetchWithSdk = (window as AdminWindow).__sdk?.client?.fetch;
-  if (fetchWithSdk) return fetchWithSdk<T>(path, { method, ...(body ? { body } : {}) });
+  const client = (window as AdminWindow).__sdk?.client;
+  if (client?.fetch) return client.fetch<T>(path, { method, ...(body ? { body } : {}) });
   const response = await fetch(path, { method, credentials: "include", headers: { "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data: unknown = response.status === 204 ? {} : await response.json();
   if (!response.ok) {
