@@ -39,6 +39,13 @@ for (const [label, execute] of [["Core", coreExecute], ["native backend without 
     const f = fixture({ ack: { hasFinished: false, hasFailed: false } });
     assert.deepEqual(await execute(f.scope, "public-workflow", input), { intent_id: input.intent_id, status: "pending" });
   });
+  test(`${label}: an existing non-done receipt stays unconfirmed without rerunning the engine`, async () => {
+    for (const state of ["not_started", "invoking", "failed", "reverted"]) {
+      const f = fixture({ before: stored(input, state) });
+      assert.deepEqual(await execute(f.scope, "public-workflow", input), { intent_id: input.intent_id, status: "pending" });
+      assert.equal(f.runs.length, 0, "An ambiguous persisted operation must not reapply a delta");
+    }
+  });
   test(`${label}: a persisted input mismatch refuses before another engine execution`, async () => {
     for (const payload of [{ ...input, cart_id: "cart_foreign" }, { ...input, actor_id: "customer_foreign" }, { ...input, scope: { type: "company", company_id: "company_foreign" } }, { ...input, items: [{ variant_id: "variant_current", quantity: 9 }] }]) {
       const f = fixture({ before: stored(payload) }); await assert.rejects(execute(f.scope, "public-workflow", input), conflict); assert.equal(f.runs.length, 0);

@@ -17,10 +17,12 @@ Use 1–100 lines and integer quantities 1–10000. Duplicate variants combine i
 | Response | Meaning |
 | --- | --- |
 | 200 `{intent_id,status:"completed",cart}` | The matching operation completed; check the returned intent and Cart IDs. |
-| 202 `{intent_id,status:"pending"}` | The operation has not been confirmed. Keep the same intent and reconcile; no Cart or successful mutation is claimed. |
+| 202 `{intent_id,status:"pending"}` | The operation is unconfirmed and may require reconciliation. This does not promise a live worker; no Cart or successful mutation is claimed. |
 | 409 | Input binding conflict or failed operation. Refresh before deciding on another action. |
 | 503 `cart_intent_unavailable` | The required durable provider/configuration or execution binding is unavailable. |
 
 The new path requires the effective native Redis Workflow Engine and an explicitly default native Redis locking provider. Their Redis URLs must be configured privately. Unknown or in-memory configurations fail closed; legacy line-item routes remain unchanged. No BFF cache or direct Redis client is introduced.
+
+A stored operation that is not definitively done is never resumed by this API, including after an interruption or failure. Inspect its actual Cart and workflow state before a separate explicit reconciliation. Do not generate a fresh intent merely to retry an unknown addition. Generic Admin workflow run/continuation endpoints cannot invoke either intent wrapper; dedicated routes own the binding and authorization.
 
 The wrapper sets `store:true`, `idempotent:true` and retention of 86400 seconds. The configured replay window is 24 hours, not an indefinite guarantee. After execution cleanup the same transaction key can start again; do not retain unresolved automatic retries beyond that window. See the [native execution-retention contract](https://docs.medusajs.com/learn/fundamentals/workflows/store-executions). Workflow receipts and original inputs stay server-side. This route does not create a PSP session or change personal Customer profiles.

@@ -84,6 +84,10 @@ export async function executeCartLineItemIntent(
   if (before) {
     bind(before);
     if (before.state === TransactionState.DONE) return result("completed");
+    // A native effect may already be committed while its parent checkpoint is
+    // still non-done, including not_started. Do not resume an ambiguous delta.
+    // Pending means reconciliation is needed, not that a worker is alive.
+    return result("pending");
   }
   let run: any, failure: unknown, skipped = false;
   try { run = await engine.run(workflowId, { transactionId, input }); }
