@@ -3,6 +3,7 @@ import type { AdminOrder, DetailWidgetProps } from "@medusajs/framework/types"
 import Medusa from "@medusajs/js-sdk"
 import { Badge, Button, Container, Heading, Table, Text, toast } from "@medusajs/ui"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { adminOrderDocumentsBase } from "../../lib/admin-order-documents"
 
 declare const __BACKEND_URL__: string | undefined
 declare const __AUTH_TYPE__: "session" | "jwt" | undefined
@@ -20,7 +21,7 @@ type Fulfillment = { id: string; created_at: string; canceled_at: string | null 
 type Result = { documents: Document[]; count: number; fulfillments: Fulfillment[] }
 const pending = (status: string) => ["queued", "running", "uploading"].includes(status)
 
-function OrderDocuments({ orderId }: { orderId: string }) {
+function OrderDocuments({ order }: { order: AdminOrder }) {
   const [offset, setOffset] = useState(0)
   const [data, setData] = useState<Result | null>(null)
   const [loading, setLoading] = useState(true)
@@ -30,7 +31,7 @@ function OrderDocuments({ orderId }: { orderId: string }) {
   const alive = useRef(true)
   const revision = useRef(0)
   const limit = 10
-  const base = `/admin/orders/${encodeURIComponent(orderId)}`
+  const base = adminOrderDocumentsBase(order)
   useEffect(() => { alive.current = true; return () => { alive.current = false; revision.current++ } }, [])
   const reload = useCallback(async () => {
     const request = ++revision.current
@@ -105,6 +106,6 @@ function OrderDocuments({ orderId }: { orderId: string }) {
     </>}
   </Container>
 }
-const Widget = ({ data }: DetailWidgetProps<AdminOrder>) => <OrderDocuments key={data.id} orderId={data.id} />
+const Widget = ({ data }: DetailWidgetProps<AdminOrder>) => <OrderDocuments key={data.id} order={data} />
 export default Widget
 export const config = defineWidgetConfig({ zone: "order.details.after" })

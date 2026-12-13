@@ -197,13 +197,15 @@ export async function pruneApplicationIntegrations(project, options) {
   const backend = getBackendDirectory(project);
   const paths = [
     'src/documents/demo-line-sheet.ts', 'src/documents/demo-packing-slip.ts',
-    'src/lib/demo-documents.ts', 'src/lib/demo-documents-middleware.ts',
+    'src/lib/demo-documents.ts', 'src/lib/demo-documents-middleware.ts', 'src/lib/admin-order-documents.ts',
     'src/admin/widgets/order-documents.tsx',
     'src/api/store/b2b/companies/[company_id]/documents',
     'src/api/store/b2b/companies/[company_id]/orders/[order_id]/documents',
     'src/api/admin/orders/[order_id]/documents',
+    'src/api/admin/b2b/orders/[order_id]/documents',
+    'src/api/admin/b2b/orders/[order_id]/fulfillments/[fulfillment_id]/packing-slip',
     'src/api/admin/orders/[order_id]/fulfillments/[fulfillment_id]/packing-slip',
-    'tests/demo-documents.test.mjs', 'tests/demo-documents-express.test.mjs', 'tests/demo-order-documents.test.mjs',
+    'tests/demo-documents.test.mjs', 'tests/demo-documents-express.test.mjs', 'tests/demo-order-documents.test.mjs', 'tests/demo-admin-order-documents.test.mjs',
   ];
   for (const relativePath of paths) await rm(path.join(backend, relativePath), { recursive: true, force: true });
 }

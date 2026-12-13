@@ -43,6 +43,9 @@ export const demoDocumentMiddlewares: MiddlewareRoute[] = [
       ...(productRoute.middlewares ?? []),
     ],
   },
-  { matcher: "/admin/orders/:order_id/documents", middlewares: [authenticate("user", ["session", "bearer", "api-key"]), available, canReadOrders] },
-  { matcher: "/admin/orders/:order_id/fulfillments/:fulfillment_id/packing-slip", method: ["POST"], middlewares: [authenticate("user", ["session", "bearer", "api-key"]), available, canReadOrders] },
+  ...["/admin/orders", "/admin/b2b/orders"].flatMap<MiddlewareRoute>(prefix => [
+    { matcher: `${prefix}/:order_id/documents`, middlewares: [authenticate("user", ["session", "bearer", "api-key"]), available, canReadOrders] },
+    { matcher: `${prefix}/:order_id/documents/:document_id/download`, method: ["GET"], middlewares: [authenticate("user", ["session", "bearer", "api-key"]), available, canReadOrders] },
+    { matcher: `${prefix}/:order_id/fulfillments/:fulfillment_id/packing-slip`, method: ["POST"], middlewares: [authenticate("user", ["session", "bearer", "api-key"]), available, canReadOrders] },
+  ]),
 ]
