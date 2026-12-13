@@ -4,7 +4,8 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { Modules } from "@medusajs/framework/utils";
 import { GET as ownersGet } from "../src/api/admin/lists/personal-owners/route";
 import { GET as ownerGet } from "../src/api/admin/lists/personal-owners/[customer_id]/route";
-import middleware from "../src/api/middlewares";
+import { createRequire } from "node:module";
+const { default: middleware } = createRequire(import.meta.url)("../src/api/middlewares") as typeof import("../src/api/middlewares");
 
 // A legitimate global merchant and the public Customer SDK port. Native search
 // execution and real HTTP authentication are qualified separately in Medusa.
