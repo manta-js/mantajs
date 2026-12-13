@@ -18,17 +18,17 @@ export async function projectDraftCommercial(scope: MedusaContainer, p: any, cus
  const [record] = await service(scope).listPropositionAcceptances({ proposition_id: p.id, company_id: p.company_id, revision: p.revision }, { take: 1 });
  const actions = { accept: false, place: false, request_approval: false, resume_placement: false };
  const current = Boolean(record && record.draft_order_id === p.draft_order_id && record.commercial_signature === commercialSignature(p.published_snapshot));
- if (p.status !== "published" || (p.expires_at && new Date(p.expires_at).getTime() <= Date.now())) return { commercial_acceptance: current ? publicAcceptance(record) : null, allowed_actions: actions };
+ const placement = current && customerId ? await readDraftPlacementAuthorization(scope, { company_id: p.company_id, customer_id: customerId, draft_order_id: p.draft_order_id }) : { state: "none", resume_available: false, finalization_available: false };
+ actions.resume_placement = placement.state !== "none" && placement.resume_available;
+ if (placement.finalization_available || p.status !== "published" || (p.expires_at && new Date(p.expires_at).getTime() <= Date.now())) return { commercial_acceptance: current ? publicAcceptance(record) : null, allowed_actions: actions, placement };
  actions.accept = Boolean(customerId) && (!current || record.accepted_by_customer_id === customerId);
  if (current && customerId) {
   const buyer = await negotiationBuyer(scope, p.company_id, customerId); const providers = draftPlacementExtensions(scope);
-  const authorization = await readDraftPlacementAuthorization(scope, { company_id: p.company_id, customer_id: customerId, draft_order_id: p.draft_order_id });
-  actions.resume_placement = authorization.state !== "none" && authorization.resume_available;
-  actions.request_approval = buyer.role === "employee" && providers.length > 0 && authorization.state === "none";
-  if ((buyer.role === "admin" || providers.length > 0) && (authorization.state === "none" || authorization.resume_available)) {
+  actions.request_approval = buyer.role === "employee" && providers.length > 0 && placement.state === "none";
+  if ((buyer.role === "admin" || providers.length > 0) && (placement.state === "none" || placement.resume_available)) {
    const input = { schema_version: 1 as const, operation: "draft.complete" as const, resource_reference: { type: "draft_order" as const, id: p.draft_order_id }, cart_id: null, company_id: p.company_id, customer_id: customerId, actor: { type: "customer" as const, id: customerId }, proposition_id: p.id, resource_revision: p.revision, acceptance_id: record.id, idempotency_key: `draft-advisory:${record.id}:${customerId}` };
    try { for (const provider of providers) await provider.validateDraftPlacement(input, { container: scope }); actions.place = true; } catch { actions.place = false; }
   }
  }
- return { commercial_acceptance: current ? publicAcceptance(record) : null, allowed_actions: actions };
+ return { commercial_acceptance: current ? publicAcceptance(record) : null, allowed_actions: actions, placement };
 }

@@ -1,3 +1,5 @@
+import { installDraftPaymentGuard, withDraftPlacementInvocation } from "./draft-payment-guard";
+import { advanceDraftAttempt, liveDraftAttempt, prepareNegotiatedDraftPlacement, storedDraftAttempt, verifyDraftAttempt } from "./draft-placement";
 import { acceptProposition, publicAcceptance } from "./commercial-acceptance";
 import { assertNegotiationOrderPlacement } from "./placement-role";
 import { negotiationFeatures } from "./features";
@@ -904,7 +906,26 @@ export async function accept(req: MedusaRequest, res: MedusaResponse) {
   return res.json({ proposition: await project(req.scope, p, true, undefined, undefined, actor(req)), acceptance: publicAcceptance(acceptance), order: null, placement: { resource_reference: { type: "draft_order", id: p.draft_order_id }, state: "not_started" } });
 }
 
+async function replyDraftPlacement(req: MedusaRequest, res: MedusaResponse, p: any, saved: any, attempt: any) {
+  const checked = await verifyDraftAttempt(req.scope, attempt, actor(req));
+  if (checked.order.is_draft_order === true && ["provider_pending", "reconciliation_required"].includes(attempt.state)) return res.json({ proposition: await project(req.scope, p, true, undefined, undefined, actor(req)), order: null, payment_schedule: null, placement: { state: "reconciliation_required", resume_available: false, requires_action: false } });
+  if (checked.order.is_draft_order === true) {
+    const sessions = [];
+    for (const item of saved.payments ?? []) {
+      let session = await req.scope.resolve<any>(Modules.PAYMENT).retrievePaymentSession(item.session.id);
+      if (!["authorized", "pending_authorization", "canceled", "error"].includes(session.status)) {
+        await req.scope.resolve<any>(Modules.PAYMENT).authorizePaymentSession(session.id, {});
+        session = await req.scope.resolve<any>(Modules.PAYMENT).retrievePaymentSession(session.id);
+      }
+      sessions.push({ id: session.id, provider_id: session.provider_id, status: session.status, data: session.data });
+    }
+    if (sessions.some(session => !["authorized", "pending_authorization"].includes(session.status))) return res.json({ proposition: await project(req.scope, p, true, undefined, undefined, actor(req)), order: null, payment_schedule: null, placement: { state: sessions.some(session => session.status === "requires_more") ? "requires_action" : "pending", resume_available: true, requires_action: sessions.some(session => session.status === "requires_more") }, payment_sessions: sessions });
+  }
+  const updated = await confirmProposition(req.scope, { ...saved, draft_placement_attempt_id: attempt.id });
+  return res.json({ proposition: await project(req.scope, updated, true, undefined, undefined, actor(req)), order: publicSnapshot(await order(req.scope, p.draft_order_id)), payment_schedule: await getOrderSchedule(req.scope, p.draft_order_id) });
+}
 export async function confirm(req: MedusaRequest, res: MedusaResponse) {
+  installDraftPaymentGuard(req.scope);
   const payments = paymentCapability(req.scope);
   const input = body(
     req,
@@ -926,7 +947,6 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
       true,
     );
     assertRevision(p, input.revision);
-    assertQuoteOpen(p);
     if (p.status === "confirmed") {
       if (
         (p.payment_code ?? undefined) !== input.payment_code ||
@@ -941,6 +961,12 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
         payment_schedule: await getOrderSchedule(req.scope, p.order_id!),
       });
     }
+    const previous = await liveDraftAttempt(req.scope, p.draft_order_id);
+    if (previous?.confirmation_input?.signature) {
+      if ((previous.confirmation_input.payment_code ?? undefined) !== input.payment_code) conflict("Resume the original payment option");
+      return replyDraftPlacement(req, res, p, previous.confirmation_input, previous);
+    }
+    assertQuoteOpen(p);
     await assertPropositionTransferComplete(req.scope, p);
     assertTransition(p.status, "confirm");
     await assertNoPendingNativeEdit(req.scope, p);
@@ -1011,33 +1037,18 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
         },
       });
     }
+    const [accepted] = await service(req.scope).listPropositionAcceptances({ proposition_id: p.id, company_id: p.company_id, revision: p.revision }, { take: 1 });
+    if (!accepted) await acceptProposition(req.scope, { company_id: p.company_id, proposition_id: p.id, customer_id: actor(req), revision: p.revision });
+    let placement = await prepareNegotiatedDraftPlacement(req.scope, { company_id: p.company_id, customer_id: actor(req), draft_order_id: p.draft_order_id });
+    const saved = { proposition_id: p.id, order_id: p.draft_order_id, customer_id: actor(req), payment_code: input.payment_code, revision: p.revision, attempt: placement.id, signature, prepared, payments: [] as any[], draft_placement_attempt_id: placement.id };
+    placement = await advanceDraftAttempt(req.scope, placement, { confirmation_input: { ...placement.confirmation_input, ...saved } });
+    // Initial receipts and original server input are durable before the first provider call.
     const initial = payments
-      ? await payments.prepareInitialPayment(
-          req.scope,
-          p.draft_order_id,
-          prepared,
-          actor(req),
-          input.payment_data ?? {},
-        )
+      ? await withDraftPlacementInvocation(placement.id, "payment", () => payments.prepareInitialPayment(req.scope, p.draft_order_id, prepared, actor(req), input.payment_data ?? {}))
       : { payments: [] };
-    // The attempt id lets a failure after this attempt's own commit return the confirmation
-    // instead of an error, and lets compensations tell its payments from another attempt's.
-    const attempt = randomUUID();
-    const updated = await confirmProposition(req.scope, {
-      proposition_id: p.id,
-      order_id: p.draft_order_id,
-      customer_id: actor(req),
-      payment_code: input.payment_code,
-      revision: p.revision,
-      attempt,
-      signature,
-      prepared,
-      payments: initial.payments,
-    });
-    return res.json({
-      proposition: await project(req.scope, updated, true, undefined, undefined, actor(req)),
-      order: publicSnapshot(await order(req.scope, p.draft_order_id)),
-      payment_schedule: await getOrderSchedule(req.scope, p.draft_order_id),
-    });
+    placement = await storedDraftAttempt(req.scope, placement.id);
+    saved.payments = initial.payments;
+    placement = await advanceDraftAttempt(req.scope, placement, { state: "session_bound", confirmation_input: { ...placement.confirmation_input, ...saved } });
+    return replyDraftPlacement(req, res, p, saved, placement);
   });
 }

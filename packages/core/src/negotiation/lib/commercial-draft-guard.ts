@@ -1,3 +1,4 @@
+import { service } from "./context";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
   ContainerRegistrationKeys,
@@ -91,6 +92,10 @@ export async function assertCommercialDraftMutable(
 ) {
   try {
     await assertPropositionLease(p.id);
+    const [attempt] = await service(scope).listPropositionPlacementAttempts({ draft_order_id: p.draft_order_id, state: { $ne: "canceled" } }, { take: 1 });
+    if (attempt) throw recovery();
+    const approvals = registered(scope, "approval");
+    if (approvals?.assertResourceMutable) await approvals.assertResourceMutable({ type: "draft_order", id: p.draft_order_id });
     const { data } = await scope
       .resolve<any>(ContainerRegistrationKeys.QUERY)
       .graph(

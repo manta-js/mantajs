@@ -1,3 +1,4 @@
+import { installDraftPaymentGuard } from "./lib/draft-payment-guard";
 import type { LoaderOptions } from "@medusajs/framework/types";
 import { MedusaError } from "@medusajs/framework/utils";
 import { registerDraftOperationPolicy } from "../lib/draft-operation-policy";
@@ -9,6 +10,7 @@ import { assertPropositionTransferComplete } from "./lib/cart-transfer";
 export default function draftPolicy({
   container,
 }: Pick<LoaderOptions, "container">) {
+  installDraftPaymentGuard(container);
   registerDraftOperationPolicy(container, {
     id: "proposition-management",
     run: async (input, { container: scope }, next) => {

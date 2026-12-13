@@ -179,6 +179,22 @@ export default class PropositionManagementService extends MedusaService({
     return this.baseRepository_.serialize(accepted);
   }
 
+  /** Fenced coordination writes; immutable actor/resource/snapshot fields never change. */
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async advancePropositionPlacementAttempt(input: { id: string; version: number; from: string[]; data: Record<string, unknown> }, @MedusaContext() context: Context = {}): Promise<any> {
+    await this.advisoryLock_(`b2b-draft-placement-attempt:${input.id}`, context);
+    const allowed = new Set(["state", "receipts", "payment_sessions", "confirmation_input", "native_conversion", "order_id"]);
+    if (Object.keys(input.data).some(key => !allowed.has(key))) transferConflict("draft_attempt_immutable", "Draft placement identity and snapshot are immutable");
+    const storage = this.__container__.b2bPropositionPlacementAttemptService;
+    const [current] = await storage.list({ id: input.id }, { take: 1 }, context);
+    if (!current || current.version !== input.version || !input.from.includes(current.state)) transferConflict("draft_placement_fence_lost", "Draft placement changed; retain the initial authorization");
+    const [updated] = await storage.update([{ selector: { id: current.id, version: input.version }, data: { ...input.data, version: input.version + 1 } }], context);
+    if (!updated) transferConflict("draft_placement_fence_lost", "Draft placement ownership changed");
+    return this.baseRepository_.serialize(updated);
+  }
+
   /** Registered once by each installed business facade; no duplicated tables. */
   readonly negotiationFeatures = new Set<string>();
   readonly documentProfiles: PublishedOfferDocumentProfiles;

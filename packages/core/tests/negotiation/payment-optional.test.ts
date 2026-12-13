@@ -12,7 +12,7 @@ test("Core-only projection exposes no invented payment terms or banking capabili
     hasRegistration: (key: string) => key !== "b2b_company_payment_options",
     resolve: (key: string) => {
       assert.equal(key, "b2b_proposition_management");
-      return { listPropositionAcceptances: async () => [], listQuoteMessages: async () => [] };
+      return { listPropositionPlacementAttempts: async () => [], listPropositionAcceptances: async () => [], listQuoteMessages: async () => [] };
     },
   };
   assert.equal(paymentCapability(scope), null);
@@ -78,7 +78,7 @@ test("Core-only acceptance replay returns native order without a payment selecti
     b2b_proposition_management: {
       negotiationFeatures: new Set(["quotation", "sales-proposals"]),
       retrieveProposition: async () => p,
-      listPropositionAcceptances: async () => [], listQuoteMessages: async () => [],
+      listPropositionPlacementAttempts: async () => [], listPropositionAcceptances: async () => [], listQuoteMessages: async () => [],
     },
     locking: { execute: async (_key: string, job: any) => job() },
     query: {

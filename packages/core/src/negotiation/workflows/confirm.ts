@@ -1,3 +1,7 @@
+import { installDraftPaymentGuard, withDraftPlacementInvocation } from "../lib/draft-payment-guard";
+import { acceptProposition } from "../lib/commercial-acceptance";
+import { prepareNegotiatedDraftPlacement, liveDraftAttempt, storedDraftAttempt, advanceDraftAttempt, verifyDraftAttempt, commitDraftPlacement, compensateDraftPlacement, reconcileDraftAttempt } from "../lib/draft-placement";
+import { nativeNegotiatedDraft } from "../lib/draft-purchase";
 import { assertNegotiationOrderPlacement } from "../lib/placement-role";
 import { prepareSalesOrder } from "../../sales-scope";
 import { assertNegotiationOrigin } from "../lib/features";
@@ -8,7 +12,7 @@ import {
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
   createWorkflow,
-  createStep,
+  createStep as nativeCreateStep,
   StepResponse,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
@@ -32,6 +36,11 @@ import {
 } from "../lib/confirmation";
 import { assertPropositionLease, withPropositionLease } from "../lib/lease";
 import { cancelNative, runNative } from "../lib/native-step";
+/** Persisted workflow handlers reacquire the same PG lease after process replay. */
+const createStep = (name: string, invoke: (input: any, context: any) => Promise<any>, compensate?: (input: any, context: any) => Promise<any>) => nativeCreateStep(name,
+  async (input: any, context: any) => withPropositionLease(context.container, input.proposition_id, () => invoke(input, context)),
+  compensate ? async (input: any, context: any) => input?.proposition_id ? withPropositionLease(context.container, input.proposition_id, () => compensate(input, context)) : compensate(input, context) : undefined,
+);
 const key = (input: any) => ({
   proposition_id: input.proposition_id,
   order_id: input.order_id,
@@ -56,8 +65,11 @@ const b2bFinishPropositionConfirmationStep = createStep(
 async function finishConfirmation(container: any, input: any) {
   const p = await service(container).retrieveProposition(input.proposition_id);
   assertNegotiationOrigin(container, p.origin);
-  await requireCompany(container, p.company_id, input.customer_id);
-  assertQuoteOpen(p);
+  const placement = input.draft_placement_attempt_id ? await storedDraftAttempt(container, input.draft_placement_attempt_id) : null;
+  if (!placement || placement.state !== "committed") {
+    await requireCompany(container, p.company_id, input.customer_id);
+    assertQuoteOpen(p);
+  }
   const payments = paymentCapability(container);
   const currentPolicy = payments
     ? await payments.getPaymentPolicy(container, p.company_id, p.draft_order_id)
@@ -237,22 +249,33 @@ const b2bRequirePropositionLeaseStep = createStep(
 const b2bConvertPropositionDraftOrderStep = createStep(
   "b2b-convert-proposition-draft-order",
   async (input: any, stepContext: any) => {
-    const native = await runNative(
-      convertDraftOrderWorkflow,
-      { id: input.order_id },
-      stepContext,
-    );
+    const native = await withDraftPlacementInvocation(input.draft_placement_attempt_id, "conversion", () => runNative(convertDraftOrderWorkflow, { id: input.order_id }, stepContext));
+    if (input.draft_placement_attempt_id) {
+      const attempt = await storedDraftAttempt(stepContext.container, input.draft_placement_attempt_id);
+      await advanceDraftAttempt(stepContext.container, attempt, { native_conversion: native.snapshot });
+    }
+    if (native.errors?.length) {
+      if (input.draft_placement_attempt_id && native.transaction_state === "reverted")
+        await compensateDraftPlacement(stepContext.container, await storedDraftAttempt(stepContext.container, input.draft_placement_attempt_id), true);
+      throw native.errors[0].error;
+    }
     return new StepResponse(input, {
       ...key(input),
       transaction_id: native.transaction_id,
       snapshot: native.snapshot,
+      draft_placement_attempt_id: input.draft_placement_attempt_id,
     });
   },
   async (data: any, stepContext: any) => {
     if (!data?.snapshot) return;
     await ifUncommitted(stepContext.container, data, () =>
-      cancelNative(convertDraftOrderWorkflow, data.snapshot, stepContext),
+      withDraftPlacementInvocation(data.draft_placement_attempt_id, "rollback", () => cancelNative(convertDraftOrderWorkflow, data.snapshot, stepContext)),
     );
+    if (data.draft_placement_attempt_id) {
+      const attempt = await storedDraftAttempt(stepContext.container, data.draft_placement_attempt_id);
+      const native = await nativeNegotiatedDraft(stepContext.container, data.order_id);
+      if (native.is_draft_order === true) await compensateDraftPlacement(stepContext.container, attempt, true);
+    }
   },
 );
 const b2bCommitPropositionPaymentScheduleStep = createStep(
@@ -280,8 +303,15 @@ const b2bCommitPropositionPaymentScheduleStep = createStep(
       );
   },
 );
+const b2bCommitDraftPlacementStep = createStep("b2b-commit-draft-placement-receipts", async (input: any, { container }: any) => {
+  if (input.draft_placement_attempt_id) {
+    const attempt = await commitDraftPlacement(container, input.draft_placement_attempt_id, input.order_id);
+    await advanceDraftAttempt(container, attempt, { state: "committed", order_id: input.order_id });
+  }
+  return new StepResponse(input);
+});
 const b2bConfirmPropositionWorkflow = createWorkflow(
-  "b2b-confirm-proposition",
+  { name: "b2b-confirm-proposition", store: true, retentionTime: 3 * 24 * 60 * 60 },
   (input: any) => {
     const leased = b2bRequirePropositionLeaseStep(input);
     const bankPrepared = b2bPrepareBankTransferCommitmentStep(leased);
@@ -289,7 +319,8 @@ const b2bConfirmPropositionWorkflow = createWorkflow(
     const converted = b2bConvertPropositionDraftOrderStep(authorized);
     const committed = b2bCommitPropositionPaymentScheduleStep(converted);
     const bankCompleted = b2bCompleteBankTransferCommitmentStep(committed);
-    const proposition = b2bFinishPropositionConfirmationStep(bankCompleted);
+    const reservationCommitted = b2bCommitDraftPlacementStep(bankCompleted);
+    const proposition = b2bFinishPropositionConfirmationStep(reservationCommitted);
     return new WorkflowResponse(proposition);
   },
 );
@@ -304,6 +335,7 @@ export type ConfirmPropositionInput = {
   signature: string;
   prepared: any;
   payments: { session: { id: string }; request: { id: string } }[];
+  draft_placement_attempt_id?: string;
 };
 
 /** Only entry point of the confirmation: the workflow and its compensations run inside
@@ -313,6 +345,7 @@ export async function confirmProposition(
   scope: MedusaContainer,
   input: ConfirmPropositionInput,
 ) {
+  installDraftPaymentGuard(scope);
   return withPropositionLease(scope, input.proposition_id, async () => {
     const proposition = await service(scope).retrieveProposition(
       input.proposition_id,
@@ -320,29 +353,38 @@ export async function confirmProposition(
     assertNegotiationOrigin(scope, proposition.origin);
     if (proposition.draft_order_id !== input.order_id)
       conflict("This draft belongs to another negotiation");
-    if (proposition.status !== "confirmed") {
-      assertRevision(proposition, input.revision);
-      assertTransition(proposition.status, "confirm");
-      await assertNoPendingNativeEdit(scope, proposition);
-      await assertNegotiationOrderPlacement(scope, proposition.company_id, input.customer_id);
-      const native = await order(scope, proposition.draft_order_id);
-      await prepareSalesOrder(
-        scope,
-        proposition.draft_order_id,
-        proposition.company_id,
-        { ...native, proposition_id: proposition.id },
-        { type: "customer", id: input.customer_id },
-        {
-          id: input.attempt,
-          replaceUncommitted: native.is_draft_order === true,
-        },
-      );
+    if (proposition.status === "confirmed") {
+      if (proposition.order_id !== input.order_id || proposition.confirmed_by !== input.customer_id || (proposition.payment_code ?? undefined) !== input.payment_code) conflict("This proposition was confirmed by another buyer or payment");
+      return proposition;
     }
+    assertRevision(proposition, input.revision); assertTransition(proposition.status, "confirm");
+    await assertNoPendingNativeEdit(scope, proposition);
+    await assertNegotiationOrderPlacement(scope, proposition.company_id, input.customer_id);
+    const live = await liveDraftAttempt(scope, input.order_id);
+    if (live) {
+      const verified = await verifyDraftAttempt(scope, live, input.customer_id);
+      if (verified.order.is_draft_order === false) {
+        const saved = live.confirmation_input;
+        if (!saved?.signature) return reconcileDraftAttempt(scope, live, "Converted Draft is missing its original confirmation input");
+        const committed = await commitDraftPlacement(scope, live.id, input.order_id);
+        if (committed.state !== "committed") await advanceDraftAttempt(scope, committed, { state: "committed", order_id: input.order_id });
+        return finishConfirmation(scope, { ...saved, draft_placement_attempt_id: live.id });
+      }
+    }
+    const [acceptance] = await service(scope).listPropositionAcceptances({ proposition_id: proposition.id, company_id: proposition.company_id, revision: proposition.revision }, { take: 1 });
+    if (!acceptance) await acceptProposition(scope, { company_id: proposition.company_id, proposition_id: proposition.id, customer_id: input.customer_id, revision: input.revision });
+    let placement = await prepareNegotiatedDraftPlacement(scope, { company_id: proposition.company_id, customer_id: input.customer_id, draft_order_id: input.order_id });
+    input = { ...input, attempt: placement.id, draft_placement_attempt_id: placement.id };
+    if (placement.confirmation_input?.signature) input = { ...placement.confirmation_input, draft_placement_attempt_id: placement.id };
+    else placement = await advanceDraftAttempt(scope, placement, { confirmation_input: { ...placement.confirmation_input, ...input } });
+    const native = await order(scope, proposition.draft_order_id);
+    await prepareSalesOrder(scope, proposition.draft_order_id, proposition.company_id, { ...native, proposition_id: proposition.id }, { type: "customer", id: input.customer_id }, { id: placement.id, replaceUncommitted: native.is_draft_order === true });
+    await advanceDraftAttempt(scope, placement, { state: "converting" });
     return recoverConfirmation(
       scope,
       { ...key(input), attempt: input.attempt },
       async () =>
-        (await b2bConfirmPropositionWorkflow(scope).run({ input })).result,
+        (await b2bConfirmPropositionWorkflow(scope).run({ input, context: { transactionId: input.attempt } })).result,
     );
   });
 }

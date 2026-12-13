@@ -28,8 +28,9 @@ export async function readDraftOffer(scope: MedusaContainer, companyId: string, 
  if (!binding || binding.order_id !== p.draft_order_id || binding.company_id !== companyId || native.is_draft_order !== true) conflict("The actual native Company Draft is required");
  if (native.metadata?.b2b_context?.company_id && native.metadata.b2b_context.company_id !== companyId) conflict("Native Draft Company attribution changed");
  const company = await b2b(scope).retrieveCompany(companyId); if (company.currency_code && company.currency_code !== native.currency_code) conflict("Company currency and Draft differ");
- if (!p.published_snapshot || commercialSignature(native) !== commercialSignature(p.published_snapshot)) conflict("Native Draft changed after publication; ask for a new offer revision");
  const snapshot = negotiatedDraftSnapshot(native, companyId, p.id, p.revision);
+ const [accepted] = await service(scope).listPropositionAcceptances({ proposition_id: p.id, company_id: companyId, revision: p.revision }, { take: 1 });
+ if (!p.published_snapshot || (accepted ? accepted.snapshot_hash !== draftSnapshotHash(snapshot) : commercialSignature(native) !== commercialSignature(p.published_snapshot))) conflict("Native Draft changed after publication or acceptance; ask for a new offer revision");
  return { p, buyer, order: native, snapshot, snapshot_hash: draftSnapshotHash(snapshot) };
 }
 /** Readonly adapter for a real Draft; acquires the same reentrant proposition
@@ -40,7 +41,7 @@ export async function readNegotiatedDraftPurchase(scope: MedusaContainer, input:
  return withPropositionLease(scope, found.id, async () => {
   const checked = await readDraftOffer(scope, input.company_id, input.customer_id, found.id);
   const [acceptance] = await service(scope).listPropositionAcceptances({ proposition_id: found.id, company_id: input.company_id, revision: checked.p.revision }, { take: 1 });
-  if (!acceptance || acceptance.draft_order_id !== checked.order.id || acceptance.snapshot_hash !== checked.snapshot_hash || acceptance.commercial_signature !== commercialSignature(checked.order)) conflict("A current immutable commercial acceptance is required before Draft placement");
+  if (!acceptance || acceptance.draft_order_id !== checked.order.id || acceptance.snapshot_hash !== checked.snapshot_hash) conflict("A current immutable commercial acceptance is required before Draft placement");
   return { order: checked.order, proposition_id: checked.p.id, revision: checked.p.revision, acceptance_id: acceptance.id };
  });
 }
