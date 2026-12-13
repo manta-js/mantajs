@@ -16,6 +16,9 @@ export default async function({ container }: any) {
  const core = container.resolve("b2b_core"), engine = container.resolve("b2b_proposition_management"); registerNegotiationFeature(container, "sales-proposals");
  const key = randomUUID(); const customer = await container.resolve(Modules.CUSTOMER).createCustomers({ email: `draft-${key}@example.test` });
  const company = await core.createCompanies({ name: `Draft ${key}`, slug: `draft-${key}`, currency_code: "eur" });
+ const sales = container.hasRegistration("sales_representative") ? container.resolve("sales_representative") : undefined;
+ const representative = sales ? await container.resolve(Modules.USER).createUsers({ email: `sales-${key}@example.test`, first_name: "Native", last_name: "Representative" }) : undefined;
+ if (sales) await sales.setCompanyRepresentative(company.id, representative.id, representative.id);
  const buyer = await core.createBuyers({ company_id: company.id, customer_id: customer.id, active: true, role: "employee" });
  const address = { first_name: "Native", last_name: "Buyer", address_1: "1 Factory", city: "Paris", postal_code: "75001", country_code: "fr", phone: "0102030405" };
  await core.createCompanyAddresses({ company_id: company.id, kind: "billing", label: "Billing", ...address });
@@ -51,8 +54,14 @@ export default async function({ container }: any) {
  await assert.rejects(() => confirm(f.req, f.res), /Employee|Approval|approval/); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, true); record("Employee_without_typed_provider_cannot_place");
  let prepares = 0, completes = 0, compensates = 0; let rejectNewAuthorization = false;
  core.extensions.register({ id: "qa.native-draft", validateDraftPlacement: async () => { if (rejectNewAuthorization) throw new Error("policy changed after native conversion"); }, prepareDraftPlacement: async (input: any) => { prepares++; assert.equal(input.cart_id, null); assert.equal(input.resource_reference.type, "draft_order"); return { reservation: "original-native-receipt" }; }, completeDraftPlacement: async (input: any) => { completes++; assert.equal(input.receipt.reservation, "original-native-receipt"); assert.equal((await nativeOrder.retrieveOrder(input.order_id)).is_draft_order, false); }, compensateDraftPlacement: async () => { compensates++; } });
+ if (sales) assert.equal(await sales.getFactByKey(`order.placed:${f.draft.id}`), null, "Commercial acceptance cannot invent an Order placement fact");
  await confirm(f.req, f.res); assert(f.response().order.id); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, false); assert.equal(prepares, 1); assert.equal(completes, 1); assert.equal(compensates, 0); record("native_Employee_placement_commits_initial_receipt_and_same_real_Order");
  await confirm(f.req, f.res); assert.equal(prepares, 1); assert.equal(completes, 1); record("native_committed_replay_never_prepares_or_converts_again");
+ if (sales) {
+  const fact = await sales.getFactByKey(`order.placed:${f.draft.id}`); assert.equal(fact.state, "committed"); assert.equal(fact.subject_id, f.draft.id); assert.equal(fact.responsible_user_id, representative.id); assert.equal(fact.actor_id, customer.id); assert.equal(fact.actor_type, "customer"); assert.equal(fact.source_id, f.p.id); assert.equal(fact.amount, "0.12345678901234567891");
+  assert.equal(Number((await db.raw("select count(*) as count from sales_fact where dedupe_key=? and deleted_at is null", [`order.placed:${f.draft.id}`])).rows[0].count), 1); record("native_Sales_actual_Order_fact_committed_once_exact_raw_amount_and_original_responsibility");
+ }
+
  const [binding] = await core.listOrderContexts({ order_id: f.draft.id }); assert.equal(binding.placed_by_actor_id, customer.id); assert.equal(binding.placed_by_actor_type, "customer");
  const state = await readDraftPlacementAuthorization(container, { company_id: company.id, customer_id: customer.id, draft_order_id: f.draft.id }); assert("order_id" in state); assert.equal(state.order_id, f.draft.id); assert.equal(state.resume_available, false); record("native_public_Order_actor_and_readonly_committed_projection");
  const compensated = await fresh("100"); const originalUpdate = nativeOrder.updateOrders; const beforePrepare = prepares, beforeCompensate = compensates, beforeComplete = completes;
