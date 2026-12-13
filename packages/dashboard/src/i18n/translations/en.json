@@ -4079,7 +4079,8 @@
       "carts": "Carts",
       "quotations": "Quotations",
       "teamInvitations": "Invitations",
-      "accessRequests": "Access requests"
+      "accessRequests": "Access requests",
+      "approvals": "Approvals"
     },
     "orders": {
       "company": "Company",

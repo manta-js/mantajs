@@ -1,11 +1,11 @@
-/** Core owns the settings pages in both Admins. Dashboard only groups the
+/** Core and optional suite plugins own the settings pages in both Admins. Dashboard only groups the
  * permitted entries, leaving Medusa's General and unrelated extensions intact. */
 export function placeCommerceSettings<T extends { to: string }>(
   general: T[],
   extensions: T[],
 ): { general: T[]; b2b: T[]; extensions: T[] } {
   const path = (entry: T) => entry.to.replace(/\/+$/, "")
-  const isB2B = (entry: T) => ["/settings/company-commerce", "/settings/company-access"].includes(path(entry)) || path(entry).startsWith("/settings/b2b/")
+  const isB2B = (entry: T) => ["/settings/company-commerce", "/settings/company-access", "/settings/purchase-rules", "/settings/lists", "/settings/approvals"].includes(path(entry)) || path(entry).startsWith("/settings/b2b/")
   const entries = [...extensions, ...general].filter(isB2B)
   const unique = [...new Map(entries.map(entry => [path(entry), entry])).values()]
   const rank = (entry: T) => path(entry) === "/settings/company-commerce" ? 0 : path(entry) === "/settings/company-access" ? 1 : 2

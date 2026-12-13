@@ -338,6 +338,7 @@ export function b2bOnlyRedirect(pathname: string): string | null {
 /** Core routes placed in the B2B sidebar when registered by the plugin. */
 export const B2B_PLUGIN_PAGES = {
   orders: `${B2B_PATH}/orders`,
+  approvals: `${B2B_PATH}/approvals`,
   drafts: `${B2B_PATH}/draft-orders`,
   salesProposals: `${B2B_PATH}/sales-proposals`,
   invitations: `${B2B_PATH}/invitations`,
@@ -374,6 +375,7 @@ export type MenuLink = {
 
 export type MenuIcon =
   | "orders"
+  | "approvals"
   | "carts"
   | "products"
   | "inventory"
@@ -464,6 +466,7 @@ function b2bLinks(routes: readonly string[]): MenuLink[] {
     ...group({ ...link("orders.domain", B2B_PLUGIN_PAGES.orders), icon: "orders" }, orderChildren),
     ...group({ ...link("b2b.menu.carts", B2B_PLUGIN_PAGES.carts), icon: "carts" },
       available("b2b.menu.quotations", B2B_PLUGIN_PAGES.quoteRequests)),
+    ...(has(routes,B2B_PLUGIN_PAGES.approvals)?[{label:"b2b.menu.approvals",to:B2B_PLUGIN_PAGES.approvals,icon:"approvals" as const}]:[]),
     ...group({ ...link("b2b.menu.buyers", B2B_PLUGIN_PAGES.buyers), icon: "customers" },
       available("b2b.menu.teamInvitations", B2B_PLUGIN_PAGES.invitations)),
     ...group({ ...link("b2b.menu.companies", B2B_PLUGIN_PAGES.companies), icon: "companies" }, [
