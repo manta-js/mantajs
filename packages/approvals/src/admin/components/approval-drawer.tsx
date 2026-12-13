@@ -8,7 +8,7 @@ import type { Activity, Approval, Notification } from "../lib/types";
 import { ErrorState } from "./error-state";
 const record = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const text = (value: unknown): string => typeof value === "string" || typeof value === "number" ? String(value) : "";
-const events: Record<string, string> = { "approval.requested": "Requested", "approval.approved": "Approved", "approval.rejected": "Rejected", "approval.invalidated": "Invalidated", "requested": "Requested", "approved": "Approved", "rejected": "Rejected", "invalidated": "Invalidated" };
+const events: Record<string, string> = { "approval.pending": "Requested", "approval.requested": "Requested", "approval.approved": "Approved", "approval.rejected": "Rejected", "approval.invalidated": "Invalidated", "requested": "Requested", "approved": "Approved", "rejected": "Rejected", "invalidated": "Invalidated" };
 const eventLabel = (event: string | undefined) => label(events[event ?? ""] ?? "Unknown event");
 export function ApprovalDrawer({ id }: { id: string }) {
  useApprovalsLocale(); const navigate = useNavigate();

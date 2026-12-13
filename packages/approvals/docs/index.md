@@ -6,6 +6,7 @@ Use Approvals when Employees may prepare purchases but need a Company Admin’s 
 2. Follow the [English purchase journey](guide.en.md) or [guide français](guide.fr.md).
 3. Review the [Admin screens](admin.en.md) and [écrans Admin en français](admin.fr.md).
 4. Integrate the [HTTP contract](api.md) and [server extension and data boundaries](contracts.md).
+5. Read the [candidate changelog](changelog.md).
 
 An accepted offer is a commercial agreement, not an Order. Actual placement rechecks the current Buyer and exact server amounts before payment. A distinct Company Admin approves or rejects a frozen request. Merchants inspect requests and configure policies; they do not impersonate that decision.
 
