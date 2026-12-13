@@ -10,7 +10,7 @@ UI 4.3.1, the package's declared React peers, PostgreSQL and native locking. Kee
 one Core instance; preserve the host database, secrets and existing providers.
 
 ```sh
-npm install --strict-peer-deps /absolute/path/to/qualified/mantajs-core-1.1.0.tgz /absolute/path/to/qualified/mantajs-company-credit-0.1.0.tgz
+npm install --strict-peer-deps /absolute/path/to/qualified/mantajs-core-1.1.0.tgz /absolute/path/to/qualified/mantajs-company-credit-0.1.1.tgz
 ```
 
 Merge into medusa-config.ts:

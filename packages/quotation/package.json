@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/quotation",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Buyer quote requests for Manta Core ^1.1.0 and Medusa 2.23.1",
   "files": [
     ".medusa/server",

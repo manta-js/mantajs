@@ -120,7 +120,7 @@ The final local source references are Manta
 `788e183d60b973ee0854388181f0b981f27fd4af` and Forge
 `b75822f47c70cb2291afeb56720db5c362f4717b`. These source pins and generated
 bundles do not claim that the commits are anonymously available or published.
-Quotation/Sales Proposals are pinned to1.0.1; the other candidate versions are
+Quotation/Sales Proposals are pinned to1.0.2; the other candidate versions are
 listed in src/project.mjs. Core-only installs Core/Dashboard and omits all eight
 optional packages. A false/absent Bank flag omits its plugin, provider and UI
 without importing the package; it does not disable other selected extensions.

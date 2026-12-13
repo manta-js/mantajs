@@ -5,9 +5,9 @@ This recipe exercises the compatible combined `/confirm` action with a Company A
 
 The verification tool is maintained as TypeScript source (`negotiation.mts`). Building the package emits the `negotiation.mjs` executable used by the commands below; no example application or template is included.
 
-This recipe uses `@mantajs/core@1.1.0` and `@mantajs/sales-proposals@1.0.1` on Medusa 2.23.1 / Node 24. From the built package, copy `negotiation.mjs` beside this document (TypeScript source: [negotiation.mts](negotiation.mts)). It uses only Node built-ins and mounted HTTP routes; the consumer needs no private repository.
+This recipe uses `@mantajs/core@1.1.0` and `@mantajs/sales-proposals@1.0.2` on Medusa 2.23.1 / Node 24. From the built package, copy `negotiation.mjs` beside this document (TypeScript source: [negotiation.mts](negotiation.mts)). It uses only Node built-ins and mounted HTTP routes; the consumer needs no private repository.
 
-Status: **candidate runtime API replay passed**. The [verification receipt](../recipe-verification.json) records 48 Sales Proposal HTTP checks (115 across both recipes), the exact tested Core 1.1.0/facade 1.0.1 base archives and script bytes. Runtime bytes were compared with the disposable backend. This is not a registry, npm cold-install or browser qualification; documentation resealing requires a new distribution identity.
+Status: **candidate runtime API replay passed**. The [verification receipt](../recipe-verification.json) records 48 Sales Proposal HTTP checks (115 across both recipes), the exact tested Core 1.1.0/facade 1.0.2 base archives and script bytes. Runtime bytes were compared with the disposable backend. This is not a registry, npm cold-install or browser qualification; documentation resealing requires a new distribution identity.
 
 ## Prepare a fresh consumer
 
@@ -103,6 +103,6 @@ A killed process may leave `membership_restore_required:true`. Restore only the 
 
 ## Verification scope
 
-The [verification receipt](../recipe-verification.json) identifies the tested Core 1.1.0 and facade 1.0.1 base archives, the executed script, 115 HTTP checks across both recipes, and before/after backend artifact identity. All five commands passed for each recipe; the dedicated fixture memberships and quotation settings were restored. The compared compiled backend contained 460 Core files and 5 files per facade. Historical Core 1.0.5/facade 1.0.0 receipts do not qualify these versions.
+The [verification receipt](../recipe-verification.json) identifies the tested Core 1.1.0 and facade 1.0.2 base archives, the executed script, 115 HTTP checks across both recipes, and before/after backend artifact identity. All five commands passed for each recipe; the dedicated fixture memberships and quotation settings were restored. The compared compiled backend contained 460 Core files and 5 files per facade. Historical Core 1.0.5/facade 1.0.0 receipts do not qualify these versions.
 
 Run this recipe on an isolated synthetic backend with local PostgreSQL/Redis, native local test providers and notification capture. Record same-key/same-body transfer replay and identical confirmation replay results explicitly. These commands do not execute SIGKILL or interrupted-transfer recovery. Browser UI, external PSP/SMTP delivery, real funds, Enterprise roles, load/SLA and general production readiness require their own qualification. Archive consumption and public npm resolution are separate checks; neither is inferred from this recipe.

@@ -1,8 +1,8 @@
-> Launch candidate 1.0.1: final archive/dependency/native/browser/registry reseal is pending. Historical 1.0.0 receipts do not qualify this version. Registry availability is unverified.
+> Launch candidate 1.0.2: final archive/dependency/native/browser/registry reseal is pending. Historical 1.0.0 receipts do not qualify this version. Registry availability is unverified.
 
 # Installation
 
-Candidate runtime: `@mantajs/quotation@1.0.1` with `@mantajs/core@1.1.0`. Use a Medusa 2.23.1 application with PostgreSQL, native locking and the normal catalogue, region, tax, shipping and payment configuration. Node 24.14.1/npm 11.21.3 are the qualification toolchain; Node >=22.22.0 is a declared minimum, not a separately executed matrix.
+Candidate runtime: `@mantajs/quotation@1.0.2` with `@mantajs/core@1.1.0`. Use a Medusa 2.23.1 application with PostgreSQL, native locking and the normal catalogue, region, tax, shipping and payment configuration. Node 24.14.1/npm 11.21.3 are the qualification toolchain; Node >=22.22.0 is a declared minimum, not a separately executed matrix.
 
 
 ## Install matched packages
@@ -10,7 +10,7 @@ Candidate runtime: `@mantajs/quotation@1.0.1` with `@mantajs/core@1.1.0`. Use a 
 After npm registry confirmation only, install the matching candidate versions:
 
 ```sh
-npm install --strict-peer-deps @mantajs/core@1.1.0 @mantajs/quotation@1.0.1
+npm install --strict-peer-deps @mantajs/core@1.1.0 @mantajs/quotation@1.0.2
 ```
 
 Preserve your existing application configuration and add these entries to its `plugins` array:
@@ -28,7 +28,7 @@ npx medusa build
 npx medusa start
 ```
 
-Core includes the backend negotiation modules automatically. Do not install or register `@b2b/proposition-management` alongside Core 1.1.0: that would declare the same historical modules twice. To enable the other origin, install `@mantajs/sales-proposals@1.0.1` and add its plugin entry. Keep one Core entry; either facade can run without the other.
+Core includes the backend negotiation modules automatically. Do not install or register `@b2b/proposition-management` alongside Core 1.1.0: that would declare the same historical modules twice. To enable the other origin, install `@mantajs/sales-proposals@1.0.2` and add its plugin entry. Keep one Core entry; either facade can run without the other.
 
 The facade workflow-discovery bootstrap activates its capability before requests; callers do not register it manually. Missing or incompatible Core fails startup. Core owns shared migrations and recovery jobs; this facade introduces no duplicate ORM module. There is no native file patch or postinstall rewrite.
 

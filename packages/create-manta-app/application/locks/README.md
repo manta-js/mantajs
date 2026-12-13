@@ -11,7 +11,7 @@ After independent review, both composition graphs were normalized with npm offli
 ## Extensions V2 candidate
 
 The creator selects Core1.2.0 and Dashboard1.0.6. Its `all` composition additionally
-selects Quotation1.0.1, Sales Proposals1.0.1, Purchase Rules2.0.0, Company Credit0.1.0,
+selects Quotation1.0.2, Sales Proposals1.0.2, Purchase Rules2.0.0, Company Credit0.1.1,
 Bank Transfer1.0.2, Lists0.1.0, Approvals0.1.0 and Sales Representative0.1.0.
 The two storefront source pins identify their respective candidate commits.
 

@@ -1,4 +1,4 @@
-> Launch candidate: `@mantajs/sales-proposals@1.0.1`, requiring Core `^1.1.0`. Registry availability and final archive qualification are pending. Historical 1.0.0 documentation and receipts remain separate.
+> Launch candidate: `@mantajs/sales-proposals@1.0.2`, requiring Core `^1.1.0`. Registry availability and final archive qualification are pending. Historical 1.0.0 documentation and receipts remain separate.
 
 # Sales Proposals
 

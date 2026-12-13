@@ -1,4 +1,4 @@
-# Company Credit 0.1.0 — launch candidate
+# Company Credit 0.1.1 — launch candidate
 
 Unpublished candidate. Final archive, dependency graph, native/browser acceptance and npm availability are pending final reseal. Historical receipts do not qualify these bytes.
 
@@ -24,6 +24,6 @@ Use Medusa2.23.1, Node24.14.1 and npm11.21.3. On an existing host, merge the thr
 
 After registry confirmation only, use the matching npm version. No website tarball installation is offered.
 
-`npm install --strict-peer-deps @mantajs/company-credit@0.1.0`
+`npm install --strict-peer-deps @mantajs/company-credit@0.1.1`
 
 [Installation](../../installation.md) · [API](../../api.md) · [Security](../../security.md) · [Compatibility](../../compatibility.md)
