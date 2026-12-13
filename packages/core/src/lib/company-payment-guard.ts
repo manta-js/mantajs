@@ -117,7 +117,7 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
     catch { return reconcilePaymentAttempt(scope,attempt,"Current placement policy changed before provider creation; authorization retained"); }
     const input=record(args[1]);
     if(attempt.provider_id!==input.provider_id || attempt.payment_collection_id!==collectionId)paymentConflict("Provider does not match the prepared authorization");
-    if(!MathBN.eq(input.amount as number,linked.cart.total) || input.currency_code!==linked.cart.currency_code)paymentConflict("Provider amount or currency does not match the authorized cart");
+    if(!MathBN.eq(input.amount as number,linked.cart.raw_total??linked.cart.total) || input.currency_code!==linked.cart.currency_code)paymentConflict("Provider amount or currency does not match the authorized cart");
     await assertCompanyPaymentSelection(scope,linked.cart,attempt.provider_id);
     if(!await core(scope).claimCheckoutAttemptForProvider(attempt.id))paymentConflict("Provider invocation already claimed; reconcile its outcome");
     return [collectionId,{...input,[providerClaim]:attempt.id,context:{...record(input.context),[PAYMENT_ATTEMPT_CONTEXT]:attempt.id,idempotency_key:attempt.idempotency_key}},...args.slice(2)];

@@ -10,7 +10,7 @@ import type { CompanyCartInput } from "./company-cart-mutations";
 
 type PaymentInput=CompanyCartInput & {provider_id:string;data?:Record<string,unknown>;payment_collection_id?:string;expected_cart_updated_at?:string};
 export const guardCompanyPaymentPreparationStep=createStep(
-  "b2b-guard-payment-preparation",
+  "guard-company-payment-preparation",
   async(input:PaymentInput,{container})=>{
     const cart=await requirePurchasableCart(container,input.company_id,input.cart_id,input.customer_id);
     if(await cartHasOrder(container,cart))paymentConflict("Completed carts cannot create payment sessions");
@@ -28,7 +28,7 @@ export const guardCompanyPaymentPreparationStep=createStep(
   },
 );
 export const assertCompanyPaymentReviewStep=createStep(
-  "b2b-assert-payment-review-after-refresh",
+  "assert-company-payment-review",
   async(input:{cart_id:string;review_fingerprint?:string},{container})=>{
     if(input.review_fingerprint!==undefined)assertPaymentReview(await getCart(container,input.cart_id),input.review_fingerprint);
     return new StepResponse({cart_id:input.cart_id});

@@ -182,3 +182,7 @@ test("scoped native proxies of one module share the installed guard marker",asyn
 test("native shallow module views retain a previously wrapped method without double claims",async()=>{
   const f=fixture(false);await f.install();const method=f.payment.createPaymentSession;const child=f.container.createScope();const view={...f.payment};child.register({[Modules.PAYMENT]:asValue(view)});bootstrapCompanyPaymentAuthorization(child);assert.equal(view.createPaymentSession,method);
 });
+
+test("rounded native provider amount cannot exceed an exact raw financial authorization",async()=>{
+  const f=fixture();f.state.allowed=true;const exact="123456789012345678.91";Object.assign(f.cart,{total:Number(exact),raw_total:{value:exact,precision:20}});f.serverAttempt.snapshot=paymentCandidate(f.cart);f.serverAttempt.snapshot_fingerprint=paymentFingerprint(f.serverAttempt.snapshot);f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await f.install();await assert.rejects(()=>withCheckoutActor(checked,f.container,()=>f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:Number(exact),currency_code:"eur"})),/amount.*authorized cart/i);assert.equal(f.calls.psp.length,0);
+});
