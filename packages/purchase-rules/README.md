@@ -1,6 +1,6 @@
 # Manta Purchase Rules
 
-Local unpublished `@mantajs/purchase-rules@1.0.0` candidate for Medusa2.23.1 / Manta Core1.1.0. Runtime and archive acceptance are required before release.
+Local unpublished `@mantajs/purchase-rules@1.0.0` candidate for Medusa2.23.1 / Manta Core1.2.0 candidate. Runtime and archive acceptance are required before release.
 
 B2B per-variant quantity multiples, minimum merchandise order amounts, overlapping company/group lists, and audited merchant cart exceptions. Uses native Medusa Admin components. No credit, payment terms or B2C restrictions. Prices and stocks remain per unit.
 
