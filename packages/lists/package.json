@@ -36,7 +36,8 @@
     },
     "./docs/*": "./docs/*",
     "./llms.txt": "./llms.txt",
-    "./AGENTS.md": "./AGENTS.md"
+    "./AGENTS.md": "./AGENTS.md",
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
   },
   "scripts": {
     "build": "medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts",
