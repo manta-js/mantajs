@@ -1,3 +1,4 @@
+import {resourceReference,resourceFields} from "../../lib/resources";
 import {createHash,randomUUID} from "node:crypto";
 import type {Context} from "@medusajs/framework/types";
 import type {EntityManager} from "@medusajs/framework/mikro-orm/postgresql";
@@ -7,7 +8,7 @@ import {ApprovalStatus} from "./models/approval-status";
 import {ApprovalSettings} from "./models/approval-settings";
 import {ApprovalPolicy,ApprovalBudget,ApprovalReservation,ApprovalOutbox} from "./models/runtime";
 import {preparePlacement,canPlace,completePlacement,compensatePlacement,requestApproval,decideApproval,periodOf,amount,decimal} from "../../lib/flow";
-import type {ApprovalPort,Actor,Placement,Receipt,Approval,Policy,Budget,Reservation} from "../../lib/types";
+import type {ApprovalPort,Actor,Placement,Receipt,Approval,Policy,Budget,Reservation,ResourceReference,ResourceIdentity} from "../../lib/types";
 type Ctx=Context<EntityManager>;
 const key=(parts:unknown[])=>createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 type Command={kind:"prepare"|"request";input:Placement}|{kind:"complete"|"compensate";receipt:Receipt;order_id?:string}|{kind:"decide";id:string;actor:Actor;status:"approved"|"rejected"}|{kind:"invalidate";id:string;actor:Actor};
@@ -25,9 +26,9 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
  protected async directoryPage_(table:"approval"|"approval_policy",filters:Record<string,string>,page:{limit:number;offset:number;order:string;q?:string},context:Ctx) {
   const manager=context.transactionManager??context.manager!;
   const clauses=["deleted_at is null"],values:unknown[]=[];
-  const allowed=table==="approval"?["id","company_id","buyer_id","status"]:["company_id","buyer_id","currency_code"];
+  const allowed=table==="approval"?["id","company_id","buyer_id","status","resource_type"]:["company_id","buyer_id","currency_code"];
   for(const [field,value] of Object.entries(filters)){if(!allowed.includes(field))throw new MedusaError(MedusaError.Types.INVALID_DATA,"Unsupported directory filter");clauses.push(`${field}=?`);values.push(value);}
-  if(page.q){if(table!=="approval")throw new MedusaError(MedusaError.Types.INVALID_DATA,"Search unavailable");clauses.push("(id ilike ? escape '!' or cart_id ilike ? escape '!' or (data->'snapshot')::text ilike ? escape '!')");const pattern="%"+page.q.replace(/[!%_]/g,"!$&")+"%";values.push(pattern,pattern,pattern);}
+  if(page.q){if(table!=="approval")throw new MedusaError(MedusaError.Types.INVALID_DATA,"Search unavailable");clauses.push("(id ilike ? escape '!' or resource_id ilike ? escape '!' or (data->'snapshot')::text ilike ? escape '!')");const pattern="%"+page.q.replace(/[!%_]/g,"!$&")+"%";values.push(pattern,pattern,pattern);}
   const field=page.order.replace(/^-/ ,""),direction=page.order.startsWith("-")?"DESC":"ASC";
   if(!(table==="approval"?["created_at","amount","status"]:["created_at"]).includes(field))throw new MedusaError(MedusaError.Types.INVALID_DATA,"Unsupported directory order");
   const sort=field==="amount"?"exact_amount":field;
@@ -73,9 +74,12 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
  @InjectManager()
  async compensatePlacement(input:{receipt:Receipt},@MedusaContext() context:Ctx={}) {return this.command_({kind:"compensate",...input},context);}
  @InjectManager()
- async assertCartMutable(cart_id:string,@MedusaContext() context:Ctx={}) {
-  const rows=await (context.transactionManager??context.manager!).execute(`select id from approval where cart_id=? and status in ('pending','approved') and consumed_order_id is null and deleted_at is null`,[cart_id]);
-  if(rows.length)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Cart approval must be invalidated before mutation");
+ async assertCartMutable(cart_id:string,@MedusaContext() context:Ctx={}) {return this.assertResourceMutable({type:"cart",id:cart_id},context);}
+ @InjectManager()
+ async assertResourceMutable(reference:ResourceReference,@MedusaContext() context:Ctx={}) {
+  if(!reference||!["cart","draft_order"].includes(reference.type)||typeof reference.id!=="string"||!reference.id)throw new MedusaError(MedusaError.Types.INVALID_DATA,"Purchase resource required");
+  const rows=await (context.transactionManager??context.manager!).execute(`select id from approval where resource_type=? and resource_id=? and status in ('pending','approved') and consumed_order_id is null and deleted_at is null`,[reference.type,reference.id]);
+  if(rows.length)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Purchase approval must be invalidated before mutation");
  }
  @InjectManager()
  async pendingOutbox(@MedusaContext() context:Ctx={}) {
@@ -156,33 +160,38 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
      const approval=await port.approval(command.id);
      if(!approval || approval.company_id!==command.actor.company_id || (command.actor.role!=="admin" && approval.buyer_id!==command.actor.buyer_id) || approval.reservation_id || approval.consumed_order_id)throw new Error("Approval cannot be invalidated");
      if(approval.status==="invalidated")return approval;
-     const next={...approval,status:"invalidated" as const,invalidated_by:command.actor.buyer_id,invalidated_at:new Date().toISOString()};await port.saveApproval(next);await port.outbox({id:`${approval.id}:invalidated`,event:"approval.invalidated",approval_id:approval.id,company_id:approval.company_id,buyer_id:approval.buyer_id,status:"pending"});return next;
+     const next={...approval,status:"invalidated" as const,invalidated_by:command.actor.buyer_id,invalidated_at:new Date().toISOString()};await port.saveApproval(next);await port.outbox({id:`${approval.id}:invalidated`,event:"approval.invalidated",...resourceFields(approval),approval_id:approval.id,company_id:approval.company_id,buyer_id:approval.buyer_id,status:"pending"});return next;
     }
    }
   }catch(error){throw new MedusaError(MedusaError.Types.NOT_ALLOWED,error instanceof Error?error.message:"Approval refused");}
  }
  private async activeBudget_(manager:EntityManager,input:Placement):Promise<Budget|undefined> {
-  const [budget]=await manager.execute<Budget[]>(`select b.id,b.company_id,b.buyer_id,b.currency_code,b.period,b.reserved::text,b.committed::text from approval_reservation r join approval_budget b on b.id=r.budget_id where b.company_id=? and b.buyer_id=? and b.currency_code=? and b.deleted_at is null and r.deleted_at is null and r.data->>'status' in ('held','committed') and (r.idempotency_key=? or r.data->>'cart_id'=? or r.data->>'snapshot_hash'=?) order by (r.idempotency_key=?) desc,r.created_at desc limit 1`,[input.company_id,input.buyer_id,input.currency_code,input.idempotency_key,input.cart_id,input.snapshot_hash,input.idempotency_key]);
+  const reference=resourceReference(input);
+  const [budget]=await manager.execute<Budget[]>(`select b.id,b.company_id,b.buyer_id,b.currency_code,b.period,b.reserved::text,b.committed::text from approval_reservation r join approval_budget b on b.id=r.budget_id where b.company_id=? and b.buyer_id=? and b.currency_code=? and b.deleted_at is null and r.deleted_at is null and r.data->>'status' in ('held','committed') and (r.idempotency_key=? or (coalesce(r.data->'resource_reference'->>'type','cart')=? and coalesce(r.data->'resource_reference'->>'id',r.data->>'cart_id')=?)) order by (r.idempotency_key=?) desc,r.created_at desc limit 1`,[input.company_id,input.buyer_id,input.currency_code,input.idempotency_key,reference.type,reference.id,input.idempotency_key]);
   return budget;
  }
  private port_(manager:EntityManager,policy:Policy,budgetId:string):ApprovalPort {
-  const read=async<T>(table:string,id:string):Promise<T|undefined>=>{const [row]=await manager.execute<{data:T}[]>(`select data from ${table} where id=? and deleted_at is null`,[id]);return row?.data;};
+  const read=async<T extends ResourceIdentity>(table:string,id:string):Promise<T|undefined>=>{const [row]=await manager.execute<{data:T}[]>(`select data from ${table} where id=? and deleted_at is null`,[id]);return row?.data?{...row.data,...resourceFields(row.data)}:undefined;};
+  const resourceReservation_=async(reference:ResourceReference)=>{const [row]=await manager.execute<{data:Reservation}[]>(`select r.data from approval_reservation r join approval_budget b on b.id=r.budget_id where b.company_id=? and coalesce(r.data->'resource_reference'->>'type','cart')=? and coalesce(r.data->'resource_reference'->>'id',r.data->>'cart_id')=? and r.data->>'status' in ('held','committed') and r.deleted_at is null and b.deleted_at is null order by (r.data->>'status'='committed') desc,r.created_at desc limit 1`,[policy.company_id,reference.type,reference.id]);return row?.data?{...row.data,...resourceFields(row.data)}:undefined;};
+  const resourceApproval_=async(reference:ResourceReference)=>{const [row]=await manager.execute<{data:Approval}[]>(`select data from approval where company_id=? and resource_type=? and resource_id=? and status in ('pending','approved') and consumed_order_id is null and deleted_at is null`,[policy.company_id,reference.type,reference.id]);return row?.data?{...row.data,...resourceFields(row.data)}:undefined;};
   return {
    policy:async()=>policy,
    budget:async()=>(await manager.execute<Budget[]>(`select id,company_id,buyer_id,currency_code,period,reserved::text,committed::text from approval_budget where id=?`,[budgetId]))[0],
    saveBudget:async v=>{await manager.execute(`update approval_budget set reserved=?,committed=?,raw_reserved=jsonb_build_object('value',?::text,'precision',20),raw_committed=jsonb_build_object('value',?::text,'precision',20),updated_at=now() where id=?`,[v.reserved,v.committed,v.reserved,v.committed,v.id]);},
-   reservation:async key=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where idempotency_key=? and deleted_at is null`,[key]);return row?.data;},
+   reservation:async key=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where idempotency_key=? and deleted_at is null`,[key]);return row?.data?{...row.data,...resourceFields(row.data)}:undefined;},
    reservationById:async id=>read<Reservation>("approval_reservation",id),
-   cartReservation:async cart=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where data->>'cart_id'=? and data->>'status' in ('held','committed') and deleted_at is null order by (data->>'status'='committed') desc,created_at desc limit 1`,[cart]);return row?.data;},
-   reservationForSnapshot:async hash=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where budget_id=? and data->>'snapshot_hash'=? and data->>'status' in ('held','committed') and deleted_at is null order by created_at desc limit 1`,[budgetId,hash]);return row?.data;},
+   resourceReservation:resourceReservation_,resourceApproval:resourceApproval_,
+   cartReservation:cart=>resourceReservation_({type:"cart",id:cart}),
+   reservationForSnapshot:async hash=>{const [row]=await manager.execute<{data:Reservation}[]>(`select data from approval_reservation where budget_id=? and data->>'snapshot_hash'=? and data->>'status' in ('held','committed') and deleted_at is null order by created_at desc limit 1`,[budgetId,hash]);return row?.data?{...row.data,...resourceFields(row.data)}:undefined;},
    saveReservation:async v=>{await manager.execute(`insert into approval_reservation(id,budget_id,idempotency_key,data) values(?,?,?,?::jsonb) on conflict(id) do update set budget_id=excluded.budget_id,data=excluded.data,updated_at=now()`,[v.id,v.budget_id,v.idempotency_key,JSON.stringify(v)]);},
    approval:async id=>read<Approval>("approval",id),
-   cartApproval:async cart=>{const [row]=await manager.execute<{data:Approval}[]>(`select data from approval where cart_id=? and status in ('pending','approved') and consumed_order_id is null and deleted_at is null`,[cart]);return row?.data;},
+   cartApproval:cart=>resourceApproval_({type:"cart",id:cart}),
    saveApproval:async v=>{
-    await manager.execute(`insert into approval(id,cart_id,type,status,created_by,handled_by,company_id,buyer_id,consumed_order_id,data) values(?,?,?,?,?,?,?,?,?,?::jsonb) on conflict(id) do update set status=excluded.status,handled_by=excluded.handled_by,consumed_order_id=excluded.consumed_order_id,data=excluded.data,updated_at=now()`,[v.id,v.cart_id,v.type,v.status,v.customer_id,v.handled_by,v.company_id,v.buyer_id,v.consumed_order_id,JSON.stringify(v)]);
-    await manager.execute(`insert into approval_status(id,cart_id,status) values(?,?,?) on conflict(cart_id) do update set status=excluded.status,updated_at=now()`,[`astat_${key([v.cart_id])}`,v.cart_id,v.status]);
+    const reference=resourceReference(v);
+    await manager.execute(`insert into approval(id,cart_id,resource_type,resource_id,type,status,created_by,handled_by,company_id,buyer_id,consumed_order_id,data) values(?,?,?,?,?,?,?,?,?,?,?,?::jsonb) on conflict(id) do update set status=excluded.status,handled_by=excluded.handled_by,consumed_order_id=excluded.consumed_order_id,data=excluded.data,updated_at=now()`,[v.id,v.cart_id,reference.type,reference.id,v.type,v.status,v.customer_id,v.handled_by,v.company_id,v.buyer_id,v.consumed_order_id,JSON.stringify(v)]);
+    await manager.execute(`insert into approval_status(id,cart_id,resource_type,resource_id,status) values(?,?,?,?,?) on conflict(resource_type,resource_id) where deleted_at is null do update set status=excluded.status,updated_at=now()`,[`astat_${key([reference.type,reference.id])}`,v.cart_id,reference.type,reference.id,v.status]);
    },
-   outbox:async v=>{await manager.execute(`insert into approval_outbox(id,event,approval_id,company_id,buyer_id,status) values(?,?,?,?,?,?) on conflict(id) do nothing`,[v.id,v.event,v.approval_id,v.company_id,v.buyer_id,v.status]);},
+   outbox:async v=>{await manager.execute(`insert into approval_outbox(id,event,approval_id,company_id,buyer_id,status,resource_reference,resource_revision,proposition_id,acceptance_id) values(?,?,?,?,?,?,?::jsonb,?,?,?) on conflict(id) do nothing`,[v.id,v.event,v.approval_id,v.company_id,v.buyer_id,v.status,JSON.stringify(v.resource_reference??null),v.resource_revision??null,v.proposition_id??null,v.acceptance_id??null]);},
    id:()=>`ares_${randomUUID()}`,
   };
  }

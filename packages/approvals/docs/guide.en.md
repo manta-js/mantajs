@@ -18,7 +18,7 @@ New requests notify distinct active Company Admins. Decisions and invalidations 
 
 `sent` means accepted by the native notification provider, not delivered to an inbox. Retry keeps each native notification/provider idempotency ID; a provider should honor idempotency to avoid duplicate external delivery after a crash. After fixing configuration, a permitted merchant can POST `/admin/approvals/:id/notifications/retry`; it resets the bounded retry counter for pending/failed records, retaining total attempts. It never resets an active claim or a submitted record.
 
-Review requests, notification state and payment reconciliation before intervening. Do not manually release unknown/fundable payment holds. Non-Cart draft/order/quote Employee conversions fail closed until an authoritative resource adapter exists. A completion-only hook is insufficient to guard arbitrary PSP client-side funding; Core's prepayment authorization guards and the exact installed provider path must also be qualified.
+Review requests, notification state and payment reconciliation before intervening. Do not manually release unknown/fundable payment holds. Negotiated native Draft placement uses dedicated callbacks after commercial acceptance; other direct Employee order creation requires its own qualified adapter. A completion-only hook is insufficient to guard arbitrary PSP client-side funding; Core's prepayment authorization guards and the exact installed provider path must also be qualified.
 
 ## Installation and customization
 
@@ -27,3 +27,11 @@ Install with Medusa 2.23.1 and Core 1.2.x or later within major 1. Register `@ma
 The unpublished legacy monetary migration restores a raw value only if it agrees with the canonical numeric value or its former twelve-place rounding. Conflicting, malformed or unsupported history aborts migration for explicit reconciliation. Back up the database; never silently replace the canonical ledger. Notification downgrade also requires explicit archival.
 
 [HTTP API](api.md) · [Guide français](guide.fr.md)
+
+## Accepted offer, then actual Draft placement
+
+An Employee may accept a published offer as a commercial Company fact without starting payment, reserving quota or creating an Order. The acceptance keeps its first signatory as history. The authenticated Buyer who later places the actual native Draft is checked independently; that Buyer spends their own Company/currency monthly budget shared with Cart purchases.
+
+Draft requests bind the actual resource ID, proposition, current accepted revision and immutable acceptance ID. No Cart is invented. Changing any of these facts requires review; ordinary commercial changes are blocked while a request is pending or approved. A distinct Company Admin decides over-limit requests. One reservation covers the full final Draft amount before financing and before the first payment session, across every installment.
+
+A retained native payment attempt can resume only with the same current actor, accepted candidate, authority and installed receipt providers. Unknown/fundable sessions never free quota automatically. The additive resource migration keeps historical Cart snapshots, hashes and receipt generations intact. [API and resource DTO](api.md).

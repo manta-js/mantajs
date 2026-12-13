@@ -1,3 +1,4 @@
+import {resourceFields} from "../lib/resources";
 import type {MedusaContainer} from "@medusajs/framework/types";
 import {MedusaError,Modules} from "@medusajs/framework/utils";
 export type Row=Record<string,any>;
@@ -7,12 +8,13 @@ export function directoryQuery(query:Record<string,unknown>,policy=false) {
  const integer=(key:string,fallback:number,max:number)=>{const value=text(key);if(value===undefined)return fallback;if(!/^\d+$/.test(value))return invalid();const n=Number(value);if(!Number.isSafeInteger(n)||n>max||(key==="limit"&&n<1))return invalid();return n;};
  const status=text("status");if(status&&!["pending","approved","rejected","invalidated","consumed"].includes(status))invalid();
  const order=text("order")??"-created_at";if(!(policy?["created_at","-created_at"]:["created_at","-created_at","amount","-amount","status","-status"]).includes(order))invalid();
- const filters:Record<string,string>={};for(const key of policy?["buyer_id","currency_code"]:["company_id","buyer_id","status"]){const value=text(key);if(value)filters[key]=value;}
+ const filters:Record<string,string>={};for(const key of policy?["buyer_id","currency_code"]:["company_id","buyer_id","status","resource_type"]){const value=text(key);if(value)filters[key]=value;}
+ const resource=filters.resource_type;if(resource&&!["cart","draft_order"].includes(resource))invalid();
  const q=text("q");if(policy&&q)invalid();
  return {filters,page:{limit:integer("limit",20,100),offset:integer("offset",0,100000),order,q}};
 }
 const fields=["id","company_id","buyer_id","customer_id","cart_id","type","status","amount","currency_code","snapshot","snapshot_hash","period","policy_version","policy_limit","handled_by","handled_at","invalidated_by","invalidated_at","consumed_order_id"];
-export function approvalDTO(row:Row):Row {const source=row.data??row;const result:Row={};for(const key of fields)if(source[key]!==undefined)result[key]=source[key];for(const key of ["created_at","updated_at"])if(row[key])result[key]=row[key];return result;}
+export function approvalDTO(row:Row):Row {const source=row.data??row;const result:Row={};for(const key of fields)if(source[key]!==undefined)result[key]=source[key];for(const key of ["created_at","updated_at"])if(row[key])result[key]=row[key];return {...result,...resourceFields(source)};}
 export function policyDTO(row:Row):Row {return {id:row.id,company_id:row.company_id,buyer_id:row.buyer_id,currency_code:row.currency_code,limit:String(row.exact_limit??row.limit),version:row.version,created_at:row.created_at,updated_at:row.updated_at};}
 export async function enrichDirectory(container:MedusaContainer,rows:Row[]):Promise<Row[]> {
  if(!rows.length)return rows;

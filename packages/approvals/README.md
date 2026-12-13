@@ -6,7 +6,7 @@ Core owns Company Buyer roles. Admin is unlimited; Employee has a monthly Compan
 
 The native adapter reloads the authorized shared Company Cart, current Buyer and immutable commercial snapshot. A distinct Company Admin approves or rejects. Pending/approved requests block ordinary edits; invalidate before modifying and requesting again. Requests are one-use and exact snapshot/policy/month bound. A repeated active submission returns the same request; a rejected/invalidated request can start a new audited request.
 
-Reservations serialize concurrent checkouts, survive payment action/unknown outcome, and retain their original month. Current policy/authority is revalidated before payment resumes; a GET never reserves/releases. Core owns payment and order effects. Do not release fundable/unknown holds. Non-Cart Employee draft/order/quote conversion fails closed until an authoritative adapter exists.
+Reservations serialize concurrent checkouts, survive payment action/unknown outcome, and retain their original month. Current policy/authority is revalidated before payment resumes; a GET never reserves/releases. Core owns payment and order effects. Do not release fundable/unknown holds. Negotiated native Draft placement uses dedicated typed callbacks and the same ledger after commercial acceptance. Other direct Employee order creation remains refused without a qualified adapter.
 
 Store APIs under `/store/b2b/companies/:company_id` provide Cart status, paginated requests/detail/decision and monthly policies. Merchant `/admin/approvals` provides paginated audit/detail; native `b2b_company:read/update` permissions govern merchant reads/configuration. Merchant users cannot decide for a Company Admin. Pagination defaults20, maximum100, offset<=100000; count and filters apply before page. Amounts are strings, no opaque data wrapper.
 
@@ -17,3 +17,11 @@ Applications can customize `createApprovalsExtension({resolvePlacement,isEnabled
 [English functional/operations guide](docs/guide.en.md) · [Guide français](docs/guide.fr.md) · [Exact HTTP contract](docs/api.md) · [LLM index](llms.txt).
 
 Native completion hooks alone cannot protect arbitrary PSP client-secret funding. Qualify Core's durable prepayment gateway, the exact payment provider, archive migrations, storefront paths and mutation bypasses on the integrated candidate. Memory tests do not prove database locking or email delivery. No publication or deployment is performed by this package's local qualification recipes.
+
+## Negotiated Draft purchase
+
+Commercial acceptance is a separate Company fact; it does not place an Order or reserve autonomy. Placement then uses the actual native Draft with `resource_reference:{type:"draft_order",id}`, `cart_id:null`, and server revision/proposition/acceptance IDs. A Cart and a Draft share the same monthly Company/Buyer/currency budget. One reservation covers the entire Draft before its first payment session, including all installments.
+
+Core negotiation owns its durable attempt, actual actor and financial lease. Approval exposes four Draft callbacks on the same extension: validateDraftPlacement, prepareDraftPlacement, completeDraftPlacement and compensateDraftPlacement. An Employee requires a real prepare receipt, not merely a validator that returns successfully. Admin remains unlimited but cannot take over an active Employee request. Payment action, timeout or unknown outcome retains the initial receipt. The Cart purchase union and Cart payment registry stay unchanged.
+
+See the [HTTP contract](docs/api.md) for the Draft advisory endpoint and common resource request body. Readonly Draft status uses Core's server authorization attempt; client metadata never supplies authority. Legacy Cart snapshots/hashes/receipts are preserved by the additive resource migration.

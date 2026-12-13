@@ -1,3 +1,7 @@
+import {checkedDraftPlacement,assertDraftInput,type DraftPlacementExtension,type DraftApprovalPlacementResolver} from "./lib/draft-placement";
+export {nativeDraftApprovalPlacementResolver,resolveDraftApprovalPlacement} from "./lib/draft-placement";
+export type {DraftPlacementInput,DraftPlacementExtension,DraftApprovalPlacementResolver} from "./lib/draft-placement";
+export type {ResourceReference} from "./lib/types";
 import { createHash } from "node:crypto";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import type { B2BExtension, B2BExtensionContext, B2BPurchaseInput, B2BCompanyActionInput } from "@mantajs/core/extensions";
@@ -24,9 +28,9 @@ function canonical(value:unknown):unknown {
 }
 export function approvalSnapshotHash(snapshot:Readonly<Record<string,unknown>>):string {return createHash("sha256").update(JSON.stringify(canonical(snapshot))).digest("hex");}
 export type ApprovalPlacementResolver=(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<Omit<Placement,"role"|"buyer_id"|"company_id"|"customer_id"|"snapshot_hash"|"idempotency_key">>;
-export type ApprovalsExtension=B2BExtension & {authorizeCompanyAction:(input:B2BCompanyActionInput,context:B2BExtensionContext)=>Promise<void>;authorizeEmployeePlacement:(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<boolean>};
+export type ApprovalsExtension=B2BExtension & DraftPlacementExtension & {authorizeCompanyAction:(input:B2BCompanyActionInput,context:B2BExtensionContext)=>Promise<void>;authorizeEmployeePlacement:(input:B2BPurchaseInput,context:B2BExtensionContext)=>Promise<boolean>};
 /** Native Company cart resolver by default; applications can override the server adapter. */
-export function createApprovalsExtension(options:{resolvePlacement?:ApprovalPlacementResolver;isEnabled?:(context:B2BExtensionContext)=>boolean|Promise<boolean>} = {}):ApprovalsExtension {
+export function createApprovalsExtension(options:{resolvePlacement?:ApprovalPlacementResolver;resolveDraftPlacement?:DraftApprovalPlacementResolver;isEnabled?:(context:B2BExtensionContext)=>boolean|Promise<boolean>} = {}):ApprovalsExtension {
  const enabled=async(context:B2BExtensionContext)=>options.isEnabled?await options.isEnabled(context):true;
  const placement=async(input:B2BPurchaseInput,context:B2BExtensionContext,idempotency_key:string):Promise<Placement>=>{
   if(!input.company_id || input.actor.type!=="customer" || !input.actor.id || input.operation!=="cart.complete" || !input.cart_id)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Qualified Company cart checkout required");
@@ -63,6 +67,24 @@ export function createApprovalsExtension(options:{resolvePlacement?:ApprovalPlac
    if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Employee approval provider is disabled");
    return await approvalService(context.container).preparePlacement(candidate)??undefined;
   },
+  validateDraftPlacement:async(input,context)=>{
+   assertDraftInput(input);
+   const actor=await resolveApprovalActor(context.container,input.company_id,input.actor.id);
+   if(actor.role==="admin"){await approvalService(context.container).assertResourceMutable(input.resource_reference);return;}
+   if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Employee approval provider is disabled");
+   const candidate=await checkedDraftPlacement(input,context,options.resolveDraftPlacement);
+   if(!await approvalService(context.container).canPlace(candidate))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Draft monthly autonomy exceeded or exact approval required");
+  },
+  prepareDraftPlacement:async(input,context)=>{
+   assertDraftInput(input);
+   const actor=await resolveApprovalActor(context.container,input.company_id,input.actor.id);
+   if(actor.role==="admin"){await approvalService(context.container).assertResourceMutable(input.resource_reference);return;}
+   if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Employee approval provider is disabled");
+   const candidate=await checkedDraftPlacement(input,context,options.resolveDraftPlacement);
+   return await approvalService(context.container).preparePlacement(candidate)??undefined;
+  },
+  completeDraftPlacement:async({receipt,order_id},context)=>{await approvalService(context.container).completePlacement({receipt:parseReceipt(receipt),order_id});},
+  compensateDraftPlacement:async({receipt},context)=>{await approvalService(context.container).compensatePlacement({receipt:parseReceipt(receipt)});},
   completeCheckout:async({receipt,order_id},context)=>{await approvalService(context.container).completePlacement({receipt:parseReceipt(receipt),order_id});},
   compensateCheckout:async({receipt},context)=>{await approvalService(context.container).compensatePlacement({receipt:parseReceipt(receipt)});},
  };

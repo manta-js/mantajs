@@ -1,3 +1,4 @@
+import {resourceReference} from "./resources";
 import {createHash} from "node:crypto";
 import {Modules} from "@medusajs/framework/utils";
 import type {MedusaContainer,INotificationModuleService} from "@medusajs/framework/types";
@@ -17,6 +18,9 @@ export async function dispatchApprovalNotifications(container:MedusaContainer,re
   try {
    const link=storefrontLink(row),record=await service.retrieveApproval(row.approval_id),approval=(record as any).data??record;
    if(approval.company_id!==row.company_id||approval.buyer_id!==row.buyer_id)throw Error("scope");
+   const resource=resourceReference(approval);
+   if(row.resource_reference&&(row.resource_reference.type!==resource.type||row.resource_reference.id!==resource.id))throw Error("scope");
+   if(resource.type==="draft_order"&&((row.resource_revision!=null&&row.resource_revision!==approval.resource_revision)||(row.acceptance_id!=null&&row.acceptance_id!==approval.acceptance_id)))throw Error("scope");
    const company=await core.retrieveCompany(row.company_id);if(company.id!==row.company_id)throw Error("scope");
    const requester=await customers.retrieveCustomer(approval.customer_id);
    let recipients:{to:string;channel:string}[]=[];
@@ -33,7 +37,7 @@ export async function dispatchApprovalNotifications(container:MedusaContainer,re
    const action=row.event==="approval.pending"?"Approval requested":row.event==="approval.approved"?"Purchase approved":row.event==="approval.rejected"?"Purchase rejected":"Approval invalidated";
    const subject=`${action} — ${company.name??"Company"}`.replace(/[\r\n]+/g," ").slice(0,200);
    const person=[requester.first_name,requester.last_name].filter(Boolean).join(" ");
-   const summary=`${person} · ${company.name??"Company"} · ${approval.amount} ${String(approval.currency_code).toUpperCase()}`;
+   const summary=`${resource.type==="draft_order"?"Draft order":"Cart"} ${resource.id} · ${person} · ${company.name??"Company"} · ${approval.amount} ${String(approval.currency_code).toUpperCase()}`;
    const content={subject,text:`${action}\n${summary}\n${link}`,html:`<h1>${escape(action)}</h1><p>${escape(summary)}</p><p><a href="${escape(link)}">Review purchase approval</a></p>`};
    for(const recipient of recipients) {
     if(!await service.renewOutboxLease(row.id,token))throw Error("lease");
@@ -46,7 +50,7 @@ export async function dispatchApprovalNotifications(container:MedusaContainer,re
      if(typeof native.updateNotifications!=="function")throw Error("provider");
      await native.updateNotifications({id:existing.id,status:"failure"});
     }
-    await notifications.createNotifications({to:recipient.to,channel:recipient.channel,template:row.event,idempotency_key,content,data:{approval_id:row.approval_id,company_id:row.company_id},trigger_type:row.event});
+    await notifications.createNotifications({to:recipient.to,channel:recipient.channel,template:row.event,idempotency_key,content,data:{approval_id:row.approval_id,company_id:row.company_id,resource_reference:resource},trigger_type:row.event});
    }
    if(await service.markOutboxSubmitted(row.id,token))submitted++;
   }catch(error){const reason=error instanceof Error&&["configuration","scope","recipients","lease"].includes(error.message)?error.message:"provider";await service.failOutboxSubmission(row.id,token,reason);deferred++;}
