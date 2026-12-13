@@ -16,7 +16,7 @@ Back up policies, requests, reservations, budgets and notification history toget
 import { createApprovalsExtension } from "@mantajs/approvals/extensions"
 ```
 
-The factory can customize `{resolvePlacement,isEnabled}`. The application may instead register `approvalPlacementResolver`. A custom resolver is trusted server infrastructure: reload the actual native resource, current Customer membership and exact final amount. Never accept Company authority, role, requester or money from a Store body. Generated module CRUD and backend workflows are privileged infrastructure, not public customer endpoints.
+The factory can customize `{resolvePlacement,resolveDraftPlacement,isEnabled}`. The application may instead register `approvalPlacementResolver` for Cart resolution. `resolveDraftPlacement` is a separate trusted resolver for genuine accepted native Drafts; a custom Cart resolver never substitutes a Cart ID for that resource. A custom resolver is trusted server infrastructure: reload the actual native resource, current Customer membership and exact final amount. Never accept Company authority, role, requester or money from a Store body. Generated module CRUD and backend workflows are privileged infrastructure, not public customer endpoints.
 
 Core supplies separate Cart and Draft callbacks. Draft validation, preparation, completion and compensation use `validateDraftPlacement`, `prepareDraftPlacement`, `completeDraftPlacement` and `compensateDraftPlacement`. Core persists their initial receipts before funding; only a genuine receipt can authorize an Employee. Readonly advisory calls never reserve, release, fund or convert anything.
 

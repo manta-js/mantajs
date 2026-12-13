@@ -14,7 +14,7 @@ Store APIs under `/store/b2b/companies/:company_id` provide Cart status, paginat
 
 Set `MANTA_APPROVALS_STOREFRONT_URL=https://shop.example/business-approvals` (locale prefix allowed), and configure a native Medusa email provider. Default dispatch resolves actual Company recipients and renders subject/HTML/text. The committed outbox supports exclusive claims, bounded native scheduled retry and an authorized merchant retry action. `sent` means submitted to the provider, never inbox delivery. A missing URL remains a visible configuration failure.
 
-Applications can customize `createApprovalsExtension({resolvePlacement,isEnabled})` or register `approvalPlacementResolver`. A custom resolver must preserve authenticated Company scope and exact server amounts. Never register the same extension twice. Generated module CRUD is privileged infrastructure, not an authorized Store API.
+Applications can customize `createApprovalsExtension({resolvePlacement,resolveDraftPlacement,isEnabled})` or register `approvalPlacementResolver`. A custom resolver must preserve authenticated Company scope and exact server amounts. Never register the same extension twice. Generated module CRUD is privileged infrastructure, not an authorized Store API.
 
 [English functional/operations guide](docs/guide.en.md) · [Guide français](docs/guide.fr.md) · [Exact HTTP contract](docs/api.md) · [LLM index](llms.txt).
 
