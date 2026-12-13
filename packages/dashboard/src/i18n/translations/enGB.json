@@ -4103,5 +4103,10 @@
       "update": "Edit",
       "delete": "Delete"
     }
+  },
+  "b2b": {
+    "menu": {
+      "approvals": "Approvals"
+    }
   }
 }

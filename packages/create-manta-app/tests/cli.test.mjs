@@ -14,7 +14,7 @@ async function fixture() {
   for(const name of ['src','bin','package.json','application/scripts/connect-docs.mjs'])await cp(new URL(`../${name}`,import.meta.url),path.join(cwd,'.creator',name),{recursive:true});
   for (const dir of ['apps/backend', 'apps/storefront', 'scripts']) await mkdir(path.join(template, dir), {recursive:true});
   await writeFile(path.join(template, 'package.json'), JSON.stringify({name:'carbon',private:true,workspaces:['apps/backend','apps/storefront'],scripts:{setup:'node scripts/setup.mjs',dev:'node scripts/dev.mjs'}}));
-  await writeFile(path.join(template, 'apps/backend/package.json'), JSON.stringify({name:'backend',dependencies:{'@mantajs/core':'1.2.0','@mantajs/dashboard':'1.0.5'}}));
+  await writeFile(path.join(template, 'apps/backend/package.json'), JSON.stringify({name:'backend',dependencies:{'@mantajs/core':'1.2.0','@mantajs/dashboard':'1.0.6'}}));
   await writeFile(path.join(template, 'apps/storefront/package.json'), JSON.stringify({name:'storefront'}));
   await writeFile(path.join(template,'compose.yaml'),'name: ${MANTA_PROJECT_ID}\nservices:\n  postgres:\n    image: postgres:17-alpine\n  redis:\n    image: redis:7-alpine\n');
   return {cwd, template};

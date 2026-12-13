@@ -4142,7 +4142,8 @@
       "invitations": "Invitations d’équipe",
       "admissionRequests": "Demandes d’accès",
       "orders": "Commandes",
-      "quoteRequests": "Demandes de devis"
+      "quoteRequests": "Demandes de devis",
+      "approvals": "Approbations"
     },
     "offers": {
       "title": "Disponibilité par entreprise",
