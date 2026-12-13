@@ -49,6 +49,7 @@ try {
   await page.getByRole("button", { name: "Choose company", exact: true }).click();
   await page.waitForFunction(() => document.querySelector('[data-testid="applied-filters"]')?.textContent?.includes("company_selected"));
   assert.deepEqual(JSON.parse(await applied.innerText()), { company: "company_selected" });
+  await page.getByRole("button", { name: "company_selected", exact: true }).waitFor();
   await page.keyboard.press("Escape"); await button.click();
   assert.equal(await page.getByRole("menuitem", { name: "Company", exact: true }).count(), 0);
   await page.keyboard.press("Escape");
