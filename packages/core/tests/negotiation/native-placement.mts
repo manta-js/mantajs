@@ -78,7 +78,7 @@ export default async function({ container }: any) {
   const product = await container.resolve(Modules.PRODUCT).createProducts({ title: `Native lot ${key}`, status: "published" });
   const variant = await container.resolve(Modules.PRODUCT).createProductVariants({ product_id: product.id, title: "Native variant", sku: `native-lot-${key}`, manage_inventory: true, allow_backorder: false });
   const inventory = container.resolve(Modules.INVENTORY); const inventoryItem = await inventory.createInventoryItems({ sku: variant.sku, title: "Native inventory" });
-  const location = await container.resolve(Modules.STOCK_LOCATION).createStockLocations({ name: `Native stock ${key}`, address: { country_code: "fr" } });
+  const location = await container.resolve(Modules.STOCK_LOCATION).createStockLocations({ name: `Native stock ${key}`, address: { address_1: "1 Factory", city: "Paris", postal_code: "75001", country_code: "fr" } });
   await inventory.createInventoryLevels({ inventory_item_id: inventoryItem.id, location_id: location.id, stocked_quantity: 100 });
   const link = container.resolve(ContainerRegistrationKeys.LINK);
   await link.create({ [Modules.PRODUCT]: { variant_id: variant.id }, [Modules.INVENTORY]: { inventory_item_id: inventoryItem.id }, data: { required_quantity: 1 } });
