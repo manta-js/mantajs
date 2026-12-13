@@ -13,10 +13,7 @@ const proof = process.env.CORE_FILTER_PROOF_DIR;
 await mkdir(proof, { recursive: true });
 const require = createRequire(import.meta.url);
 const dashboard = dirname(require.resolve("@medusajs/dashboard/package.json"));
-const entry = `import React from "react";import{createRoot}from"react-dom/client";import{Button,DataTable,TooltipProvider,useDataTable}from"@medusajs/ui";import{NativeTableFilterMenu}from"@mantajs/core/admin-filter-menu";
-const filters=[{id:"selection",label:"Selection",type:"select",options:[{label:"One",value:"one"}]},{id:"tags",label:"Tags",type:"multiselect",options:[{label:"One",value:"one"}]},{id:"name",label:"Name",type:"string"},{id:"amount",label:"Amount",type:"number"},{id:"date",label:"Date",type:"date"},{id:"scope",label:"Scope",type:"radio",options:[{label:"Company",value:"company"}]},{id:"company",label:"Company",type:"custom",render:({value,onChange})=><Button onClick={()=>onChange("company_selected")}>{value||"Choose company"}</Button>}];
-function App(){const loading=new URLSearchParams(location.search).has("loading");const all=new URLSearchParams(location.search).has("all");const[state,setState]=React.useState(all?{company:"company_selected"}:{});const table=useDataTable({data:loading?[]:[{id:"row_native"}],columns:[{accessorKey:"id",header:"Reference"}],rowCount:1,filters:all?filters.filter(filter=>filter.id==="company"):filters,isLoading:loading,filtering:{state,onFilteringChange:setState}});return <TooltipProvider><DataTable instance={table}><DataTable.Toolbar><NativeTableFilterMenu instance={table} label="Add filter"/></DataTable.Toolbar><DataTable.Table/></DataTable><output data-testid="applied-filters">{JSON.stringify(state)}</output></TooltipProvider>}
-createRoot(document.getElementById("root")).render(<App/>);`;
+const entry = await readFile(resolve(import.meta.dirname, "admin-filter-menu.fixture.tsx"), "utf8");
 const bundle = await build({ stdin: { contents: entry, loader: "tsx", resolveDir: resolve(import.meta.dirname, "..") }, bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic" });
 stop();
 const css = await readFile(resolve(dashboard, "dist/app.css"));
