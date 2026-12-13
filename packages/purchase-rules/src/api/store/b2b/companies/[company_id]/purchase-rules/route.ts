@@ -16,6 +16,15 @@ export async function GET(
       "Authentication required",
     );
   await requireCompany(req.scope, req.params.company_id, actor_id);
+  const context = (req as AuthenticatedMedusaRequest & {publishable_key_context?: {sales_channel_ids?: unknown}}).publishable_key_context;
+  const allowed = context?.sales_channel_ids;
+  if (!Array.isArray(allowed) || !allowed.length || allowed.some((id: unknown) => typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)))
+    throw new MedusaError(MedusaError.Types.FORBIDDEN, "A scoped storefront key is required");
+  const requestedChannel = req.query.sales_channel_id;
+  const channels = requestedChannel === undefined ? allowed as string[] : typeof requestedChannel === "string" ? [requestedChannel] : requestedChannel;
+  if (!Array.isArray(channels) || !channels.length || channels.some((id: unknown) => typeof id !== "string" || !allowed.includes(id)))
+    throw new MedusaError(MedusaError.Types.FORBIDDEN, "Sales channel not available");
+  const catalog = {sales_channel_ids:[...new Set(channels as string[])]};
   const productId = req.query.product_id;
   const rawIds = req.query.variant_ids ?? req.query["variant_ids[]"];
   const batch = rawIds !== undefined;
@@ -28,7 +37,7 @@ export async function GET(
     if (variantId !== undefined || !Array.isArray(requested) || !requested.length || requested.length > 100 || requested.some(id => typeof id !== "string" || !identifier.test(id)))
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "Provide 1 to 100 valid variant_ids without variant_id");
     const ids = [...new Set(requested as string[])];
-    const evaluated = await evaluateQuantities(req.scope, req.params.company_id, ids.map(variant_id => ({variant_id, quantity:1})));
+    const evaluated = await evaluateQuantities(req.scope, req.params.company_id, ids.map(variant_id => ({variant_id, quantity:1})), catalog);
     if (productId && evaluated.some(row => row.product_id !== productId))
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "Variant does not belong to product");
     res.setHeader("Cache-Control", "private, no-store");
@@ -46,6 +55,7 @@ export async function GET(
     req.params.company_id,
     productId as string,
     variantId as string | undefined,
+    catalog,
   );
   res.setHeader("Cache-Control", "private, no-store");
   res.json({
