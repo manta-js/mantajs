@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import { createRequire } from "node:module";
 import { MedusaApp, MedusaAppMigrateUp } from "@medusajs/framework/modules-sdk";
 import { createMedusaContainer } from "@medusajs/framework/utils";
 import { asValue } from "@medusajs/framework/awilix";
@@ -20,7 +21,7 @@ test("compiled native Lists module migrates, persists independent copies and rol
     cwd: resolve(import.meta.dirname, ".."),
     workerMode: "server" as const,
     sharedResourcesConfig: { database: { clientUrl: process.env.LISTS_TEST_DATABASE_URL, pool: { min: 0, max: 3 } } },
-    modulesConfig: { lists: { resolve: resolve(import.meta.dirname, "../.medusa/server/src/modules/lists") } },
+    modulesConfig: { lists: { resolve: createRequire(import.meta.url).resolve("@mantajs/lists/modules/lists") } },
   };
   await MedusaAppMigrateUp(options);
   const app = await MedusaApp(options);

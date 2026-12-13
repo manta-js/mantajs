@@ -1,6 +1,6 @@
 # @mantajs/lists (DEV)
 
-Medusa 2.23.1 / Manta Core (see peerDependencies) plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
+Medusa 2.23.1 / Manta Core ^1.2.0 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
 
 Lists hold variant references and quantities only. Personal lists belong to one Customer; Company lists are shared by its currently active Buyers. Published merchant templates can be copied independently or added directly to a cart. No public links exist.
 
