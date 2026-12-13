@@ -4,7 +4,7 @@ import type { CartLineItemIntentInput } from "../lib/cart-line-item-intents";
 import { addCompanyCartLineItemsWorkflow } from "./company-add-line-item";
 
 const validateCompanyCartLineItemIntentStep = createStep(
-  "manta-validate-company-cart-line-item-intent",
+  "validate-company-cart-line-item-intent",
   async (input: CartLineItemIntentInput) => {
     if (input.scope.type !== "company")
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "A Company purchase context is required");
