@@ -62,7 +62,7 @@ Each global row includes `company:{id,name}` and `issuer`, `last_issuer`, `revok
 
 ## Company team in the storefront
 
-Every active Buyer of an active Company can view its team and invite more people to that same Company. There are no Buyer roles or financial approval permissions in this API. Native Customer session/bearer authentication and the normal publishable key apply. Inactive Buyers, suspended Companies and memberships in another Company cannot use these routes. Responses use `Cache-Control: private, no-store`.
+Every active Buyer of an active Company can view its team. Core 1.2 applies [Company roles](guides/en/company-roles.md) to invitations: Admin can assign either role, Employee can invite only Employee. Native Customer session/bearer authentication and the normal publishable key apply. Inactive Buyers, suspended Companies and memberships in another Company cannot use these routes. Responses use `Cache-Control: private, no-store`.
 
 | Method | Route suffix under `/store/b2b/companies/:company_id` | Result |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ Both lists accept `limit` (1–100, default20) and `offset` (non-negative, defau
 
 Invitation DTOs contain only `{id,company_id,email,status,expires_at,accepted_at,created_at,updated_at,delivery_status,delivery_attempts}`. Expired pending invitations display status `expired`. Lists and revoke never expose token hashes, secret tokens, links, metadata or internal actor identifiers. A missing or foreign invitation ID returns404 after Company membership authorization.
 
-Creation accepts only `{email,expires_in_hours?}` (default72, 1–168 hours); retry and revoke accept `{}`. Unknown fields, including roles and target Company overrides, are refused. Creation and retry reuse the merchant invitation lifecycle and configured notification provider, including issuance settings, duplicate refusal, token rotation, expiry and delivery status. When issuance is paused, new invitations and retry are refused; active members can still revoke a pending invitation. An inactive Company cannot use any of these Store team routes, including revoke; the merchant retains its separate revocation controls.
+Creation accepts only `{email,expires_in_hours?,role?}` (default72, 1–168 hours); retry and revoke accept `{}`. The role is `admin` by default or explicitly `employee`; an Employee issuer must explicitly choose Employee. Unknown fields and target Company overrides are refused. Creation and retry reuse the merchant invitation lifecycle and configured notification provider, including issuance settings, duplicate refusal, token rotation, expiry and delivery status. When issuance is paused, new invitations and retry are refused; active members can still revoke a pending invitation. An inactive Company cannot use any of these Store team routes, including revoke; the merchant retains its separate revocation controls.
 
 Store mutations recheck the authenticated Customer's active Buyer inside their transaction after acquiring the Company row lock used by Buyer revocation. A revocation that commits before that lock is acquired prevents issue, retry and revoke even when an earlier HTTP membership check succeeded. Merchant Admin methods retain their separate authorization and revocation behavior.
 

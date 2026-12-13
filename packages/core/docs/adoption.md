@@ -32,7 +32,7 @@ Concrete recipes and their refusals are in [use cases](use-cases.md). The [integ
 | Core | Company/addresses, Buyer, commercial CompanyGroups, admission requests/review, employee invitations, durable Cart/Order attribution, creator/actor, sharing, Company protections and list/export segmentation. Admin provides B2B spaces and reuses native details/actions. |
 | Application policy | Admission criteria and registration setting, application/acceptance and account-selection interfaces, catalog visibility, chosen commercial terms, native email transport (Core renders its notification content) and backend-integration authorization. Core does not decide who deserves a discount. |
 | Add-ons | Quotation/Sales Proposals UI and origin activation, Company payment terms, bank transfer, weight-based shipping or consignment according to their contracts and qualified compositions. Installing an add-on does not automatically qualify all its journeys. |
-| Required extension | Distinct buyer roles, author/department restrictions, Company purchasing budgets, purchase approvals, holding/subsidiaries or inheritance. Define permissions, data, bypass paths and recovery before announcing them. |
+| Required extension | Custom buyer roles, author/department restrictions, Company purchasing budgets, purchase approvals, holding/subsidiaries or inheritance. Define permissions, data, bypass paths and recovery before announcing them. |
 
 ## Reasons to adopt or rule out Core
 

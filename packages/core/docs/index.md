@@ -2,7 +2,7 @@
 
 Let one person buy for themselves and several businesses, let colleagues share their company's purchases, and let the merchant control who joins. **Manta Core** supplies the company commerce engine; Medusa keeps its catalogue, pricing, payments, stock and order engines. In the complete Manta application, the **storefront** is the customer's website and the **Admin** is the merchant team's workspace.
 
-This documentation describes the unreleased **Core 1.1.0 candidate**, including admission and invitations. The npm 1.0.5 documentation and its [immutable distribution manifest](release-manifest.json) remain historical; installing 1.0.5 does not provide these new journeys. The guides below assume an already running Manta application with the Carbon storefront and Admin. They do not depend on a project-creation CLI being available.
+This documentation describes the unreleased **Core 1.2.0 candidate**, including admission and invitations. The npm 1.0.5 documentation and its [immutable distribution manifest](release-manifest.json) remain historical; installing 1.0.5 does not provide these new journeys. The guides below assume an already running Manta application with the Carbon storefront and Admin. They do not depend on a project-creation CLI being available.
 
 ## Discover: is this the right foundation?
 
@@ -33,4 +33,4 @@ Read [what Core provides and when to adopt it](adoption.md), then [the domain an
 - **Existing applications:** [installation reference](installation.md), [compatibility](compatibility.md), [operations](operations.md), [historical release notes](release.md).
 - **Automation:** [agent instructions](agents.md), [verification scope](verification.md).
 
-Core does not define buyer roles, purchasing budgets or a financial approval chain. Every active member of an active company has the same company access, including inviting colleagues when issuance is enabled. Merchant admission review approves entry to a company; it does not approve each purchase.
+Core defines [Company Admin and Employee roles](guides/en/company-roles.md). Purchasing budgets and the financial approval chain belong to the optional Approvals plugin. Merchant admission review approves company access; it does not approve each purchase.

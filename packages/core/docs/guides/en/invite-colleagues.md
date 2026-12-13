@@ -2,7 +2,7 @@
 
 [Documentation](../../index.md) · [Admission](company-access.md) · [Purchasing](commerce-and-orders.md)
 
-Each colleague uses their own Customer login to join a shared Company. Every active Buyer of an active Company can invite; the first member and subsequent members have the same company rights.
+Each colleague uses their own Customer login to join a shared Company. Every active Buyer of an active Company can invite under their [Company role](company-roles.md): Admin assigns either role; Employee invites only Employee. New and historical memberships default to Admin unless explicitly assigned otherwise.
 
 ## Invite a colleague from the storefront
 

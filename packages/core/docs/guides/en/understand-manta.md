@@ -44,7 +44,7 @@ In default review, a pending application has no Company or Buyer. Approval creat
 
 ## Equal company access in Core
 
-All active Buyers of an active Company access its shared purchasing resources and can invite when issuance is enabled. The first member has no special founder or administrator role. Core has no Buyer roles, department-only visibility, purchasing budgets or financial approval chain.
+Active Buyers access shared company purchasing resources. Core 1.2 adds [Admin and Employee roles](company-roles.md), with existing memberships and new applicants defaulting to Admin. Employee preparation access does not itself permit placing orders. Custom roles, department visibility and financial approval policies are separate concerns.
 
 The merchant controls admission, suspension and Buyer membership in Admin. Approving a company application is distinct from approving a purchase. Design a separate extension if purchases need a manager's sign-off.
 
