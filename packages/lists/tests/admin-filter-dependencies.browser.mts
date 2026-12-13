@@ -6,6 +6,8 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { build, stop } from "esbuild";
+import { compile } from "@tailwindcss/node";
+import { Scanner } from "@tailwindcss/oxide";
 import { chromium } from "playwright";
 import type { SavedList, Variant } from "../src/admin/lib/client";
 
@@ -20,7 +22,9 @@ const entry = `import React from "react"; import {createRoot} from "react-dom/cl
 const bundle = await build({ stdin: { contents: entry, loader: "tsx", resolveDir: root }, bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic", define: { __BACKEND_URL__: '"/"', __AUTH_TYPE__: '"session"', __JWT_TOKEN_STORAGE_KEY__: '"medusa_auth_token"', __BASE__: '"/"' } });
 stop();
 const javascript = bundle.outputFiles[0].text;
-const css = await readFile(resolve(dashboard, "dist/app.css"));
+const compiler = await compile('@import "tailwindcss"; @import "@medusajs/ui-preset/theme.css";', { base: root, onDependency() {} });
+const scanner = new Scanner({ sources: [{ base: resolve(root, "src/admin"), pattern: "**/*.{ts,tsx}", negated: false }, { base: resolve(dirname(require.resolve("@medusajs/ui")), "../.."), pattern: "dist/**/*.{js,mjs}", negated: false }, { base: dashboard, pattern: "dist/**/*.mjs", negated: false }] });
+const css = await readFile(resolve(dashboard, "dist/app.css"), "utf8") + compiler.build([...new Set([...scanner.scan(), ...scanner.scanFiles([{ content: entry, extension: "tsx" }])])]);
 const variant: Variant = { id: "variant_glove", title: "Size M", sku: "GLV-M", product: { id: "product_glove", title: "Work glove", thumbnail: null } };
 const lists: SavedList[] = Array.from({ length: 41 }, (_, index) => ({ id: `list_${String(index).padStart(2, "0")}`, title: `Restock ${String(index).padStart(2, "0")}`, scope: index === 39 ? "personal" : "company", company_id: index === 39 ? null : index % 2 ? "company_atlas" : "company_rivage", customer_id: index === 39 ? "customer_1" : null, owner_label: index === 39 ? "Camille Martin" : index % 2 ? "Atelier Atlas" : "Atelier Rivage", published: false, created_at: "2026-12-13T00:00:00Z", updated_at: "2026-12-13T00:00:00Z", items: [{ id: `item_${index}`, variant_id: variant.id, quantity: 2, variant }] }));
 const settings = { enabled: true, personal_enabled: true, company_enabled: true, templates_enabled: true };
@@ -33,6 +37,7 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname === "/app.js") { res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }); res.end(javascript); return; }
     if (url.pathname === "/admin.css") { res.writeHead(200, { "content-type": "text/css" }); res.end(css); return; }
+    if (/^\/(?:Inter|Roboto)[a-zA-Z0-9._-]+\.ttf$/.test(url.pathname)) { res.end(await readFile(resolve(dashboard, "dist", url.pathname.slice(1)))); return; }
     if (!url.pathname.startsWith("/admin/")) { res.writeHead(200, { "content-type": "text/html" }); res.end('<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/admin.css"></head><body><div id="root"></div><script src="/app.js"></script></body></html>'); return; }
     if (req.method === "GET") queries.push(url.pathname + url.search);
     let body: Record<string, unknown> = {};
@@ -73,6 +78,7 @@ const errors: string[] = []; page.on("pageerror", error => errors.push(error.sta
 try {
   await page.goto(`${origin}/lists?scope=personal`);
   await page.getByText("Restock 39", { exact: true }).waitFor();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[role="group"]')!.parentElement!).display === "flex");
   assert.equal(await page.locator("tbody tr").count(), 1);
   await page.getByRole("button", { name: "Add filter", exact: true }).click();
   await page.getByRole("menuitem", { name: "Customer", exact: true }).click();
