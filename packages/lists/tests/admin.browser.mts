@@ -84,6 +84,7 @@ try {
   assert.equal(await page.locator('tbody a[href*="/b2b/companies/"],tbody a[href*="/customers/"]').count(), 0);
   assert.equal(await page.locator('tbody a[href="/lists/list_00"]').count(), 1);
   checks.push("native table has20rows and plain Company names, with primary list links");
+  assert.equal(await page.getByRole("button", { name: "Add filter", exact: true }).count(), 1); checks.push("visible Add filter button matches the native Orders toolbar");
   await page.getByRole("button", { name: /next/i }).click();
   await page.getByText("Restock 20", { exact: true }).waitFor();
   assert.ok(page.url().includes("offset=20")); checks.push("native next page updates URL and receives the next20rows");
@@ -105,13 +106,17 @@ try {
   await drawer.getByRole("button", { name: "Save", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("tbody")?.textContent?.includes("8"));
   assert.equal(lists.find(list => list.id === "list_40")?.items[0].quantity, 8); checks.push("native item actions edit a persisted quantity");
-  await page.goto(`${origin}/lists`);
-  await page.getByText("Restock 00", { exact: true }).waitFor();
-  await page.getByRole("group", { name: "Add filter", exact: true }).getByRole("button").click();
+  await page.goto(`${origin}/lists?offset=20`);
+  await page.getByText("Restock 20", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Add filter", exact: true }).click();
   await page.getByRole("menuitem", { name: "Company", exact: true }).click();
   await page.getByRole("combobox", { name: "Company", exact: true }).fill("Rivage");
   await page.getByRole("option", { name: "Atelier Rivage", exact: true }).click();
   await page.waitForURL(/company_id=company_rivage/);
+  assert.equal(new URL(page.url()).searchParams.has("offset"), false);
+  await page.getByRole("button", { name: "Add filter", exact: true }).click();
+  assert.equal(await page.getByRole("menuitem", { name: "Company", exact: true }).count(), 0);
+  await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.querySelector("tbody")?.textContent?.includes("Atelier Atlas"));
   assert.ok(queries.some(query => query.startsWith("/admin/b2b/companies?") && query.includes("limit=20") && query.includes("q=Rivage")));
   await page.getByRole("button", { name: "Clear all", exact: true }).click();
@@ -119,7 +124,7 @@ try {
   checks.push("native Add filter searches Company options in twenty-row pages and filters by selected Company ID");
   await page.goto(`${origin}/lists?scope=personal`);
   await page.getByText("Restock 39", { exact: true }).waitFor();
-  await page.getByRole("group", { name: "Add filter", exact: true }).getByRole("button").click();
+  await page.getByRole("button", { name: "Add filter", exact: true }).click();
   await page.getByRole("menuitem", { name: "Customer", exact: true }).click();
   await page.getByRole("combobox", { name: "Customer", exact: true }).fill("Camille");
   await page.getByRole("option", { name: "Camille Martin", exact: true }).click();
@@ -153,7 +158,7 @@ try {
   await page.getByPlaceholder("Rechercher une liste").waitFor();
   await page.getByText("Atelier Rivage", { exact: true }).first().waitFor();
   assert.equal(await page.locator('tbody a[href*="/b2b/companies/"],tbody a[href*="/customers/"]').count(), 0);
-  await page.screenshot({ path: resolve(proof, "LISTS_FR.png"), fullPage: true }); checks.push("native French locale translates plugin controls without translating merchant content");
+  await page.getByRole("button", { name: "Ajouter un filtre", exact: true }).waitFor();await page.screenshot({ path: resolve(proof, "LISTS_FR.png"), fullPage: true }); checks.push("native French locale translates plugin controls without translating merchant content");
   assert.deepEqual(errors, []);
   await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "passed", browser_version: browser.version(), checks, mutations, queries, fixture: "real Medusa UI components and HTTP fixtures; no connected backend acceptance", page_errors: errors }, null, 2));
 } catch (error) {
