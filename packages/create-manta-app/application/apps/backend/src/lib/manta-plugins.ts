@@ -37,7 +37,7 @@ export function mantaPlugins(env: Record<string, string | undefined>, load: Load
     extensions.push(extension)
   }
   if (enabledFlag("MANTA_DOCUMENTS", env.MANTA_DOCUMENTS))
-    plugins.push({ resolve: "@mantajs/documents", options: { private_storage_verified: true } })
+    plugins.push({ resolve: "@mantajs/documents", options: { private_storage_verified: true, private_download_links: false } })
   return plugins
 }
 

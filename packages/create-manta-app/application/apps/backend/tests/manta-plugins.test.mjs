@@ -67,6 +67,7 @@ test('Documents is an explicitly registered generic plugin, never a Core checkou
  const document=plugins.find(plugin=>plugin.resolve==='@mantajs/documents')
  assert.ok(document)
  assert.equal(document.options.private_storage_verified,true)
+ assert.equal(document.options.private_download_links,false)
  assert.deepEqual(plugins[0].options.extensions,[])
  assert.ok(!mantaPlugins({MANTA_DOCUMENTS:'false'}).some(plugin=>plugin.resolve==='@mantajs/documents'))
  assert.throws(()=>mantaPlugins({MANTA_DOCUMENTS:'yes'}),/true or false/)
