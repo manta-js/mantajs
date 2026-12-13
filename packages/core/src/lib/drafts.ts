@@ -52,6 +52,7 @@ export const companyDraftDetailQueryConfig = {
       "customer_id",
       "sales_channel_id",
       "currency_code",
+      "raw_total",
       "is_draft_order",
       "*promotions",
     ]),

@@ -5,6 +5,7 @@ import {
   Modules,
 } from "@medusajs/framework/utils";
 import { core } from "../lib/context";
+import { commitSalesOrder, salesCapability } from "../sales-scope";
 
 /** Native order.placed is released after the parent checkout and attribution succeed.
  * Forward from this boundary so retrying a completed cart creates no new placement.
@@ -37,6 +38,23 @@ export default async function companyOrderPlaced({
       MedusaError.Types.UNEXPECTED_STATE,
       "Company order placement actor is missing",
     );
+  if (salesCapability(container)) {
+    const { data: orders } = await container
+      .resolve(ContainerRegistrationKeys.QUERY)
+      .graph({
+        entity: "order",
+        fields: ["id", "is_draft_order"],
+        filters: { id: data.id },
+      });
+    if (orders[0]?.id !== data.id || orders[0]?.is_draft_order !== false)
+      throw new MedusaError(
+        MedusaError.Types.UNEXPECTED_STATE,
+        "Sales attribution requires a placed native order",
+      );
+    // Commit the original prepared responsibility; never infer today's assignee.
+    // Failure must retain the native message for retry before forwarding it.
+    await commitSalesOrder(container, data.id);
+  }
   // Await the provider directly: publication failures must fail this subscriber,
   // allowing its durable native queue to retry instead of acknowledging a lost event.
   await container.resolve(Modules.EVENT_BUS).emit({

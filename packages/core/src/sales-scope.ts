@@ -251,6 +251,8 @@ export async function enrichSalesContext(
 export function nativeSalesAmount(value: any): string | null {
   if (value == null) return null;
   try {
+    if (typeof value === "number" && Math.abs(value) > Number.MAX_SAFE_INTEGER)
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Unsafe numeric amount");
     const decimal = new BigNumber(value).bigNumber;
     if (!decimal?.isFinite() || (decimal.isNegative() && !decimal.isZero()))
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid amount");
@@ -288,7 +290,7 @@ export async function prepareSalesOrder(
     dedupe_key: `order.placed:${orderId}`,
     occurred_at: new Date().toISOString(),
     currency_code: native.currency_code,
-    amount: nativeSalesAmount(native.total),
+    amount: nativeSalesAmount(native.raw_total ?? native.total),
     actor_id: actor?.id ?? null,
     actor_type: actor?.type ?? "system",
     ...(native.proposition_id
