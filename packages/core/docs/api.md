@@ -125,15 +125,17 @@ Order sorting: `created_at`, `updated_at`, `display_id`, `id`, prefix `-` for DE
 | POST `D/addresses/:address_id` | Partial Address | `{address}`; kind/billing checked. |
 | DELETE `D/addresses/:address_id` | — | 204; shipping only. |
 | GET `D/buyers` | Page (default 100) | `{buyers,count,limit,offset}` and Customer projections, including native `has_account`. |
-| POST `D/buyers` | Existing `{customer_id}` | 201 `{buyer}`; idempotent addition/reactivation. |
-| POST `D/buyers/create` | `{email,first_name?,last_name?,phone?}` | 201 `{buyer}`; requires Company update and Customer create permissions; creates a native guest Customer (`has_account:false`) and its Company membership together. An existing email is refused with 422 `duplicate_error`; explicitly associate the existing Customer instead. |
+| POST `D/buyers` | `{customer_id,role?}` or `{email,role?}` | 201 invitation onboarding result; no membership is created before recipient acceptance. |
+| POST `D/buyers/create` | `{email,role?}` | 201 invitation onboarding result; same consent flow for a new email, existing Customer or another Company’s Buyer. No Customer profile is edited or created by this command. |
 | DELETE `D/buyers/:customer_id` | — | 204; idempotent revocation. |
 | GET `D/orders` | Native Order list query: `fields`, filters, `q`, `order`, `email?`, `display_id?`, page (default 15, max 100) | `{orders,count,limit,offset}` enriched with `b2b_context` and `company`; path Company only. |
 | GET `/admin/b2b/customers/:customer_id/companies` | — | `{companies,buyers}` for the person's active memberships. |
 
 ## Buyer contact and store account
 
-**Create buyer** creates a guest contact without an authentication identity, password, invitation or store login. Blind native Store signup can create a second Customer and does not transfer the guest contact's memberships by email. For an invited recipient, use [native identity claim](admission.md#native-identity-claim-for-invited-recipients) after native emailpass registration/authentication to reuse an unambiguous guest Customer, then re-login and explicitly accept. Claim itself creates no Buyer and preserves previously merchant-granted memberships. Existing account holders sign in normally; to authorize an existing registered account directly, use **Add existing customers** with its Customer ID. **Account** displays **Registered** only for `has_account:true`, **No store account** for `false`, and `—` when absent. Membership is managed from the Company's **Buyers** section; revocation preserves the historical Customer.
+**Invite a Buyer** requests the recipient’s consent; it does not immediately create or reactivate membership. Both native form entry points issue the same expiring invitation. Selecting an existing Customer reads their canonical email only. The recipient signs in or registers, owns their profile and explicitly accepts; only acceptance creates/reactivates that specific Buyer–Company link. An email match alone never authorizes membership. See [invitations](admission.md) and [Company roles](guides/en/company-roles.md).
+
+The Company’s Buyers table contains active memberships. Pending invitations appear in its Invitations section. Revocation of membership preserves the native Customer and historical attribution. Native `has_account` describes a personal login, not whether a Company invitation was accepted. In mixed mode the personal-account column can display this information; Company membership and invitation states remain separate.
 
 Company: trimmed name 1–200, lowercase/digit/hyphen slug 1–100 beginning with an alphanumeric character, currency three lowercase letters (default `eur`), status active/suspended (default active), optional nullable metadata object. `email` and `phone` are refused. The Admin form requires billing; the backend allows it to be completed later. Directory sorting: name, slug, status, currency_code, created_at, updated_at, `-` for DESC, default `-created_at`. Private search includes permitted projections, accents and any native fuzzy matching; it does not change permissions.
 
