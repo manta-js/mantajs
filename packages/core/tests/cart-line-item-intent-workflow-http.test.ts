@@ -25,13 +25,13 @@ for (const id of ["manta-company-cart-line-item-intent-v1", "manta-native-cart-l
   for (const action of ["run", "steps/success", "steps/failure"])
     test(`backend SDK route configuration matches ${id}/${action}`, () => {
       const path = `/admin/workflows-executions/${id}/${action}`;
-      const routes = backendMiddlewareConfig.routes.filter((route: any) => route.methods?.includes("POST") && route.middlewares.includes(guardCartLineItemIntentRunner));
+      const routes = (backendMiddlewareConfig.routes ?? []).filter((route: any) => route.methods?.includes("POST") && route.middlewares.includes(guardCartLineItemIntentRunner));
       assert(routes.some((route: any) => route.matcher instanceof RegExp ? route.matcher.test(path) : route.matcher === path));
     });
 
 test("backend SDK normalized matchers refuse before the native HTTP handler", async () => {
   const app = express(); let reached = 0;
-  for (const route of backendMiddlewareConfig.routes as any[])
+  for (const route of (backendMiddlewareConfig.routes ?? []) as any[])
     if (route.middlewares.includes(guardCartLineItemIntentRunner))
       for (const method of route.methods) app[method.toLowerCase() as "post"](route.matcher, ...route.middlewares);
   app.post(/workflows-executions/i, (_req, res) => { reached++; res.status(200).json({ reached: true }); });
