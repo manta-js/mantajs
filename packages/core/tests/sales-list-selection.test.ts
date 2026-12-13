@@ -29,8 +29,9 @@ function fixture(installed = true) {
 async function runCollectionMiddleware(req: MedusaRequest) {
   for (const route of middleware.routes ?? []) {
     if (!(route.matcher instanceof RegExp) || !route.matcher.test(req.path)) continue;
-    const methods = Array.isArray(route.method) ? route.method : [route.method];
-    if (route.method && !methods.includes("GET")) continue;
+    const normalized = route as { methods?: string[]; method?: string | string[] };
+    const methods = normalized.methods ?? (Array.isArray(normalized.method) ? normalized.method : [normalized.method]);
+    if (methods.filter(Boolean).length && !methods.includes("GET")) continue;
     for (const handler of route.middlewares ?? []) await new Promise<void>((resolve, reject) => {
       const next = ((error?: unknown) => error ? reject(error) : resolve()) as MedusaNextFunction;
       try { Promise.resolve(handler(req, {} as MedusaResponse, next)).catch(reject); } catch (error) { reject(error); }
@@ -38,7 +39,7 @@ async function runCollectionMiddleware(req: MedusaRequest) {
   }
 }
 
-for (const [path,kind] of [["/admin/b2b/companies","company"],["/admin/b2b/orders","order"]] as const) {
+for (const [path,kind] of [["/admin/b2b/companies","company"],["/admin/b2b/orders","order"],["/admin/b2b/orders/export","order"]] as const) {
   test(`public ${path} installs explicit mine before count/page without a profile`, async () => {
     const f = fixture(); const req = f.request(path, { portfolio: "mine", limit: "20", offset: "20", q: "Northstar" });
     const before = structuredClone(req.query);

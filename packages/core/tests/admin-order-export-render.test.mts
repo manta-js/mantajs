@@ -15,9 +15,10 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const core = path.join(root,"packages/core/src/admin/commerce");
 const native = path.join(root,"packages/dashboard/src");
-declare global { var __ordersParity: { query?: any; table?: any; space: "b2b"|"b2c"; permissions?: string[];  } }
+declare global { var __ordersParity: { query?: any; table?: any; space: "b2b"|"b2c"; permissions?: string[]; salesInstalled?: boolean;  } }
 async function bundle(entry: string) {
-  const result = await build({entryPoints:[entry],bundle:true,write:false,format:"esm",platform:"node",jsx:"automatic",plugins:[{name:"native-boundaries",setup(builder){
+  const queryEntry = entry.endsWith("use-order-table-query.tsx");
+  const result = await build({...(queryEntry ? {stdin:{contents:`export {useOrderTableQuery} from ${JSON.stringify(entry)}; export {CompanyOrdersProvider} from ${JSON.stringify(path.join(core,"company-order-scope.tsx"))};`,loader:"tsx" as const,resolveDir:root}} : {entryPoints:[entry]}),bundle:true,write:false,format:"esm",platform:"node",jsx:"automatic",plugins:[{name:"native-boundaries",setup(builder){
     builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/}, args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
     builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:"host-permissions",namespace:"boundary"}));
     builder.onResolve({filter:/react-i18next/},()=>({path:"translation",namespace:"boundary"}));
@@ -25,16 +26,18 @@ async function bundle(entry: string) {
     builder.onResolve({filter:/components\/table\/data-table\/data-table$/},()=>({path:"table",namespace:"boundary"}));
     builder.onResolve({filter:/hooks\/use-data-table$/},()=>({path:"instance",namespace:"boundary"}));
     builder.onResolve({filter:/hooks\/table\/filters$/},()=>({path:path.join(native,"hooks/table/filters/use-order-table-filters.tsx")}));
+    builder.onResolve({filter:/use-order-sales-filter(?:\.ts)?$/},()=>({path:"sales-filter",namespace:"boundary"}));
     builder.onResolve({filter:/api\/orders$/},()=>({path:"orders",namespace:"boundary"}));
     builder.onResolve({filter:/api\/regions$/},()=>({path:"regions",namespace:"boundary"}));
     builder.onResolve({filter:/api\/sales-channels$/},()=>({path:"channels",namespace:"boundary"}));
     builder.onResolve({filter:/lib\/client$/},()=>({path:"client",namespace:"boundary"}));
     builder.onResolve({filter:/use-resource-permissions$/},()=>({path:"permissions",namespace:"boundary"}));
     builder.onResolve({filter:/^[^./]/},args=>({path:args.path.startsWith("node:")?args.path:pathToFileURL(require.resolve(args.path)).href,external:true}));
-    builder.onLoad({filter:/(?:use-order-table-(?:filters|columns)\.tsx|order-customer-section\.tsx)$/},async args=>({contents:adaptCoreOrders(args.path,await readFile(args.path,"utf8"),core),loader:"tsx",resolveDir:path.dirname(args.path)}));
+    builder.onLoad({filter:/(?:use-order-table-(?:filters|columns|query)\.tsx|order-customer-section\.tsx)$/},async args=>({contents:adaptCoreOrders(args.path,await readFile(args.path,"utf8"),core),loader:"tsx",resolveDir:path.dirname(args.path)}));
     builder.onLoad({filter:/.*/,namespace:"boundary"},args=>({loader:"js",contents:
-      args.path==="host-permissions" ? 'export const usePermissions=()=>({hasPermission:p=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(p)});export const PermissionGuard=({children,permission})=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(permission)?children:null;'
-      :args.path==="translation" ? 'export const useTranslation=()=>({t:key=>({"actions.export":"Export","orders.domain":"Orders"}[key]||key),i18n:{language:"en"}});'
+      args.path==="sales-filter" ? 'export const useOrderSalesFilter=()=>globalThis.__ordersParity.salesInstalled?{key:"portfolio",label:"Portfolio",type:"select",multiple:false,options:[{label:"All orders",value:"all"},{label:"My orders",value:"mine"}]}:undefined;'
+      :args.path==="host-permissions" ? 'export const usePermissions=()=>({hasPermission:p=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(p)});export const PermissionGuard=({children,permission})=>!globalThis.__ordersParity.permissions||globalThis.__ordersParity.permissions.includes(permission)?children:null;'
+      :args.path==="translation" ? 'export const getI18n=()=>({t:(_key,options)=>options.defaultValue});export const useTranslation=()=>({t:key=>({"actions.export":"Export","orders.domain":"Orders"}[key]||key),i18n:{language:"en"}});'
       :args.path==="space" ? 'export const useCommerceSpace=()=>({space:globalThis.__ordersParity.space});export const useSpacePath=()=>path=>"/b2b"+path;'
       :args.path==="table" ? 'export const _DataTable=props=>{globalThis.__ordersParity.table=props;return null;};'
       :args.path==="instance" ? 'export const useDataTable=()=>({table:{}});'
@@ -93,4 +96,27 @@ test("orders-only roles retain native Orders columns and row navigation without 
   assert.ok(companyColumn);
   assert.equal(companyColumn.meta?.disableRowLink,undefined);
   assert.equal(globalThis.__ordersParity.table.navigateTo({original:{id:"order_A"}}),"/b2b/orders/order_A");
+});
+
+test("native Orders query keeps the visible Sales filter for B2B only",()=>{
+  for(const space of ["b2c","b2b"] as const){
+    globalThis.__ordersParity={space};let result:any;
+    function Probe(){result=query.useOrderTableQuery({});return null;}
+    renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:["/orders?portfolio=mine&offset=20"]},React.createElement(Probe)));
+    assert.equal(result.searchParams.portfolio,space==="b2b"?"mine":undefined);
+    assert.equal(result.searchParams.offset,20);
+  }
+});
+
+test("Sales joins the real native FilterMenu only when its optional hook is available",()=>{
+  globalThis.__ordersParity={space:"b2b",permissions:["order:read"],salesInstalled:true};
+  renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:["/b2b/orders?portfolio=mine"]},React.createElement(list.OrderListTable)));
+  assert.deepEqual(globalThis.__ordersParity.table.filters.filter((filter:any)=>filter.key==="portfolio").map((filter:any)=>filter.options.map((option:any)=>option.value)),[["all","mine"]]);
+  assert.equal(globalThis.__ordersParity.query.portfolio,"mine");
+});
+test("fixed Company Orders never inherit the global Sales URL filter",()=>{
+  globalThis.__ordersParity={space:"b2b"};let result:any;
+  function Probe(){result=query.useOrderTableQuery({prefix:"cmpord"});return null;}
+  renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:["/b2b/companies/A?portfolio=mine&cmpord_portfolio=mine&cmpord_q=Canvas"]},React.createElement(query.CompanyOrdersProvider,{companyId:"A"},React.createElement(Probe))));
+  assert.equal(result.searchParams.portfolio,undefined);assert.equal(result.raw.portfolio,undefined);assert.equal(result.searchParams.q,"Canvas");
 });
