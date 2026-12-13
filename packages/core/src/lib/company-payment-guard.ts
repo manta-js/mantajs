@@ -38,14 +38,15 @@ async function checkedSession(scope:MedusaContainer,sessionId:string):Promise<Pa
   // Native persists context before calling its provider. It permits an early
   // verified callback to bind the server receipt even before createSession returns.
   if(!attempt.payment_session_id && attempt.state==="provider_pending" && record(session.context)[PAYMENT_ATTEMPT_CONTEXT]===attempt.id && session.provider_id===attempt.provider_id){
-    await core(scope).updateCheckoutAttempts({id:attempt.id,payment_session_id:sessionId,state:"session_bound"});
+    if(!await core(scope).bindCheckoutAttemptSession(attempt.id,sessionId))paymentConflict("Native session binding raced another payment outcome");
     attempt.payment_session_id=sessionId;attempt.state="session_bound";
   }
   if(attempt.payment_session_id!==sessionId || attempt.payment_collection_id!==session.payment_collection_id || attempt.provider_id!==session.provider_id)
     return reconcilePaymentAttempt(scope,attempt,"Native session does not match the authorized payment attempt");
   if(attempt.state!=="committed") {
     await verifyPaymentAttempt(scope,attempt,linked.cart);
-    await validateNativeCheckoutPurchase(scope,linked.cart);
+    try { await validateNativeCheckoutPurchase(scope,linked.cart); }
+    catch { return reconcilePaymentAttempt(scope,attempt,"Current placement authorization changed; retain the initial receipt"); }
   }
   return attempt;
 }
@@ -64,7 +65,7 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
       catch(error){
         if(name==="createPaymentSession"){
           const input=record(checked[1]),attemptId=record(input.context)[PAYMENT_ATTEMPT_CONTEXT];
-          if(typeof attemptId==="string")await core(scope).updateCheckoutAttempts({id:attemptId,state:"reconciliation_required",error:"Provider creation outcome is ambiguous; authorization retained"});
+          if(typeof attemptId==="string")await core(scope).markCheckoutAttemptAmbiguous(attemptId);
         }
         throw error;
       }
@@ -87,7 +88,7 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
     const attemptId=record(record(args[1]).context)[PAYMENT_ATTEMPT_CONTEXT];
     if(typeof attemptId!=="string")return;
     const sessionId=record(result).id;if(typeof sessionId!=="string")paymentConflict("Native provider did not return a session identity");
-    await core(scope).updateCheckoutAttempts({id:attemptId,payment_session_id:sessionId,state:"session_bound"});
+    if(!await core(scope).bindCheckoutAttemptSession(attemptId,sessionId))paymentConflict("Native session binding requires reconciliation");
   });
   wrap("authorizePaymentSession",async args=>{if(typeof args[0]==="string")await checkedSession(scope,args[0]);return args;});
   wrap("capturePayment",async args=>{

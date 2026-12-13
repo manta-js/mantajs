@@ -244,15 +244,15 @@ export const CartActivity = model.define("b2b_cart_activity", {
 /** Server-only authorization for one immutable Company payment candidate. */
 export const CheckoutAttempt = model.define("b2b_checkout_attempt", {
   id: model.id({prefix:"bcheckout"}).primaryKey(),
-  cart_id: model.text().index(),
-  company_id: model.text().index(),
+  cart_id: model.text(),
+  company_id: model.text(),
   actor_customer_id: model.text(),
   buyer_id: model.text(),
   placement_id: model.text(),
-  idempotency_key: model.text().unique(),
+  idempotency_key: model.text(),
   payment_collection_id: model.text().nullable(),
   provider_id: model.text().nullable(),
-  payment_session_id: model.text().nullable().index(),
+  payment_session_id: model.text().nullable(),
   state: model.enum(["preparing","prepared","provider_pending","session_bound","reconciliation_required","completing","committed","canceled"]),
   snapshot: model.json(),
   snapshot_fingerprint: model.text(),
@@ -261,4 +261,9 @@ export const CheckoutAttempt = model.define("b2b_checkout_attempt", {
   order_id: model.text().nullable(),
   provider_attempted_at: model.dateTime().nullable(),
   error: model.text().nullable(),
-});
+}).indexes([
+  {name:"IDX_b2b_checkout_attempt_key",on:["idempotency_key"],unique:true,where:"deleted_at IS NULL"},
+  {name:"IDX_b2b_checkout_attempt_active_cart",on:["cart_id"],unique:true,where:"deleted_at IS NULL AND state NOT IN ('canceled','committed')"},
+  {name:"IDX_b2b_checkout_attempt_session",on:["payment_session_id"],unique:true,where:"deleted_at IS NULL AND payment_session_id IS NOT NULL"},
+  {name:"IDX_b2b_checkout_attempt_company",on:["company_id"],where:"deleted_at IS NULL"},
+]);

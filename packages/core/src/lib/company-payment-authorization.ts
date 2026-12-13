@@ -1,3 +1,4 @@
+import { cartHasOrder } from "./cart-hold";
 import * as runtime from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { Modules } from "@medusajs/framework/utils";
@@ -21,6 +22,8 @@ type AttemptStore = {
   createCheckoutAttempts(input:Record<string,unknown>):Promise<PaymentAttempt>;
   updateCheckoutAttempts(input:Record<string,unknown>):Promise<PaymentAttempt>;
   claimCheckoutAttemptForProvider(id:string):Promise<boolean>;
+  finishCheckoutAttemptPreparation(id:string,receipts:B2BCheckoutReceipts):Promise<boolean>;
+  cancelCheckoutAttemptPreparation(id:string,reason:string,receipts:B2BCheckoutReceipts):Promise<boolean>;
 };
 const store=(scope:MedusaContainer)=>scope.resolve<AttemptStore>("b2b_core");
 const active:PaymentAttemptState[]=["preparing","prepared","provider_pending","session_bound","reconciliation_required","completing"];
@@ -41,7 +44,11 @@ async function authority(scope:MedusaContainer,actor:CheckoutActor) {
 export async function verifyPaymentAttempt(scope:MedusaContainer,attempt:PaymentAttempt,cart:Record<string,unknown>,actor?:CheckoutActor) {
   if(attempt.cart_id!==cart.id || (actor && (actor.customer_id!==attempt.actor_customer_id || actor.company_id!==attempt.company_id)))
     return reconcilePaymentAttempt(scope,attempt,"Payment attempt actor or Company does not match");
-  const verified=await authority(scope,{cart_id:attempt.cart_id,company_id:attempt.company_id,customer_id:attempt.actor_customer_id});
+  let verified:Awaited<ReturnType<typeof authority>>;
+  try { verified=await authority(scope,{cart_id:attempt.cart_id,company_id:attempt.company_id,customer_id:attempt.actor_customer_id}); }
+  catch { return reconcilePaymentAttempt(scope,attempt,"Payment actor membership is no longer available; retain the original authorization"); }
+  const providers=new Set(runtime.extensionRegistry(scope)?.list().filter(extension=>typeof extension.completeCheckout==="function").map(extension=>extension.id));
+  if(Object.keys(attempt.receipts).some(id=>!providers.has(id)))return reconcilePaymentAttempt(scope,attempt,"An initial receipt provider is absent; authorization retained");
   if(verified.digest!==attempt.authority_fingerprint || paymentFingerprint(paymentCandidate(cart))!==attempt.snapshot_fingerprint)
     return reconcilePaymentAttempt(scope,attempt,"Payment candidate or membership changed; reconcile the original authorization");
   if(attempt.state==="reconciliation_required" || attempt.state==="canceled")paymentConflict("Payment attempt requires reconciliation");
@@ -50,6 +57,7 @@ export async function verifyPaymentAttempt(scope:MedusaContainer,attempt:Payment
 /** Caller holds the raw Cart lock. This is the only pre-PSP financial admission. */
 export async function prepareCompanyPaymentAuthorization(scope:MedusaContainer,actor:CheckoutActor,providerId:string|null) {
   let cart=await requireCart(scope,actor.company_id,actor.cart_id,actor.customer_id);
+  if(await cartHasOrder(scope,cart))paymentConflict("Completed carts cannot create payment authorizations");
   assertCheckoutContact(cart);
   const existing=await activePaymentAttempt(scope,cart.id);
   if(existing){
@@ -78,16 +86,26 @@ export async function prepareCompanyPaymentAuthorization(scope:MedusaContainer,a
   const input={...runtime.checkoutPrepareInput(cart,runtime.checkoutPurchaseInput(cart,{company_id:actor.company_id,customer_id:actor.customer_id})),idempotency_key:attempt.idempotency_key};
   const registry=runtime.extensionRegistry(scope);
   let receipts:B2BCheckoutReceipts={};
+  let prepared=false;
   try{
     receipts=registry?.has("prepareCheckout")?await registry.prepareCheckout(input,{container:scope}):{};
+    prepared=true;
     if(paymentFingerprint(paymentCandidate(await getCart(scope,cart.id)))!==attempt.snapshot_fingerprint)
       throw Error("Cart changed during payment preparation");
-    return await store(scope).updateCheckoutAttempts({id:attempt.id,receipts,state:"prepared",error:null});
+    await store(scope).finishCheckoutAttemptPreparation(attempt.id,receipts);
+    const [current]=await store(scope).listCheckoutAttempts({id:attempt.id},{take:1});
+    if(!current || ["canceled","reconciliation_required"].includes(current.state))paymentConflict("Payment preparation was interrupted; preserve any existing authorization");
+    return current;
   }catch(error){
     // No provider has been invoked in this state. Registry itself unwinds partial
     // prepares; a successfully returned receipt set is ours to unwind here.
-    if(Object.keys(receipts).length)await registry?.compensateCheckout(receipts,attempt.idempotency_key,{container:scope});
-    await store(scope).updateCheckoutAttempts({id:attempt.id,state:"canceled",error:error instanceof Error?error.message:"Preparation refused"});
+    const canceled=await store(scope).cancelCheckoutAttemptPreparation(attempt.id,error instanceof Error?error.message:"Preparation refused",receipts);
+    // Another invocation may have claimed the provider while this invocation
+    // was preparing. Never release its reservation or overwrite its state.
+    if(canceled && prepared){
+      if(Object.keys(receipts).length)await registry?.compensateCheckout(receipts,attempt.idempotency_key,{container:scope});
+      await store(scope).updateCheckoutAttempts({id:attempt.id,state:"canceled"});
+    }
     throw error;
   }
 }
@@ -125,7 +143,7 @@ export async function commitPaymentAttempt(scope:MedusaContainer,attemptId:strin
 /** A timeout/3DS/native rollback is not evidence that a provider cannot fund. */
 export async function retainPaymentAttempt(scope:MedusaContainer,attemptId:string) {
   const [attempt]=await store(scope).listCheckoutAttempts({id:attemptId},{take:1});
-  if(attempt && attempt.state!=="committed")await store(scope).updateCheckoutAttempts({id:attempt.id,state:"reconciliation_required",error:"Native payment completion interrupted; receipts retained"});
+  if(attempt && attempt.state!=="committed")await store(scope).updateCheckoutAttempts({id:attempt.id,error:"Native payment completion interrupted; receipts retained for the same session"});
 }
 export async function assertPaymentCartMutable(scope:MedusaContainer,cartId:string,sessionId?:string) {
   const attempt=await activePaymentAttempt(scope,cartId);

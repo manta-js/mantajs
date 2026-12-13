@@ -32,7 +32,7 @@ export async function withCheckoutActor<T>(
     });
     await locking.acquire(input.cart_id, { ownerId, expire: 0 });
   }
-  installCompanyPaymentGuard(container);
+  if(typeof container.hasRegistration === "function" && container.hasRegistration(Modules.PAYMENT))installCompanyPaymentGuard(container);
   await requireCart(
     container,
     input.company_id,

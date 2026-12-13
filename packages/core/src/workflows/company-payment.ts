@@ -1,7 +1,7 @@
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk";
 import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
 import { Modules } from "@medusajs/framework/utils";
-import { requirePurchasableCart } from "../lib/cart-hold";
+import { requirePurchasableCart, cartHasOrder } from "../lib/cart-hold";
 import { assertCheckoutContact } from "../lib/checkout-contact";
 import { authorizeCompanyCartMutation } from "../lib/extension-runtime";
 import { activePaymentAttempt, prepareCompanyPaymentAuthorization, verifyPaymentAttempt, withCheckoutActor } from "../lib/company-payment-authorization";
@@ -13,6 +13,7 @@ export const guardCompanyPaymentPreparationStep=createStep(
   "b2b-guard-payment-preparation",
   async(input:PaymentInput,{container})=>{
     const cart=await requirePurchasableCart(container,input.company_id,input.cart_id,input.customer_id);
+    if(await cartHasOrder(container,cart))paymentConflict("Completed carts cannot create payment sessions");
     assertCheckoutContact(cart);
     await authorizeCompanyCartMutation(container,input);
     const attempt=await activePaymentAttempt(container,cart.id);
