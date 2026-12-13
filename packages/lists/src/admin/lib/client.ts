@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import SDK from "@medusajs/js-sdk";
 
 declare const __BACKEND_URL__: string | undefined;
@@ -18,15 +18,17 @@ export function useResource<T>(path: string | null) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+  const generation = useRef(0);
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   useEffect(() => {
     let live = true;
+    const requestGeneration = ++generation.current;
     if (!path) { setLoading(false); return; }
     setLoading(true); setError("");
-    api<T>(path).then(value => { if (live) setResult({ path, data: value }); }).catch(error => { if (live) setError(message(error)); }).finally(() => { if (live) setLoading(false); });
+    api<T>(path).then(value => { if (live && requestGeneration === generation.current) setResult({ path, data: value }); }).catch(error => { if (live && requestGeneration === generation.current) setError(message(error)); }).finally(() => { if (live && requestGeneration === generation.current) setLoading(false); });
     return () => { live = false; };
   }, [path, revision]);
-  return { data: result?.path === path ? result.data : undefined, error, loading, refresh, setData: (data: T) => { if (path) setResult({ path, data }); } };
+  return { data: result?.path === path ? result.data : undefined, error, loading, refresh, setData: (data: T) => { if (path) { generation.current++; setResult({ path, data }); setLoading(false); } } };
 }
 export type Variant = { id: string; title: string; sku: string | null; product: { id: string; title: string; thumbnail: string | null } | null };
 export type ListItem = { id: string; variant_id: string; quantity: number; variant: Variant | null };

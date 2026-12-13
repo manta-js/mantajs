@@ -348,11 +348,14 @@ export const adminPost = adminBoundary(async (req, res) => {
 export const adminDetailGet = adminBoundary(async (req, res) => {
   const list = await row(req);
   const variantIds = list.items.map(item => item.variant_id);
+  const [company] = list.company_id ? await core(req.scope).listCompanies({ id: list.company_id }) : [];
+  const [customer] = list.customer_id ? await req.scope.resolve(Modules.CUSTOMER).listCustomers({ id: list.customer_id }) : [];
+  const ownerLabel = company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") || customer.email : null) || list.company_id || list.customer_id || "Merchant";
   const variants = variantIds.length ? (await req.scope.resolve("query").graph({
     entity: "variant", filters: { id: variantIds },
     fields: ["id", "title", "sku", "product.id", "product.title", "product.thumbnail"],
   })).data : [];
-  return res.json({ list: { ...list, items: list.items.map(item => ({
+  return res.json({ list: { ...list, owner_label: ownerLabel, items: list.items.map(item => ({
     ...item, variant: variants.find((variant: { id: string }) => variant.id === item.variant_id) ?? null,
   })) } });
 });

@@ -126,7 +126,7 @@ function fixture() {
     resolve(key: string) {
       if (key === "lists") return svc;
       if (key === "customer")
-        return { retrieveCustomer: async (id: string) => ({ id }), listCustomers: async ({ id }: { id: string[] }) => id.map(value => ({ id: value, first_name: "Customer", last_name: value, email: `${value}@example.test` })) };
+        return { retrieveCustomer: async (id: string) => ({ id }), listCustomers: async ({ id }: { id: string | string[] }) => (Array.isArray(id) ? id : [id]).map(value => ({ id: value, first_name: "Customer", last_name: value, email: `${value}@example.test` })) };
       if (key === "user")
         return {
           retrieveUser: async (id: string) => {
@@ -137,7 +137,7 @@ function fixture() {
       if (key === "b2b_core")
         return {
           retrieveCompany: async (id: string) => ({ id, status: "active" }),
-          listCompanies: async ({ id }: { id: string[] }) => id.map(value => ({ id: value, name: `Company ${value}` })),
+          listCompanies: async ({ id }: { id: string | string[] }) => (Array.isArray(id) ? id : [id]).map(value => ({ id: value, name: `Company ${value}` })),
           listBuyers: async (filter: { company_id: string }) =>
             active && filter.company_id === "co1"
               ? [{ company_id: "co1", customer_id: "cus1", active: true }]
@@ -313,6 +313,9 @@ test("merchant table filters publication and searches before native pagination a
   response = (await f.invoke(adminGet)).body as typeof response;
   assert.equal(response.count, 1);
   assert.equal(response.lists[0].title, "Draft");
+  f.req.query = { q: "%" };
+  response = (await f.invoke(adminGet)).body as typeof response;
+  assert.equal(response.count, 0, "search treats SQL wildcard characters literally");
   f.req.query = { order: "customer.password_hash" };
   await assert.rejects(() => f.invoke(adminGet));
 });
