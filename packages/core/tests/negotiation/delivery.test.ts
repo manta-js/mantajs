@@ -60,7 +60,7 @@ function fixture(configured = true) {
         data: [{ id: "ord1", email: transactionEmail, customer_id: "cus1" }],
       }),
     },
-    [ContainerRegistrationKeys.PG_CONNECTION]: {
+    b2b_proposition_financial_connection: {
       transaction: async (fn: any) =>
         fn({ raw: async () => ({ rows: [{ acquired: true }] }) }),
     },

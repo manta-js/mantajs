@@ -12,6 +12,7 @@ export const COMMERCIAL_EVENT_NAMES: readonly string[] = [
   FOLLOWUP_CHANGED,
   NOTE_ADDED,
   PROPOSITION_PUBLISHED,
+  "b2b.proposition.accepted",
 ];
 
 export type CommercialEventInput = {

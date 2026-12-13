@@ -48,7 +48,7 @@ function splitState({
   const engine = {
     negotiationFeatures: new Set(["quotation"]),
     retrieveProposition: async () => p,
-    listQuoteMessages: async () => [],
+    listPropositionPlacementAttempts: async () => [], listPropositionAcceptances: async () => [], listQuoteMessages: async () => [],
     applyCommercialFact: async (input: any) => {
       assert.equal(holdsPropositionLease(p.id), true);
       assertCommercialWrite(p, input.update, input.expect, false);
@@ -58,7 +58,7 @@ function splitState({
     },
   };
   const modules: any = {
-    __pg_connection__: fakePg(),
+    __pg_connection__: fakePg(), b2b_proposition_financial_connection: fakePg(),
     locking: { execute: async (_key: string, job: any) => job() },
     customer: { retrieveCustomer: async (id: string) => ({ id }) },
     b2b_core: {

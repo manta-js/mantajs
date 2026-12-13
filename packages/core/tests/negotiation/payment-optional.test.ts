@@ -12,7 +12,7 @@ test("Core-only projection exposes no invented payment terms or banking capabili
     hasRegistration: (key: string) => key !== "b2b_company_payment_options",
     resolve: (key: string) => {
       assert.equal(key, "b2b_proposition_management");
-      return { listQuoteMessages: async () => [] };
+      return { listPropositionPlacementAttempts: async () => [], listPropositionAcceptances: async () => [], listQuoteMessages: async () => [] };
     },
   };
   assert.equal(paymentCapability(scope), null);
@@ -67,7 +67,7 @@ test("Core-only acceptance replay returns native order without a payment selecti
     published_snapshot: { total: 100, currency_code: "eur", items: [] },
   };
   const modules: any = {
-    __pg_connection__: fakePg(),
+    __pg_connection__: fakePg(), b2b_proposition_financial_connection: fakePg(),
     customer: { retrieveCustomer: async () => ({ id: "buyer_1" }) },
     b2b_core: {
       retrieveCompany: async () => ({ id: "company_1", status: "active" }),
@@ -78,7 +78,7 @@ test("Core-only acceptance replay returns native order without a payment selecti
     b2b_proposition_management: {
       negotiationFeatures: new Set(["quotation", "sales-proposals"]),
       retrieveProposition: async () => p,
-      listQuoteMessages: async () => [],
+      listPropositionPlacementAttempts: async () => [], listPropositionAcceptances: async () => [], listQuoteMessages: async () => [],
     },
     locking: { execute: async (_key: string, job: any) => job() },
     query: {

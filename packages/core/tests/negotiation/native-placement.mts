@@ -1,0 +1,94 @@
+import { MedusaModule } from "@medusajs/framework/modules-sdk";
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { ContainerRegistrationKeys, Modules, ModulesSdkUtils } from "@medusajs/framework/utils";
+import { createOrderWorkflow, convertDraftOrderWorkflow, createOrUpdateOrderPaymentCollectionWorkflow } from "@medusajs/medusa/core-flows";
+import { registerNegotiationFeature, readNegotiatedDraftPurchase, readDraftPlacementAuthorization, withPropositionLease } from "@mantajs/core/negotiation";
+import { publish, accept, confirm } from "@mantajs/core/negotiation/lib/api";
+import { nativeNegotiatedDraft } from "@mantajs/core/negotiation/lib/draft-purchase";
+/** Native ModuleSDK / PostgreSQL / public Buyer handlers. No simulated Draft or fake Cart. */
+export default async function({ container }: any) {
+ const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION); const checks: string[] = [];
+ const record = (name: string) => { checks.push(name); writeFileSync(process.env.DRAFT_RESULT!, JSON.stringify({ checks }, null, 2)); };
+ const marker = (await db.raw("select current_database() as database, token from factory_payment_receipt")).rows[0]; assert.equal(marker.database, process.env.PAYMENT_DATABASE); assert.equal(marker.token, process.env.PAYMENT_MARKER);
+ record("native_plugin_bootstrap_and_owned_database_identity");
+ const core = container.resolve("b2b_core"), engine = container.resolve("b2b_proposition_management"); registerNegotiationFeature(container, "sales-proposals");
+ const key = randomUUID(); const customer = await container.resolve(Modules.CUSTOMER).createCustomers({ email: `draft-${key}@example.test` });
+ const company = await core.createCompanies({ name: `Draft ${key}`, slug: `draft-${key}`, currency_code: "eur" });
+ const buyer = await core.createBuyers({ company_id: company.id, customer_id: customer.id, active: true, role: "employee" });
+ const address = { first_name: "Native", last_name: "Buyer", address_1: "1 Factory", city: "Paris", postal_code: "75001", country_code: "fr", phone: "0102030405" };
+ await core.createCompanyAddresses({ company_id: company.id, kind: "billing", label: "Billing", ...address });
+ const region = await container.resolve(Modules.REGION).createRegions({ name: `Draft ${key}`, currency_code: "eur", countries: ["fr"] });
+ const channel = await container.resolve(Modules.SALES_CHANNEL).createSalesChannels({ name: `Draft ${key}` });
+ await container.resolve(ContainerRegistrationKeys.LINK).create({ [Modules.REGION]: { region_id: region.id }, [Modules.PAYMENT]: { payment_provider_id: "pp_system_default" } });
+ const nativeOrder = container.resolve(Modules.ORDER);
+ record("native_Company_Buyer_region_channel_provisioned");
+ const fresh = async (value: string) => {
+  const { result: draft } = await createOrderWorkflow(container).run({ input: { region_id: region.id, sales_channel_id: channel.id, currency_code: "eur", customer_id: customer.id, email: "transaction@example.test", status: "draft", is_draft_order: true, shipping_address: address, billing_address: address, items: [{ title: "Native commercial offer", quantity: 1, unit_price: value, requires_shipping: false }] } as any });
+  record("native_Draft_created_by_createOrderWorkflow");
+  await core.attachOrderContext({ order_id: draft.id, company_id: company.id, customer_id: customer.id, origin: "store", placed_by_actor_type: "user", placed_by_actor_id: "fixture-merchant", snapshot_version: 1, snapshot: { company: { id: company.id, name: company.name, currency_code: "eur" } } });
+  const p = await engine.createPropositionWithFollowup({ proposition: { company_id: company.id, customer_id: customer.id, draft_order_id: draft.id, origin: "merchant", status: "draft", entry_mode: "direct", intent: "prepared_order", revision: 1 }, actor: { type: "user", id: "fixture-merchant" } });
+  const req: any = { scope: container, method: "POST", originalUrl: `/admin/b2b/companies/${company.id}/propositions/${p.id}/publish`, params: { company_id: company.id, proposition_id: p.id }, auth_context: { actor_id: "fixture-merchant", actor_type: "user" }, body: { revision: 1 } };
+  let response: any; const res: any = { json: (body: any) => { response = body; return res; }, status: () => res };
+  record("native_Draft_Company_context_and_proposition_linked");
+  await publish(req, res); record("native_Admin_offer_published"); assert.equal(response.proposition.status, "published");
+  req.originalUrl = `/store/b2b/companies/${company.id}/propositions/${p.id}/accept`; req.auth_context = { actor_id: customer.id, actor_type: "customer" };
+  await accept(req, res); assert(response.acceptance.id); assert.equal(response.order, null); assert.equal((await nativeOrder.retrieveOrder(draft.id)).is_draft_order, true);
+  return { draft, p, req, res, response: () => response };
+ };
+ const f = await fresh("0.12345678901234567891"); record("native_public_Employee_acceptance_without_Order_or_PSP");
+ const actualDraft = await nativeNegotiatedDraft(container, f.draft.id);
+ await assert.rejects(() => container.resolve(Modules.INVENTORY).createReservationItems({ line_item_id: actualDraft.items[0].id, inventory_item_id: "never-used", location_id: "never-used", quantity: 1 }), /placement gateway/); record("native_Inventory_refused_before_any_reservation_or_stock_lookup");
+ const { result: collections } = await createOrUpdateOrderPaymentCollectionWorkflow(container).run({ input: { order_id: f.draft.id } });
+ const collection = Array.isArray(collections) ? collections[0] : collections; assert(collection?.id); assert(collection.amount !== undefined);
+ await assert.rejects(() => container.resolve(Modules.PAYMENT).createPaymentSession(collection.id, { provider_id: "pp_system_default", amount: collection.amount, currency_code: "eur" }), /placement gateway/);
+ assert.equal(Number((await db.raw("select count(*) as count from payment_session where payment_collection_id=?", [collection.id])).rows[0].count), 0); record("native_Payment_refused_before_local_session_and_System_provider");
+ const accepted = await readNegotiatedDraftPurchase(container, { company_id: company.id, customer_id: customer.id, draft_order_id: f.draft.id }); assert(accepted.acceptance_id);
+ const exactAcceptance = await engine.retrievePropositionAcceptance(accepted.acceptance_id); assert.equal(exactAcceptance.financial_snapshot.amount, "0.12345678901234567891"); record("native_readonly_helper_real_Draft_and_immutable_acceptance");
+ await assert.rejects(db.raw("update b2b_proposition_acceptance set revision=2 where id=?", [accepted.acceptance_id]), /immutable/); record("native_acceptance_immutable_at_database_boundary");
+ await assert.rejects(() => convertDraftOrderWorkflow(container).run({ input: { id: f.draft.id } })); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, true); record("native_SDK_conversion_refused_before_Order_placement");
+ await assert.rejects(() => confirm(f.req, f.res), /Employee|Approval|approval/); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, true); record("Employee_without_typed_provider_cannot_place");
+ let prepares = 0, completes = 0, compensates = 0; let rejectNewAuthorization = false;
+ core.extensions.register({ id: "qa.native-draft", validateDraftPlacement: async () => { if (rejectNewAuthorization) throw new Error("policy changed after native conversion"); }, prepareDraftPlacement: async (input: any) => { prepares++; assert.equal(input.cart_id, null); assert.equal(input.resource_reference.type, "draft_order"); return { reservation: "original-native-receipt" }; }, completeDraftPlacement: async (input: any) => { completes++; assert.equal(input.receipt.reservation, "original-native-receipt"); assert.equal((await nativeOrder.retrieveOrder(input.order_id)).is_draft_order, false); }, compensateDraftPlacement: async () => { compensates++; } });
+ await confirm(f.req, f.res); assert(f.response().order.id); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, false); assert.equal(prepares, 1); assert.equal(completes, 1); assert.equal(compensates, 0); record("native_Employee_placement_commits_initial_receipt_and_same_real_Order");
+ await confirm(f.req, f.res); assert.equal(prepares, 1); assert.equal(completes, 1); record("native_committed_replay_never_prepares_or_converts_again");
+ const [binding] = await core.listOrderContexts({ order_id: f.draft.id }); assert.equal(binding.placed_by_actor_id, customer.id); assert.equal(binding.placed_by_actor_type, "customer");
+ const state = await readDraftPlacementAuthorization(container, { company_id: company.id, customer_id: customer.id, draft_order_id: f.draft.id }); assert("order_id" in state); assert.equal(state.order_id, f.draft.id); assert.equal(state.resume_available, false); record("native_public_Order_actor_and_readonly_committed_projection");
+ const compensated = await fresh("100"); const originalUpdate = nativeOrder.updateOrders; const beforePrepare = prepares, beforeCompensate = compensates, beforeComplete = completes;
+ const failConversion = async function(this: any, ...args: any[]) { const rows = Array.isArray(args[0]) ? args[0] : [args[0]]; if (rows.some((row: any) => row.id === compensated.draft.id && row.is_draft_order === false)) throw new Error("synthetic native conversion write failed"); return originalUpdate.apply(this, args); };
+ for (const symbol of Object.getOwnPropertySymbols(originalUpdate)) Object.defineProperty(failConversion, symbol, Object.getOwnPropertyDescriptor(originalUpdate, symbol)!);
+ nativeOrder.updateOrders = failConversion;
+ try { await assert.rejects(() => confirm(compensated.req, compensated.res), error => JSON.stringify(error).includes("synthetic native conversion")); } finally { nativeOrder.updateOrders = originalUpdate; }
+ assert.equal((await nativeOrder.retrieveOrder(compensated.draft.id)).is_draft_order, true); assert.equal(prepares, beforePrepare + 1); assert.equal(compensates, beforeCompensate + 1); assert.equal(completes, beforeComplete);
+ const attempts = await engine.listPropositionPlacementAttempts({ draft_order_id: compensated.draft.id }); assert.equal(attempts.length, 1); assert.equal(attempts[0].state, "canceled"); record("native_proven_prePSP_conversion_rollback_compensates_initial_receipt_once");
+ await confirm(compensated.req, compensated.res); assert.equal((await nativeOrder.retrieveOrder(compensated.draft.id)).is_draft_order, false); assert.equal(prepares, beforePrepare + 2); assert.equal(compensates, beforeCompensate + 1); assert.equal(completes, beforeComplete + 1); record("native_compensated_attempt_retry_uses_one_new_authorization_and_real_conversion");
+ const compensatedCount = compensates;
+ const interrupted = await fresh("100"); const originalFact = engine.applyCommercialFact;
+ engine.applyCommercialFact = async function(input: any, ...rest: any[]) { if (input.fact === "confirmed") throw new Error("synthetic crash after real conversion and receipt commit"); return originalFact.call(this, input, ...rest); };
+ try { await assert.rejects(() => confirm(interrupted.req, interrupted.res), error => JSON.stringify(error).includes("synthetic crash")); } finally { engine.applyCommercialFact = originalFact; }
+ assert.equal((await nativeOrder.retrieveOrder(interrupted.draft.id)).is_draft_order, false);
+ assert.equal((await engine.retrieveProposition(interrupted.p.id)).status, "published"); const beforeFinalization = prepares;
+ await db.raw("update b2b_proposition set expires_at=? where id=?", [new Date("2020-01-01"), interrupted.p.id]);
+ await core.updateBuyers({ id: buyer.id, role: "admin" }); rejectNewAuthorization = true;
+ const finalization = await readDraftPlacementAuthorization(container, { company_id: company.id, customer_id: customer.id, draft_order_id: interrupted.draft.id }); assert.equal(finalization.finalization_available, true); assert("order_id" in finalization); assert.equal(finalization.order_id, interrupted.draft.id);
+ await confirm(interrupted.req, interrupted.res); assert.equal(interrupted.response().order.id, interrupted.draft.id); assert.equal(prepares, beforeFinalization); assert.equal(compensates, compensatedCount); record("native_crash_after_conversion_finalizes_original_receipts_after_expiry_role_policy_change");
+ const order = await nativeNegotiatedDraft(container, f.draft.id); assert.equal(order.is_draft_order, false); assert.equal(buyer.role, "employee");
+ let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; }); let started = 0; let allInside!: () => void; const ready = new Promise<void>(resolve => { allInside = resolve; });
+ const concurrent = Array.from({ length: 4 }, (_, index) => withPropositionLease(container, `native-capacity:${index}`, async () => {
+  await withPropositionLease(container, `native-nested:${index}`, async () => { await db.raw("select pg_sleep(0.01)"); if (++started === 4) allInside(); await gate; });
+ }));
+ let dedicatedPids: number[] = [];
+ try {
+  await ready;
+  dedicatedPids = (await db.raw("select distinct a.pid from pg_stat_activity a join pg_locks l on l.pid=a.pid where a.datname=current_database() and l.locktype='advisory'")).rows.map((row: any) => row.pid); assert.equal(dedicatedPids.length, 4);
+  const start = Date.now(); await assert.rejects(() => withPropositionLease(container, "native-capacity:overflow", async () => { throw new Error("must not acquire"); }), { code: "proposition_busy" }); assert(Date.now() - start < 1000);
+  await db.raw("select 1"); record("native_work_pool2_progress_four_distinct_nested_leases_and_failfast_admission");
+ } finally { release(); await Promise.all(concurrent); }
+ let ownerEntered!: () => void, unlock!: () => void; const ownerReady = new Promise<void>(resolve => { ownerEntered = resolve; }), ownerGate = new Promise<void>(resolve => { unlock = resolve; });
+ const owner = withPropositionLease(container, "native-shared", async () => { ownerEntered(); await ownerGate; });
+ try { await ownerReady; await assert.rejects(() => withPropositionLease(container, "native-shared", async () => { throw new Error("must not enter"); }), { code: "proposition_busy" }); const locked = await db.raw("select count(distinct a.pid) as count from pg_stat_activity a join pg_locks l on l.pid=a.pid where a.datname=current_database() and l.locktype='advisory'"); assert.equal(Number(locked.rows[0].count), 1); record("native_same_resource_waiter_fails_without_releasing_owner"); } finally { unlock(); await owner; }
+ const config = container.resolve(ContainerRegistrationKeys.CONFIG_MODULE); const observer = ModulesSdkUtils.createPgConnection({ clientUrl: config.projectConfig.databaseUrl, pool: { min: 0, max: 1 } });
+ try { await MedusaModule.onApplicationShutdown(); const remaining = await observer.raw("select count(*) as count from pg_stat_activity where pid=any(?)", [dedicatedPids]); assert.equal(Number(remaining.rows[0].count), 0); await assert.rejects(() => withPropositionLease(container, "after-shutdown", async () => {}), { code: "proposition_busy" }); record("native_application_shutdown_closes_all_dedicated_lease_connections_and_admission"); } finally { await observer.destroy(); }
+
+}

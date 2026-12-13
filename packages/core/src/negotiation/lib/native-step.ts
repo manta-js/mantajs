@@ -118,7 +118,8 @@ export async function runNative<TInput, TOutput>(
   const transactionId = `${stepContext.stepName}-${stepContext.transactionId}${
     stepContext.attempt > 1 ? `-attempt-${stepContext.attempt}` : ""
   }`;
-  const { result, transaction } = await workflow(stepContext.container).run({
+  const { result, transaction, errors } = await workflow(stepContext.container).run({
+    throwOnError: false,
     input,
     context: {
       ...stepContext.context,
@@ -135,6 +136,8 @@ export async function runNative<TInput, TOutput>(
   };
   return {
     result,
+    errors,
+    transaction_state: transaction.getState(),
     transaction_id: transactionId,
     snapshot: JSON.stringify(snapshot),
   };

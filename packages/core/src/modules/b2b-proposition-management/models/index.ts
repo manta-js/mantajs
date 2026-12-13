@@ -1,5 +1,7 @@
 export {
   Proposition,
+  PropositionAcceptance,
+  PropositionPlacementAttempt,
   QuoteSettings,
   QuoteMessage,
   CartTransfer,

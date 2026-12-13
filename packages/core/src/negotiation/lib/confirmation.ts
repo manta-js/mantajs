@@ -1,3 +1,4 @@
+import { liveDraftAttempt } from "./draft-placement";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { Modules } from "@medusajs/framework/utils";
 import { paymentCapability } from "./payment-capability";
@@ -56,6 +57,8 @@ export async function ifUncommitted(
 ) {
   await assertPropositionLease(key.proposition_id);
   if (await readConfirmation(scope, key)) return;
+  const attempt = await liveDraftAttempt(scope, key.order_id);
+  if (attempt && (attempt.state === "committed" || attempt.payment_sessions?.length)) return;
   await job();
 }
 
@@ -88,6 +91,8 @@ export async function revertAttemptPayments(
   input: AttemptInput,
 ) {
   await assertPropositionLease(input.proposition_id);
+  const draftAttempt = await liveDraftAttempt(scope, input.order_id);
+  if (draftAttempt && (draftAttempt.state === "committed" || draftAttempt.payment_sessions?.length)) return;
   const payments = attemptPayments(input, await readConfirmation(scope, input));
   if (!payments.length) return;
   const module = scope.resolve<any>(Modules.PAYMENT);
