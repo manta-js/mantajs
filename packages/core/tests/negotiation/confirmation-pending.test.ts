@@ -51,7 +51,7 @@ test("Employee cannot use authoritative offer confirmation to create an order be
       retrieveCompany: async () => ({ id: "company", status: "active" }),
       listBuyers: async () => [{ id: "membership", company_id: "company", customer_id: "employee", active: true, role: "employee" }],
     };
-    throw new Error(`Unexpected native effect before Employee authorization: ${key}`);
+    throw new Error(`Unexpected native effect before placement permission: ${key}`);
   }};
   await assert.rejects(confirmProposition(scope as any, { proposition_id: "rfq", order_id: "draft", customer_id: "employee", revision: 1 } as any), /Employee|approval|Company Admin/i);
 });
