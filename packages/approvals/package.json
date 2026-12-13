@@ -23,7 +23,7 @@
     "build": "medusa plugin:build && tsc -p tsconfig.types.json"
   },
   "peerDependencies": {
-    "@mantajs/core": "^1.1.0",
+    "@mantajs/core": "^1.2.0",
     "@medusajs/framework": "2.23.1",
     "@medusajs/medusa": "2.23.1"
   },

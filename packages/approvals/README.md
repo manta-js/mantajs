@@ -22,30 +22,35 @@ Company and Buyer roles on every call; role is never stored on Customer identity
 All Core Buyers default to Admin, so installing the plugin changes no existing
 Admin's rights. Core alone refuses Employee placement without an explicit provider.
 
-Configure `createApprovalsExtension({resolvePlacement,isEnabled?})` from
-`@mantajs/approvals/extensions` in Core's extension registry. Its optional
-`authorizeEmployeePlacement` callback is a read-only preflight returning explicit
-true only for eligible Employee checkout. It cannot grant merchant authority or
-bypass Core validators. `prepareCheckout` rechecks under the budget lock and
-reserves; Core's existing lifecycle invokes `completeCheckout` or compensation.
-There is no second checkout engine. Disabling the extension refuses new Employee
-placement; historical receipts still complete/compensate safely.
+The plugin loader registers `createApprovalsExtension()` with Core 1.2 automatically.
+The native resolver reloads the authorized Company cart and current Buyer. Company
+carts remain shared: the historical cart creator is not a private-cart ACL. The
+requester is the authenticated Buyer, whose Company must match the cart binding.
 
-The required server resolver reads the final native cart total and a complete
-snapshot (items, quantities, prices, discounts, taxes, shipping, total, currency,
-Company/requester, resource revision and conditions). It must verify cart scope,
-including ownership and Company. Amount is a nonnegative decimal **string in
-native major currency units**, up to 12 fractional digits; no client total or
-arbitrary minor-unit conversion. The extension adds a canonical snapshot hash
-and re-resolves Buyer identity. An approval ID may originate from UI selection,
-but the service binds it to requester, Company, cart, total, currency, snapshot,
-policy version, period and a single execution.
+The budget amount is **native cart total + native credit_line_total**, calculated
+with Medusa MathBN, after discounts/taxes/shipping and before credit financing.
+It is an exact nonnegative decimal string in native currency units, up to 12
+fractional digits. Client totals and metadata never supply this amount. Native
+snapshots capture commercial items, shipping, addresses, currency and scoped
+requester identity; payment sessions, credit lines and volatile cart timestamps
+are excluded so funding changes do not change the purchase being approved.
+A cloned canonical snapshot hash detects changed commercial conditions. The
+server selects the scoped approved request and the ledger verifies its exact
+snapshot, policy version, month and single execution before reservation.
 
-The same resolver must be registered as `approvalPlacementResolver` in the
-application container for Store approval request APIs. These APIs verify the
-scoped cart before invoking it. Without this resolver, requests fail closed.
-The resolver receives nullable fields on request creation and must load native
-resources itself, rather than relying on a checkout-only snapshot.
+Store approval submission and checkout use this resolver by default. To customize
+both, register a trusted `approvalPlacementResolver` in the application container;
+it receives nullable checkout fields on request submission and must reload native
+resources itself. Programmatic composition can still call
+`createApprovalsExtension({resolvePlacement,isEnabled})`; do not register a second
+extension with the same ID alongside the plugin loader. Custom resolvers retain
+the responsibility for resource scope, exact amount and complete snapshots.
+
+`authorizeEmployeePlacement` is a read-only preflight returning explicit true only
+for eligible Employee checkout. `prepareCheckout` rechecks under the budget lock
+and reserves; Core invokes `completeCheckout` or compensation. Disabling the
+extension refuses new Employee placement; historical receipts still complete or
+compensate safely. Admin checkout remains unlimited.
 
 Supported settlement integration is `cart.complete`. Employee `order.create`,
 draft conversion and quote conversion are refused by this adapter until their
