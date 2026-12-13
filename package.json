@@ -12,18 +12,21 @@
   },
   "packageManager": "npm@11.21.3",
   "workspaces": [
-    "packages/dashboard",
     "packages/core",
+    "packages/dashboard",
     "packages/quotation",
     "packages/sales-proposals",
     "packages/create-manta-app",
     "packages/purchase-rules",
-    "packages/company-credit"
+    "packages/company-credit",
+    "packages/lists",
+    "packages/approvals",
+    "packages/sales-representative"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tsconfig.tools.json",
-    "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard && npm run test:unit --workspace @mantajs/quotation && npm run test:unit --workspace @mantajs/sales-proposals && npm run test:unit --workspace @mantajs/purchase-rules && npm run test:unit --workspace @mantajs/company-credit && npm run test:creator",
+    "test": "npm run test:unit --workspace @mantajs/core && npm test --workspace @mantajs/dashboard && npm run test:unit --workspace @mantajs/quotation && npm run test:unit --workspace @mantajs/sales-proposals && npm run test:unit --workspace @mantajs/purchase-rules && npm run test:unit --workspace @mantajs/company-credit && npm run test:creator && npm run test:unit --workspace @mantajs/lists && npm run test:unit --workspace @mantajs/approvals && npm run test:unit --workspace @mantajs/sales-representative",
     "lint": "eslint --config eslint.config.mts --flag unstable_native_nodejs_ts_config \"packages/**/*.{ts,tsx,mts,cts}\" \"*.{mts,cts}\" --max-warnings=0",
     "prepare": "npm run build",
     "test:creator": "npm test --workspace create-manta-app"
