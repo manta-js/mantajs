@@ -1,4 +1,4 @@
-export type Buyer = { id: string; first_name?: string | null; last_name?: string | null };
+export type Buyer = { id: string; first_name?: string | null; last_name?: string | null; role?: "admin" | "employee"; active?: boolean };
 export type Approval = { id: string; company_id: string; company?: { id: string; name: string } | null; buyer_id: string; buyer?: Buyer | null; amount: string; currency_code: string; period: string; policy_version: number; policy_limit?: string | null; status: "pending" | "approved" | "rejected" | "invalidated"; cart_id: string; created_at: string; updated_at: string; handled_at?: string | null; handled_by_buyer?: Buyer | null; invalidated_at?: string | null; invalidated_by_buyer?: Buyer | null; consumed_order_id?: string | null; snapshot: Record<string, unknown> };
 export type Policy = { id: string; company_id: string; buyer_id: string; currency_code: string; limit: string; version: number; created_at: string; updated_at: string };
 export type Activity = { type?: string; event?: string; at?: string | null; created_at?: string; actor?: Buyer | null };
