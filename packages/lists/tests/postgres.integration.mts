@@ -13,7 +13,7 @@ test("compiled native Lists module migrates, persists independent copies and rol
   assert.ok(process.env.LISTS_TEST_DATABASE_URL, "An isolated PostgreSQL URL is required");
   const sharedContainer = createMedusaContainer();
   sharedContainer.register({
-    logger: asValue({ info() {}, warn() {}, error() {}, debug() {} }),
+    logger: asValue({ info: console.info, warn: console.warn, error: console.error, debug() {} }),
     configModule: asValue({ featureFlags: {}, projectConfig: { workerMode: "server" } }),
   });
   const options = {
