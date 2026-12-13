@@ -11,6 +11,11 @@ export default async function verify({ container }: ExecArgs) {
   const orders = container.resolve(Modules.ORDER);
   const core = container.resolve("b2b_core");
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  // Module migration names share one journal: both Core roles and Sales tables
+  // must exist regardless of plugin installation order.
+  const roles = await db.raw("select table_name from information_schema.columns where table_schema=current_schema() and table_name in ('b2b_buyer','b2b_company_invitation') and column_name='role' order by table_name");
+  assert.deepEqual(roles.rows.map((row: {table_name:string})=>row.table_name),["b2b_buyer","b2b_company_invitation"]);
+
   const phase = process.env.SALES_NATIVE_PHASE ?? "fresh";
   const statePath = process.env.SALES_NATIVE_STATE!;
   assert(statePath, "SALES_NATIVE_STATE must point into the disposable recipe");
