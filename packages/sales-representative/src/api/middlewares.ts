@@ -1,3 +1,4 @@
+import type {} from "@mantajs/core/types/rbac";
 import { authenticate, defineMiddlewares } from "@medusajs/framework/http";
 import { authorizeAdmin } from "@mantajs/core/lib/authorize-admin";
 

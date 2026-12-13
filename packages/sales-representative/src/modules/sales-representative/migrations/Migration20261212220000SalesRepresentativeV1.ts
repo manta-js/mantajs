@@ -1,7 +1,7 @@
 import { Migration } from "@medusajs/framework/mikro-orm/migrations";
 
 /** Fresh V1 schema. This does not migrate the unpublished advanced prototype. */
-export class Migration20261212220000 extends Migration {
+export class Migration20261212220000SalesRepresentativeV1 extends Migration {
   override async up(): Promise<void> {
     this.addSql(`create table if not exists "sales_assignment" ("id" text not null primary key, "user_id" text not null, "company_id" text not null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null);`);
     this.addSql(`create unique index if not exists "IDX_sales_assignment_company_id_unique" on "sales_assignment" ("company_id") where deleted_at is null;`);

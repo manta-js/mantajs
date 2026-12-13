@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import SalesRepresentativeService from "../src/modules/sales-representative/service";
-import { Migration20261212220000 } from "../src/modules/sales-representative/migrations/Migration20261212220000";
+import { Migration20261212220000SalesRepresentativeV1 } from "../src/modules/sales-representative/migrations/Migration20261212220000SalesRepresentativeV1";
 
 /** Real PostgreSQL persistence using the public service. The native user relation is
  * a test-owned subset, not a claim of full application/module discovery. */
@@ -18,7 +18,7 @@ test("persisted responsibility survives reassignment, retries, deletion and sche
     await client.query(`set search_path to "${schema}"`);
     await client.query('create table "user"(id text primary key, first_name text,last_name text,email text,deleted_at timestamptz)');
     await client.query('insert into "user"(id,first_name,email) values ($1,$2,$3),($4,$5,$6)',["alice","Alice","alice@example.test","bob","Bob","bob@example.test"]);
-    const migration=new Migration20261212220000({} as any,{} as any);await migration.up();
+    const migration=new Migration20261212220000SalesRepresentativeV1({} as any,{} as any);await migration.up();
     for(const sql of migration.getQueries()) await client.query(String(sql));
     const manager={execute:async(sql:string,values:unknown[]=[])=>{
       let index=0;
@@ -57,7 +57,7 @@ test("persisted responsibility survives reassignment, retries, deletion and sche
     assert.equal((await manager.execute(`select o.id from (values ('order1')) as o(id) where ${predicate.sql}`,predicate.bindings)).length,1);
     for(const sql of migration.getQueries()) await client.query(String(sql));
     assert.equal((await service.getFactByKey(input.dedupe_key)).responsible_user_id,"alice");
-    const rollback=new Migration20261212220000({} as any,{} as any);await rollback.down();
+    const rollback=new Migration20261212220000SalesRepresentativeV1({} as any,{} as any);await rollback.down();
     await assert.rejects(()=>client.query(String(rollback.getQueries()[0])),/Export sales responsibility/);
   } finally {
     await client.query("set search_path to public");
