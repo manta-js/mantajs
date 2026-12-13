@@ -108,7 +108,7 @@ const b2bPrepareCompanyCheckout = createStep(
           );
       }
     }
-    const attempt=await activePaymentAttempt(container,cart.id);
+    const attempt=cart.completed_at?undefined:await activePaymentAttempt(container,cart.id);
     if(attempt && !cart.completed_at)await verifyPaymentAttempt(container,attempt,cart,input);
     return new StepResponse({ ...input, completed: !!cart.completed_at, has_payment_attempt:!!attempt });
   },

@@ -1,7 +1,7 @@
 import { cartHasOrder } from "./cart-hold";
 import * as runtime from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { Modules } from "@medusajs/framework/utils";
+import { Modules,ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import type { B2BCheckoutReceipts } from "../extensions/types";
 import { core, getCart, requireCart, requireCompany } from "./context";
 import { checkoutActor, type CheckoutActor, withCheckoutActor } from "./checkout-actor";
@@ -27,6 +27,10 @@ type AttemptStore = {
 };
 const store=(scope:MedusaContainer)=>scope.resolve<AttemptStore>("b2b_core");
 const active:PaymentAttemptState[]=["preparing","prepared","provider_pending","session_bound","reconciliation_required","completing"];
+export async function paymentAttemptBySession(scope:MedusaContainer,cartId:string,sessionId:string){
+  const [attempt]=await store(scope).listCheckoutAttempts({cart_id:cartId,payment_session_id:sessionId},{take:1});
+  return attempt;
+}
 export async function activePaymentAttempt(scope:MedusaContainer,cartId:string) {
   const [attempt]=await store(scope).listCheckoutAttempts({cart_id:cartId,state:active},{take:1});
   return attempt;
@@ -134,6 +138,9 @@ export async function initialPaymentHold(scope:MedusaContainer,cart:Record<strin
 export async function commitPaymentAttempt(scope:MedusaContainer,attemptId:string,orderId:string) {
   const [attempt]=await store(scope).listCheckoutAttempts({id:attemptId},{take:1});
   if(!attempt || (attempt.order_id && attempt.order_id!==orderId))paymentConflict("Payment attempt already belongs to another order");
+  if(attempt.state==="committed" && attempt.order_id===orderId)return;
+  const {data:orders}=await scope.resolve<{graph(input:Record<string,unknown>):Promise<{data:Record<string,unknown>[]}>}>(ContainerRegistrationKeys.QUERY).graph({entity:"order_cart",fields:["order_id","cart_id"],filters:{cart_id:attempt.cart_id,order_id:orderId}});
+  if(!orders.some(row=>row.order_id===orderId))return reconcilePaymentAttempt(scope,attempt,"Order does not belong to the authorized native cart");
   const registry=runtime.extensionRegistry(scope);
   const providers=new Set(registry?.list().filter(extension=>typeof extension.completeCheckout==="function").map(extension=>extension.id));
   if(Object.keys(attempt.receipts).some(id=>!providers.has(id)))return reconcilePaymentAttempt(scope,attempt,"A receipt provider is absent; restore it before completing the payment");

@@ -9,7 +9,7 @@ import { withCheckoutActor } from "../src/lib/checkout-actor";
 import { paymentCandidate,paymentFingerprint } from "../src/lib/company-payment-snapshot";
 import { validateNativeCheckoutPurchase } from "../src/lib/extension-runtime";
 import { prepareCompanyPaymentAuthorization, initialPaymentHold, retainPaymentAttempt, commitPaymentAttempt, assertPaymentCartMutable, type PaymentAttempt } from "../src/lib/company-payment-authorization";
-import installLoader from "../src/loaders/company-payment-authorization";
+import { bootstrapCompanyPaymentAuthorization } from "../src/workflows/hooks/payment-authorization";
 
 const checked={company_id:"company_a",cart_id:"cart_a",customer_id:"employee_a"};
 function fixture(company=true) {
@@ -31,9 +31,9 @@ function fixture(company=true) {
     markCheckoutAttemptAmbiguous:async(id:string)=>{attempts.find(row=>row.id===id)!.state="reconciliation_required";},
   };
   const payment={marker:"native receiver",createAccountHolder:async()=>({id:"holder_a",provider_id:"pp_mock"}),async createPaymentSession(id:string,input:unknown){assert.equal(this.marker,"native receiver");calls.psp.push({id,input});if(state.failProvider)throw Error("transport interrupted");return{id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"};},retrievePaymentSession:async()=>({id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"}),deletePaymentSession:async(_id?:string)=>{},authorizePaymentSession:async(_id?:string)=>{calls.authorize++;return{id:"pay_a"};},capturePayment:async(_data?:unknown)=>{calls.capture++;return{id:"pay_a"};},updatePaymentSession:async()=>({id:"payses_a"})};
-  const container=createMedusaContainer();container.register({b2b_core:asValue(core),[Modules.CUSTOMER]:asValue({retrieveCustomer:async(id:string)=>({id})}),[Modules.CART]:asValue({updateCarts:async(_id:string,input:{metadata:Record<string,unknown>})=>Object.assign(cart,input)}),[ContainerRegistrationKeys.QUERY]:asValue({graph:async({entity}:any)=>({data:entity==="cart"?[cart]:entity==="payment_collection"?[{id:"pc_a",cart:{id:cart.id,region_id:"reg_a"}}]:entity==="payment_session"?[{id:"payses_a",provider_id:"pp_mock",payment_collection_id:"pc_a",context:{manta_checkout_attempt_id:attempts[0]?.id}}]:entity==="payment"?[{id:"pay_a",payment_session_id:"payses_a"}]:entity==="region"?[{id:"reg_a",payment_providers:[{id:"pp_mock"}]}]:[]})}),[ContainerRegistrationKeys.REMOTE_QUERY]:asValue(async({entryPoint}:any)=>entryPoint==="payment_collection"?[{id:"pc_a",amount:100,currency_code:"eur",payment_sessions:[]}]:entryPoint==="customer"?[{id:"employee_a",email:"buyer@example.test",addresses:[],account_holders:[{id:"holder_a",provider_id:"pp_mock"}]}]:[]),[Modules.PAYMENT]:asValue(payment),logger:asValue({info(){},warn(){},error(){},debug(){}})});
+  const container=createMedusaContainer();container.register({b2b_core:asValue(core),[Modules.CUSTOMER]:asValue({retrieveCustomer:async(id:string)=>({id})}),[Modules.CART]:asValue({updateCarts:async(_id:string,input:{metadata:Record<string,unknown>})=>Object.assign(cart,input)}),[ContainerRegistrationKeys.QUERY]:asValue({graph:async({entity,filters}:any)=>({data:entity==="order_cart"?(filters.order_id?[{cart_id:"cart_a",order_id:"order_a"}]:[]):entity==="cart"?[cart]:entity==="payment_collection"?[{id:"pc_a",cart:{id:cart.id,region_id:"reg_a"}}]:entity==="payment_session"?[{id:"payses_a",provider_id:"pp_mock",payment_collection_id:"pc_a",context:{manta_checkout_attempt_id:attempts[0]?.id}}]:entity==="payment"?[{id:"pay_a",payment_session_id:"payses_a"}]:entity==="region"?[{id:"reg_a",payment_providers:[{id:"pp_mock"}]}]:[]})}),[ContainerRegistrationKeys.REMOTE_QUERY]:asValue(async({entryPoint}:any)=>entryPoint==="payment_collection"?[{id:"pc_a",amount:100,currency_code:"eur",payment_sessions:[]}]:entryPoint==="customer"?[{id:"employee_a",email:"buyer@example.test",addresses:[],account_holders:[{id:"holder_a",provider_id:"pp_mock"}]}]:[]),[Modules.PAYMENT]:asValue(payment),logger:asValue({info(){},warn(){},error(){},debug(){}})});
   const native=()=>createPaymentSessionsWorkflow(container).run({input:{payment_collection_id:"pc_a",provider_id:"pp_mock",customer_id:"employee_a"}});
-  const install=()=>installLoader({container}as Parameters<typeof installLoader>[0]);
+  const install=async()=>bootstrapCompanyPaymentAuthorization(container);
   return{container,cart,core,calls,serverAttempt,state,attempts,payment,native,install};
 }
 
@@ -54,7 +54,7 @@ test("native loader is idempotent and preserves method receiver",async()=>{
   const f=fixture(false);await f.install();const method=f.payment.createPaymentSession;await f.install();assert.equal(f.payment.createPaymentSession,method);await f.payment.createPaymentSession("pc_a",{});assert.equal(f.calls.psp.length,1);
 });
 test("public native session creation without actor refuses before PSP",async()=>{
-  const f=fixture();await f.install();await assert.rejects(f.native,/authenticated.*Buyer/i);assert.equal(f.calls.psp.length,0);
+  const f=fixture();await f.install();await assert.rejects(f.native,(error:{message?:string})=>/authenticated.*Buyer/i.test(error.message??""));assert.equal(f.calls.psp.length,0);
 });
 test("prepare persists original receipt before provider; replay cannot create second intent",async()=>{
   const f=fixture();f.state.allowed=true;f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];

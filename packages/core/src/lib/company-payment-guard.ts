@@ -3,7 +3,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules, MathBN } from "@medusajs/framework/utils";
 import { checkoutActor } from "./checkout-actor";
 import { core, getCart } from "./context";
-import { activePaymentAttempt, PAYMENT_ATTEMPT_CONTEXT, reconcilePaymentAttempt, verifyPaymentAttempt, type PaymentAttempt } from "./company-payment-authorization";
+import { activePaymentAttempt, paymentAttemptBySession, PAYMENT_ATTEMPT_CONTEXT, reconcilePaymentAttempt, verifyPaymentAttempt, type PaymentAttempt } from "./company-payment-authorization";
 import { paymentConflict, record } from "./company-payment-snapshot";
 
 type NativeMethod = (this: object, ...args: unknown[]) => Promise<unknown>;
@@ -32,7 +32,7 @@ async function checkedSession(scope:MedusaContainer,sessionId:string):Promise<Pa
   if(!session || typeof session.payment_collection_id!=="string")return undefined;
   const linked=await collectionCart(scope,session.payment_collection_id);
   if(!linked)return undefined;
-  const [stored]=await core(scope).listCheckoutAttempts({cart_id:linked.cart.id,payment_session_id:sessionId},{take:1});
+  const stored=await paymentAttemptBySession(scope,linked.cart.id,sessionId);
   const attempt=stored??await activePaymentAttempt(scope,linked.cart.id);
   if(!attempt)paymentConflict("Company payment requires a durable authorization before the provider");
   // Native persists context before calling its provider. It permits an early
