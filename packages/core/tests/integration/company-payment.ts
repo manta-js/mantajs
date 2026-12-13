@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
+import { asValue } from "@medusajs/framework/awilix";
 import { readFileSync,writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { BigNumber,MathBN,Modules,ContainerRegistrationKeys,PaymentActions } from "@medusajs/framework/utils";
 import { createPaymentCollectionForCartWorkflow,createPaymentSessionsWorkflow,processPaymentWorkflow } from "@medusajs/medusa/core-flows";
 import { paymentCandidate,paymentFingerprint } from "@mantajs/core/lib/company-payment-snapshot";
 import { prepareCompanyPaymentAuthorization,initialPaymentHold,retainPaymentAttempt,commitPaymentAttempt,assertPaymentCartMutable } from "@mantajs/core/lib/company-payment-authorization";
-import { createCompanyCartPaymentWorkflow } from "@mantajs/core/workflows";
+import { createCompanyCartPaymentWorkflow,completeCompanyCartWorkflow } from "@mantajs/core/workflows";
 import { withCheckoutActor } from "@mantajs/core/lib/checkout-actor";
-import { getCart } from "@mantajs/core/lib/context";
+import { getCart,requireCompany } from "@mantajs/core/lib/context";
+import { bankTransferExtension } from "@mantajs/bank-transfer/lib/extension";
 import { recordBankReceipt } from "@mantajs/bank-transfer/lib/receipts";
 import { bankService,bankSnapshotSchema,saveBankSettings } from "@mantajs/bank-transfer/lib/bank-transfer";
 import { validateNativeCheckoutPurchase } from "@mantajs/core/lib/extension-runtime";
@@ -99,6 +101,32 @@ export default async function({container}:any){
   try{preciseAttempt=await prepareCompanyPaymentAuthorization(container,{...checked,cart_id:preciseCart.id},"pp_system_default");}finally{await container.resolve(Modules.LOCKING).release(preciseCart.id,{ownerId:key});}
   const persistedPrecision=(await svc.listCheckoutAttempts({id:preciseAttempt.id}))[0];assert.equal(paymentFingerprint(persistedPrecision.snapshot),persistedPrecision.snapshot_fingerprint);assert(JSON.stringify(persistedPrecision.snapshot).includes(preciseAmount));assert(MathBN.eq(persistedPrecision.receipts["qa.payment-policy"].observed_raw_total,preciseAmount));
   const precisionSql=(await db.raw("select snapshot::text as snapshot,receipts::text as receipts from b2b_checkout_attempt where id = ?",[preciseAttempt.id])).rows[0];assert(precisionSql.snapshot.includes(preciseAmount));assert(precisionSql.receipts.includes(preciseAmount));record("real_native_20digit_Cart_raw_graph_snapshot_JSON_and_authorization_receipt_preserve_exact_money");
+  if(process.env.PAYMENT_BANK_SELECTION==="new"){
+    container.register({bankTransferAccess:asValue({assertResourceAccess:async(input:any)=>{
+      const bindings=input.resource_type==="cart"?await svc.listCartContexts({cart_id:input.resource_id}):await svc.listOrderContexts({order_id:input.resource_id});
+      assert.equal(bindings.length,1);await requireCompany(container,bindings[0].company_id,input.customer_id);
+    }})});
+    svc.extensions.register(bankTransferExtension);
+    const selectedCart=await carts.createCarts({currency_code:"eur",region_id:region.id,customer_id:customers[0].id,email:"checkout@example.test",shipping_address:{phone:"0102030405",country_code:"fr"},items:[{title:"Company Bank preflight",quantity:1,unit_price:100,requires_shipping:false}]});
+    await svc.attachCartContext({company_id:company.id,cart_id:selectedCart.id,customer_id:customers[0].id,origin:"store"});
+    const originalCreate=payment.createPaymentSession;let bankPreparedBeforeProvider=0;
+    payment.createPaymentSession=async function(collectionId:string,input:any,...context:any[]){
+      if(input.provider_id==="pp_bank-transfer_qa"){
+        const [preflight]=await svc.listCheckoutAttempts({cart_id:selectedCart.id});assert.equal(preflight.state,"prepared");assert(preflight.receipts["bank-transfer"]);
+        const [bankPreflight]=await bankService(container).listBankTransferCheckouts({request_key:`bank-transfer:${preflight.idempotency_key}`});assert.equal(bankPreflight.status,"prepared");assert.equal(bankPreflight.payment_selection.payment_collection_id,collectionId);assert.equal(bankPreflight.payment_selection.provider_id,"pp_bank-transfer_qa");
+        assert.equal(Number((await db.raw("select count(*) as count from payment_session where payment_collection_id = ?",[collectionId])).rows[0].count),0);bankPreparedBeforeProvider++;
+      }
+      return originalCreate.call(this,collectionId,input,...context);
+    };
+    let selectedSession:any;
+    try{({result:selectedSession}=await createCompanyCartPaymentWorkflow(container).run({input:{...checked,cart_id:selectedCart.id,provider_id:"pp_bank-transfer_qa"}}));}finally{payment.createPaymentSession=originalCreate;}
+    assert.equal(bankPreparedBeforeProvider,1);const [selectedAttempt]=await svc.listCheckoutAttempts({cart_id:selectedCart.id});const originalReceipt=selectedAttempt.receipts["bank-transfer"];assert(originalReceipt);record("new_Bank1_0_2_receipt_and_intent_persist_before_native_provider_creation");
+    const {result:selectedOrder}=await completeCompanyCartWorkflow(container).run({input:{...checked,cart_id:selectedCart.id}});
+    const [finishedAttempt]=await svc.listCheckoutAttempts({id:selectedAttempt.id});assert.equal(finishedAttempt.state,"committed");assert.equal(finishedAttempt.order_id,selectedOrder.order_id);assert.deepEqual(finishedAttempt.receipts["bank-transfer"],originalReceipt);
+    const [finishedBank]=await bankService(container).listBankTransferCheckouts({request_key:originalReceipt.request_key});assert.equal(finishedBank.status,"completed");assert.equal(finishedBank.order_id,selectedOrder.order_id);assert.equal(finishedBank.generation,originalReceipt.generation);
+    const [selectedContext]=await svc.listOrderContexts({order_id:selectedOrder.order_id});assert.equal(selectedContext.placed_by_actor_id,customers[1].id);assert.equal(selectedContext.customer_id,customers[0].id);
+    const bankReceipt=await recordBankReceipt(container,{order_id:selectedOrder.order_id,actor_id:merchant.id,amount:100,reference:"Factory Company Bank funds",idempotency_key:`${key}-new`});assert.equal(bankReceipt.receipt.status,"recorded");record("new_Company_Bank_complete_commits_initial_receipt_and_preserves_native_merchant_settlement");
+  }
   const journal=(await db.raw("select name from mikro_orm_migrations order by name")).rows;
   assert(journal.some((row:any)=>row.name.includes("CorePaymentAuthorizationV1")));
   const columns=(await db.raw("select table_name,column_name from information_schema.columns where table_schema='public' and table_name in ('b2b_checkout_attempt','b2b_buyer','b2b_company_invitation')")).rows;
