@@ -4,7 +4,7 @@ Native Medusa Admin users can be assigned as the single current commercial repre
 
 This extension adds optional My companies and My orders tracking filters through Core. It does not grant, remove or restrict native Admin permissions. Historical orders without captured attribution stay unassigned. External restricted representatives, commissions, quotas and CRM are outside V1.
 
-Register the plugin and its module after Core in your Medusa configuration:
+This candidate requires Manta Core `^1.2.0` and Medusa `2.23.1`. Register the plugin and its module after Core in your Medusa configuration:
 
 ```ts
 plugins: [{ resolve: "@mantajs/core" }, { resolve: "@mantajs/sales-representative" }],
