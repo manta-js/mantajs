@@ -16,7 +16,7 @@ export default async function verify({ container }: ExecArgs) {
   assert(statePath, "SALES_NATIVE_STATE must point into the disposable recipe");
   if (phase === "preinstall") {
     const user = await users.createUsers({ email: "sales-existing@example.test", first_name: "Existing" });
-    const company = await core.createCompanyWithBilling({ name: "Company before Sales install" });
+    const company = await core.createCompanyWithBilling({ name: "Company before Sales install", slug: "sales-before-install" });
     const order = await orders.createOrders({ currency_code: "eur", items: [] });
     await writeFile(statePath + ".existing", JSON.stringify({user:user.id,company:company.id,order:order.id}));
     console.log("SALES_NATIVE_PREINSTALL_PASS");
@@ -50,7 +50,7 @@ export default async function verify({ container }: ExecArgs) {
     { email: "sales-first@example.test", first_name: "First", last_name: "Sales" },
     { email: "sales-second@example.test", first_name: "Second", last_name: "Sales" },
   ]);
-  const company = await core.createCompanyWithBilling({ name: "Sales native disposable Company" });
+  const company = await core.createCompanyWithBilling({ name: "Sales native disposable Company", slug: "sales-native-disposable" });
   const order = await orders.createOrders({ currency_code: "eur", items: [] });
   assert.equal(await sales.getProfile(first.id), null);
   await sales.setCompanyRepresentative(company.id, first.id, second.id);
