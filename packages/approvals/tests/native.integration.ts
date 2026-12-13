@@ -232,6 +232,30 @@ export default async function verify({container}:ExecArgs) {
  const expiredRow=(await db.raw('select status,last_error from approval_outbox where id=?',[expiredClaim.id])).rows[0];assert.equal(expiredRow.status,"failed");assert.equal(expiredRow.last_error,"lease");assert.equal(await service.markOutboxSubmitted(expiredClaim.id,expiredClaim.claim_token!),false);
  await service.retryApprovalNotifications(expiredRequest.id);await job.default(container);assert.equal((await service.pendingOutbox()).length,0);
  console.log("APPROVAL_NATIVE_BOUNDED_RETRY_LEASE_MANUAL_JOBLOADER_PASS");
+
+ // Apply the shipped additive migration to genuine legacy-shape SQL rows.
+ const ResourceMigration=localRequire(join(dirname(localRequire.resolve("@mantajs/approvals/package.json")),".medusa/server/src/modules/approval/migrations/Migration20261213052000ApprovalsResourcesV1.js")).Migration20261213052000ApprovalsResourcesV1;
+ const resourceMigration=new ResourceMigration(undefined,undefined);await resourceMigration.up();
+ await db.transaction(async(tx:any)=>{
+  await tx.raw("create temporary table approval(id text primary key,cart_id text not null,company_id text not null,status text not null,consumed_order_id text null,data jsonb not null,deleted_at timestamptz null) on commit drop");
+  await tx.raw("create temporary table approval_status(id text primary key,cart_id text not null unique,status text not null,deleted_at timestamptz null) on commit drop");
+  await tx.raw("create temporary table approval_outbox(id text primary key,approval_id text not null,status text not null,attempts integer not null) on commit drop");
+  await tx.raw("create temporary table approval_reservation(id text primary key,data jsonb not null,deleted_at timestamptz null) on commit drop");
+  const legacy={cart_id:"legacy-cart",snapshot:{items:[{title:"Historical item",quantity:1,unit_price:"0.12345678901234567891"}]},snapshot_hash:"legacy-frozen-hash",resource_other_history:"preserve"};
+  const legacyReceipt={cart_id:"legacy-cart",generation:7,amount:"0.12345678901234567891",status:"held",snapshot_hash:"legacy-frozen-hash"};
+  await tx.raw("insert into approval(id,cart_id,company_id,status,data) values('legacy-request','legacy-cart','legacy-company','approved',?::jsonb)",[JSON.stringify(legacy)]);
+  await tx.raw("insert into approval_status values('legacy-status','legacy-cart','approved',null)");
+  await tx.raw("insert into approval_outbox values('legacy-event','legacy-request','sent',3)");
+  await tx.raw("insert into approval_reservation values('legacy-receipt',?::jsonb,null)",[JSON.stringify(legacyReceipt)]);
+  for(const sql of resourceMigration.getQueries())await tx.raw(sql);
+  const migrated=(await tx.raw("select * from pg_temp.approval")).rows[0];assert.equal(migrated.resource_type,"cart");assert.equal(migrated.resource_id,"legacy-cart");assert.equal(migrated.cart_id,"legacy-cart");assert.deepEqual(migrated.data,legacy);
+  const status=(await tx.raw("select * from pg_temp.approval_status")).rows[0];assert.equal(status.id,"legacy-status");assert.equal(status.status,"approved");assert.equal(status.resource_type,"cart");assert.equal(status.resource_id,"legacy-cart");
+  const outbox=(await tx.raw("select * from pg_temp.approval_outbox")).rows[0];assert.equal(outbox.status,"sent");assert.equal(outbox.attempts,3);assert.deepEqual(outbox.resource_reference,{type:"cart",id:"legacy-cart"});
+  assert.deepEqual((await tx.raw("select data from pg_temp.approval_reservation")).rows[0].data,legacyReceipt);
+  await tx.raw("insert into approval(id,cart_id,company_id,status,data,resource_type,resource_id) values('draft-request',null,'legacy-company','pending','{}'::jsonb,'draft_order','legacy-cart')");
+  assert.equal((await tx.raw("select count(*)::int as count from pg_temp.approval")).rows[0].count,2,"Same textual Cart/Draft ID is a distinct typed resource");
+ });
+ console.log("APPROVAL_RESOURCE_LEGACY_CART_HISTORY_PRESERVED_PASS");
  await writeFile(statePath,JSON.stringify({buyer:employee.id,approval:request.id,order:approvedOrder.id}));
  console.log("APPROVAL_NATIVE_FRESH_PASS");
 }

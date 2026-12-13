@@ -55,6 +55,8 @@ export async function canPlace(port:ApprovalPort,input:Placement):Promise<boolea
 export async function completePlacement(port:ApprovalPort,receipt:Receipt,order_id:string):Promise<void> {
  const reservation=await port.reservationById(receipt.id);assertReceipt(reservation,receipt);
  if(!order_id)throw new Error("Order required");
+ const reference=resourceReference(reservation);
+ if(reference.type==="draft_order"&&order_id!==reference.id)throw new Error("Draft receipt belongs to a different native Order");
  if(reservation.status==="committed") {if(reservation.order_id!==order_id)throw new Error("Reservation already consumed");return;}
  if(reservation.status!=="held")throw new Error("Reservation released");
  const budget=await port.budget();if(budget.id!==receipt.budget_id)throw new Error("Budget scope mismatch");

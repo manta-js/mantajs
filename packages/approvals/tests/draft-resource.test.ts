@@ -20,7 +20,7 @@ function placement(type:"cart"|"draft_order",id="same-id",value="100"):Placement
 test("a real Draft reserves and commits without fabricating a Cart ID",async()=>{
  const h=harness(),candidate=placement("draft_order"),receipt=await preparePlacement(h.port,candidate);assert(receipt);
  const saved:any=h.reservations.get(receipt.id);assert.deepEqual(saved.resource_reference,{type:"draft_order",id:"same-id"});assert.equal(saved.cart_id,null);assert.equal(saved.resource_revision,7);
- await completePlacement(h.port,receipt,"native-order");assert.equal(h.budget().committed,"100");assert.equal(h.budget().reserved,"0");
+ await completePlacement(h.port,receipt,"same-id");assert.equal(h.budget().committed,"100");assert.equal(h.budget().reserved,"0");
 });
 test("Cart and Draft of the same textual ID have separate resources and one shared monthly budget",async()=>{
  const h=harness();await preparePlacement(h.port,placement("cart","same-id","400"));await preparePlacement(h.port,placement("draft_order","same-id","100"));assert.equal(h.budget().reserved,"500");
@@ -34,7 +34,7 @@ test("Draft approval uses the same distinct Company Admin decision and exact one
  assert.deepEqual(request.resource_reference,{type:"draft_order",id:"same-id"});assert.equal(request.cart_id,null);assert.equal(request.resource_revision,7);
  await decideApproval(h.port,{id:request.id,actor:{company_id:"A",buyer_id:"admin",customer_id:"another-customer",role:"admin"},status:"approved"});
  const approved={...candidate,approval_id:request.id};await assert.rejects(preparePlacement(h.port,{...approved,resource_revision:8} as Placement));
- const receipt=(await preparePlacement(h.port,approved))!;await completePlacement(h.port,receipt,"native-order");assert.equal(h.approvals.get(request.id)?.consumed_order_id,"native-order");await assert.rejects(preparePlacement(h.port,{...approved,idempotency_key:"second-attempt"}));
+ const receipt=(await preparePlacement(h.port,approved))!;await completePlacement(h.port,receipt,"same-id");assert.equal(h.approvals.get(request.id)?.consumed_order_id,"same-id");await assert.rejects(preparePlacement(h.port,{...approved,idempotency_key:"second-attempt"}));
 });
 test("a typed Cart reference may not disagree with the legacy Cart ID",async()=>{
  const h=harness();await assert.rejects(preparePlacement(h.port,{...placement("cart"),resource_reference:{type:"cart",id:"different"}} as Placement));
