@@ -49,8 +49,8 @@ function ListsPage() {
       render: ({ value, onChange }: { value: unknown; onChange: (value: unknown) => void }) => <OwnerFilter scope={scope} value={value} onChange={onChange} onSelected={option => setOwnerOptions(previous => previous.some(row => row.value === option.value && row.label === option.label) ? previous : [...previous.filter(row => row.value !== option.value), option])} />,
     };
   };
-  const filters: DataTableFilter[] = [...createFilters(), ownerFilter("company_id", "company")];
-  if (params.get("scope") === "personal" || params.has("customer_id")) filters.push(ownerFilter("customer_id", "personal"));
+  const filters: DataTableFilter[] = [...createFilters(), ownerFilter("company_id", "company"), ownerFilter("customer_id", "personal")];
+  const customerFilterAvailable = params.get("scope") === "personal" || params.has("customer_id");
   const table = useDataTable({
     columns: createListColumns(), data: resource.data?.lists ?? [], rowCount: resource.data?.count ?? 0, getRowId: row => row.id,
     filters, isLoading: resource.loading, autoResetPageIndex: false,
@@ -62,7 +62,7 @@ function ListsPage() {
   });
   return <Container className="p-0"><div className="flex items-center justify-between px-6 py-4"><div><Heading>{label("Lists")}</Heading><Text size="small" className="text-ui-fg-subtle">{label("Personal lists, shared Company lists and merchant templates.")}</Text></div><PermissionGuard permission="store:update"><Button size="small" variant="secondary" onClick={() => setCreating(true)}>{label("Create list")}</Button></PermissionGuard></div>
     <ErrorState error={resource.error} retry={resource.refresh} />
-    <DataTable instance={table}><DataTable.Toolbar translations={{ clearAll: label("Clear all") }} className="flex items-center justify-between px-6 py-3"><div role="group" aria-label={label("Add filter")}><NativeTableFilterMenu instance={table} label={label("Add filter")} /></div><div className="flex items-center gap-x-2"><DataTable.Search placeholder={label("Search title or list ID")} /><DataTable.SortingMenu /></div></DataTable.Toolbar><DataTable.Table emptyState={{ empty: { heading: label("No lists yet"), description: label("Create a list or merchant template to get started.") }, filtered: { heading: label("No matching lists"), description: label("Change your search or filters.") } }} /><DataTable.Pagination translations={paginationTranslations()} /></DataTable>
+    <DataTable instance={table}><DataTable.Toolbar translations={{ clearAll: label("Clear all") }} className="flex items-center justify-between px-6 py-3"><div role="group" aria-label={label("Add filter")}><NativeTableFilterMenu instance={table} label={label("Add filter")} disabledFilterIds={customerFilterAvailable ? [] : ["customer_id"]} /></div><div className="flex items-center gap-x-2"><DataTable.Search placeholder={label("Search title or list ID")} /><DataTable.SortingMenu /></div></DataTable.Toolbar><DataTable.Table emptyState={{ empty: { heading: label("No lists yet"), description: label("Create a list or merchant template to get started.") }, filtered: { heading: label("No matching lists"), description: label("Change your search or filters.") } }} /><DataTable.Pagination translations={paginationTranslations()} /></DataTable>
     <ListForm open={creating} onOpenChange={setCreating} onSaved={list => navigate(`/lists/${list.id}`)} />
   </Container>;
 }
