@@ -20,7 +20,7 @@
     "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
   },
   "scripts": {
-    "build": "medusa plugin:build && tsc -p tsconfig.types.json",
+    "build": "medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:unit": "tsx --test tests/*.test.ts",
     "test:integration": "tsx --test tests/postgres.integration.ts"
