@@ -1,0 +1,164 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, mkdir, writeFile, rm, readFile, symlink} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {validatePlan, verifyArchive, verifyVendorSet, verifySuiteRelationships, boundedRequest, hash, WORKSPACES,npmSemver} from '../prepare-suite.mjs';
+import {reconcilePackage,stateStore,assertTagAdvance,READBACK_POLLS,validatePublisherEnvironment} from '../publish-suite.mjs';
+const sha='a'.repeat(40), tree='b'.repeat(40), digest='c'.repeat(64), now=Date.parse('2026-12-12T12:00:00Z');
+// All transports below are injected simulations. An accidental default fetch is a local failure.
+globalThis.fetch=async()=>{throw new Error('Live transport is forbidden in release contract tests');};
+function fixture(){
+ const packages=Object.entries(WORKSPACES).map(([name,workspace],index)=>({name,workspace,version:'1.0.0',sourceTree:tree,sourceCommit:sha,filename:name.replace('@','').replace('/','-')+'.tgz',assetId:23+index,bytes:1024,sha256:digest,integrity:'sha512-'+Buffer.alloc(64).toString('base64'),tag:'latest'}));
+ const plan={schemaVersion:1,enabled:true,releaseId:123,releaseTag:'suite-qualified-1',sourceCommit:sha,repository:'manta-js/mantajs',qualification:{assetId:12,sha256:digest},documentation:{preparedAt:'2026-12-12T10:00:00Z',branch:'docs/prepared-1',baseCommit:sha,coverageSha256:digest,diffSha256:digest,owner:'release-owner'},packages,external:[{name:'@mantajs/bank-transfer',version:'1.0.0',integrity:'sha512-'+Buffer.alloc(64).toString('base64'),sha256:digest,qualificationSha256:digest,sourceRepository:'manta-js/medusa-plugin-bank-transfer',sourceCommit:sha,sourceTree:tree}]};
+ const attestation={schemaVersion:1,sourceCommit:sha,status:'qualified',sanitized:true,qualification:{sha256:digest,checkedAt:'2026-12-12T11:00:00Z',reviewer:'qualified-reviewer'},documentation:plan.documentation,packages:packages.map(p=>({name:p.name,version:p.version,sha256:p.sha256,integrity:p.integrity,sourceCommit:p.sourceCommit,sourceTree:p.sourceTree,checks:{types:'passed',quality:'passed',tests:'passed',build:'passed',distribution:'passed',licenses:'passed',privacy:'passed'},audit:{checkedAt:'2026-12-12T11:00:00Z',expiresAt:'2026-12-13T11:00:00Z',high:0,critical:0,scope:'runtime-and-application-peers-and-bundled'}})),external:plan.external};
+ const context={now,head:sha,rootPackage:{private:true,workspaces:Object.values(WORKSPACES)},gitTree:()=>tree,isAncestor:()=>true,commitTime:()=>Date.parse('2026-12-12T10:30:00Z'),packageManifest:p=>({name:packages.find(x=>x.workspace===p).name,version:'1.0.0',private:false})};
+ return {plan,attestation,context};
+}
+test('ten real workspaces, Core first / CLI last; root private, Bank external',()=>{
+ const f=fixture(),v=validatePlan(f.plan,f.attestation,f.context);assert.equal(v.packages.length,10);assert.equal(v.packages[0].name,'@mantajs/core');assert.equal(v.packages.at(-1).name,'create-manta-app');assert.ok(v.external.some(p=>p.name==='@mantajs/bank-transfer'));
+});
+test('reject stale audit, private proof, missing docs, moved source, workspace substitution',()=>{
+ for(const mutate of [f=>f.attestation.packages[0].audit.expiresAt='2026-12-12T11:59:59Z',f=>f.attestation.sanitized=false,f=>f.plan.documentation.coverageSha256='',f=>f.context.gitTree=()=> 'd'.repeat(40),f=>f.plan.packages[0].workspace='packages/not-real',f=>f.context.rootPackage.private=false,f=>f.plan.packages.pop(),f=>f.attestation.packages[0].checks.distribution='blocked',f=>f.plan.documentation.preparedAt='2026-12-12T11:30:00Z',f=>f.attestation.packages[0].audit.high=1,f=>f.attestation.packages[0].audit.critical=1,f=>f.plan.packages[1].assetId=f.plan.packages[0].assetId,f=>f.context.isAncestor=()=>false]){
+  const f=fixture();mutate(f);assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));
+ }
+});
+test('public attestation is allowlisted; no private paths, tokens, arbitrary fields',()=>{
+ const f=fixture();f.attestation.privatePath='/home/person/secret';assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));
+});
+test('authentic native TAR inspection compares bytes/SRI/name/version and refuses altered bytes',async()=>{
+ const d=await mkdtemp(join(tmpdir(),'suite-tar-'));try{
+  await mkdir(join(d,'package'));await writeFile(join(d,'package/package.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0',repository:{url:'git+https://github.com/manta-js/mantajs.git',directory:'packages/core'}}));await writeFile(join(d,'package/index.js'),'export const publicValue=1;');
+  execFileSync('tar',['-czf',join(d,'archive.tgz'),'-C',d,'package']);const b=await readFile(join(d,'archive.tgz'));const p={name:'@mantajs/core',version:'1.0.0',bytes:b.length,sha256:hash(b),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')};
+  assert.equal(verifyArchive(join(d,'archive.tgz'),p).name,p.name);assert.throws(()=>verifyArchive(join(d,'archive.tgz'),{...p,sha256:digest}));assert.throws(()=>verifyArchive(join(d,'archive.tgz'),{...p,name:'wrong'}));
+ }finally{await rm(d,{recursive:true,force:true});}
+});
+test('registry redirects/DNS never mean absent; GitHub credentials not forwarded',async()=>{
+ const response=(status,body,headers={})=>new Response(body,{status,headers});
+ await assert.rejects(boundedRequest('https://registry.npmjs.org/a',{},()=>response(302,'',{location:'https://evil.example/'})),/redirect/i);
+ await assert.rejects(boundedRequest('https://registry.npmjs.org/a',{},()=>{throw Object.assign(new Error('DNS unavailable'),{code:'ENOTFOUND'});}),/DNS/);
+ const calls=[];const b=await boundedRequest('https://api.github.com/repos/manta-js/mantajs/releases/assets/1',{token:'fixture-github',maxBytes:10},(url,o)=>{calls.push([url,o]);return calls.length===1?response(302,'',{location:'https://release-assets.githubusercontent.com/asset?signature=opaque'}):response(200,'exact');});
+ assert.equal(b.body.toString(),'exact');assert.match(calls[0][1].headers.Authorization,/fixture/);assert.equal(calls[1][1].headers.Authorization,undefined);assert.equal(calls[1][1].redirect,'manual');
+ await assert.rejects(boundedRequest('https://api.github.com/repos/manta-js/mantajs/releases/assets/1',{token:'fixture'},()=>response(302,'',{location:'https://example.com/'})),/redirect|host/i);
+ await assert.rejects(boundedRequest('https://registry.npmjs.org/a',{maxBytes:2},()=>response(200,'large')),/limit|bound/i);
+});
+function scenario(){const f=fixture(),record=f.plan.packages[0],events=[],state={intent:null,confirmed:null},visible=[];return {record,events,state,visible,deps:{lookup:async()=>visible.shift()??null,readback:async()=>events.push('readback'),getState:async()=>state,persistIntent:async()=>{events.push('intent');state.intent={};},persistConfirmed:async()=>{events.push('confirmed');state.confirmed={};},publish:async()=>events.push('publish'),sleep:async()=>{},polls:3}};}
+test('intent is durably persisted before publish; delayed202 resolves without second publish',async()=>{
+ const s=scenario();s.visible.push(null,null,{dist:{integrity:s.record.integrity}});assert.equal((await reconcilePackage(s.record,s.deps)).status,'confirmed');assert.deepEqual(s.events,['intent','publish','readback','confirmed']);
+});
+test('existing exact version skips publish and verifies bytes/tag; mismatch stops',async()=>{
+ const s=scenario();s.visible.push({dist:{integrity:s.record.integrity}});assert.equal((await reconcilePackage(s.record,s.deps)).status,'already-public');assert.deepEqual(s.events,['readback','confirmed']);
+ const b=scenario();b.visible.push({dist:{integrity:'sha512-wrong'}});await assert.rejects(reconcilePackage(b.record,b.deps));assert.deepEqual(b.events,[]);
+});
+test('uncertain/accepted pending and previous intent never republish, even after crash',async()=>{
+ const s=scenario();await assert.rejects(reconcilePackage(s.record,s.deps),/pending/i);assert.equal(s.events.filter(e=>e==='publish').length,1);s.events.length=0;await assert.rejects(reconcilePackage(s.record,s.deps),/pending|uncertain/i);assert.ok(!s.events.includes('publish'));
+});
+test('intent-write failure, DNS error and native publish failure cannot be retried blindly',async()=>{
+ const s=scenario();s.deps.persistIntent=async()=>{throw Error('state conflict');};await assert.rejects(reconcilePackage(s.record,s.deps));assert.ok(!s.events.includes('publish'));
+ const d=scenario();d.deps.lookup=async()=>{throw Error('DNS');};await assert.rejects(reconcilePackage(d.record,d.deps));assert.deepEqual(d.events,[]);
+ const p=scenario();p.deps.publish=async()=>{p.events.push('publish');throw Error('403 or network failure');};await assert.rejects(reconcilePackage(p.record,p.deps),/pending/i);assert.ok(p.state.intent);assert.equal(p.events.filter(e=>e==='publish').length,1);
+});
+
+test('CLI vendor closure binds ten exact TARs, refusing substituted or duplicate bytes',async()=>{
+ const d=await mkdtemp(join(tmpdir(),'suite-vendor-'));try{
+  await mkdir(join(d,'package/vendor'),{recursive:true});const records=[];
+  for(let i=0;i<REQUIRED_V2_VENDOR_NAMES.length;i++){const body=Buffer.from('simulated opaque qualified TAR '+i);await writeFile(join(d,`package/vendor/module-${i}.tgz`),body);records.push({name:REQUIRED_V2_VENDOR_NAMES[i],sha256:hash(body),integrity:'sha512-'+createHash('sha512').update(body).digest('base64')});}
+  execFileSync('tar',['-czf',join(d,'cli.tgz'),'-C',d,'package']);assert.equal(verifyVendorSet(join(d,'cli.tgz'),records).archives,10);
+  await writeFile(join(d,'package/vendor/module-0.tgz'),'unqualified');execFileSync('tar',['-czf',join(d,'bad.tgz'),'-C',d,'package']);assert.throws(()=>verifyVendorSet(join(d,'bad.tgz'),records));
+ }finally{await rm(d,{recursive:true,force:true});}
+});
+test('absent/disabled plan is a successful no-op without network or npm',async()=>{
+ const {prepare}=await import('../prepare-suite.mjs');assert.equal((await prepare('/never-existing-release-plan.json','/not-created')).disabled,true);
+});
+
+test('append-only intention survives new-plan replay and concurrent intent writers',async()=>{
+ const s=scenario(),assets=[],contents=new Map();let writes=0;
+ const transport={githubFn:async()=>[{id:123,assets}],request:async(url,o)=>{
+  if(o.method==='POST'){writes++;const name=new URL(url).searchParams.get('name');assert(!assets.some(a=>a.name===name));const id=100+assets.length;assets.push({id,name});contents.set(id,o.body);return {status:201,body:Buffer.from('{}')};}
+  return {status:200,body:contents.get(Number(url.split('/').at(-1)))};
+ }};
+ const first=stateStore(123,'a'.repeat(64),s.record,transport);await first.persistIntent();assert((await first.getState()).intent);await assert.rejects(first.persistIntent(),/intention already exists/i);assert.equal(writes,1);
+ const next=stateStore(999,'b'.repeat(64),s.record,transport);assert((await next.getState()).intent);await assert.rejects(next.persistIntent());assert.equal(writes,1);
+});
+
+test('native npm semver prevents tag downgrade/equal visibility and incompatible suite ranges',()=>{
+ assertTagAdvance('1.2.0','1.1.9');assertTagAdvance('2.0.0-rc.2','2.0.0-rc.1');assertTagAdvance('1.0.0',undefined);
+ for(const [a,b]of [['1.1.0','1.2.0'],['1.1.0','1.1.0'],['2.0.0-rc.1','2.0.0'],['invalid','1.0.0']])assert.throws(()=>assertTagAdvance(a,b));
+ assert.equal(npmSemver().satisfies('1.1.0','^1.0.0'),true);assert.equal(npmSemver().satisfies('1.1.0','>=2.0.0'),false);
+});
+test('advanced dist-tag refuses before durable intention/native npm',async()=>{
+ const s=scenario();s.deps.beforeIntent=async()=>assertTagAdvance('1.1.0','1.2.0');await assert.rejects(reconcilePackage(s.record,s.deps));assert.deepEqual(s.events,[]);
+});
+
+test('archived dependency and peer ranges are independently checked against selected versions',()=>{
+ const core={name:'@mantajs/core',version:'1.1.0'},q={name:'@mantajs/quotation',version:'1.0.0',dependencies:{'@mantajs/core':'^1.0.0'},peerDependencies:{'@mantajs/core':'>=1.1.0'}};
+ assert.equal(verifySuiteRelationships([core,q],[]).edges,2);assert.throws(()=>verifySuiteRelationships([core,{...q,dependencies:{'@mantajs/core':'>=2.0.0'}}],[]));assert.throws(()=>verifySuiteRelationships([core,{...q,peerDependencies:{'@mantajs/core':'>=2.0.0'}}],[]));
+});
+test('archive package manifest must be a regular file, not a symlink',async()=>{
+ const d=await mkdtemp(join(tmpdir(),'suite-link-'));try{await mkdir(join(d,'package'));await writeFile(join(d,'package/manifest.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0',repository:{url:'git+https://github.com/manta-js/mantajs.git',directory:'packages/core'}}));await symlink('manifest.json',join(d,'package/package.json'));execFileSync('tar',['-czf',join(d,'link.tgz'),'-C',d,'package']);const b=await readFile(join(d,'link.tgz'));assert.throws(()=>verifyArchive(join(d,'link.tgz'),{name:'@mantajs/core',version:'1.0.0',bytes:b.length,sha256:hash(b),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')}),/regular|director/);}finally{await rm(d,{recursive:true,force:true});}
+});
+
+test('default readback tolerates twenty minutes of polling then stays pending without republishing',async()=>{
+ const s=scenario();delete s.deps.polls;let reads=0,waited=0;s.deps.lookup=async()=>{reads++;return null;};s.deps.sleep=async ms=>{waited+=ms;};
+ await assert.rejects(reconcilePackage(s.record,s.deps),/pending\/uncertain/);assert.equal(reads,1+READBACK_POLLS);assert.equal(waited,20*60*1000);assert.equal(s.events.filter(e=>e==='publish').length,1);assert.ok(s.state.intent);
+});
+
+test('native OIDC/static-auth preconditions fail before any durable intention or polling',async()=>{
+ const s=scenario();s.deps.beforeIntent=async()=>validatePublisherEnvironment({},'11.21.3');await assert.rejects(reconcilePackage(s.record,s.deps),/OIDC/);assert.deepEqual(s.events,[]);assert.equal(s.state.intent,null);
+ const valid={ACTIONS_ID_TOKEN_REQUEST_URL:'https://fixture.invalid/token',ACTIONS_ID_TOKEN_REQUEST_TOKEN:'fixture-only',GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted'};validatePublisherEnvironment(valid,'11.21.3');assert.throws(()=>validatePublisherEnvironment({...valid,NPM_TOKEN:'fixture-only'},'11.21.3'),/Static/);assert.throws(()=>validatePublisherEnvironment(valid,'old'),/toolchain/);
+});
+
+test('TAR provenance repository metadata must match its known publisher',async()=>{
+ const d=await mkdtemp(join(tmpdir(),'suite-repository-'));try{await mkdir(join(d,'package'));for(const repository of [undefined,{url:'https://github.com/manta-js/foreign.git'},'https://github.com/manta-js/mantajs.git']){await writeFile(join(d,'package/package.json'),JSON.stringify({name:'@mantajs/core',version:'1.0.0',repository}));execFileSync('tar',['-czf',join(d,'candidate.tgz'),'-C',d,'package']);const b=await readFile(join(d,'candidate.tgz')),record={name:'@mantajs/core',version:'1.0.0',bytes:b.length,sha256:hash(b),integrity:'sha512-'+createHash('sha512').update(b).digest('base64')};if(typeof repository==='string')assert.equal(verifyArchive(join(d,'candidate.tgz'),record).name,record.name);else assert.throws(()=>verifyArchive(join(d,'candidate.tgz'),record),/repository/);}}finally{await rm(d,{recursive:true,force:true});}
+});
+
+const REQUIRED_V2_NAMES=['@mantajs/core','@mantajs/dashboard','@mantajs/quotation','@mantajs/sales-proposals','@mantajs/purchase-rules','@mantajs/company-credit','@mantajs/lists','@mantajs/approvals','@mantajs/sales-representative','create-manta-app'];
+const REQUIRED_V2_VENDOR_NAMES=[...REQUIRED_V2_NAMES.filter(name=>name!=='create-manta-app'),'@mantajs/bank-transfer'];
+test('closed V2 release set matches every actual public workspace, with Bank external',async()=>{
+ const root=JSON.parse(await readFile(new URL('../../package.json',import.meta.url)));assert.equal(root.private,true);
+ const manifests=await Promise.all(root.workspaces.map(async workspace=>JSON.parse(await readFile(new URL(`../../${workspace}/package.json`,import.meta.url)))));
+ assert.deepEqual(manifests.map(p=>p.name).sort(),[...REQUIRED_V2_NAMES].sort());assert(manifests.every(p=>p.private!==true));
+ assert.deepEqual(Object.keys(WORKSPACES),REQUIRED_V2_NAMES);assert.deepEqual(Object.values(WORKSPACES).sort(),[...root.workspaces].sort());assert(!Object.hasOwn(WORKSPACES,'@mantajs/bank-transfer'));
+});
+test('each V2 addon is required independently in the plan and archive attestation',()=>{
+ for(const name of ['@mantajs/lists','@mantajs/approvals','@mantajs/sales-representative']){
+  const f=fixture();assert(f.plan.packages.some(p=>p.name===name),'Missing required fixture addon '+name);
+  f.plan.packages=f.plan.packages.filter(p=>p.name!==name);assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));
+  const a=fixture();a.attestation.packages=a.attestation.packages.filter(p=>p.name!==name);assert.throws(()=>validatePlan(a.plan,a.attestation,a.context));
+ }
+ const duplicate=fixture();duplicate.plan.packages.at(-2).name='@mantajs/core';assert.throws(()=>validatePlan(duplicate.plan,duplicate.attestation,duplicate.context));
+ const extra=fixture();extra.plan.packages.at(-2).name='@mantajs/unapproved-addon';assert.throws(()=>validatePlan(extra.plan,extra.attestation,extra.context));
+});
+test('ten CLI vendor names are exactly nine required workspace plugins and external Bank',async()=>{
+ const d=await mkdtemp(join(tmpdir(),'suite-v2-vendor-'));try{
+  await mkdir(join(d,'package/vendor'),{recursive:true});const records=[];
+  for(const name of REQUIRED_V2_VENDOR_NAMES){const body=Buffer.from('labelled opaque qualified fixture TAR for '+name);await writeFile(join(d,'package/vendor',name.replace('@','').replace('/','-')+'.tgz'),body);records.push({name,sha256:hash(body),integrity:'sha512-'+createHash('sha512').update(body).digest('base64')});}
+  const archive=join(d,'cli.tgz');execFileSync('tar',['-czf',archive,'-C',d,'package']);
+  assert.deepEqual(verifyVendorSet(archive,records).exactPackageNames,[...REQUIRED_V2_VENDOR_NAMES].sort());
+  for(const name of ['@mantajs/lists','@mantajs/approvals','@mantajs/sales-representative','@mantajs/bank-transfer']){
+   assert.throws(()=>verifyVendorSet(archive,records.filter(p=>p.name!==name)));
+   const substituted=records.map(p=>p.name===name?{...p,name:'@mantajs/unapproved-addon'}:p);assert.throws(()=>verifyVendorSet(archive,substituted));
+  }
+  const duplicateBody=await readFile(join(d,'package/vendor/mantajs-core.tgz'));await writeFile(join(d,'package/vendor/mantajs-lists.tgz'),duplicateBody);execFileSync('tar',['-czf',archive,'-C',d,'package']);assert.throws(()=>verifyVendorSet(archive,records));
+ }finally{await rm(d,{recursive:true,force:true});}
+});
+test('shipped plans remain disabled and example claims stay unqualified for the complete V2 set',async()=>{
+ const plan=JSON.parse(await readFile(new URL('../plan.json',import.meta.url)));assert.deepEqual(plan,{schemaVersion:1,enabled:false});
+ const example=JSON.parse(await readFile(new URL('../plan.example.json',import.meta.url))),attestation=JSON.parse(await readFile(new URL('../qualification.example.json',import.meta.url)));
+ assert.equal(example.enabled,false);assert.equal(attestation.status,'template-not-qualified');assert.deepEqual(example.packages.map(p=>p.name),REQUIRED_V2_NAMES);assert.deepEqual(attestation.packages.map(p=>p.name),REQUIRED_V2_NAMES);
+ for(const row of attestation.packages)assert(Object.values(row.checks).every(value=>value==='pending'));
+ const {prepare}=await import('../prepare-suite.mjs');assert.equal((await prepare(new URL('../plan.json',import.meta.url),'unused-local-output')).disabled,true);
+});
+
+test('current V2 addon peer contracts require the selected Core1.2.0 and preserve order',async()=>{
+ const core=JSON.parse(await readFile(new URL('../../packages/core/package.json',import.meta.url)));
+ for(const workspace of ['lists','approvals','sales-representative']){
+  const addon=JSON.parse(await readFile(new URL(`../../packages/${workspace}/package.json`,import.meta.url)));
+  assert.equal(addon.peerDependencies['@mantajs/core'],'^1.2.0');
+  assert(verifySuiteRelationships([core,addon],[]).edges>=1);
+  assert.throws(()=>verifySuiteRelationships([{...core,version:'1.1.0'},addon],[]));
+  assert.throws(()=>verifySuiteRelationships([addon,core],[]));
+ }
+});
