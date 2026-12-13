@@ -37,3 +37,21 @@ test("authoritative confirmation refuses a cancelled RFQ before financial prepar
   }};
   await assert.rejects(confirmProposition(scope as any,{proposition_id:"rfq",order_id:"draft",customer_id:"buyer",revision:1} as any),/Cannot confirm a cancelled/);
 });
+
+test("Employee cannot use authoritative offer confirmation to create an order before approval", async () => {
+  const scope = { resolve(key: string) {
+    if (key === "__pg_connection__") return fakePg();
+    if (key === "b2b_proposition_management") return {
+      negotiationFeatures: new Set(["quotation"]),
+      retrieveProposition: async () => ({ id: "rfq", company_id: "company", origin: "customer", draft_order_id: "draft", status: "published", revision: 1 }),
+    };
+    if (key === "order") return { listOrderChanges: async () => [] };
+    if (key === "customer") return { retrieveCustomer: async () => ({ id: "employee" }) };
+    if (key === "b2b_core") return {
+      retrieveCompany: async () => ({ id: "company", status: "active" }),
+      listBuyers: async () => [{ id: "membership", company_id: "company", customer_id: "employee", active: true, role: "employee" }],
+    };
+    throw new Error(`Unexpected native effect before Employee authorization: ${key}`);
+  }};
+  await assert.rejects(confirmProposition(scope as any, { proposition_id: "rfq", order_id: "draft", customer_id: "employee", revision: 1 } as any), /Employee|approval|Company Admin/i);
+});
