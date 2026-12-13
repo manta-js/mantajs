@@ -1,6 +1,6 @@
 # @mantajs/lists (DEV)
 
-Medusa 2.23.1 / Manta Core ^1.1.0 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
+Medusa 2.23.1 / Manta Core ^1.2.0 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
 
 Lists hold variant references and quantities only. Personal lists belong to one Customer; Company lists are shared by its currently active Buyers. Published merchant templates can be copied independently or added directly to a cart. No public links exist.
 
@@ -12,4 +12,10 @@ Admin routes `/admin/lists` and `/admin/lists/:id` expose all scopes under nativ
 
 Lists may contain unavailable/deleted variants; add-to-cart reevaluates them and reports the native failure. Unique active variant per list; quantity is a positive integer up to 10000. List detail loads all lines; cart transfer accepts all lines or an explicit selection. Collection pagination uses `limit` (1..100, default 50) and `offset`.
 
-DEV only. No UI, publication, deployment or connected runtime qualification is claimed by this package.
+Lists registers its capabilities during native Medusa workflow discovery, after its module and Core have loaded. Installation fails if either prerequisite is missing. Personal cart authorization is revalidated under the native cart lock before invoking the native batch workflow; no second validation hook replaces Core purchase guards.
+
+Backend callers can import `addPersonalListToCartWorkflow` from `@mantajs/lists/workflows`. This is a privileged workflow: HTTP callers must authenticate the Customer and supply trusted publishable sales channel IDs.
+
+The optional `tests/postgres.integration.mts` suite requires `LISTS_TEST_DATABASE_URL` pointing to an isolated disposable database and the package build. It checks native module bootstrap, migrations, independent copies, transaction rollback and preservation after migration replay.
+
+No publication, deployment or full connected cart acceptance is claimed by this package.

@@ -7,7 +7,7 @@ import { z } from "@medusajs/framework/zod";
 import { assertGlobalAdminContext } from "@mantajs/core/lib/authorize-admin";
 import { requireCompany, getCart, core } from "@mantajs/core/lib/context";
 import { addCompanyCartLineItemsWorkflow } from "@mantajs/core/workflows";
-import { addToCartWorkflow } from "@medusajs/medusa/core-flows";
+import { addPersonalListToCartWorkflow } from "../workflows/personal-cart";
 import {
   assertAccess,
   copyInput,
@@ -269,19 +269,13 @@ export const cartPost = boundary(async (req, res) => {
       },
     });
   else {
-    const bindings = await core(req.scope).listCartContexts({ cart_id: cart.id });
-    if (
-      cart.customer_id !== ctx.customer_id ||
-      bindings.length ||
-      cart.metadata?.b2b_context ||
-      cart.completed_at
-    )
-      throw new ListsError(
-        "forbidden",
-        "Select an active personal cart owned by this Customer",
-      );
-    await addToCartWorkflow(req.scope).run({
-      input: { cart_id: cart.id, items },
+    await addPersonalListToCartWorkflow(req.scope).run({
+      input: {
+        cart_id: cart.id,
+        customer_id: ctx.customer_id,
+        sales_channel_ids: channels ?? [],
+        items,
+      },
     });
   }
   return res.json({ cart: await getCart(req.scope, input.cart_id) });
