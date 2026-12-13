@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { MathBN, MedusaError, Modules } from "@medusajs/framework/utils";
+import { BigNumber, MathBN, MedusaError, Modules } from "@medusajs/framework/utils";
 import { installCompanyPaymentGuard } from "../../lib/company-payment-guard";
 import { service, query } from "./context";
 import { assertPropositionLease, withPropositionLease } from "./lease";
@@ -9,6 +9,26 @@ import { advanceDraftAttempt, draftPlacementExtensions, draftPlacementInput, liv
 const invocation = new AsyncLocalStorage<{ attempt_id: string; mode: "payment" | "conversion" | "rollback" }>();
 const marker = Symbol.for("@mantajs/core/negotiated-draft-guard/v1");
 const contextKey = "manta_draft_placement_attempt_id";
+let resumePlacement: ((scope: MedusaContainer, input: any) => Promise<unknown>) | undefined;
+export function registerDraftPlacementResumer(resume: (scope: MedusaContainer, input: any) => Promise<unknown>) { resumePlacement = resume; }
+async function resumeAfterNativePayment(scope: MedusaContainer, sessionId: string) {
+ if (!resumePlacement) return;
+ const { data: sessions } = await query(scope).graph({ entity: "payment_session", fields: ["id", "payment_collection_id"], filters: { id: sessionId } });
+ if (!sessions[0]) return;
+ const { data: bindings } = await query(scope).graph({ entity: "order_payment_collection", fields: ["order_id"], filters: { payment_collection_id: sessions[0].payment_collection_id } });
+ if (!bindings[0]?.order_id) return;
+ const [p] = await service(scope).listPropositions({ draft_order_id: bindings[0].order_id }, { take: 1 }); if (!p || p.status !== "published") return;
+ await withPropositionLease(scope, p.id, async () => {
+  const attempt = await liveDraftAttempt(scope, p.draft_order_id); if (!attempt?.confirmation_input?.signature || !attempt.payment_sessions.some((item: any) => item.session_id === sessionId)) return;
+  const checked = await verifyDraftAttempt(scope, attempt);
+  if (checked.order.is_draft_order === true) {
+   if (attempt.state !== "session_bound" || !attempt.payment_sessions.length || attempt.payment_sessions.some((item: any) => !item.session_id)) return;
+   for (const claim of attempt.payment_sessions) { const session = await scope.resolve<any>(Modules.PAYMENT).retrievePaymentSession(claim.session_id); if (!["authorized", "pending_authorization"].includes(session.status)) return; }
+  } else if (!["converting", "converted", "committed", "reconciliation_required"].includes(attempt.state)) return;
+  await resumePlacement!(scope, { ...attempt.confirmation_input, draft_placement_attempt_id: attempt.id });
+ });
+}
+
 const object = (value: any): Record<string, any> => value && typeof value === "object" ? value : {};
 const refuse = (message: string): never => { throw new MedusaError(MedusaError.Types.NOT_ALLOWED, message, "negotiated_draft_placement_required"); };
 /** Private process context, reconstructed only from a persisted server attempt by the gateway. */
@@ -105,16 +125,16 @@ export function installDraftPaymentGuard(scope: MedusaContainer) {
  wrap(payment, "createPaymentSession", original => async function(this: any, ...args: any[]) {
   const p = typeof args[0] === "string" ? await collectionDraft(scope, args[0]) : undefined; if (!p) return original.apply(this, args);
   let attempt = await checkedInvocation(scope, p, "payment"); const input = object(args[1]);
-  const { data } = await query(scope).graph({ entity: "payment_collection", fields: ["id", "amount", "currency_code"], filters: { id: args[0] } }); const collection = data[0];
+  const { data } = await query(scope).graph({ entity: "payment_collection", fields: ["id", "amount", "raw_amount", "currency_code"], filters: { id: args[0] } }); const collection = data[0];
   const verified = await verifyDraftAttempt(scope, attempt);
   const { data: regions } = await query(scope).graph({ entity: "region", fields: ["id", "payment_providers.id"], filters: { id: verified.order.region_id } });
   const active = await payment.listPaymentProviders({ id: input.provider_id, is_enabled: true });
-  if (!collection || !MathBN.eq(collection.amount, input.amount) || collection.currency_code !== input.currency_code || !active.length || !regions[0]?.payment_providers?.some((provider: any) => provider.id === input.provider_id)) refuse("Draft collection amount, currency or active regional provider is invalid");
+  if (!collection || !MathBN.eq(collection.raw_amount ?? collection.amount, input.amount) || collection.currency_code !== input.currency_code || !active.length || !regions[0]?.payment_providers?.some((provider: any) => provider.id === input.provider_id)) refuse("Draft collection amount, currency or active regional provider is invalid");
   const key = `${args[0]}:${input.provider_id}`;
   attempt = await serialize(attempt.id, async () => {
    const fresh = await storedDraftAttempt(scope, attempt.id);
    if (fresh.payment_sessions.some((item: any) => item.key === key)) refuse("Provider already claimed; resume the original Draft session");
-   return advanceDraftAttempt(scope, fresh, { state: "provider_pending", payment_sessions: [...fresh.payment_sessions, { key, payment_collection_id: args[0], provider_id: input.provider_id, amount: String(collection.amount), currency_code: collection.currency_code, session_id: null }] });
+   return advanceDraftAttempt(scope, fresh, { state: "provider_pending", payment_sessions: [...fresh.payment_sessions, { key, payment_collection_id: args[0], provider_id: input.provider_id, amount: new BigNumber(collection.raw_amount ?? collection.amount).bigNumber.toFixed(), currency_code: collection.currency_code, session_id: null }] });
   });
   args[1] = { ...input, context: { ...object(input.context), [contextKey]: attempt.id, idempotency_key: `${attempt.idempotency_key}:${key}` } };
   try {
@@ -123,8 +143,8 @@ export function installDraftPaymentGuard(scope: MedusaContainer) {
    return session;
   } catch (error) { const fresh = await storedDraftAttempt(scope, attempt.id); await advanceDraftAttempt(scope, fresh, { state: "reconciliation_required" }); throw error; }
  });
- wrap(payment, "authorizePaymentSession", original => async function(this: any, ...args: any[]) { return withCheckedSession(scope, args[0], async attempt => { if (attempt) args[1] = { ...object(args[1]), idempotency_key: `${attempt.idempotency_key}:authorize:${args[0]}` }; return original.apply(this, args); }); });
- wrap(payment, "capturePayment", original => async function(this: any, ...args: any[]) { if (!args[0]?.payment_id) return original.apply(this, args); const { data } = await query(scope).graph({ entity: "payment", fields: ["payment_session_id"], filters: { id: args[0].payment_id } }); return data[0]?.payment_session_id ? withCheckedSession(scope, data[0].payment_session_id, async () => original.apply(this, args)) : original.apply(this, args); });
+ wrap(payment, "authorizePaymentSession", original => async function(this: any, ...args: any[]) { return withCheckedSession(scope, args[0], async attempt => { if (attempt) args[1] = { ...object(args[1]), idempotency_key: `${attempt.idempotency_key}:authorize:${args[0]}` }; const result = await original.apply(this, args); await resumeAfterNativePayment(scope, args[0]); return result; }); });
+ wrap(payment, "capturePayment", original => async function(this: any, ...args: any[]) { if (!args[0]?.payment_id) return original.apply(this, args); const { data } = await query(scope).graph({ entity: "payment", fields: ["payment_session_id"], filters: { id: args[0].payment_id } }); return data[0]?.payment_session_id ? withCheckedSession(scope, data[0].payment_session_id, async () => { const result = await original.apply(this, args); await resumeAfterNativePayment(scope, data[0].payment_session_id); return result; }) : original.apply(this, args); });
  wrap(payment, "updatePaymentSession", original => async function(this: any, ...args: any[]) { const attempt = await checkedSession(scope, args[0]?.id); if (attempt && (args[0]?.amount !== undefined || args[0]?.currency_code !== undefined)) refuse("Do not reprice a fundable negotiated Draft session"); return original.apply(this, args); });
  wrap(payment, "deletePaymentSession", original => async function(this: any, ...args: any[]) { if (await checkedSession(scope, args[0])) refuse("Do not delete a potentially fundable Draft session; reconcile its provider"); return original.apply(this, args); });
 }

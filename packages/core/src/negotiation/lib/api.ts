@@ -949,7 +949,7 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
     assertRevision(p, input.revision);
     if (p.status === "confirmed") {
       if (
-        (p.payment_code ?? undefined) !== input.payment_code ||
+        (input.payment_code !== undefined && (p.payment_code ?? undefined) !== input.payment_code) ||
         p.confirmed_by !== actor(req)
       )
         conflict(

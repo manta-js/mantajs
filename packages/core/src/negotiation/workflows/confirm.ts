@@ -1,4 +1,4 @@
-import { installDraftPaymentGuard, withDraftPlacementInvocation } from "../lib/draft-payment-guard";
+import { installDraftPaymentGuard, withDraftPlacementInvocation, registerDraftPlacementResumer } from "../lib/draft-payment-guard";
 import { acceptProposition } from "../lib/commercial-acceptance";
 import { prepareNegotiatedDraftPlacement, liveDraftAttempt, storedDraftAttempt, advanceDraftAttempt, verifyDraftAttempt, commitDraftPlacement, compensateDraftPlacement, reconcileDraftAttempt } from "../lib/draft-placement";
 import { nativeNegotiatedDraft } from "../lib/draft-purchase";
@@ -388,3 +388,6 @@ export async function confirmProposition(
     );
   });
 }
+
+// Native verified payment callbacks resume the original persisted input, never a new quota.
+registerDraftPlacementResumer(confirmProposition);
