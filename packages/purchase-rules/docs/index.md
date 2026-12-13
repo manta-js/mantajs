@@ -6,7 +6,7 @@ Quantity multiples default to1 per variant. A lot of2 accepts2/4/6 and rejects3.
 
 No amount rule means no order constraint. Amounts use major currency units, exact currency, and native `item_total - item_tax_total` after discounts excluding tax/shipping. Company credit is a settlement and does not change this basis. Cart merchant exceptions override amounts only and remain bound to the Company for which they were approved.
 
-B2C is unchanged. Purchase rules do not define price lists, promotions, bundles or approval roles. Prices and stocks remain per unit. Quantity checks apply on B2B cart mutations/purchase validation. Amount checks apply at Company cart checkout; negotiation/Draft conversion has no new amount minimum in this candidate.
+B2C is unchanged. Purchase rules do not define price lists, promotions, bundles or approval roles. Prices and stocks remain per unit. Quantity checks apply on B2B cart mutations/purchase validation. Amount checks apply at Company cart checkout and Buyer placement of an accepted negotiated offer through Core’s typed Draft gateway. Company Buyer Admin and Employee both respect these rules. Merchant Admin manual Draft/Order workflows remain explicit privileged operations; they do not impersonate a Store Buyer.
 
 Feature activation is persisted by this plugin and exposed through its Core extension metadata. When disabled, existing rules/history remain readable, Store values become neutral with `enabled:false`, enforcement stops and new rule/exception writes are refused. Re-enable through the host B2B feature settings.
 

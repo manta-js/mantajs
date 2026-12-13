@@ -112,25 +112,29 @@ export async function evaluateCartMinimum(
       MedusaError.Types.FORBIDDEN,
       "Cart is not available to this Company",
     );
-  const currency = cart.currency_code as string;
+  return evaluateResourceMinimum(container, { company_id: company.id, currency_code: cart.currency_code as string, merchandise_amount: merchandiseAmount(cart), cart_id: cartId });
+}
+/** Shared policy selection. A Draft has no Cart exception; its amount is reloaded by its typed gateway. */
+export async function evaluateResourceMinimum(container: MedusaContainer, input: { company_id: string; currency_code: string; merchandise_amount: string; cart_id?: string }) {
+  const currency = input.currency_code;
   if (!(await purchaseRulesEnabled(container)))
     return {
       ...evaluateMinimum({
-        cart_id: cartId,
-        company_id: company.id,
+        cart_id: input.cart_id,
+        company_id: input.company_id,
         currency_code: currency,
-        merchandise_amount: merchandiseAmount(cart),
+        merchandise_amount: input.merchandise_amount,
       }),
       enabled: false,
     };
   const [shop, companyRule, cartRule] = await Promise.all([
     currentPolicy(container, "shop", "default", currency),
-    currentPolicy(container, "company", company.id, currency),
-    currentPolicy(container, "cart", cartId, currency),
+    currentPolicy(container, "company", input.company_id, currency),
+    input.cart_id ? currentPolicy(container, "cart", input.cart_id, currency) : Promise.resolve(undefined),
   ]);
   const resolved = resolveRule(
     {
-      ...(await companyRuleContext(container, company.id)),
+      ...(await companyRuleContext(container, input.company_id)),
       kind: "amount",
       currency_code: currency,
     },
@@ -152,10 +156,10 @@ export async function evaluateCartMinimum(
         resolved.source === "list"
           ? [{ amount: resolved.value, version: resolved.policy_version! }]
           : [],
-      cart_id: cartId,
-      company_id: company.id,
+      cart_id: input.cart_id,
+      company_id: input.company_id,
       currency_code: currency,
-      merchandise_amount: merchandiseAmount(cart),
+      merchandise_amount: input.merchandise_amount,
       shop: effectiveShop,
       company: companyRule,
       cart: cartRule,
