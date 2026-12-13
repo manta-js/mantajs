@@ -1,5 +1,7 @@
 # Sales responsibility
 
+Functional journeys: [English](guides/en.md) · [Français](guides/fr.md)
+
 A Company has zero or one current representative, referencing an existing native Medusa Admin user. No separate commercial login or visibility mode is created.
 
 - `GET /admin/b2b/sales-representative-context`: current native Admin ID, `installed:true`, `restricted:false`, `profile:null`.
