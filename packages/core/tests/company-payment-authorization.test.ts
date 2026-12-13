@@ -2,7 +2,7 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { asValue } from "@medusajs/framework/awilix";
-import { BigNumber, ContainerRegistrationKeys, Modules, createMedusaContainer } from "@medusajs/framework/utils";
+import { BigNumber, MathBN, ContainerRegistrationKeys, Modules, createMedusaContainer } from "@medusajs/framework/utils";
 import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
 import { guardCompanyCartMutation } from "../src/lib/cart-hold";
 import { createCompanyCartPaymentWorkflow } from "../src/workflows/company-cart-mutations";
@@ -16,9 +16,9 @@ import { bootstrapCompanyPaymentAuthorization } from "../src/workflows/hooks/pay
 
 const checked={company_id:"company_a",cart_id:"cart_a",customer_id:"employee_a"};
 function fixture(company=true) {
-  const calls={held:0,psp:[] as unknown[],validate:[] as any[],prepare:0,complete:[] as unknown[],compensate:0,capture:0,authorize:0};
+  const calls={held:0,psp:[] as unknown[],validate:[] as any[],prepare:0,complete:[] as unknown[],compensate:0,capture:0,authorize:0,updates:[] as unknown[]};
   const state={role:"employee",allowed:false,active:true,failProvider:false,failCompensation:false,existingOrder:false};
-  const cart={id:"cart_a",updated_at:"2026-12-13T00:00:00.000Z",customer_id:"historical_admin",currency_code:"eur",region_id:"reg_a",email:"buyer@example.test",shipping_address:{phone:"0102030405"},total:100,items:[] as any[],metadata:{b2b_placement:"placement_a"} as Record<string,unknown>,payment_collection:{id:"pc_a",payment_sessions:[{id:"payses_a",provider_id:"pp_mock",status:"pending"}]}};
+  const cart={id:"cart_a",updated_at:"2026-12-13T00:00:00.000Z",customer_id:"historical_admin",currency_code:"eur",region_id:"reg_a",email:"buyer@example.test",shipping_address:{phone:"0102030405"},total:100,raw_total:{value:"100",precision:20},items:[] as any[],metadata:{b2b_placement:"placement_a"} as Record<string,unknown>,payment_collection:{id:"pc_a",amount:100,raw_amount:{value:"100",precision:20},currency_code:"eur",payment_sessions:[{id:"payses_a",provider_id:"pp_mock",status:"pending"}]}};
   const registry=new B2BExtensionRegistry().register({id:"test.policy",authorizeEmployeePlacement:async()=>state.allowed,validatePurchase:async input=>{calls.validate.push(input);},prepareCheckout:async()=>{calls.prepare++;calls.held=1;return{reservation:"original"};},completeCheckout:async input=>{calls.complete.push(input);},compensateCheckout:async()=>{calls.compensate++;if(state.failCompensation)throw Error("ledger release failed");calls.held=0;}});
   const serverAttempt:PaymentAttempt={id:"attempt_a",state:"session_bound",cart_id:cart.id,company_id:"company_a",actor_customer_id:"employee_a",buyer_id:"buyer_a",placement_id:"placement_a",preparation_token:"token_initial",order_id:null,provider_attempted_at:null,payment_collection_id:"pc_a",payment_session_id:"payses_a",provider_id:"pp_mock",idempotency_key:"manta-checkout:cart_a:placement_a",snapshot:paymentCandidate(cart),snapshot_fingerprint:paymentFingerprint(paymentCandidate(cart)),authority_fingerprint:paymentFingerprint({customer_id:"employee_a",buyer_id:"buyer_a",role:"employee",active:true,company_id:"company_a",status:"active",currency_code:"eur"}),receipts:{}};
   const attempts:PaymentAttempt[]=[serverAttempt];
@@ -38,7 +38,7 @@ function fixture(company=true) {
     bindCheckoutAttemptSession:async(id:string,sessionId:string)=>{const a=attempts.find(row=>row.id===id)!;if(!["provider_pending","session_bound"].includes(a.state))return false;a.payment_session_id=sessionId;a.state="session_bound";return true;},
     markCheckoutAttemptAmbiguous:async(id:string)=>{attempts.find(row=>row.id===id)!.state="reconciliation_required";},
   };
-  const payment={listPaymentProviders:async()=>[{id:"pp_mock",is_enabled:true}],marker:"native receiver",createAccountHolder:async()=>({id:"holder_a",provider_id:"pp_mock"}),async createPaymentSession(id:string,input:unknown){assert.equal(this.marker,"native receiver");calls.psp.push({id,input});if(state.failProvider)throw Error("transport interrupted");return{id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"};},retrievePaymentSession:async()=>({id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"}),deletePaymentSession:async(_id?:string)=>{},authorizePaymentSession:async(_id?:string)=>{calls.authorize++;return{id:"pay_a"};},capturePayment:async(_data?:unknown)=>{calls.capture++;return{id:"pay_a"};},updatePaymentSession:async()=>({id:"payses_a"})};
+  const payment={listPaymentProviders:async()=>[{id:"pp_mock",is_enabled:true}],marker:"native receiver",createAccountHolder:async()=>({id:"holder_a",provider_id:"pp_mock"}),async createPaymentSession(id:string,input:unknown){assert.equal(this.marker,"native receiver");calls.psp.push({id,input});if(state.failProvider)throw Error("transport interrupted");return{id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"};},retrievePaymentSession:async()=>({id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"}),deletePaymentSession:async(_id?:string)=>{},authorizePaymentSession:async(_id?:string)=>{calls.authorize++;return{id:"pay_a"};},capturePayment:async(_data?:unknown)=>{calls.capture++;return{id:"pay_a"};},updatePaymentSession:async(input:unknown)=>{calls.updates.push(input);return{id:"payses_a"};}};
   const container=createMedusaContainer();container.register({[Modules.LOCKING]:asValue({acquire:async()=>{},release:async()=>true}),b2b_core:asValue(core),[Modules.CUSTOMER]:asValue({retrieveCustomer:async(id:string)=>({id})}),[Modules.CART]:asValue({updateCarts:async(_id:string,input:{metadata:Record<string,unknown>})=>Object.assign(cart,input)}),[ContainerRegistrationKeys.QUERY]:asValue({graph:async({entity,filters}:any)=>({data:entity==="order_cart"?(filters.order_id||state.existingOrder?[{cart_id:"cart_a",order_id:"order_a"}]:[]):entity==="cart"?[cart]:entity==="payment_collection"?[{id:"pc_a",cart:{id:cart.id,region_id:"reg_a"}}]:entity==="payment_session"?[{id:"payses_a",provider_id:"pp_mock",payment_collection_id:"pc_a",context:{manta_checkout_attempt_id:attempts[0]?.id}}]:entity==="payment"?[{id:"pay_a",payment_session_id:"payses_a"}]:entity==="region"?[{id:"reg_a",payment_providers:[{id:"pp_mock"}]}]:[]})}),[ContainerRegistrationKeys.REMOTE_QUERY]:asValue(async({entryPoint}:any)=>entryPoint==="payment_collection"?[{id:"pc_a",amount:100,currency_code:"eur",payment_sessions:[]}]:entryPoint==="customer"?[{id:"employee_a",email:"buyer@example.test",addresses:[],account_holders:[{id:"holder_a",provider_id:"pp_mock"}]}]:[]),[Modules.PAYMENT]:asValue(payment),logger:asValue({info(){},warn(){},error(){},debug(){}})});
   const native=()=>createPaymentSessionsWorkflow(container).run({input:{payment_collection_id:"pc_a",provider_id:"pp_mock",customer_id:"employee_a"}});
   const install=async()=>bootstrapCompanyPaymentAuthorization(container);
@@ -76,6 +76,27 @@ test("unauthorized Employee prepare refuses before receipt and provider",async()
 });
 test("amount mismatch refuses before provider even with prepared receipt",async()=>{
   const f=fixture();f.state.allowed=true;f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await f.install();await assert.rejects(()=>withCheckoutActor(checked,f.container,()=>f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:999,currency_code:"eur"})));assert.equal(f.calls.psp.length,0);
+});
+test("native numeric projection is replaced with the verified raw Cart amount before provider",async()=>{
+  for(const amount of ["0.12345678901234567891","123456789012345678.91"]){
+    const f=fixture();f.state.allowed=true;f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;
+    const raw={value:amount,precision:20};const projected=new BigNumber(amount).numeric;
+    f.cart.raw_total=raw;f.cart.total=projected;Object.assign(f.cart.payment_collection,{amount:projected,raw_amount:raw});
+    f.serverAttempt.snapshot=paymentCandidate(f.cart);f.serverAttempt.snapshot_fingerprint=paymentFingerprint(f.serverAttempt.snapshot);
+    await f.install();await withCheckoutActor(checked,f.container,()=>f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:projected,currency_code:"eur"}));
+    const forwarded=(f.calls.psp[0] as {input:{amount:unknown}}).input.amount;assert.equal(typeof forwarded,"object");assert(MathBN.eq(forwarded as number,raw));
+    await f.payment.updatePaymentSession({id:"payses_a",amount:projected,currency_code:"eur",data:{client:{next_action:"verified"}}});
+    assert(MathBN.eq((f.calls.updates[0] as {amount:number}).amount,raw));assert.equal(f.calls.prepare,0);assert.equal(f.calls.psp.length,1);
+  }
+});
+test("canonical adapter refuses a real collection mismatch, foreign currency and forged amount",async()=>{
+  for(const change of ["collection","currency","amount"]){
+    const f=fixture();f.state.allowed=true;f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;
+    if(change==="collection")f.cart.payment_collection.raw_amount={value:"99",precision:20};
+    f.serverAttempt.snapshot=paymentCandidate(f.cart);f.serverAttempt.snapshot_fingerprint=paymentFingerprint(f.serverAttempt.snapshot);
+    await f.install();await assert.rejects(()=>withCheckoutActor(checked,f.container,()=>f.payment.createPaymentSession("pc_a",{provider_id:"pp_mock",amount:change==="amount"?999:100,currency_code:change==="currency"?"usd":"eur"})));
+    assert.equal(f.calls.psp.length,0);assert.equal(f.serverAttempt.state,"prepared");assert.equal(f.calls.compensate,0);
+  }
 });
 test("transport ambiguity retains reservation and prevents another provider invocation",async()=>{
   const f=fixture();f.state.allowed=true;f.state.failProvider=true;f.serverAttempt.state="prepared";f.serverAttempt.payment_session_id=null;await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,1);

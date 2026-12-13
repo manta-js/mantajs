@@ -13,6 +13,20 @@ const installed = new WeakSet<object>();
 const installedMarker=Symbol.for("@mantajs/core/company-payment-guard/v1");
 const providerClaim=Symbol("server-payment-provider-claim");
 type ClaimedInput={ [providerClaim]?:string };
+/** Medusa's session workflows pass amount's Number projection. It is only an
+ * adapter hint: current native Cart/collection raw amounts remain authoritative. */
+function canonicalPaymentAmount(cart:Record<string,unknown>,collectionId:string,inputAmount:unknown){
+  const collection=record(cart.payment_collection);
+  const amount=cart.raw_total;
+  if(collection.id!==collectionId || collection.currency_code!==cart.currency_code ||
+      amount===undefined || collection.raw_amount===undefined ||
+      !MathBN.eq(collection.raw_amount as number,amount as number))
+    paymentConflict("Native collection amount or currency does not match the authorized cart");
+  const nativeProjection=typeof inputAmount==="number" && typeof collection.amount==="number" && Object.is(inputAmount,collection.amount);
+  if(!nativeProjection && !MathBN.eq(inputAmount as number,amount as number))
+    paymentConflict("Provider amount or currency does not match the authorized cart");
+  return amount;
+}
 async function collectionCart(scope:MedusaContainer,collectionId:string) {
   const {data}=await scope.resolve<Graph>(ContainerRegistrationKeys.QUERY).graph({entity:"payment_collection",fields:["id","cart.id"],filters:{id:collectionId}});
   const cartId=record(data[0]?.cart).id;
@@ -117,10 +131,11 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
     catch { return reconcilePaymentAttempt(scope,attempt,"Current placement policy changed before provider creation; authorization retained"); }
     const input=record(args[1]);
     if(attempt.provider_id!==input.provider_id || attempt.payment_collection_id!==collectionId)paymentConflict("Provider does not match the prepared authorization");
-    if(!MathBN.eq(input.amount as number,linked.cart.raw_total??linked.cart.total) || input.currency_code!==linked.cart.currency_code)paymentConflict("Provider amount or currency does not match the authorized cart");
+    if(input.currency_code!==linked.cart.currency_code)paymentConflict("Provider amount or currency does not match the authorized cart");
+    const amount=canonicalPaymentAmount(linked.cart,collectionId,input.amount);
     await assertCompanyPaymentSelection(scope,linked.cart,attempt.provider_id);
     if(!await core(scope).claimCheckoutAttemptForProvider(attempt.id))paymentConflict("Provider invocation already claimed; reconcile its outcome");
-    return [collectionId,{...input,[providerClaim]:attempt.id,context:{...record(input.context),[PAYMENT_ATTEMPT_CONTEXT]:attempt.id,idempotency_key:attempt.idempotency_key}},...args.slice(2)];
+    return [collectionId,{...input,amount,[providerClaim]:attempt.id,context:{...record(input.context),[PAYMENT_ATTEMPT_CONTEXT]:attempt.id,idempotency_key:attempt.idempotency_key}},...args.slice(2)];
   },async(result,args)=>{
     const attemptId=(args[1] as ClaimedInput|undefined)?.[providerClaim];
     if(typeof attemptId!=="string")return;
@@ -140,9 +155,13 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
     const data=record(args[0]);if(typeof data.id!=="string")return args;
     const attempt=await checkedSession(scope,data.id);if(!attempt)return args;
     const cart=await getCart(scope,attempt.cart_id);
-    if((data.amount!==undefined && !MathBN.eq(data.amount as number,cart.raw_total??cart.total)) || (data.currency_code!==undefined && data.currency_code!==cart.currency_code))
+    if(data.currency_code!==undefined && data.currency_code!==cart.currency_code)
       return reconcilePaymentAttempt(scope,attempt,"A native payment update changed the authorized amount or currency");
-    return args;
+    if(data.amount===undefined)return args;
+    let amount:unknown;
+    try { amount=canonicalPaymentAmount(cart,attempt.payment_collection_id!,data.amount); }
+    catch { return reconcilePaymentAttempt(scope,attempt,"A native payment update changed the authorized amount or currency"); }
+    return [{...data,amount},...args.slice(1)];
   });
   wrap("deletePaymentSession",async args=>{
     const attempt=typeof args[0]==="string"?await checkedSession(scope,args[0]):undefined;
