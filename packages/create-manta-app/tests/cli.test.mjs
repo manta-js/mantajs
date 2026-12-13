@@ -161,7 +161,7 @@ test('selects the candidate dependency lock, renames it and uses npm ci',async()
   const {cwd,template}=await fixture();const env=await processes(cwd);const archives=path.join(cwd,'archives');await mkdir(archives);
   for(const name of Object.entries(versions).map(([name,version])=>`mantajs-${name}-${version}.tgz`))await writeFile(path.join(archives,name),'fixture');
   await mkdir(path.join(template,'locks'));
-  const dependencies={'@mantajs/core':'file:../../vendor/mantajs-core-1.2.0.tgz','@mantajs/dashboard':'file:../../vendor/mantajs-dashboard-1.0.5.tgz'};
+  const dependencies={'@mantajs/core':'file:../../vendor/mantajs-core-1.2.0.tgz','@mantajs/dashboard':'file:../../vendor/mantajs-dashboard-1.0.6.tgz'};
   await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({name:'original',lockfileVersion:3,packages:{'':{name:'original'},'apps/backend':{dependencies},...Object.fromEntries(['core','dashboard'].map(name=>[`node_modules/@mantajs/${name}`,{integrity:'sha512-'+createHash('sha512').update('fixture').digest('base64')}]))}}));
   const r=cli(cwd,['shop','--composition','core','--template-dir',template,'--packages-dir',archives,'--skip-db','--yes'],env);
   assert.equal(r.status,0,r.stderr);
@@ -275,7 +275,7 @@ test('missing extension archive is actionable and stops before database or desti
 })
 test('mismatched qualified lock is rejected before creating a local database',async()=>{
  const {cwd,template}=await fixture();const env=await failingGitAfterDatabase(cwd);const archives=path.join(cwd,'archives');await mkdir(archives);
- for(const name of ['mantajs-core-1.2.0.tgz','mantajs-dashboard-1.0.5.tgz'])await writeFile(path.join(archives,name),'fixture');
+ for(const name of ['mantajs-core-1.2.0.tgz','mantajs-dashboard-1.0.6.tgz'])await writeFile(path.join(archives,name),'fixture');
  await mkdir(path.join(template,'locks'));await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({packages:{'apps/backend':{dependencies:{}}}}));
  const result=cli(cwd,['shop','--database','local','--composition','core','--packages-dir',archives,'--template-dir',template,'--yes'],env);
  assert.notEqual(result.status,0);assert.match(result.stderr,/lock does not match/);assert.equal(existsSync(env.TRACE),false);assert.equal(existsSync(path.join(cwd,'shop')),false);

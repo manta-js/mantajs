@@ -36,7 +36,7 @@ Usage: create-manta-app [project-name] [options]
   --help / --version
 
 Use DATABASE_URL with --database external; PGPASSWORD for local authentication.
-Manta Core 1.2.0 / Dashboard 1.0.5 and the selected extensions are checked before project/database creation.
+Manta Core 1.2.0 / Dashboard 1.0.6 and the selected extensions are checked before project/database creation.
 Use --packages-dir for exact local package archives.
 Matching archive locks are preserved; otherwise npm resolves dependencies and creates a lock.
 The creator requires Node >=22.23.4, npm and Git >=2.28.
