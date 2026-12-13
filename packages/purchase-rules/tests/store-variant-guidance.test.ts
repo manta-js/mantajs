@@ -6,7 +6,7 @@ function fixture(query:Record<string,unknown>) {
  const versions=[{rule_key:"m",name:"M lot",kind:"quantity",product_id:"prod_a",variant_id:"variant_m",currency_code:null,audience:"all_b2b",audience_ids:{ids:[]},value:"2",version:1},{rule_key:"l",name:"L lot",kind:"quantity",product_id:"prod_a",variant_id:"variant_l",currency_code:null,audience:"all_b2b",audience_ids:{ids:[]},value:"32",version:2}];
  const scope={resolve:(name:string)=>{
   if(name==="customer")return{retrieveCustomer:async()=>({id:"buyer"})};
-  if(name==="b2b_core")return{retrieveCompany:async()=>({id:"company",status:"active"}),listBuyers:async()=>[{customer_id:"buyer",active:true}],getCompanyGroupIds:async()=>{calls.context++;return[];}};
+  if(name==="b2b_core")return{retrieveCompany:async()=>({id:"company",status:"active"}),listBuyers:async()=>[{company_id:"company",customer_id:"buyer",active:true}],getCompanyGroupIds:async()=>{calls.context++;return[];}};
   if(name==="query")return{graph:async({filters}:any)=>{calls.graph++;const ids=Array.isArray(filters.id)?filters.id:[filters.id];return{data:ids.filter((id:string)=>id!=="missing").map((id:string)=>({id,product_id:id==="wrong_variant"?"prod_other":"prod_a"}))};}};
   if(name==="purchase_rules")return{listPurchaseRulesSettings:async()=>[],listCurrentRules:async()=>{calls.rules++;return versions;}};
   throw new Error(name);
@@ -23,9 +23,9 @@ test("batch returns independent lots in one native query/context/rule read, no f
  assert.deepEqual(f.calls,{graph:1,context:1,rules:1});
 });
 test("batch rejects another product, unknown variants, malformed IDs and more than 100 IDs",async()=>{
- for(const ids of [["wrong_variant"],["missing"],["bad/id"],Array.from({length:101},(_,i)=>`variant_${i}`),[]])
-  await assert.rejects(()=>fixture({product_id:"prod_a",variant_ids:ids}).run());
- await assert.rejects(()=>fixture({product_id:"prod_a",variant_id:"variant_m",variant_ids:["variant_l"]}).run());
+ for(const [ids,error] of [ [["wrong_variant"],/does not belong/], [["missing"],/not found/], [["bad/id"],/valid variant_ids/], [Array.from({length:101},(_,i)=>`variant_${i}`),/valid variant_ids/], [[],/valid variant_ids/] ] as const)
+  await assert.rejects(()=>fixture({product_id:"prod_a",variant_ids:ids}).run(),error);
+ await assert.rejects(()=>fixture({product_id:"prod_a",variant_id:"variant_m",variant_ids:["variant_l"]}).run(),/valid variant_ids/);
 });
 test("single variant compatibility response stays available",async()=>{
  const response=await fixture({product_id:"prod_a",variant_id:"variant_l"}).run();
