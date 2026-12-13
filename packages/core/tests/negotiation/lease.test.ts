@@ -11,7 +11,7 @@ import { fakePg } from "./fake-pg.ts";
 const scope = (pg = fakePg(), rows: any[] = []) => ({
   pg,
   resolve: (key: string) => {
-    if (key === "__pg_connection__") return pg;
+    if ((key === "__pg_connection__" || key === "b2b_proposition_financial_connection")) return pg;
     if (key === "b2b_proposition_management")
       return { listPropositions: async () => rows };
     throw new Error(`unexpected resolve ${key}`);
@@ -102,4 +102,15 @@ test("a failed lease commit after the job keeps the job's result", async () => {
   s.pg.failCommit = true;
   assert.equal(await withPropositionLease(s as any, "bprop_1", async () => "done"), "done");
   assert.equal(s.pg.held(KEY), false);
+});
+
+test("nested distinct resource keys reuse the same transaction until the outer lease ends", async () => {
+ const s = scope();
+ await withPropositionLease(s as any, "draft:order", async () => {
+  await withPropositionLease(s as any, "proposition", async () => {
+   await assertPropositionLease("draft:order"); await assertPropositionLease("proposition"); assert.equal(s.pg.transactions, 1);
+  });
+  assert.equal(holdsPropositionLease("proposition"), false); assert.equal(s.pg.held("b2b-proposition-financial:proposition"), true);
+ });
+ assert.equal(s.pg.held("b2b-proposition-financial:proposition"), false); assert.equal(s.pg.held("b2b-proposition-financial:draft:order"), false);
 });

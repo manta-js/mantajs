@@ -2,7 +2,7 @@ import { installDraftPaymentGuard } from "./lib/draft-payment-guard";
 import type { LoaderOptions } from "@medusajs/framework/types";
 import { MedusaError } from "@medusajs/framework/utils";
 import { registerDraftOperationPolicy } from "../lib/draft-operation-policy";
-import { withPropositionLease } from "./lib/lease";
+import { withPropositionLease, initializePropositionLeaseConnection } from "./lib/lease";
 import { service } from "./lib/context";
 import { assertPropositionTransferComplete } from "./lib/cart-transfer";
 /** Recheck under the same adoption lease as launch. A native request which passed
@@ -10,6 +10,7 @@ import { assertPropositionTransferComplete } from "./lib/cart-transfer";
 export default function draftPolicy({
   container,
 }: Pick<LoaderOptions, "container">) {
+  if (container.hasRegistration("b2b_proposition_management")) initializePropositionLeaseConnection(container);
   installDraftPaymentGuard(container);
   registerDraftOperationPolicy(container, {
     id: "proposition-management",

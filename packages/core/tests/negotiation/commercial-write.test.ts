@@ -47,7 +47,7 @@ const scope = (rows: any[] | Error, pg = fakePg()) => ({
           return rows;
         },
       };
-    if (key === "__pg_connection__") return pg;
+    if ((key === "__pg_connection__" || key === "b2b_proposition_financial_connection")) return pg;
     throw new Error(`unexpected resolve ${key}`);
   },
   hasRegistration: () => false,

@@ -67,7 +67,7 @@ test("Core-only acceptance replay returns native order without a payment selecti
     published_snapshot: { total: 100, currency_code: "eur", items: [] },
   };
   const modules: any = {
-    __pg_connection__: fakePg(),
+    __pg_connection__: fakePg(), b2b_proposition_financial_connection: fakePg(),
     customer: { retrieveCustomer: async () => ({ id: "buyer_1" }) },
     b2b_core: {
       retrieveCompany: async () => ({ id: "company_1", status: "active" }),

@@ -53,7 +53,7 @@ function fixture(origin = "customer", status = "published") {
     },
   };
   const modules: any = {
-    __pg_connection__: fakePg(),
+    __pg_connection__: fakePg(), b2b_proposition_financial_connection: fakePg(),
     locking: { execute: async (_key: string, job: any) => job() },
     customer: { retrieveCustomer: async (id: string) => ({ id }) },
     b2b_core: {

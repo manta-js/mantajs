@@ -12,7 +12,7 @@ function fixture(origin: "customer" | "merchant") {
  const effects: string[] = []; const acceptances: any[] = [];
  const buyer = { id: "buyer_employee", company_id: "company", customer_id: "employee", role: "employee", active: true };
  const modules: Record<string, any> = {
-  __pg_connection__: fakePg(), locking: { execute: async (_key: string, callback: () => Promise<unknown>) => callback() },
+  __pg_connection__: fakePg(), b2b_proposition_financial_connection: fakePg(), locking: { execute: async (_key: string, callback: () => Promise<unknown>) => callback() },
   customer: { retrieveCustomer: async (id: string) => ({ id }) },
   b2b_core: { retrieveCompany: async () => ({ id: "company", status: "active", currency_code: "eur" }), listBuyers: async () => [buyer], listOrderContexts: async () => [{ id: "context", order_id: native.id, company_id: "company" }] },
   b2b_proposition_management: { negotiationFeatures: new Set(["quotation", "sales-proposals"]), retrieveProposition: async () => proposition, listPropositions: async () => [proposition], listQuoteMessages: async () => [], listPropositionAcceptances: async () => acceptances, listPropositionPlacementAttempts: async () => [], recordPropositionAcceptance: async (input: any) => { if (!acceptances.length) acceptances.push({ id: "accepted", ...structuredClone(input), accepted_at: "2026-12-13T04:00:00Z" }); return acceptances[0]; } },
