@@ -48,9 +48,11 @@ test("another order and a merely prepared checkout cannot be refunded", async ()
 test("cancellation rollback is exact, idempotent and retry uses a new cancellation generation", async () => {
   const f = fixture(); const input = { checkout_id: "checkout_1", order_id: "order_1" };
   const old = await cancelCompletedCheckoutFlow(f.port, input);
+  assert.ok(old, "The completed own checkout must return its cancellation receipt");
   await compensateCancelledCheckoutFlow(f.port, old); await compensateCancelledCheckoutFlow(f.port, old);
   assert.equal(f.balance(), 20);
   const next = await cancelCompletedCheckoutFlow(f.port, input);
+  assert.ok(next, "Retrying this completed own checkout must return a new cancellation receipt");
   assert.notEqual(next.ledger_receipt_id, old.ledger_receipt_id); assert.equal(f.balance(), 120);
   await compensateCancelledCheckoutFlow(f.port, old); assert.equal(f.balance(), 120);
 });
