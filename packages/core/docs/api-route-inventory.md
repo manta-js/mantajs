@@ -160,6 +160,7 @@ This inventory lists the route files shipped by Core, including exported aliases
 | POST | `/store/b2b/companies/:company_id/carts/:cart_id/customer` |
 | DELETE, POST | `/store/b2b/companies/:company_id/carts/:cart_id/line-items/:line_id` |
 | POST | `/store/b2b/companies/:company_id/carts/:cart_id/line-items` |
+| POST | `/store/b2b/companies/:company_id/carts/:cart_id/line-item-intents` |
 | POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-collections/:payment_collection_id/payment-sessions/:session_id` |
 | POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-collections` |
 | POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-sessions/:session_id` |

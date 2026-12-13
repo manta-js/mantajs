@@ -115,3 +115,4 @@ export {
   createCompanyBuyerWorkflow,
   type CreateCompanyBuyerInput,
 } from "./create-company-buyer";
+export { companyCartLineItemIntentWorkflow, companyCartLineItemIntentWorkflowId } from "./company-cart-line-item-intents";

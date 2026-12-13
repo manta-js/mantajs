@@ -1,6 +1,7 @@
 import {
   configureStoreSearch,
   defineMiddlewares,
+  authenticate,
 } from "@medusajs/framework/http"
 import { enforceCommercePolicy } from "./middlewares/commerce-policy"
 
@@ -8,6 +9,11 @@ import { enforceCommercePolicy } from "./middlewares/commerce-policy"
 // the route narrows it to published products in the key's sales channels.
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/store/carts/:id/line-item-intents",
+      method: ["POST"],
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true })],
+    },
     {
       // A global string prefix is registered before Core's deeper middleware.
       // Root RegExp matchers are sorted later, after terminal native handlers.

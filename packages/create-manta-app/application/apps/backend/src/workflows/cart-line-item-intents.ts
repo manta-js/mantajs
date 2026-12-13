@@ -1,0 +1,12 @@
+import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk"
+import { addToCartWorkflow } from "@medusajs/medusa/core-flows"
+import type { CartLineItemIntentInput } from "../lib/cart-line-item-intents"
+
+export const nativeCartLineItemIntentWorkflowId = "manta-native-cart-line-item-intent-v1"
+export const nativeCartLineItemIntentWorkflow = createWorkflow(
+  { name: nativeCartLineItemIntentWorkflowId, store: true, idempotent: true, retentionTime: 86400 },
+  (input: CartLineItemIntentInput) => {
+    addToCartWorkflow.runAsStep({ input: transform(input, value => ({ cart_id: value.cart_id, items: value.items })) })
+    return new WorkflowResponse({ cart_id: input.cart_id })
+  }
+)

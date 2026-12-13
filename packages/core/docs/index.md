@@ -27,6 +27,8 @@ Read [what Core provides and when to adopt it](adoption.md), then [the domain an
 
 ## Build and operate: precise contracts
 
+- [Confirm a Cart addition once](cart-line-item-intents.md) · [Guide français](guides/fr/cart-line-item-intents.md)
+
 - **Access:** [admission and identity linking](admission.md), [security](security.md), [HTTP routes](api-route-inventory.md).
 - **Commerce:** [data model](data.md), [segmentation](segmentation.md), [native contracts](native-api.md), [API](api.md), [use cases](use-cases.md).
 - **Integration:** [entry-point map](integration-recipes.md), [extensions](extensions.md), [negotiation engine and its optional business plugins](negotiation/index.md).

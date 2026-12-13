@@ -13,6 +13,8 @@ Functional documentation for the unreleased 1.2.0 candidate, targeting Medusa 2.
 - [Admission and identity technical contract](docs/admission.md)
 - [Data model](docs/data.md)
 - [HTTP API](docs/api.md)
+- [Durable Cart line-item intentions](docs/cart-line-item-intents.md)
+- [Confirmer un ajout au panier](docs/guides/fr/cart-line-item-intents.md)
 - [Route inventory](docs/api-route-inventory.md)
 - [Security](docs/security.md)
 - [Operations](docs/operations.md)
