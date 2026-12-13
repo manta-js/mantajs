@@ -7,7 +7,7 @@ import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
 import { guardCompanyCartMutation } from "../src/lib/cart-hold";
 import { createCompanyCartPaymentWorkflow } from "../src/workflows/company-cart-mutations";
 import { isCompensatedCheckoutPreparation } from "../src/extensions/registry";
-import { B2BExtensionRegistry } from "../src/extensions";
+import { B2BExtensionRegistry, type B2BCheckoutReceipts } from "../src/extensions";
 import { withCheckoutActor } from "../src/lib/checkout-actor";
 import { paymentCandidate,paymentFingerprint,capturePaymentReview,assertPaymentReview } from "../src/lib/company-payment-snapshot";
 import { validateNativeCheckoutPurchase } from "../src/lib/extension-runtime";
@@ -31,8 +31,8 @@ function fixture(company=true) {
     bindCheckoutAttemptOrder:async(id:string,orderId:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.order_id && a.order_id!==orderId)return false;a.order_id=orderId;a.state="completing";return true;},
     createOrderPlacements:async()=>({id:"placement_a"}),
     claimCheckoutAttemptPreparation:async(id:string,previous:string,token:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="preparing"||a.preparation_token!==previous)return false;a.preparation_token=token;return true;},
-    finishCheckoutAttemptPreparation:async(id:string,token:string,receipts:Record<string,unknown>)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="preparing"||a.preparation_token!==token)return false;a.receipts=receipts;a.state="prepared";return true;},
-    cancelCheckoutAttemptPreparation:async(id:string,token:string,_reason:string,receipts:Record<string,unknown>)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="preparing"||a.preparation_token!==token)return false;a.receipts=receipts;a.state="reconciliation_required";return true;},
+    finishCheckoutAttemptPreparation:async(id:string,token:string,receipts:B2BCheckoutReceipts)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="preparing"||a.preparation_token!==token)return false;a.receipts=receipts;a.state="prepared";return true;},
+    cancelCheckoutAttemptPreparation:async(id:string,token:string,_reason:string,receipts:B2BCheckoutReceipts)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="preparing"||a.preparation_token!==token)return false;a.receipts=receipts;a.state="reconciliation_required";return true;},
     completeCheckoutAttemptCancellation:async(id:string,token:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="reconciliation_required"||a.preparation_token!==token||a.payment_session_id||a.order_id||a.provider_attempted_at)return false;a.state="canceled";return true;},
     claimCheckoutAttemptForProvider:async(id:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="prepared")return false;a.state="provider_pending";a.provider_attempted_at=new Date();return true;},
     bindCheckoutAttemptSession:async(id:string,sessionId:string)=>{const a=attempts.find(row=>row.id===id)!;if(!["provider_pending","session_bound"].includes(a.state))return false;a.payment_session_id=sessionId;a.state="session_bound";return true;},
