@@ -11,7 +11,7 @@ import { guardCartLineItemIntentRunner } from "./middlewares/cart-line-item-inte
 export default defineMiddlewares({
   routes: [
     {
-      matcher: "/admin/workflows-executions",
+      matcher: /^\/admin\/workflows-executions\/[^/]+\/(?:run|steps\/(?:success|failure))\/?$/i,
       method: ["POST"],
       middlewares: [guardCartLineItemIntentRunner],
     },
