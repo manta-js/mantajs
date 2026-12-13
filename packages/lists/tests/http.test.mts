@@ -305,7 +305,7 @@ test("merchant table filters publication and searches before native pagination a
   f.req.query = { limit: "20", offset: "20", scope: "template", published: "true", order: "title" };
   let response = (await f.invoke(adminGet)).body as { lists: { title: string }[]; count: number };
   assert.equal(response.count, 26);
-  assert.deepEqual(response.lists.map(list => list.title), ["Bulk 20", "Bulk 21", "Bulk 22", "Bulk 23", "Bulk 24", "Template"]);
+  assert.deepEqual(response.lists.map(list => list.title), ["Bulk 20", "Bulk 21", "Bulk 22", "Bulk 23", "Bulk 24", "Published"]);
   f.req.query = { q: "Bulk 0", scope: "template", published: "true" };
   response = (await f.invoke(adminGet)).body as typeof response;
   assert.equal(response.count, 10);

@@ -323,7 +323,7 @@ export const adminGet = adminBoundary(async (req, res) => {
   const enriched = rows.map(list => {
     const customer = customers.find((customer: { id: string }) => customer.id === list.customer_id);
     const company = companies.find(company => company.id === list.company_id);
-    return { ...list, owner_label: company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") || customer.email : null) || list.company_id || list.customer_id || "Merchant" };
+    return { ...list, owner_label: company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") : null) || null };
   });
   return res.json({ lists: enriched, count, limit, offset });
 });
@@ -350,7 +350,7 @@ export const adminDetailGet = adminBoundary(async (req, res) => {
   const variantIds = list.items.map(item => item.variant_id);
   const [company] = list.company_id ? await core(req.scope).listCompanies({ id: list.company_id }) : [];
   const [customer] = list.customer_id ? await req.scope.resolve(Modules.CUSTOMER).listCustomers({ id: list.customer_id }) : [];
-  const ownerLabel = company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") || customer.email : null) || list.company_id || list.customer_id || "Merchant";
+  const ownerLabel = company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") : null) || null;
   const variants = variantIds.length ? (await req.scope.resolve("query").graph({
     entity: "variant", filters: { id: variantIds },
     fields: ["id", "title", "sku", "product.id", "product.title", "product.thumbnail"],
