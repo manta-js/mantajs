@@ -114,7 +114,7 @@ export default async function({container}:any){
     payment.createPaymentSession=async function(collectionId:string,input:any,...context:any[]){
       if(input.provider_id==="pp_bank-transfer_qa"){
         const [preflight]=await svc.listCheckoutAttempts({cart_id:selectedCart.id});assert.equal(preflight.state,"prepared");assert(preflight.receipts["bank-transfer"]);
-        const [bankPreflight]=await bankService(container).listBankTransferCheckouts({request_key:`bank-transfer:${preflight.idempotency_key}`});assert.equal(bankPreflight.status,"prepared");assert.equal(bankPreflight.payment_selection.payment_collection_id,collectionId);assert.equal(bankPreflight.payment_selection.provider_id,"pp_bank-transfer_qa");
+        const [bankPreflight]=await bankService(container).listBankTransferCheckouts({request_key:`bank-transfer:${preflight.idempotency_key}`});assert.equal(bankPreflight.status,"prepared");assert(bankPreflight.payment_selection);assert.equal(bankPreflight.payment_selection.payment_collection_id,collectionId);assert.equal(bankPreflight.payment_selection.provider_id,"pp_bank-transfer_qa");
         assert.equal(Number((await db.raw("select count(*) as count from payment_session where payment_collection_id = ?",[collectionId])).rows[0].count),0);bankPreparedBeforeProvider++;
       }
       return originalCreate.call(this,collectionId,input,...context);
