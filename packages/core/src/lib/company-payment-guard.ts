@@ -148,7 +148,7 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
     if(typeof args[0]==="string" && await checkedSession(scope,args[0]))paymentConflict("Do not delete a potentially fundable Company session; reconcile the provider first");
     return args;
   });
-  Object.defineProperty(methods.createPaymentSession,installedMarker,{value:true,enumerable:false,configurable:false});
+  if(typeof methods.createPaymentSession==="function")Object.defineProperty(methods.createPaymentSession,installedMarker,{value:true,enumerable:false,configurable:false});
   Object.defineProperty(payment,installedMarker,{value:true,enumerable:false,configurable:false});
   installed.add(payment);
 }
