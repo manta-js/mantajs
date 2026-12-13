@@ -3,7 +3,7 @@ import { acceptProposition } from "../lib/commercial-acceptance";
 import { prepareNegotiatedDraftPlacement, liveDraftAttempt, storedDraftAttempt, advanceDraftAttempt, verifyDraftAttempt, commitDraftPlacement, compensateDraftPlacement, reconcileDraftAttempt } from "../lib/draft-placement";
 import { nativeNegotiatedDraft } from "../lib/draft-purchase";
 import { assertNegotiationOrderPlacement } from "../lib/placement-role";
-import { prepareSalesOrder } from "../../sales-scope";
+import { prepareSalesOrder, commitSalesOrder } from "../../sales-scope";
 import { assertNegotiationOrigin } from "../lib/features";
 import {
   paymentCapability,
@@ -81,6 +81,7 @@ async function finishConfirmation(container: any, input: any) {
   )
     conflict("Company payment conditions changed during confirmation");
   const native = await order(container, p.draft_order_id);
+  if (native.is_draft_order !== false) conflict("Sales and commercial confirmation require the actual converted native Order");
   if (!placement && commercialSignature(native) !== input.signature)
     conflict(
       "The native order changed during confirmation. Reload the proposition.",
@@ -103,6 +104,9 @@ async function finishConfirmation(container: any, input: any) {
       revision: p.revision,
     },
   });
+  // The prepared responsibility snapshot survives replay; only a real Order with
+  // committed initial receipts can publish its Sales fact.
+  await commitSalesOrder(container, native.id);
   // Read before the confirmation write: nothing fallible follows it. An unreadable
   // schedule closes the follow-up instead of inventing a payment expectation.
   const payment_due = await getOrderSchedule(container, p.draft_order_id)
@@ -377,8 +381,8 @@ export async function confirmProposition(
     input = { ...input, attempt: placement.id, draft_placement_attempt_id: placement.id };
     if (placement.confirmation_input?.signature) input = { ...placement.confirmation_input, draft_placement_attempt_id: placement.id };
     else placement = await advanceDraftAttempt(scope, placement, { confirmation_input: { ...placement.confirmation_input, ...input } });
-    const native = await order(scope, proposition.draft_order_id);
-    await prepareSalesOrder(scope, proposition.draft_order_id, proposition.company_id, { ...native, proposition_id: proposition.id }, { type: "customer", id: input.customer_id }, { id: placement.id, replaceUncommitted: native.is_draft_order === true });
+    const native = await nativeNegotiatedDraft(scope, proposition.draft_order_id);
+    await prepareSalesOrder(scope, proposition.draft_order_id, proposition.company_id, { ...native, total: native.raw_total ?? native.total, proposition_id: proposition.id }, { type: "customer", id: input.customer_id }, { id: placement.id, replaceUncommitted: native.is_draft_order === true });
     await advanceDraftAttempt(scope, placement, { state: "converting" });
     return recoverConfirmation(
       scope,

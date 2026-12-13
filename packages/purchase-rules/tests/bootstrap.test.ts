@@ -1,3 +1,4 @@
+import { withCheckoutActor } from "@mantajs/core/lib/checkout-actor";
 import register from "../src/loaders/purchase-rules";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -30,7 +31,9 @@ test("native plugin workflow discovery activates Purchase Rules before any API r
         { company_id: company.id, customer_id: "buyer_a" },
       ],
       retrieveCompany: async () => company,
+      listBuyers: async () => [{ id: "membership", company_id: company.id, customer_id: "buyer_a", active: true, role: "admin" }],
     }),
+    customer: asValue({ retrieveCustomer: async () => ({ id: "buyer_a" }) }),
     purchase_rules: asValue({
       listPurchaseRuleVersions: async () => [],
       listCurrentRules: async () => [],
@@ -58,6 +61,7 @@ test("native plugin workflow discovery activates Purchase Rules before any API r
     () =>
       validatePurchase(container, {
         items: [],
+        actor: { type: "customer", id: "buyer_a" },
         operation: "cart.complete",
         commerce_type: "b2b",
         cart_id: cart.id,
@@ -66,7 +70,7 @@ test("native plugin workflow discovery activates Purchase Rules before any API r
     /Minimum merchandise amount is 999999.001/,
   );
   await assert.rejects(
-    () => validateNativeCheckoutPurchase(container, cart),
+    () => withCheckoutActor({ company_id: company.id, customer_id: "buyer_a", cart_id: cart.id }, container, () => validateNativeCheckoutPurchase(container, cart)),
     /Minimum merchandise amount is 999999.001/,
   );
   for (const [operation, commerce_type] of [
@@ -77,6 +81,7 @@ test("native plugin workflow discovery activates Purchase Rules before any API r
     await validatePurchase(container, {
       operation,
       commerce_type,
+      actor: { type: "user", id: "merchant" },
       company_id: company.id,
       items: [],
     } as any);

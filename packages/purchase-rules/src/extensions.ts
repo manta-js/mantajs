@@ -1,3 +1,5 @@
+import type { DraftPlacementExtension } from "@mantajs/core/negotiation";
+import { validateDraftPurchaseRules } from "./lib/draft-placement";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { purchaseRulesEnabled, setPurchaseRulesEnabled } from "./lib/settings";
 import type { B2BExtension } from "@mantajs/core/extensions";
@@ -10,8 +12,8 @@ export {
   effectiveQuantity,
 } from "./lib/lists-runtime";
 export { resolveRule } from "./lib/rule-lists";
-export function purchaseRulesExtension(): B2BExtension {
-  const extension: B2BExtension & {
+export function purchaseRulesExtension(): B2BExtension & DraftPlacementExtension {
+  const extension: B2BExtension & DraftPlacementExtension & {
     feature: {
       key: string;
       label: string;
@@ -30,6 +32,10 @@ export function purchaseRulesExtension(): B2BExtension {
       setEnabled: (enabled, { container }) =>
         setPurchaseRulesEnabled(enabled, container),
     },
+    validateDraftPlacement: (input, { container }) => validateDraftPurchaseRules(container, input),
+    prepareDraftPlacement: async (input, { container }) => { await validateDraftPurchaseRules(container, input); return undefined; },
+    completeDraftPlacement: async () => {},
+    compensateDraftPlacement: async () => {},
     validatePurchase: async (input, { container }) => {
       if (input.commerce_type !== "b2b") return;
       if (!(await purchaseRulesEnabled(container))) return;

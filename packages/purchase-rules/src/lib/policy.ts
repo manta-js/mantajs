@@ -9,7 +9,7 @@ export type MinimumEvaluationInput = {
   currency_code: string;
   merchandise_amount: unknown;
   company_id: string;
-  cart_id: string;
+  cart_id?: string;
   shop?: MinimumVersion;
   company?: MinimumVersion;
   cart?: MinimumVersion;
