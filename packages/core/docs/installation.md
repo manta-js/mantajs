@@ -1,4 +1,4 @@
-> Launch candidate 1.1.0: final archive/dependency/native/browser/registry reseal is pending. Historical 1.0.5 receipts do not qualify this version. Registry availability is unverified.
+> Launch candidate 1.2.0: final archive/dependency/native/browser/registry reseal is pending. Historical 1.0.5 receipts do not qualify this version. Registry availability is unverified.
 
 # Install Core 1.2.0
 

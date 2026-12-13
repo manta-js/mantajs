@@ -10,7 +10,7 @@ The Dashboard arranges the navigation around shared catalog pages, B2C and B2B. 
 
 ## B2B and B2C together
 
-Open Settings → Commerce and choose **B2C and B2B**. The menu shows the shared catalog and dedicated commerce sections. See separate order lists and the B2B company, buyer and group entries.
+Open Settings → B2B → Commerce type and choose **B2C and B2B**. The menu shows the shared catalog and dedicated commerce sections. See separate order lists and the B2B company, buyer and group entries.
 
 Screenshots on this page show the earlier Medusa 2.23.0 edition with synthetic data. They illustrate the journey and do not qualify the current archive.
 

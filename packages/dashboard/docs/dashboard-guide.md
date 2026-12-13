@@ -58,7 +58,7 @@ The B2B space needs the Manta Core plugin on the server. It reads and writes
 through the plugin's `/admin/b2b/*` routes. Without the plugin, the commerce
 settings answer 404 and the dashboard shows the native menu.
 
-**Commerce mode.** **Settings → Commerce** stores the mode on the server through
+**Commerce mode.** **Settings → B2B → Commerce type** stores the mode on the server through
 `/admin/b2b/settings/commerce`. The browser keeps no copy outside the query
 cache. Core applies `b2b_only` to the Store API immediately: public catalog and
 personal checkout close, while sign-in, registration and company admission remain

@@ -1,23 +1,23 @@
-> Local candidate: `@mantajs/dashboard@1.0.5`, not published. This checkout corrects stylesheet selection in native Admin builds. The [1.0.4 distribution identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json) and documentation release manifests identify the previously published runtime, not this candidate. No npm availability or new release qualification is implied.
+> Local candidate: `@mantajs/dashboard@1.0.6`, not published. This candidate groups B2B settings and optional Approvals navigation while preserving native permission guards and stylesheet selection. The [1.0.4 distribution identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json) and documentation release manifests identify the previously published runtime, not this candidate. No npm availability or new release qualification is implied.
 
-# Manta Dashboard 1.0.5 — local candidate
+# Manta Dashboard 1.0.6 — local candidate
 
 Optional MIT community fork of the Medusa Admin navigation, with shared catalog pages and separate B2C/B2B spaces. **Core owns the company pages, APIs and business rules.** Core also runs in the native Medusa Admin without this Dashboard.
 
-Version **1.0.5**, an unpublished local candidate based on the official Medusa **2.23.1** Dashboard sources.
+Version **1.0.6**, an unpublished local candidate based on the official Medusa **2.23.1** Dashboard sources.
 The prerequisite is a functioning, supported Medusa 2.23.1 application. Follow
 [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app)
 if you need to create one. Detailed native dependency versions and the qualified
 scope belong to the [compatibility reference](docs/compatibility.md).
 
-## Published installation reference (1.0.4)
+## Install the candidate after registry confirmation
 
-The commands below install the existing published1.0.4. Evaluation of the local1.0.5 candidate requires its identified local archive and matching qualification results; do not substitute the historical release manifest for that evidence.
+The command below targets this candidate version and requires separate registry confirmation. Local qualification uses its identified archive and matching receipts; the historical 1.0.4 distribution does not qualify 1.0.6.
 
 Keep the existing Medusa application configuration. Install the exact npm package version and retain its integrity in the application lockfile. The package needs no backend plugin registration or migration; install Core separately for Company APIs/pages.
 
 ```sh
-npm install @mantajs/dashboard@1.0.4
+npm install @mantajs/dashboard@1.0.6
 ```
 
 Wrap the existing `admin` options in `medusa-config.ts`:
@@ -37,10 +37,10 @@ The helper composes the host Vite callback, selects the fork and deduplicates sh
 
 ## Behavior and limits
 
-- Dashboard’s Settings → Commerce uses Core to store `mixed` or `b2b_only` on the server. Navigation visibility grants no permission.
+- Dashboard’s Settings → B2B → Commerce type uses Core to store `mixed` or `b2b_only` on the server. Navigation visibility grants no permission.
 - Native widgets, routes and settings use normal plugin discovery and share one React Query client.
 - Without Core, the Company settings endpoint is absent and the native menu remains available.
 - Native permission providers, route guards, SSO integration and audit pages are retained. The proprietary Enterprise backend modules still require a Medusa commercial agreement; this release does not qualify an Enterprise deployment profile.
 - `npx b2b-dashboard eject` copies the editable sources and notices into the consumer; it never overwrites an existing destination.
 
-Read [the reference](docs/index.md), [compatibility](docs/compatibility.md), [1.0.4 release notes](docs/release.md) and [ejection/extension guide](docs/dashboard-guide.md). Preserve [LICENSE](LICENSE), [NOTICE](NOTICE.md) and provenance in redistributions.
+Read [the reference](docs/index.md), [compatibility](docs/compatibility.md), [candidate release notes](docs/release.md) and [ejection/extension guide](docs/dashboard-guide.md). Preserve [LICENSE](LICENSE), [NOTICE](NOTICE.md) and provenance in redistributions.
