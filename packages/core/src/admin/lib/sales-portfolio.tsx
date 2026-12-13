@@ -17,7 +17,7 @@ export type SalesContext = {
   };
 };
 export const hasPortfolioList = (path: string) =>
-  /^\/admin\/b2b\/(companies|orders|buyers|draft-orders|quote-requests|sales-proposals)(?:\?|$)/.test(
+  /^\/admin\/b2b\/(companies|orders)(?:\?|$)/.test(
     path,
   );
 
