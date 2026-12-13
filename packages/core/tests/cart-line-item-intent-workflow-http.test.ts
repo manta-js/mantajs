@@ -49,3 +49,10 @@ test("backend SDK normalized matchers refuse before the native HTTP handler", as
     assert.equal(reached, 0);
   } finally { await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
 });
+
+for (const action of ["run", "steps/success", "steps/failure"])
+  test(`Core reserves the Saved List intent ${action} for its authenticated adapter`, () => {
+    let continued = false;
+    assert.throws(() => guardCoreWorkflowMutation({ method: "POST", originalUrl: `/admin/workflows-executions/manta-saved-list-cart-intent-v1/${action}` } as any, {} as any, () => { continued = true; }), (error: any) => error.type === "forbidden");
+    assert.equal(continued, false);
+  });
