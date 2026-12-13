@@ -5,6 +5,7 @@ import { MedusaApp, MedusaAppMigrateUp } from "@medusajs/framework/modules-sdk";
 import { createMedusaContainer } from "@medusajs/framework/utils";
 import { asValue } from "@medusajs/framework/awilix";
 import { Client } from "pg";
+import type ListsService from "../src/modules/lists/service";
 
 // Dedicated opt-in suite: caller provisions and destroys its own database.
 test("compiled native Lists module migrates, persists independent copies and rolls back a failing batch", async () => {
@@ -27,7 +28,7 @@ test("compiled native Lists module migrates, persists independent copies and rol
   await sql.connect();
   try {
     await app.onApplicationStart();
-    const lists = app.sharedContainer!.resolve("lists");
+    const lists = app.sharedContainer!.resolve<ListsService>("lists");
     const source = await lists.createSavedLists({ scope: "personal", customer_id: "cus_1", company_id: null, title: "Original", published: false });
     const item = await lists.createSavedListItems({ list_id: source.id, variant_id: "variant_1", quantity: 2 });
     const copy = await lists.copySavedList({ scope: "personal", customer_id: "cus_2", company_id: null, title: "Copy", published: false }, [{ variant_id: item.variant_id, quantity: item.quantity }]);

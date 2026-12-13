@@ -36,7 +36,10 @@ for (const reason of ["owner", "company", "channel", "completed", "metadata", "d
     });
     await assert.rejects(() => addPersonalListToCartWorkflow(container).run({
       input: { cart_id: cart.id, customer_id: "cus_1", sales_channel_ids: ["sc_1"], items: [{ variant_id: "v_1", quantity: 1 }] },
-    }), reason === "deleted-customer" ? /Customer removed/ : /active personal cart/);
+    }), (error: unknown) => {
+      const message = (error as { message?: string }).message ?? "";
+      return (reason === "deleted-customer" ? /Customer removed/ : /active personal cart/).test(message);
+    });
     assert.equal(events[0], "lock");
     assert.equal(events.at(-1), "release", "native compensation releases the lock on authorization failure");
   });
