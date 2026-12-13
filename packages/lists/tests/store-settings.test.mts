@@ -8,10 +8,9 @@ import express from "express";
 import { resolve } from "node:path";
 import { B2BExtensionRegistry } from "@mantajs/core/extensions";
 import { guardStoreCommerceMode } from "@mantajs/core/lib/store-access";
-import middleware from "../src/api/middlewares";
 import { listsExtension } from "../src/extensions";
 
-async function requestCapabilities(key?: string, revoked = false) {
+async function requestCapabilities(key?: string, revoked = false, path = "/store/lists-settings") {
   const settings = { id: "lists_settings", enabled: false, personal_enabled: true, company_enabled: false, templates_enabled: true, created_at: "private-timestamp", metadata: { private: true } };
   const config = configManager.loadConfig({ baseDir: resolve(import.meta.dirname, ".."), projectConfig: { projectConfig: { http: { storeCors: "", adminCors: "", authCors: "", jwtSecret: "fixture", cookieSecret: "fixture" } } }, throwOnValidationError: false });
   const scope = createMedusaContainer();
@@ -30,7 +29,7 @@ async function requestCapabilities(key?: string, revoked = false) {
   await new Promise<void>(resolve => server.once("listening", resolve));
   const address = server.address(); assert.ok(address && typeof address !== "string");
   try {
-    const response = await fetch(`http://127.0.0.1:${address.port}/store/lists-settings`, { headers: key ? { "x-publishable-api-key": key } : {} });
+    const response = await fetch(`http://127.0.0.1:${address.port}${path}`, { headers: key ? { "x-publishable-api-key": key } : {} });
     return { status: response.status, cache: response.headers.get("cache-control"), body: await response.json() };
   } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
 }
@@ -43,13 +42,10 @@ test("anonymous publishable-key capability GET exposes exactly four shop toggles
 test("native Store router rejects absent, unknown and revoked publishable keys", async () => {
   for (const [key, revoked] of [[undefined, false], ["pk_unknown", false], ["pk_valid", true]] as const) { const response = await requestCapabilities(key, revoked); assert.ok(response.status >= 400 && response.status < 500); assert.equal(Object.hasOwn(response.body as object, "settings"), false); }
 });
-test("capability middleware does not broaden authenticated personal list paths", () => {
-  const routes = middleware.routes ?? [];
-  // The actual ApiLoader above supplies native publishable-key validation for
-  // every Store route; this plugin adds no Customer authentication to bootstrap.
-  assert.ok(routes.some(route => route.matcher === "/store/lists"));
-  assert.ok(routes.some(route => route.matcher === "/store/lists/*"));
-  assert.ok(!routes.some(route => route.matcher === "/store/lists*"));
+test("the public capability route does not make personal list data public", async () => {
+  const response = await requestCapabilities("pk_valid", false, "/store/lists?context=personal");
+  assert.ok(response.status >= 400 && response.status < 500);
+  assert.equal(Object.hasOwn(response.body as object, "lists"), false);
 });
 test("registered capabilities remain public in private mode while other methods, aliases and subpaths stay closed", async () => {
   const extensions = new B2BExtensionRegistry().register(listsExtension());
