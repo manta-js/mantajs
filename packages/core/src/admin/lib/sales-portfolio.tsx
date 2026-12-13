@@ -1,7 +1,7 @@
 import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { probeSalesCapability } from "./sales-capability";
 import { useEffect, useState } from "react";
-import { Badge, Select, Text, createDataTableColumnHelper } from "@medusajs/ui";
+import { Badge, Button, Container, Heading, Select, Text, createDataTableColumnHelper } from "@medusajs/ui";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { api, type Row } from "./api";
 import { portfolioQuery, resolvePortfolioSelection } from "./sales-selection";
@@ -213,42 +213,40 @@ export function salesPortfolioColumns(
 export function SalesAssignmentSection({
   kind,
   id,
+  editable = false,
 }: {
   kind: "companies" | "company-groups";
   id: string;
+  editable?: boolean;
 }) {
   useCoreLocale();
-  const portfolio = useSalesPortfolio();
+  const portfolio = useSalesPortfolio(kind === "companies");
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
-  const path = `/admin/b2b/${kind}/${id}/sales-representatives`;
+  const path = `/admin/b2b/companies/${encodeURIComponent(id)}/sales-representative`;
   useEffect(() => {
-    if (!portfolio.context) return;
+    if (!portfolio.context || kind !== "companies") return;
     let live = true;
     setLoading(true);
     setError("");
     api(path)
-      .then((value) => live && setRows(value.sales_representatives || []))
+      .then((value) => live && setRows(value.sales_representative ? [value.sales_representative] : []))
       .catch((cause) => live && setError(cause.message))
       .finally(() => live && setLoading(false));
     return () => {
       live = false;
     };
-  }, [path, portfolio.context, version]);
-  if (!portfolio.context) return null;
+  }, [path, portfolio.context, version, kind]);
+  if (!portfolio.context || kind !== "companies") return null;
   const mutate = async (userId?: string) => {
     setBusy(true);
     setError("");
     try {
-      await api(
-        userId ? `${path}/${userId}` : path,
-        userId ? "DELETE" : "POST",
-        userId ? undefined : { user_id: selected },
-      );
+      await api(path, "POST", { user_id: userId ? null : selected });
       setSelected("");
       setVersion((n) => n + 1);
     } catch (cause) {
@@ -258,16 +256,11 @@ export function SalesAssignmentSection({
     }
   };
   return (
-    <section
-      className="bg-ui-bg-base shadow-elevation-card-rest rounded-lg"
-      aria-label={coreLabel("Sales representatives")}
-    >
+    <Container className="divide-y p-0" aria-label={coreLabel("Sales representative")} >
       <div className="flex flex-col gap-2 px-6 py-4">
-        <Text weight="plus">{coreLabel("Sales representatives")}</Text>
+        <Heading level="h2">{coreLabel("Sales representative")}</Heading>
         <Text size="small" className="text-ui-fg-subtle">
-          {kind === "companies"
-            ? coreLabel("Direct and inherited portfolio assignments.")
-            : coreLabel("Members of this group are included in each assigned portfolio.")}
+          {coreLabel("The assigned representative is responsible for this company's future orders.")}
         </Text>
       </div>
       {error && (
@@ -275,13 +268,7 @@ export function SalesAssignmentSection({
           <Text size="small" className="text-ui-fg-error">
             {error}
           </Text>
-          <button
-            type="button"
-            className="text-ui-fg-interactive text-sm"
-            onClick={() => setVersion((n) => n + 1)}
-          >
-            {coreLabel("Retry")}
-          </button>
+          <Button size="small" variant="transparent" onClick={() => setVersion((n) => n + 1)}>{coreLabel("Retry")}</Button>
         </div>
       )}
       {loading ? (
@@ -320,47 +307,31 @@ export function SalesAssignmentSection({
                       .join(", ")}
                   </Text>
                 </div>
-                {!portfolio.context?.restricted && direct && (
-                  <button
-                    type="button"
-                    className="text-ui-fg-interactive text-sm disabled:opacity-50"
-                    disabled={busy}
-                    onClick={() => mutate(row.user_id)}
-                  >
-                    {coreLabel("Remove")}
-                  </button>
+                {editable && !portfolio.context?.restricted && direct && (
+                  <Button size="small" variant="transparent" disabled={busy} onClick={() => mutate(row.user_id)}>{coreLabel("Remove")}</Button>
                 )}
               </div>
             );
           })}
         </div>
       )}
-      {!portfolio.context.restricted && (
+      {editable && !portfolio.context.restricted && (
         <div className="flex flex-wrap items-center gap-3 px-6 pb-4">
           <Select value={selected} onValueChange={setSelected}>
             <Select.Trigger aria-label={coreLabel("Assign representative")} className="w-56">
               <Select.Value placeholder={coreLabel("Select representative")} />
             </Select.Trigger>
             <Select.Content>
-              {portfolio.representatives
-                .filter((row) => row.active)
-                .map((row) => (
+              {portfolio.representatives.map((row) => (
                   <Select.Item key={row.user_id} value={row.user_id}>
                     {representativeName(row.user || row)}
                   </Select.Item>
                 ))}
             </Select.Content>
           </Select>
-          <button
-            type="button"
-            className="text-ui-fg-interactive text-sm disabled:opacity-50"
-            disabled={!selected || busy}
-            onClick={() => mutate()}
-          >
-            {coreLabel("Assign representative")}
-          </button>
+          <Button size="small" variant="secondary" disabled={!selected || busy} isLoading={busy} onClick={() => mutate()}>{coreLabel("Assign representative")}</Button>
         </div>
       )}
-    </section>
+    </Container>
   );
 }

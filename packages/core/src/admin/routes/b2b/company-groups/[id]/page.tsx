@@ -3,7 +3,6 @@ import { coreLabel, useCoreLocale } from "../../../../i18n/core-labels";
 import { CompanyMetadataSections } from "../../../../commerce/company-metadata";
 import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import {
-  SalesAssignmentSection,
   useSalesPortfolio,
 } from "../../../../lib/sales-portfolio";
 import { useEffect, useState } from "react";
@@ -146,7 +145,6 @@ const CompanyGroupDetail = () => {
           {error}
         </Text>
       )}
-      <SalesAssignmentSection kind="company-groups" id={id || ""} />
       <RemoteTable
         path={`${base}/companies`}
         collection="companies"

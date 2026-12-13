@@ -1,5 +1,7 @@
 export const coreTranslations = {
   "en": {
+    "sales_representative": "Sales representative",
+    "the_assigned_representative_is_responsible_for_this_company_s_future_orders": "The assigned representative is responsible for this company's future orders.",
     "role": "Role",
     "company_admin": "Company admin",
     "employee": "Employee",
@@ -365,6 +367,8 @@ export const coreTranslations = {
     "discard": "Discard"
   },
   "fr": {
+    "sales_representative": "Commercial référent",
+    "the_assigned_representative_is_responsible_for_this_company_s_future_orders": "Le commercial affecté est responsable des futures commandes de cette entreprise.",
     "role": "Rôle",
     "company_admin": "Administrateur de l’entreprise",
     "employee": "Collaborateur",
