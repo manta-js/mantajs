@@ -12,8 +12,8 @@
   },
   "packageManager": "npm@11.21.3",
   "workspaces": [
-    "packages/core",
     "packages/dashboard",
+    "packages/core",
     "packages/quotation",
     "packages/sales-proposals",
     "packages/create-manta-app",
