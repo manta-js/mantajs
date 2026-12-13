@@ -1,9 +1,13 @@
+import type { MedusaContainer } from "@medusajs/framework/types";
+import type { B2BExtension } from "../extensions/types";
 import { MedusaError } from "@medusajs/framework/utils";
 import { readCommerceSettings, type CommerceMode } from "./commerce-settings";
 import { getQuoteSettings } from "../negotiation/lib/quote-settings";
 import type B2BCoreService from "../modules/b2b-core/service";
 export type CapabilityScope = { resolve<T>(name: string): T; hasRegistration?(name: string): boolean }
+export type ExtensionCapability = {installed:true;read:true;canInitiate:boolean;enabled:boolean};
 type CapabilityReader = {
+  extensions?(scope: CapabilityScope): Promise<Record<string, ExtensionCapability>>
   addons?(scope: CapabilityScope): Promise<Record<string, unknown>>
   features(scope: CapabilityScope): { customer: boolean; merchant: boolean }
   settings(scope: CapabilityScope): Promise<{
@@ -38,6 +42,7 @@ export async function starterCapabilities(
     quotation: capability(features.customer, settings.customer_initiated),
     salesProposals: capability(features.merchant, settings.merchant_initiated),
     ...(reader.addons ? await reader.addons(scope) : {}),
+    ...(reader.extensions ? {extensions:await reader.extensions(scope)} : {}),
   }
 }
 
@@ -51,5 +56,21 @@ export async function readStarterCapabilities(scope: CapabilityScope) {
       return { customer: engine.negotiationFeatures.has("quotation"), merchant: engine.negotiationFeatures.has("sales-proposals") };
     },
     settings: getQuoteSettings,
+    extensions: readExtensionCapabilities,
   });
+}
+
+/** Generic installation metadata. Optional plugins own their state and enforce access
+ * independently; no Company identity, quota, or actor permission is published here. */
+export async function readExtensionCapabilities(scope:CapabilityScope):Promise<Record<string,ExtensionCapability>> {
+  const {extensions}=scope.resolve<{extensions:{list():readonly B2BExtension[]}}>("b2b_core");
+  if(!extensions || typeof extensions.list!=="function")throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE,"The Core extension registry is unavailable");
+  const result:Record<string,ExtensionCapability>={};
+  for(const extension of extensions.list()){
+    const feature=extension.feature;if(!feature)continue;
+    const enabled=feature.isEnabled?await feature.isEnabled({container:scope as MedusaContainer}):true;
+    if(typeof enabled!=="boolean")throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE,"Invalid extension capability");
+    result[feature.key]={installed:true,read:true,canInitiate:enabled,enabled};
+  }
+  return result;
 }

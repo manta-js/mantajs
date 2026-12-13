@@ -1,3 +1,4 @@
+import { companyRole } from "./company-roles";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -70,7 +71,7 @@ export async function myCompanies(req: MedusaRequest, res: MedusaResponse) {
   const { limit, offset } = pagination(req.query);
   const buyers = await core(req.scope).listBuyers(
     { customer_id: customerId, active: true },
-    { take: null, select: ["company_id"] },
+    { take: null, select: ["id", "company_id", "role"] },
   );
   const ids = buyers.map((buyer) => buyer.company_id);
   const [companies, count] = ids.length
@@ -79,7 +80,11 @@ export async function myCompanies(req: MedusaRequest, res: MedusaResponse) {
         { take: limit, skip: offset, order: { name: "ASC", id: "ASC" } },
       )
     : [[], 0];
-  return res.json({ companies, count, limit, offset });
+  const membershipByCompany=new Map(buyers.map(buyer=>[buyer.company_id,buyer]));
+  return res.json({ companies:companies.map(company=>({
+    ...company,buyer_id:membershipByCompany.get(company.id)?.id,
+    buyer_role:companyRole(membershipByCompany.get(company.id)?.role),
+  })), count, limit, offset });
 }
 export async function companyDetail(req: MedusaRequest, res: MedusaResponse) {
   return res.json({

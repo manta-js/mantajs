@@ -1,3 +1,4 @@
+import { companyRole } from "./company-roles";
 import { invitationConflictResponse } from "./invitation-error-response";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
@@ -7,7 +8,7 @@ import { core, pagination, requireCompany } from "./context";
 import { normalizeInvitationEmail, publicInvitation } from "./admission-policy";
 import { deliverCompanyInvitation } from "./admission-api";
 
-/** Team access is Company membership. Every active Buyer has the same access. */
+/** Team identity is Company membership; Core roles govern privileged actions. */
 async function team(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "private, no-store");
   const actor = (req as any).auth_context;
@@ -25,6 +26,7 @@ function invitationDTO(row: any) {
     company_id: visible.company_id,
     email: visible.email,
     status: visible.status,
+    role: companyRole(visible.role),
     expires_at: visible.expires_at,
     accepted_at: visible.accepted_at,
     created_at: visible.created_at,
