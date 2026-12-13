@@ -1,6 +1,6 @@
 # @mantajs/sales-representative
 
-Native Medusa Admin users can be assigned as the single current commercial representative of a Manta Company. Order responsibility is captured at creation and survives Company reassignment. The buyer or Admin who performed an action remains distinct from the responsible representative.
+Native Medusa Admin users can be assigned as the single current commercial representative of a Manta Company. Order responsibility is prepared before placement and committed when the native Order is placed. It survives Company reassignment. The buyer or Admin who performed an action remains distinct from the responsible representative.
 
 This extension adds optional My companies and My orders tracking filters through Core. It does not grant, remove or restrict native Admin permissions. Historical orders without captured attribution stay unassigned. External restricted representatives, commissions, quotas and CRM are outside V1.
 

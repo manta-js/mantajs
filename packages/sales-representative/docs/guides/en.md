@@ -8,6 +8,8 @@ Use **My companies** in the Company list to see your current assignments. Use **
 
 When Alice is responsible for a Company and Bob places its order, Alice remains the responsible representative and Bob remains the person who acted. Assigning the Company to Camille afterward does not rewrite that order. Orders without captured responsibility remain unassigned; today's account assignment is not used to invent historical ownership.
 
+Commercial acceptance alone does not create an order responsibility in My orders. It appears after actual order placement. A failed placement can be retried without capturing a new representative or duplicating the fact.
+
 This first version supplies tracking, not employee restrictions, commissions, quotas or a CRM. Native merchant permissions still govern access. There is no customer-facing representative portal in the starters.
 
 Install and migrate the candidate through the [installation instructions](../../README.md), then read the [API and attribution lifecycle](../index.md). Source preparation and the focused native installation receipt do not replace qualification of the final assembled suite and Admin.

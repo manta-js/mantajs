@@ -8,6 +8,8 @@ Utilisez **My companies** dans la liste des entreprises pour retrouver vos affec
 
 Si Alice est responsable d’une entreprise et Bob passe sa commande, Alice reste la référente commerciale et Bob reste la personne ayant effectué l’action. Réaffecter ensuite l’entreprise à Camille ne réécrit pas cette commande. Une commande sans responsabilité enregistrée reste sans affectation ; le référent actuel ne sert pas à inventer son historique.
 
+L’acceptation commerciale seule ne crée pas une commande dans My orders. La responsabilité y apparaît après le passage effectif de la commande. Une reprise conserve le référent initial sans dupliquer l’attribution.
+
 Cette première version apporte du suivi, sans restriction d’accès commercial, commissions, quotas ou CRM. Les permissions natives du marchand restent applicables. Les starters ne proposent pas de portail de représentant côté client.
 
 Installez le candidat et ses migrations selon le [guide d’installation](../../README.md), puis consultez le [contrat d’API et d’attribution](../index.md). La préparation des sources et une recette native ciblée ne remplacent pas la qualification finale de la suite assemblée et de son Admin.
