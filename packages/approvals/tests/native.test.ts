@@ -85,8 +85,17 @@ test("large native amounts remain decimal strings instead of scientific notation
 
 /** A normal approved Employee checkout already owns its durable native session
  * and held Approval receipt before Medusa marks the Cart complete internally. */
-async function approvedPaymentFixture() {
+async function approvedPaymentFixture(projectNativeTotals=false) {
  const f=fixture();
+ // Core's cartFields and the richer Approvals graph intentionally expose
+ // different raw aggregate fields, as Medusa's real Query service does.
+ if(projectNativeTotals)f.services.query.graph=async({fields}:{fields:string[]})=>({data:[{
+  ...f.cart,
+  ...(fields.includes("raw_subtotal")?{
+   raw_subtotal:{value:"0.1",precision:20},raw_tax_total:{value:"0",precision:20},
+   raw_discount_total:{value:"0",precision:20},raw_shipping_total:{value:"0",precision:20},
+  }:{}),
+ }]});
  const extension=createApprovalsExtension();
  const registry=new B2BExtensionRegistry();registry.register(extension);f.services.b2b_core.extensions=registry;
  f.services.approval.listApprovals=async()=>[{id:"approved-request"}];
@@ -101,8 +110,9 @@ async function approvedPaymentFixture() {
  const {paymentCandidate,paymentFingerprint}=await import("../../core/src/lib/company-payment-snapshot");
  const attempt:any={id:"attempt",cart_id:"cart",company_id:"A",actor_customer_id:"customer",buyer_id:"buyer",placement_id:"placement",idempotency_key:"attempt",payment_collection_id:"collection",provider_id:"pp_system_default",payment_session_id:"session",state:"session_bound",receipts:{"mantajs.approvals":{id:"receipt",budget_id:"budget",generation:1}},snapshot_fingerprint:paymentFingerprint(paymentCandidate(f.cart)),authority_fingerprint:paymentFingerprint({customer_id:"customer",buyer_id:"buyer",role:"employee",active:true,company_id:"A",status:"active",currency_code:"eur"})};
  f.services.b2b_core.listCheckoutAttempts=async()=>[attempt];
- f.services.b2b_core.markCheckoutAttemptReconciliation=async()=>{attempt.state="reconciliation_required";};
- return {...f,extension,attempt,reservation,original,refusePolicy:()=>{currentPolicy=false;}};
+ let reconciliationReason:string|undefined;
+ f.services.b2b_core.markCheckoutAttemptReconciliation=async(_id:string,reason:string)=>{reconciliationReason=reason;attempt.state="reconciliation_required";};
+ return {...f,extension,attempt,reservation,original,reconciliationReason:()=>reconciliationReason,refusePolicy:()=>{currentPolicy=false;}};
 }
 test("approved Employee native session revalidation survives Medusa's pre-authorization completed_at marker",async()=>{
  const f=await approvedPaymentFixture();
@@ -113,6 +123,18 @@ test("approved Employee native session revalidation survives Medusa's pre-author
  assert.equal(f.attempt.state,"session_bound");
  assert.equal(f.reservation.data.generation,1);
  assert.equal(f.reservation.data.snapshot_hash,f.original.snapshot_hash);
+});
+test("approved native completion verifies Core's original cart projection before using richer Approval totals",async()=>{
+ const f=await approvedPaymentFixture(true);
+ assert.equal(await f.extension.authorizeEmployeePlacement(input,f.context),true);
+ assert.equal(f.original.snapshot.subtotal,"0.1");
+ assert.equal(f.original.amount,"0.3");
+ f.cart.completed_at=new Date().toISOString();
+ const allowed=await f.extension.authorizeEmployeePlacement(input,f.context);
+ assert.equal(f.reconciliationReason(),undefined);
+ assert.equal(allowed,true);
+ assert.equal(f.attempt.state,"session_bound");
+ assert.equal(f.reservation.data.generation,1);
 });
 test("a completed Cart still refuses a new preparation or approval request even with an existing receipt",async()=>{
  const f=await approvedPaymentFixture();f.cart.completed_at=new Date().toISOString();

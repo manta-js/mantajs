@@ -42,7 +42,9 @@ async function nativePlacement(input: Parameters<ApprovalPlacementResolver>[0], 
   if (!cart || cart.id !== input.cart_id || !/^[a-z]{3}$/.test(cart.currency_code)) {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Active native cart required");
   }
-  if (cart.completed_at && (!revalidation || !await initialHeldNativeCompletion(cart, actor, context))) {
+  // Core fingerprints its own cartFields projection. The richer raw totals
+  // below belong to the Approval snapshot, not to that original Core proof.
+  if (cart.completed_at && (!revalidation || !await initialHeldNativeCompletion(scopedCart, actor, context))) {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Active native cart required");
   }
   if (input.currency_code && input.currency_code !== cart.currency_code) {
