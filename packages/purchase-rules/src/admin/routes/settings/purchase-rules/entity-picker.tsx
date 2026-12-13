@@ -124,6 +124,7 @@ export default function EntityPicker({
                       </Table.Cell>
                       <Table.Cell>
                         <Button
+                          type="button"
                           size="small"
                           variant="secondary"
                           onClick={() =>
@@ -148,6 +149,7 @@ export default function EntityPicker({
           )}
           <div className="flex justify-end gap-2">
             <Button
+                          type="button"
               size="small"
               variant="secondary"
               disabled={loading || offset === 0}
@@ -156,6 +158,7 @@ export default function EntityPicker({
               Previous
             </Button>
             <Button
+                          type="button"
               size="small"
               variant="secondary"
               disabled={loading || offset + 5 >= count}
