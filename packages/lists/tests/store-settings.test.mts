@@ -33,7 +33,7 @@ test("anonymous publishable-key capability GET exposes exactly four shop toggles
   const value = fixture("pk_valid");
   assert.deepEqual(await value.request(), { settings: { enabled: false, personal_enabled: true, company_enabled: false, templates_enabled: true } });
   assert.equal(value.headers["Cache-Control"], "no-store");
-  assert.equal(value.req.auth_context, undefined);
+  assert.equal(Object.hasOwn(value.req, "auth_context"), false);
 });
 test("native publishable key middleware rejects absent, unknown and revoked keys", async () => {
   for (const [key, revoked] of [[undefined, false], ["pk_unknown", false], ["pk_valid", true]] as const) await assert.rejects(() => fixture(key, revoked).request());
