@@ -5,7 +5,7 @@ function fixture(role:"admin"|"employee"="employee") {
  const records:any[]=[];
  const cart={id:"cart",customer_id:"historical",currency_code:"eur",total:"0.1",credit_line_total:"0.2",items:[]};
  const services:any={
-  b2b_core:{retrieveCompany:async()=>({id:"A",status:"active",currency_code:"eur"}),listBuyers:async()=>[{id:"buyer",company_id:"A",customer_id:"customer",active:true,role}],listCartContexts:async()=>[{company_id:"A"}]},
+  b2b_core:{listCheckoutAttempts:async()=>[],retrieveCompany:async()=>({id:"A",status:"active",currency_code:"eur"}),listBuyers:async()=>[{id:"buyer",company_id:"A",customer_id:"customer",active:true,role}],listCartContexts:async()=>[{company_id:"A"}]},
   customer:{retrieveCustomer:async()=>({id:"customer"})},query:{graph:async()=>({data:[cart]})},
   approval:{
    listApprovals:async(filter:any)=>records.filter(row=>!filter.buyer_id || row.buyer_id===filter.buyer_id).filter(row=>Array.isArray(filter.status)?filter.status.includes(row.status):row.status===filter.status),
@@ -50,4 +50,9 @@ test("Employee GET delegates the server-selected approved candidate to the real 
 test("GET requires the current authenticated Buyer and Company cart binding",async()=>{
  const f=fixture();f.services.b2b_core.listCartContexts=async()=>[{company_id:"B"}];await assert.rejects(f.run,{type:"forbidden"});
  const unauth=fixture();unauth.req.auth_context.actor_type="user";await assert.rejects(unauth.run,{type:"unauthorized"});
+});
+
+test("GET refuses even Admin takeover of a nonresumable native payment attempt without writing",async()=>{
+ const f=fixture("admin");f.services.b2b_core.listCheckoutAttempts=async()=>[{company_id:"A",cart_id:"cart",actor_customer_id:"another-customer",snapshot_fingerprint:"changed",authority_fingerprint:"changed",receipts:{},state:"session_bound"}];
+ await f.run();assert.equal(f.result().can_place,false);assert.equal(f.result().blocked_reason,"payment_reconciliation");assert.equal(f.result().limit,null);
 });

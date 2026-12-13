@@ -44,7 +44,7 @@ export default async function verify({container}:ExecArgs) {
   const budget=await db.raw('select reserved::text,committed::text from approval_budget where buyer_id=?',[state.buyer]);
   assert.equal(Number(budget.rows[0].reserved),0);assert.equal(Number(budget.rows[0].committed),1.4);
   assert.equal((await service.retrieveApproval(state.approval)).consumed_order_id,state.order);
-  assert((await service.pendingOutbox()).length>0);console.log("APPROVAL_NATIVE_REPLAY_PASS");return;
+  assert.equal((await service.pendingOutbox()).length,0);console.log("APPROVAL_NATIVE_REPLAY_PASS");return;
  }
  const company=await core.createCompanyWithBilling({name:"Approval native Company",slug:"approval-native"});
  const otherCompany=await core.createCompanyWithBilling({name:"Other Approval Company",slug:"approval-other"});
@@ -167,6 +167,53 @@ export default async function verify({container}:ExecArgs) {
  await service.completePlacement({receipt:nextMonthReceipt,order_id:historyOrder.id});
  const historyBudgets=await db.raw('select period,reserved::text,committed::text from approval_budget where buyer_id=? order by period',[historyBuyer.id]);
  assert.equal(historyBudgets.rows.length,2);assert.equal(Number(historyBudgets.rows[0].committed),0);assert.equal(Number(historyBudgets.rows[1].committed),0.7);
+
+ // Exercise the shipped migration SQL against actual legacy numeric(40,12) rows.
+ const migrationPath=join(dirname(localRequire.resolve("@mantajs/approvals/package.json")),".medusa/server/src/modules/approval/migrations/Migration20261213014000ApprovalsExactMoneyV1.js");
+ const ExactMigration=localRequire(migrationPath).Migration20261213014000ApprovalsExactMoneyV1;
+ const migration=new ExactMigration(undefined,undefined);await migration.up();const migrationSQL=migration.getQueries();
+ const setupLegacy=async(tx:any,conflict=false)=>{
+  await tx.raw('create temporary table approval_policy(id text primary key,"limit" numeric(40,12),raw_limit jsonb) on commit drop');
+  await tx.raw('create temporary table approval_budget(id text primary key,reserved numeric(40,12),raw_reserved jsonb,committed numeric(40,12),raw_committed jsonb) on commit drop');
+  const values=["0","0.123456789012345678","0.12345678901234567891"];
+  for(const [index,value] of values.entries()){
+   await tx.raw('insert into approval_policy values(?,?::numeric,jsonb_build_object(\'value\',?::text))',["p"+index,value,conflict&&index===2?"99":value]);
+   await tx.raw('insert into approval_budget values(?,?::numeric,jsonb_build_object(\'value\',?::text),?::numeric,jsonb_build_object(\'value\',?::text))',["b"+index,value,value,value,value]);
+  }
+  return values;
+ };
+ await db.transaction(async(tx:any)=>{const values=await setupLegacy(tx);for(const sql of migrationSQL)await tx.raw(sql);
+  for(let replay=0;replay<2;replay++){const policies=(await tx.raw('select trim_scale("limit")::text as value from pg_temp.approval_policy order by id')).rows;const budgets=(await tx.raw('select trim_scale(reserved)::text as reserved,trim_scale(committed)::text as committed from pg_temp.approval_budget order by id')).rows;
+   assert.deepEqual(policies.map((row:any)=>row.value),values);assert.deepEqual(budgets.map((row:any)=>row.reserved),values);assert.deepEqual(budgets.map((row:any)=>row.committed),values);for(const sql of migrationSQL)await tx.raw(sql);}
+ });
+ await db.transaction(async(tx:any)=>{await setupLegacy(tx,true);await assert.rejects(tx.transaction(async(nested:any)=>{for(const sql of migrationSQL)await nested.raw(sql);}),/raw and numeric history conflict/);
+  const row=(await tx.raw('select "limit"::text as value,raw_limit->>\'value\' as raw from pg_temp.approval_policy where id=\'p2\'')).rows[0];assert.equal(row.value,"0.123456789012");assert.equal(row.raw,"99");
+ });
+ console.log("APPROVAL_LEGACY_EXACT_REPAIR_CONFLICT_REPLAY_PASS");
+ const directory=await service.pageApprovals({company_id:company.id,status:"approved"},{limit:1,offset:0,order:"-amount",q:"Native approval"});
+ assert(directory.count>=1);assert.equal(directory.rows.length,1);assert.equal(directory.rows[0].company_id,company.id);
+ const emptyPage=await service.pageApprovals({company_id:company.id,status:"approved"},{limit:1,offset:100000,order:"-created_at"});assert.equal(emptyPage.rows.length,0);assert(emptyPage.count>=1);
+ const policies=await service.pagePolicies({company_id:company.id,buyer_id:precisionBuyer.id},{limit:20,offset:0,order:"-created_at"});assert.equal(policies.rows[0].exact_limit,preciseLimit);
+ console.log("APPROVAL_NATIVE_PAGINATION_EXACT_POLICY_PASS");
+ const claims=await Promise.all([service.claimOutbox(),service.claimOutbox()]);const allClaims=claims.flat();assert(allClaims.length>0);assert.equal(new Set(allClaims.map((row:any)=>row.id)).size,allClaims.length);
+ for(const row of allClaims)await service.failOutboxSubmission(row.id,row.claim_token!,"provider");
+ await db.raw("update approval_outbox set next_attempt_at=now() where status='pending'");
+ const {dispatchApprovalNotifications}=localRequire("@mantajs/approvals/notifications");
+ const firstDispatch=await dispatchApprovalNotifications(container);assert(firstDispatch.deferred>=1,"Capture provider intentionally fails its first attempt");
+ const retry=(await db.raw("select last_error from approval_outbox where status='pending'")).rows;assert(retry.every((row:any)=>row.last_error==="provider"));
+ await db.raw("update approval_outbox set next_attempt_at=now() where status='pending'");
+ await dispatchApprovalNotifications(container);assert.equal((await service.pendingOutbox()).length,0);
+ const sent=(await db.raw("select status from approval_outbox")).rows;assert(sent.every((row:any)=>row.status==="sent"));
+ const captured=(await readFile(process.env.APPROVAL_CAPTURE_PATH!,"utf8")).trim().split("\n").map(line=>JSON.parse(line));
+ assert(captured.every((row:any)=>row.content?.html&&row.content?.text&&row.content?.subject));
+ assert(captured.some((row:any)=>row.to===adminCustomer.email));assert(captured.some((row:any)=>row.to===employeeCustomer.email));
+ assert(captured.every((row:any)=>row.content.text.includes("/business-approvals?company_id=")));
+ const ids=captured.map((row:any)=>row.id);assert.equal(ids.length-new Set(ids).size,1,"Native retry reuses the initial provider notification ID");
+ assert.equal((await dispatchApprovalNotifications(container)).submitted,0);
+ const automatic=await candidate("2","workflow-notification");
+ const {createApprovalsWorkflow}=localRequire("@mantajs/approvals/workflows");await createApprovalsWorkflow(container).run({input:automatic});
+ assert.equal((await service.pendingOutbox()).length,0,"Workflow wakes dispatch only after the request/outbox transaction commits");
+ console.log("APPROVAL_NATIVE_CAPTURE_RETRY_CLAIM_WORKFLOW_PASS");
  await writeFile(statePath,JSON.stringify({buyer:employee.id,approval:request.id,order:approvedOrder.id}));
  console.log("APPROVAL_NATIVE_FRESH_PASS");
 }

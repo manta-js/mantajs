@@ -15,6 +15,28 @@ type Command={kind:"prepare"|"request";input:Placement}|{kind:"complete"|"compen
  * Company membership afresh; never pass a role or monetary amount from client input. */
 export default class ApprovalModuleService extends MedusaService({Approval:ApprovalModel,ApprovalStatus,ApprovalSettings,ApprovalPolicy,ApprovalBudget,ApprovalReservation,ApprovalOutbox}) {
  @InjectManager()
+ async pageApprovals(filters:Record<string,string>,page:{limit:number;offset:number;order:string;q?:string},@MedusaContext() context:Ctx={}) {
+  return this.directoryPage_("approval",filters,page,context);
+ }
+ @InjectManager()
+ async pagePolicies(filters:Record<string,string>,page:{limit:number;offset:number;order:string;q?:string},@MedusaContext() context:Ctx={}) {
+  return this.directoryPage_("approval_policy",filters,page,context);
+ }
+ protected async directoryPage_(table:"approval"|"approval_policy",filters:Record<string,string>,page:{limit:number;offset:number;order:string;q?:string},context:Ctx) {
+  const manager=context.transactionManager??context.manager!;
+  const clauses=["deleted_at is null"],values:unknown[]=[];
+  const allowed=table==="approval"?["id","company_id","buyer_id","status"]:["company_id","buyer_id","currency_code"];
+  for(const [field,value] of Object.entries(filters)){if(!allowed.includes(field))throw new MedusaError(MedusaError.Types.INVALID_DATA,"Unsupported directory filter");clauses.push(`${field}=?`);values.push(value);}
+  if(page.q){if(table!=="approval")throw new MedusaError(MedusaError.Types.INVALID_DATA,"Search unavailable");clauses.push("(id ilike ? escape '!' or cart_id ilike ? escape '!' or (data->'snapshot')::text ilike ? escape '!')");const pattern="%"+page.q.replace(/[!%_]/g,"!$&")+"%";values.push(pattern,pattern,pattern);}
+  const field=page.order.replace(/^-/ ,""),direction=page.order.startsWith("-")?"DESC":"ASC";
+  if(!(table==="approval"?["created_at","amount","status"]:["created_at"]).includes(field))throw new MedusaError(MedusaError.Types.INVALID_DATA,"Unsupported directory order");
+  const sort=field==="amount"?"exact_amount":field;
+  const where=clauses.join(" and ");
+  // One statement keeps count/page coherent under concurrent decisions.
+  const [result]=await manager.execute<{count:number;rows:Record<string,unknown>[]}[]>(`with matched as (select *,${table==="approval_policy"?'"limit"::text as exact_limit':"(data->>'amount')::numeric as exact_amount"} from ${table} where ${where}), paged as (select * from matched order by ${sort} ${direction},id ASC limit ? offset ?) select (select count(*)::int from matched) as count,coalesce((select jsonb_agg(to_jsonb(paged)) from paged),'[]'::jsonb) as rows`,[...values,page.limit,page.offset]);
+  return {...result,limit:page.limit,offset:page.offset};
+ }
+ @InjectManager()
  async preparePlacement(input:Placement,@MedusaContext() context:Ctx={}) {return this.command_({kind:"prepare",input},context) as Promise<Receipt|null>;}
  @InjectManager()
  async canPlace(input:Placement,@MedusaContext() context:Ctx={}) {
@@ -57,11 +79,30 @@ export default class ApprovalModuleService extends MedusaService({Approval:Appro
  }
  @InjectManager()
  async pendingOutbox(@MedusaContext() context:Ctx={}) {
-  return (context.transactionManager??context.manager!).execute<import("../../lib/types").Outbox[]>(`select id,event,approval_id,company_id,buyer_id,status from approval_outbox where status='pending' and deleted_at is null order by created_at,id limit 50`);
+  return (context.transactionManager??context.manager!).execute<import("../../lib/types").Outbox[]>(`select * from approval_outbox where status='pending' and deleted_at is null order by created_at,id limit 50`);
+ }
+ @InjectTransactionManager()
+ async claimOutbox(@MedusaContext() context:Ctx={}) {
+  await context.transactionManager!.execute(`update approval_outbox set status='failed',claim_token=null,lease_expires_at=null,last_error='lease',updated_at=now() where status='processing' and lease_expires_at<=now() and attempts>=8 and deleted_at is null`);
+  return context.transactionManager!.execute<import("../../lib/types").Outbox[]>(`with candidates as (select id from approval_outbox where deleted_at is null and attempts<8 and ((status='pending' and next_attempt_at<=now()) or (status='processing' and lease_expires_at<=now())) order by created_at,id for update skip locked limit 20) update approval_outbox o set status='processing',attempts=o.attempts+1,total_attempts=o.total_attempts+1,claim_token=gen_random_uuid()::text,lease_expires_at=now()+interval '5 minutes',last_attempt_at=now(),updated_at=now() from candidates c where o.id=c.id returning o.*`);
  }
  @InjectManager()
- async markOutboxSubmitted(id:string,@MedusaContext() context:Ctx={}) {
-  await (context.transactionManager??context.manager!).execute(`update approval_outbox set status='sent',updated_at=now() where id=? and status='pending'`,[id]);
+ async retryApprovalNotifications(approval_id:string,@MedusaContext() context:Ctx={}) {
+  const rows=await (context.transactionManager??context.manager!).execute(`update approval_outbox set status='pending',attempts=0,next_attempt_at=now(),last_error=null,updated_at=now() where approval_id=? and status in ('pending','failed') and deleted_at is null returning id`,[approval_id]);
+  return {queued:rows.length};
+ }
+ @InjectManager()
+ async renewOutboxLease(id:string,token:string,@MedusaContext() context:Ctx={}) {
+  return !!(await (context.transactionManager??context.manager!).execute(`update approval_outbox set lease_expires_at=now()+interval '5 minutes' where id=? and claim_token=? and status='processing' and lease_expires_at>now() returning id`,[id,token])).length;
+ }
+ @InjectManager()
+ async markOutboxSubmitted(id:string,token:string,@MedusaContext() context:Ctx={}) {
+  return !!(await (context.transactionManager??context.manager!).execute(`update approval_outbox set status='sent',claim_token=null,lease_expires_at=null,last_error=null,updated_at=now() where id=? and claim_token=? and status='processing' returning id`,[id,token])).length;
+ }
+ @InjectManager()
+ async failOutboxSubmission(id:string,token:string,reason:string,@MedusaContext() context:Ctx={}) {
+  const safe=["configuration","scope","recipients","provider","lease"].includes(reason)?reason:"provider";
+  await (context.transactionManager??context.manager!).execute(`update approval_outbox set status=case when attempts>=8 then 'failed' else 'pending' end,last_error=?,claim_token=null,lease_expires_at=null,next_attempt_at=now()+least(3600,power(2,attempts-1)*60)*interval '1 second',updated_at=now() where id=? and claim_token=? and status='processing'`,[safe,id,token]);
  }
  @InjectManager()
  async setMonthlyLimit(input:{company_id:string;buyer_id:string;currency_code:string;limit:string},@MedusaContext() context:Ctx={}) {return this.setLimit_(input,context);}

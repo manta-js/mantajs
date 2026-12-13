@@ -8,7 +8,9 @@
     "README.md",
     "LICENSE",
     "NOTICE.md",
-    "AGENTS.md"
+    "AGENTS.md",
+    "docs",
+    "llms.txt"
   ],
   "exports": {
     "./package.json": "./package.json",
