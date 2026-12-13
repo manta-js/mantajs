@@ -33,6 +33,7 @@ Read [what Core provides and when to adopt it](adoption.md), then [the domain an
 - **Commerce:** [data model](data.md), [segmentation](segmentation.md), [native contracts](native-api.md), [API](api.md), [use cases](use-cases.md).
 - **Integration:** [entry-point map](integration-recipes.md), [extensions](extensions.md), [negotiation engine and its optional business plugins](negotiation/index.md).
 - **Admin extensions:** [shared native table filter menu](admin-filter-menu.md).
+- **Candidate changes:** [changelog](changelog.md).
 - **Existing applications:** [installation reference](installation.md), [compatibility](compatibility.md), [operations](operations.md), [historical release notes](release.md).
 - **Automation:** [agent instructions](agents.md), [verification scope](verification.md).
 
