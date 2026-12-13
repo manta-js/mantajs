@@ -11,6 +11,7 @@ export default async function({ container }: any) {
  const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION); const checks: string[] = [];
  const record = (name: string) => { checks.push(name); writeFileSync(process.env.DRAFT_RESULT!, JSON.stringify({ checks }, null, 2)); };
  const marker = (await db.raw("select current_database() as database, token from factory_payment_receipt")).rows[0]; assert.equal(marker.database, process.env.PAYMENT_DATABASE); assert.equal(marker.token, process.env.PAYMENT_MARKER);
+ record("native_plugin_bootstrap_and_owned_database_identity");
  const core = container.resolve("b2b_core"), engine = container.resolve("b2b_proposition_management"); registerNegotiationFeature(container, "sales-proposals");
  const key = randomUUID(); const customer = await container.resolve(Modules.CUSTOMER).createCustomers({ email: `draft-${key}@example.test` });
  const company = await core.createCompanies({ name: `Draft ${key}`, slug: `draft-${key}`, currency_code: "eur" });
@@ -21,13 +22,16 @@ export default async function({ container }: any) {
  const channel = await container.resolve(Modules.SALES_CHANNEL).createSalesChannels({ name: `Draft ${key}` });
  await container.resolve(ContainerRegistrationKeys.LINK).create({ [Modules.REGION]: { region_id: region.id }, [Modules.PAYMENT]: { payment_provider_id: "pp_system_default" } });
  const nativeOrder = container.resolve(Modules.ORDER);
+ record("native_Company_Buyer_region_channel_provisioned");
  const fresh = async (value: string) => {
   const { result: draft } = await createOrderWorkflow(container).run({ input: { region_id: region.id, sales_channel_id: channel.id, currency_code: "eur", customer_id: customer.id, email: "transaction@example.test", status: "draft", is_draft_order: true, shipping_address: address, billing_address: address, items: [{ title: "Native commercial offer", quantity: 1, unit_price: value, requires_shipping: false }] } as any });
+  record("native_Draft_created_by_createOrderWorkflow");
   await core.attachOrderContext({ order_id: draft.id, company_id: company.id, customer_id: customer.id, origin: "store", placed_by_actor_type: "user", placed_by_actor_id: "fixture-merchant", snapshot_version: 1, snapshot: { company: { id: company.id, name: company.name, currency_code: "eur" } } });
   const p = await engine.createPropositionWithFollowup({ proposition: { company_id: company.id, customer_id: customer.id, draft_order_id: draft.id, origin: "merchant", status: "draft", entry_mode: "direct", intent: "prepared_order", revision: 1 }, actor: { type: "user", id: "fixture-merchant" } });
   const req: any = { scope: container, method: "POST", originalUrl: `/admin/b2b/companies/${company.id}/propositions/${p.id}/publish`, params: { company_id: company.id, proposition_id: p.id }, auth_context: { actor_id: "fixture-merchant", actor_type: "user" }, body: { revision: 1 } };
   let response: any; const res: any = { json: (body: any) => { response = body; return res; }, status: () => res };
-  await publish(req, res); assert.equal(response.proposition.status, "published");
+  record("native_Draft_Company_context_and_proposition_linked");
+  await publish(req, res); record("native_Admin_offer_published"); assert.equal(response.proposition.status, "published");
   req.originalUrl = `/store/b2b/companies/${company.id}/propositions/${p.id}/accept`; req.auth_context = { actor_id: customer.id, actor_type: "customer" };
   await accept(req, res); assert(response.acceptance.id); assert.equal(response.order, null); assert.equal((await nativeOrder.retrieveOrder(draft.id)).is_draft_order, true);
   return { draft, p, req, res, response: () => response };
