@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "sections": {
+    "overview": "docs/index.md",
+    "installation": "docs/guide.en.md",
+    "data": "docs/contracts.md",
+    "api": "docs/api.md",
+    "extensions": "docs/contracts.md",
+    "use-cases": "docs/guide.en.md",
+    "security": "docs/contracts.md",
+    "operations": "docs/guide.en.md",
+    "compatibility": "docs/index.md",
+    "release": "docs/index.md"
+  }
+}

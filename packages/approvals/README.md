@@ -1,5 +1,7 @@
 # Approvals for Manta
 
+Start with the [offline guides and reference](docs/index.md).
+
 Optional native Medusa2.23.1 plugin adapted from the official Medusa B2B starter (`4fbf7f5c9e36ef95efa39ed2620192acd256aa6d`, MIT); see NOTICE.md and LICENSE. Requires Core ^1.2.0. Register `@mantajs/approvals` as a Medusa plugin, run its migrations, and enable native scheduled jobs. Plugin discovery loads the `approval` module and workflow registration installs its Core extension automatically.
 
 Core owns Company Buyer roles. Admin is unlimited; Employee has a monthly Company/Buyer/currency limit. Default zero requires approval even for a free purchase. Exact amount = native final Cart total + credit_line_total, after discounts, taxes and shipping, before credit financing. Server raw monetary fields preserve up to20 fractional digits. Client totals and roles never authorize placement.
