@@ -135,10 +135,11 @@ export default function RuleLists() {
     }
   };
   return (
-    <Container>
-      <div className="flex items-center justify-between">
+    <Container className="min-w-0">
+      <div className="flex items-start justify-between gap-4">
         <Heading level="h2">Rule lists and product defaults</Heading>
         <Button
+          className="shrink-0"
           variant="secondary"
           disabled={!enabled}
           onClick={() => {
@@ -170,50 +171,57 @@ export default function RuleLists() {
         <Text>Loading rules…</Text>
       ) : (
         <>
-          <Table>
-            <Table.Header>
-              <Table.Row>
-                {["Name", "Rule", "Audience", "Minimum", ""].map((h) => (
-                  <Table.HeaderCell key={h}>{h}</Table.HeaderCell>
-                ))}
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {rows.map((r) => (
-                <Table.Row key={r.rule_key}>
-                  <Table.Cell>
-                    {r.name}
-                    <Text size="small">Version {r.version}</Text>
-                  </Table.Cell>
-                  <Table.Cell>
-                    {r.kind === "quantity"
-                      ? `Product ${r.product_id}`
-                      : `Order · ${r.currency_code?.toUpperCase()}`}
-                  </Table.Cell>
-                  <Table.Cell>
-                    {audienceLabels[r.audience]}
-                    <Text size="small">{r.audience_ids.join(", ")}</Text>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Badge>{r.value ?? "Inherited"}</Badge>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Button
-                      variant="secondary"
-                      size="small"
-                      onClick={() => {
-                        setEditing({ ...r });
-                        setReason("");
-                        setRequestKey(null);
-                      }}
-                    >
-                      Edit
-                    </Button>
-                  </Table.Cell>
+          <div
+            className="max-w-full overflow-x-auto"
+            role="region"
+            aria-label="Rule lists"
+            tabIndex={0}
+          >
+            <Table>
+              <Table.Header>
+                <Table.Row>
+                  {["Name", "Rule", "Audience", "Minimum", ""].map((h) => (
+                    <Table.HeaderCell key={h}>{h}</Table.HeaderCell>
+                  ))}
                 </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
+              </Table.Header>
+              <Table.Body>
+                {rows.map((r) => (
+                  <Table.Row key={r.rule_key}>
+                    <Table.Cell>
+                      {r.name}
+                      <Text size="small">Version {r.version}</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      {r.kind === "quantity"
+                        ? `Product ${r.product_id}`
+                        : `Order · ${r.currency_code?.toUpperCase()}`}
+                    </Table.Cell>
+                    <Table.Cell>
+                      {audienceLabels[r.audience]}
+                      <Text size="small">{r.audience_ids.join(", ")}</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Badge>{r.value ?? "Inherited"}</Badge>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Button
+                        variant="secondary"
+                        size="small"
+                        onClick={() => {
+                          setEditing({ ...r });
+                          setReason("");
+                          setRequestKey(null);
+                        }}
+                      >
+                        Edit
+                      </Button>
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table>
+          </div>
           {!rows.length && <Text className="py-4">No rule lists yet.</Text>}
           <div className="flex justify-end gap-3 mt-4">
             <Text>{count} rules</Text>
@@ -405,28 +413,35 @@ export default function RuleLists() {
                 {history.length > 0 && (
                   <div>
                     <Heading level="h3">Change history</Heading>
-                    <Table>
-                      <Table.Header>
-                        <Table.Row>
-                          <Table.HeaderCell>Version</Table.HeaderCell>
-                          <Table.HeaderCell>Minimum</Table.HeaderCell>
-                          <Table.HeaderCell>Reason</Table.HeaderCell>
-                          <Table.HeaderCell>Actor</Table.HeaderCell>
-                        </Table.Row>
-                      </Table.Header>
-                      <Table.Body>
-                        {history.map((row) => (
-                          <Table.Row key={row.version}>
-                            <Table.Cell>{row.version}</Table.Cell>
-                            <Table.Cell>{row.value ?? "Inherited"}</Table.Cell>
-                            <Table.Cell>{row.reason}</Table.Cell>
-                            <Table.Cell>
-                              {row.actor_type} · {row.actor_id}
-                            </Table.Cell>
+                    <div
+                      className="max-w-full overflow-x-auto"
+                      role="region"
+                      aria-label="Rule change history"
+                      tabIndex={0}
+                    >
+                      <Table>
+                        <Table.Header>
+                          <Table.Row>
+                            <Table.HeaderCell>Version</Table.HeaderCell>
+                            <Table.HeaderCell>Minimum</Table.HeaderCell>
+                            <Table.HeaderCell>Reason</Table.HeaderCell>
+                            <Table.HeaderCell>Actor</Table.HeaderCell>
                           </Table.Row>
-                        ))}
-                      </Table.Body>
-                    </Table>
+                        </Table.Header>
+                        <Table.Body>
+                          {history.map((row) => (
+                            <Table.Row key={row.version}>
+                              <Table.Cell>{row.version}</Table.Cell>
+                              <Table.Cell>{row.value ?? "Inherited"}</Table.Cell>
+                              <Table.Cell>{row.reason}</Table.Cell>
+                              <Table.Cell>
+                                {row.actor_type} · {row.actor_id}
+                              </Table.Cell>
+                            </Table.Row>
+                          ))}
+                        </Table.Body>
+                      </Table>
+                    </div>
                     <Text size="small">Latest 20 versions.</Text>
                   </div>
                 )}

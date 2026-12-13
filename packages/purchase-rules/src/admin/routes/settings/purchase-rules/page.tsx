@@ -173,8 +173,8 @@ const PurchaseRulesPage = () => {
     }
   };
   return (
-    <div className="flex flex-col gap-y-3">
-      <Container>
+    <div className="flex min-w-0 flex-col gap-y-3">
+      <Container className="min-w-0">
         <Heading>Purchase rules</Heading>
         <div className="flex items-center gap-3 py-4">
           <Switch
@@ -209,7 +209,7 @@ const PurchaseRulesPage = () => {
         )}
       </Container>
       <RuleLists key={String(enabled)} />
-      <Container>
+      <Container className="min-w-0">
         <Heading>Order defaults and cart exceptions</Heading>
         {data?.enabled === false && (
           <Text>
@@ -336,39 +336,46 @@ const PurchaseRulesPage = () => {
         )}
       </Container>
       {data && loadedKey === selectedKey && (
-        <Container>
+        <Container className="min-w-0">
           <Heading level="h2">Change history</Heading>
           <Text className="mb-4 text-ui-fg-subtle">
             Latest 20 of {data.count} changes. Previous versions are retained
             with the actor and reason.
           </Text>
-          <Table>
-            <Table.Header>
-              <Table.Row>
-                <Table.HeaderCell>Version</Table.HeaderCell>
-                <Table.HeaderCell>Minimum</Table.HeaderCell>
-                <Table.HeaderCell>Reason</Table.HeaderCell>
-                <Table.HeaderCell>Actor</Table.HeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {data.history.map((row) => (
-                <Table.Row key={row.id}>
-                  <Table.Cell>{row.version}</Table.Cell>
-                  <Table.Cell>
-                    {row.amount == null
-                      ? "Inherited"
-                      : `${row.amount} ${row.currency_code.toUpperCase()}`}
-                  </Table.Cell>
-                  <Table.Cell>{row.reason}</Table.Cell>
-                  <Table.Cell>
-                    {row.actor_type === "api-key" ? "API key" : "User"} ·{" "}
-                    {row.actor_id}
-                  </Table.Cell>
+          <div
+            className="max-w-full overflow-x-auto"
+            role="region"
+            aria-label="Purchase minimum change history"
+            tabIndex={0}
+          >
+            <Table>
+              <Table.Header>
+                <Table.Row>
+                  <Table.HeaderCell>Version</Table.HeaderCell>
+                  <Table.HeaderCell>Minimum</Table.HeaderCell>
+                  <Table.HeaderCell>Reason</Table.HeaderCell>
+                  <Table.HeaderCell>Actor</Table.HeaderCell>
                 </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
+              </Table.Header>
+              <Table.Body>
+                {data.history.map((row) => (
+                  <Table.Row key={row.id}>
+                    <Table.Cell>{row.version}</Table.Cell>
+                    <Table.Cell>
+                      {row.amount == null
+                        ? "Inherited"
+                        : `${row.amount} ${row.currency_code.toUpperCase()}`}
+                    </Table.Cell>
+                    <Table.Cell>{row.reason}</Table.Cell>
+                    <Table.Cell>
+                      {row.actor_type === "api-key" ? "API key" : "User"} ·{" "}
+                      {row.actor_id}
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table>
+          </div>
           {data.history.length === 0 && (
             <Text className="py-4 text-ui-fg-subtle">
               No minimum has been configured here.
