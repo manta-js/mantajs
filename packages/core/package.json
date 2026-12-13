@@ -15,7 +15,8 @@
     "src/admin/lib/sales-selection.ts",
     "src/admin/lib/api.ts",
     "src/admin/i18n/core-labels.ts",
-    "src/admin/lib/sales-capability.ts"
+    "src/admin/lib/sales-capability.ts",
+    "src/admin/lib/table-filter-menu.tsx"
   ],
   "exports": {
     "./package.json": "./package.json",
@@ -44,6 +45,10 @@
     "./notification-resend": {
       "types": "./.medusa/server/src/notification-resend/index.d.ts",
       "default": "./.medusa/server/src/notification-resend/index.js"
+    },
+    "./admin-filter-menu": {
+      "types": "./src/admin/lib/table-filter-menu.tsx",
+      "default": "./src/admin/lib/table-filter-menu.tsx"
     }
   },
   "scripts": {
