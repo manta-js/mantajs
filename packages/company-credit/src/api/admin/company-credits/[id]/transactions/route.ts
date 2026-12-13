@@ -3,8 +3,10 @@ import { parseManualTransactionInput, parsePagination } from "../../../../../lib
 import { recordCompanyCreditTransactionWorkflow } from "../../../../../workflows";
 import { creditService } from "../../../../../workflows/steps";
 import { actorId, retrieveAccount } from "../../../../helpers";
+import { assertCompanyCreditAdminAccess } from "../../../../../lib/admin-policy";
 
 export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
+  await assertCompanyCreditAdminAccess(req, res, "read");
   const { limit, offset } = parsePagination(req.query as Record<string, unknown>);
   await retrieveAccount(req, req.params.id);
   const [transactions, count] = await creditService(req.scope).listAndCountCompanyCreditTransactions(
@@ -16,6 +18,7 @@ export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) 
 
 /** Manual credit/debit only; `expected_balance` and `idempotency_key` are required. */
 export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
+  await assertCompanyCreditAdminAccess(req, res, "update");
   const input = parseManualTransactionInput(req.body);
   await retrieveAccount(req, req.params.id);
   const { result } = await recordCompanyCreditTransactionWorkflow(req.scope).run({

@@ -27,7 +27,7 @@ const mocks={
   "@mantajs/documents":{
     defineDocumentTemplate:d=>({...d,version:d.version??"1"}),
     documentJobRequest:(template,options)=>({...options,provider_id:"documents-templates",format:template.format,input:{templateRef:template.id,templateVersion:template.version,data:options.data}}),
-    documentRequester:async req=>({type:"user",id:req.auth_context.actor_id,name:null}),
+    documentRequester:async req=>{if(req.auth_context?.actor_type!=="user")throw new MedusaError("unauthorized","Merchant authentication required");return{type:"user",id:req.auth_context.actor_id,name:null}},
     submitDocumentJob:async(scope,raw)=>{
       const request=raw.template?mocks["@mantajs/documents"].documentJobRequest(raw.template,raw):raw
       const prior=scope.jobs.find(j=>j.owner_scope===request.owner_scope&&j.idempotency_key===request.idempotency_key)
@@ -89,3 +89,6 @@ test("XLSX admission passes only declared workbook sources and keeps company ass
 
 test("Company line sheets filter internal merchant jobs before count and pagination",async()=>{const{scope,req,res}=fixture();const shared=id=>({id,owner_scope:"demo:company:company_a",source_ref:"company:company_a",access:"private",metadata:{kind:"company-line-sheet",company_id:"company_a"},status:"ready"});scope.jobs.push({...shared("internal"),metadata:{kind:"internal-profit",company_id:"company_a"}},shared("first"),shared("second"));req.query.limit="1";req.query.offset="1";await api.listCompanyDocuments(req,res);assert.equal(res.body.count,2);assert.deepEqual(res.body.documents.map(item=>item.id),["second"])})
 test("Company direct detail and download refuse internal jobs in the same Company namespace",async()=>{for(const handler of ["retrieveCompanyDocument","downloadCompanyDocument"]){const{scope,req,res}=fixture();scope.jobs.push({id:"internal",owner_scope:"demo:company:company_a",source_ref:"company:company_a",access:"private",metadata:{kind:"internal-profit",company_id:"company_a"},status:"ready",file_id:"merchant-private-key",filename:"profit.pdf"});req.params.document_id="internal";await assert.rejects(()=>api[handler](req,res),error=>error.type===MedusaError.Types.NOT_FOUND);assert.equal(scope.downloaded,undefined)}})
+
+test("Buyer line sheets use trusted workflow provenance and retain the actual Customer only in private audit metadata",async()=>{for(const format of ["pdf","xlsx"]){reset();const{req,res}=fixture();req.body.format=format;await api.createLineSheet(req,res);assert.deepEqual(submissions[0].requested_by,{type:"workflow",name:"Company line sheet"});assert.equal(submissions[0].metadata.requested_by_customer_id,"alice");assert.doesNotMatch(JSON.stringify(res.body),/requested_by_customer_id|alice/);assert.equal(res.statusCode,202)}})
+test("merchant packing slips retain the real Admin requester instead of adopting Buyer workflow provenance",async()=>{reset();const{req,res}=fixture();req.auth_context={actor_id:"admin_a",actor_type:"user"};req.body={};await api.createPackingSlip(req,res);assert.deepEqual(submissions[0].requested_by,{type:"user",id:"admin_a",name:null})})

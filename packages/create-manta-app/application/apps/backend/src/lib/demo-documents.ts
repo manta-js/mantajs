@@ -147,8 +147,11 @@ export async function createLineSheet(req: Request, res: MedusaResponse) {
       template, data: body.format === "xlsx" ? { lines: snapshot.lines } : snapshot, owner_scope: owner, idempotency_key: key,
       access: "private", source_ref: `company:${companyId}`, source_revision: template.version,
       filename: `company-line-sheet-${key.slice(0, 16)}.${body.format}`,
-      metadata: { kind: "company-line-sheet", company_id: companyId, region_id: regionId, sales_channel_id: context.salesChannelId, currency_code: context.currencyCode },
-      requested_by: await documentRequester(req),
+      metadata: { kind: "company-line-sheet", company_id: companyId, region_id: regionId, sales_channel_id: context.salesChannelId, currency_code: context.currencyCode, requested_by_customer_id: req.auth_context.actor_id },
+      // documentRequester is deliberately Admin-only. This authenticated Buyer
+      // invokes the application's export workflow; keep the Customer identity
+      // in trusted private audit metadata, never label it as a merchant User.
+      requested_by: { type: "workflow", name: "Company line sheet" },
     })
   } catch (error) {
     // Native admission is serialized in PostgreSQL. A simultaneous request may
