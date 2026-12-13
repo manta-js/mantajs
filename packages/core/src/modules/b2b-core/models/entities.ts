@@ -250,6 +250,7 @@ export const CheckoutAttempt = model.define("b2b_checkout_attempt", {
   buyer_id: model.text(),
   placement_id: model.text(),
   idempotency_key: model.text(),
+  preparation_token: model.text(),
   payment_collection_id: model.text().nullable(),
   provider_id: model.text().nullable(),
   payment_session_id: model.text().nullable(),

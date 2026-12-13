@@ -4,7 +4,7 @@ export class Migration20261213021500CorePaymentAuthorizationV1 extends Migration
     this.addSql(`create table b2b_checkout_attempt (
       id text primary key, cart_id text not null, company_id text not null,
       actor_customer_id text not null, buyer_id text not null, placement_id text not null,
-      idempotency_key text not null, payment_collection_id text null, provider_id text null,
+      idempotency_key text not null, preparation_token text not null, payment_collection_id text null, provider_id text null,
       payment_session_id text null,
       state text not null check (state in ('preparing','prepared','provider_pending','session_bound','reconciliation_required','completing','committed','canceled')),
       snapshot jsonb not null, snapshot_fingerprint text not null, authority_fingerprint text not null,

@@ -14,6 +14,17 @@ import type {
   B2BRegistrationInput,
 } from "./types";
 
+const compensatedPreparations = new WeakSet<object>();
+/** Server-only evidence: serialized errors and client flags can never satisfy it. */
+export function isCompensatedCheckoutPreparation(error:unknown):boolean {
+  return typeof error==="object" && error!==null && compensatedPreparations.has(error);
+}
+export type CheckoutPreparationOptions = Readonly<{
+  /** Persist/claim exclusive failure ownership before releasing any receipts.
+   * Omit for the historical registry behavior outside the financial gateway. */
+  claimFailureCompensation?: (receipts:B2BCheckoutReceipts)=>Promise<boolean>;
+}>;
+
 /** Keys owned by Core or native Medusa contexts; extensions can never claim them. */
 export const B2B_RESERVED_CONTEXT_KEYS: readonly string[] = Object.freeze([
   "commerce_type",
@@ -225,6 +236,7 @@ export class B2BExtensionRegistry {
   async prepareCheckout(
     input: B2BCheckoutPrepareInput,
     context: B2BExtensionContext,
+    options: CheckoutPreparationOptions = {},
   ): Promise<B2BCheckoutReceipts> {
     const receipts: Record<string, B2BCheckoutReceipt> = {};
     for (const extension of this.#extensions) {
@@ -242,14 +254,21 @@ export class B2BExtensionRegistry {
           receipt,
         );
       } catch (error) {
-        await this.compensateCheckout(receipts, input.idempotency_key, context);
-        if (MedusaError.isMedusaError(error)) throw error;
-        throw new MedusaError(
+        if(typeof error==="object" && error!==null)compensatedPreparations.delete(error);
+        // The gateway's fencing claim precedes ALL release effects. A stale
+        // worker must never compensate the successor's idempotent receipt.
+        const claimed = options.claimFailureCompensation
+          ? await options.claimFailureCompensation(protectedCopy(receipts))
+          : true;
+        if(claimed)await this.compensateCheckout(receipts, input.idempotency_key, context);
+        const refusal = MedusaError.isMedusaError(error) ? error : new MedusaError(
           MedusaError.Types.NOT_ALLOWED,
           `Refused by extension "${extension.id}": ${
             (error as Error)?.message ?? String(error)
           }`,
         );
+        if(claimed)compensatedPreparations.add(refusal);
+        throw refusal;
       }
     }
     return Object.freeze(receipts);
@@ -297,7 +316,10 @@ export class B2BExtensionRegistry {
         failure ??= error;
       }
     }
-    if (failure) throw failure;
+    if (failure) {
+      if(typeof failure==="object" && failure!==null)compensatedPreparations.delete(failure);
+      throw failure;
+    }
   }
 
   async #validate(

@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { isCompensatedCheckoutPreparation } from "../extensions/registry";
 import { cartHasOrder } from "./cart-hold";
 import * as runtime from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -12,7 +14,7 @@ export const PAYMENT_ATTEMPT_CONTEXT = "manta_checkout_attempt_id";
 export type PaymentAttemptState = "preparing" | "prepared" | "provider_pending" | "session_bound" | "reconciliation_required" | "completing" | "committed" | "canceled";
 export type PaymentAttempt = {
   id:string; cart_id:string; company_id:string; actor_customer_id:string; buyer_id:string;
-  placement_id:string; idempotency_key:string; payment_collection_id:string|null;
+  placement_id:string; idempotency_key:string; preparation_token:string; payment_collection_id:string|null;
   provider_id:string|null; payment_session_id:string|null; state:PaymentAttemptState;
   snapshot:Record<string,unknown>; snapshot_fingerprint:string; authority_fingerprint:string;
   receipts:B2BCheckoutReceipts; order_id:string|null; provider_attempted_at:string|Date|null;
@@ -24,8 +26,10 @@ type AttemptStore = {
   claimCheckoutAttemptForProvider(id:string):Promise<boolean>;
   bindCheckoutAttemptOrder(id:string,orderId:string):Promise<boolean>;
   markCheckoutAttemptReconciliation(id:string,reason:string):Promise<void>;
-  finishCheckoutAttemptPreparation(id:string,receipts:B2BCheckoutReceipts):Promise<boolean>;
-  cancelCheckoutAttemptPreparation(id:string,reason:string,receipts:B2BCheckoutReceipts):Promise<boolean>;
+  finishCheckoutAttemptPreparation(id:string,token:string,receipts:B2BCheckoutReceipts):Promise<boolean>;
+  cancelCheckoutAttemptPreparation(id:string,token:string,reason:string,receipts:B2BCheckoutReceipts):Promise<boolean>;
+  claimCheckoutAttemptPreparation(id:string,previousToken:string,token:string):Promise<boolean>;
+  completeCheckoutAttemptCancellation(id:string,token:string):Promise<boolean>;
 };
 const store=(scope:MedusaContainer)=>scope.resolve<AttemptStore>("b2b_core");
 const active:PaymentAttemptState[]=["preparing","prepared","provider_pending","session_bound","reconciliation_required","completing"];
@@ -91,7 +95,9 @@ export async function prepareCompanyPaymentAuthorization(scope:MedusaContainer,a
   }
   await runtime.validateCheckoutPurchase(scope,cart,{company_id:actor.company_id,customer_id:actor.customer_id});
   const identity=await authority(scope,actor);
+  const token=randomUUID();
   let attempt=existing;
+  if(attempt && !await store(scope).claimCheckoutAttemptPreparation(attempt.id,attempt.preparation_token,token))paymentConflict("Another invocation owns payment preparation");
   if(!attempt){
     const placement=await core(scope).createOrderPlacements({company_id:actor.company_id,customer_id:cart.customer_id??null,cart_id:cart.id,origin:"store"});
     await scope.resolve(Modules.CART).updateCarts(cart.id,{metadata:{...cart.metadata,b2b_placement:placement.id}});
@@ -99,34 +105,41 @@ export async function prepareCompanyPaymentAuthorization(scope:MedusaContainer,a
     const snapshot=paymentCandidate(cart);
     attempt=await store(scope).createCheckoutAttempts({
       cart_id:cart.id,company_id:actor.company_id,actor_customer_id:actor.customer_id,buyer_id:identity.buyer_id,
-      placement_id:placement.id,idempotency_key:`manta-checkout:${cart.id}:${placement.id}`,
+      placement_id:placement.id,idempotency_key:`manta-checkout:${cart.id}:${placement.id}`,preparation_token:token,
       payment_collection_id:cart.payment_collection?.id??null,provider_id:providerId,payment_session_id:null,
       state:"preparing",snapshot,snapshot_fingerprint:paymentFingerprint(snapshot),authority_fingerprint:identity.digest,
       receipts:{},order_id:null,provider_attempted_at:null,
     });
   }
+  const preparation=attempt;
   const input={...runtime.checkoutPrepareInput(cart,runtime.checkoutPurchaseInput(cart,{company_id:actor.company_id,customer_id:actor.customer_id})),idempotency_key:attempt.idempotency_key,...(selection?{payment_selection:selection}:{})};
   const registry=runtime.extensionRegistry(scope);
   let receipts:B2BCheckoutReceipts={};
   let prepared=false;
+  let failureClaimed=false;
   try{
-    receipts=registry?.has("prepareCheckout")?await registry.prepareCheckout(input,{container:scope}):{};
+    receipts=registry?.has("prepareCheckout")?await registry.prepareCheckout(input,{container:scope},{
+      claimFailureCompensation:async(partial)=>{
+        failureClaimed=await store(scope).cancelCheckoutAttemptPreparation(preparation.id,token,"Checkout extension refused preparation",partial);
+        return failureClaimed;
+      },
+    }):{};
     prepared=true;
     if(paymentFingerprint(paymentCandidate(await getCart(scope,cart.id)))!==attempt.snapshot_fingerprint)
       throw Error("Cart changed during payment preparation");
-    await store(scope).finishCheckoutAttemptPreparation(attempt.id,receipts);
+    if(!await store(scope).finishCheckoutAttemptPreparation(attempt.id,token,receipts))paymentConflict("Payment preparation ownership changed; preserve the successor authorization");
     const [current]=await store(scope).listCheckoutAttempts({id:attempt.id},{take:1});
     if(!current || ["canceled","reconciliation_required"].includes(current.state))paymentConflict("Payment preparation was interrupted; preserve any existing authorization");
     return current;
   }catch(error){
-    // No provider has been invoked in this state. Registry itself unwinds partial
-    // prepares; a successfully returned receipt set is ours to unwind here.
-    const canceled=await store(scope).cancelCheckoutAttemptPreparation(attempt.id,error instanceof Error?error.message:"Preparation refused",receipts);
-    // Another invocation may have claimed the provider while this invocation
-    // was preparing. Never release its reservation or overwrite its state.
-    if(canceled && prepared){
+    // Claiming the failed preparation fences every provider and every later
+    // preparer BEFORE compensation. Lost ownership means no cleanup at all.
+    if(prepared)failureClaimed=await store(scope).cancelCheckoutAttemptPreparation(attempt.id,token,error instanceof Error?error.message:"Preparation refused",receipts);
+    if(failureClaimed && prepared){
       if(Object.keys(receipts).length)await registry?.compensateCheckout(receipts,attempt.idempotency_key,{container:scope});
-      await store(scope).updateCheckoutAttempts({id:attempt.id,state:"canceled"});
+      await store(scope).completeCheckoutAttemptCancellation(attempt.id,token);
+    }else if(failureClaimed && isCompensatedCheckoutPreparation(error)){
+      await store(scope).completeCheckoutAttemptCancellation(attempt.id,token);
     }
     throw error;
   }

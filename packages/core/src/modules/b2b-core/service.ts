@@ -221,17 +221,33 @@ export default class B2BCoreService extends MedusaService({
 
   @InjectManager()
   @InjectTransactionManager()
-  async finishCheckoutAttemptPreparation(id: string, receipts: Record<string, unknown>, @MedusaContext() context: Context = {}): Promise<boolean> {
+  async claimCheckoutAttemptPreparation(id: string, previousToken: string, token: string, @MedusaContext() context: Context = {}): Promise<boolean> {
     const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
-    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set state = 'prepared', receipts = ?::jsonb, updated_at = now() where id = ? and state = 'preparing' and deleted_at is null returning id",[JSON.stringify(receipts),id]);
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set preparation_token = ?, updated_at = now() where id = ? and preparation_token = ? and state = 'preparing' and deleted_at is null returning id",[token,id,previousToken]);
     return rows.length===1;
   }
 
   @InjectManager()
   @InjectTransactionManager()
-  async cancelCheckoutAttemptPreparation(id: string, reason: string, receipts: Record<string, unknown>, @MedusaContext() context: Context = {}): Promise<boolean> {
+  async completeCheckoutAttemptCancellation(id: string, token: string, @MedusaContext() context: Context = {}): Promise<boolean> {
     const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
-    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set state = 'reconciliation_required', error = ?, receipts = ?::jsonb, updated_at = now() where id = ? and state = 'preparing' and deleted_at is null returning id",[reason,JSON.stringify(receipts),id]);
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set state = 'canceled', updated_at = now() where id = ? and preparation_token = ? and state = 'reconciliation_required' and provider_attempted_at is null and payment_session_id is null and order_id is null and deleted_at is null returning id",[id,token]);
+    return rows.length===1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async finishCheckoutAttemptPreparation(id: string, token: string, receipts: Record<string, unknown>, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set state = 'prepared', receipts = ?::jsonb, updated_at = now() where id = ? and preparation_token = ? and state = 'preparing' and deleted_at is null returning id",[JSON.stringify(receipts),id,token]);
+    return rows.length===1;
+  }
+
+  @InjectManager()
+  @InjectTransactionManager()
+  async cancelCheckoutAttemptPreparation(id: string, token: string, reason: string, receipts: Record<string, unknown>, @MedusaContext() context: Context = {}): Promise<boolean> {
+    const manager = context.transactionManager as { execute<T>(sql: string, parameters: unknown[]): Promise<T> };
+    const rows=await manager.execute<{id:string}[]>("update b2b_checkout_attempt set state = 'reconciliation_required', error = ?, receipts = ?::jsonb, updated_at = now() where id = ? and preparation_token = ? and state = 'preparing' and deleted_at is null returning id",[reason,JSON.stringify(receipts),id,token]);
     return rows.length===1;
   }
 

@@ -36,6 +36,7 @@ test("real native and Company workflows replay the same Order without commercial
   };
   container.register({
     b2b_core: asValue({
+      listCheckoutAttempts: async () => [],
       retrieveCompany: async () => ({
         id: "company_a",
         status: "active",
@@ -113,6 +114,7 @@ test("real native completion validates current A with historical B revoked befor
   };
   container.register({
     b2b_core: asValue({
+      listCheckoutAttempts: async () => [],
       retrieveCompany: async () => ({
         id: "company_a",
         status: "active",

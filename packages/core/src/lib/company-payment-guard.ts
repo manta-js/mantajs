@@ -47,6 +47,7 @@ async function checkedSession(scope:MedusaContainer,sessionId:string):Promise<Pa
     if(placed)return undefined; // Historical Company/Bank order: settlement only.
     paymentConflict("Company payment requires a durable authorization before the provider");
   }
+  if(attempt.company_id!==linked.binding.company_id)return reconcilePaymentAttempt(scope,attempt,"Payment Company attribution changed; reconcile the original placement");
   // Native persists context before calling its provider. It permits an early
   // verified callback to bind the server receipt even before createSession returns.
   if(!attempt.payment_session_id && attempt.state==="provider_pending" && record(session.context)[PAYMENT_ATTEMPT_CONTEXT]===attempt.id && session.provider_id===attempt.provider_id){
@@ -55,6 +56,7 @@ async function checkedSession(scope:MedusaContainer,sessionId:string):Promise<Pa
   }
   if(attempt.payment_session_id!==sessionId || attempt.payment_collection_id!==session.payment_collection_id || attempt.provider_id!==session.provider_id)
     return reconcilePaymentAttempt(scope,attempt,"Native session does not match the authorized payment attempt");
+  if(attempt.state==="committed" && (!placed || placed.orderId!==attempt.order_id))return reconcilePaymentAttempt(scope,attempt,"Committed payment no longer has its native Company order attribution");
   if(placed && attempt.state!=="committed"){
     if(placed.context.placed_by_actor_type!=="customer" || placed.context.placed_by_actor_id!==attempt.actor_customer_id)
       return reconcilePaymentAttempt(scope,attempt,"Existing order attribution does not match the authorized Customer");
