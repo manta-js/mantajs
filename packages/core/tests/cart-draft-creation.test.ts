@@ -56,6 +56,7 @@ function creationScope(emailOnly: boolean) {
     },
   } as any);
   const service = {
+      listCheckoutAttempts: async () => [],
     retrieveCompany: async () => company,
     getCompanyGroupIds: async () => [],
     listCompanyAddresses: async () => [address],

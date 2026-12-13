@@ -72,12 +72,8 @@ test("shared cart keeps B as history but native policies receive current A; asyn
   assert.equal(f.seen[0].customer_id, "A");
   assert.deepEqual(f.seen[0].actor, { type: "customer", id: "A" });
   assert.equal(f.cart.customer_id, "B");
-  await validateNativeCheckoutPurchase(f.container, f.cart);
-  assert.deepEqual(f.seen[1].actor, {
-    type: "system",
-    id: null,
-    unknown: true,
-  });
+  await assert.rejects(()=>validateNativeCheckoutPurchase(f.container,f.cart),/authenticated.*Buyer/i);
+  assert.equal(f.seen.length,1);
 });
 
 test("native validation reruns changed policies even with an unchanged cart projection", async () => {
@@ -194,12 +190,12 @@ test("a sibling native call cannot inherit the checked actor of a concurrent chi
       await new Promise((resolve) => setTimeout(resolve, 5));
       await validateNativeCheckoutPurchase(f.container, f.cart);
     }),
-    validateNativeCheckoutPurchase(f.container, f.cart),
+    assert.rejects(()=>validateNativeCheckoutPurchase(f.container, f.cart),/authenticated.*Buyer/i),
   ]);
   assert.equal(f.seen.filter((p) => p.actor.id === "A").length, 1);
   assert.equal(
     f.seen.filter((p) => p.actor.unknown && p.customer_id === null).length,
-    1,
+    0,
   );
 });
 

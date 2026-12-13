@@ -305,6 +305,7 @@ function storeRequest(
     ...options.cart,
   };
   const b2b = {
+    listCheckoutAttempts: async () => [],
     retrieveCompany: async (id: string) => ({
       id,
       status: company_status,

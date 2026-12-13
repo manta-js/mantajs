@@ -1,3 +1,4 @@
+import { initialPaymentHold, verifiedPaymentActor } from "./company-payment-authorization";
 import { MedusaError } from "@medusajs/framework/utils";
 import { companyRole, assertRolePlacement } from "./company-roles";
 import { assertCheckoutCreditOwners } from "../extensions/checkout-credit-owner";
@@ -193,7 +194,9 @@ export function checkoutPrepareInput(
 export async function prepareNativeCheckout(
   scope: Scope,
   cart: Record<string, any>,
-): Promise<{ receipts: B2BCheckoutReceipts; idempotency_key: string } | undefined> {
+): Promise<{ receipts: B2BCheckoutReceipts; idempotency_key: string; payment_attempt_id?:string } | undefined> {
+  const durable = await initialPaymentHold(scope as MedusaContainer,cart);
+  if(durable)return durable;
   const registry = extensionRegistry(scope);
   if (!registry?.has("prepareCheckout")) return undefined;
   const input = checkoutPrepareInput(
@@ -257,7 +260,7 @@ export async function authorizeCompanyCartMutation(scope: Scope, input: {company
   if (!registry?.has("authorizeCompanyAction")) return;
   const service=scope.resolve("b2b_core") as {listBuyers(filters:Record<string,unknown>,config:Record<string,unknown>):Promise<any[]>};
   const [buyer]=await service.listBuyers({company_id:input.company_id,customer_id:input.customer_id,active:true},{take:1});
-  if(!buyer) throw new Error("Company membership is no longer active");
+  if(!buyer) throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Company membership is no longer active");
   const action:B2BCompanyActionInput={schema_version:1,...input,buyer_id:buyer.id,origin:"store",action:"cart.prepare"};
   await registry.authorizeCompanyAction(action,{container:scope as MedusaContainer});
 }
@@ -268,7 +271,7 @@ export async function validatePurchase(scope: Scope, input: B2BPurchaseInput) {
       (input.operation === "cart.complete" || input.operation === "order.create")) {
     const service = scope.resolve("b2b_core") as { listBuyers(filters: Record<string, unknown>, config: Record<string, unknown>): Promise<any[]> };
     const [buyer] = await service.listBuyers({ company_id: input.company_id, customer_id: input.actor.id, active: true }, { take: 1 });
-    if (!buyer) throw new Error("Company membership is no longer active");
+    if (!buyer) throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Company membership is no longer active");
     await assertRolePlacement(companyRole(buyer.role), registry ? () => registry.authorizeEmployeePlacement(input, { container: scope as MedusaContainer }) : undefined);
   }
   await registry?.validatePurchase(input, {
@@ -294,7 +297,7 @@ async function nativeCheckoutPurchaseInput(
 ): Promise<B2BPurchaseInput> {
   const service = scope.resolve("b2b_core") as any;
   const [binding] = await service.listCartContexts({ cart_id: cart.id });
-  const actor = checkoutActor(cart.id, binding?.company_id);
+  const actor = binding ? await verifiedPaymentActor(scope as MedusaContainer,cart,binding.company_id) : checkoutActor(cart.id,binding?.company_id);
   if (actor) {
     await requireCompany(
       scope as MedusaContainer,

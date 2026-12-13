@@ -88,6 +88,8 @@ export const cartFields = [
     "subtotal",
     "original_total",
     "total",
+    "raw_total",
+    "raw_credit_line_total",
     "tax_total",
     "discount_total",
     "credit_line_total",

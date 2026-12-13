@@ -7,6 +7,7 @@ export {
   Buyer,
   CartContext,
   CartActivity,
+  CheckoutAttempt,
   CartHold,
   OrderContext,
   CompanyGroup,

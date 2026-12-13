@@ -14,6 +14,7 @@ function fixture(failProvider = false) {
   const session: any = { id: "session", payment_collection_id: "collection", status: "pending", amount: 10, currency_code: "eur", data: { provider_secret: "never-audit" } };
   const container = createMedusaContainer();
   const svc = {
+      listCheckoutAttempts: async () => [],
     retrieveCompany: async () => ({ id: "company", status: "active" }),
     listBuyers: async () => [{ company_id: "company", customer_id: "active-colleague", active: true }],
     listCartContexts: async () => [{ cart_id: "cart", company_id: "company", customer_id: "original-buyer" }],

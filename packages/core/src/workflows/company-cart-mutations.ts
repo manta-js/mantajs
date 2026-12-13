@@ -1,3 +1,4 @@
+import { guardCompanyPaymentPreparationStep, assertCompanyPaymentReviewStep, createAuthorizedCompanyPaymentStep } from "./company-payment";
 import { cartActionLine } from "../lib/cart-action-details";
 import { getCart } from "../lib/context";
 import { recordCartActionStep } from "./cart-action-audit";
@@ -17,7 +18,6 @@ import {
   emitEventStep,
   updateTaxLinesWorkflow,
   createPaymentCollectionForCartWorkflow,
-  createPaymentSessionsWorkflow,
   updatePaymentSessionClientDataWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { CartWorkflowEvents } from "@medusajs/framework/utils";
@@ -183,44 +183,38 @@ const b2bCreateCompanyCartPaymentWorkflow = createWorkflow(
     input: CompanyCartInput & {
       provider_id: string;
       data?: Record<string, unknown>;
+      expected_cart_updated_at?:string;
     },
   ) => {
     // A provider call runs under the lock: same 120 s TTL as native completion.
     acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 120 });
-    const guard = b2bGuardCompanyCartMutationStep(
+    const guard = guardCompanyPaymentPreparationStep(
       transform({ input }, ({ input }) => ({
         company_id: input.company_id,
         cart_id: input.cart_id,
         customer_id: input.customer_id,
-        checkout_contact: true,
+        provider_id: input.provider_id,
+        expected_cart_updated_at:input.expected_cart_updated_at,
       })),
     );
-    const refreshed = refreshCompanyCartWorkflow.runAsStep({
+    const refreshed = when("b2b-company-payment-needs-refresh",{guard},({guard})=>!guard.has_attempt).then(()=>refreshCompanyCartWorkflow.runAsStep({
       input: transform({ guard }, ({ guard }) => ({ cart_id: guard.cart_id })),
-    });
+    }));
+    const reviewed=assertCompanyPaymentReviewStep(transform({guard,refreshed},({guard})=>({cart_id:guard.cart_id,review_fingerprint:guard.review_fingerprint})));
     const created = when(
       "b2b-company-cart-payment-without-collection",
-      { guard },
+      { guard,reviewed },
       ({ guard }) => !guard.payment_collection_id,
     ).then(() =>
       createPaymentCollectionForCartWorkflow.runAsStep({
-        input: transform({ guard, refreshed }, ({ guard }) => ({
+        input: transform({ guard, reviewed }, ({ guard }) => ({
           cart_id: guard.cart_id,
         })),
       }),
     );
-    const session = createPaymentSessionsWorkflow.runAsStep({
-      input: transform(
-        { input, guard, created },
-        ({ input, guard, created }) => ({
-          payment_collection_id:
-            guard.payment_collection_id ?? (created as any).id,
-          provider_id: input.provider_id,
-          data: input.data,
-          customer_id: input.customer_id,
-        }),
-      ),
-    });
+    const session = createAuthorizedCompanyPaymentStep(transform({input,guard,created,reviewed},({input,guard,created})=>({
+      ...input,payment_collection_id:guard.payment_collection_id??(created as {id:string}|undefined)?.id,
+    })));
     const activity = recordCartActionStep(transform({ input, session }, ({ input }) => ({ ...input, action: "payment_session_created" as const,  })));
     releaseLockStep({
       key: transform({ activity, input, session }, ({ input }) => input.cart_id),

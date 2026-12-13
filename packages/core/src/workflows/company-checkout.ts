@@ -1,3 +1,4 @@
+import { activePaymentAttempt, verifyPaymentAttempt } from "../lib/company-payment-authorization";
 import { recordCartActionStep } from "./cart-action-audit";
 import { refreshCompanyCartWorkflow } from "./company-cart-refresh";
 import { randomUUID } from "node:crypto";
@@ -107,7 +108,9 @@ const b2bPrepareCompanyCheckout = createStep(
           );
       }
     }
-    return new StepResponse({ ...input, completed: !!cart.completed_at });
+    const attempt=cart.completed_at?undefined:await activePaymentAttempt(container,cart.id);
+    if(attempt && !cart.completed_at)await verifyPaymentAttempt(container,attempt,cart,input);
+    return new StepResponse({ ...input, completed: !!cart.completed_at, has_payment_attempt:!!attempt });
   },
 );
 const b2bCheckCurrentCheckoutActor = createStep(
@@ -155,6 +158,8 @@ const b2bOpenCompanyCheckoutPlacement = createStep(
   ) => {
     if (input.completed) return new StepResponse(null);
     const cart = await getCart(container, input.cart_id);
+    const existing = await activePaymentAttempt(container,cart.id);
+    if(existing){await verifyPaymentAttempt(container,existing,cart,input);return new StepResponse(existing.placement_id,null);}
     const placement = await core(container).createOrderPlacements({
       company_id: input.company_id,
       customer_id: cart.customer_id ?? null,
@@ -245,12 +250,12 @@ export const completeCompanyCartWorkflow = createWorkflow(
     const refreshed = when(
       "b2b-checkout-needs-refresh",
       { prepared },
-      ({ prepared }) => !prepared.completed,
+      ({ prepared }) => !prepared.completed && !prepared.has_payment_attempt,
     ).then(() =>
       refreshPersistedCartItems({
+        // Internal placement refresh, not a cart.prepare edit. The current
+        // Buyer is checked under these locks before and after the refresh.
         cart_id: prepared.cart_id,
-        company_id: prepared.company_id,
-        customer_id: prepared.customer_id,
       }),
     );
     const checked = b2bCheckCurrentCheckoutActor(
