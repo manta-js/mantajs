@@ -169,3 +169,8 @@ test("cleanup evidence is the original server error identity, not serialized cli
   const f=fixture();f.state.allowed=true;f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];f.core.extensions.register({id:"test.reject",order:100,prepareCheckout:async()=>{throw Error("normal refusal");},completeCheckout:async()=>{},compensateCheckout:async()=>{}});
   const error=await prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock").then(()=>undefined,error=>error);assert(isCompensatedCheckoutPreparation(error));assert.equal(isCompensatedCheckoutPreparation(JSON.parse(JSON.stringify(error))),false);assert.equal(isCompensatedCheckoutPreparation({cleanup_completed:true}),false);
 });
+
+test("another active Company colleague cannot take over the fundable actor envelope",async()=>{
+  const f=fixture();f.state.allowed=true;f.core.listBuyers=async(filters:Record<string,unknown>={})=>[{id:filters.customer_id==="employee_a"?"buyer_a":"buyer_other",company_id:"company_a",customer_id:String(filters.customer_id),active:true,role:"employee"}];
+  await assert.rejects(()=>withCheckoutActor({...checked,customer_id:"other_colleague"},f.container,()=>validateNativeCheckoutPurchase(f.container,f.cart)),/take over/i);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);assert.equal(f.calls.psp.length,0);
+});
