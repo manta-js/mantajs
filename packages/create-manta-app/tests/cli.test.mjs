@@ -23,9 +23,10 @@ function cli(cwd, args, extra={}) {
   if(!args.includes('--database'))args=[...args,'--database','docker'];
   return spawnSync(process.execPath,[existsSync(path.join(cwd,'.creator/bin/create-manta-app.mjs'))?path.join(cwd,'.creator/bin/create-manta-app.mjs'):bin,...args],{cwd,encoding:'utf8',env:{...process.env,DATABASE_URL:'',...extra},timeout:15000});
 }
-test('help and version work without template or network',()=>{
+test('help and version work without template or network',async()=>{
   assert.equal(cli(tmpdir(),['--help']).status,0);
-  assert.match(cli(tmpdir(),['--version']).stdout,/0\.3\.0/);
+  const manifest=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+  assert.equal(cli(tmpdir(),['--version']).stdout.trim(),manifest.version);
 });
 test('dry run needs no template and never writes or echoes database credentials',async()=>{
   const {cwd}=await fixture();
