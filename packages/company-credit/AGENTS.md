@@ -6,7 +6,7 @@ Use public `@mantajs/core/extensions`, `@mantajs/core/workflows` and exported
 Core helpers. Keep merchant and Buyer authorization at their HTTP boundaries.
 Never treat client metadata as Company attribution.
 
-Read README.md and docs/index.md before changing the ledger. Preserve account
+Read [the offline reference](docs/index.md) and README.md before changing the ledger. Preserve account
 row locks, atomic journal/receipt/checkpoint writes, generation-bound rollback
 and idempotency. Selection is an estimate; reserve only during Core checkout.
 Credit is payment, not a merchandise discount. Never convert foreign native
