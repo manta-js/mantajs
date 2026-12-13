@@ -2,7 +2,7 @@ import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { probeSalesCapability } from "./sales-capability";
 import { useEffect, useState } from "react";
 import { Badge, Select, Text, createDataTableColumnHelper } from "@medusajs/ui";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { api, type Row } from "./api";
 import { portfolioQuery, resolvePortfolioSelection } from "./sales-selection";
 
@@ -113,6 +113,7 @@ export function SalesPortfolioFilter({
   state: ReturnType<typeof useSalesPortfolio>;
 }) {
   useCoreLocale();
+  const orders = /^\/b2b\/orders(?:\/|$)/.test(useLocation().pathname);
   if (!state.context) return null;
   if (state.context.restricted) return <Badge color="blue">{coreLabel("My portfolio")}</Badge>;
   return (
@@ -125,11 +126,9 @@ export function SalesPortfolioFilter({
           <Select.Value />
         </Select.Trigger>
         <Select.Content>
-          {state.context.profile?.active && (
-            <Select.Item value="mine">{coreLabel("My companies")}</Select.Item>
-          )}
-          <Select.Item value="all">{coreLabel("All companies")}</Select.Item>
-          <Select.Item value="unassigned">{coreLabel("Unassigned companies")}</Select.Item>
+          <Select.Item value="mine">{coreLabel(orders ? "My orders" : "My companies")}</Select.Item>
+          <Select.Item value="all">{coreLabel(orders ? "All orders" : "All companies")}</Select.Item>
+          <Select.Item value="unassigned">{coreLabel(orders ? "Unassigned orders" : "Unassigned companies")}</Select.Item>
           {state.representatives.map((row) => (
             <Select.Item key={row.user_id} value={`user:${row.user_id}`}>
               {representativeName(row.user || row)}

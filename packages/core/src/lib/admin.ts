@@ -362,8 +362,8 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
   await assertSalesCompany(req.scope, company_id);
   res.setHeader?.("Cache-Control", "private, no-store");
   const target = body(z.union([
-    z.object({ customer_id: z.string().min(1) }).strict(),
-    z.object({ email: z.string().trim().email().max(254).transform(value => value.toLowerCase()) }).strict(),
+    z.object({ customer_id: z.string().min(1), role: z.enum(["admin", "employee"]).optional() }).strict(),
+    z.object({ email: z.string().trim().email().max(254).transform(value => value.toLowerCase()), role: z.enum(["admin", "employee"]).optional() }).strict(),
   ]), req);
   const selected = "customer_id" in target ? await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(target.customer_id) : null;
   const audit = adminAudit(req);
@@ -371,7 +371,7 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
     const { result } = await createCompanyBuyerWorkflow(req.scope).run({ input: {
       company_id, ...(selected ? { customer_id: selected.id } : {}),
       customer: { email: selected?.email ?? ("email" in target ? target.email : "") },
-      actor_id: audit.actor?.id ?? null,
+      actor_id: audit.actor?.id ?? null, role: target.role,
     } });
     return res.status(201).json(await buyerOnboardingResponse(req, result));
   } catch (error) { return invitationConflictResponse(error, res); }
@@ -389,6 +389,7 @@ export async function createBuyer(req: MedusaRequest, res: MedusaResponse) {
           .email()
           .max(254)
           .transform((value) => value.toLowerCase()),
+        role: z.enum(["admin", "employee"]).optional(),
       })
       .strict(),
     req,
@@ -396,7 +397,7 @@ export async function createBuyer(req: MedusaRequest, res: MedusaResponse) {
   const audit = adminAudit(req);
   try {
     const { result } = await createCompanyBuyerWorkflow(req.scope).run({ input: {
-      company_id: req.params.company_id, customer, actor_id: audit.actor?.id ?? null,
+      company_id: req.params.company_id, customer: { email: customer.email }, role: customer.role, actor_id: audit.actor?.id ?? null,
     } });
     return res.status(201).json(await buyerOnboardingResponse(req, result));
   } catch (error) { return invitationConflictResponse(error, res); }

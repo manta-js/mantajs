@@ -1,3 +1,4 @@
+import { CompanyBuyerRoleCell } from "../../../components/company-role-select";
 import { KeyboundForm } from "@medusajs/dashboard/components";
 import { useUnsavedForm } from "../../../components/unsaved-form";
 import { CompanyInvitations } from "../../../components/company-invitations";
@@ -292,6 +293,7 @@ const CompanyDetail = () => {
         cell: ({ row }) => <CustomerNameCell firstName={row.original.customer?.first_name} lastName={row.original.customer?.last_name} />,
       }),
       ...(personalAccount ? [column.display({ id: "personal_account", header: () => coreLabel("Personal account"), cell: ({ row }) => <CustomerAccountCell hasAccount={row.original.customer?.has_account} /> })] : []),
+      column.display({ id: "role", header: () => coreLabel("Role"), cell: ({ row }) => <CompanyBuyerRoleCell companyId={id!} customerId={row.original.customer_id} role={row.original.role} editable={canUpdate && !!row.original.active} onRefresh={refresh} /> }),
       column.display({ id: "access", header: () => coreLabel("Access"), cell: ({ row }) => <CompanyBuyerAccess active={!!row.original.active} hasMembership={!!row.original.buyer_id} /> }),
       column.display({
         id: "created_at", header: () => coreLabel("First seen"),
