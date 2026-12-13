@@ -31,3 +31,9 @@ test("Company adaptation keeps native email validation/form controls and renders
 test("Company name derives only from the loaded native route match",()=>{
  assert.equal(companyBuyerName([{data:{company:{id:"company",name:"Atelier"}}}] as any,"company"),"Atelier");assert.equal(companyBuyerName([{data:{company:{id:"foreign",name:"Not this Company"}}}] as any,"company"),undefined);
 });
+
+test("Company invite client sends the selected membership role without identity edits", async()=>{
+ let body:unknown; const client={fetch:async<T>(_path:string,options:{body:unknown})=>{body=options.body; return {mode:"invited",invitation:{id:"invitation"}} as T;}};
+ await createNativeCompanyBuyer(client,"company",{email:"buyer@example.test",role:"employee"} as any);
+ assert.deepEqual(body,{email:"buyer@example.test",role:"employee"});
+});
