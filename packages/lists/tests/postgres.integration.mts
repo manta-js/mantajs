@@ -13,7 +13,7 @@ test("compiled native Lists module migrates, persists independent copies and rol
   assert.ok(process.env.LISTS_TEST_DATABASE_URL, "An isolated PostgreSQL URL is required");
   const sharedContainer = createMedusaContainer();
   sharedContainer.register({
-    logger: asValue({ info() {}, warn() {}, error() {}, debug() {} }),
+    logger: asValue({ info: console.info, warn: console.warn, error: console.error, debug() {} }),
     configModule: asValue({ featureFlags: {}, projectConfig: { workerMode: "server" } }),
   });
   const options = {
@@ -36,6 +36,15 @@ test("compiled native Lists module migrates, persists independent copies and rol
     assert.equal(copy.items.length, 1);
     assert.notEqual(copy.id, source.id);
     assert.notEqual(copy.items[0].id, item.id);
+    const [searched, searchCount] = await lists.listAndCountSavedLists({
+      scope: "personal", $or: [{ title: { $ilike: "%ORIG%" } }, { id: { $ilike: "%ORIG%" } }],
+    }, { take: 1, skip: 0, order: { title: "ASC", id: "DESC" } });
+    assert.equal(searchCount, 1);
+    assert.equal(searched[0].id, source.id);
+    await lists.createSavedLists({ scope: "template", customer_id: null, company_id: null, title: "Percent%", published: true });
+    const [literal, literalCount] = await lists.listAndCountSavedLists({ title: { $ilike: "%\\%%" } });
+    assert.equal(literalCount, 1);
+    assert.equal(literal[0].title, "Percent%");
     await lists.updateSavedListItems({ id: item.id, quantity: 9 });
     assert.equal((await lists.retrieveSavedList(copy.id, { relations: ["items"] })).items[0].quantity, 2);
     const before = await lists.listAndCountSavedLists({});

@@ -19,7 +19,11 @@ export default defineMiddlewares({
       ],
     },
     {
-      matcher: "/store/lists*",
+      matcher: "/store/lists",
+      middlewares: [authenticate("customer", ["session", "bearer"])],
+    },
+    {
+      matcher: "/store/lists/*",
       middlewares: [authenticate("customer", ["session", "bearer"])],
     },
     {

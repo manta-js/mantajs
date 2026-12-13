@@ -1,4 +1,6 @@
-# @mantajs/lists (DEV)
+# @mantajs/lists
+
+Start with the [offline guides and reference](docs/index.md), including [English](docs/guide.en.md) and [French](docs/guide.fr.md) functional guides.
 
 Medusa 2.23.1 / Manta Core ^1.2.0 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
 
@@ -18,4 +20,10 @@ Backend callers can import `addPersonalListToCartWorkflow` from `@mantajs/lists/
 
 The optional `tests/postgres.integration.mts` suite requires `LISTS_TEST_DATABASE_URL` pointing to an isolated disposable database and the package build. It checks native module bootstrap, migrations, independent copies, transaction rollback and preservation after migration replay.
 
+Admin pages are available at `/app/lists` and `/app/settings/lists`. The FR/EN list uses native type/publication filters, searchable Company and personal Customer filters (20 options per request), title/ID search, sorting and pagination (20 rows), with named owners and current product variants in list details. Owner names are plain text; the row opens its list. Native drawers manage creation, titles, quantities and template publication; native confirmation protects deletion. Settings independently control global, personal, Company and template usage. Merchant access follows the same native `store:read` / `store:update` policies as the API. Owner and variant pickers also respect the native resource read permissions.
+
 No publication, deployment or full connected cart acceptance is claimed by this package.
+
+The optional browser component suite (`npm run test:ui`) requires `LISTS_CHROMIUM` and `LISTS_UI_PROOF_DIR`. It mounts the actual Medusa UI and Lists routes against controlled HTTP fixtures to verify permissions, row navigation, plain owner names, filters, CRUD, settings and French labels. It does not replace acceptance against a connected backend/storefront.
+
+Storefront capability bootstrap: `GET /store/lists-settings`, protected by the native publishable API key, requires no Customer/Admin session. It returns only `{settings:{enabled,personal_enabled,company_enabled,templates_enabled}}` with `Cache-Control: no-store`; it remains available when usage is disabled and in B2B-only mode. Display an entry only when `enabled` and its usage toggle are both true. Saved-list content APIs retain Customer authentication and their explicit personal/Company context.

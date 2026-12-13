@@ -5,7 +5,11 @@
   "license": "MIT",
   "files": [
     ".medusa/server",
-    "README.md"
+    "README.md",
+    "docs",
+    "AGENTS.md",
+    "llms.txt",
+    "LICENSE"
   ],
   "exports": {
     "./package.json": "./package.json",
@@ -24,22 +28,44 @@
     "./workflows": {
       "types": "./.medusa/server/src/workflows/index.d.ts",
       "default": "./.medusa/server/src/workflows/index.js"
-    }
+    },
+    "./admin": {
+      "import": "./.medusa/server/src/admin/index.mjs",
+      "require": "./.medusa/server/src/admin/index.js",
+      "default": "./.medusa/server/src/admin/index.js"
+    },
+    "./docs/*": "./docs/*",
+    "./llms.txt": "./llms.txt",
+    "./AGENTS.md": "./AGENTS.md"
   },
   "scripts": {
     "build": "medusa plugin:build && tsc -p tsconfig.types.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.mts"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json",
+    "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.mts",
+    "test:ui": "tsx --tsconfig tsconfig.admin.json tests/admin.browser.mts"
   },
   "peerDependencies": {
     "@mantajs/core": "^1.2.0",
     "@medusajs/framework": "2.23.1",
-    "@medusajs/medusa": "2.23.1"
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/icons": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1",
+    "@medusajs/dashboard": "2.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "7.18.5",
+    "i18next": "27.1.1",
+    "react-i18next": "18.0.1"
   },
   "devDependencies": {
     "@medusajs/cli": "2.23.1"
   },
   "engines": {
     "node": ">=22.22.0"
+  },
+  "dependencies": {
+    "react-hook-form": "7.92.0"
   }
 }

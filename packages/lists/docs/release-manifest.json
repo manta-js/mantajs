@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "package": "@mantajs/lists",
+  "version": "0.1.0",
+  "docsRevision": 1,
+  "runtimeSource": null,
+  "medusaVersion": "2.23.1",
+  "docsUrl": null,
+  "status": "candidate-not-published",
+  "files": {
+    "README.md": "a9d7392a2d8da95d4e03b8c7ec9fbf8f59d3aeabf9755f7dfd7594763b365397",
+    "AGENTS.md": "fd1166857c28d4ded30bee422d62f8b49c24ce5ce17c371bdef4c894b0b82276",
+    "llms.txt": "6a65467d7a49051d41a3d9c72d894f783b9f708fc6f2d17e363a37f891430459",
+    "docs/api.md": "6a95b7747b451db1833f87357fb7c6840604fac540d3388ae131bd9da4181262",
+    "docs/contracts.md": "4e750fd03ec4b612638ef1452b9f294fc6a170d079122de733f192cdc4ebee4c",
+    "docs/guide.en.md": "639492ab7db538ff10eb965751f36cbb283fc1835a3b25e33d5ce0f3c85b9bca",
+    "docs/guide.fr.md": "76b3755c72c8113755cc2d6858b4b092775c49482e8ccf3ef9d621723bbb7f49",
+    "docs/index.md": "0ceb021187a4884185d0ba150d4b45e698c2f1e5e1bb522ece910d452e5d7a7f",
+    "docs/installation.md": "f1586b0a03b6df43d16cab5ae469a75c4baca6d5f971cd496029031bb6dd8781",
+    "docs/manifest.json": "2cb6742f46de21621d2c63e9bc4ad807f0593cbe10702dc41e1cc2f34aaabdfa",
+    "docs/operations-release.md": "0df72fcdfbe7b98015629b76188fc81f61d26e1788b6e5de7e82ef6957b0559d"
+  }
+}

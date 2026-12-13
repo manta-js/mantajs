@@ -1,0 +1,13 @@
+# Manta Lists
+
+> Personal and Company lists and merchant templates for Medusa2.23.1 / Manta Core^1.2.0. Candidate edition; publication and final web URL are pending.
+
+- [Start here](docs/index.md)
+- [Buyer and merchant guide — English](docs/guide.en.md)
+- [Guide acheteur et marchand — français](docs/guide.fr.md)
+- [Installation and upgrade](docs/installation.md)
+- [Store and Admin API](docs/api.md)
+- [Data, security and public exports](docs/contracts.md)
+- [Operations, compatibility and release](docs/operations-release.md)
+
+The release manifest must name the final public documentation URL after publication. Do not infer registry availability or a deployed storefront from these local sources.
