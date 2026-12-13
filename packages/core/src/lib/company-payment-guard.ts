@@ -10,6 +10,7 @@ type NativeMethod = (this: object, ...args: unknown[]) => Promise<unknown>;
 type PaymentMethods = Record<string, NativeMethod>;
 type Graph = { graph(input: {entity:string;fields:string[];filters:Record<string,unknown>}):Promise<{data:Record<string,unknown>[]}> };
 const installed = new WeakSet<object>();
+const installedMarker=Symbol.for("@mantajs/core/company-payment-guard/v1");
 const providerClaim=Symbol("server-payment-provider-claim");
 type ClaimedInput={ [providerClaim]?:string };
 async function collectionCart(scope:MedusaContainer,collectionId:string) {
@@ -77,7 +78,8 @@ async function checkedSession(scope:MedusaContainer,sessionId:string):Promise<Pa
 export function installCompanyPaymentGuard(scope:MedusaContainer):void {
   if(!scope.hasRegistration(Modules.PAYMENT))return;
   const payment=scope.resolve<object>(Modules.PAYMENT);
-  if(installed.has(payment))return;
+  const currentCreate=Reflect.get(payment,"createPaymentSession");
+  if(installed.has(payment) || Reflect.get(payment,installedMarker)===true || (typeof currentCreate==="function" && Reflect.get(currentCreate,installedMarker)===true))return;
   const methods=payment as PaymentMethods;
   const wrap=(name:string,guard:(args:unknown[])=>Promise<unknown[]>,after?:(result:unknown,args:unknown[])=>Promise<void>)=>{
     const original=methods[name];if(typeof original!=="function")return;
@@ -146,5 +148,7 @@ export function installCompanyPaymentGuard(scope:MedusaContainer):void {
     if(typeof args[0]==="string" && await checkedSession(scope,args[0]))paymentConflict("Do not delete a potentially fundable Company session; reconcile the provider first");
     return args;
   });
+  Object.defineProperty(methods.createPaymentSession,installedMarker,{value:true,enumerable:false,configurable:false});
+  Object.defineProperty(payment,installedMarker,{value:true,enumerable:false,configurable:false});
   installed.add(payment);
 }

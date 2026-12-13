@@ -174,3 +174,11 @@ test("another active Company colleague cannot take over the fundable actor envel
   const f=fixture();f.state.allowed=true;f.core.listBuyers=async(filters:Record<string,unknown>={})=>[{id:filters.customer_id==="employee_a"?"buyer_a":"buyer_other",company_id:"company_a",customer_id:String(filters.customer_id),active:true,role:"employee"}];
   await assert.rejects(()=>withCheckoutActor({...checked,customer_id:"other_colleague"},f.container,()=>validateNativeCheckoutPurchase(f.container,f.cart)),/take over/i);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);assert.equal(f.calls.psp.length,0);
 });
+
+test("scoped native proxies of one module share the installed guard marker",async()=>{
+  const f=fixture(false);await f.install();const method=f.payment.createPaymentSession;const child=f.container.createScope();child.register({[Modules.PAYMENT]:asValue(new Proxy(f.payment,{}))});bootstrapCompanyPaymentAuthorization(child);assert.equal(f.payment.createPaymentSession,method);
+});
+
+test("native shallow module views retain a previously wrapped method without double claims",async()=>{
+  const f=fixture(false);await f.install();const method=f.payment.createPaymentSession;const child=f.container.createScope();const view={...f.payment};child.register({[Modules.PAYMENT]:asValue(view)});bootstrapCompanyPaymentAuthorization(child);assert.equal(view.createPaymentSession,method);
+});

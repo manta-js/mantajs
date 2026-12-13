@@ -8,9 +8,10 @@ export class Migration20261213021500CorePaymentAuthorizationV1 extends Migration
       payment_session_id text null,
       state text not null check (state in ('preparing','prepared','provider_pending','session_bound','reconciliation_required','completing','committed','canceled')),
       snapshot jsonb not null, snapshot_fingerprint text not null, authority_fingerprint text not null,
-      receipts jsonb not null default '{}', order_id text null, provider_attempted_at timestamptz null,
+      receipts jsonb not null, order_id text null, provider_attempted_at timestamptz null,
       error text null, created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz null
     );`);
+    this.addSql(`create index if not exists "IDX_b2b_checkout_attempt_deleted_at" on b2b_checkout_attempt(deleted_at) where deleted_at is null;`);
     this.addSql(`create unique index if not exists "IDX_b2b_checkout_attempt_key" on b2b_checkout_attempt(idempotency_key) where deleted_at is null;`);
     this.addSql(`create unique index if not exists "IDX_b2b_checkout_attempt_active_cart" on b2b_checkout_attempt(cart_id) where deleted_at is null and state not in ('canceled','committed');`);
     this.addSql(`create unique index if not exists "IDX_b2b_checkout_attempt_session" on b2b_checkout_attempt(payment_session_id) where deleted_at is null and payment_session_id is not null;`);
