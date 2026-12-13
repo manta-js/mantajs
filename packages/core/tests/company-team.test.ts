@@ -73,7 +73,7 @@ test("any active Buyer issues and retries through the existing lifecycle and del
   f.req.body = { email: "Guest@Example.test" };
   await issue(f.req, f.res);
   assert.equal(f.res.code, 201);
-  assert.deepEqual(f.calls.find(c => c[0] === "issue"), ["issue", "A", "guest@example.test", "actor", 72]);
+  assert.deepEqual(f.calls.find(c => c[0] === "issue"), ["issue", "A", "guest@example.test", "actor", 72, { buyer_role: undefined }]);
   assert.equal(f.res.data.token, "fresh-secret");
   assert.equal(new URL(f.res.data.invitation_url).searchParams.get("token"), "fresh-secret");
   assert.equal("token_hash" in f.res.data.invitation, false);

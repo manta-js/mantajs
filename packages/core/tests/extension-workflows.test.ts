@@ -307,7 +307,10 @@ test("checkout validation describes Company and personal carts without inventing
     id: "observer",
     validatePurchase: (input) => void seen.push(input),
   });
-  const container: any = { resolve: () => ({ extensions: registry }) };
+  const container: any = { resolve: () => ({ extensions: registry, listBuyers: async (filters: any) => {
+    assert.deepEqual(filters, {company_id: "A", customer_id: "alice", active: true});
+    return [{id: "buyer_alice", company_id: "A", customer_id: "alice", active: true, role: "admin"}];
+  } }) };
   const cart = {
     id: "cart_1",
     customer_id: "alice",
