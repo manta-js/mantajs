@@ -30,6 +30,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     name: r.name,
     kind: r.kind,
     product_id: r.product_id,
+    variant_id: r.variant_id ?? null,
     currency_code: r.currency_code,
     audience: r.audience,
     audience_ids: r.audience_ids,

@@ -5,6 +5,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import {
   ContainerRegistrationKeys,
   MedusaError,
+  ProductStatus,
 } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
 import { decimal } from "./policy";
@@ -97,13 +98,26 @@ export async function companyRuleContext(
     group_ids: await core.getCompanyGroupIds(companyId),
   };
 }
+export type StoreCatalogContext = { sales_channel_ids: readonly string[] };
+const publishedProductFilters = (catalog: StoreCatalogContext) => ({
+  status: ProductStatus.PUBLISHED,
+  sales_channels: { id: [...catalog.sales_channel_ids] },
+});
 export async function effectiveQuantity(
   container: MedusaContainer,
   companyId: string,
   productId: string,
   variantId?: string,
+  catalog?: StoreCatalogContext,
 ) {
-  if (variantId) await requireProductVariant(container, productId, variantId);
+  if (variantId) await requireProductVariant(container, productId, variantId, catalog);
+  else if (catalog) {
+    const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+      entity: "product", fields: ["id"], filters: {id:productId, ...publishedProductFilters(catalog)},
+    });
+    if (!data.some(product => product.id === productId))
+      throw new MedusaError(MedusaError.Types.NOT_FOUND, "Product not found");
+  }
   if (!(await purchaseRulesEnabled(container)))
     return {
       value: "1",
@@ -268,18 +282,19 @@ export async function writeRule(
   }
 }
 export type QuantityItem = { variant_id: string | null; quantity: number };
-async function requireProductVariant(container: MedusaContainer, productId: string, variantId: string) {
+async function requireProductVariant(container: MedusaContainer, productId: string, variantId: string, catalog?: StoreCatalogContext) {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "product_variant",fields:["id","product_id"],filters:{id:variantId},
+    entity: "product_variant",fields:["id","product_id"],filters:{id:variantId,...(catalog ? {product:publishedProductFilters(catalog)} : {})},
   });
   if (!data.some((variant) => variant.id === variantId && variant.product_id === productId))
-    throw new MedusaError(MedusaError.Types.INVALID_DATA,"Variant does not belong to product");
+    throw new MedusaError(MedusaError.Types.INVALID_DATA,catalog ? "Product variant not found" : "Variant does not belong to product");
 }
 /** Sum only identical variants in the final cart, never mix product variants. */
 export async function evaluateQuantities(
   container: MedusaContainer,
   companyId: string,
   items: readonly QuantityItem[],
+  catalog?: StoreCatalogContext,
 ) {
   const ids = [
     ...new Set(
@@ -290,7 +305,7 @@ export async function evaluateQuantities(
     ? await container.resolve(ContainerRegistrationKeys.QUERY).graph({
         entity: "product_variant",
         fields: ["id", "product_id"],
-        filters: { id: ids },
+        filters: { id: ids, ...(catalog ? {product:publishedProductFilters(catalog)} : {}) },
       })
     : { data: [] };
   const products = new Map(data.map((v) => [v.id, v.product_id as string]));

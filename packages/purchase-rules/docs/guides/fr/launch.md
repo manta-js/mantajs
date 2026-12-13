@@ -1,4 +1,4 @@
-# Purchase Rules 1.0.0 — candidat de lancement
+# Purchase Rules 2.0.0 — candidat de lancement
 
 Candidat non publié. Archive finale, graphe de dépendances, recette native/navigateur et disponibilité npm attendent le rescellement final. Les anciens reçus ne qualifient pas ces octets.
 
@@ -24,6 +24,8 @@ Utilisez Medusa2.23.1, Node24.14.1 et npm11.21.3. Dans une application existante
 
 Après confirmation du registre seulement, utilisez la version npm correspondante. Aucun tarball du site n’est proposé à l’installation.
 
-`npm install --strict-peer-deps @mantajs/purchase-rules@1.0.0`
+`npm install --strict-peer-deps @mantajs/purchase-rules@2.0.0`
 
 [Installation](../../installation.md) · [API](../../api.md) · [Security](../../security.md) · [Compatibility](../../compatibility.md)
+
+Migration majeure : les anciennes règles produit deviennent des lots hérités appliqués séparément à chaque variante. Un lot de 2 accepte 2/4/6 ; aucun bundle. Les seuils de montant sont inchangés. [Migration depuis 1.x](../../migration-2.md).

@@ -1,6 +1,6 @@
 # Manta Purchase Rules
 
-Unpublished1.0.0 candidate. Medusa2.23.1 / Core1.1.0 with launch cart mutation hook. Source-only checks do not qualify runtime release.
+Unpublished2.0.0 candidate. Medusa2.23.1 / Core1.2.0 candidate with launch cart mutation hook. Source-only checks do not qualify runtime release.
 
 - [Overview](docs/index.md)
 - [Français](docs/fr.md)

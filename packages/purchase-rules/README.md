@@ -1,6 +1,6 @@
 # Manta Purchase Rules
 
-Local unpublished `@mantajs/purchase-rules@1.0.0` candidate for Medusa2.23.1 / Manta Core1.1.0. Runtime and archive acceptance are required before release.
+Local unpublished `@mantajs/purchase-rules@2.0.0` candidate for Medusa2.23.1 / Manta Core1.2.0 candidate. Runtime and archive acceptance are required before release.
 
 B2B per-variant quantity multiples, minimum merchandise order amounts, overlapping company/group lists, and audited merchant cart exceptions. Uses native Medusa Admin components. No credit, payment terms or B2C restrictions. Prices and stocks remain per unit.
 
@@ -11,3 +11,5 @@ The quantity multiple defaults to1 per variant. The lowest applicable targeted l
 Quantity is summed only for identical variants and must be divisible by the effective lot size on resulting B2B cart add/update and purchase validation. A lot of2 accepts2/4/6; variants cannot be mixed to satisfy a lot. Core must supply the public `cart.items.update` proposed-items contract. This plugin never silently corrects quantities. Amount minimums apply to Company cart checkout; native negotiated Draft/Order amount enforcement remains outside this candidate's contract.
 
 Installation and compatibility details below describe a candidate, not an available npm release. Existing policy audit data is preserved.
+
+Version 2 changes quantity eligibility from the published 1.x product minimum to independent variant multiples. Existing product rules are inherited separately by each variant; audit rows remain intact. This is a major upgrade, never a bundle or combined-variant minimum. [Migration from 1.x](docs/migration-2.md) describes the changed cart behavior. Order amount minimums are unchanged.
