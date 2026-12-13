@@ -10,6 +10,7 @@ test("authoritative confirmation refuses pending changes under its lease before 
     const scope = { hasRegistration: () => false, resolve(key: string) {
       if ((key === "__pg_connection__" || key === "b2b_proposition_financial_connection")) return fakePg();
       if (key === "b2b_proposition_management") return {
+        listPropositionPlacementAttempts: async () => [],
         negotiationFeatures:new Set(["quotation"]),
         retrieveProposition:async()=>({id:"rfq",origin:"customer",draft_order_id:"draft",status:"published",revision:1})
       };
@@ -30,7 +31,8 @@ test("authoritative confirmation refuses a cancelled RFQ before financial prepar
   const scope = { hasRegistration: () => false, resolve(key: string) {
     if ((key === "__pg_connection__" || key === "b2b_proposition_financial_connection")) return fakePg();
     if (key === "b2b_proposition_management") return {
-      negotiationFeatures:new Set(["quotation"]),
+      listPropositionPlacementAttempts: async () => [],
+        negotiationFeatures:new Set(["quotation"]),
       retrieveProposition:async()=>({id:"rfq",origin:"customer",draft_order_id:"draft",status:"cancelled",revision:1})
     };
     throw new Error(`Unexpected effect on cancelled RFQ: ${key}`);
