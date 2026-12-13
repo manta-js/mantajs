@@ -114,20 +114,22 @@ try {
   assert.ok(queries.includes("/admin/lists/personal-owners/customer_1"));
   checks.push("legitimate existing Buyer owner is hydrated through the same minimal Lists directory");
   await page.goto(`${origin}/lists`); await page.getByRole("button", { name: "Create list", exact: true }).click(); const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Title", { exact: true }).fill("Personal restock Buyer"); await drawer.getByRole("combobox", { name: "Type", exact: true }).click(); await page.getByRole("option", { name: "Personal list", exact: true }).click();
+  await drawer.getByLabel("Title", { exact: true }).fill("Personal restock Buyer"); await drawer.getByRole("combobox").first().click(); await page.getByRole("option", { name: "Personal list", exact: true }).click();
   const ownerInput = drawer.getByRole("combobox", { name: "Customer", exact: true }); await ownerInput.click();
   await page.getByRole("option", { name: "Alpha 00 Directory", exact: true }).waitFor(); await page.getByRole("listbox").evaluate(node => { node.scrollTop = node.scrollHeight; }); await page.getByRole("option", { name: "Zoé Customer", exact: true }).waitFor();
   assert.ok(queries.some(query => query.startsWith("/admin/lists/personal-owners?") && query.includes("offset=20") && query.includes("limit=20")));
   await ownerInput.fill("emma-buyer@example.test"); await page.getByRole("option", { name: "Emma Atelier", exact: true }).waitFor(); assert.equal(await page.getByRole("option", { name: /emma-buyer@example/ }).count(), 0); await page.getByRole("option", { name: "Emma Atelier", exact: true }).click();
   await drawer.getByRole("button", { name: "Save", exact: true }).click(); await page.waitForURL(/list_created/); assert.equal(mutations.at(-1)?.body.customer_id, "customer_1");
   checks.push("creation shares native paginated lookup, searches an email without displaying it and saves the Buyer Customer ID");
-  await page.goto(`${origin}/lists`); await page.getByRole("button", { name: "Create list", exact: true }).click(); await drawer.getByRole("combobox", { name: "Type", exact: true }).click(); await page.getByRole("option", { name: "Personal list", exact: true }).click(); await drawer.getByRole("combobox", { name: "Customer", exact: true }).fill("Zoé"); await page.getByRole("option", { name: "Zoé Customer", exact: true }).click(); await drawer.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.goto(`${origin}/lists`); await page.getByRole("button", { name: "Create list", exact: true }).click(); await drawer.getByRole("combobox").first().click(); await page.getByRole("option", { name: "Personal list", exact: true }).click(); await drawer.getByRole("combobox", { name: "Customer", exact: true }).fill("Zoé"); await page.getByRole("option", { name: "Zoé Customer", exact: true }).click(); await drawer.getByRole("button", { name: "Cancel", exact: true }).click();
   checks.push("B2C Customer remains selectable in the same personal-owner creation field");
   assert.deepEqual(errors, []);
   await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "passed", browser_version: browser.version(), checks, mutations, queries, fixture: "real Medusa UI components and HTTP fixtures; no connected backend acceptance", page_errors: errors }, null, 2));
 } catch (error) {
   await page.screenshot({ path: resolve(proof, "BROWSER_FAILURE.png"), fullPage: true }).catch(() => undefined);
   await writeFile(resolve(proof, "BROWSER_FAILURE.html"), await page.content());
+  await writeFile(resolve(proof, "BROWSER_FAILURE.aria.txt"), await page.locator("body").ariaSnapshot());
+  await writeFile(resolve(proof, "BROWSER_FAILURE.url.txt"), page.url());
   await writeFile(resolve(proof, "BROWSER_RESULT.json"), JSON.stringify({ status: "failed", browser_version: browser.version(), checks, mutations, queries, fixture: "real Medusa UI components and HTTP fixtures; no connected backend acceptance", page_errors: errors, error: String(error) }, null, 2));
   throw error;
 } finally { await browser.close(); await new Promise<void>(resolve => server.close(() => resolve())); }
