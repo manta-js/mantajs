@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { raw } from "@medusajs/framework/mikro-orm/core";
 import { authorizeAdmin } from "./authorize-admin";
 import { scopedOrderFilters } from "./order-segmentation";
-import { hasSalesSelection, salesResourceSql } from "../sales-scope";
+import { currentSalesScope, hasSalesSelection, salesResourceSql } from "../sales-scope";
 
 /** A Buyer participates by explicit contact/provenance or by placing the order.
  * Merchant/system actors never become Buyers through an equal actor id. */
@@ -42,10 +42,12 @@ export async function assertBuyerOrderAccess(req: MedusaRequest, res: MedusaResp
     Promise.resolve(readBuyerOrders(req, res, error => error ? reject(error) : resolve())).catch(reject);
   });
   // Match the Buyer resource guard: Customer exists with a live membership link,
-  // active or historical. Its Company must also belong to the current portfolio.
-  const companyScope = hasSalesSelection(req.scope)
+  // active or historical. An explicit tracking choice is not a Company ACL:
+  // Order responsibility can survive a later Company reassignment.
+  const restricted = currentSalesScope(req.scope)?.restricted === true;
+  const companyScope = restricted && hasSalesSelection(req.scope)
     ? salesResourceSql(req.scope, "owned", "historical_buyer") : undefined;
-  if (hasSalesSelection(req.scope) && !companyScope)
+  if (restricted && hasSalesSelection(req.scope) && !companyScope)
     throw new MedusaError(MedusaError.Types.FORBIDDEN, "Buyer portfolio scope unavailable");
   // The Customer directory's Sales filter intentionally requires active links.
   // This resource lookup instead scopes the same historical membership row.

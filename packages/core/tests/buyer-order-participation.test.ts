@@ -28,7 +28,7 @@ function compile(filters: Record<string, any>, alias: string): { sql: string; pa
   }
   return { sql: clauses.join(" and ") || "1 = 1", params };
 }
-function fixture(restricted = false) {
+function fixture(restricted = false, tracking = restricted) {
   const db = new DatabaseSync(":memory:");
   db.exec(`create table "order" (id text, customer_id text, is_draft_order integer);
     create table b2b_order_context(order_id text, company_id text, customer_id text, placed_by_actor_type text, placed_by_actor_id text, deleted_at text);
@@ -50,9 +50,9 @@ function fixture(restricted = false) {
     if (company) insertContext.run(id, company, contact, actorType, actorId);
   }
   const scope = {
-    hasRegistration: (key: string) => restricted && [SALES_SCOPE_KEY, "sales_representative"].includes(key),
+    hasRegistration: (key: string) => tracking && [SALES_SCOPE_KEY, "sales_representative"].includes(key),
     resolve: (key: string) => {
-      if (key === SALES_SCOPE_KEY) return { actor_id: "merchant", restricted: true, user_ids: ["representative"] };
+      if (key === SALES_SCOPE_KEY) return { actor_id: "merchant", restricted, user_ids: ["representative"] };
       if (key === "sales_representative") return { portfolioQuery: { portfolioPredicate: (column: string) => ({sql: `${column} = ?`, bindings: ["visible"]}) } };
       if (key === "query") return { graph: async ({filters}: any) => {
         const predicate = compile(filters, "buyer_customer");
@@ -123,4 +123,18 @@ test("Buyer access requires both native read policies and a scoped historical Bu
 });
 test("async native export rejects Buyer selection instead of persisting an ORM fragment", async () => {
   await assert.rejects(exportOrders({query:{buyer_id:"A"}} as any, {} as any), /authenticated GET export/);
+});
+
+test("explicit Sales tracking does not turn a Buyer filter into a current Company ACL", async t => {
+  t.mock.method(MedusaModule, "isInstalled", () => true);
+  const f = fixture(false, true);
+  const rbacContext = { role_ids: ["role"], permissions: ["order:read", "customer:read"] };
+  const req = { scope: f.scope, filterableFields: { buyer_id: "foreignBuyer" }, auth_context: { actor_type: "user", actor_id: "merchant" }, rbac_context: rbacContext } as unknown as Parameters<typeof assertBuyerOrderAccess>[0];
+  try {
+    // Current assignment may change after the Order's immutable responsibility.
+    // Native Customer/Order permissions still apply; a tracking choice grants nothing.
+    await assert.doesNotReject(() => assertBuyerOrderAccess(req, {} as Parameters<typeof assertBuyerOrderAccess>[1]));
+    const denied = { ...req, rbac_context: { role_ids: ["role"], permissions: ["order:read"] } } as unknown as Parameters<typeof assertBuyerOrderAccess>[0];
+    await assert.rejects(() => assertBuyerOrderAccess(denied, {} as Parameters<typeof assertBuyerOrderAccess>[1]), (error: unknown) => Boolean(error && typeof error === "object" && "type" in error && error.type === "forbidden"));
+  } finally { f.db.close(); }
 });
