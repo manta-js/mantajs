@@ -214,6 +214,24 @@ export default async function verify({container}:ExecArgs) {
  const {createApprovalsWorkflow}=localRequire("@mantajs/approvals/workflows");await createApprovalsWorkflow(container).run({input:automatic});
  assert.equal((await service.pendingOutbox()).length,0,"Workflow wakes dispatch only after the request/outbox transaction commits");
  console.log("APPROVAL_NATIVE_CAPTURE_RETRY_CLAIM_WORKFLOW_PASS");
+
+ const retryCandidate=await candidate("3","bounded-retry");const retryRequest=await service.requestApproval(retryCandidate);
+ const configuredURL=process.env.MANTA_APPROVALS_STOREFRONT_URL;delete process.env.MANTA_APPROVALS_STOREFRONT_URL;
+ assert.equal((await dispatchApprovalNotifications(container)).deferred,1);
+ let retryRow=(await db.raw('select * from approval_outbox where approval_id=?',[retryRequest.id])).rows[0];assert.equal(retryRow.last_error,"configuration");assert.equal(retryRow.status,"pending");
+ await db.raw('update approval_outbox set attempts=7,next_attempt_at=now() where id=?',[retryRow.id]);
+ await dispatchApprovalNotifications(container);retryRow=(await db.raw('select * from approval_outbox where id=?',[retryRow.id])).rows[0];assert.equal(retryRow.status,"failed");assert.equal(retryRow.attempts,8);assert.equal((await service.claimOutbox()).length,0);
+ process.env.MANTA_APPROVALS_STOREFRONT_URL=configuredURL;
+ const totalBefore=retryRow.total_attempts;assert.equal((await service.retryApprovalNotifications(retryRequest.id)).queued,1);
+ const jobPath=join(dirname(localRequire.resolve("@mantajs/approvals/package.json")),".medusa/server/src/jobs/approval-notifications.js");
+ const {JobLoader}=localRequire("@medusajs/framework/jobs");await new JobLoader(dirname(jobPath),container).load();
+ const job=localRequire(jobPath);assert.equal(job.config.name,"manta-approval-notifications");assert.equal(job.config.schedule,"* * * * *");await job.default(container);
+ retryRow=(await db.raw('select * from approval_outbox where id=?',[retryRow.id])).rows[0];assert.equal(retryRow.status,"sent");assert.equal(retryRow.total_attempts,totalBefore+1);assert.equal(retryRow.attempts,1);assert.equal((await service.retryApprovalNotifications(retryRequest.id)).queued,0);
+ const expiredRequest=await service.requestApproval(await candidate("4","expired-final-lease"));const [expiredClaim]=await service.claimOutbox();assert.equal(expiredClaim.approval_id,expiredRequest.id);
+ await db.raw("update approval_outbox set attempts=8,lease_expires_at=now()-interval '1 second' where id=?",[expiredClaim.id]);assert.equal((await service.claimOutbox()).length,0);
+ const expiredRow=(await db.raw('select status,last_error from approval_outbox where id=?',[expiredClaim.id])).rows[0];assert.equal(expiredRow.status,"failed");assert.equal(expiredRow.last_error,"lease");assert.equal(await service.markOutboxSubmitted(expiredClaim.id,expiredClaim.claim_token!),false);
+ await service.retryApprovalNotifications(expiredRequest.id);await job.default(container);assert.equal((await service.pendingOutbox()).length,0);
+ console.log("APPROVAL_NATIVE_BOUNDED_RETRY_LEASE_MANUAL_JOBLOADER_PASS");
  await writeFile(statePath,JSON.stringify({buyer:employee.id,approval:request.id,order:approvedOrder.id}));
  console.log("APPROVAL_NATIVE_FRESH_PASS");
 }
