@@ -8833,12 +8833,14 @@
     {
       "path": "lib/commerce-space/settings-navigation.ts",
       "upstream_sha256": null,
-      "manta_sha256": "8799108eb015ef2ac177cc8b2efe8771229dce50478e9fbe49d6704edeedc79d"
+      "manta_sha256": "e9c927308e04968dc51f86180c916155acfdb4bb4f29c24a034e00899db3f856",
+      "reason": "Dashboard 1.0.6 groups registered suite settings under B2B and includes only the installed Company Approvals menu route; native request segmentation remains explicit."
     },
     {
       "path": "lib/commerce-space/space.ts",
       "upstream_sha256": null,
-      "manta_sha256": "200f0d9845b4273a6da531a03ff74be6adea92121753e3c15643732c50aff9e0"
+      "manta_sha256": "e55761209f6fc213bc2fe05336089b9bd66dfd21b3381a7e3d44713bf8af626f",
+      "reason": "Dashboard 1.0.6 groups registered suite settings under B2B and includes only the installed Company Approvals menu route; native request segmentation remains explicit."
     },
     {
       "path": "lib/search/search-query.ts",
