@@ -228,7 +228,8 @@ export default function RuleLists() {
             if (!open && !saving) setEditing(null);
           }}
         >
-          <Drawer.Content>
+          <Drawer.Content className="overflow-hidden">
+            <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event)=>{event.preventDefault();void save();}}>
             <Drawer.Header>
               <Drawer.Title>
                 {editing.version ? "Edit rule" : "Create rule"}
@@ -237,7 +238,7 @@ export default function RuleLists() {
                 Configure a variant purchase lot or order amount minimum. Changes retain their actor and reason.
               </Drawer.Description>
             </Drawer.Header>
-            <Drawer.Body>
+            <Drawer.Body className="min-h-0 flex-1 overflow-y-auto">
               <div className="flex flex-col gap-4">
                 {error && (
                   <Text role="alert" className="text-ui-fg-error">
@@ -377,24 +378,6 @@ export default function RuleLists() {
                     }}
                   />
                 </div>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="secondary"
-                    disabled={saving}
-                    onClick={() => setEditing(null)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    isLoading={saving}
-                    disabled={
-                      !canSaveRule(editing, reason) || !enabled
-                    }
-                    onClick={save}
-                  >
-                    Save rule
-                  </Button>
-                </div>
                 {history.length > 0 && (
                   <div>
                     <Heading level="h3">Change history</Heading>
@@ -425,6 +408,27 @@ export default function RuleLists() {
                 )}
               </div>
             </Drawer.Body>
+            <Drawer.Footer>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={saving}
+                    onClick={() => setEditing(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    isLoading={saving}
+                    disabled={
+                      !canSaveRule(editing, reason) || !enabled
+                    }
+                  >
+                    Save rule
+                  </Button>
+            </Drawer.Footer>
+
+            </form>
           </Drawer.Content>
         </Drawer>
       )}
