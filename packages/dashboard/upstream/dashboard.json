@@ -8385,7 +8385,8 @@
     {
       "path": "components/layout/main-layout/main-layout.tsx",
       "upstream_sha256": "55caf01fff82223cd9050d0b8c6497532dda83214662f5bed14a92e3e8e2be27",
-      "manta_sha256": "23adb6413960b8b398ae50038885479580d4efe7433e71264c302f75bf14a30a"
+      "manta_sha256": "377405182a6a6a633d575dd8ef30d2bde00112435eb53686279def12df1a5c83",
+      "reason": "Dashboard 1.0.6 groups optional suite settings and exposes the registered Company Approvals entry with native navigation and translated labels."
     },
     {
       "path": "components/layout/nav-item/nav-item.tsx",
@@ -8780,12 +8781,14 @@
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "c3e65516c7339038abfa756a865d5c0a5e9c5f0eea294a55bf6d77bb9f05dc1d"
+      "manta_sha256": "d481187e41c1dc1951fba9bc80f97ab276f8b0f8e3f7ead6d7be4ab711cfd250",
+      "reason": "Dashboard 1.0.6 groups optional suite settings and exposes the registered Company Approvals entry with native navigation and translated labels."
     },
     {
       "path": "i18n/translations/fr.json",
       "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
-      "manta_sha256": "0a78713563fcf60a7a7014f3039a342f0d7a599c02efae09b7b01fede911b16f"
+      "manta_sha256": "e6d6b686ab7b027dbaeed3bc4fde3eeb3e8249265911fb785790fc56a445f9cc",
+      "reason": "Dashboard 1.0.6 groups optional suite settings and exposes the registered Company Approvals entry with native navigation and translated labels."
     },
     {
       "path": "i18n/translations/index.ts",
@@ -9438,6 +9441,12 @@
       "upstream_sha256": "e1d879f993064c6629817b414c7a4b8ef9ba53e56d7d2c87f9ff1de445248d43",
       "manta_sha256": "49b73bfb5e87e0992282ea605894c93f931db7b7d008e8307ecd6aba13660d5d",
       "reason": "Clarify that promotion status locale labels resolve through getters at assertion time."
+    },
+    {
+      "path": "i18n/translations/enGB.json",
+      "upstream_sha256": "1aedfa7bfaaf042046352d5bef906022014e8c63966fb473592f228a70aa4807",
+      "manta_sha256": "2bc8822e78fb0ff5c8a043d1060ffa0dc6bfd0ac027246e8fe4e44305367211e",
+      "reason": "Add the Company Approvals navigation label to the native en-GB locale."
     }
   ]
 }
