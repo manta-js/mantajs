@@ -3,6 +3,7 @@ import type {
   MedusaResponse,
 } from "@medusajs/framework/http";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
+import type { CustomerDTO, ICustomerModuleService } from "@medusajs/framework/types";
 import { z } from "@medusajs/framework/zod";
 import { assertGlobalAdminContext } from "@mantajs/core/lib/authorize-admin";
 import { requireCompany, getCart, core } from "@mantajs/core/lib/context";
@@ -458,4 +459,33 @@ export const settingsPost = adminBoundary(async (req, res) => {
   );
   await setSettings(req.scope, patch);
   return res.json({ settings: await getSettings(req.scope) });
+});
+
+
+// Lists personal ownership is a Customer identity, including Customers also used
+// as Buyers. This minimal directory does not change Core's scoped directories.
+const personalOwnerFields = ["id", "first_name", "last_name"] as const;
+function personalOwner(customer: Pick<CustomerDTO, "id" | "first_name" | "last_name">) {
+  return { id: customer.id, first_name: customer.first_name ?? null, last_name: customer.last_name ?? null };
+}
+export const adminPersonalOwnersGet = adminBoundary(async (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  const { q, limit, offset } = parse(z.object({
+    q: z.string().trim().max(200).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    offset: z.coerce.number().int().min(0).max(100000).default(0),
+  }).strict(), req.query);
+  const customers = req.scope.resolve<ICustomerModuleService>(Modules.CUSTOMER);
+  const [rows, count] = await customers.listAndCountCustomers(q ? { q } : {}, {
+    select: [...personalOwnerFields], take: limit, skip: offset,
+    order: { first_name: "ASC", last_name: "ASC", id: "ASC" },
+  });
+  return res.json({ customers: rows.map(personalOwner), count, limit, offset });
+});
+export const adminPersonalOwnerGet = adminBoundary(async (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  const customerId = parse(id, req.params.customer_id);
+  const customer = await req.scope.resolve<ICustomerModuleService>(Modules.CUSTOMER)
+    .retrieveCustomer(customerId, { select: [...personalOwnerFields] });
+  return res.json({ customer: personalOwner(customer) });
 });

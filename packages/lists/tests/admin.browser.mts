@@ -38,9 +38,11 @@ const server = createServer(async (req, res) => {
     let body: Record<string, unknown> = {};
     if (req.method !== "GET") { const chunks: Buffer[] = []; for await (const chunk of req) chunks.push(Buffer.from(chunk)); body = JSON.parse(Buffer.concat(chunks).toString() || "{}"); mutations.push({ path: url.pathname, method: req.method!, body }); }
     if (url.pathname === "/admin/lists/settings") { if (req.method === "POST") Object.assign(settings, body); json({ settings }); return; }
+    if (url.pathname === "/admin/lists/personal-owners") { json({ customers: [{ id: "customer_1", first_name: "Camille", last_name: "Martin", email: "camille@example.test" }], count: 1 }); return; }
     if (url.pathname === "/admin/customers") { json({ customers: [{ id: "customer_1", first_name: "Camille", last_name: "Martin", email: "camille@example.test" }], count: 1 }); return; }
     if (url.pathname === "/admin/b2b/companies") { json({ companies: [{ id: "company_rivage", name: "Atelier Rivage" }], count: 1 }); return; }
     if (url.pathname === "/admin/b2b/companies/company_rivage") { json({ company: { id: "company_rivage", name: "Atelier Rivage" } }); return; }
+    if (url.pathname === "/admin/lists/personal-owners/customer_1") { json({ customer: { id: "customer_1", first_name: "Camille", last_name: "Martin" } }); return; }
     if (url.pathname === "/admin/customers/customer_1") { json({ customer: { id: "customer_1", first_name: "Camille", last_name: "Martin" } }); return; }
     if (url.pathname === "/admin/product-variants") { json({ variants: [variant], count: 1 }); return; }
     if (url.pathname === "/admin/lists") {

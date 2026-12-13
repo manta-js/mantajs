@@ -4,7 +4,7 @@
 
 Every Store route uses Medusa's native publishable API key. Except the capability bootstrap, routes additionally require a native authenticated Customer that still exists. Personal requests explicitly include `?context=personal`. Company requests use the Company URL and revalidate active Buyer access before reading its data.
 
-Admin routes require a native User. Reads use unscoped `store:read`; writes/deletes use `store:update`. Handlers revalidate the User even if invoked without their HTTP middleware. Owner and variant picker UIs use the native resource APIs and their read permissions.
+Admin routes require a native User. Reads use unscoped `store:read`; writes/deletes use `store:update`. Handlers revalidate the User even if invoked without their HTTP middleware. Company and variant picker UIs use the native resource APIs and their read permissions. The personal-owner directory below additionally requires native `customer:read`.
 
 ## Public capability bootstrap
 
@@ -48,6 +48,14 @@ Admin GET filters: `scope`, `customer_id`, `company_id`, `published=true|false`,
 Admin collection records add a current `owner_label` (nullable). Detail items add current variant/product title, SKU and thumbnail, or `variant:null` when unavailable. These are response data, not saved price/product snapshots.
 
 `GET /admin/lists/settings` returns `{settings}`. POST accepts any subset of the four boolean usage flags. Disabled features retain their data and remain manageable by the merchant.
+
+## Personal-owner directory
+
+`GET /admin/lists/personal-owners` requires both unscoped native `store:read` and `customer:read`. It reads Customer identities for personal Lists, including Customers also used as Company Buyers. Core's `/admin/customers` B2C segment and `/admin/b2b/buyers` segment remain unchanged.
+
+Parameters: native Customer `q` search (names, email and other native searchable Customer fields), `limit`1–100 default20, `offset`0–100000. Search/count precede pagination; order is `first_name ASC, last_name ASC, id ASC`. Deleted identities retain the native Customer module's exclusion rules. Response: `{customers:[{id,first_name,last_name}],count,limit,offset}`. No email, role, Company relation, commercial history, address or metadata is returned.
+
+`GET /admin/lists/personal-owners/:customer_id` has the same permissions and returns `{customer:{id,first_name,last_name}}`, with the native404 for an absent/deleted Customer. Responses use `Cache-Control: private, no-store`. These read-only routes serve the personal filter and creation form through the same bounded native Combobox lookup. Searching an email does not display it as a label. Editing a List still leaves its owner immutable.
 
 ## Examples and failure handling
 

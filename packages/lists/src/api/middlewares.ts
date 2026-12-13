@@ -13,6 +13,11 @@ export default defineMiddlewares({
       ],
     },
     {
+      matcher: "/admin/lists/personal-owners*",
+      method: ["GET"],
+      middlewares: [authorizeAdmin([{ resource: "customer", operation: "read" }])],
+    },
+    {
       matcher: "/admin/lists*",
       method: ["POST", "DELETE"],
       middlewares: [
