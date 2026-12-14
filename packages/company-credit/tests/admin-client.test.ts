@@ -19,7 +19,7 @@ test("credit settings use the real SDK client receiver, payload and session auth
   const client = new Client({ baseUrl: "https://medusa.example.test", auth: { type: "session" } });
   adminWindow(t, client);
   const payload = { enabled: false };
-  const transport = t.mock.method(globalThis, "fetch", async (input, init) => {
+  const transport = t.mock.method(globalThis, "fetch", async (input: Parameters<typeof globalThis.fetch>[0], init?: Parameters<typeof globalThis.fetch>[1]) => {
     assert.equal(String(input), "https://medusa.example.test/admin/company-credit/settings");
     assert.equal(init?.method, "POST");
     assert.equal(init?.credentials, "include");
@@ -48,7 +48,7 @@ test("SDK HTTP errors keep their status and message without retrying through fal
 test("missing SDK falls back to JSON fetch with the merchant session included", async (t) => {
   adminWindow(t);
   const payload = { enabled: true };
-  const transport = t.mock.method(globalThis, "fetch", async (input, init) => {
+  const transport = t.mock.method(globalThis, "fetch", async (input: Parameters<typeof globalThis.fetch>[0], init?: Parameters<typeof globalThis.fetch>[1]) => {
     assert.equal(input, "/admin/company-credit/settings");
     assert.equal(init?.method, "POST");
     assert.equal(init?.credentials, "include");
@@ -63,7 +63,7 @@ test("missing SDK falls back to JSON fetch with the merchant session included", 
 
 test("session fallback accepts a 204 response without trying to decode JSON", async (t) => {
   adminWindow(t);
-  t.mock.method(globalThis, "fetch", async (_input, init) => {
+  t.mock.method(globalThis, "fetch", async (_input: Parameters<typeof globalThis.fetch>[0], init?: Parameters<typeof globalThis.fetch>[1]) => {
     assert.equal(init?.method, "GET");
     assert.equal(init?.credentials, "include");
     assert.equal(init?.body, undefined);
