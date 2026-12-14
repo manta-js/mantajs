@@ -32,17 +32,18 @@ export class MantaProjectCreator {
   }
   async setupProject(){
     const o=this.options;
+    const logDir=path.join(this.dest,'.starter','cli-logs');
     if(!o.install){console.log(`Next: cd ${o.name}\nReview apps/backend/.env and README.md.\nInstall: npm ${existsSync(path.join(this.dest,'package-lock.json'))?'ci':'install'}\n${o.database==='docker'?'Start PostgreSQL + Redis: docker compose up -d --wait\n':'Prepare a dedicated PostgreSQL database before setup.\n'}Initialize Manta: npm run setup\nStart: npm run dev`);return;}
     console.log(`Installing Manta Core, Dashboard${(o.composition??'all')==='all'?', Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer':''}${o.storefront===false?'':' and storefront'}…`);
-    await run('npm',[existsSync(path.join(this.dest,'package-lock.json'))?'ci':'install','--no-audit','--no-fund'],this.dest,'Dependency installation',{env:this.environment});
+    await run('npm',[existsSync(path.join(this.dest,'package-lock.json'))?'ci':'install','--no-audit','--no-fund'],this.dest,'Dependency installation',{env:this.environment,logDir});
     if(o.skipDb){console.log(`Dependencies installed. Next: cd ${o.name}, configure apps/backend/.env, then npm run setup && npm run dev.`);return;}
     if(o.database==='docker'){
       console.log('Starting dedicated PostgreSQL + Redis containers…');
-      await run('docker',['compose','up','-d','--wait'],this.dest,'PostgreSQL + Redis startup',{timeout:120000,env:this.environment});
+      await run('docker',['compose','up','-d','--wait'],this.dest,'PostgreSQL + Redis startup',{timeout:120000,env:this.environment,logDir});
     }
     console.log('Preparing Manta products, commerce settings and your merchant account…');
-    await run('npm',['run','setup'],this.dest,'Database setup',{env:this.environment});
-    console.log(`Manta setup complete.\nMerchant invitation: apps/backend/.starter/admin-invitation.txt${o.storefront===false?'':'\nYour boutique: http://localhost:8000'}\nYour dashboard: http://localhost:9000/app`);
+    await run('npm',['run','setup'],this.dest,'Database setup',{env:this.environment,logDir});
+    console.log(`Manta setup complete.\nMerchant access: apps/backend/.starter/admin-access.json${o.storefront===false?'':'\nYour boutique: http://localhost:8000'}\nYour dashboard: http://localhost:9000/app`);
   }
   async startServices(){
     const o=this.options;
@@ -51,8 +52,21 @@ export class MantaProjectCreator {
     console.log(`Starting your Manta ${o.storefront===false?'dashboard':'boutique and dashboard'}. Ctrl+C stops the servers.`);
     const controller=new AbortController();
     const onboarding=o.noBrowser?Promise.resolve():this.openManta(controller.signal).catch(()=>{});
-    try{await run('npm',['run','dev'],this.dest,'Manta development servers',{interactive:true,env:this.environment});}
+    try{await run('npm',['run','dev'],this.dest,'Manta development servers',{interactive:true,env:this.environment,logDir:path.join(this.dest,'.starter','cli-logs')});}
     finally{controller.abort();await onboarding;}
+  }
+  async getMerchantAccessUrl(){
+    const directory=path.join(getBackendDirectory(this.dest),'.starter');
+    let access;
+    try{access=JSON.parse(await readFile(path.join(directory,'admin-access.json'),'utf8'));}
+    catch(error){
+      if(error.code!=='ENOENT')throw error;
+      access={version:1,kind:'invite',url:(await readFile(path.join(directory,'admin-invitation.txt'),'utf8')).trim()};
+    }
+    if(access?.version!==1||!['invite','login'].includes(access.kind)||typeof access.url!=='string')throw new Error('Unexpected merchant access');
+    const url=new URL(access.url);
+    if(url.origin!=='http://localhost:9000'||url.pathname!==`/app/${access.kind}`||url.username||url.password)throw new Error('Unexpected merchant access');
+    return url;
   }
   async openManta(signal){
     // Like upstream, wait for the real application before opening onboarding.
@@ -63,13 +77,11 @@ export class MantaProjectCreator {
         const health=await fetch('http://localhost:9000/health',{signal:AbortSignal.any([signal,AbortSignal.timeout(2000)])});
         const storefront=health.ok&&this.options.storefront!==false?await fetch('http://localhost:8000',{signal:AbortSignal.any([signal,AbortSignal.timeout(3000)])}):null;
         if(!health.ok||(this.options.storefront!==false&&!storefront?.ok))continue;
-        const invitation=(await readFile(path.join(getBackendDirectory(this.dest),'.starter/admin-invitation.txt'),'utf8')).trim();
-        const url=new URL(invitation);
-        if(url.origin!=='http://localhost:9000'||url.pathname!=='/app/invite')throw new Error('Unexpected invitation URL');
+        const url=await this.getMerchantAccessUrl();
         await openExternalUrl(url.href,{signal});if(this.options.storefront!==false)await openExternalUrl('http://localhost:8000',{signal});
-        console.log('Manta is ready. Follow the merchant invitation and the first B2B steps in README.md.');return;
+        console.log('Manta is ready. Follow the merchant access and the first B2B steps in README.md.');return;
       }catch(error){if(signal.aborted)return;}
     }
-    if(!signal.aborted)console.log(`Open the ${this.options.storefront===false?'dashboard':'boutique and dashboard'} URL${this.options.storefront===false?'':'s'} above when startup finishes. The merchant invitation remains in its private file.`);
+    if(!signal.aborted)console.log(`Open the ${this.options.storefront===false?'dashboard':'boutique and dashboard'} URL${this.options.storefront===false?'':'s'} above when startup finishes. Merchant access remains in its private file.`);
   }
 }
