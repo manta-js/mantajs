@@ -29,6 +29,14 @@ export function configuration(env=process.env){
 export function creatorArguments(config){
  return ['commerce','--yes','--database','external','--starter',config.starter,'--composition',config.composition,'--mode',config.mode,'--no-storefront','--no-start','--no-browser'];
 }
+export function productionAuditSummary(raw){
+ const value=JSON.parse(raw),counts=value?.metadata?.vulnerabilities;
+ requireValue(value.auditReportVersion===2&&counts&&typeof counts==='object','Native dependency audit result unavailable');
+ const summary=Object.fromEntries(['info','low','moderate','high','critical','total'].map(key=>{
+  const count=counts[key];requireValue(Number.isSafeInteger(count)&&count>=0,'Native dependency audit counts invalid');return [key,count];
+ }));
+ return summary;
+}
 export async function assertFreshProject(project,composition,version){
  for(const name of ['vendor','locks','package-lock.json','node_modules'])requireValue(!existsSync(path.join(project,name)),`Pre-install project must not contain ${name}`);
  const backend=JSON.parse(await readFile(path.join(project,'apps/backend/package.json'),'utf8'));
@@ -39,12 +47,12 @@ export async function assertFreshProject(project,composition,version){
 }
 // Raw child output is deliberately discarded. No invitation, URL, credentials,
 // .env, private CLI diagnostics or npm cache is uploaded or printed by this job.
-async function command(stage,executable,args,{cwd,env,timeout=1200000,signal,expectedStdout}={}){
+async function command(stage,executable,args,{cwd,env,timeout=1200000,signal,expectedStdout,inspectStdout}={}){
  console.log(`Starting ${stage}`);
  return new Promise((resolve,reject)=>{
   const child=spawn(executable,args,{cwd,env,shell:false,detached:true,stdio:['ignore','pipe','pipe']});
-  let stdout='';
-  child.stdout.on('data',chunk=>{if(expectedStdout!==undefined&&stdout.length<1024)stdout+=chunk.toString();});child.stderr.resume();
+  let stdout='',outputExceeded=false;
+  child.stdout.on('data',chunk=>{if(expectedStdout!==undefined||inspectStdout){const next=stdout+chunk.toString();if(next.length>(inspectStdout?4*1024**2:1024)){outputExceeded=true;stop();}else stdout=next;}});child.stderr.resume();
   let cause,aborted=false,escalation;
   const kill=kind=>{if(child.pid)try{process.kill(-child.pid,kind);}catch(error){if(error.code!=='ESRCH')child.kill(kind);}};
   const stop=()=>{if(aborted)return;aborted=true;kill('SIGTERM');escalation=setTimeout(()=>kill('SIGKILL'),1500);};
@@ -55,7 +63,8 @@ async function command(stage,executable,args,{cwd,env,timeout=1200000,signal,exp
   child.once('close',code=>{
    clearTimeout(timer);signal?.removeEventListener('abort',stop);
    if(escalation&&child.pid)try{process.kill(-child.pid,0);}catch(error){if(error.code==='ESRCH')clearTimeout(escalation);}
-   if(code===0&&!aborted&&!cause&&(expectedStdout===undefined||stdout.trim()===expectedStdout)){console.log(`Passed ${stage}`);resolve();}
+   let inspected=true;try{if(inspectStdout&&!outputExceeded)inspectStdout(stdout);}catch{inspected=false;}
+   if(code===0&&!aborted&&!cause&&!outputExceeded&&inspected&&(expectedStdout===undefined||stdout.trim()===expectedStdout)){console.log(`Passed ${stage}`);resolve();}
    else reject(new Error(`${stage} failed (${aborted?'timeout or interruption':cause?.code??code})`));
   });
   if(signal?.aborted)stop();
@@ -140,6 +149,10 @@ export async function main(env=process.env){
   await run('default registry CLI install and initial setup',[path.join(cli,'bin/create-manta-app.mjs'),...creatorArguments(config)],root);
   requireValue(existsSync(receipt),'The creator did not perform the observed fresh npm install');
   const installed=await verifyInstalled(project,config.composition,config.version);
+  await run('production dependency audit',[npm,'audit','--omit=dev','--audit-level=high','--json',`--registry=${REGISTRY}`],project,{timeout:120000,inspectStdout(raw){
+   const summary=productionAuditSummary(raw);console.log(JSON.stringify({stage:'production dependency audit',...summary}));
+   requireValue(summary.high===0&&summary.critical===0,'High or critical production dependency advisory');
+  }});
   const first=await setupState(project);
   await run('backend types',[npm,'run','typecheck','--workspace','apps/backend'],project);
   await run('backend and Admin build',[npm,'run','build','--workspace','apps/backend'],project);

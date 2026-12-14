@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {configuration,creatorArguments,validateVersion,selectedPackages,assertFreshProject,verifyInstalled,setupState,REGISTRY} from './qa-cli-consumer.mjs';
+import {configuration,creatorArguments,validateVersion,selectedPackages,assertFreshProject,verifyInstalled,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
 const script=fileURLToPath(new URL('./qa-cli-consumer.mjs',import.meta.url));
 const version='1.1.0-beta.2';
 const env=()=>({CLI_VERSION:version,CLI_STARTER:'forge',CLI_COMPOSITION:'all',CLI_MODE:'mixed',PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'postgres',PGDATABASE:'manta_consumer',PGPASSWORD:'private:qa@credential',RUNNER_TEMP:tmpdir()});
@@ -66,4 +66,12 @@ test('native setup evidence verifies private access and real product IDs for rep
  assert.deepEqual((await setupState(root)).products,['prod_a','prod_b']);
  await writeFile(path.join(directory,'demo-manifest.json'),JSON.stringify({region_id:'reg_fixture',publishable_key:'pk_fixture',products:[{id:'prod_a'}]}));
  await assert.rejects(setupState(root));
+});
+
+test('production audit keeps only native numeric counts and rejects unavailable or malformed registry reports',()=>{
+ const report={auditReportVersion:2,metadata:{vulnerabilities:{info:0,low:1,moderate:2,high:0,critical:0,total:3}},privateFixture:'http://localhost/invite?token=private'};
+ assert.deepEqual(productionAuditSummary(JSON.stringify(report)),report.metadata.vulnerabilities);
+ assert.equal(JSON.stringify(productionAuditSummary(JSON.stringify(report))).includes('private'),false);
+ for(const value of [{error:{code:'EAI_AGAIN'}},{...report,auditReportVersion:1},{...report,metadata:{vulnerabilities:{...report.metadata.vulnerabilities,high:'0'}}},{...report,metadata:{vulnerabilities:{...report.metadata.vulnerabilities,critical:-1}}}])assert.throws(()=>productionAuditSummary(JSON.stringify(value)));
+ assert.throws(()=>productionAuditSummary('not-json'));
 });
