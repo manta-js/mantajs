@@ -94,7 +94,8 @@ no automatic reset, retry-publish, force or version-renaming escape hatch.
 
 GitHub API asset redirects are limited to its two official asset CDN hosts, HTTPS,
 with no forwarded GitHub credentials. Registry redirects are refused. Native npm
-uses version 11.21.3 in a sterile directory/config on a GitHub-hosted runner with
+uses version 11.21.3 with a fresh cwd, HOME, temporary directory, cache and empty
+user/global configuration on a GitHub-hosted runner with
 OIDC; no source `prepare`/`prepublish` scripts are run. No project installation is
 needed. Dependency-audit expiry is checked again between packages.
 
@@ -176,3 +177,10 @@ official documentation remain subject to the user's separate GO. Native dry-run
 proves neither publish permission nor OIDC; actual publication, registry readback
 and Alpha deployment remain pending until observed. The examples retain pending
 checks and the installed plan remains disabled.
+
+The native publisher child receives only PATH, fixed locale/CI settings and the
+explicit GitHub provenance/OIDC variables used by the pinned npm implementation.
+It inherits no npm configuration/auth fallback, proxy, NODE_OPTIONS or NODE_PATH.
+The private normal-input profile uses the same environment constructor; offline,
+network denial, built-in V8 counters and a memory limit are profiling additions.
+Real hosted OIDC/publication rights remain a separate required observation.

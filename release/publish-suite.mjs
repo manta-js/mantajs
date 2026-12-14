@@ -1,6 +1,6 @@
 // Only this helper mutates a draft's append-only state and calls native npm.
 import assert from 'node:assert/strict';
-import {readFileSync, writeFileSync, mkdtempSync, rmSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync} from 'node:fs';
 import {resolve, join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -59,10 +59,19 @@ export function validatePublisherEnvironment(environment,npmVersion){
 export function nativePreconditions(record){
  validatePublisherEnvironment(process.env,execFileSync('npm',['--version'],{encoding:'utf8'}).trim());verifyArchive(record.path,record);
 }
-export function nativePublisher(record){
- verifyArchive(record.path,record);const dir=mkdtempSync(join(tmpdir(),'suite-native-npm-'));try{writeFileSync(join(dir,'empty-user.npmrc'),'');writeFileSync(join(dir,'empty-global.npmrc'),'');
-  // Absolute qualified TAR, sterile cwd/config, no source lifecycle or token fallback.
-  execFileSync('npm',['publish',record.path,'--ignore-scripts','--provenance','--access','public','--tag',record.tag,'--registry=https://registry.npmjs.org',`--userconfig=${join(dir,'empty-user.npmrc')}`,`--globalconfig=${join(dir,'empty-global.npmrc')}`],{cwd:dir,stdio:'inherit',timeout:120000,env:{...process.env,NPM_CONFIG_REGISTRY:'https://registry.npmjs.org',NPM_CONFIG_IGNORE_SCRIPTS:'true'}});
+const PUBLISHER_CONTEXT_ENV=Object.freeze(['GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_SERVER_URL','GITHUB_REPOSITORY','GITHUB_REPOSITORY_ID','GITHUB_REPOSITORY_OWNER_ID','GITHUB_EVENT_NAME','GITHUB_WORKFLOW_REF','GITHUB_SHA','GITHUB_REF','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','ACTIONS_ID_TOKEN_REQUEST_URL','ACTIONS_ID_TOKEN_REQUEST_TOKEN']);
+// Only the native npm GitHub provenance/OIDC inputs cross into the child.
+// Host config, auth fallbacks, proxies, loader hooks and shared caches do not.
+export function nativePublisherEnvironment(environment,directory){
+ assert.equal(typeof environment.PATH,'string');assert(environment.PATH);
+ const context=Object.fromEntries(PUBLISHER_CONTEXT_ENV.filter(key=>environment[key]!==undefined).map(key=>[key,environment[key]]));
+ return {...context,PATH:environment.PATH,CI:'true',LANG:'C.UTF-8',LC_ALL:'C.UTF-8',HOME:join(directory,'HOME'),TMPDIR:join(directory,'TMP'),TMP:join(directory,'TMP'),TEMP:join(directory,'TMP'),NPM_CONFIG_CACHE:join(directory,'CACHE'),NPM_CONFIG_USERCONFIG:join(directory,'user.npmrc'),NPM_CONFIG_GLOBALCONFIG:join(directory,'global.npmrc'),NPM_CONFIG_REGISTRY:'https://registry.npmjs.org',NPM_CONFIG_IGNORE_SCRIPTS:'true',NPM_CONFIG_AUDIT:'false',NPM_CONFIG_FUND:'false',NPM_CONFIG_UPDATE_NOTIFIER:'false'};
+}
+export function nativePublisher(record,{execute=execFileSync,environment=process.env}={}){
+ verifyArchive(record.path,record);const dir=mkdtempSync(join(tmpdir(),'suite-native-npm-'));try{
+  const env=nativePublisherEnvironment(environment,dir),cwd=join(dir,'CWD');for(const path of [cwd,env.HOME,env.TMPDIR,env.NPM_CONFIG_CACHE])mkdirSync(path);writeFileSync(env.NPM_CONFIG_USERCONFIG,'');writeFileSync(env.NPM_CONFIG_GLOBALCONFIG,'');
+  // Absolute qualified TAR, fresh cwd/home/temp/cache/config, no source lifecycle.
+  execute('npm',['publish',record.path,'--ignore-scripts','--provenance','--access','public','--tag',record.tag,'--registry=https://registry.npmjs.org',`--cache=${env.NPM_CONFIG_CACHE}`,`--userconfig=${env.NPM_CONFIG_USERCONFIG}`,`--globalconfig=${env.NPM_CONFIG_GLOBALCONFIG}`],{cwd,stdio:'inherit',timeout:120000,env});
  }finally{rmSync(dir,{recursive:true,force:true});}
 }
 export async function publish(planFile,out){

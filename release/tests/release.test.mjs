@@ -197,3 +197,19 @@ test('alpha dependency and peer pins reject caret ranges and the incompatible ol
  }
  const duplicate=fixture();duplicate.plan.external[1]={...duplicate.plan.external[0]};assert.throws(()=>validatePlan(duplicate.plan,duplicate.attestation,duplicate.context));
  });
+
+test('native publisher isolates HOME/cache/temp/config and retains only exact OIDC provenance context',async()=>{
+ const module=await import('../publish-suite.mjs');assert.equal(typeof module.nativePublisherEnvironment,'function');
+ const inherited={PATH:'/controlled/bin:/usr/bin',HOME:'/inherited-home',TMPDIR:'/inherited-tmp',NPM_CONFIG_CACHE:'/inherited-cache',NPM_CONFIG_USERCONFIG:'/inherited.npmrc',NODE_OPTIONS:'inherited-node-option',NODE_AUTH_TOKEN:'fixture-static',GH_TOKEN:'fixture-github',SIGSTORE_ID_TOKEN:'fixture-static',HTTPS_PROXY:'fixture-proxy',GITHUB_ACTIONS:'true',ACTIONS_ID_TOKEN_REQUEST_URL:'https://fixture.invalid/token',ACTIONS_ID_TOKEN_REQUEST_TOKEN:'fixture-oidc',GITHUB_REPOSITORY:'manta-js/mantajs',GITHUB_WORKFLOW_REF:'manta-js/mantajs/.github/workflows/suite-release.yml@refs/heads/main',GITHUB_SERVER_URL:'https://github.com',GITHUB_REPOSITORY_ID:'42',GITHUB_REPOSITORY_OWNER_ID:'43',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,GITHUB_REF:'refs/heads/main',GITHUB_RUN_ID:'44',GITHUB_RUN_ATTEMPT:'1',RUNNER_ENVIRONMENT:'github-hosted'};
+ const environment=module.nativePublisherEnvironment(inherited,'/owned-sterile');
+ for(const name of ['NODE_OPTIONS','NODE_AUTH_TOKEN','GH_TOKEN','SIGSTORE_ID_TOKEN','HTTPS_PROXY'])assert.equal(environment[name],undefined,name);
+ for(const name of ['HOME','TMPDIR','TMP','TEMP','NPM_CONFIG_CACHE','NPM_CONFIG_USERCONFIG','NPM_CONFIG_GLOBALCONFIG'])assert(environment[name].startsWith('/owned-sterile/'),name);
+ for(const name of ['ACTIONS_ID_TOKEN_REQUEST_URL','ACTIONS_ID_TOKEN_REQUEST_TOKEN','GITHUB_REPOSITORY','GITHUB_WORKFLOW_REF','GITHUB_SHA','GITHUB_RUN_ID'])assert.equal(environment[name],inherited[name]);
+ assert.equal(environment.NPM_CONFIG_REGISTRY,'https://registry.npmjs.org');assert.equal(environment.NPM_CONFIG_IGNORE_SCRIPTS,'true');assert.equal(environment.PATH,inherited.PATH);
+});
+test('native invocation uses an empty owned cwd/cache/home/temp and removes them after completion',async()=>{
+ const module=await import('../publish-suite.mjs');assert.equal(typeof module.nativePublisherEnvironment,'function');const {existsSync,readdirSync,readFileSync}=await import('node:fs');const d=await mkdtemp(join(tmpdir(),'suite-native-layout-'));let actualRoot;
+ try{await mkdir(join(d,'package'));await writeFile(join(d,'package/package.json'),JSON.stringify({name:'@mantajs/core',version:'1.1.0-alpha.1',repository:'https://github.com/manta-js/mantajs.git'}));const path=join(d,'owned.tgz');execFileSync('tar',['-czf',path,'-C',d,'package']);const bytes=await readFile(path);const record={name:'@mantajs/core',version:'1.1.0-alpha.1',tag:'alpha',path,bytes:bytes.length,sha256:hash(bytes),integrity:'sha512-'+createHash('sha512').update(bytes).digest('base64')};
+ module.nativePublisher(record,{environment:{PATH:'/controlled/bin:/usr/bin',HOME:'/untrusted-home',NPM_CONFIG_CACHE:'/untrusted-cache'},execute:(command,args,options)=>{assert.equal(command,'npm');actualRoot=join(options.cwd,'..');assert.deepEqual(readdirSync(options.cwd),[]);for(const field of ['HOME','TMPDIR','NPM_CONFIG_CACHE']){assert(existsSync(options.env[field]));assert.deepEqual(readdirSync(options.env[field]),[]);}assert.equal(readFileSync(options.env.NPM_CONFIG_USERCONFIG,'utf8'),'');assert.equal(readFileSync(options.env.NPM_CONFIG_GLOBALCONFIG,'utf8'),'');assert(args.includes('--cache='+options.env.NPM_CONFIG_CACHE));assert(args.includes('--ignore-scripts'));assert(args.includes('--provenance'));assert.equal(args[args.indexOf('--tag')+1],'alpha');return '';}});assert(actualRoot);assert.equal(existsSync(actualRoot),false);
+ }finally{await rm(d,{recursive:true,force:true});}
+});
