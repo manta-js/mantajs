@@ -86,4 +86,3 @@ export function packingSlipLayout(data: Record<string, JsonValue>): TDocumentDef
   };
 }
 export const packingSlipTemplate = defineDocumentTemplate({ id: "demo-packing-slip", version: "1", engine: "pdfmake", format: "pdf", layout: packingSlipLayout });
-
