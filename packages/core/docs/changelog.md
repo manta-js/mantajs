@@ -2,6 +2,7 @@
 
 ## 1.2.0 — unpublished candidate
 
+- Draft approval advice remains readable while another operation holds the financial lease. Read advice is informational; confirmation still rechecks authorization and financial writes retain their exclusive lease.
 - Company memberships provide Admin and Employee roles; existing memberships default to Admin.
 - Cart line additions can use actor-bound intents and the native durable workflow engine. See the [Cart intent contract](cart-line-item-intents.md) for its configuration and replay behavior.
 - With Sales Representative installed, native Orders filters and CSV export share the selected portfolio.

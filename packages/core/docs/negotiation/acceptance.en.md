@@ -12,6 +12,8 @@ A successful confirmation returns the genuine converted native `order`, retainin
 
 The offer projection exposes `commercial_acceptance`, `allowed_actions` and `placement`. When `placement.finalization_available` is true, the native Order already exists and the current Buyer may resume completion with the same `/confirm` route. This resumes the original receipts and saved payment selection, without obtaining a new quota reservation or converting again. It remains distinct from the fresh Draft approval advisory. A new payment code that differs from the original selection is refused. Later expiry or policy/role changes do not undo an already converted Order; revoked actors cannot use the private Buyer endpoint. Uncertain fundable outcomes retain their holds for reconciliation.
 
+Draft approval advice is an informational read and remains available while a financial operation is in progress. Its result does not authorize placement: confirmation rechecks the current policy and acquires the exclusive financial lease before any protected write.
+
 ## Validation boundaries
 
 Public handler tests and module build/type checks are separate from native Medusa/PostgreSQL placement acceptance. Native tests must identify the exact Core and Approvals artifacts, assert that conversion and provider access are refused before durable preparation, and exercise the common budget, native conversion, replay, compensation and finalization. A mock provider receipt alone does not qualify the actual Approvals ledger. No external PSP authentication or payment guarantee follows from System-provider tests.

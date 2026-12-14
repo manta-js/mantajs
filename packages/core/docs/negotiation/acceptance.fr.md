@@ -15,3 +15,5 @@ La projection expose `commercial_acceptance`, `allowed_actions` et `placement`. 
 ## Limites des preuves
 
 Les tests de handlers publics et les vérifications de compilation/types se distinguent d'une acceptation native Medusa/PostgreSQL. Celle-ci doit identifier les artefacts Core et Approvals exacts, vérifier les refus avant préparation durable puis exercer le budget commun, la conversion native, le rejeu, la compensation et la finalisation. Un reçu de test ne qualifie pas le véritable ledger Approvals. Les tests du provider System ne prouvent ni l'authentification ni le règlement auprès d'un PSP externe.
+
+L’avis d’approbation du brouillon est une lecture informative et reste disponible pendant une opération financière. Il n’autorise pas le passage de commande : la confirmation vérifie à nouveau la politique actuelle et acquiert le verrou financier exclusif avant toute écriture protégée.
