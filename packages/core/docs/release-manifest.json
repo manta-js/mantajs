@@ -88,6 +88,7 @@
     "docs/recipe-verification.json": "91476b669d601e3c858788e48e2863244e6239c7454f05a19ad230acd07f6a0f",
     "docs/recipes/customer-rfq.md": "d6ac55a0707f000c799e1f9e86794e11cb64a5ebd6376f83ac208cca346503ee",
     "docs/recipes/merchant-sales-proposal.md": "cb3bf91ce552bc901acb68040e1a7ec814ffcda38b4b64bc958219782eca85b4",
+    "docs/recipes/negotiation.mjs": "3b060f52b3366a914f8af41aeefc90711ef080e55f7b56023ba2488a3d00d805",
     "docs/recipes/negotiation.mts": "d396f62743ee99453bf5bbb5994ce4085358d28932e164abd2c1d87ccb315043",
     "docs/release.md": "7bc41616b32d30f8db419dbbb5eb9566a010dac2b9e226ccde04af14b55dc7f7",
     "docs/routes.md": "b5bc2bad945588468127b7e2021241e920d19f8c05047b79592bcac4ffeb1253",
