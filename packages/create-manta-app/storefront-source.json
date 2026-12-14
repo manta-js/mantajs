@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/manta-js/starter-manta.git",
-  "commit": "afbc0c42dccfb187a7393ce425168d4b05eeb824",
+  "commit": "bb5a552a9a3057cc92ac9c307d998a32c88a86e3",
   "distribution": "Canonical source snapshot bundled with this release.",
-  "tree": "dedc010fab870897b193a88358bd774517b5d960"
+  "tree": "30e6d32cfdb3a2fc5a3d724a38cd88f4b7ac4f07"
 }
