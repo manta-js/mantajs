@@ -23,4 +23,4 @@ jobs:
           test -n "$NPM_TOKEN"
           printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$auth_file"
           npm whoami --registry=https://registry.npmjs.org/ --userconfig="$auth_file" --fetch-retries=0 --fetch-timeout=20000
-          node -e 'const c=require("node:crypto"); console.log("credentialPrefixSha256="+c.createHash("sha256").update(process.env.NPM_TOKEN.slice(0,15)).digest("hex"))'
+          node -e 'const c=require("node:crypto"); console.log("credentialMarkerSha256="+c.createHash("sha256").update(process.env.NPM_TOKEN.trim().slice(0,8)+"..."+process.env.NPM_TOKEN.trim().slice(-4)).digest("hex"))'
