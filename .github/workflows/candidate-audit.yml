@@ -1,0 +1,29 @@
+name: Exact candidate dependency audit
+on:
+  workflow_dispatch:
+    inputs:
+      release_id: {description: 'Prepared GitHub release containing the exact audit input', required: true, type: string}
+      asset_id: {description: 'Exact prepared audit JSON asset ID', required: true, type: string}
+      sha256: {description: 'Qualified audit input SHA256', required: true, type: string}
+      version: {description: 'Exact candidate prerelease version', required: true, type: string}
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with: {node-version: '24.14.1', package-manager-cache: false}
+      - name: Pin native public npm
+        run: npm install --global npm@11.21.3 --ignore-scripts --registry=https://registry.npmjs.org/
+      - name: Audit exact candidate graph data without running project lifecycle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RELEASE_ID: ${{ inputs.release_id }}
+          CANDIDATE_ASSET_ID: ${{ inputs.asset_id }}
+          CANDIDATE_SHA256: ${{ inputs.sha256 }}
+          CANDIDATE_VERSION: ${{ inputs.version }}
+        run: node scripts/qa-candidate-audit.mjs
