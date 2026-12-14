@@ -71,7 +71,7 @@
     "apps/backend/node_modules/@mantajs/approvals": {
       "version": "1.1.0-alpha.1",
       "resolved": "file:vendor/mantajs-approvals-1.1.0-alpha.1.tgz",
-      "integrity": "sha512-KkqQ1C3MePR48U3pFR4KBFHNpgptHQmG8wcnG+ZF+0kf+phZioC6lua4ffTIQaJlPHGfNenAhmBmvmiUY0cUQA==",
+      "integrity": "sha512-FIcpEowX8dlPCzefS2HcTbe3cU8U2OlP8NIsF/BYNRbsksh6nmMQOYOulJiw6gHfLP4+ImrCddMjKlvKbGkIQQ==",
       "license": "MIT",
       "dependencies": {
         "react-hook-form": "7.92.0"
@@ -98,7 +98,7 @@
     "apps/backend/node_modules/@mantajs/lists": {
       "version": "1.1.0-alpha.1",
       "resolved": "file:vendor/mantajs-lists-1.1.0-alpha.1.tgz",
-      "integrity": "sha512-8X8sasknCh7MhaE3tiPb4teAqUSalrI9fS8lqriR6qPmTjHLsnMprRuS+6byVtDbR7c0Q1YgHRSkm2e82nTVzA==",
+      "integrity": "sha512-XnV4fbad3J/HxMxMfzj3dm9ADlGO56IfOTiL5ZlRmo3QjDbZzLxsY1WjEZ17z1xpdyRzAuXQUkq9UbttjM84uA==",
       "license": "MIT",
       "dependencies": {
         "react-hook-form": "7.92.0"
