@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {validatePlan, verifyArchive, verifyVendorSet, verifySuiteRelationships, boundedRequest, hash, WORKSPACES,npmSemver,releaseTag} from '../prepare-suite.mjs';
+import * as releasePolicy from '../prepare-suite.mjs';
 import {reconcilePackage,stateStore,assertTagAdvance,READBACK_POLLS,validatePublisherEnvironment} from '../publish-suite.mjs';
 const sha='a'.repeat(40), tree='b'.repeat(40), digest='c'.repeat(64), now=Date.parse('2026-12-12T12:00:00Z');
 // All transports below are injected simulations. An accidental default fetch is a local failure.
@@ -221,3 +222,56 @@ test('explicit pre-cold Alpha profile keeps pipeline/audit status pending and ne
  f.context.packageManifest=workspace=>({name:f.plan.packages.find(row=>row.workspace===workspace).name,version:'1.1.0-alpha.1'});assert.equal(validatePlan(f.plan,f.attestation,f.context).packages.length,10);f.attestation.qualification.checks.secrets='pending';assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));f.attestation.qualification.checks.secrets='passed';f.attestation.status='qualified';assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));
 });
 test('temporary native bootstrap is closed to exactly four genuine package names',async()=>{const {FIRST_NAMES}=await import('../bootstrap-alpha1.mjs');assert.deepEqual(FIRST_NAMES,['@mantajs/lists','@mantajs/approvals','@mantajs/sales-representative','create-manta-app']);});
+
+
+function cliBetaFixture(version){
+ const f=fixture();
+ for(const row of f.plan.packages){row.version=version;row.tag=row.name==='create-manta-app'&&/^1\.1\.0-beta\.[1-9]\d*$/.test(version)?'latest':releaseTag(version);}
+ for(const row of f.attestation.packages)row.version=version;
+ for(const row of f.plan.external)row.version=version;
+ f.context.packageManifest=workspace=>({name:Object.entries(WORKSPACES).find(([,path])=>path===workspace)[0],version,private:false});
+ if(releaseTag(version)==='alpha')Object.assign(f.attestation.qualification,{profile:'alpha-artifact-pipeline-v1',checks:Object.fromEntries(releasePolicy.ALPHA_PIPELINE_CHECKS.map(name=>[name,'passed']))});
+ return f;
+}
+test('coordinated Beta CLI is the bare npx default while nine plugin workspace tags stay beta',()=>{
+ for(const version of ['1.1.0-beta.1','1.1.0-beta.2','1.1.0-beta.12']){
+  const f=cliBetaFixture(version),plan=validatePlan(f.plan,f.attestation,f.context);
+  assert.equal(plan.packages.find(row=>row.name==='create-manta-app').tag,'latest');
+  assert(plan.packages.filter(row=>row.name!=='create-manta-app').every(row=>row.tag==='beta'));
+  assert.equal(new Set([...plan.packages,...plan.external].map(row=>row.version)).size,1);
+  assert.equal(releaseTag(version),'beta','Qualification keeps the strict Beta channel');
+ }
+});
+test('CLI default publication exception is limited to positive coordinated 1.1.0 Beta numbers',()=>{
+ assert.equal(typeof releasePolicy.publicationTag,'function');
+ for(const version of ['1.1.0-beta.1','1.1.0-beta.2','1.1.0-beta.12']){
+  assert.equal(releasePolicy.publicationTag('create-manta-app',version),'latest');
+  for(const name of [...Object.keys(WORKSPACES).filter(name=>name!=='create-manta-app'),'@mantajs/bank-transfer','@mantajs/documents'])assert.equal(releasePolicy.publicationTag(name,version),'beta');
+ }
+ for(const version of ['1.1.0-alpha.1','1.1.0-alpha.2','1.1.0-alpha.4','1.1.0-beta.0','1.2.0-beta.1','2.0.0-beta.1','1.1.0-rc.1','1.1.0'])assert.equal(releasePolicy.publicationTag('create-manta-app',version),releaseTag(version));
+ for(const version of ['1.1.0-beta.01','1.1.0-beta.1+build.1'])assert.throws(()=>releasePolicy.publicationTag('create-manta-app',version));
+});
+test('Beta plan rejects plugin latest, CLI beta, and Alpha candidate qualification exceptions',()=>{
+ for(const name of Object.keys(WORKSPACES).filter(name=>name!=='create-manta-app')){
+  const f=cliBetaFixture('1.1.0-beta.1');f.plan.packages.find(row=>row.name===name).tag='latest';assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));
+ }
+ const wrongCli=cliBetaFixture('1.1.0-beta.1');wrongCli.plan.packages.find(row=>row.name==='create-manta-app').tag='beta';assert.throws(()=>validatePlan(wrongCli.plan,wrongCli.attestation,wrongCli.context));
+ const alphaProof=cliBetaFixture('1.1.0-beta.1');alphaProof.attestation.status='candidate-publication-pipeline-pending';Object.assign(alphaProof.attestation.qualification,{profile:'alpha-candidate-before-cold-v1',checks:{artifactPack:'passed',contracts:'passed',secrets:'passed',licenses:'passed',nativePublisherDryRun:'passed'},deferred:{coldInstall:'pending-after-publication',coldMigration:'pending-after-publication',dependencyAudit:'pending-after-publication',functionalAcceptance:'pending-after-publication'}});assert.throws(()=>validatePlan(alphaProof.plan,alphaProof.attestation,alphaProof.context),/Alpha only/);
+});
+test('Alpha remains on alpha for every workspace including CLI and cannot move latest',()=>{
+ for(const version of ['1.1.0-alpha.1','1.1.0-alpha.2','1.1.0-alpha.4']){
+  const f=cliBetaFixture(version);assert(validatePlan(f.plan,f.attestation,f.context).packages.every(row=>row.tag==='alpha'));
+  f.plan.packages.find(row=>row.name==='create-manta-app').tag='latest';assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));
+ }
+});
+
+
+test('CLI Beta archive tag must match the validated latest plan tag exactly',async()=>{
+ const d=await mkdtemp(join(tmpdir(),'owned-cli-beta-tar-'));
+ try{
+  await mkdir(join(d,'package'));const manifest={name:'create-manta-app',version:'1.1.0-beta.1',repository:{url:'git+https://github.com/manta-js/mantajs.git',directory:'packages/create-manta-app'},publishConfig:{access:'public',tag:'latest'}};
+  const pack=async()=>{await writeFile(join(d,'package/package.json'),JSON.stringify(manifest));execFileSync('tar',['-czf',join(d,'archive.tgz'),'-C',d,'package']);const bytes=await readFile(join(d,'archive.tgz'));return {name:manifest.name,version:manifest.version,tag:'latest',bytes:bytes.length,sha256:hash(bytes),integrity:'sha512-'+createHash('sha512').update(bytes).digest('base64')};};
+  const correct=await pack();assert.equal(verifyArchive(join(d,'archive.tgz'),correct).publishConfig.tag,'latest');
+  manifest.publishConfig.tag='beta';const mismatch=await pack();assert.throws(()=>verifyArchive(join(d,'archive.tgz'),mismatch));
+ }finally{await rm(d,{recursive:true,force:true});}
+});
