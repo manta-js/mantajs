@@ -1,0 +1,31 @@
+name: Remove first Alpha default latest on four new packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mantajs-suite-npm-release
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    if: github.repository == 'manta-js/mantajs' && github.ref == 'refs/heads/main' && github.event.repository.private == false && vars.SUITE_ALPHA_BOOTSTRAP_CLEANUP_ENABLED == 'true'
+    environment: npm-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with: {node-version: '24.14.1', package-manager-cache: false}
+      - run: npm install --global npm@11.21.3 --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Test release contracts without public mutation
+        run: node --test release/tests/*.test.mjs
+      - name: Remove only first Alpha default latest and verify public absence
+        env:
+          GITHUB_EVENT_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+          SUITE_ALPHA_BOOTSTRAP_CLEANUP_ENABLED: ${{ vars.SUITE_ALPHA_BOOTSTRAP_CLEANUP_ENABLED }}
+          NPM_ALPHA_BOOTSTRAP_TOKEN: ${{ secrets.NPM_ALPHA_BOOTSTRAP_TOKEN }}
+        run: node release/cleanup-first-alpha-latest.mjs
