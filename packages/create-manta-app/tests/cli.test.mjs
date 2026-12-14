@@ -14,7 +14,7 @@ async function fixture() {
   for(const name of ['src','bin','package.json','application/scripts/connect-docs.mjs'])await cp(new URL(`../${name}`,import.meta.url),path.join(cwd,'.creator',name),{recursive:true});
   for (const dir of ['apps/backend', 'apps/storefront', 'scripts']) await mkdir(path.join(template, dir), {recursive:true});
   await writeFile(path.join(template, 'package.json'), JSON.stringify({name:'carbon',private:true,workspaces:['apps/backend','apps/storefront'],scripts:{setup:'node scripts/setup.mjs',dev:'node scripts/dev.mjs'}}));
-  await writeFile(path.join(template, 'apps/backend/package.json'), JSON.stringify({name:'backend',dependencies:{'@mantajs/core':'1.2.0','@mantajs/dashboard':'1.0.6'}}));
+  await writeFile(path.join(template, 'apps/backend/package.json'), JSON.stringify({name:'backend',dependencies:{'@mantajs/core':versions.core,'@mantajs/dashboard':versions.dashboard}}));
   await writeFile(path.join(template, 'apps/storefront/package.json'), JSON.stringify({name:'storefront'}));
   await writeFile(path.join(template,'compose.yaml'),'name: ${MANTA_PROJECT_ID}\nservices:\n  postgres:\n    image: postgres:17-alpine\n  redis:\n    image: redis:7-alpine\n');
   return {cwd, template};
@@ -67,7 +67,7 @@ test('local candidates are copied and referenced relatively, not from the source
   const r=cli(cwd,['shop','--template-dir',template,'--packages-dir',archives,'--no-install','--yes']);
   assert.equal(r.status,0,r.stderr);
   const pkg=JSON.parse(await readFile(path.join(cwd,'shop/apps/backend/package.json')));
-  assert.equal(pkg.dependencies['@mantajs/core'],'file:../../vendor/mantajs-core-1.2.0.tgz');
+  assert.equal(pkg.dependencies['@mantajs/core'],`file:../../vendor/mantajs-core-${versions.core}.tgz`);
   assert.doesNotMatch(JSON.stringify(pkg),new RegExp(archives));
 });
 async function processes(cwd, fail='') {
@@ -161,7 +161,7 @@ test('selects the candidate dependency lock, renames it and uses npm ci',async()
   const {cwd,template}=await fixture();const env=await processes(cwd);const archives=path.join(cwd,'archives');await mkdir(archives);
   for(const name of Object.entries(versions).map(([name,version])=>`mantajs-${name}-${version}.tgz`))await writeFile(path.join(archives,name),'fixture');
   await mkdir(path.join(template,'locks'));
-  const dependencies={'@mantajs/core':'file:../../vendor/mantajs-core-1.2.0.tgz','@mantajs/dashboard':'file:../../vendor/mantajs-dashboard-1.0.6.tgz'};
+  const dependencies={'@mantajs/core':`file:../../vendor/mantajs-core-${versions.core}.tgz`,'@mantajs/dashboard':`file:../../vendor/mantajs-dashboard-${versions.dashboard}.tgz`};
   await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({name:'original',lockfileVersion:3,packages:{'':{name:'original'},'apps/backend':{dependencies},...Object.fromEntries(['core','dashboard'].map(name=>[`node_modules/@mantajs/${name}`,{integrity:'sha512-'+createHash('sha512').update('fixture').digest('base64')}]))}}));
   const r=cli(cwd,['shop','--composition','core','--template-dir',template,'--packages-dir',archives,'--skip-db','--yes'],env);
   assert.equal(r.status,0,r.stderr);
@@ -271,11 +271,11 @@ test('Forge uses the selected independent template and two commerce modes only',
 test('missing extension archive is actionable and stops before database or destination writes',async()=>{
  const {cwd,template}=await fixture();const archives=path.join(cwd,'archives');await mkdir(archives);
  const result=cli(cwd,['shop','--packages-dir',archives,'--template-dir',template,'--yes']);
- assert.notEqual(result.status,0);assert.match(result.stderr,/Missing @mantajs\/core@1.2.0 archive/);assert.equal(existsSync(path.join(cwd,'shop')),false);
+ assert.notEqual(result.status,0);assert.match(result.stderr,new RegExp(`Missing @mantajs/core@${versions.core.replaceAll('.','\\.')} archive`));assert.equal(existsSync(path.join(cwd,'shop')),false);
 })
 test('mismatched qualified lock is rejected before creating a local database',async()=>{
  const {cwd,template}=await fixture();const env=await failingGitAfterDatabase(cwd);const archives=path.join(cwd,'archives');await mkdir(archives);
- for(const name of ['mantajs-core-1.2.0.tgz','mantajs-dashboard-1.0.6.tgz'])await writeFile(path.join(archives,name),'fixture');
+ for(const name of [`mantajs-core-${versions.core}.tgz`,`mantajs-dashboard-${versions.dashboard}.tgz`])await writeFile(path.join(archives,name),'fixture');
  await mkdir(path.join(template,'locks'));await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({packages:{'apps/backend':{dependencies:{}}}}));
  const result=cli(cwd,['shop','--database','local','--composition','core','--packages-dir',archives,'--template-dir',template,'--yes'],env);
  assert.notEqual(result.status,0);assert.match(result.stderr,/lock does not match/);assert.equal(existsSync(env.TRACE),false);assert.equal(existsSync(path.join(cwd,'shop')),false);

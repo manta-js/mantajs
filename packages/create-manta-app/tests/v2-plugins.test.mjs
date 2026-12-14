@@ -4,9 +4,7 @@ import {versions,selectedVersions} from '../src/project.mjs';
 import {mantaPlugins} from '../application/apps/backend/src/lib/manta-plugins.ts';
 
 test('all composition includes V2 plugins while Core-only remains independent',()=>{
- for(const name of ['lists','approvals','sales-representative'])assert.equal(versions[name],'0.1.0');
- assert.equal(versions.core,'1.2.0');
- assert.equal(versions['purchase-rules'],'2.0.0');
+ for(const name of ['lists','approvals','sales-representative','purchase-rules'])assert.equal(versions[name],versions.core);
  for(const name of ['lists','approvals','sales-representative'])assert.equal(name in selectedVersions({composition:'core'}),false);
  assert.deepEqual(selectedVersions({composition:'all'}),versions);
 });
