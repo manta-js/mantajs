@@ -1,0 +1,66 @@
+name: Standalone npm release (qualified artifacts)
+on:
+  push:
+    branches: [main]
+    paths: [release/standalone-plan.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: standalone-npm-release
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: (github.repository == 'manta-js/medusa-plugin-bank-transfer' || github.repository == 'manta-js/medusa-plugin-documents') && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+      digest: ${{ steps.gate.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with: {node-version: '24.14.1', package-manager-cache: false}
+      - name: Pin native npm and its exact semantic-version tooling
+        run: npm install --global npm@11.21.3 --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Test release contracts (synthetic transport, no publication)
+        run: node --test release/tests/standalone.test.mjs
+      - name: Validate exact qualified archives (no rebuild or upload)
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_EVENT_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+        shell: bash
+        run: |
+          node release/standalone.mjs prepare release/standalone-plan.json "$RUNNER_TEMP/standalone-prepare"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const file=`${process.env.RUNNER_TEMP}/standalone-prepare/READY.json`;
+          const r=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):null;
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,`enabled=${!!r}\ndigest=${r?.planSha256??''}\n`);
+          JS
+  publish:
+    needs: prepare
+    # Unset/false blocks OIDC publication. The environment is configured externally.
+    if: needs.prepare.outputs.enabled == 'true' && vars.STANDALONE_NPM_RELEASE_ENABLED == 'true'
+    environment: npm-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {ref: '${{ github.sha }}', fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with: {node-version: '24.14.1', package-manager-cache: false}
+      - name: Pin native OIDC-capable npm (no project lifecycle)
+        run: npm install --global npm@11.21.3 --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Revalidate inputs, persist intention, publish exact TAR, reconcile registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_EVENT_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+          STANDALONE_NPM_RELEASE_ENABLED: ${{ vars.STANDALONE_NPM_RELEASE_ENABLED }}
+          EXPECTED_PLAN_SHA256: ${{ needs.prepare.outputs.digest }}
+        run: node release/standalone.mjs publish release/standalone-plan.json "$RUNNER_TEMP/standalone-publish"

@@ -21,7 +21,7 @@
     {
       "name": "@mantajs/core",
       "workspace": "packages/core",
-      "version": "1.2.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "mantajs-core-1.2.0.tgz",
@@ -29,12 +29,12 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     },
     {
       "name": "@mantajs/dashboard",
       "workspace": "packages/dashboard",
-      "version": "1.0.6",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "mantajs-dashboard-1.0.6.tgz",
@@ -42,12 +42,12 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     },
     {
       "name": "@mantajs/quotation",
       "workspace": "packages/quotation",
-      "version": "1.0.2",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "mantajs-quotation-1.0.2.tgz",
@@ -55,12 +55,12 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     },
     {
       "name": "@mantajs/sales-proposals",
       "workspace": "packages/sales-proposals",
-      "version": "1.0.2",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "mantajs-sales-proposals-1.0.2.tgz",
@@ -68,12 +68,12 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     },
     {
       "name": "@mantajs/purchase-rules",
       "workspace": "packages/purchase-rules",
-      "version": "2.0.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "mantajs-purchase-rules-2.0.0.tgz",
@@ -81,12 +81,12 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     },
     {
       "name": "@mantajs/company-credit",
       "workspace": "packages/company-credit",
-      "version": "0.1.1",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "mantajs-company-credit-0.1.1.tgz",
@@ -94,12 +94,12 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     },
     {
       "name": "@mantajs/lists",
       "workspace": "packages/lists",
-      "version": "0.1.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "mantajs-lists-0.1.0.tgz",
@@ -107,12 +107,12 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     },
     {
       "name": "@mantajs/approvals",
       "workspace": "packages/approvals",
-      "version": "0.1.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "mantajs-approvals-0.1.0.tgz",
@@ -120,12 +120,12 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     },
     {
       "name": "@mantajs/sales-representative",
       "workspace": "packages/sales-representative",
-      "version": "0.1.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "mantajs-sales-representative-0.1.0.tgz",
@@ -133,12 +133,12 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     },
     {
       "name": "create-manta-app",
       "workspace": "packages/create-manta-app",
-      "version": "0.4.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "filename": "create-manta-app-0.4.0.tgz",
@@ -146,17 +146,27 @@
       "bytes": 1,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-      "tag": "latest"
+      "tag": "alpha"
     }
   ],
   "external": [
     {
       "name": "@mantajs/bank-transfer",
-      "version": "1.0.2",
+      "version": "1.1.0-alpha.1",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
       "qualificationSha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "sourceRepository": "manta-js/medusa-plugin-bank-transfer",
+      "sourceCommit": "0000000000000000000000000000000000000000",
+      "sourceTree": "0000000000000000000000000000000000000000"
+    },
+    {
+      "name": "@mantajs/documents",
+      "version": "1.1.0-alpha.1",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "qualificationSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceRepository": "manta-js/medusa-plugin-documents",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000"
     }

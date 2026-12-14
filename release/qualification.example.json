@@ -6,7 +6,18 @@
   "qualification": {
     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
     "checkedAt": "REPLACE_WITH_ACTUAL_ISO_TIMESTAMP",
-    "reviewer": "REPLACE-REVIEWER"
+    "reviewer": "REPLACE-REVIEWER",
+    "profile": "alpha-artifact-pipeline-v1",
+    "checks": {
+      "coldInstall": "pending",
+      "coldMigration": "pending",
+      "contracts": "pending",
+      "secrets": "pending",
+      "licenses": "pending",
+      "dependencyAudit": "pending",
+      "artifactPack": "pending",
+      "nativePublisherDryRun": "pending"
+    }
   },
   "documentation": {
     "preparedAt": "REPLACE_WITH_ACTUAL_ISO_TIMESTAMP",
@@ -19,7 +30,7 @@
   "packages": [
     {
       "name": "@mantajs/core",
-      "version": "1.2.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -43,7 +54,7 @@
     },
     {
       "name": "@mantajs/dashboard",
-      "version": "1.0.6",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -67,7 +78,7 @@
     },
     {
       "name": "@mantajs/quotation",
-      "version": "1.0.2",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -91,7 +102,7 @@
     },
     {
       "name": "@mantajs/sales-proposals",
-      "version": "1.0.2",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -115,7 +126,7 @@
     },
     {
       "name": "@mantajs/purchase-rules",
-      "version": "2.0.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -139,7 +150,7 @@
     },
     {
       "name": "@mantajs/company-credit",
-      "version": "0.1.1",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -163,7 +174,7 @@
     },
     {
       "name": "@mantajs/lists",
-      "version": "0.1.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -187,7 +198,7 @@
     },
     {
       "name": "@mantajs/approvals",
-      "version": "0.1.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -211,7 +222,7 @@
     },
     {
       "name": "@mantajs/sales-representative",
-      "version": "0.1.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -235,7 +246,7 @@
     },
     {
       "name": "create-manta-app",
-      "version": "0.4.0",
+      "version": "1.1.0-alpha.1",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -261,11 +272,21 @@
   "external": [
     {
       "name": "@mantajs/bank-transfer",
-      "version": "1.0.2",
+      "version": "1.1.0-alpha.1",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
       "qualificationSha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "sourceRepository": "manta-js/medusa-plugin-bank-transfer",
+      "sourceCommit": "0000000000000000000000000000000000000000",
+      "sourceTree": "0000000000000000000000000000000000000000"
+    },
+    {
+      "name": "@mantajs/documents",
+      "version": "1.1.0-alpha.1",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "qualificationSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sourceRepository": "manta-js/medusa-plugin-documents",
       "sourceCommit": "0000000000000000000000000000000000000000",
       "sourceTree": "0000000000000000000000000000000000000000"
     }

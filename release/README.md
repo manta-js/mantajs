@@ -5,12 +5,16 @@ repository variable `SUITE_NPM_RELEASE_ENABLED` is unset/false by default. A Git
 push does **not** configure npm permissions, trusted publishers or this variable.
 No current package/version is republished to test the workflow.
 
-Activation and source promotion remain blocked by the publication-tool dependency
-audit: genuine npm 11.21.3 and latest npm 12.2.3 both reported 22 high and 6 moderate
-advisories in their native bundles on 12 December 2026. The original Node 24.14.1 /
-npm 11.21.3 pins remain unchanged pending a qualified upstream toolchain; no manual
-npm dependency patch or audit-threshold exception is applied. These are tool-bundle
-findings, separate from the exact distributed Manta runtime consumer audits.
+Native npm 11.21.3 and npm 12.2.3 reported 22 high and 6 moderate advisories
+in their native bundles; these remain unresolved globally. The original Node
+24.14.1 / npm 11.21.3 pins remain unchanged. Activation requires either a
+qualified upstream toolchain or an independent, narrowly scoped applicability
+and technical-disposition review bound to the final exact owned TARs, current
+supplier advisories, raw TAR guard and sterile native publisher profile. These
+source files do not assert that review or activate publication. No manual npm
+bundle patch, global waiver or audit-threshold reduction is applied. These
+findings are separate from exact distributed Manta runtime/application-peer/
+bundled audits, whose existing zero-high/zero-critical gate remains mandatory.
 
 ## Operator contract
 
@@ -31,7 +35,7 @@ findings, separate from the exact distributed Manta runtime consumer audits.
    asset IDs, file names, byte counts, SHA256, SHA512 SRI and per-package Git tree.
    Source commits may differ only when Git proves identical complete package
    subtrees at both the qualified commit and the workflow HEAD. All ten actual
-   workspaces are required. The npm root stays private. Bank is an exact qualified
+   workspaces are required. The npm root stays private. Bank and Documents are exact qualified
    external reference from its own repository/publisher, never a fake workspace.
 5. Configure npm trusted publishing **for every one of the ten package names**:
    GitHub owner `manta-js`, repository `mantajs`, workflow `suite-release.yml`,
@@ -49,20 +53,20 @@ one boolean and reuse the placeholder claims.
 A main push changing `release/plan.json`, or a dispatch on main, validates the
 plan. An absent/disabled plan is a successful no-op. Prepare pins the native npm toolchain (including its shipped semver7.8.6); no project dependency installation occurs. Prepare uses read-only GitHub
 API calls, downloads bounded qualified assets, inspects native TARs, and compares
-all ten CLI vendor TARs against the nine workspace plugin archives plus external Bank.
+all eleven CLI vendor TARs against the nine workspace plugin archives plus external Bank and Documents.
 The closed workspace set is Core, Dashboard, Quotation, Sales Proposals, Purchase
 Rules, Company Credit, Lists, Approvals, Sales Representative and create-manta-app.
-Every member is mandatory in both plan and attestation; Bank remains external.
+Every member is mandatory in both plan and attestation; Bank and Documents remain external.
 It checks the declared documentation timestamp and equality with the operator attestation, all required qualification fields and dependency
 audits younger than 24h. No project dependency installation or product lifecycle runs. Internal dependency and peer ranges are checked using that exact native npm semver tooling. The hashed TAR buffer is interpreted via stdin; only regular files/directories are admitted, without filesystem extraction.
 
 Publish independently repeats prepare with the exact same plan digest. It checks
-Bank's already-public exact archive first, then Core before dependent workspaces,
+Bank and Documents' already-public exact archives first, then Core before dependent workspaces,
 CLI last. Existing npm version + identical SRI, SHA256, bytes and dist-tag is a
 verified skip; any mismatch stops. It never retags an existing version or overwrites versions. New publication advances its requested tag only after an exact native SemVer guard refuses equal/newer current tags before the intention and immediately before native publish. This is not a registry CAS: a separate manual publisher can race; release ownership must remain exclusive.
 
 Native toolchain, static-auth and OIDC/runner preconditions are checked before any
-intention is written. Known workspace/Bank repository metadata in the exact TAR
+intention is written. Known workspace/Bank/Documents repository metadata in the exact TAR
 must match its publisher before provenance publication.
 
 Before each new native `npm publish <exact.tgz> --ignore-scripts --provenance`,
@@ -123,3 +127,52 @@ trial requires the external settings and a genuinely new qualified version.
 
 References: [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/),
 [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
+
+## Standalone Bank and Documents artifacts
+
+`standalone.mjs` supports only `@mantajs/bank-transfer` from
+`manta-js/medusa-plugin-bank-transfer` and `@mantajs/documents` from
+`manta-js/medusa-plugin-documents`. Install this helper, its two unchanged suite
+helpers and `tests/standalone.test.mjs` in the external repository. Review and
+install `standalone-workflow.example.yml` as `.github/workflows/release.yml`.
+The template does not run inside this repository. Leave `standalone-plan.json`
+disabled until the external qualified draft assets, documentation preparation,
+exact product tree and fresh audit are sealed. Its schema has one `package`
+instead of a suite's `packages` and no workspace or external references.
+Standalone release tags start with `standalone-`.
+
+The standalone plan binds the qualified source commit's entire Git tree and
+requires unchanged product files at main. Only `release/`, `.github/` and the explicit
+`.harness/alpha-pipeline-policy.json` may change for the publication tooling and plan. Qualified archives are downloaded
+and checked, never rebuilt or repacked by Actions. Configure each package's
+trusted publisher against its own repository, `release.yml` and
+`npm-release`, then deliberately set `STANDALONE_NPM_RELEASE_ENABLED=true`.
+No activation or trust configuration is performed by these tools. A package
+must already exist before npm trusted publishing can be configured; authorised
+first-publication bootstrap and its durable intent/readback are a separate
+operator procedure.
+
+The standalone publisher reuses native npm, the static-auth prohibition,
+append-only repository-wide intent discovery, tag advancement guard and exact
+registry readbacks. Suite publication still requires both external archives to
+be publicly confirmed. The raw TAR guard runs before native TAR interpretation
+and npm: only ordinary type 0 files/type 5 directories, bounded decompression
+and members, canonical sizes, checksums and zero end blocks are admitted. Links,
+PAX and other metadata are rejected. This restriction is an input control; it
+does not mark npm's dependency advisories globally unaffected or waive audits.
+
+## Bounded Alpha qualification
+
+The `alpha-artifact-pipeline-v1` profile in `alpha-pipeline-profile.json` is a
+separate candidate channel policy, paired with the common-harness-compatible
+`.harness/alpha-pipeline-policy.json`. The global quality policy remains intact.
+Its eight explicit attestation checks are required in addition to the existing
+per-package/archive/audit guards. Old broad attestations cannot qualify Alpha.
+A private receipt must bind the clean exact candidate and evidence to this
+specific policy, with all five audit axes justified and independently reviewed.
+`status: qualified` in a public Alpha attestation means this bounded artifact
+pipeline only. Exhaustive functional review follows Alpha deployment; Beta and
+official documentation remain subject to the user's separate GO. Native dry-run
+proves neither publish permission nor OIDC; actual publication, registry readback
+and Alpha deployment remain pending until observed. The examples retain pending
+checks and the installed plan remains disabled.

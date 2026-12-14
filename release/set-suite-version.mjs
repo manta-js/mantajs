@@ -4,9 +4,9 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {WORKSPACES,npmSemver,releaseTag} from './prepare-suite.mjs';
+import {WORKSPACES,EXTERNAL_REPOSITORIES,npmSemver,releaseTag} from './prepare-suite.mjs';
 
-const internalNames=new Set([...Object.keys(WORKSPACES),'@mantajs/bank-transfer']);
+const internalNames=new Set([...Object.keys(WORKSPACES),...Object.keys(EXTERNAL_REPOSITORIES)]);
 const fields=['dependencies','devDependencies','peerDependencies','optionalDependencies'];
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const readJSON=file=>JSON.parse(readFileSync(file,'utf8'));
@@ -57,7 +57,7 @@ export function qualifiedArchives(manifest,version){
  const required=[...internalNames].filter(name=>name!=='create-manta-app');
  const rows=manifest.packages;
  assert(Array.isArray(rows));
- assert.deepEqual(rows.map(row=>row.name).sort(),required.sort(),'Supply exactly nine suite plugins and external Bank');
+ assert.deepEqual(rows.map(row=>row.name).sort(),required.sort(),'Supply exactly nine suite plugins and external Bank/Documents');
  const archives=new Map();
  for(const row of rows){
   assert.equal(row.version,version,'All archive versions must equal the coordinated suite version');
@@ -115,7 +115,7 @@ export function prepareVersion(repository,version,{archivesManifest,apply=false}
  }
  // Do not write after a concurrent editor changed any input used to calculate this patch.
  if(apply){for(const row of changes)assert.equal(read(row.file),row.before,`Concurrent edit: ${row.file}`);for(const row of changes)writeFileSync(resolve(root,row.file),row.after);}
- return {version,applied:apply,archivesBound:!!archives,locksPendingExactNewArchives:!archives,changes:changes.map(({file,beforeSha256,afterSha256})=>({file,beforeSha256,afterSha256})),next:archives?'Commit qualified metadata/locks; rebuild native CLI bundles/vendor/provenance and repack CLI; qualify the exact new composition.':'Repack nine workspace plugins and external Bank after their own metadata update, then rerun with --archives before building CLI. No new archive or publication is claimed.'};
+ return {version,applied:apply,archivesBound:!!archives,locksPendingExactNewArchives:!archives,nativeCompositionQualificationRequired:true,changes:changes.map(({file,beforeSha256,afterSha256})=>({file,beforeSha256,afterSha256})),next:archives?'Review metadata/archive bindings; regenerate changed composition graphs with native npm, rebuild CLI bundles/vendor/provenance and repack CLI; qualify exact new locks and cold consumers.':'Repack nine workspace plugins and external Bank/Documents after their own metadata update, then rerun with --archives before building CLI. No new archive or publication is claimed.'};
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {coordinatedVersion,versionReferences,versionLock} from '../set-suite-version.mjs';
+import {coordinatedVersion,versionReferences,versionLock,qualifiedArchives} from '../set-suite-version.mjs';
 
 test('coordinated preparation accepts canonical stable/prerelease versions and refuses ambiguous identities',()=>{
  assert.equal(coordinatedVersion('2.0.0'),'2.0.0');
@@ -10,7 +10,7 @@ test('coordinated preparation accepts canonical stable/prerelease versions and r
 });
 
 test('all internal dependency kinds align while Medusa and private application version remain unchanged',()=>{
- const input={version:'0.1.0',dependencies:{'@mantajs/core':'^1.2.0','@medusajs/framework':'2.23.1'},peerDependencies:{'@mantajs/core':'^1.2.0'},devDependencies:{'@mantajs/dashboard':'1.0.6'},optionalDependencies:{'@mantajs/bank-transfer':'1.0.2'}};
+ const input={version:'0.1.0',dependencies:{'@mantajs/core':'^1.2.0','@medusajs/framework':'2.23.1'},peerDependencies:{'@mantajs/core':'^1.2.0'},devDependencies:{'@mantajs/dashboard':'1.0.6'},optionalDependencies:{'@mantajs/bank-transfer':'1.0.2','@mantajs/documents':'0.6.2'}};
  const output=versionReferences(input,'2.0.0');
  assert.equal(output.version,'0.1.0');assert.equal(output.dependencies['@medusajs/framework'],'2.23.1');
  for(const kind of ['dependencies','peerDependencies','devDependencies','optionalDependencies'])for(const [name,value]of Object.entries(output[kind]))if(name.startsWith('@mantajs/'))assert.equal(value,'2.0.0');
@@ -30,3 +30,7 @@ test('pre-archive locks remove stale integrity and final binding requires exact 
  assert.deepEqual(exact.packages['node_modules/pg'],lock.packages['node_modules/pg']);
  assert.equal(lock.packages['node_modules/@mantajs/core'].integrity,'old');
 });
+
+ test('coordinated archive binding requires all eleven plugins including independent Documents',async()=>{
+ const {mkdtemp,writeFile,rm}=await import('node:fs/promises');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {createHash}=await import('node:crypto');const {VENDOR_NAMES}=await import('../prepare-suite.mjs');const d=await mkdtemp(join(tmpdir(),'coordinated-eleven-'));try{const records=[];for(const name of VENDOR_NAMES){const body=Buffer.from('owned archive identity fixture '+name),path=join(d,name.replace('@','').replace('/','-')+'.tgz');await writeFile(path,body);records.push({name,path,version:'1.1.0-alpha.1',sha256:createHash('sha256').update(body).digest('hex'),integrity:'sha512-'+createHash('sha512').update(body).digest('base64')});}assert.equal(qualifiedArchives({packages:records},'1.1.0-alpha.1').size,11);assert.throws(()=>qualifiedArchives({packages:records.filter(row=>row.name!=='@mantajs/documents')},'1.1.0-alpha.1'));}finally{await rm(d,{recursive:true,force:true});}
+ });
