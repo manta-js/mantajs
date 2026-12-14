@@ -95,7 +95,7 @@ export default async function verify({container}:ExecArgs) {
  await service.setMonthlyLimit({company_id:company.id,buyer_id:employee.id,currency_code:"eur",limit:"1"});
  const first=await candidate("0.7","first"),second=await candidate("0.7","second");
  assert.equal(first.amount,"0.7");assert.equal(second.amount,"0.7");
- await createCartCreditLinesWorkflow(container).run({input:[{cart_id:first.cart_id,amount:0.2,reference:"approval-native-test",reference_id:"fixture"}]});
+ await createCartCreditLinesWorkflow(container).run({input:[{cart_id:first.cart_id,amount:0.2,reference:"approval-native-test",reference_id:"fixture",metadata:null}]});
  const fundedInput={schema_version:1,operation:"cart.complete",commerce_type:"b2b",company_id:company.id,customer_id:employeeCustomer.id,actor:{type:"customer",id:employeeCustomer.id},origin:"store",cart_id:first.cart_id,currency_code:"eur",region_id:null,sales_channel_id:null,email:null,items:[],total:999} as B2BPurchaseInput;
  const funded=await nativeApprovalPlacementResolver(fundedInput,{container});
  assert.equal(funded.amount,"0.7");assert.equal(approvalSnapshotHash(funded.snapshot),first.snapshot_hash);
@@ -151,7 +151,8 @@ export default async function verify({container}:ExecArgs) {
  const historyActor=await resolveApprovalActor(container,company.id,historyCustomer.id);
  const historySeed=await candidate("0.7","historical-native-cart");
  const historicalResolved=await nativeApprovalPlacementResolver({...fundedInput,cart_id:historySeed.cart_id,actor:{type:"customer",id:historyCustomer.id},customer_id:historyCustomer.id},{container});
- const historical={...historicalResolved,...historyActor,snapshot_hash:approvalSnapshotHash(historicalResolved.snapshot),idempotency_key:"historical-active"};
+ assert(historicalResolved.cart_id,"Historical native Cart fixture must retain its Cart ID");
+ const historical={...historicalResolved,cart_id:historicalResolved.cart_id,...historyActor,snapshot_hash:approvalSnapshotHash(historicalResolved.snapshot),idempotency_key:"historical-active"};
  await service.setMonthlyLimit({company_id:company.id,buyer_id:historyBuyer.id,currency_code:"eur",limit:"1"});
  const now=new Date(),oldPeriod=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-1,1)).toISOString();
  const historicalBudget="abudget_"+createHash("sha256").update(JSON.stringify([company.id,historyBuyer.id,"eur",oldPeriod])).digest("hex");
