@@ -47,8 +47,8 @@ const audienceLabels = {
   groups: "Company groups",
   companies: "Companies",
 };
-export default function RuleLists() {
-  const [enabled, setEnabled] = useState(true);
+export default function RuleLists({ featureEnabled = null }: { featureEnabled?: boolean | null }) {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [history, setHistory] = useState<
     Array<Rule & { reason: string; actor_id: string; actor_type: string }>
   >([]);
@@ -62,7 +62,14 @@ export default function RuleLists() {
     [saving, setSaving] = useState(false),
     [reload, setReload] = useState(0),
     [requestKey, setRequestKey] = useState<string | null>(null);
+  const mutationReady = featureEnabled === true && enabled === true && !loading;
   useEffect(() => {
+    // Do not start a request that the initial settings response would immediately abort.
+    if (featureEnabled === null) {
+      setEnabled(null);
+      setLoading(true);
+      return;
+    }
     const abort = new AbortController();
     setLoading(true);
     setError("");
@@ -83,7 +90,7 @@ export default function RuleLists() {
         if (!abort.signal.aborted) setLoading(false);
       });
     return () => abort.abort();
-  }, [offset, reload]);
+  }, [offset, reload, featureEnabled]);
   useEffect(() => {
     setHistory([]);
     if (!editing?.version) return;
@@ -105,7 +112,7 @@ export default function RuleLists() {
     setRequestKey(null);
   };
   const save = async () => {
-    if (!editing || saving || !enabled) return;
+    if (!editing || saving || !mutationReady) return;
     setSaving(true);
     setError("");
     const key = requestKey ?? crypto.randomUUID();
@@ -141,7 +148,7 @@ export default function RuleLists() {
         <Button
           className="shrink-0"
           variant="secondary"
-          disabled={!enabled}
+          disabled={!mutationReady}
           onClick={() => {
             setEditing(blank());
             setReason("");
@@ -156,7 +163,7 @@ export default function RuleLists() {
         when no list has a value. Product quantities include all its variants;
         without a rule the minimum is 1. No amount rule means no order minimum.
       </Text>
-      {!enabled && (
+      {enabled === false && (
         <Text>
           Purchase Rules is disabled. Rule history remains available; new
           changes require enabling the feature.
@@ -403,7 +410,7 @@ export default function RuleLists() {
                   <Button
                     isLoading={saving}
                     disabled={
-                      !reason.trim() || !editing.name.trim() || !enabled
+                      !reason.trim() || !editing.name.trim() || !mutationReady
                     }
                     onClick={save}
                   >

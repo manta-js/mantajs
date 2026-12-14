@@ -5,11 +5,11 @@
   },
   "include": [
     "tests/**/*.ts",
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "src/admin/**/*.tsx"
   ],
   "exclude": [
     "node_modules",
-    ".medusa",
-    "src/admin"
+    ".medusa"
   ]
 }

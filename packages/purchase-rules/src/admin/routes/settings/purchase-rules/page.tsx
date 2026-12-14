@@ -208,7 +208,7 @@ const PurchaseRulesPage = () => {
           </div>
         )}
       </Container>
-      <RuleLists key={String(enabled)} />
+      <RuleLists featureEnabled={enabled} />
       <Container className="min-w-0">
         <Heading>Order defaults and cart exceptions</Heading>
         {data?.enabled === false && (
