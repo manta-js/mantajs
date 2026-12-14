@@ -7,8 +7,9 @@ import { build } from "esbuild";
 test("the facade installs directly on Core without the legacy engine package", async () => {
   const manifest = JSON.parse(await readFile(resolve(__dirname, "../package.json"), "utf8"));
   assert.equal(manifest.name, "@mantajs/quotation");
-  assert.equal(manifest.version, "1.0.1");
-  assert.equal(manifest.peerDependencies["@mantajs/core"], "^1.1.0");
+  const suite = JSON.parse(await readFile(resolve(__dirname, "../../../package.json"), "utf8"));
+  assert.equal(manifest.version, suite.version);
+  assert.equal(manifest.peerDependencies["@mantajs/core"], suite.version);
   assert.equal(manifest.dependencies?.["@b2b/proposition-management"], undefined);
 });
 
