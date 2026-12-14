@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {prepare, boundedRequest, github, verifyArchive, verifyArchiveBytes, hash, REPOSITORY, npmSemver} from './prepare-suite.mjs';
+import {prepare, boundedRequest, github, verifyArchive, verifyArchiveBytes, hash, REPOSITORY, npmSemver,releaseTag} from './prepare-suite.mjs';
 export const READBACK_POLLS=240; // 20min polling allowance at5s; bounded, never republish.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // A prior intention is a publication barrier, not permission to retry.
@@ -67,7 +67,7 @@ function nativePublisher(record){
 export async function publish(planFile,out){
  assert.equal(process.env.SUITE_NPM_RELEASE_ENABLED,'true','Publication activation is false by default');const ready=await prepare(planFile,out);if(ready.disabled)return {disabled:true};if(process.env.EXPECTED_PLAN_SHA256)assert.equal(ready.planSha256,process.env.EXPECTED_PLAN_SHA256,'Prepare/publish plan changed');
  // Bank has its own publisher/repository; require actual exact public bytes first.
- for(const bank of ready.plan.external){const value=await registryLookup(bank);assert(value,'External Bank release not public');assert.equal(value.dist.integrity,bank.integrity);const url=new URL(value.dist.tarball);assert.equal(url.origin,'https://registry.npmjs.org');const res=await boundedRequest(url.href,{maxBytes:64*1024**2});assert.equal(res.status,200);assert.equal(hash(res.body),bank.sha256);assert.equal('sha512-'+createHash('sha512').update(res.body).digest('base64'),bank.integrity);verifyArchiveBytes(res.body,{...bank,bytes:res.body.length});}
+ for(const bank of ready.plan.external){const value=await registryLookup(bank);assert(value,'External Bank release not public');assert.equal(value.dist.integrity,bank.integrity);const url=new URL(value.dist.tarball);assert.equal(url.origin,'https://registry.npmjs.org');const res=await boundedRequest(url.href,{maxBytes:64*1024**2});assert.equal(res.status,200);assert.equal(hash(res.body),bank.sha256);assert.equal('sha512-'+createHash('sha512').update(res.body).digest('base64'),bank.integrity);verifyArchiveBytes(res.body,{...bank,bytes:res.body.length});const tags=await boundedRequest(`https://registry.npmjs.org/-/package/${encodeURIComponent(bank.name)}/dist-tags`);assert.equal(tags.status,200);assert.equal(JSON.parse(tags.body)[releaseTag(bank.version)],bank.version,'External Bank dist-tag differs; never retag it automatically');}
  const results=[];for(const record of ready.archives){
   // Recheck the digest and source qualification immediately before each phase.
   assert(Date.now()<ready.auditExpiresAt,'Audit expired during publication; renew qualification before continuing');verifyArchive(record.path,record);

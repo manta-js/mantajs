@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {validatePlan, verifyArchive, verifyVendorSet, verifySuiteRelationships, boundedRequest, hash, WORKSPACES,npmSemver} from '../prepare-suite.mjs';
+import {validatePlan, verifyArchive, verifyVendorSet, verifySuiteRelationships, boundedRequest, hash, WORKSPACES,npmSemver,releaseTag} from '../prepare-suite.mjs';
 import {reconcilePackage,stateStore,assertTagAdvance,READBACK_POLLS,validatePublisherEnvironment} from '../publish-suite.mjs';
 const sha='a'.repeat(40), tree='b'.repeat(40), digest='c'.repeat(64), now=Date.parse('2026-12-12T12:00:00Z');
 // All transports below are injected simulations. An accidental default fetch is a local failure.
@@ -161,4 +161,22 @@ test('current V2 addon peer contracts require the coordinated Core version and p
   assert.throws(()=>verifySuiteRelationships([{...core,version:'1.1.0'},addon],[]));
   assert.throws(()=>verifySuiteRelationships([addon,core],[]));
  }
+});
+
+
+test('alpha publishes only to alpha and an absent alpha tag permits its first advance',()=>{
+ assert.equal(releaseTag('1.1.0-alpha.1'),'alpha');assert.equal(releaseTag('1.1.0-beta.1'),'beta');assert.equal(releaseTag('2.0.0-rc.1'),'next');assert.equal(releaseTag('1.1.0'),'latest');
+ assert.doesNotThrow(()=>assertTagAdvance('1.1.0-alpha.1',undefined));
+ assert.throws(()=>assertTagAdvance('1.1.0-alpha.1','1.1.0-alpha.2'));
+ const f=fixture();
+ for(const row of f.plan.packages){row.version='1.1.0-alpha.1';row.tag='alpha';}
+ for(const row of f.attestation.packages)row.version='1.1.0-alpha.1';
+ f.plan.external[0].version='1.1.0-alpha.1';
+ f.context.packageManifest=workspace=>({name:f.plan.packages.find(row=>row.workspace===workspace).name,version:'1.1.0-alpha.1',private:false});
+ assert.equal(validatePlan(f.plan,f.attestation,f.context).packages.at(-1).tag,'alpha');
+ for(const forbidden of ['latest','next','beta']){f.plan.packages.at(-1).tag=forbidden;assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));}
+});
+
+test('mixed suite versions including external Bank cannot form a coordinated publication plan',()=>{
+ const f=fixture();f.plan.external[0].version='1.1.0-alpha.1';assert.throws(()=>validatePlan(f.plan,f.attestation,f.context),/coordinated version/);
 });

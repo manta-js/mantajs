@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stableVersion,versionReferences,versionLock} from '../set-suite-version.mjs';
+import {coordinatedVersion,versionReferences,versionLock} from '../set-suite-version.mjs';
 
-test('coordinated preparation accepts stable versions and refuses prerelease/leading-zero inputs',()=>{
- assert.equal(stableVersion('2.0.0'),'2.0.0');
- for(const value of ['2.0.0-beta.1','02.0.0','2.0','v2.0.0','2.0.0+build'])assert.throws(()=>stableVersion(value));
+test('coordinated preparation accepts canonical stable/prerelease versions and refuses ambiguous identities',()=>{
+ assert.equal(coordinatedVersion('2.0.0'),'2.0.0');
+ assert.equal(coordinatedVersion('1.1.0-alpha.1'),'1.1.0-alpha.1');
+ assert.equal(coordinatedVersion('1.1.0-beta.1'),'1.1.0-beta.1');
+ for(const value of ['1.1.0-alpha.01','02.0.0','2.0','v2.0.0','2.0.0+build'])assert.throws(()=>coordinatedVersion(value));
 });
 
 test('all internal dependency kinds align while Medusa and private application version remain unchanged',()=>{

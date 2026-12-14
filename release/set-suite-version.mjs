@@ -1,10 +1,10 @@
 // Local preparation only: never builds, publishes, uploads, changes a tag or enables a plan.
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync} from 'node:fs';
-import {resolve, relative} from 'node:path';
+import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {WORKSPACES} from './prepare-suite.mjs';
+import {WORKSPACES,npmSemver,releaseTag} from './prepare-suite.mjs';
 
 const internalNames=new Set([...Object.keys(WORKSPACES),'@mantajs/bank-transfer']);
 const fields=['dependencies','devDependencies','peerDependencies','optionalDependencies'];
@@ -12,8 +12,9 @@ const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const readJSON=file=>JSON.parse(readFileSync(file,'utf8'));
 const json=value=>JSON.stringify(value,null,2)+'\n';
 
-export function stableVersion(value){
- assert.match(value??'',/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,'One stable exact suite version is required');
+export function coordinatedVersion(value){
+ assert.equal(npmSemver().valid(value??''),value,'One exact semantic suite version is required');
+ assert(!value.includes('+'),'Build metadata is not a coordinated publication identity');
  return value;
 }
 
@@ -71,7 +72,7 @@ export function qualifiedArchives(manifest,version){
 }
 
 export function prepareVersion(repository,version,{archivesManifest,apply=false}={}){
- stableVersion(version);
+ coordinatedVersion(version);
  const root=resolve(repository),read=file=>readFileSync(resolve(root,file),'utf8');
  const rootManifest=JSON.parse(read('package.json'));
  assert.equal(rootManifest.private,true,'The npm root must remain private');
@@ -83,7 +84,10 @@ export function prepareVersion(repository,version,{archivesManifest,apply=false}
  for(const file of packageFiles){
   const manifest=versionReferences(JSON.parse(read(file)),version);
   manifest.version=version;
-  if(file!=='package.json')assert.equal(WORKSPACES[manifest.name]+'/package.json',file,'Unexpected package identity');
+  if(file!=='package.json'){
+   assert.equal(WORKSPACES[manifest.name]+'/package.json',file,'Unexpected package identity');
+   manifest.publishConfig={...manifest.publishConfig,access:'public',tag:releaseTag(version)};
+  }
   stage(file,json(manifest));
  }
  for(const file of ['package-lock.json','packages/create-manta-app/package-lock.json'])stage(file,json(versionLock(JSON.parse(read(file)),version,archives)));
@@ -99,7 +103,7 @@ export function prepareVersion(repository,version,{archivesManifest,apply=false}
  let command=read(cli+'src/cli.mjs');
  assert(/const version='[^']+';/.test(command),'CLI version changed shape; review concurrent changes');
  command=command.replace(/const version='[^']+';/,`const version='${version}';`);
- command=command.replace(/Manta Core \d+\.\d+\.\d+ \/ Dashboard \d+\.\d+\.\d+/,`Manta Core ${version} / Dashboard ${version}`);
+ command=command.replace(/Manta Core [0-9A-Za-z.-]+ \/ Dashboard [0-9A-Za-z.-]+/,`Manta Core ${version} / Dashboard ${version}`);
  stage(cli+'src/cli.mjs',command);
  for(const file of ['application/package.json','application/apps/backend/package.json']){
   stage(cli+file,json(versionReferences(JSON.parse(read(cli+file)),version)));
