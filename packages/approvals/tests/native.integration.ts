@@ -9,11 +9,13 @@ import {ContainerRegistrationKeys,Modules} from "@medusajs/framework/utils";
 import type ApprovalModuleService from "../src/modules/approval/service";
 import {nativeApprovalPlacementResolver,resolveApprovalActor,approvalSnapshotHash} from "@mantajs/approvals/extensions";
 import type {B2BPurchaseInput} from "@mantajs/core/extensions";
+import type CoreModule from "@mantajs/core/modules/b2b-core";
+type CoreService=InstanceType<typeof CoreModule.service>;
 
 /** Native Medusa module/plugin bootstrap and real PostgreSQL persistence only.
  * Native order/payment placement and HTTP cart mutations are separate recipes. */
 export default async function verify({container}:ExecArgs) {
- const core=container.resolve("b2b_core");
+ const core=container.resolve<CoreService>("b2b_core");
  const customers=container.resolve(Modules.CUSTOMER),carts=container.resolve(Modules.CART);
  const orders=container.resolve(Modules.ORDER),db=container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
  const qa=await db.raw("select current_database() as database, token from factory_approval_native_receipt");
@@ -63,7 +65,8 @@ export default async function verify({container}:ExecArgs) {
   await core.createCartContexts({company_id:company.id,cart_id:cart.id,customer_id:adminCustomer.id,origin:"store"});
   const input={schema_version:1,operation:"cart.complete",commerce_type:"b2b",company_id:company.id,customer_id:employeeCustomer.id,actor:{type:"customer",id:employeeCustomer.id},origin:"store",cart_id:cart.id,currency_code:"eur",region_id:null,sales_channel_id:null,email:null,items:[],total:999} as B2BPurchaseInput;
   const resolved=await nativeApprovalPlacementResolver(input,{container});
-  return {...resolved,...actor,snapshot_hash:approvalSnapshotHash(resolved.snapshot),idempotency_key:key};
+  assert(resolved.cart_id,"Native Cart fixture must retain its Cart ID");
+  return {...resolved,cart_id:resolved.cart_id,...actor,snapshot_hash:approvalSnapshotHash(resolved.snapshot),idempotency_key:key};
  }
  const localRequire=createRequire(join(process.cwd(),"package.json"));
  const apiFile=join(dirname(localRequire.resolve("@mantajs/approvals/package.json")),".medusa/server/src/api/store/b2b/companies/[company_id]/carts/[cart_id]/approval/route.js");

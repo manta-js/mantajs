@@ -68,6 +68,6 @@ test("Admin Draft callbacks require the actual Customer and refuse active Employ
  const services:any={b2b_core:{retrieveCompany:async()=>({status:"active"}),listBuyers:async()=>[{id:"admin",company_id:"A",customer_id:"admin-customer",active:true,role:"admin"}]},approval:{assertResourceMutable:async(reference:any)=>{assert.deepEqual(reference,{type:"draft_order",id:"draft"});throw Error("Active Employee request");}}};
  const context:any={container:{resolve:(name:string)=>services[name]}},extension=createApprovalsExtension();
  const input:any={schema_version:1,operation:"draft.complete",resource_reference:{type:"draft_order",id:"draft"},resource_revision:7,proposition_id:"offer",acceptance_id:"acceptance",cart_id:null,company_id:"A",customer_id:"admin-customer",actor:{type:"customer",id:"admin-customer"},idempotency_key:"draft-attempt"};
- await assert.rejects(extension.validateDraftPlacement(input,context),/Active Employee request/);await assert.rejects(extension.prepareDraftPlacement(input,context),/Active Employee request/);
- await assert.rejects(extension.prepareDraftPlacement({...input,customer_id:"historical-creator"},context),{type:"not_allowed"});
+ await assert.rejects(async()=>extension.validateDraftPlacement(input,context),/Active Employee request/);await assert.rejects(async()=>extension.prepareDraftPlacement(input,context),/Active Employee request/);
+ await assert.rejects(async()=>extension.prepareDraftPlacement({...input,customer_id:"historical-creator"},context),{type:"not_allowed"});
 });

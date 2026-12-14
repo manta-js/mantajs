@@ -20,7 +20,9 @@ test("built package supports native plugin discovery and public typed entry poin
     } as any);
     assert.equal(plugin.name, "@mantajs/approvals");
     assert.equal(plugin.modules?.length, 1);
-    const discovered = require.resolve(plugin.modules![0].resolve);
+    const declaration = plugin.modules![0];
+    assert("resolve" in declaration && typeof declaration.resolve === "string");
+    const discovered = require.resolve(declaration.resolve);
     assert.equal(discovered, require.resolve("@mantajs/approvals/modules/approval"));
     assert.equal(require(discovered).APPROVAL_MODULE, "approval");
     assert.equal(typeof require("@mantajs/approvals/extensions").nativeApprovalPlacementResolver, "function");

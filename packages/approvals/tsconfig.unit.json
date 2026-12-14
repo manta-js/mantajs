@@ -14,7 +14,8 @@
       "@mantajs/core/lib/company-payment-authorization": [
         "../core/src/lib/company-payment-authorization.ts"
       ]
-    }
+    },
+    "rootDir": ".."
   },
   "include": [
     "src/admin/**/*",

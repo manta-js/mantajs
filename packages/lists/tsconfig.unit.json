@@ -5,10 +5,16 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "paths": {
-      "@mantajs/core/*": ["../core/src/*"]
+      "@mantajs/core/*": [
+        "../core/src/*"
+      ]
     },
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "rootDir": ".."
   },
-  "include": ["src/**/*", "tests/**/*"],
+  "include": [
+    "src/**/*",
+    "tests/**/*"
+  ],
   "exclude": []
 }
