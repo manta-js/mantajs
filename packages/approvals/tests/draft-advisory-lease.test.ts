@@ -92,7 +92,11 @@ for (const failure of ["pending-edit", "revoked-buyer", "native-drift"] as const
  }
  if (failure === "revoked-buyer") f.buyer.active = false;
  if (failure === "native-drift") f.native.items[0].unit_price = 126;
- await assert.rejects(GET(f.reqApproval, { json: () => { throw Error("Refused state must not be projected"); } } as any));
+ let projection: any;
+ const reading = GET(f.reqApproval, { json: (body: any) => { projection = body; } } as any);
+ if (failure === "pending-edit") await assert.rejects(reading, { code: "draft_edit_pending" });
+ else await assert.rejects(reading);
+ assert.equal(projection, undefined, "Refused state must not be projected");
  assert.equal(f.writes(), 0);
  assert.equal(f.acceptances.length, 1);
  assert.equal(f.native.is_draft_order, true);
