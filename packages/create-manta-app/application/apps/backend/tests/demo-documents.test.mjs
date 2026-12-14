@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
+import { createHash } from "node:crypto"
 import { createRequire } from "node:module"
 import { EventEmitter } from "node:events"
 import ts from "typescript"
@@ -92,3 +93,16 @@ test("Company direct detail and download refuse internal jobs in the same Compan
 
 test("Buyer line sheets use trusted workflow provenance and retain the actual Customer only in private audit metadata",async()=>{for(const format of ["pdf","xlsx"]){reset();const{req,res}=fixture();req.body.format=format;await api.createLineSheet(req,res);assert.deepEqual(submissions[0].requested_by,{type:"workflow",name:"Company line sheet"});assert.equal(submissions[0].metadata.requested_by_customer_id,"alice");assert.doesNotMatch(JSON.stringify(res.body),/requested_by_customer_id|alice/);assert.equal(res.statusCode,202)}})
 test("merchant packing slips retain the real Admin requester instead of adopting Buyer workflow provenance",async()=>{reset();const{req,res}=fixture();req.auth_context={actor_id:"admin_a",actor_type:"user"};req.body={};await api.createPackingSlip(req,res);assert.deepEqual(submissions[0].requested_by,{type:"user",id:"admin_a",name:null})})
+
+test("new PDF revision preserves a readable v1 job and its own replay identity",async()=>{
+ reset();const{scope,req,res}=fixture()
+ const legacyKey=createHash("sha256").update(JSON.stringify(["demo-company-line-sheet-pdf","1","company_a","reg_eur","sc_a","request-a"])).digest("hex")
+ const legacy={id:"legacy_line_sheet",owner_scope:"demo:company:company_a",source_ref:"company:company_a",idempotency_key:legacyKey,metadata:{kind:"company-line-sheet",company_id:"company_a"},access:"private",format:"pdf",filename:"legacy.pdf",status:"ready",input:{templateRef:"demo-company-line-sheet-pdf",templateVersion:"1",data:{legacy:true}}}
+ scope.jobs.push(legacy);const before=structuredClone(legacy)
+ await api.createLineSheet(req,res);const currentId=res.body.document.id
+ assert.notEqual(currentId,legacy.id,"The revised renderer must not reuse an immutable v1 admission")
+ assert.equal(scope.jobs.length,2);assert.equal(scope.jobs[1].input.templateVersion,"2");assert.deepEqual(legacy,before)
+ await api.createLineSheet(req,res);assert.equal(res.body.document.id,currentId);assert.equal(scope.jobs.length,2)
+ req.params.document_id=legacy.id;await api.retrieveCompanyDocument(req,res)
+ assert.equal(res.body.document.id,legacy.id);assert.equal(res.body.document.status,"ready");assert.deepEqual(legacy,before)
+})

@@ -8,7 +8,7 @@ export type LineSheetSnapshot = {
   lines: LineSheetRow[]
 }
 
-export const demoLineSheetPdf = defineDocumentTemplate({
+export const demoLineSheetPdfV1 = defineDocumentTemplate({
   id: "demo-company-line-sheet-pdf", version: "1", engine: "pdfmake", format: "pdf",
   metadata: { name: "Company line sheet (PDF)", description: "Current company catalogue and native calculated prices." },
   layout(data): TDocumentDefinitions {
@@ -36,4 +36,22 @@ export const demoLineSheetXlsx = defineDocumentTemplate({
     { key: "variant", header: "Variant", width: 30 }, { key: "price", header: "Price", width: 18, numFmt: "0.00" },
     { key: "currency", header: "Currency", width: 12 },
   ] }] },
+})
+
+// Keep revision 1 available for persisted jobs. New admissions use revision 2 so
+// an old idempotency key cannot silently return a differently rendered document.
+export const demoLineSheetPdf = defineDocumentTemplate({
+  ...demoLineSheetPdfV1,
+  version: "2",
+  layout(data): TDocumentDefinitions {
+    const definition = demoLineSheetPdfV1.layout(data)
+    const content = Array.isArray(definition.content) ? definition.content : [definition.content]
+    return {
+      ...definition,
+      content: content.map(node =>
+        typeof node === "object" && node !== null && "table" in node
+          ? { ...node, table: { ...node.table, dontBreakRows: true } }
+          : node),
+    }
+  },
 })
