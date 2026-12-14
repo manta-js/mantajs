@@ -26,7 +26,7 @@
   },
   "scripts": {
     "build": "medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts",
-    "test:unit": "tsx --test tests/*.test.ts",
+    "test:unit": "tsx --tsconfig tsconfig.tests.json --test tests/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.admin.json && tsc -p tsconfig.tests.json",
     "test:integration": "tsx --test tests/postgres.integration.ts"
   },
