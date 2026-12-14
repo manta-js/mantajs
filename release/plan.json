@@ -1,4 +1,174 @@
 {
   "schemaVersion": 1,
-  "enabled": false
+  "enabled": true,
+  "repository": "manta-js/mantajs",
+  "releaseId": 481874928,
+  "releaseTag": "suite-1.1.0-alpha.1",
+  "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+  "qualification": {
+    "assetId": 880384308,
+    "sha256": "cc9ab69d67ed428a0e4ec9b446214fdd63e8c67fc0c6f7fa4acc75b4710900c3"
+  },
+  "documentation": {
+    "preparedAt": "2026-12-14T13:05:45+00:00",
+    "branch": "docs/suite-1.1.0-beta.1",
+    "baseCommit": "590eafb786c736de6d0bb624871c22e0e0006c16",
+    "coverageSha256": "26c798ce3c2fbe7f5c366ccc3aaecd4698612c4e02582e4621e9ff6fdfa56132",
+    "diffSha256": "8b1b413479aca6acd201c9b9d30248818369fe6675b9864fd4bf97bf34931b33",
+    "owner": "manta-docs-owner"
+  },
+  "packages": [
+    {
+      "name": "@mantajs/core",
+      "version": "1.1.0-alpha.1",
+      "bytes": 2860580,
+      "sha256": "2d63d1f0396bb241c68fc793345311731ca6208452550a0d9b3badbd7ddf0318",
+      "integrity": "sha512-aReG7sw/us6mZQ3dXjVKr/EQnetClzVsaBACx3cS/8l+zcZqaEaog0SSgckg2XY6bT0DOulSBKKf+VZ60fVx0Q==",
+      "tag": "alpha",
+      "workspace": "packages/core",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "3ac2c1294dfacba6b64b0d20379d5697a4f4eb87",
+      "filename": "mantajs-core-1.1.0-alpha.1.tgz",
+      "assetId": 880376868
+    },
+    {
+      "name": "@mantajs/dashboard",
+      "version": "1.1.0-alpha.1",
+      "bytes": 8120786,
+      "sha256": "134c7d131a88077c83a69745c2740d92306a4ecf74635791fb2f93bcb352bfbf",
+      "integrity": "sha512-R77lkKl+7gCPKi8KS+42R0IIVEzoIKZ/uVqQ+QGP3vQvaW48TSyP/YVKY2yyjhXC4UzwwP2VRHK7lmhua5mzyA==",
+      "tag": "alpha",
+      "workspace": "packages/dashboard",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "db5fa1639e3785a97230ad868951570d68eb4549",
+      "filename": "mantajs-dashboard-1.1.0-alpha.1.tgz",
+      "assetId": 880376981
+    },
+    {
+      "name": "@mantajs/quotation",
+      "version": "1.1.0-alpha.1",
+      "bytes": 713566,
+      "sha256": "68f280eecb56275ed4ee50f3adb8c9491624ca06dee60e2407b3863cfe263f3d",
+      "integrity": "sha512-xOFD3GsGaovtV+ZJDLrZrOWbh61mvz7IqJVZKcek4/XDDntelMcazZhpc+Ar5LQGXaci3zg4tOMikg0rwQJu3Q==",
+      "tag": "alpha",
+      "workspace": "packages/quotation",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "be3b32f4abcdfae8bed6d89d0e4f1ad7d7ee9b7c",
+      "filename": "mantajs-quotation-1.1.0-alpha.1.tgz",
+      "assetId": 880377093
+    },
+    {
+      "name": "@mantajs/sales-proposals",
+      "version": "1.1.0-alpha.1",
+      "bytes": 714582,
+      "sha256": "d3a67c539e90c0bebf782d3206183dfbf4a78964c45cd00064e98b4556be9e2a",
+      "integrity": "sha512-vZlB9bh3vTQcI1axaBjGFYin0CJA9bfBjueI+SJAdseQMEwuJpnhKrZr++5Vl4KpkKilt/MNJK2ZtZfyyli1wg==",
+      "tag": "alpha",
+      "workspace": "packages/sales-proposals",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "59d700b43a3ca8d2e552644c3b6f2838c1d7d979",
+      "filename": "mantajs-sales-proposals-1.1.0-alpha.1.tgz",
+      "assetId": 880377199
+    },
+    {
+      "name": "@mantajs/purchase-rules",
+      "version": "1.1.0-alpha.1",
+      "bytes": 85490,
+      "sha256": "a7959bade849cbbbd68fab26c8b75e4778611606afc58ff28f12d6e30199f774",
+      "integrity": "sha512-bxcv2b+WGpwu3J5LKe9Vob+hoPvBZseMb/u415X1ZBQ95JskICDaZbUw2Ge8zyf/tuRrZqFArwpbnkLbCi8kwQ==",
+      "tag": "alpha",
+      "workspace": "packages/purchase-rules",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "2d4466e721995573cbecadef63242f5201bfa583",
+      "filename": "mantajs-purchase-rules-1.1.0-alpha.1.tgz",
+      "assetId": 880377289
+    },
+    {
+      "name": "@mantajs/company-credit",
+      "version": "1.1.0-alpha.1",
+      "bytes": 87888,
+      "sha256": "72ee41838348f9fddcd05f09a04cfbe7d8d67d541a43e6a6b5e1a4af13b2b5da",
+      "integrity": "sha512-dXtJBr7ivmb8wl4lhB+Od5GDyaFKhAqmykoxz6m+p1QYs/A6mHsBIOmrox6//Xmt9cGqux2DqmvFgdj7+2u6LQ==",
+      "tag": "alpha",
+      "workspace": "packages/company-credit",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "f473ab7bdf865a7fe8714e8707828dc29699bf8f",
+      "filename": "mantajs-company-credit-1.1.0-alpha.1.tgz",
+      "assetId": 880377388
+    },
+    {
+      "name": "@mantajs/lists",
+      "version": "1.1.0-alpha.1",
+      "bytes": 76785,
+      "sha256": "b8ee70746f6b47880c8f9ff7bbc9f14b90d0b7f57b8bcefa97f3a0d2e2eca6bb",
+      "integrity": "sha512-XnV4fbad3J/HxMxMfzj3dm9ADlGO56IfOTiL5ZlRmo3QjDbZzLxsY1WjEZ17z1xpdyRzAuXQUkq9UbttjM84uA==",
+      "tag": "alpha",
+      "workspace": "packages/lists",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "d1b28a207733cee21f6bea9bbbd7da7d81f588ba",
+      "filename": "mantajs-lists-1.1.0-alpha.1.tgz",
+      "assetId": 880377463
+    },
+    {
+      "name": "@mantajs/approvals",
+      "version": "1.1.0-alpha.1",
+      "bytes": 107752,
+      "sha256": "223fa13dc7a01dadbf1e178d0701db734f0633064ecdc075365433be410b7545",
+      "integrity": "sha512-FIcpEowX8dlPCzefS2HcTbe3cU8U2OlP8NIsF/BYNRbsksh6nmMQOYOulJiw6gHfLP4+ImrCddMjKlvKbGkIQQ==",
+      "tag": "alpha",
+      "workspace": "packages/approvals",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "baff7d535f7109d56919afe50afe9b6013f67cc1",
+      "filename": "mantajs-approvals-1.1.0-alpha.1.tgz",
+      "assetId": 880377537
+    },
+    {
+      "name": "@mantajs/sales-representative",
+      "version": "1.1.0-alpha.1",
+      "bytes": 30356,
+      "sha256": "3301f00f4410892dfb8f93e98081f7a4eed2eb9816dd9fee5154ecdfc7359f58",
+      "integrity": "sha512-z667uD4J6giIp32rza6fw8ZiEyVYSq8kttxtj6QHqzYD5P50t2YQn+YDBlosaRFRVQYJhOr25f5JOIGLq2d5Qw==",
+      "tag": "alpha",
+      "workspace": "packages/sales-representative",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "0a2970896549e0b3bb13b3d47a2ca073edfb653b",
+      "filename": "mantajs-sales-representative-1.1.0-alpha.1.tgz",
+      "assetId": 880377622
+    },
+    {
+      "name": "create-manta-app",
+      "version": "1.1.0-alpha.1",
+      "bytes": 39532937,
+      "sha256": "26abd15964afbd463b05045c935d593f4acf3ed136dcd656c2f8e62ff2df6629",
+      "integrity": "sha512-m5JoZYYqpK2B3mrtlfuhYHvF+YhCA2HIkWxaV0IeQWwFLBaoLo9hjQcZUn4sw0fEmWuGRicZNxaPbFn6Tzu+2Q==",
+      "tag": "alpha",
+      "workspace": "packages/create-manta-app",
+      "sourceCommit": "d3f5657ae641b003b2149ed1dbeeaac11bcd8b56",
+      "sourceTree": "38eab98790b59d1d40d0f652d7cb7fc21e2a2ab3",
+      "filename": "create-manta-app-1.1.0-alpha.1.tgz",
+      "assetId": 880377884
+    }
+  ],
+  "external": [
+    {
+      "name": "@mantajs/bank-transfer",
+      "version": "1.1.0-alpha.1",
+      "sha256": "fa6d74042b66a7cb09cc224c4fc9a464b2cbee6b12fb9f6f6e7d4c2f364713e9",
+      "integrity": "sha512-C0TL6sgCT1ekBxKxLw/q1HC+ofowLHP1ngGk0BLu9Pav1WlKqSUih29+k6AnHUxSbjNAe6TNfCUz4NWmbgPLeg==",
+      "sourceRepository": "manta-js/medusa-plugin-bank-transfer",
+      "sourceCommit": "d04de7138ed6a7546fed4bcc562ace47441ca0ea",
+      "sourceTree": "a12fb07554b068657a8c9bc98274e610b8ee814a",
+      "qualificationSha256": "1d6975633bf78537040e6f35c2ebd15a303d9ec2ccf059be7812b1e8523a1a9c"
+    },
+    {
+      "name": "@mantajs/documents",
+      "version": "1.1.0-alpha.1",
+      "sha256": "147e93682f071cb9e64d30b51f13d51b36ba7d151d3eb0c28ec7f263b6436b08",
+      "integrity": "sha512-sL1SSERBceqCHBP28Lmpsn4qUmkNNbC3i0R+Tge+OBerFGYWVIbrjfXxxVwImUhABKsqrRSQadDAeavYnnszpw==",
+      "sourceRepository": "manta-js/medusa-plugin-documents",
+      "sourceCommit": "007269ead9d8a9cd73547cbe6f6f721ffec0b711",
+      "sourceTree": "d9e423d2365c65e75d6290ce833627922f53143f",
+      "qualificationSha256": "1d6975633bf78537040e6f35c2ebd15a303d9ec2ccf059be7812b1e8523a1a9c"
+    }
+  ]
 }
