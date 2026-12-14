@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {createInterface} from 'node:readline/promises';
 export const documentationServers=Object.freeze([
- {name:'manta',url:'https://docs.mantajs.com/mcp'},
+ {name:'manta',url:'https://mantajs.com/docs/mcp'},
  {name:'medusa',url:'https://docs.medusajs.com/mcp'},
 ]);
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
