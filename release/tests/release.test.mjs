@@ -152,11 +152,11 @@ test('shipped plans remain disabled and example claims stay unqualified for the 
  const {prepare}=await import('../prepare-suite.mjs');assert.equal((await prepare(new URL('../plan.json',import.meta.url),'unused-local-output')).disabled,true);
 });
 
-test('current V2 addon peer contracts require the selected Core1.2.0 and preserve order',async()=>{
+test('current V2 addon peer contracts require the coordinated Core version and preserve order',async()=>{
  const core=JSON.parse(await readFile(new URL('../../packages/core/package.json',import.meta.url)));
  for(const workspace of ['lists','approvals','sales-representative']){
   const addon=JSON.parse(await readFile(new URL(`../../packages/${workspace}/package.json`,import.meta.url)));
-  assert.equal(addon.peerDependencies['@mantajs/core'],'^1.2.0');
+  assert.equal(addon.peerDependencies['@mantajs/core'],core.version);
   assert(verifySuiteRelationships([core,addon],[]).edges>=1);
   assert.throws(()=>verifySuiteRelationships([{...core,version:'1.1.0'},addon],[]));
   assert.throws(()=>verifySuiteRelationships([addon,core],[]));
