@@ -1,4 +1,4 @@
-import type { ExecArgs, IUserModuleService } from "@medusajs/framework/types";
+import type { ExecArgs, IUserModuleService, IRbacModuleService, IWorkflowEngineService } from "@medusajs/framework/types";
 import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync, renameSync, unlinkSync, existsSync, lstatSync, chmodSync } from "node:fs";
 import path from "node:path";
@@ -65,9 +65,9 @@ export default async function reconcileAdminAccessScript({ container }: ExecArgs
   const user = container.resolve<IUserModuleService>("user");
   const result = await reconcileAdminAccess(user, async email => {
     // Match the native `medusa user --invite` path, including the native super-admin role.
-    const rbac = container.resolve("rbac", {allowUnregistered:true});
+    const rbac = container.resolve<IRbacModuleService | undefined>("rbac", {allowUnregistered:true});
     const roles = rbac ? await rbac.listRbacRoles({id:"role_super_admin"}) : [];
-    const workflow = container.resolve("workflows");
+    const workflow = container.resolve<IWorkflowEngineService>("workflows");
     const { result: invites } = await workflow.run("create-invite-step", {input:{invites:[{email,roles:roles.length ? [{role_id:"role_super_admin"}] : []}]}});
     return invites[0];
   }, request);
