@@ -43,15 +43,14 @@ export const demoLineSheetXlsx = defineDocumentTemplate({
 export const demoLineSheetPdf = defineDocumentTemplate({
   ...demoLineSheetPdfV1,
   version: "2",
-  layout(data): TDocumentDefinitions {
+  layout(data: Record<string, JsonValue>): TDocumentDefinitions {
     const definition = demoLineSheetPdfV1.layout(data)
+    // Revision 1 creates fresh nodes on every call; only this new document is adjusted.
     const content = Array.isArray(definition.content) ? definition.content : [definition.content]
-    return {
-      ...definition,
-      content: content.map(node =>
-        typeof node === "object" && node !== null && "table" in node
-          ? { ...node, table: { ...node.table, dontBreakRows: true } }
-          : node),
+    for (const node of content) {
+      if (typeof node === "object" && node !== null && "table" in node && node.table)
+        node.table.dontBreakRows = true
     }
+    return definition
   },
 })
