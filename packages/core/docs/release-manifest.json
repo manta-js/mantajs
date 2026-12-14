@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "package": "@mantajs/core",
-  "version": "1.1.0-alpha.1",
+  "version": "1.1.0-alpha.2",
   "docsRevision": 5,
-  "runtimeSource": "e362fdeb3ae60d34dfab55f515f96605da3a074f",
+  "runtimeSource": "7efec29f74b5795871a49c084a1eff689ba5990c",
   "medusaVersion": "2.23.1",
-  "docsUrl": "https://mantajs.com/releases/core/1.1.0-alpha.1/r5/docs/index.md",
-  "canonicalDocsUrl": "https://docs.mantajs.com/releases/core/1.1.0-alpha.1/r5/docs/index.md",
+  "docsUrl": "https://mantajs.com/releases/core/1.1.0-alpha.2/r5/docs/index.md",
+  "canonicalDocsUrl": "https://docs.mantajs.com/releases/core/1.1.0-alpha.2/r5/docs/index.md",
   "status": "candidate-not-published",
   "distribution": "Sealed local candidate contents; npm and public documentation availability are verified separately.",
   "qualificationStatus": "pending-integrated-release",
@@ -98,6 +98,6 @@
     "docs/use-cases.md": "76c351ef0de257b766efd3c53f41e23437651de7f6b2472db898a369044a916e",
     "docs/verification.md": "98a2e5a26fb5710a832f5811f1d32df4513fb7ae3337b18259c29ab2ffb15574",
     "llms.txt": "233f42ccad35f7f0add09f436161776d5b0a27c0b27211c7a8821c8be55c1376",
-    "package.json": "788090f09799f2abecc11206914ad631641e61e1039a30d147fcc9dcb93488e4"
+    "package.json": "6a1bcbbe2d169e2c3f42579d8f2d3bd530a1cd74a2c4d9d005b6dbf06bc8e5bb"
   }
 }

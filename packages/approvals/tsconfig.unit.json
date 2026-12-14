@@ -13,6 +13,9 @@
       ],
       "@mantajs/core/lib/company-payment-authorization": [
         "../core/src/lib/company-payment-authorization.ts"
+      ],
+      "@mantajs/core/negotiation": [
+        "../core/src/negotiation/index.ts"
       ]
     },
     "rootDir": ".."

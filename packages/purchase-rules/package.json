@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/purchase-rules",
-  "version": "1.1.0-alpha.1",
+  "version": "1.1.0-alpha.2",
   "description": "Audited per-variant purchase multiples and order amount minimums for Medusa",
   "files": [
     ".medusa/server",
@@ -39,7 +39,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "7.18.5",
-    "@mantajs/core": "1.1.0-alpha.1"
+    "@mantajs/core": "1.1.0-alpha.2"
   },
   "devDependencies": {
     "@medusajs/framework": "2.23.1",
@@ -57,7 +57,7 @@
     "react-router-dom": "7.18.5",
     "ts-node": "^10.9.2",
     "vite": "7.3.7",
-    "@mantajs/core": "1.1.0-alpha.1"
+    "@mantajs/core": "1.1.0-alpha.2"
   },
   "engines": {
     "node": ">=22.22.0"
