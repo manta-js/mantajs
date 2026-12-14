@@ -1,15 +1,15 @@
 # Create Manta App — source candidate
 
-Create a complete Manta B2B commerce application: Core, merchant Dashboard, eight optional commerce plugins and a Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
+Create a complete Manta B2B commerce application: Core, merchant Dashboard, nine optional commerce plugins and a Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
 
-This is the 0.4.0 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
+This is the 1.1.0-alpha.1 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
 
 ## Start a project
 
 No global install is needed. With Node 24.x, npm and Git >=2.28:
 
 ```sh
-npx --yes --package=/absolute/path/create-manta-app-0.4.0.tgz create-manta-app
+npx --yes --package=/absolute/path/create-manta-app-1.1.0-alpha.1.tgz create-manta-app
 ```
 
 The interactive creator asks:
@@ -22,7 +22,7 @@ The interactive creator asks:
 
 Use the arrow keys to select one option and Enter to confirm. The full suite is selected automatically; individual composition flags are for advanced use.
 
-Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals and Sales Representative are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
+Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals Sales Representative and Documents are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
 
 The generated backend registers extensions only when their explicit `MANTA_*` flags are true. Purchase Rules, Lists, Approvals and Sales Representative bootstrap themselves; Credit and Bank objects are passed to Core extensions. Modules come from native compiled plugin discovery; Bank's explicit module/provider configuration merges by native module key. Bank starts without receiving instructions, so its real capability remains unavailable until merchant/provider/region configuration is complete. A separate random `BANK_TRANSFER_CONTEXT_SECRET` is generated; JWT is never reused. No minimum amount or credit balance is seeded. Disabling a loaded feature preserves its readable history; removing its registration removes dependent UI.
 
@@ -74,7 +74,7 @@ create-manta-app my-store --mode mixed --skip-db --yes
 create-manta-app my-store --mode b2b --database docker --no-start --yes
 ```
 
-Use `--dry-run` for the plan, or `--help` for all options. `--yes` uses supplied values/defaults without questions. A bare command requires its binary on PATH; when using an archive, use the complete `npx --package=... create-manta-app` invocation. No npm package or GitHub release is published by this work.
+Use `--dry-run` for the plan, or `--help` for all options. `--yes` uses supplied values/defaults without questions. A bare command requires its binary on PATH; when using an archive, use the complete `npx --package=... create-manta-app` invocation. Publication and public availability are verified separately by the release owner.
 
 Existing project directories and symlinks are refused. A generation failure removes only the newly reserved directory. Later failures preserve the project and any created database for recovery. Enter it, review `apps/backend/.env`, and repeat the failed stage: `npm ci` when a lock is present, `docker compose up -d --wait` in Docker mode, `npm run setup`, then `npm run dev`. For a generated-only local project, first create a dedicated PostgreSQL database and configure its URL. Setup preserves configuration/data and the existing invitation on replay. Production demo setup is refused.
 
@@ -112,25 +112,24 @@ Git is checked before database creation. If Git initialization or the first comm
 
 `storefront-source.json` and `storefront-forge-source.json` pin separate public baselines. Release maintainers must update them to the exact qualified/published frontend commits before packing. For isolated local qualification only, `MANTA_BUNDLE_COMMIT=<full40characterSHA>` explicitly overrides the selected pin; generated provenance records this local override and is not a publication receipt. The bundler exports tracked content only and rejects dirty sources, maintained frontend mirrors, tampering and missing exact archives. Prepack verifies both starter snapshots. No new frontend source is maintained under the application template.
 
-`--template-dir` is a supplied clean composed template and may contain either selected starter. `--no-storefront` needs only a backend template. Generated app metadata records the selected starter and composition. Locks are selected by starter and composition: `<starter>.json`, `<starter>-backend.json`, `<starter>-all.json`, `<starter>-all-backend.json`. Only the existing Manta Core locks are present; other compositions currently resolve a fresh lock with npm install. Freeze/qualify that lock in the release runner before publication. This development pass does not claim cold installation, migration execution, browser acceptance or a release archive.
+`--template-dir` is a supplied clean composed template and may contain either selected starter. `--no-storefront` needs only a backend template. Generated app metadata records the selected starter and composition. Locks are selected by starter and composition: `<starter>.json`, `<starter>-backend.json`, `<starter>-all.json`, `<starter>-all-backend.json`. All eight starter/composition/storefront combinations have native npm locks bound to the exact candidate archives. Native strict offline resolution and npm ci --dry-run have passed; cold application installation, migration and functional acceptance are separate release steps.
 
 Bank capability `enabled` preserves the native plugin setting; `extensionEnabled` reports the effective host feature gate, and `canInitiate` requires the host gate plus native availability. A true enabled setting with configured:false never makes the method payable.
 
 ### Exact launch candidate preparation
 
-The final local source references are Manta
-`788e183d60b973ee0854388181f0b981f27fd4af` and Forge
-`b75822f47c70cb2291afeb56720db5c362f4717b`. These source pins and generated
-bundles do not claim that the commits are anonymously available or published.
-Quotation/Sales Proposals are pinned to1.0.2; the other candidate versions are
-listed in src/project.mjs. Core-only installs Core/Dashboard and omits all eight
-optional packages. A false/absent Bank flag omits its plugin, provider and UI
-without importing the package; it does not disable other selected extensions.
+The Alpha source snapshots are Manta
+`cace015357feab3585a418cb8372296d586c21ef` and Forge
+`9a5018b8c3ee6b98542ef4839870283b418a0604`. Source qualification does not itself
+prove public Git or npm availability. Core, Dashboard and all nine optional
+plugins, including Bank Transfer and Documents, use `1.1.0-alpha.1`.
+Core-only installs Core/Dashboard and omits the nine optional packages.
 
-Full-extension and Forge locks remain unavailable until the exact final local
-archives are resolved and qualified. Historical Manta Core locks must match the
-final archive integrities before reuse. No resolved registry URLs or integrity
-values are fabricated for unpublished versions.
+The eight locks were produced by native npm 11.21.3 with strict peers against
+all eleven exact local plugin archives. No registry URLs or archive integrities
+were invented. Archive integrity is checked before planning a local project.
+Cold installation, migrations, public registry readback and exhaustive functional
+acceptance retain their own evidence and status.
 
 ## Invitation email delivery
 

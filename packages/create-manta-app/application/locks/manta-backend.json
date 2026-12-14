@@ -1,11 +1,11 @@
 {
-  "name": "diagnostic-manta-core-backend",
+  "name": "alpha-manta-core-backend",
   "version": "0.1.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
-      "name": "diagnostic-manta-core-backend",
+      "name": "alpha-manta-core-backend",
       "version": "0.1.0",
       "workspaces": [
         "apps/backend"
@@ -29,6 +29,7 @@
         "@medusajs/dashboard": "2.23.1",
         "@medusajs/draft-order": "2.23.1",
         "@medusajs/framework": "2.23.1",
+        "@medusajs/js-sdk": "2.23.1",
         "@medusajs/medusa": "2.23.1",
         "@medusajs/ui": "4.3.1",
         "@tanstack/react-query": "5.107.1",
@@ -3538,6 +3539,7 @@
     "node_modules/@mantajs/core": {
       "version": "1.1.0-alpha.1",
       "resolved": "file:vendor/mantajs-core-1.1.0-alpha.1.tgz",
+      "integrity": "sha512-aReG7sw/us6mZQ3dXjVKr/EQnetClzVsaBACx3cS/8l+zcZqaEaog0SSgckg2XY6bT0DOulSBKKf+VZ60fVx0Q==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -3624,6 +3626,7 @@
     "node_modules/@mantajs/dashboard": {
       "version": "1.1.0-alpha.1",
       "resolved": "file:vendor/mantajs-dashboard-1.1.0-alpha.1.tgz",
+      "integrity": "sha512-R77lkKl+7gCPKi8KS+42R0IIVEzoIKZ/uVqQ+QGP3vQvaW48TSyP/YVKY2yyjhXC4UzwwP2VRHK7lmhua5mzyA==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
