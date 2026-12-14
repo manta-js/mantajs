@@ -10,6 +10,10 @@ permissions:
   contents: read
 jobs:
   audit:
+    # Draft release inputs require push access; the audit performs GET requests
+    # only and never passes the GitHub token to native npm. No OIDC permission.
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
