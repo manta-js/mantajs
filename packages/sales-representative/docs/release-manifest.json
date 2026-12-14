@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "package": "@mantajs/sales-representative",
-  "version": "1.1.0-alpha.1",
+  "version": "1.1.0-alpha.2",
   "docsRevision": 1,
-  "runtimeSource": "e362fdeb3ae60d34dfab55f515f96605da3a074f",
+  "runtimeSource": "7efec29f74b5795871a49c084a1eff689ba5990c",
   "medusaVersion": "2.23.1",
-  "docsUrl": "https://mantajs.com/releases/sales-representative/1.1.0-alpha.1/r1/docs/index.md",
-  "canonicalDocsUrl": "https://docs.mantajs.com/releases/sales-representative/1.1.0-alpha.1/r1/docs/index.md",
+  "docsUrl": "https://mantajs.com/releases/sales-representative/1.1.0-alpha.2/r1/docs/index.md",
+  "canonicalDocsUrl": "https://docs.mantajs.com/releases/sales-representative/1.1.0-alpha.2/r1/docs/index.md",
   "status": "candidate-not-published",
   "distribution": "Sealed local candidate contents; npm and public documentation availability are verified separately.",
   "qualificationStatus": "pending-integrated-release",
@@ -22,6 +22,6 @@
     "docs/installation.md": "2f0d09bd9619142c5d1e71767d5cb11f7ad5d562416b2ba46edb57ee96681d62",
     "docs/manifest.json": "80869da1a17049404124f8d09bab28d6bbbce0e4e3259acc7d84a5e3f926184b",
     "llms.txt": "fb06b346b3c033a999556e410840e22b35eb9d8238b4763a50d0925f8ade3002",
-    "package.json": "11cdc38275cbe542ab92eae3abd7cc1269b31377ae5588e79841942464384b64"
+    "package.json": "88ce17804c4fb151f7c467a24e84d295926e29b16dc939a1563730f49a3551aa"
   }
 }
