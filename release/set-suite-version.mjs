@@ -4,7 +4,7 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {WORKSPACES,EXTERNAL_REPOSITORIES,npmSemver,releaseTag} from './prepare-suite.mjs';
+import {WORKSPACES,EXTERNAL_REPOSITORIES,npmSemver,publicationTag} from './prepare-suite.mjs';
 
 const internalNames=new Set([...Object.keys(WORKSPACES),...Object.keys(EXTERNAL_REPOSITORIES)]);
 const fields=['dependencies','devDependencies','peerDependencies','optionalDependencies'];
@@ -86,7 +86,7 @@ export function prepareVersion(repository,version,{archivesManifest,apply=false}
   manifest.version=version;
   if(file!=='package.json'){
    assert.equal(WORKSPACES[manifest.name]+'/package.json',file,'Unexpected package identity');
-   manifest.publishConfig={...manifest.publishConfig,access:'public',tag:releaseTag(version)};
+   manifest.publishConfig={...manifest.publishConfig,access:'public',tag:publicationTag(manifest.name,version)};
   }
   stage(file,json(manifest));
  }

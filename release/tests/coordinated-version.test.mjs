@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {coordinatedVersion,versionReferences,versionLock,qualifiedArchives} from '../set-suite-version.mjs';
+import {coordinatedVersion,versionReferences,versionLock,qualifiedArchives,prepareVersion} from '../set-suite-version.mjs';
 
 test('coordinated preparation accepts canonical stable/prerelease versions and refuses ambiguous identities',()=>{
  assert.equal(coordinatedVersion('2.0.0'),'2.0.0');
@@ -34,3 +34,32 @@ test('pre-archive locks remove stale integrity and final binding requires exact 
  test('coordinated archive binding requires all eleven plugins including independent Documents',async()=>{
  const {mkdtemp,writeFile,rm}=await import('node:fs/promises');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {createHash}=await import('node:crypto');const {VENDOR_NAMES}=await import('../prepare-suite.mjs');const d=await mkdtemp(join(tmpdir(),'coordinated-eleven-'));try{const records=[];for(const name of VENDOR_NAMES){const body=Buffer.from('owned archive identity fixture '+name),path=join(d,name.replace('@','').replace('/','-')+'.tgz');await writeFile(path,body);records.push({name,path,version:'1.1.0-alpha.1',sha256:createHash('sha256').update(body).digest('hex'),integrity:'sha512-'+createHash('sha512').update(body).digest('base64')});}assert.equal(qualifiedArchives({packages:records},'1.1.0-alpha.1').size,11);assert.throws(()=>qualifiedArchives({packages:records.filter(row=>row.name!=='@mantajs/documents')},'1.1.0-alpha.1'));}finally{await rm(d,{recursive:true,force:true});}
  });
+
+
+test('version setter stages CLI Beta default tag consistently without moving any Alpha tag',async()=>{
+ const {mkdtemp,mkdir,writeFile,readFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');const {join,dirname}=await import('node:path');
+ const {WORKSPACES,releaseTag}=await import('../prepare-suite.mjs');
+ for(const version of ['1.1.0-beta.1','1.1.0-beta.2','1.1.0-alpha.2','1.1.0-beta.0','2.0.0-beta.1']){
+  const root=await mkdtemp(join(tmpdir(),'owned-coordinated-version-'));
+  const put=async(file,value)=>{await mkdir(dirname(join(root,file)),{recursive:true});await writeFile(join(root,file),typeof value==='string'?value:JSON.stringify(value)+'\n');};
+  try{
+   await put('package.json',{name:'owned-fixture',private:true,version:'1.1.0-alpha.1',workspaces:Object.values(WORKSPACES)});
+   for(const [name,path]of Object.entries(WORKSPACES))await put(path+'/package.json',{name,version:'1.1.0-alpha.1',publishConfig:{access:'public',tag:'alpha'},peerDependencies:{'@medusajs/framework':'2.23.1'}});
+   for(const file of ['package-lock.json','packages/create-manta-app/package-lock.json'])await put(file,{lockfileVersion:3,packages:{}});
+   const cli='packages/create-manta-app/';
+   await put(cli+'src/project.mjs',"export const versions = {};\nexport const options={release:'1.1.0-alpha.1'};\n");
+   await put(cli+'src/cli.mjs',"const version='1.1.0-alpha.1';\nconsole.log('Manta Core 1.1.0-alpha.1 / Dashboard 1.1.0-alpha.1');\n");
+   for(const file of ['application/package.json','application/apps/backend/package.json'])await put(cli+file,{name:'owned-private-app',private:true,version:'0.1.0',dependencies:{'@mantajs/core':'1.1.0-alpha.1','@medusajs/framework':'2.23.1'}});
+   for(const starter of ['manta','forge'])for(const suffix of ['','-backend','-all','-all-backend'])await put(cli+`application/locks/${starter}${suffix}.json`,{lockfileVersion:3,packages:{'node_modules/pg':{version:'8.16.3',integrity:'unchanged-native'}}});
+   const prepared=prepareVersion(root,version,{apply:true});assert.equal(prepared.applied,true);assert.equal(prepared.nativeCompositionQualificationRequired,true);
+   for(const [name,path]of Object.entries(WORKSPACES)){
+    const manifest=JSON.parse(await readFile(join(root,path,'package.json')));
+    assert.equal(manifest.version,version);assert.equal(manifest.peerDependencies['@medusajs/framework'],'2.23.1');
+    const expected=name==='create-manta-app'&&['1.1.0-beta.1','1.1.0-beta.2'].includes(version)?'latest':releaseTag(version);assert.equal(manifest.publishConfig.tag,expected);
+   }
+   assert.equal(JSON.parse(await readFile(join(root,'package.json'))).private,true);
+   assert.equal(JSON.parse(await readFile(join(root,cli+'application/package.json'))).version,'0.1.0');
+  }finally{await rm(root,{recursive:true,force:true});}
+ }
+});
