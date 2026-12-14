@@ -60,5 +60,10 @@
   "publishConfig": {
     "access": "public",
     "tag": "alpha"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/mantajs.git",
+    "directory": "packages/approvals"
   }
 }
