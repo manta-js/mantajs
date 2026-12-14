@@ -4,6 +4,7 @@ import * as salesAPI from "../../src/negotiation/lib/api";
 import * as quoteAPI from "../../src/negotiation/lib/quote-api";
 import { publicSnapshot } from "../../src/negotiation/lib/policy";
 import { fakePg } from "./fake-pg";
+import { withPropositionLease } from "../../src/negotiation/lib/lease";
 /** Public Buyer acceptance: dedicated /accept endpoints, root-approved contract.
  * The original confirm-route RED is preserved separately in the Factory lot. */
 function fixture(origin: "customer" | "merchant") {
@@ -43,6 +44,27 @@ for (const kind of ["revision", "expired", "revoked", "cross-company", "native-d
 test("commercial acceptance replay keeps its original actor, date and immutable commercial snapshot", async () => {
  const f = fixture("merchant"); await salesAPI.accept(f.req, f.res); const first = structuredClone(f.response().acceptance);
  await salesAPI.accept(f.req, f.res); assert.deepEqual(f.response().acceptance, first); assert.equal(f.acceptances.length, 1); assert.equal(f.proposition.status, "published"); assert.equal(f.native.is_draft_order, true); assert.deepEqual(f.effects, []);
+});
+test("an accepted offer remains readable while a financial operation is in progress", async () => {
+ const f = fixture("merchant"); await salesAPI.accept(f.req, f.res);
+ const accepted = structuredClone(f.response().acceptance);
+ let entered!: () => void, finish!: () => void;
+ const ready = new Promise<void>(resolve => { entered = resolve; });
+ const pending = new Promise<void>(resolve => { finish = resolve; });
+ const operation = withPropositionLease(f.req.scope, f.proposition.id, async () => { entered(); await pending; });
+ await ready;
+ try {
+  await salesAPI.storeDetail({ ...f.req, method: "GET" }, f.res);
+  assert.equal(f.response().proposition.commercial_acceptance.id, accepted.id);
+  assert.equal(f.response().proposition.placement.state, "none");
+  assert.equal(f.native.is_draft_order, true);
+  assert.deepEqual(f.effects, []);
+  // Reading must not release or bypass the financial operation's exclusion.
+  await assert.rejects(salesAPI.accept(f.req, f.res), { code: "proposition_busy" });
+  assert.equal(f.acceptances.length, 1);
+ } finally { finish(); await operation; }
+ await salesAPI.storeDetail({ ...f.req, method: "GET" }, f.res);
+ assert.equal(f.response().proposition.commercial_acceptance.id, accepted.id);
 });
 test("accepted financial snapshot retains the gross exact amount after native financing credits", async () => {
  const { readNegotiatedDraftPurchase } = await import("../../src/negotiation/lib/draft-purchase.js");

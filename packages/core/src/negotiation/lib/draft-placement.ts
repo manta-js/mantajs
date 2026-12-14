@@ -2,7 +2,6 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { MedusaError } from "@medusajs/framework/utils";
 import { b2b, service } from "./context";
 import { nativeNegotiatedDraft, negotiationBuyer } from "./draft-purchase";
-import { withPropositionLease } from "./lease";
 import { draftSnapshotHash, negotiatedDraftSnapshot } from "./draft-snapshot";
 import type { DraftPlacementExtension } from "./draft-placement-types";
 const hooks = ["validateDraftPlacement", "prepareDraftPlacement", "completeDraftPlacement", "compensateDraftPlacement"] as const;
@@ -18,28 +17,28 @@ export function draftPlacementExtensions(scope: MedusaContainer): readonly Draft
  return providers;
 }
 export const draftAuthorityHash = (companyId: string, customerId: string, buyer: any) => draftSnapshotHash({ company_id: companyId, customer_id: customerId, buyer_id: buyer.id, role: buyer.role, active: buyer.active });
-/** Advisory only: never returns IDs, secrets, receipts or a grant to call PSP. */
+/** Advisory only: reads committed state without competing with financial operations.
+ * Placement revalidates the resource and its authority under the exclusive lease;
+ * these display hints never grant permission to initiate payment or conversion. */
 export async function readDraftPlacementAuthorization(scope: MedusaContainer, input: { company_id: string; customer_id: string; draft_order_id: string }) {
  const buyer = await negotiationBuyer(scope, input.company_id, input.customer_id);
  const [proposition] = await service(scope).listPropositions({ draft_order_id: input.draft_order_id, company_id: input.company_id }, { take: 1 });
  if (!proposition) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Negotiated Company Draft not found");
- return withPropositionLease(scope, proposition.id, async () => {
-  const [attempt] = await service(scope).listPropositionPlacementAttempts({ draft_order_id: input.draft_order_id, company_id: input.company_id, state: { $ne: "canceled" } }, { take: 1 });
-  if (!attempt) return { state: "none" as const, resume_available: false, finalization_available: false };
-  let resume = false, finalize = false; let orderId: string | undefined;
-  try {
-   const fresh = await service(scope).retrieveProposition(proposition.id); const native = await nativeNegotiatedDraft(scope, input.draft_order_id);
-   const [acceptance] = await service(scope).listPropositionAcceptances({ id: attempt.acceptance_id, proposition_id: fresh.id, company_id: input.company_id, revision: fresh.revision }, { take: 1 });
-   const [binding] = await b2b(scope).listOrderContexts({ order_id: native.id, company_id: input.company_id }, { take: 1 });
-   const providers = new Set(draftPlacementExtensions(scope).map(extension => extension.id)); const converted = native.is_draft_order === false;
-   const coherent = Boolean(binding && binding.order_id === native.id && binding.company_id === input.company_id && acceptance && attempt.customer_id === input.customer_id && attempt.revision === fresh.revision && (converted || attempt.authority_hash === draftAuthorityHash(input.company_id, input.customer_id, buyer)) && attempt.snapshot_hash === draftSnapshotHash(negotiatedDraftSnapshot(native, input.company_id, fresh.id, fresh.revision)) && Object.keys(attempt.receipts ?? {}).every(id => providers.has(id)));
-   const open = fresh.status === "published" && (!fresh.expires_at || new Date(fresh.expires_at).getTime() > Date.now());
-   resume = coherent && (converted ? fresh.status === "published" && ["converting", "converted", "committed", "reconciliation_required"].includes(attempt.state) : open && ["preparing", "prepared", "session_bound"].includes(attempt.state));
-   finalize = resume && converted;
-   if (coherent && converted && (finalize || fresh.status === "confirmed")) orderId = native.id;
-  } catch { resume = false; }
-  return { state: attempt.state, resume_available: resume, finalization_available: finalize, ...(orderId ? { order_id: orderId } : {}), reconciliation_required: attempt.state === "reconciliation_required" };
- });
+ const [attempt] = await service(scope).listPropositionPlacementAttempts({ draft_order_id: input.draft_order_id, company_id: input.company_id, state: { $ne: "canceled" } }, { take: 1 });
+ if (!attempt) return { state: "none" as const, resume_available: false, finalization_available: false };
+ let resume = false, finalize = false; let orderId: string | undefined;
+ try {
+  const fresh = await service(scope).retrieveProposition(proposition.id); const native = await nativeNegotiatedDraft(scope, input.draft_order_id);
+  const [acceptance] = await service(scope).listPropositionAcceptances({ id: attempt.acceptance_id, proposition_id: fresh.id, company_id: input.company_id, revision: fresh.revision }, { take: 1 });
+  const [binding] = await b2b(scope).listOrderContexts({ order_id: native.id, company_id: input.company_id }, { take: 1 });
+  const providers = new Set(draftPlacementExtensions(scope).map(extension => extension.id)); const converted = native.is_draft_order === false;
+  const coherent = Boolean(binding && binding.order_id === native.id && binding.company_id === input.company_id && acceptance && attempt.customer_id === input.customer_id && attempt.revision === fresh.revision && (converted || attempt.authority_hash === draftAuthorityHash(input.company_id, input.customer_id, buyer)) && attempt.snapshot_hash === draftSnapshotHash(negotiatedDraftSnapshot(native, input.company_id, fresh.id, fresh.revision)) && Object.keys(attempt.receipts ?? {}).every(id => providers.has(id)));
+  const open = fresh.status === "published" && (!fresh.expires_at || new Date(fresh.expires_at).getTime() > Date.now());
+  resume = coherent && (converted ? fresh.status === "published" && ["converting", "converted", "committed", "reconciliation_required"].includes(attempt.state) : open && ["preparing", "prepared", "session_bound"].includes(attempt.state));
+  finalize = resume && converted;
+  if (coherent && converted && (finalize || fresh.status === "confirmed")) orderId = native.id;
+ } catch { resume = false; }
+ return { state: attempt.state, resume_available: resume, finalization_available: finalize, ...(orderId ? { order_id: orderId } : {}), reconciliation_required: attempt.state === "reconciliation_required" };
 }
 
 export const liveDraftAttempt = async (scope: MedusaContainer, draftId: string): Promise<any | undefined> => (await service(scope).listPropositionPlacementAttempts({ draft_order_id: draftId, state: { $ne: "canceled" } }, { take: 1 }))[0];
