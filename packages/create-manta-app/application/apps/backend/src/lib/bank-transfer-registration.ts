@@ -10,9 +10,9 @@ export function registerBankTransferAccess(
   const path = originalUrl.split("?")[0]
   const bankRoute = ["GET", "HEAD", "POST"].includes(method) &&
     /^\/store\/bank-transfers(?:\/|$)/.test(path)
-  const companyCompletion = method === "POST" &&
-    /^\/store\/b2b\/companies\/[a-zA-Z0-9_-]+\/carts\/[a-zA-Z0-9_-]+\/complete\/?$/.test(path)
-  if ((!bankRoute && !companyCompletion) ||
+  const companyPayment = method === "POST" &&
+    /^\/store\/b2b\/companies\/[a-zA-Z0-9_-]+\/carts\/[a-zA-Z0-9_-]+\/(?:complete|payment-sessions)\/?$/.test(path)
+  if ((!bankRoute && !companyPayment) ||
     !scope.hasRegistration("b2b_core") ||
     !scope.hasRegistration("bank_transfer") ||
     scope.hasRegistration("bankTransferAccess")) return
