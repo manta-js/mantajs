@@ -12,7 +12,7 @@ function fixture(t, invitation, origin = 'http://localhost:9000') {
   const backend = path.join(rootDir, 'apps/backend');
   mkdirSync(path.join(backend, '.starter'), { recursive: true });
   writeFileSync(path.join(rootDir, 'manta.project.json'), JSON.stringify({mode:'b2b',adminEmail:'admin@example.test',storefront:false}));
-  writeFileSync(path.join(backend, '.env'), `DATABASE_URL=postgres://fixture:private@localhost/test\nSTARTER_BACKEND_URL=${origin}\n`);
+  writeFileSync(path.join(backend, '.env'), `DATABASE_URL=postgres://fixture:private@localhost/test\nSTARTER_BACKEND_URL=${JSON.stringify(origin)}\n`);
   const file = path.join(backend, '.starter/admin-invitation.txt');
   if (invitation !== undefined) writeFileSync(file, invitation, {mode:0o644});
   const calls = [];
