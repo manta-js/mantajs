@@ -291,7 +291,7 @@ test('rebuilt same-version local archives fail integrity preflight before databa
  assert.notEqual(result.status,0);assert.match(result.stderr,/@mantajs\/core.*integrity/);assert.equal(existsSync(env.TRACE),false,'No prerequisite process or DB command should run');assert.equal(existsSync(path.join(cwd,'shop')),false);
 });
 
-test('scaffolding preserves the shipped root security policies for native Medusa dependencies',async()=>{
+for(const composition of ['core','all']) test(`scaffolding preserves native Medusa security and exact script approvals for ${composition}`,async()=>{
  const {cwd,template}=await fixture();
  const shipped=JSON.parse(await readFile(new URL('../application/package.json',import.meta.url)));
  assert.equal(shipped.packageManager,'npm@11.21.3');
@@ -300,11 +300,18 @@ test('scaffolding preserves the shipped root security policies for native Medusa
   '@rushstack/node-core-library':{ajv:'8.20.0'},
   'glob@14.0.2':'14.0.6',
  });
+ assert.deepEqual(shipped.allowScripts,{
+  '@swc/core@1.16.30':true,
+  'msgpackr-extract@3.0.7':true,
+  'protobufjs@7.6.6':true,
+  '@medusajs/telemetry@2.23.1':true,
+ });
  const source=JSON.parse(await readFile(path.join(template,'package.json')));
- await writeFile(path.join(template,'package.json'),JSON.stringify({...source,overrides:shipped.overrides,packageManager:shipped.packageManager}));
- const result=cli(cwd,['shop','--composition','all','--no-storefront','--template-dir',template,'--no-install','--yes']);
+ await writeFile(path.join(template,'package.json'),JSON.stringify({...source,overrides:shipped.overrides,packageManager:shipped.packageManager,allowScripts:shipped.allowScripts}));
+ const result=cli(cwd,['shop','--composition',composition,'--no-storefront','--template-dir',template,'--no-install','--yes']);
  assert.equal(result.status,0,result.stderr);
  const generated=JSON.parse(await readFile(path.join(cwd,'shop/package.json')));
+ assert.deepEqual(generated.allowScripts,shipped.allowScripts);
  assert.deepEqual(generated.overrides,shipped.overrides);
  assert.equal(generated.packageManager,'npm@11.21.3');
  assert.deepEqual(generated.workspaces,['apps/backend']);

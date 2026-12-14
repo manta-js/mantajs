@@ -80,3 +80,9 @@ Codex uses its native TOML editor to write `.codex/config.toml`; an installed Co
 Use Medusa for native APIs and extension guides, Manta for Company permissions and its plugins; mixed tasks should consult both. See `AGENTS.md`. Client formats: [Codex](https://developers.openai.com/codex/mcp/), [Claude Code](https://code.claude.com/docs/en/mcp), [Cursor](https://cursor.com/docs/context/mcp).
 
 Codex uses its native TOML editor, which can normalize formatting and comments; configuration values are retained. The project configuration is written with private file permissions.
+
+## Dependency install scripts
+
+The generated root `package.json` declares npm 11.21.3's native `allowScripts` policy for both Core and all-extensions compositions. It approves only the reviewed backend identities `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6` and `@medusajs/telemetry@2.23.1`. Run `npm ci` from this application root to apply that policy.
+
+Other versions and newly added dependencies require manual script review before adding an exact identity to `allowScripts`. Storefront dependencies remain subject to npm's native default policy unless explicitly reviewed; these four approvals do not qualify every storefront install hook. Keep this policy with the application and review it when updating its dependency lock.

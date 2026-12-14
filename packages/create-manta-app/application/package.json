@@ -27,5 +27,11 @@
     },
     "glob@14.0.2": "14.0.6"
   },
-  "packageManager": "npm@11.21.3"
+  "packageManager": "npm@11.21.3",
+  "allowScripts": {
+    "@swc/core@1.16.30": true,
+    "msgpackr-extract@3.0.7": true,
+    "protobufjs@7.6.6": true,
+    "@medusajs/telemetry@2.23.1": true
+  }
 }
