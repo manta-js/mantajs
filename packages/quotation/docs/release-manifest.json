@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "package": "@mantajs/quotation",
-  "version": "1.0.2",
+  "version": "1.1.0-alpha.1",
   "docsRevision": 1,
   "runtimeSource": "4cfbc70502d7aa746d28a0608dc837ac93457a13",
   "medusaVersion": "2.23.1",
-  "docsUrl": "https://mantajs.com/releases/quotation/1.0.2/r1/docs/index.md",
-  "canonicalDocsUrl": "https://docs.mantajs.com/releases/quotation/1.0.2/r1/docs/index.md",
-  "status": "candidate-not-published",
+  "docsUrl": "https://mantajs.com/releases/quotation/1.1.0-alpha.1/r1/docs/index.md",
+  "canonicalDocsUrl": "https://docs.mantajs.com/releases/quotation/1.1.0-alpha.1/r1/docs/index.md",
+  "status": "alpha-candidate-not-published",
   "distribution": "Sealed local candidate contents; npm and public documentation availability are verified separately.",
-  "qualificationStatus": "pending-integrated-release",
+  "qualificationStatus": "pending-alpha-distribution",
   "npmAvailability": "unverified",
   "files": {
     "AGENTS.md": "b9366f9066927e0ea89585a4c41219d9d0d549c6e3e795e861ce986d1847965e",
@@ -28,6 +28,7 @@
     "docs/history/recipe-verification.1.0.0.json": "b0bdd47fc721cc55414fe3d402c2c1ad7d221639659368720b7d67857382ea38",
     "docs/history/recipe-verification.b6816e-20261211.json": "db8b55d246abd51a82d919ef2e6dffe922aa7f4a439f1beeb4bbeb8fbbea7397",
     "docs/history/release-manifest.1.0.0-r2.json": "c42de214f45c9e47bb399bdcb8e187a61696946f04fa6f76215fd52e32350c62",
+    "docs/history/release-manifest.1.0.2-r1.json": "44cfd3a55b9c816afd26555c4b2ae594c7b2d9c0c94efddecacb091721446112",
     "docs/history/release-manifest.medusa-2.23.0.json": "cce726831d608455ec393c11b04913fc7537dc15c8351780f8cf8abc5fab0a84",
     "docs/history/release.1.0.0.md": "1250285b25c7825fbc02baf78968a87f3bf4b8bcf42a7c451b6bbf8311106bd4",
     "docs/history/relocation.json": "0fcab8104d46b5e97a131afffeac69aa0f39ae813092d6b29fb6b7e1da32f36f",
@@ -46,6 +47,6 @@
     "docs/security.md": "51a8e202b5d572dd20d803a476278f501f9941dc70b0750543ab58231bd26580",
     "docs/use-cases.md": "b7ad5966755e0e5b51af09150d08b80ead4873fe7199f53d31d70c26dbe5a8c3",
     "llms.txt": "d11a81e500b19b3cea704916eae15652e236fddc6ab34ec28a4ba4e07d9d7f18",
-    "package.json": "12a3433e675973a2ee9059990543ed61b590d936a60027fc1872164536edc896"
+    "package.json": "b364d55353b0269028f8705b89c8db81e9b4dae7617975a9fdf0b316e44dd177"
   }
 }

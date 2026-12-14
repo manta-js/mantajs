@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "package": "@mantajs/purchase-rules",
-  "version": "2.0.0",
+  "version": "1.1.0-alpha.1",
   "docsRevision": 1,
   "runtimeSource": "4cfbc70502d7aa746d28a0608dc837ac93457a13",
   "medusaVersion": "2.23.1",
-  "docsUrl": "https://mantajs.com/releases/purchase-rules/2.0.0/r1/docs/index.md",
-  "canonicalDocsUrl": "https://docs.mantajs.com/releases/purchase-rules/2.0.0/r1/docs/index.md",
-  "status": "candidate-not-published",
+  "docsUrl": "https://mantajs.com/releases/purchase-rules/1.1.0-alpha.1/r1/docs/index.md",
+  "canonicalDocsUrl": "https://docs.mantajs.com/releases/purchase-rules/1.1.0-alpha.1/r1/docs/index.md",
+  "status": "alpha-candidate-not-published",
   "distribution": "Sealed local candidate contents; npm and public documentation availability are verified separately.",
-  "qualificationStatus": "pending-integrated-release",
+  "qualificationStatus": "pending-alpha-distribution",
   "npmAvailability": "unverified",
   "files": {
     "AGENTS.md": "4cf54cc77187c9b95b79af8ed17d67293af396e1178c4bd5fe80982cecddeff2",
@@ -24,6 +24,7 @@
     "docs/guides/en/launch.md": "e3eb6d0c17938a3cdab3bc33d855e50619bba9da645cf876a82ae55e4f40f310",
     "docs/guides/fr/launch.md": "7c3b4737852c4fb61b5a9452b57e6d4a7bd50939560c88254245912c7f32dc0c",
     "docs/history/release-manifest.1.0.0-r1.json": "8a8fab25c7a807b7ba19a2d043054dfe002526e81efcde4627c8419853f699f2",
+    "docs/history/release-manifest.2.0.0-r1.json": "9887324d76fe1fe2a97d838e557218be218adb2b10488a92ef303d5485f16496",
     "docs/index.md": "2d8c50008b1eab44dc7e6b9c68726cde939911a1372ea4782ab7ba39c048d753",
     "docs/installation.md": "db9112564e9e54e8df50c296ccc9bbf20725082ef70e5cfa9bff2e03df06de23",
     "docs/manifest.json": "dcb1d3d85a26ddbfd1b85d835ba5ac1ee2cc682b2632b2f94ab610d630c88dde",
@@ -34,6 +35,6 @@
     "docs/security.md": "c3687b253f469c166ba20fbdc0a9d7f25c897542b054eac92d00d8861c59ed8b",
     "docs/use-cases.md": "f30b0490ef10a684c799b56653ba04cbee8f1da5b35a0d271b72cb0ac7a2e03c",
     "llms.txt": "7ee474e7aef596874783f1c36c671264a329ac7a4ad69e2fc57dd50b04d06c8f",
-    "package.json": "fd40e9643908ddc2fa93fa66e79319ec7aef35a03d0a50cf17da4a5fa5d4b27d"
+    "package.json": "954653de6e0c458b6b4d6175828c6d9af6a9f7e688b03374ecbc6a7bce51d321"
   }
 }

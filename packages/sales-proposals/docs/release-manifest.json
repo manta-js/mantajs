@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "package": "@mantajs/sales-proposals",
-  "version": "1.0.2",
+  "version": "1.1.0-alpha.1",
   "docsRevision": 1,
   "runtimeSource": "4cfbc70502d7aa746d28a0608dc837ac93457a13",
   "medusaVersion": "2.23.1",
-  "docsUrl": "https://mantajs.com/releases/sales-proposals/1.0.2/r1/docs/index.md",
-  "canonicalDocsUrl": "https://docs.mantajs.com/releases/sales-proposals/1.0.2/r1/docs/index.md",
-  "status": "candidate-not-published",
+  "docsUrl": "https://mantajs.com/releases/sales-proposals/1.1.0-alpha.1/r1/docs/index.md",
+  "canonicalDocsUrl": "https://docs.mantajs.com/releases/sales-proposals/1.1.0-alpha.1/r1/docs/index.md",
+  "status": "alpha-candidate-not-published",
   "distribution": "Sealed local candidate contents; npm and public documentation availability are verified separately.",
-  "qualificationStatus": "pending-integrated-release",
+  "qualificationStatus": "pending-alpha-distribution",
   "npmAvailability": "unverified",
   "files": {
     "AGENTS.md": "a840c7274e8de96b777b68a8ef0cb074f234cf107a35ea71e678c76179460e74",
@@ -28,6 +28,7 @@
     "docs/history/recipe-verification.1.0.0.json": "b0bdd47fc721cc55414fe3d402c2c1ad7d221639659368720b7d67857382ea38",
     "docs/history/recipe-verification.b6816e-20261211.json": "f0a49d41c7e08d47e8c98ba3dd137a25ae1b9b952e83242c2363618b8b933077",
     "docs/history/release-manifest.1.0.0-r2.json": "0a5297940ea19b86e5b56e7338f2fd4e06eff7332ba0835324b06e84632d9092",
+    "docs/history/release-manifest.1.0.2-r1.json": "5a4b778641d18aefda3c57ee7fd2a4e13df2f167d94a9094782f514716d09cbe",
     "docs/history/release-manifest.medusa-2.23.0.json": "73c4ed939520f30fcfca17d6154d2d412516e6f1bf7e4efdfd9a0b78fa74309c",
     "docs/history/release.1.0.0.md": "89471d63f9bf10675db134ddc52acb9242b5590764fd2b0355583c79dfc16eb9",
     "docs/history/relocation.json": "501c54a89aca872c0f78dbcd5ab6b638c6d4ff1a24ed1fda0b729aa118be8dbe",
@@ -46,6 +47,6 @@
     "docs/security.md": "51a8e202b5d572dd20d803a476278f501f9941dc70b0750543ab58231bd26580",
     "docs/use-cases.md": "0b6d259124c0381062073187741d934ada157ba84d5d4d7c82b51d550eaedfb5",
     "llms.txt": "1f0b4359f7f1095812a440ed272850d79965174deb6b1d537123f7ceb9d9872a",
-    "package.json": "ca384a2a48b66b979ace8a0faef9cb13677dedc382728bab3e8777b73d69ef0e"
+    "package.json": "e672f3d9ba2884d80e9da84e8c6990c6b108ddf6a3e8ac96db0bc592772255c2"
   }
 }

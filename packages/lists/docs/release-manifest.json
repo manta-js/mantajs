@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "package": "@mantajs/lists",
-  "version": "0.1.0",
+  "version": "1.1.0-alpha.1",
   "docsRevision": 6,
   "runtimeSource": "336afe4e718f31edcbf7bc4d83214c3eb828c552",
   "medusaVersion": "2.23.1",
-  "docsUrl": "https://mantajs.com/releases/lists/0.1.0/r6/docs/index.md",
-  "canonicalDocsUrl": "https://docs.mantajs.com/releases/lists/0.1.0/r6/docs/index.md",
-  "status": "candidate-not-published",
+  "docsUrl": "https://mantajs.com/releases/lists/1.1.0-alpha.1/r6/docs/index.md",
+  "canonicalDocsUrl": "https://docs.mantajs.com/releases/lists/1.1.0-alpha.1/r6/docs/index.md",
+  "status": "alpha-candidate-not-published",
   "distribution": "Sealed local candidate contents; npm and public documentation availability are verified separately.",
-  "qualificationStatus": "pending-integrated-release",
+  "qualificationStatus": "pending-alpha-distribution",
   "npmAvailability": "unverified",
   "files": {
     "AGENTS.md": "984cd7193e3cb67d4a4a1531f2ba162221fb479fc691c7ebed0fbd872371140d",
@@ -20,11 +20,12 @@
     "docs/contracts.md": "aac7e6755947da94235be2ac2b2761917b03271330851f927714408e835b7f5f",
     "docs/guide.en.md": "1d25e23d2a385867402c0c39d33d58f9e42f3d0305bbc02867f34ed8be69b696",
     "docs/guide.fr.md": "5f6a0a630b39786a404cc0dbc7288e8e1afe92b94b8ad823f5c514466bbfd543",
+    "docs/history/release-manifest.0.1.0-r6.json": "c09151919c48ab25ee46a1469220a433eaa6c3f0b043f8d85ddea4083a02bbe6",
     "docs/index.md": "0ceb021187a4884185d0ba150d4b45e698c2f1e5e1bb522ece910d452e5d7a7f",
     "docs/installation.md": "99935678d435a0051fe2ef5489e989f2a432fdb1636e9408857a34a751e3b266",
     "docs/manifest.json": "2cb6742f46de21621d2c63e9bc4ad807f0593cbe10702dc41e1cc2f34aaabdfa",
     "docs/operations-release.md": "8fa49a58298f2f27916fa421ad01a83f115402b137ab5c5a93425310858ee803",
     "llms.txt": "4acea399f9f989ed24f3f195605c24c9ad97cf0d5f32d22cd9625246dc5fc644",
-    "package.json": "4bcaed65204c904282df658f640eaf608a9cae5b5caf7f19f67e135f47f521a0"
+    "package.json": "478ae9cb568254bcf7d7c74f64a3d88f1cecd639c8760d7f4c6db5450f114b73"
   }
 }
