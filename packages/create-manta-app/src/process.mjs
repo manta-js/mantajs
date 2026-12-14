@@ -44,6 +44,12 @@ export async function run(command,args,cwd,stage,{interactive=false,timeout=6000
     process.on('SIGINT',sigint);process.on('SIGTERM',sigterm);
     const clean=()=>{clearTimeout(timer);process.off('SIGINT',sigint);process.off('SIGTERM',sigterm);};
     child.once('error',error=>{spawnError=error;});
+    child.once('exit',code=>{
+      if(code===0||reason)return;
+      // A failed leader can leave descendants holding its pipes open. Stop
+      // that group now, preserving the original exit result while draining.
+      reason='exit';kill('SIGTERM');escalation=setTimeout(()=>kill('SIGKILL'),1500);
+    });
     // close, unlike exit, guarantees the final stderr data has been consumed.
     child.once('close',async(exitCode,signal)=>{
       if(settled)return;settled=true;clean();

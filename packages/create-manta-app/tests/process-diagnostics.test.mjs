@@ -66,3 +66,15 @@ test('unwritable diagnostic destination keeps the original exit failure',async t
  const error=await failure(run(process.execPath,['-e','process.exit(17)'],cwd,'Install',{logDir:blocked}));
  assert.equal(error.exitCode,17);assert.equal(error.code,17);assert.match(error.message,/private diagnostic log could not be written/i);assert.ok(error.logError);
 });
+test('failed leader terminates resistant descendants while draining its final diagnostic',async t=>{
+ const cwd=await workspace(t),marker=path.join(cwd,'descendant.pid');
+ const descendant=`const fs=require('node:fs');process.on('SIGTERM',()=>{});fs.writeFileSync(${JSON.stringify(marker)},String(process.pid));setInterval(()=>{},1000)`;
+ const leader=`const fs=require('node:fs');require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(descendant)}],{stdio:'inherit'});const wait=setInterval(()=>{if(fs.existsSync(${JSON.stringify(marker)})){clearInterval(wait);process.stderr.write('leader-final-cause',()=>process.exit(17));}},10)`;
+ let pid;t.after(async()=>{try{pid??=Number(await readFile(marker,'utf8'));process.kill(pid,'SIGKILL');}catch{}});
+ const start=Date.now();
+ const error=await failure(run(process.execPath,['-e',leader],cwd,'Install with descendant',{timeout:5000,logDir:path.join(cwd,'logs')}));
+ assert.equal(error.reason,'exit');assert.equal(error.exitCode,17);assert.ok(Date.now()-start<3500,'failure must not wait for the full stage timeout');
+ assert.ok((await readFile(error.logPath,'utf8')).includes('leader-final-cause'));
+ pid=Number(await readFile(marker,'utf8'));
+ try{assert.match(await readFile(`/proc/${pid}/stat`,'utf8'),/\) Z /);}catch(error){if(error.code!=='ENOENT')throw error;}
+});
