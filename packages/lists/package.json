@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/lists",
-  "version": "0.1.0",
+  "version": "1.1.0-alpha.1",
   "description": "Personal, Company and merchant template lists for Medusa",
   "license": "MIT",
   "files": [
@@ -46,7 +46,7 @@
     "test:ui": "tsx --tsconfig tsconfig.admin.json tests/admin.browser.mts"
   },
   "peerDependencies": {
-    "@mantajs/core": "^1.2.0",
+    "@mantajs/core": "1.1.0-alpha.1",
     "@medusajs/framework": "2.23.1",
     "@medusajs/medusa": "2.23.1",
     "@medusajs/admin-sdk": "2.23.1",
@@ -68,5 +68,9 @@
   },
   "dependencies": {
     "react-hook-form": "7.92.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
   }
 }
