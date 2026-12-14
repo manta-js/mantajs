@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/company-credit",
-  "version": "1.1.0-alpha.2",
+  "version": "1.1.0-beta.1",
   "description": "Company credit accounts (Company + currency) settling Manta Core ^1.1.0 carts on Medusa 2.23.1",
   "files": [
     ".medusa/server",
@@ -31,7 +31,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json"
   },
   "peerDependencies": {
-    "@mantajs/core": "1.1.0-alpha.2",
+    "@mantajs/core": "1.1.0-beta.1",
     "@medusajs/framework": "2.23.1",
     "@medusajs/medusa": "2.23.1",
     "@medusajs/admin-sdk": "2.23.1",
@@ -57,6 +57,6 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "alpha"
+    "tag": "beta"
   }
 }
