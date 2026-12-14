@@ -39,8 +39,8 @@ const audienceLabels = {
   groups: "Company groups",
   companies: "Companies",
 };
-export default function RuleLists() {
-  const [enabled, setEnabled] = useState(true);
+export default function RuleLists({ featureEnabled = null }: { featureEnabled?: boolean | null }) {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [history, setHistory] = useState<
     Array<Rule & { reason: string; actor_id: string; actor_type: string }>
   >([]);
@@ -54,7 +54,14 @@ export default function RuleLists() {
     [saving, setSaving] = useState(false),
     [reload, setReload] = useState(0),
     [requestKey, setRequestKey] = useState<string | null>(null);
+  const mutationReady = featureEnabled === true && enabled === true && !loading;
   useEffect(() => {
+    // Wait for parent feature permissions before loading rules.
+    if (featureEnabled === null) {
+      setEnabled(null);
+      setLoading(true);
+      return;
+    }
     const abort = new AbortController();
     setLoading(true);
     setError("");
@@ -75,7 +82,7 @@ export default function RuleLists() {
         if (!abort.signal.aborted) setLoading(false);
       });
     return () => abort.abort();
-  }, [offset, reload]);
+  }, [offset, reload, featureEnabled]);
   useEffect(() => {
     setHistory([]);
     if (!editing?.version) return;
@@ -97,7 +104,7 @@ export default function RuleLists() {
     setRequestKey(null);
   };
   const save = async () => {
-    if (!editing || saving || !enabled || !canSaveRule(editing, reason)) return;
+    if (!editing || saving || !mutationReady || !canSaveRule(editing, reason)) return;
     setSaving(true);
     setError("");
     const key = requestKey ?? crypto.randomUUID();
@@ -119,12 +126,13 @@ export default function RuleLists() {
     }
   };
   return (
-    <Container>
-      <div className="flex items-center justify-between">
+    <Container className="min-w-0">
+      <div className="flex items-start justify-between gap-4">
         <Heading level="h2">Variant lots and order minimums</Heading>
         <Button
+          className="shrink-0"
           variant="secondary"
-          disabled={!enabled}
+          disabled={!mutationReady}
           onClick={() => {
             setEditing(blank());
             setReason("");
@@ -138,7 +146,7 @@ export default function RuleLists() {
         The lowest value from applicable lists wins. A fallback applies only
         when no list has a value. Each variant has its own purchase lot: a lot of 2 allows 2, 4, 6… Units of different variants never combine. Without a rule the lot is 1. No amount rule means no order minimum.
       </Text>
-      {!enabled && (
+      {enabled === false && (
         <Text>
           Purchase Rules is disabled. Rule history remains available; new
           changes require enabling the feature.
@@ -153,7 +161,8 @@ export default function RuleLists() {
         <Text>Loading rules…</Text>
       ) : (
         <>
-          <Table>
+          <div className="max-w-full overflow-x-auto" role="region" aria-label="Rule lists" tabIndex={0}>
+            <Table>
             <Table.Header>
               <Table.Row>
                 {["Name", "Rule", "Audience", "Lot / minimum", ""].map((h) => (
@@ -198,6 +207,7 @@ export default function RuleLists() {
               ))}
             </Table.Body>
           </Table>
+          </div>
           {!rows.length && <Text className="py-4">No rule lists yet.</Text>}
           <div className="flex justify-end gap-3 mt-4">
             <Text>{count} rules</Text>
@@ -289,12 +299,12 @@ export default function RuleLists() {
                       single
                       selected={editing.product_id ? [editing.product_id] : []}
                       onChange={(ids) => patch({ product_id: ids[0] ?? "", variant_id: null })}
-                      disabled={saving || !!editing.version || !enabled}
+                      disabled={saving || !!editing.version || !mutationReady}
                     />
                     {editing.version && !editing.variant_id ? (
                       <Text size="small">Inherited product lot: applies to each variant separately. Create a new rule to target a specific variant.</Text>
                     ) : (
-                      <VariantPicker productId={editing.product_id ?? ""} selected={editing.variant_id} onChange={(variant_id)=>patch({variant_id})} disabled={saving || !!editing.version || !enabled}/>
+                      <VariantPicker productId={editing.product_id ?? ""} selected={editing.variant_id} onChange={(variant_id)=>patch({variant_id})} disabled={saving || !!editing.version || !mutationReady}/>
                     )}
                   </>
                 ) : (
@@ -303,7 +313,7 @@ export default function RuleLists() {
                     <Input
                       id="list-currency"
                       value={editing.currency_code ?? ""}
-                      disabled={saving || !!editing.version || !enabled}
+                      disabled={saving || !!editing.version || !mutationReady}
                       onChange={(e) =>
                         patch({ currency_code: e.target.value.toLowerCase() })
                       }
@@ -340,7 +350,7 @@ export default function RuleLists() {
                     kind={editing.audience === "groups" ? "group" : "company"}
                     selected={editing.audience_ids}
                     onChange={(ids) => patch({ audience_ids: ids })}
-                    disabled={saving || !enabled}
+                    disabled={saving || !mutationReady}
                   />
                 )}
                 <div>
@@ -381,7 +391,8 @@ export default function RuleLists() {
                 {history.length > 0 && (
                   <div>
                     <Heading level="h3">Change history</Heading>
-                    <Table>
+                    <div className="max-w-full overflow-x-auto" role="region" aria-label="Rule change history" tabIndex={0}>
+                      <Table>
                       <Table.Header>
                         <Table.Row>
                           <Table.HeaderCell>Version</Table.HeaderCell>
@@ -403,6 +414,7 @@ export default function RuleLists() {
                         ))}
                       </Table.Body>
                     </Table>
+                    </div>
                     <Text size="small">Latest 20 versions.</Text>
                   </div>
                 )}
@@ -421,7 +433,7 @@ export default function RuleLists() {
                     type="submit"
                     isLoading={saving}
                     disabled={
-                      !canSaveRule(editing, reason) || !enabled
+                      !canSaveRule(editing, reason) || !mutationReady
                     }
                   >
                     Save rule

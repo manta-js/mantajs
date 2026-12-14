@@ -187,3 +187,13 @@ test("seed validates the native Medusa catalog before fixture mutations", async 
   await assert.rejects(seedStarterData(adapter, passwords), /migrations/)
   assert.equal(state.customers.length, 0)
 })
+
+test("owned demo fixtures use international English presentation and stable identities", async () => {
+  const { adapter } = storage()
+  const manifest = await seedStarterData(adapter, Object.fromEntries(demoPeople.map((p) => [p.email, "synthetic-password"])))
+  assert.deepEqual(manifest.companies.map((c) => c.name), ["Northstar Sports", "Summit Outdoor"])
+  assert.equal(demoPeople[0].first_name, "Alex")
+  assert.equal(demoPeople[0].last_name, "Morgan")
+  assert.equal(demoPeople[1].first_name, "Jordan")
+  assert.equal(demoPeople[1].last_name, "Lee")
+})

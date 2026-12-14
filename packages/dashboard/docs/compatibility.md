@@ -1,4 +1,4 @@
-# Compatibility — Dashboard 1.0.3
+# Compatibility — Dashboard1.0.6 local candidate
 
 [Reference](index.md) · [Installation](installation.md) · [Release](release.md)
 
@@ -6,11 +6,11 @@
 
 Medusa **2.23.1** native packages, UI **4.3.1**, React/ReactDOM **19.3.1**, React Router **7.18.5**. The qualification toolchain is Node **24.14.1**, npm **11.21.3**. Keep the host native dependency set aligned; the installer checks its pinned native versions. Node engines declare a minimum, not proof for every admitted runtime.
 
-The current documented backend composition is Core **1.0.5**. Its matching archive and Dashboard1.0.4 registry installation were verified. UI evidence was reused only for unchanged components; no new general UI campaign is claimed. It is installed and registered independently, with its own migrations. The Dashboard alone adds no backend module, workflow or provider. Native Draft assets are present in Medusa 2.23.1; no restoration patch is required.
+Historical qualification covered Core **1.0.5** and Dashboard1.0.4 with matching archives. That evidence does not qualify the current1.0.6 candidate or a new Core composition. It is installed and registered independently, with its own migrations. The Dashboard alone adds no backend module, workflow or provider. Native Draft assets are present in Medusa 2.23.1; no restoration patch is required.
 
 ## Qualification
 
-Dashboard1.0.4 is published on npm. It was qualified with its exact archive and Medusa2.23.1. Changing native versions or an ejected tree requires the affected recipes to run again.
+Dashboard1.0.4 has historical registry/archive evidence. Candidate1.0.6 requires final archive reseal and matching native/Admin/browser receipts; its public registry availability is unverified. Changing native versions or an ejected tree requires the affected recipes to run again.
 
 Only the compositions recorded against the final archive are qualified. No general promise covers arbitrary third-party plugins, Medusa 2.22/2.23.0, future versions, other platforms or live payment providers.
 

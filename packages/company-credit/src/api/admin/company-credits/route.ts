@@ -3,8 +3,10 @@ import { normalizeCurrency, parseOpenAccountInput, parsePagination } from "../..
 import { openCompanyCreditAccountWorkflow } from "../../../workflows";
 import { creditService } from "../../../workflows/steps";
 import { actorId, withReserved } from "../../helpers";
+import { assertCompanyCreditAdminAccess } from "../../../lib/admin-policy";
 
 export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
+  await assertCompanyCreditAdminAccess(req, res, "read");
   const query = req.query as Record<string, unknown>;
   const { limit, offset } = parsePagination(query);
   const filters: Record<string, string> = {};
@@ -19,6 +21,7 @@ export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) 
 };
 
 export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
+  await assertCompanyCreditAdminAccess(req, res, "create");
   const input = parseOpenAccountInput(req.body);
   const { result } = await openCompanyCreditAccountWorkflow(req.scope).run({
     input: { ...input, created_by: actorId(req) },

@@ -1,3 +1,5 @@
+> Candidate1.0.6: use the [local candidate installation](../../installation.md). Version1.0.4 installation examples below are historical and do not assert availability or acceptance of1.0.6.
+
 # Dashboard overview
 
 Set up the optional Admin shell and choose the right menu for your store.

@@ -106,3 +106,14 @@ test('partial registration is a configuration error rather than an absent featur
  await assert.rejects(()=>addonCapabilities(fixture(['purchase_rules'],[])),/registrations disagree/)
  await assert.rejects(()=>addonCapabilities(fixture([],[{id:'p',feature:{key:'purchase-rules'}}])),/registrations disagree/)
 })
+
+test('Documents availability follows its generic module registration without a Core extension',async()=>{
+ const loaded=await addonCapabilities(fixture(['manta_documents'],[]))
+ assert.deepEqual(loaded.documents,{installed:true,read:true,canInitiate:true})
+ const absent=await addonCapabilities(fixture())
+ assert.deepEqual(absent.documents,{installed:false,read:false,canInitiate:false})
+ const broken=fixture(['manta_documents'],[])
+ const resolve=broken.resolve
+ broken.resolve=name=>{if(name==='manta_documents')throw new Error('Documents unavailable');return resolve(name)}
+ await assert.rejects(()=>addonCapabilities(broken),/Documents unavailable/)
+})

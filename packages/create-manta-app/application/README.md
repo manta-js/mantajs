@@ -86,3 +86,7 @@ Codex uses its native TOML editor, which can normalize formatting and comments; 
 The generated root `package.json` declares npm 11.21.3's native `allowScripts` policy for both Core and all-extensions compositions. It approves only the reviewed backend identities `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6` and `@medusajs/telemetry@2.23.1`. Run `npm ci` from this application root to apply that policy.
 
 Other versions and newly added dependencies require manual script review before adding an exact identity to `allowScripts`. Storefront dependencies remain subject to npm's native default policy unless explicitly reviewed; these four approvals do not qualify every storefront install hook. Keep this policy with the application and review it when updating its dependency lock.
+
+## Professional commerce examples
+
+See [Try professional commerce](DEMO_COMMERCE.md) for the synthetic Company prices, purchase rules, credit, Bank proof/receipt workflow and private document examples included with the full application.

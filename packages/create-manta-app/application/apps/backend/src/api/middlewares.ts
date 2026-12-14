@@ -3,6 +3,7 @@ import {
   defineMiddlewares,
   authenticate,
 } from "@medusajs/framework/http"
+import { applicationMiddlewareRoutes } from "../lib/application-middlewares"
 import { enforceCommercePolicy } from "./middlewares/commerce-policy"
 import { guardCartLineItemIntentRunner } from "./middlewares/cart-line-item-intents"
 
@@ -10,6 +11,7 @@ import { guardCartLineItemIntentRunner } from "./middlewares/cart-line-item-inte
 // the route narrows it to published products in the key's sales channels.
 export default defineMiddlewares({
   routes: [
+    ...applicationMiddlewareRoutes(),
     {
       matcher: /^\/admin\/workflows-executions\/[^/]+\/(?:run|steps\/(?:success|failure))\/?$/i,
       method: ["POST"],

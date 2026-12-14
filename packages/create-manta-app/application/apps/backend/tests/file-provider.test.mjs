@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
+import os from "node:os"
 import { fileURLToPath } from "node:url"
 import test from "node:test"
 import ts from "typescript"
@@ -16,7 +17,17 @@ test("local File provider defaults remain buildable without runtime URL variable
   assert.equal(module.resolve, "@medusajs/medusa/file")
   assert.equal(module.options.providers[0].resolve, "@medusajs/medusa/file-local")
   assert.equal(module.options.providers[0].id, "local")
-  assert.deepEqual(options({}), { upload_dir: "static", backend_url: "http://localhost:9000/static" })
+  assert.deepEqual(options({}), { upload_dir: "static", private_upload_dir:path.resolve(".medusa/private"), backend_url: "http://localhost:9000/static" })
+})
+test("private document files have a storage root outside the public directory", () => {
+  const value=options({})
+  assert.equal(value.private_upload_dir,path.resolve(".medusa/private"))
+  assert.notEqual(value.private_upload_dir,path.resolve(value.upload_dir))
+})
+test("private storage refuses the public directory and paths nested in it", () => {
+  for(const value of ["static","static/private"]){
+    assert.throws(()=>options({STARTER_PRIVATE_UPLOAD_DIR:value}),/private.*public|public.*private/i)
+  }
 })
 test("local uploads use each configured backend origin and preserve its actual port", () => {
   for (const origin of ["http://127.0.0.1:39101", "http://localhost:39102/", "https://shop.example.test"]) {
@@ -86,3 +97,57 @@ test("backend config preserves Cloud default and includes explicitly configured 
   const env={RESEND_API_KEY:"test-only",RESEND_FROM_EMAIL:"shop@example.test"}
   assert.deepEqual(config(company, env).modules.filter(m=>m.resolve==="@medusajs/medusa/notification"),emailProviderModules(env))
 })
+
+function withBuildFixture(run) {
+  const previous = process.cwd()
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "manta-private-storage-"))
+  const build = path.join(root, ".medusa/server")
+  fs.mkdirSync(build, { recursive: true })
+  try { return run({root,build}) }
+  finally { process.chdir(previous); fs.rmSync(root, {recursive:true,force:true}) }
+}
+test("private storage resolves to the same durable root in develop and production start", () => withBuildFixture(({root,build})=>{
+  process.chdir(root)
+  const develop=options({}).private_upload_dir
+  process.chdir(build)
+  const production=options({}).private_upload_dir
+  assert.equal(production,develop)
+  assert.equal(production,path.join(root,".medusa/private"))
+}))
+test("explicit relative private upload roots are anchored to the backend in both modes", () => withBuildFixture(({root,build})=>{
+  for(const configured of ["private/uploads","../external-private"]){
+    process.chdir(root)
+    const develop=options({STARTER_PRIVATE_UPLOAD_DIR:configured}).private_upload_dir
+    process.chdir(build)
+    const production=options({STARTER_PRIVATE_UPLOAD_DIR:configured}).private_upload_dir
+    assert.equal(production,develop)
+    assert.equal(production,path.resolve(root,configured))
+  }
+}))
+test("production private uploads survive cleaning the disposable build output", () => withBuildFixture(({root,build})=>{
+  process.chdir(build)
+  const privateRoot=options({}).private_upload_dir
+  fs.mkdirSync(privateRoot,{recursive:true})
+  const marker=path.join(privateRoot,"private-persisted-job.pdf")
+  fs.writeFileSync(marker,"private test artifact")
+  process.chdir(root)
+  fs.rmSync(build,{recursive:true,force:true})
+  assert.equal(fs.existsSync(marker),true,"persisted File storage must survive Medusa compiler's recursive build cleanup")
+}))
+test("private storage rejects the build output and all descendants in either launch mode", () => withBuildFixture(({root,build})=>{
+  for(const cwd of [root,build])for(const configured of [build,path.join(build,"private"),".medusa/server/private"]){
+    process.chdir(cwd)
+    assert.throws(()=>options({STARTER_PRIVATE_UPLOAD_DIR:configured}),/private.*build|build.*private/i)
+  }
+}))
+test("private storage rejects symlink aliases into the build or the public directory", () => withBuildFixture(({root,build})=>{
+  const publicDir=path.join(root,"static")
+  fs.mkdirSync(publicDir,{recursive:true})
+  fs.symlinkSync(build,path.join(root,"build-alias"),"dir")
+  fs.symlinkSync(publicDir,path.join(root,"public-alias"),"dir")
+  for(const cwd of [root,build]){
+    process.chdir(cwd)
+    for(const configured of ["build-alias/files","public-alias/files"])
+      assert.throws(()=>options({STARTER_PRIVATE_UPLOAD_DIR:configured}),/private.*(build|public)|(build|public).*private/i)
+  }
+}))

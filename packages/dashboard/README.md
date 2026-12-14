@@ -44,3 +44,5 @@ The helper composes the host Vite callback, selects the fork and deduplicates sh
 - `npx b2b-dashboard eject` copies the editable sources and notices into the consumer; it never overwrites an existing destination.
 
 Read [the reference](docs/index.md), [compatibility](docs/compatibility.md), [candidate release notes](docs/release.md) and [ejection/extension guide](docs/dashboard-guide.md). Preserve [LICENSE](LICENSE), [NOTICE](NOTICE.md) and provenance in redistributions.
+
+The candidate groups registered Company-specific settings under **B2B** while preserving native General settings and generic extension entries. Read [settings navigation](docs/settings-navigation.md); navigation grants no additional backend permissions.

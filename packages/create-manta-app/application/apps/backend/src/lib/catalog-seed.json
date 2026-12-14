@@ -1,51 +1,95 @@
 {
   "version": 1,
-  "brand": "manta\u00ae",
+  "brand": "manta®",
   "currency": "eur",
-  "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+  ],
   "editorial": "manta-editorial.webp",
   "products": [
     {
       "id": "essential-tee",
-      "name": "The essential tee",
-      "collection": "The essentials",
-      "category": "T shirts",
+      "name": "Pace Training Tee Black",
+      "collection": "Training essentials",
+      "category": "Training tops",
       "image": "manta-tee-black.webp",
       "color": "Black",
       "price": 39,
       "tradePrice": 26,
-      "badge": "Essential"
+      "badge": "Training",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "description": "Synthetic sports and training demonstration product. No real product or performance claim."
     },
     {
       "id": "studio-sweatshirt",
-      "name": "The studio sweatshirt",
-      "collection": "Studio 09",
-      "category": "Sweatshirts",
+      "name": "Momentum Training Sweatshirt",
+      "collection": "Training essentials",
+      "category": "Training sweatshirts",
       "image": "manta-sweatshirt.webp",
       "color": "Charcoal",
       "price": 89,
       "tradePrice": 58,
-      "badge": "New"
+      "badge": "Warm-up",
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "description": "Synthetic sports and training demonstration product. No real product or performance claim."
     },
     {
       "id": "white-tee",
-      "name": "The white tee",
-      "collection": "The essentials",
-      "category": "T shirts",
-      "image": "manta-tee-white.webp",
+      "name": "Skyline Runner White",
+      "collection": "Skyline collection",
+      "category": "Running shoes",
+      "image": "skyline-runner-white.webp",
       "color": "White",
       "price": 39,
-      "tradePrice": 26
+      "tradePrice": 26,
+      "sizes": [
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44"
+      ],
+      "description": "Synthetic sports demonstration product. White sneaker with navy details; no real product or performance claim."
     },
     {
       "id": "everyday-jogger",
-      "name": "The everyday jogger",
-      "collection": "The essentials",
-      "category": "Trousers",
+      "name": "Sprint Training Jogger",
+      "collection": "Training essentials",
+      "category": "Training trousers",
       "image": "manta-jogger.webp",
       "color": "Grey",
       "price": 74,
-      "tradePrice": 48
+      "tradePrice": 48,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "description": "Synthetic sports and training demonstration product. No real product or performance claim."
     }
-  ]
+  ],
+  "edition": "sports-demo-v1"
 }

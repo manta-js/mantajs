@@ -7,9 +7,9 @@
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/core/1.1.0-alpha.1/r5/docs/index.md",
   "canonicalDocsUrl": "https://docs.mantajs.com/releases/core/1.1.0-alpha.1/r5/docs/index.md",
-  "status": "alpha-candidate-not-published",
+  "status": "candidate-not-published",
   "distribution": "Sealed local candidate contents; npm and public documentation availability are verified separately.",
-  "qualificationStatus": "pending-alpha-distribution",
+  "qualificationStatus": "pending-integrated-release",
   "npmAvailability": "unverified",
   "files": {
     "AGENTS.md": "f4c4a9265c28f61e4c4c8331cbd99f779235a6f65bf0e55d0e72673fd36d80ba",

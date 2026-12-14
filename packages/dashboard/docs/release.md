@@ -9,3 +9,6 @@ Dashboard includes runtime changes to permitted B2B/B2C navigation, the grouping
 ## Candidate navigation changes
 
 Settings groups permitted Core and suite pages under B2B above Developer, leaving native General and unrelated extension settings in place. Commerce type and Company access remain Core pages; native Admin without the fork discovers them as extensions. Installed Approvals adds a permission-guarded B2B entry. The fork supplies navigation only; it creates no Company data model or approval policy.
+
+
+Candidate1.0.6 groups registered Company-specific extension settings under B2B, including Quotation, Sales Proposals, Purchase Rules and Company Credit. It preserves native General and generic Bank/Documents extension entries. The grouping changes navigation only; Core and each plugin keep their own authorization, settings and feature guards. Read [settings navigation](settings-navigation.md).

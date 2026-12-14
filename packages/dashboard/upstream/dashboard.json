@@ -8833,8 +8833,8 @@
     {
       "path": "lib/commerce-space/settings-navigation.ts",
       "upstream_sha256": null,
-      "manta_sha256": "e9c927308e04968dc51f86180c916155acfdb4bb4f29c24a034e00899db3f856",
-      "reason": "Dashboard 1.0.6 groups registered suite settings under B2B and includes only the installed Company Approvals menu route; native request segmentation remains explicit."
+      "manta_sha256": "dba5f926922bdbd3cd7ad7e308f6f448b9c45e5d43bf1862205e9199a0992b12",
+      "reason": "Groups all registered suite B2B settings while preserving native General and generic extension navigation; backend authorization remains unchanged."
     },
     {
       "path": "lib/commerce-space/space.ts",

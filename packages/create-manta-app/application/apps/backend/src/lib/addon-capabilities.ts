@@ -71,5 +71,10 @@ export async function addonCapabilities(
       canInitiate: bankBase.enabled && bank.available,
     };
   }
-  return { purchaseRules, companyCredit, bankTransfer };
+  // Documents is generic: report its actual module, without inventing a Core
+  // checkout extension or treating package presence as an active registration.
+  const documentsInstalled = scope.hasRegistration("manta_documents");
+  if (documentsInstalled) scope.resolve("manta_documents");
+  const documents = { installed: documentsInstalled, read: documentsInstalled, canInitiate: documentsInstalled };
+  return { purchaseRules, companyCredit, bankTransfer, documents };
 }

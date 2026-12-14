@@ -20,13 +20,13 @@ export default async function seedManta({ container }: ExecArgs) {
     }
     await createProductsWorkflow(container).run({input:{products:[{
       title:product.name,handle:product.id,status:ProductStatus.PUBLISHED,
-      description:'Manta® essentials. Considered materials, made for every day.',
+      description:product.description,
       shipping_profile_id:profiles[0].id,
       thumbnail:`${process.env.STARTER_BACKEND_URL}/static/manta/${product.image}`,
       images:[{url:`${process.env.STARTER_BACKEND_URL}/static/manta/${product.image}`}],
       metadata:{manta_seed:catalog.version,manta_catalog_id:product.id,trade_price:product.tradePrice,category:product.category,collection:product.collection,color:product.color},
-      options:[{title:'Size',values:catalog.sizes}],
-      variants:catalog.sizes.map(size=>({title:size,sku:`MANTA-${product.id.toUpperCase()}-${size}`,manage_inventory:false,options:{Size:size},prices:[{currency_code:'eur',amount:product.price}]})),
+      options:[{title:'Size',values:product.sizes}],
+      variants:product.sizes.map(size=>({title:size,sku:`MANTA-${product.id.toUpperCase()}-${size}`,manage_inventory:false,options:{Size:size},prices:[{currency_code:'eur',amount:product.price}]})),
       sales_channels:[{id:channels[0].id}]
     }]}})
   }
