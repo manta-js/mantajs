@@ -1,4 +1,4 @@
-name: Validate npm automation credential
+name: Inspect four npm trusted publishers (read only)
 on:
   workflow_dispatch:
 permissions:
@@ -10,17 +10,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {persist-credentials: false}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with: {node-version: '24.14.1', package-manager-cache: false}
-      - name: Check npm identity without publishing
+      - name: Pin native npm without project lifecycle
+        run: npm install --global npm@11.21.3 --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Test parsing, redaction and read-only commands without network
+        run: node --test release/tests/npm-trust-check.test.mjs
+      - name: Read four publisher configurations without publishing or modifying trust
         env:
-          NPM_TOKEN: ${{ secrets.NPM_ALPHA_BOOTSTRAP_TOKEN }}
-        run: |
-          set -eu
-          umask 077
-          auth_file="$RUNNER_TEMP/npm-auth-check.npmrc"
-          trap 'rm -f "$auth_file"' EXIT
-          test -n "$NPM_TOKEN"
-          printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$auth_file"
-          npm whoami --registry=https://registry.npmjs.org/ --userconfig="$auth_file" --fetch-retries=0 --fetch-timeout=20000
-          node -e 'const c=require("node:crypto"); console.log("credentialMarkerSha256="+c.createHash("sha256").update(process.env.NPM_TOKEN.trim().slice(0,8)+"..."+process.env.NPM_TOKEN.trim().slice(-4)).digest("hex"))'
+          NPM_ALPHA_BOOTSTRAP_TOKEN: ${{ secrets.NPM_ALPHA_BOOTSTRAP_TOKEN }}
+        run: node release/check-npm-trust.mjs
