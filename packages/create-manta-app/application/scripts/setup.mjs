@@ -1,11 +1,33 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, chmodSync, lstatSync, renameSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+function invitationOrigin(value) {
+  let url;
+  try { if (typeof value !== 'string' || /[\s\0]/.test(value)) throw new Error(); url = new URL(value); } catch { throw new Error('Invalid backend invitation origin'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('Invalid backend invitation origin');
+  return url;
+}
+function validInvitation(value, origin) {
+  try {
+    if (/[\s\0]/.test(value.trim())) return false;
+    const url = new URL(value.trim());
+    const token = url.searchParams.get('token');
+    return url.origin === origin.origin && !url.username && !url.password && url.pathname === '/app/invite' && !url.hash &&
+      [...url.searchParams.keys()].length === 1 && typeof token === 'string' && /^[A-Za-z0-9._~-]+$/.test(token);
+  } catch { return false; }
+}
+function writePrivate(file, content) {
+  const temporary = `${file}.${randomBytes(8).toString('hex')}.tmp`;
+  try {
+    writeFileSync(temporary, content, {mode:0o600, flag:'wx'});
+    renameSync(temporary, file);
+  } finally { if (existsSync(temporary)) unlinkSync(temporary); }
+}
 export function setupPlan(project) {
   if (!['mixed', 'b2b'].includes(project.mode)) throw new Error('Choose b2b or mixed in manta.project.json');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(project.adminEmail || '')) throw new Error('Set a valid adminEmail in manta.project.json');
@@ -14,7 +36,7 @@ export function setupPlan(project) {
     ['exec', './src/scripts/bootstrap-demo.ts'],
     ['exec', './src/scripts/seed-manta.ts'],
     ['exec', './src/scripts/seed-starter-demo.ts'],
-    ['user', '--email', project.adminEmail, '--invite'],
+    ['exec', './src/scripts/reconcile-admin-access.ts'],
   ];
 }
 export function writeStorefrontEnv(project, manifest, { file, env = process.env } = {}) {
@@ -51,29 +73,71 @@ export function setup({ run = execFileSync, rootDir = root, environment = proces
   const env = {...baseEnv, STARTER_DEMO_SEED:'1', MANTA_PROFILE:project.mode,
     COMMERCE_MODE: project.mode === 'b2b' ? 'b2b_only' : 'mixed',
     STARTER_BACKEND_URL:baseEnv.STARTER_BACKEND_URL || 'http://localhost:9000'};
+  const origin = invitationOrigin(env.STARTER_BACKEND_URL);
   for (const args of plan) {
     // Use the workspace-local CLI; npm exec could download a missing binary.
     const binary = path.join(rootDir, 'node_modules', '.bin', process.platform === 'win32' ? 'medusa.cmd' : 'medusa');
     const local = path.join(backend, 'node_modules', '.bin', process.platform === 'win32' ? 'medusa.cmd' : 'medusa');
-    if (args[0] === 'user') {
-      if (existsSync(path.join(backend, '.starter/admin-invitation.txt'))) continue;
-      const output = run(existsSync(local) ? local : binary, args, {cwd:backend, env, stdio:['ignore', 'pipe', 'pipe']});
-      mkdirSync(path.join(backend, '.starter'), {recursive:true, mode:0o700});
-      const token = String(output).match(/Invite token:\s*(\S+)/)?.[1];
-      if (!token) throw new Error('The native CLI did not return an invitation token');
-      const invite = new URL('/app/invite', env.STARTER_BACKEND_URL);
-      if (!['http:', 'https:'].includes(invite.protocol) || invite.username || invite.password) throw new Error('Invalid backend invitation origin');
-      invite.searchParams.set('token', token);
-      writeFileSync(path.join(backend, '.starter/admin-invitation.txt'), `${invite}\n`, {mode:0o600});
-    } else run(existsSync(local) ? local : binary, args, {cwd:backend, env, stdio:'inherit'});
+    if (args[1]?.endsWith('/reconcile-admin-access.ts')) {
+      const directory = path.join(backend, '.starter');
+      mkdirSync(directory, {recursive:true, mode:0o700});
+      if (!lstatSync(directory).isDirectory() || lstatSync(directory).isSymbolicLink()) throw new Error('Unsafe Admin invitation directory');
+      chmodSync(directory, 0o700);
+      const file = path.join(directory, 'admin-invitation.txt');
+      let previousUrl = null;
+      if (existsSync(file)) {
+        if (!lstatSync(file).isFile() || lstatSync(file).isSymbolicLink()) throw new Error('Unsafe Admin invitation file');
+        chmodSync(file, 0o600);
+        const candidate = readFileSync(file, 'utf8');
+        if (validInvitation(candidate, origin)) previousUrl = candidate.trim();
+      }
+      const requestId = randomBytes(32).toString('hex');
+      const input = path.join(directory, 'admin-access-request.json');
+      const resultFile = path.join(directory, 'admin-access.json');
+      for (const artifact of [input, resultFile]) {
+        if (existsSync(artifact) && (!lstatSync(artifact).isFile() || lstatSync(artifact).isSymbolicLink())) throw new Error('Unsafe Admin access file');
+        if (existsSync(artifact)) chmodSync(artifact, 0o600);
+      }
+      writePrivate(input, JSON.stringify({version:1,requestId,email:project.adminEmail,backendOrigin:origin.origin,previousUrl}));
+      try {
+        run(existsSync(local) ? local : binary, args, {cwd:backend, env:{...env,MANTA_ADMIN_ACCESS_INPUT:input}, stdio:['ignore', 'pipe', 'pipe']});
+        const result = JSON.parse(readFileSync(resultFile, 'utf8'));
+        let valid = false;
+        if (result.kind === 'invite') valid = typeof result.url === 'string' && validInvitation(result.url, origin);
+        if (result.kind === 'login') valid = result.url === new URL('/app/login', origin).href;
+        if (result.version !== 1 || result.requestId !== requestId || result.email !== project.adminEmail || !valid) throw new Error('Invalid native Admin access result');
+        chmodSync(resultFile, 0o600);
+        if (result.kind === 'invite') {
+          if (previousUrl === result.url) chmodSync(file, 0o600);
+          else writePrivate(file, `${result.url}\n`);
+        } else if (existsSync(file)) unlinkSync(file);
+      } finally { if (existsSync(input)) unlinkSync(input); }
+    } else run(existsSync(local) ? local : binary, args, {cwd:backend, env, stdio:['ignore', 'pipe', 'pipe']});
   }
   if (project.storefront !== false && existsSync(path.join(rootDir, 'apps/storefront'))) {
   const manifest = JSON.parse(readFileSync(path.join(backend, '.starter/demo-manifest.json'), 'utf8'));
   const created = writeStorefrontEnv(project, manifest, {file:path.join(rootDir, 'apps/storefront/.env.local'), env});
   console.log(created ? 'Storefront configured from the real Medusa seed.' : 'Existing apps/storefront/.env.local preserved; compare it with apps/backend/.starter/demo-manifest.json.');
   }
-  console.log('Setup complete. Run npm run dev. Read apps/backend/.starter/admin-invitation.txt for the native Admin invitation.');
+  console.log('Setup complete. Run npm run dev. Merchant access: apps/backend/.starter/admin-access.json.');
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { setup(); } catch { console.error('Manta setup failed. Project and database preserved. Check configuration and rerun npm run setup.'); process.exitCode = 1; }
+  try { setup(); } catch (error) {
+    let diagnostic = '';
+    try {
+      const parent = path.join(root, '.starter');
+      mkdirSync(parent, {recursive:true, mode:0o700});
+      if (!lstatSync(parent).isDirectory() || lstatSync(parent).isSymbolicLink()) throw new Error('Unsafe diagnostic directory');
+      chmodSync(parent, 0o700);
+      const directory = path.join(parent, 'cli-logs');
+      mkdirSync(directory, {recursive:true, mode:0o700});
+      if (!lstatSync(directory).isDirectory() || lstatSync(directory).isSymbolicLink()) throw new Error('Unsafe diagnostic directory');
+      chmodSync(directory, 0o700);
+      const file = path.join(directory, `setup-${Date.now()}-${randomBytes(8).toString('hex')}.log`);
+      writeFileSync(file, [error?.stack || String(error), error?.stdout?.toString() || '', error?.stderr?.toString() || ''].join('\n'), {mode:0o600, flag:'wx'});
+      diagnostic = ` Private diagnostic: ${file}`;
+    } catch { /* A diagnostic write failure must not expose the original cause. */ }
+    console.error(`Manta setup failed. Project and database preserved. Check configuration and rerun npm run setup.${diagnostic}`);
+    process.exitCode = 1;
+  }
 }
