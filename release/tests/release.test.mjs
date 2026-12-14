@@ -180,3 +180,10 @@ test('alpha publishes only to alpha and an absent alpha tag permits its first ad
 test('mixed suite versions including external Bank cannot form a coordinated publication plan',()=>{
  const f=fixture();f.plan.external[0].version='1.1.0-alpha.1';assert.throws(()=>validatePlan(f.plan,f.attestation,f.context),/coordinated version/);
 });
+
+test('alpha dependency and peer pins reject caret ranges and the incompatible old stable Core',()=>{
+ const core={name:'@mantajs/core',version:'1.1.0-alpha.1'},addon={name:'@mantajs/quotation',version:'1.1.0-alpha.1',dependencies:{'@mantajs/core':'1.1.0-alpha.1'},peerDependencies:{'@mantajs/core':'1.1.0-alpha.1'}};
+ assert.equal(verifySuiteRelationships([core,addon],[]).edges,2);
+ for(const kind of ['dependencies','peerDependencies'])assert.throws(()=>verifySuiteRelationships([core,{...addon,[kind]:{'@mantajs/core':'^1.1.0-alpha.1'}}],[]),/pinned exactly/);
+ assert.throws(()=>verifySuiteRelationships([{...core,version:'1.1.0'},addon],[]),/violates archived requirement/);
+});
