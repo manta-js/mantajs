@@ -1,32 +1,46 @@
 import {createInterface} from 'node:readline/promises';
 import {Writable} from 'node:stream';
+import {select} from './select.mjs';
 export async function withPrompts(callback) {
-  let muted=false;
-  const output=new Writable({write(chunk,encoding,done){if(!muted)process.stdout.write(chunk,encoding);done();}});
-  const rl=createInterface({input:process.stdin,output,terminal:true,historySize:0});
   const question=async(label,{private:secret=false}={})=>{
-    if(!secret)return (await rl.question(label)).trim();
-    process.stdout.write(label);muted=true;
-    try{return await rl.question('');}finally{muted=false;process.stdout.write('\n');}
+    let muted=false;
+    const output=new Writable({write(chunk,encoding,done){if(!muted)process.stdout.write(chunk,encoding);done();}});
+    const rl=createInterface({input:process.stdin,output,terminal:true,historySize:0});
+    const controller=new AbortController();
+    rl.once('SIGINT',()=>controller.abort());
+    try{
+      if(secret){process.stdout.write(label);muted=true;}
+      const answer=await rl.question(secret?'':label,{signal:controller.signal});
+      return secret?answer:answer.trim();
+    }catch(error){if(error.name==='AbortError')throw new Error('Setup cancelled.');throw error;}
+    finally{muted=false;if(secret)process.stdout.write('\n');rl.close();}
   };
-  try{return await callback(question);}finally{rl.close();}
+  question.select=select;
+  return callback(question);
 }
 export async function collect(options,supplied) {
   return withPrompts(async ask=>{
     if(!options.name)options.name=await ask('What is your Manta project named? ');
-    if(!supplied.mode) {
-      const answer=await ask('Commerce: 1) B2B only  2) B2B + B2C [1]: ');
-      options.mode=answer==='2'?'mixed':answer==='1'||!answer?'b2b':answer;
+    if(!supplied.mode)options.mode=await ask.select('Commerce mode',[
+      {value:'b2b',label:'B2B only'},
+      {value:'mixed',label:'B2B + B2C'},
+    ],options.mode);
+    if(!supplied['no-storefront']&&!supplied.starter){
+      const choices=[
+        ...(!supplied.storefront?[{value:'none',label:'No storefront — backend and Admin only'}]:[]),
+        {value:'manta',label:'Manta — Fashion storefront'},
+        {value:'forge',label:'Forge — Industrial storefront'},
+      ];
+      const choice=await ask.select('Storefront',choices,options.storefront?options.starter:'none');
+      options.storefront=choice!=='none';options.starter=choice==='none'?'manta':choice;
     }
-    if(!supplied.storefront&&!supplied['no-storefront']) {
-      const answer=(await ask('Install a storefront? [Y/n]: ')).toLowerCase();
-      if(!['','y','yes','n','no'].includes(answer))throw new Error('Answer yes or no for the storefront.');
-      options.storefront=!['n','no'].includes(answer);
-    }
-    if(options.storefront&&!supplied.starter)options.starter=(await ask('Storefront: manta / forge [manta]: '))||'manta';
-    if(!supplied.composition)options.composition=(await ask('Commerce extensions: all / core [all]: '))||'all';
+    // The full suite is the normal composition. --composition core remains an advanced option.
     if(!supplied['admin-email'])options.adminEmail=(await ask('Merchant account email [admin@example.test]: '))||options.adminEmail;
-    if(!supplied.database)options.database=(await ask(`PostgreSQL: local / external / docker [${options.database}]: `))||options.database;
+    if(!supplied.database)options.database=await ask.select('PostgreSQL',[
+      {value:'local',label:'Local PostgreSQL'},
+      {value:'external',label:'External PostgreSQL — connection URL'},
+      {value:'docker',label:'Docker — PostgreSQL and Redis'},
+    ],options.database);
     if(options.database==='external' && !options.databaseUrl && options.install && !options.skipDb)options.databaseUrl=await ask('PostgreSQL connection URL (hidden): ',{private:true});
     return options;
   });

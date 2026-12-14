@@ -16,9 +16,11 @@ The interactive creator asks:
 
 1. Your project name.
 2. B2B only, or B2B + B2C.
-3. Whether to install the Manta storefront.
+3. No storefront, Manta (fashion), or Forge (industrial).
 4. Merchant account email.
 5. PostgreSQL: local, external, or Docker.
+
+Use the arrow keys to select one option and Enter to confirm. The full suite is selected automatically; individual composition flags are for advanced use.
 
 Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals and Sales Representative are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
 
