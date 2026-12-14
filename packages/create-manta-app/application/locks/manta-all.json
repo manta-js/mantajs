@@ -1,11 +1,11 @@
 {
-  "name": "alpha-manta-all-frontend",
+  "name": "beta-manta-all-frontend",
   "version": "0.1.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
-      "name": "alpha-manta-all-frontend",
+      "name": "beta-manta-all-frontend",
       "version": "0.1.0",
       "workspaces": [
         "apps/backend",
@@ -20,17 +20,17 @@
       "version": "0.0.1",
       "license": "MIT",
       "dependencies": {
-        "@mantajs/approvals": "file:../../vendor/mantajs-approvals-1.1.0-alpha.2.tgz",
-        "@mantajs/bank-transfer": "file:../../vendor/mantajs-bank-transfer-1.1.0-alpha.2.tgz",
-        "@mantajs/company-credit": "file:../../vendor/mantajs-company-credit-1.1.0-alpha.2.tgz",
-        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-alpha.2.tgz",
-        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-alpha.2.tgz",
-        "@mantajs/documents": "file:../../vendor/mantajs-documents-1.1.0-alpha.2.tgz",
-        "@mantajs/lists": "file:../../vendor/mantajs-lists-1.1.0-alpha.2.tgz",
-        "@mantajs/purchase-rules": "file:../../vendor/mantajs-purchase-rules-1.1.0-alpha.2.tgz",
-        "@mantajs/quotation": "file:../../vendor/mantajs-quotation-1.1.0-alpha.2.tgz",
-        "@mantajs/sales-proposals": "file:../../vendor/mantajs-sales-proposals-1.1.0-alpha.2.tgz",
-        "@mantajs/sales-representative": "file:../../vendor/mantajs-sales-representative-1.1.0-alpha.2.tgz",
+        "@mantajs/approvals": "file:../../vendor/mantajs-approvals-1.1.0-beta.1.tgz",
+        "@mantajs/bank-transfer": "file:../../vendor/mantajs-bank-transfer-1.1.0-beta.1.tgz",
+        "@mantajs/company-credit": "file:../../vendor/mantajs-company-credit-1.1.0-beta.1.tgz",
+        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-beta.1.tgz",
+        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-beta.1.tgz",
+        "@mantajs/documents": "file:../../vendor/mantajs-documents-1.1.0-beta.1.tgz",
+        "@mantajs/lists": "file:../../vendor/mantajs-lists-1.1.0-beta.1.tgz",
+        "@mantajs/purchase-rules": "file:../../vendor/mantajs-purchase-rules-1.1.0-beta.1.tgz",
+        "@mantajs/quotation": "file:../../vendor/mantajs-quotation-1.1.0-beta.1.tgz",
+        "@mantajs/sales-proposals": "file:../../vendor/mantajs-sales-proposals-1.1.0-beta.1.tgz",
+        "@mantajs/sales-representative": "file:../../vendor/mantajs-sales-representative-1.1.0-beta.1.tgz",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/admin-shared": "2.23.1",
         "@medusajs/caching": "2.23.1",
@@ -69,9 +69,9 @@
       }
     },
     "apps/backend/node_modules/@mantajs/approvals": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-approvals-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-VWUQWfr27COVUbVonB+s3SSIFTSIEq8aDFRXhBH8kLnzk/UNMiU/MFTldkAJPQ82KoTrk2QIK/1zdXykzYKsGQ==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-approvals-1.1.0-beta.1.tgz",
+      "integrity": "sha512-ZFgSPCA4WGDSgll01TXP6eBEf/hgKuh9RtzZB31I1QhYj9j/evQkWtK5Fbiyaj9oVWzWKVYwk6jV3N+ITQEWyA==",
       "license": "MIT",
       "dependencies": {
         "react-hook-form": "7.92.0"
@@ -80,7 +80,7 @@
         "node": ">=22.22.0"
       },
       "peerDependencies": {
-        "@mantajs/core": "1.1.0-alpha.2",
+        "@mantajs/core": "1.1.0-beta.1",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/dashboard": "2.23.1",
         "@medusajs/framework": "2.23.1",
@@ -96,9 +96,9 @@
       }
     },
     "apps/backend/node_modules/@mantajs/lists": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-lists-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-jGNjxubIxH9VCxQtrxTCBo2VaomcK9mUBosLqIxuwvlAS9szd+2fdakjOKKdo+tbYf3Plgkvx2zyXP3hwY1r5g==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-lists-1.1.0-beta.1.tgz",
+      "integrity": "sha512-BZzd/aVZ0O0kLB5yzEnVukASIAULUJaGHGmSLrgHQIC8Qd6qs9zbRqF0OspXwAwNoM/w88VfwLq8AHmHoz7Zew==",
       "license": "MIT",
       "dependencies": {
         "react-hook-form": "7.92.0"
@@ -107,7 +107,7 @@
         "node": ">=22.22.0"
       },
       "peerDependencies": {
-        "@mantajs/core": "1.1.0-alpha.2",
+        "@mantajs/core": "1.1.0-beta.1",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/dashboard": "2.23.1",
         "@medusajs/framework": "2.23.1",
@@ -6231,9 +6231,9 @@
       }
     },
     "node_modules/@mantajs/bank-transfer": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-bank-transfer-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-9CnjoWPlJPD+DWDXfaiBcMyoALZll1UCOQR6mRl8Txh82P725Joc1alNDKSvWSEbeR+BQEOqKpcpKsGks0MK2w==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-bank-transfer-1.1.0-beta.1.tgz",
+      "integrity": "sha512-hmDPkghlKw4eDA2OxAIpx8GjAveIp52EfCbX2JO67KnBbzIkbb3aUm8AMgVKhw5bkBKJ3qvxtDClyeE0y8Lwag==",
       "license": "MIT",
       "engines": {
         "node": ">=22.22.0"
@@ -6250,15 +6250,15 @@
       }
     },
     "node_modules/@mantajs/company-credit": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-company-credit-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-rM1Bk4DwHcePb88F2qtYN3FBLI9gGDAW8PKB42tW49v97aXads59F9ctQ373UJThiHllagaQ2ZfGmDPBEjyb6A==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-company-credit-1.1.0-beta.1.tgz",
+      "integrity": "sha512-v3RvFBn+Y14fCrXfA/nI0Q/Csyy3G9o+kgrhvrV5bA1ICefLr2VtYY7QKx7S1o/za0XLAmrx5CGgZu6e+VmJtQ==",
       "license": "MIT",
       "engines": {
         "node": ">=22.22.0"
       },
       "peerDependencies": {
-        "@mantajs/core": "1.1.0-alpha.2",
+        "@mantajs/core": "1.1.0-beta.1",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/dashboard": "2.23.1",
         "@medusajs/framework": "2.23.1",
@@ -6272,9 +6272,9 @@
       }
     },
     "node_modules/@mantajs/core": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-core-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-ucGFpIyZUC6/hUjrLqQGD/bXhmKHOTGPaFZe8cBxN/0vyDTbyKFypxU+59HwRBAfZX0eWF/W10dOtLfcZu68Hw==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-core-1.1.0-beta.1.tgz",
+      "integrity": "sha512-l9Yuq7pWOUGf8dFL/yqhf4QJijIQGFXyCNPEYAVP6uHNWRw+7dd7KIQQv7qQqJK5iKiWgfmJZElyVnnF+obOdA==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -6359,9 +6359,9 @@
       }
     },
     "node_modules/@mantajs/dashboard": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-dashboard-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-A8E2qX5qadK9bR2sifNIrLhUAOul8Z9uI8iV1UUb9F918H+7wVxrzdxwCW0DNI5l7HHbrKKUerAOvaJZaVMtGQ==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.1.tgz",
+      "integrity": "sha512-ECQiJbRYspvgC/bKtcp0ZkuaHUVdQ8KsdYDsBOWsYLN3HlSYCnELcJ0eXODemRJNaRDP2QyFAk+BB2maIhcKog==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -6450,9 +6450,9 @@
       }
     },
     "node_modules/@mantajs/documents": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-documents-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-m42/X4jvBAql21y21FDtzj1tA7uPe5Qhe3OqvF3PJd7NanSOv59U6YIrDOt+coJ6Lx3OE+jrjyKwdd/kzP4lDw==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-documents-1.1.0-beta.1.tgz",
+      "integrity": "sha512-DchwcLZFN7zFV6btWTggTnxWrKPN+GxB8I3FVSijFC/TFK7HrPYIBKtb53gAumPeav+7WRP80quwxzjZPmka4w==",
       "bundleDependencies": [
         "exceljs"
       ],
@@ -7320,9 +7320,9 @@
       }
     },
     "node_modules/@mantajs/purchase-rules": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-purchase-rules-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-emXYBBXDrNaM1mRlQjMcyulNW3YaOVpSmyYLFRnXN/PLDNepcBTBhSJ5bb4+aOgMdji7FSqGQPD+jEkhi5CiAQ==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-purchase-rules-1.1.0-beta.1.tgz",
+      "integrity": "sha512-X09mAxG8gqUwFw2sxHH9QTZ6ouVv2v5A8p/ELUj5uhFQtAlBie8YeQj6GNcepI/pNO3HSqMshkXo8nEowfcrYQ==",
       "license": "MIT",
       "dependencies": {
         "bignumber.js": "^11.1.5"
@@ -7331,7 +7331,7 @@
         "node": ">=22.22.0"
       },
       "peerDependencies": {
-        "@mantajs/core": "1.1.0-alpha.2",
+        "@mantajs/core": "1.1.0-beta.1",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/framework": "2.23.1",
         "@medusajs/icons": "2.23.1",
@@ -7343,19 +7343,19 @@
       }
     },
     "node_modules/@mantajs/quotation": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-quotation-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-0gjh3bVMLRSxtlc2W6LnhiO2VyQ8zlfauaECMxKzUIMWymZvF15QiSJz5rtcFEeIHVbSsF82xOdFA2AwFVeuFw==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-quotation-1.1.0-beta.1.tgz",
+      "integrity": "sha512-yMAfILe4PajA4r1uwl3mGQm2WpvqZzYFDqKjq13CREHxwALV5yACDSvTLwU9VdLuXY0gRZRY/RUwBfTQFOmdQQ==",
       "license": "MIT",
       "dependencies": {
-        "@mantajs/core": "1.1.0-alpha.2",
+        "@mantajs/core": "1.1.0-beta.1",
         "@tanstack/react-query": "5.107.1"
       },
       "engines": {
         "node": ">=22.22.0"
       },
       "peerDependencies": {
-        "@mantajs/core": "1.1.0-alpha.2",
+        "@mantajs/core": "1.1.0-beta.1",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/dashboard": "2.23.1",
         "@medusajs/framework": "2.23.1",
@@ -7369,19 +7369,19 @@
       }
     },
     "node_modules/@mantajs/sales-proposals": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-sales-proposals-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-U9OrUYgRd0TYEu5xNlTFSNpdX6V98TB6hHX60kg2+4i8gW7ep8JACSiq1Zp3styZpvN7EH2JjRYg6tmDWjHWRQ==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-sales-proposals-1.1.0-beta.1.tgz",
+      "integrity": "sha512-tWNgyAztr/cYAnavcxMx4rNkFqDXlSNF+vTb6luzcMeNxWSYDM9emD/zURH144r1aykILfUurcxiRDf/JH1Eeg==",
       "license": "MIT",
       "dependencies": {
-        "@mantajs/core": "1.1.0-alpha.2",
+        "@mantajs/core": "1.1.0-beta.1",
         "@tanstack/react-query": "5.107.1"
       },
       "engines": {
         "node": ">=22.22.0"
       },
       "peerDependencies": {
-        "@mantajs/core": "1.1.0-alpha.2",
+        "@mantajs/core": "1.1.0-beta.1",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/dashboard": "2.23.1",
         "@medusajs/framework": "2.23.1",
@@ -7395,15 +7395,15 @@
       }
     },
     "node_modules/@mantajs/sales-representative": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-sales-representative-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-GDTOMG6cHBs0zAD9J+eu492i4oE8qGQPbESdqpAuzvvnjWct5TXtIoFtpRuT88JdH8GT9ZEJmTMaXy674g68sg==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-sales-representative-1.1.0-beta.1.tgz",
+      "integrity": "sha512-1bGqxjIz0bSkeAVcibXKLFud3UxaKuzH3+pH9pUkL0mt54/RJ8Dmx3jAOgv5Mf6lYa/CpbDEO/XoWUKR7XFCUQ==",
       "license": "MIT",
       "engines": {
         "node": ">=22.22.0"
       },
       "peerDependencies": {
-        "@mantajs/core": "1.1.0-alpha.2",
+        "@mantajs/core": "1.1.0-beta.1",
         "@medusajs/framework": "2.23.1",
         "@medusajs/medusa": "2.23.1"
       }
