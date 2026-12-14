@@ -1,9 +1,11 @@
-// Only the three exact adjacent pairs reproduced in Medusa 2.23.1 output.
+// Only the five exact adjacent pairs reproduced in Medusa 2.23.1 output.
 // Unknown shapes remain for the strict declaration gate to diagnose.
 const knownLines = [
   ["translation_settings", "    translation_settings: TranslationSettings"],
   ["b2b_quote_settings", "    b2b_quote_settings: B2bQuoteSettings"],
   ["purchase_rules_settings", "    purchase_rules_settings: PurchaseRulesSettings"],
+  ["lists_settings", "    lists_settings: ListsSettings"],
+  ["approval_settings", "    approval_settings: ApprovalSettings"],
 ]
 
 function normalizeQueryDeclarations(text, medusaVersion) {
