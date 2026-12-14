@@ -35,10 +35,9 @@ const loadNativeDraft:DraftApprovalPlacementResolver=async(input,context)=>{
  const [approved]=await approvalService(context.container).listApprovals({company_id:actor.company_id,buyer_id:actor.buyer_id,resource_type:"draft_order",resource_id:order.id,status:"approved",consumed_order_id:null},{take:1});
  return {cart_id:null,resource_reference:{type:"draft_order",id:order.id},resource_revision:view.revision,proposition_id:view.proposition_id,acceptance_id:view.acceptance_id,currency_code:order.currency_code,amount:total,snapshot,...(approved?{approval_id:approved.id}:{})};
 };
-export const nativeDraftApprovalPlacementResolver:DraftApprovalPlacementResolver=async(input,context)=>{
- const {withPropositionLease}=await import("@mantajs/core/negotiation");
- return withPropositionLease(context.container,input.proposition_id,()=>loadNativeDraft(input,context));
-};
+// This resolver only reads authority/snapshot hints. The caller that reserves or
+// mutates owns the outer proposition lease and revalidates the candidate there.
+export const nativeDraftApprovalPlacementResolver:DraftApprovalPlacementResolver=loadNativeDraft;
 export const resolveDraftApprovalPlacement:DraftApprovalPlacementResolver=(input,context)=>{
  const resolver=context.container.hasRegistration("approvalDraftPlacementResolver")?context.container.resolve<DraftApprovalPlacementResolver>("approvalDraftPlacementResolver"):nativeDraftApprovalPlacementResolver;
  return resolver(input,context);

@@ -1,4 +1,4 @@
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { requireCompany } from "../../lib/context";
 import { companyRole } from "../../lib/company-roles";
@@ -6,7 +6,6 @@ import { b2b, getProposition, orderFields, service } from "./context";
 import { assertQuoteOpen } from "./quote-policy";
 import { assertNoPendingNativeEdit } from "./pending-edit";
 import { assertPropositionTransferComplete } from "./cart-transfer";
-import { withPropositionLease } from "./lease";
 import { commercialSignature, conflict } from "./policy";
 import { negotiatedDraftSnapshot, draftSnapshotHash } from "./draft-snapshot";
 export const negotiatedDraftRawFields = ["raw_total", "raw_credit_line_total", "items.raw_unit_price", "items.raw_quantity", "items.raw_total", "items.adjustments.raw_amount", "shipping_methods.raw_amount", "shipping_methods.adjustments.raw_amount"];
@@ -20,10 +19,15 @@ export async function negotiationBuyer(scope: MedusaContainer, companyId: string
  if (!buyer || buyer.company_id !== companyId || buyer.customer_id !== customerId || !buyer.active) conflict("Active Company Buyer required");
  return { ...buyer, role: companyRole(buyer.role) };
 }
-export async function readDraftOffer(scope: MedusaContainer, companyId: string, customerId: string, propositionId: string) {
+export async function readDraftOffer(scope: MedusaContainer, companyId: string, customerId: string, propositionId: string, { advisory = false }: { advisory?: boolean } = {}) {
  const p = await getProposition(scope, companyId, propositionId, customerId, true); const buyer = await negotiationBuyer(scope, companyId, customerId);
  assertQuoteOpen(p); if (p.status !== "published") conflict("Only the current published offer can be accepted or placed");
- await assertPropositionTransferComplete(scope, p); await assertNoPendingNativeEdit(scope, p);
+ await assertPropositionTransferComplete(scope, p);
+ if (advisory) {
+  // A display read does not own exclusion; placement repeats this check under its lease.
+  const changes = await scope.resolve<any>(Modules.ORDER).listOrderChanges({ order_id: p.draft_order_id, status: ["pending", "requested"] });
+  if (changes.length) throw new MedusaError(MedusaError.Types.CONFLICT, "Finish or cancel the native draft editing before accepting this offer", "draft_edit_pending");
+ } else await assertNoPendingNativeEdit(scope, p);
  const native = await nativeNegotiatedDraft(scope, p.draft_order_id);
  const [binding] = await b2b(scope).listOrderContexts({ order_id: p.draft_order_id, company_id: companyId }, { take: 1 });
  if (!binding || binding.order_id !== p.draft_order_id || binding.company_id !== companyId || native.is_draft_order !== true) conflict("The actual native Company Draft is required");
@@ -34,15 +38,13 @@ export async function readDraftOffer(scope: MedusaContainer, companyId: string, 
  if (!p.published_snapshot || (accepted ? accepted.snapshot_hash !== draftSnapshotHash(snapshot) : commercialSignature(native) !== commercialSignature(p.published_snapshot))) conflict("Native Draft changed after publication or acceptance; ask for a new offer revision");
  return { p, buyer, order: native, snapshot, snapshot_hash: draftSnapshotHash(snapshot) };
 }
-/** Readonly adapter for a real Draft; acquires the same reentrant proposition
- * lease as submission/placement before any plugin takes its budget lock. */
+/** Advisory committed-state view of a real Draft. It neither reserves authority nor
+ * excludes financial mutations; submission/placement revalidates under its own lease. */
 export async function readNegotiatedDraftPurchase(scope: MedusaContainer, input: { company_id: string; customer_id: string; draft_order_id: string }) {
  const [found] = await service(scope).listPropositions({ draft_order_id: input.draft_order_id, company_id: input.company_id }, { take: 1 });
  if (!found) conflict("Negotiated Company Draft not found");
- return withPropositionLease(scope, found.id, async () => {
-  const checked = await readDraftOffer(scope, input.company_id, input.customer_id, found.id);
-  const [acceptance] = await service(scope).listPropositionAcceptances({ proposition_id: found.id, company_id: input.company_id, revision: checked.p.revision }, { take: 1 });
-  if (!acceptance || acceptance.draft_order_id !== checked.order.id || acceptance.snapshot_hash !== checked.snapshot_hash) conflict("A current immutable commercial acceptance is required before Draft placement");
-  return { order: checked.order, proposition_id: checked.p.id, revision: checked.p.revision, acceptance_id: acceptance.id };
- });
+ const checked = await readDraftOffer(scope, input.company_id, input.customer_id, found.id, { advisory: true });
+ const [acceptance] = await service(scope).listPropositionAcceptances({ proposition_id: found.id, company_id: input.company_id, revision: checked.p.revision }, { take: 1 });
+ if (!acceptance || acceptance.draft_order_id !== checked.order.id || acceptance.snapshot_hash !== checked.snapshot_hash) conflict("A current immutable commercial acceptance is required before Draft placement");
+ return { order: checked.order, proposition_id: checked.p.id, revision: checked.p.revision, acceptance_id: acceptance.id };
 }
