@@ -141,3 +141,23 @@ test("B2B Bank path exemptions remain exact and leave ownership to Bank controll
  for(const [method,path]of [["GET","/store/payment-providers"],["GET","/store/bank-transfer-settings"],["GET","/store/bank-transfers/carts/cart_a"],["GET","/store/bank-transfers/orders/order_a"],["POST","/store/bank-transfers/carts/cart_a/proof"],["GET","/store/bank-transfers/orders/order_a/proof/proof_a/download"],["POST","/store/bank-transfers/carts/cart_a/payment-session"]])assert.equal(storeAccess("b2b_only",method,path).allowed,true,`${method} ${path}`)
  for(const [method,path]of [["POST","/store/payment-providers"],["GET","/store/bank-transfer-settings/extra"],["POST","/store/bank-transfers/orders/order_a/payment-session"],["GET","/store/bank-transfers/orders"],["GET","/store/bank-transfers/orders/order_a/proof/proof_a/download/extra"],["GET","/store/bank-transfers/carts/cart_a%2f../order_a"]])assert.equal(storeAccess("b2b_only",method,path).allowed,false,`${method} ${path}`)
 })
+
+test("private B2B permits anonymous Lists discovery flags but no private list resource or mutation", () => {
+  for (const path of ["/store/lists-settings", "/store/lists-settings?locale=fr"]) {
+    assert.deepEqual(storeAccess("b2b_only", "GET", path), {allowed:true, identityOnly:false});
+    for (const method of ["POST", "PUT", "PATCH", "DELETE", "HEAD"]) {
+      assert.equal(storeAccess("b2b_only", method, path).allowed, false, `${method} ${path}`);
+    }
+  }
+  for (const path of [
+    "/store/lists-settings/private", "/store/lists-settings-other",
+    "/store/lists-settings%2f", "/store/lists-settings%5cprivate",
+    "/store/%6cists-settings", "/store/lists-settings/", "/store//lists-settings",
+    "/store/lists-settings/../lists", "/store/lists-settings/%2e%2e/lists",
+    "/store/lists", "/store/lists/list_private", "/store/list-templates",
+  ]) {
+    for (const method of ["GET", "POST", "DELETE"]) {
+      assert.equal(storeAccess("b2b_only", method, path).allowed, false, `${method} ${path}`);
+    }
+  }
+});

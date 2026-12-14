@@ -61,6 +61,10 @@ export function storeAccess(
   if (verb === "GET" && /^\/store\/(regions|locales)(\/[^/]+)?$/.test(path)) {
     return { allowed: true, identityOnly: false }
   }
+  // Lists exposes only shop discovery flags here; its native Store controller
+  // still requires a publishable key. List resources and mutations stay closed.
+  if (verb === "GET" && rawPath.split("?")[0] === "/store/lists-settings")
+    return { allowed: true, identityOnly: false }
   // These optional Bank controllers perform their own native-owner/current
   // Buyer checks. A path exemption grants no resource access and does not open
   // native personal Cart/Order CRUD in B2B-only mode.

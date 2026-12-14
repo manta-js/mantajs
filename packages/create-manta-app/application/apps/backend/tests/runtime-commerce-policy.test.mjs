@@ -48,3 +48,27 @@ test("B2B-only legacy company intake reaches Core unchanged for strict validatio
     assert.equal(request.body, body)
   }
 })
+
+test("anonymous Lists capability discovery reaches the native key-protected controller in stored B2B-only mode", async () => {
+  const gate = await middleware(async () => ({mode:"b2b_only"}));
+  for (const [method, path, allowed] of [
+    ["GET", "/store/lists-settings", true],
+    ["GET", "/store/lists-settings?locale=fr", true],
+    ["POST", "/store/lists-settings", false],
+    ["HEAD", "/store/lists-settings", false],
+    ["GET", "/store/lists-settings/private", false],
+    ["GET", "/store/lists-settings%2f", false],
+    ["GET", "/store/lists?context=personal", false],
+    ["POST", "/store/lists", false],
+    ["GET", "/store/list-templates", false],
+  ]) {
+    let continued = false;
+    const request = {scope:coreScope(), method, originalUrl:path, query:{}};
+    const response = {headers:{},setHeader(name,value){this.headers[name]=value},status(value){this.code=value;return this},json(value){this.body=value}};
+    await gate(request,response,()=>{continued=true});
+    assert.equal(continued,allowed,`${method} ${path}`);
+    assert.equal(response.headers["Cache-Control"],"private, no-store");
+    assert.equal(response.code,allowed ? undefined : 403);
+    assert.equal(request.auth_context,undefined,"Discovery requires no manufactured customer or company context");
+  }
+});
