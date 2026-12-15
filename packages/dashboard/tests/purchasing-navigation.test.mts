@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { buildCommerceMenu, isOwnedMenuPath, B2B_PLUGIN_PAGES, b2bPluginRedirect } from "../src/lib/commerce-space/space.ts"
+import { buildCommerceMenu, isOwnedMenuPath, B2B_PLUGIN_PAGES, b2bPluginRedirect, commercePageRedirect } from "../src/lib/commerce-space/space.ts"
 const routes = [...Object.values(B2B_PLUGIN_PAGES), "/settings/purchase-rules"]
 for (const mode of ["mixed", "b2b_only"] as const) test(`B2B menu follows merchant hierarchy in ${mode}`, () => {
   const sections = buildCommerceMenu(mode, { b2b: true, extensionRoutes: routes })
@@ -31,4 +31,17 @@ test("Manta redirects generic plugin links only to registered B2B adapters", () 
   assert.equal(b2bPluginRedirect("/documents/doc_123", []), null)
   assert.equal(b2bPluginRedirect("/documents-unrelated", routes), null)
   assert.equal(b2bPluginRedirect("/products", routes), null)
+})
+
+test("standalone Medusa keeps generic pages while Manta selects B2B in both modes", () => {
+  for (const mode of ["mixed", "b2b_only"] as const) {
+    for (const path of ["/documents", "/documents/doc_123", "/bank-transfers"]) {
+      assert.equal(commercePageRedirect({ ready: true, b2b: false, mode }, path, routes), null)
+      assert.equal(commercePageRedirect({ ready: true, b2b: true, mode }, path, routes), `/b2b${path}`)
+      assert.equal(commercePageRedirect({ ready: true, b2b: true, mode }, path, []), null)
+    }
+  }
+  assert.equal(commercePageRedirect({ ready: false }, "/documents", routes), undefined)
+  assert.equal(commercePageRedirect({ ready: true, b2b: true, mode: "mixed" }, "/orders", routes), null)
+  assert.equal(commercePageRedirect({ ready: true, b2b: true, mode: "b2b_only" }, "/orders", routes), "/b2b/orders")
 })

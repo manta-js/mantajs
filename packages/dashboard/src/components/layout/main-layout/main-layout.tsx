@@ -41,8 +41,7 @@ import { useLogout } from "../../../hooks/api"
 import { useCommerceMenuState } from "../../../hooks/api/b2b"
 import {
   B2B_PATH,
-  b2bOnlyRedirect,
-  b2bPluginRedirect,
+  commercePageRedirect,
   buildCommerceMenu,
   MenuIcon,
   MenuLink,
@@ -82,18 +81,9 @@ const useB2BOnlyRedirect = (): string | null | undefined => {
   const location = useLocation()
   const commerce = useCommerceMenuState()
   const { getExtensionRoutePaths } = useExtension()
-  const pluginTarget = b2bPluginRedirect(location.pathname, getExtensionRoutePaths())
-  const target = pluginTarget ?? b2bOnlyRedirect(location.pathname)
+  const target = commercePageRedirect(commerce, location.pathname, getExtensionRoutePaths())
+  if (!target) return target
 
-  if (!target) {
-    return null
-  }
-  if (!commerce.ready) {
-    return undefined
-  }
-  if (!commerce.b2b || (!pluginTarget && commerce.mode !== "b2b_only")) {
-    return null
-  }
   return `${target}${location.search}${location.hash}`
 }
 

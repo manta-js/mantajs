@@ -568,6 +568,16 @@ export type CommerceMenuState =
   | { ready: false }
   | { ready: true; b2b: boolean; mode: CommerceMode }
 
+/** Redirect only when Manta Core is available; generic Medusa plugins stay native. */
+export function commercePageRedirect(state: CommerceMenuState, pathname: string, routes: readonly string[]): string | null | undefined {
+  const pluginTarget = b2bPluginRedirect(pathname, routes)
+  const target = pluginTarget ?? b2bOnlyRedirect(pathname)
+  if (!target) return null
+  if (!state.ready) return undefined
+  if (!state.b2b || (!pluginTarget && state.mode !== "b2b_only")) return null
+  return target
+}
+
 /**
  * What the menu shows from the commerce settings request. A 403 comes from
  * a user without access to the settings: the Manta Core answers, so both
