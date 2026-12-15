@@ -7,12 +7,13 @@ import test from "node:test"
 import { build, stop } from "esbuild"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { MemoryRouter } from "react-router-dom"
 import i18next from "i18next"
-import { I18nextProvider, initReactI18next } from "react-i18next"
 import type { OrderPaymentsPresentation } from "../src/lib/order-payments-adapter.ts"
 
 const require = createRequire(import.meta.url)
+// The compiled CJS component and its providers must share the same native contexts.
+const { I18nextProvider, initReactI18next } = require("react-i18next") as typeof import("react-i18next")
+const { MemoryRouter } = require("react-router-dom") as typeof import("react-router-dom")
 const source = fileURLToPath(new URL("../src/routes/orders/order-detail/components/order-payment-section/order-payment-section.tsx", import.meta.url))
 const built = await build({ entryPoints: [source], bundle: true, write: false, format: "cjs", platform: "node", jsx: "automatic", packages: "external", plugins: [{ name: "unit-host-and-data-boundary", setup(builder) {
   builder.onResolve({ filter: /^virtual:manta\/order-payments-adapter$|hooks\/api$|use-resource-permissions$|commerce-space-provider$/ }, args => ({ path: args.path, namespace: "boundary" }))
