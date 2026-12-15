@@ -94,3 +94,13 @@ test("the generic workflow HTTP runner cannot run or continue the commerce setti
     assert.equal(nextCalled, false);
   }
 });
+
+test("Core requires explicit instance commerce options and freezes its own copy", async () => {
+ const {default: Core} = await import("../src/modules/b2b-core/service");
+ for (const options of [undefined,{}, {commerce:{mode:"invalid"}}])
+  assert.throws(()=>new Core({},options),/commerce.mode/);
+ const options:any={commerce:{mode:"b2b_only"}}; const service=new Core({},options);
+ options.commerce.mode="mixed";
+ assert.deepEqual(await readCommerceSettings(service),{mode:"b2b_only"});
+ assert.equal(Object.isFrozen(service.commerce),true);
+});

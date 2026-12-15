@@ -36,6 +36,6 @@ test("Admin takeover of pending Employee cart requires explicit invalidation",as
 test("factory registers with the real Core extension registry",()=>{
  const extension=createApprovalsExtension({resolvePlacement:async()=>{throw new Error("not invoked at registration");}});
  const registry=new B2BExtensionRegistry();registry.register(extension);
- assert.equal(registry.has("authorizeEmployeePlacement"),true);assert.equal(registry.has("authorizeCompanyAction"),true);
+ assert.equal(extension.placementApproval,true);assert.equal(registry.has("authorizeEmployeePlacement"),true);assert.equal(registry.has("authorizeCompanyAction"),true);
  assert.equal(registry.list()[0].id,"mantajs.approvals");
 });
