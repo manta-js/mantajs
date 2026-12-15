@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const REGISTRY='https://registry.npmjs.org/';
-const EXTENSIONS=['core','dashboard','quotation','sales-proposals','purchase-rules','company-credit','bank-transfer','documents','lists','approvals','sales-representative'];
+const EXTENSIONS=['core','dashboard','quotation','sales-proposals','company-credit','bank-transfer','documents','lists','sales-representative'];
 export const selectedPackages=composition=>(composition==='core'?EXTENSIONS.slice(0,2):EXTENSIONS).map(name=>`@mantajs/${name}`).sort();
 function requireValue(condition,message){if(!condition)throw new Error(message);}
 export function validateVersion(version){
@@ -154,12 +154,13 @@ export async function main(env=process.env){
    requireValue(summary.high===0&&summary.critical===0,'High or critical production dependency advisory');
   }});
   const first=await setupState(project);
-  await run('backend types',[npm,'run','typecheck','--workspace','apps/backend'],project);
+  // Native Medusa build emits .medusa/types consumed by strict typecheck.
   await run('backend and Admin build',[npm,'run','build','--workspace','apps/backend'],project);
+  await run('backend types',[npm,'run','typecheck','--workspace','apps/backend'],project);
   await run('setup replay',[npm,'run','setup'],project);
   const replay=await setupState(project);
   requireValue(JSON.stringify(first)===JSON.stringify(replay),'Setup replay changed product identities or valid merchant access');
-  console.log(`PASS registry consumer ${config.version}: ${config.starter}/${config.composition}/${config.mode}, ${installed} exact packages, ${first.products.length} seeded products; initial setup, types, Admin build and replay`);
+  console.log(`PASS registry consumer ${config.version}: ${config.starter}/${config.composition}/${config.mode}, ${installed} exact packages, ${first.products.length} seeded products; initial setup, Admin build, types and replay`);
  }finally{
   controller.abort();process.off('SIGINT',stop);process.off('SIGTERM',stop);
   await rm(root,{recursive:true,force:true});

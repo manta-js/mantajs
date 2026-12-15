@@ -62,11 +62,11 @@ test('intent-write failure, DNS error and native publish failure cannot be retri
  const p=scenario();p.deps.publish=async()=>{p.events.push('publish');throw Error('403 or network failure');};await assert.rejects(reconcilePackage(p.record,p.deps),/pending/i);assert.ok(p.state.intent);assert.equal(p.events.filter(e=>e==='publish').length,1);
 });
 
-test('CLI vendor closure binds eleven exact TARs, refusing substituted or duplicate bytes',async()=>{
+test('CLI vendor closure binds nine exact TARs, refusing substituted or duplicate bytes',async()=>{
  const d=await mkdtemp(join(tmpdir(),'suite-vendor-'));try{
   await mkdir(join(d,'package/vendor'),{recursive:true});const records=[];
-  for(let i=0;i<REQUIRED_V2_VENDOR_NAMES.length;i++){const body=Buffer.from('simulated opaque qualified TAR '+i);await writeFile(join(d,`package/vendor/module-${i}.tgz`),body);records.push({name:REQUIRED_V2_VENDOR_NAMES[i],sha256:hash(body),integrity:'sha512-'+createHash('sha512').update(body).digest('base64')});}
-  execFileSync('tar',['-czf',join(d,'cli.tgz'),'-C',d,'package']);assert.equal(verifyVendorSet(join(d,'cli.tgz'),records).archives,11);
+  for(let i=0;i<LAUNCH_VENDOR_NAMES.length;i++){const body=Buffer.from('simulated opaque qualified TAR '+i);await writeFile(join(d,`package/vendor/module-${i}.tgz`),body);records.push({name:LAUNCH_VENDOR_NAMES[i],sha256:hash(body),integrity:'sha512-'+createHash('sha512').update(body).digest('base64')});}
+  execFileSync('tar',['-czf',join(d,'cli.tgz'),'-C',d,'package']);assert.equal(verifyVendorSet(join(d,'cli.tgz'),records).archives,9);
   await writeFile(join(d,'package/vendor/module-0.tgz'),'unqualified');execFileSync('tar',['-czf',join(d,'bad.tgz'),'-C',d,'package']);assert.throws(()=>verifyVendorSet(join(d,'bad.tgz'),records));
  }finally{await rm(d,{recursive:true,force:true});}
 });
@@ -117,6 +117,7 @@ test('TAR provenance repository metadata must match its known publisher',async()
 
 const REQUIRED_V2_NAMES=['@mantajs/core','@mantajs/dashboard','@mantajs/quotation','@mantajs/sales-proposals','@mantajs/purchase-rules','@mantajs/company-credit','@mantajs/lists','@mantajs/approvals','@mantajs/sales-representative','create-manta-app'];
 const REQUIRED_V2_VENDOR_NAMES=[...REQUIRED_V2_NAMES.filter(name=>name!=='create-manta-app'),'@mantajs/bank-transfer','@mantajs/documents'];
+const LAUNCH_VENDOR_NAMES=REQUIRED_V2_VENDOR_NAMES.filter(name=>!['@mantajs/approvals','@mantajs/purchase-rules'].includes(name));
 test('closed V2 release set matches every actual public workspace, with Bank external',async()=>{
  const root=JSON.parse(await readFile(new URL('../../package.json',import.meta.url)));assert.equal(root.private,true);
  const manifests=await Promise.all(root.workspaces.map(async workspace=>JSON.parse(await readFile(new URL(`../../${workspace}/package.json`,import.meta.url)))));
@@ -132,15 +133,27 @@ test('each V2 addon is required independently in the plan and archive attestatio
  const duplicate=fixture();duplicate.plan.packages.at(-2).name='@mantajs/core';assert.throws(()=>validatePlan(duplicate.plan,duplicate.attestation,duplicate.context));
  const extra=fixture();extra.plan.packages.at(-2).name='@mantajs/unapproved-addon';assert.throws(()=>validatePlan(extra.plan,extra.attestation,extra.context));
 });
-test('eleven CLI vendor names are exactly nine required workspace plugins and external Bank/Documents',async()=>{
+test('nine launch vendors retain exact names while the suite catalogue retains twelve packages',async()=>{
  const d=await mkdtemp(join(tmpdir(),'suite-v2-vendor-'));try{
   await mkdir(join(d,'package/vendor'),{recursive:true});const records=[];
-  for(const name of REQUIRED_V2_VENDOR_NAMES){const body=Buffer.from('labelled opaque qualified fixture TAR for '+name);await writeFile(join(d,'package/vendor',name.replace('@','').replace('/','-')+'.tgz'),body);records.push({name,sha256:hash(body),integrity:'sha512-'+createHash('sha512').update(body).digest('base64')});}
+  for(const name of LAUNCH_VENDOR_NAMES){const body=Buffer.from('labelled opaque qualified fixture TAR for '+name);await writeFile(join(d,'package/vendor',name.replace('@','').replace('/','-')+'.tgz'),body);records.push({name,sha256:hash(body),integrity:'sha512-'+createHash('sha512').update(body).digest('base64')});}
   const archive=join(d,'cli.tgz');execFileSync('tar',['-czf',archive,'-C',d,'package']);
-  assert.deepEqual(verifyVendorSet(archive,records).exactPackageNames,[...REQUIRED_V2_VENDOR_NAMES].sort());
-  for(const name of ['@mantajs/lists','@mantajs/approvals','@mantajs/sales-representative','@mantajs/bank-transfer','@mantajs/documents']){
+  assert.deepEqual(verifyVendorSet(archive,records).exactPackageNames,[...LAUNCH_VENDOR_NAMES].sort());
+  for(const name of LAUNCH_VENDOR_NAMES){
    assert.throws(()=>verifyVendorSet(archive,records.filter(p=>p.name!==name)));
    const substituted=records.map(p=>p.name===name?{...p,name:'@mantajs/unapproved-addon'}:p);assert.throws(()=>verifyVendorSet(archive,substituted));
+  }
+  assert.equal(Object.keys(WORKSPACES).length+Object.keys(releasePolicy.EXTERNAL_REPOSITORIES).length,12);
+  assert.deepEqual(releasePolicy.VENDOR_NAMES,[...REQUIRED_V2_VENDOR_NAMES]);
+  const wrongSri=records.map((p,i)=>i===0?{...p,integrity:'sha512-'+Buffer.alloc(64).toString('base64')}:p);
+  assert.throws(()=>verifyVendorSet(archive,wrongSri));
+  for(const name of ['@mantajs/approvals','@mantajs/purchase-rules']){
+   const body=Buffer.from('qualified but omitted '+name),file=join(d,'package/vendor/omitted.tgz');
+   const extra={name,sha256:hash(body),integrity:'sha512-'+createHash('sha512').update(body).digest('base64')};
+   assert.throws(()=>verifyVendorSet(archive,[...records,extra]));
+   await writeFile(file,body);execFileSync('tar',['-czf',archive,'-C',d,'package']);
+   assert.throws(()=>verifyVendorSet(archive,records));
+   await rm(file);execFileSync('tar',['-czf',archive,'-C',d,'package']);
   }
   const duplicateBody=await readFile(join(d,'package/vendor/mantajs-core.tgz'));await writeFile(join(d,'package/vendor/mantajs-lists.tgz'),duplicateBody);execFileSync('tar',['-czf',archive,'-C',d,'package']);assert.throws(()=>verifyVendorSet(archive,records));
  }finally{await rm(d,{recursive:true,force:true});}

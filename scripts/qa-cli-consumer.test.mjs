@@ -75,3 +75,33 @@ test('production audit keeps only native numeric counts and rejects unavailable 
  for(const value of [{error:{code:'EAI_AGAIN'}},{...report,auditReportVersion:1},{...report,metadata:{vulnerabilities:{...report.metadata.vulnerabilities,high:'0'}}},{...report,metadata:{vulnerabilities:{...report.metadata.vulnerabilities,critical:-1}}}])assert.throws(()=>productionAuditSummary(JSON.stringify(value)));
  assert.throws(()=>productionAuditSummary('not-json'));
 });
+
+const launchNames=['core','dashboard','quotation','sales-proposals','company-credit','bank-transfer','documents','lists','sales-representative'].map(name=>'@mantajs/'+name).sort();
+test('registry launch All selects nine packages and Core selects two',()=>{
+ assert.deepEqual(selectedPackages('all'),launchNames);
+ assert.deepEqual(selectedPackages('core'),['@mantajs/core','@mantajs/dashboard']);
+});
+test('fresh launch boundary rejects either omitted optional plugin',async t=>{
+ const root=await fixture(t,'all');
+ const dependencies=Object.fromEntries(launchNames.map(name=>[name,version]));
+ const write=()=>writeFile(path.join(root,'apps/backend/package.json'),JSON.stringify({dependencies}));
+ await write();assert.equal((await assertFreshProject(root,'all',version)).length,9);
+ for(const name of ['@mantajs/approvals','@mantajs/purchase-rules']){
+  dependencies[name]=version;await write();await assert.rejects(assertFreshProject(root,'all',version));delete dependencies[name];
+ }
+});
+
+test('installed launch graph accepts nine and rejects omitted optional packages',async t=>{
+ const root=await fixture(t,'all'),packages={};
+ for(const name of launchNames){
+  const location='node_modules/'+name;await mkdir(path.join(root,location),{recursive:true});
+  await writeFile(path.join(root,location,'package.json'),JSON.stringify({name,version}));
+  packages[location]={version,resolved:REGISTRY+name+'/-/package.tgz',integrity:'sha512-Zml4dHVyZQ=='};
+ }
+ const write=()=>writeFile(path.join(root,'package-lock.json'),JSON.stringify({packages}));
+ await write();assert.equal(await verifyInstalled(root,'all',version),9);
+ for(const name of ['@mantajs/approvals','@mantajs/purchase-rules']){
+  const location='node_modules/'+name;packages[location]={version,resolved:REGISTRY+name+'/-/package.tgz',integrity:'sha512-Zml4dHVyZQ=='};
+  await write();await assert.rejects(verifyInstalled(root,'all',version));delete packages[location];
+ }
+});
