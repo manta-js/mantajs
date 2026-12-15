@@ -52,7 +52,7 @@ test("Company lists require exact Company; active Buyer is checked at runtime bo
     }),
   );
 });
-test("published templates are readable but never writable by Customers", () => {
+test("published product lists require Company context and remain read-only for buyers", () => {
   const list = {
     ...personal,
     scope: "template",
@@ -60,8 +60,9 @@ test("published templates are readable but never writable by Customers", () => {
     published: true,
   } as const;
   assert.doesNotThrow(() =>
-    assertAccess(list, { scope: "personal", customer_id: "cus1" }, "read"),
+    assertAccess(list, { scope: "company", customer_id: "cus1", company_id:"co1" }, "read"),
   );
+  assert.throws(() => assertAccess(list, { scope:"personal", customer_id:"cus1" }, "read"));
   assert.throws(() =>
     assertAccess(list, { scope: "personal", customer_id: "cus1" }, "write"),
   );

@@ -307,7 +307,8 @@ export const cartIntentPost = boundary(async (req, res) => {
   }
 });
 export const templatesGet = boundary(async (req, res) => {
-  await context(req, false);
+  const ctx=await context(req, false);
+  if(ctx.scope!=="company")throw new ListsError("not_found", "Product lists require a company workspace");
   if (!(await getSettings(req.scope)).templates_enabled)
     throw new ListsError("disabled", "Templates usage is disabled");
   const p = page(req);

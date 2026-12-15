@@ -65,7 +65,7 @@ export function assertAccess(
   context: ListContext,
   operation: "read" | "write" = "read",
 ): void {
-  if (list.scope === "template" && list.published && operation === "read")
+  if (list.scope === "template" && context.scope === "company" && list.published && operation === "read")
     return;
   if (
     list.scope === "personal" &&

@@ -230,6 +230,7 @@ test("Company collection rechecks active Buyer and never crosses Companies", asy
 });
 test("template catalog contains only published templates and has independent usage toggle", async () => {
   const f = fixture();
+  f.req.params={company_id:"co1"};
   f.settings.personal_enabled = false;
   const r = await f.invoke(templatesGet);
   assert.deepEqual(
@@ -241,13 +242,13 @@ test("template catalog contains only published templates and has independent usa
 });
 test("a published merchant template copies independently into the explicit target", async () => {
   const f = fixture();
-  f.req.params = { id: "lt1" };
+  f.req.params = { id: "lt1",company_id:"co1" };
   f.req.body = { title: "My copy" };
   const r = await f.invoke(copyPost);
   assert.equal(r.code, 201);
   const copy = (r.body as { list: Record<string, unknown> }).list;
-  assert.equal(copy.scope, "personal");
-  assert.equal(copy.customer_id, "cus1");
+  assert.equal(copy.scope, "company");
+  assert.equal(copy.company_id, "co1");
   assert.equal(copy.published, false);
   assert.deepEqual(copy.items, [{ variant_id: "v1", quantity: 3 }]);
   (f.rows[4].items as { quantity: number }[])[0].quantity = 99;
@@ -328,4 +329,10 @@ test("merchant list detail resolves current product variants without a stored pr
   assert.equal(response.list.items[0].variant.sku, "SKU-M");
   assert.equal(response.list.items[0].variant.product.title, "Glove");
   assert.equal("unit_price" in response.list.items[0], false);
+});
+
+test("personal wishlist cannot browse, read or copy published merchant product lists", async()=>{
+ const f=fixture();await assert.rejects(()=>f.invoke(templatesGet));
+ f.req.params={id:"lt1"};await assert.rejects(()=>f.invoke(detailGet));
+ f.req.body={title:"Forbidden copy"};await assert.rejects(()=>f.invoke(copyPost));
 });
