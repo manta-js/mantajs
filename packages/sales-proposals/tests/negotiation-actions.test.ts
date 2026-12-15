@@ -27,6 +27,7 @@ function mount(initial: Record<string, any>, kind = "quote-requests", permission
     },
   );
   const react = {
+    useEffect() {},
     useState(value: any) {
       const slot = cursor++;
       if (!(slot in state))
@@ -60,11 +61,13 @@ function mount(initial: Record<string, any>, kind = "quote-requests", permission
       if (name === "react") return react;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
       if (name === "@medusajs/ui") return components;
+      if (name === "@medusajs/dashboard/components" || name === "@medusajs/icons") return new Proxy({}, { get: (_, property) => String(property) });
       if (name === "react-router-dom")
         return {
           Link: "Link",
           Outlet: "Outlet",
           useParams: () => ({ negotiation_id: p.id }),
+          useHref: (to: string) => `/app${to}`,
         };
       if (name === "@mantajs/core/admin-sales")
         return { representativeName: () => "Owner" };
@@ -118,10 +121,18 @@ function mount(initial: Record<string, any>, kind = "quote-requests", permission
       p = next;
     },
     button(name: string) {
-      return nodes().find((n) => n.type === "Button" && text(n) === name);
+      const rendered = nodes();
+      const button = rendered.find((n) => n.type === "Button" && text(n) === name);
+      if (button) return button;
+      // Native ActionMenu stores its real guarded actions in groups; expose the
+      // same handlers, disabled flags and navigation targets to these tests.
+      const action = rendered.filter(n => n.type === "ActionMenu")
+        .flatMap(n => n.props.groups).flatMap(group => group.actions)
+        .find(action => action.label === name);
+      return action ? { type: "MenuItem", props: action } : undefined;
     },
     expiry() {
-      return nodes().find((n) => n.props?.id === "publication-expiry");
+      return nodes().find((n) => ["publication-expiry", "proposal-expiry"].includes(n.props?.id));
     },
   };
 }
@@ -341,4 +352,21 @@ test("read-only merchants cannot convert a published proposal", () => {
   const ui = mount(proposal("published", { draft_order: { version: 7 } }), "sales-proposals", ["order:read"]);
   assert.equal(ui.button("Convert to order"), undefined);
   assert.equal(ui.button("Withdraw"), undefined);
+});
+
+
+test("proposal publication drawer closes on successful publish and preserves errors", async (t) => {
+  const ui = mount(proposal(), "sales-proposals");
+  ui.button("Make available").props.onClick();
+  const drawer = () => ui.nodes().find(n => n.type === "Drawer");
+  assert.equal(drawer().props.open, true);
+  let fail = true;
+  t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(fail ? { message: "Observed revision changed" } : {}), { status: fail ? 409 : 200, headers: { "content-type": "application/json" } }));
+  const submit = () => ui.nodes().find(n => n.type === "form" && n.props.onSubmit);
+  await submit().props.onSubmit({ preventDefault() {} });
+  assert.equal(drawer().props.open, true, "Conflict keeps expiry edits visible");
+  assert.ok(ui.nodes().some(n => n.props?.role === "alert" && ui.text(n) === "Observed revision changed"));
+  fail = false;
+  await submit().props.onSubmit({ preventDefault() {} });
+  assert.equal(drawer().props.open, false, "Successful native publication closes the drawer");
 });
