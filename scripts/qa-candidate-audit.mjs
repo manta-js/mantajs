@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {boundedRequest} from '../release/prepare-suite.mjs';
-import {productionAuditSummary,validateVersion} from './qa-cli-consumer.mjs';
+import {productionAuditSummary,validateVersion,selectedPackages} from './qa-cli-consumer.mjs';
 const REPO='manta-js/mantajs',REGISTRY='https://registry.npmjs.org/';
 const OWNED=['core','dashboard','quotation','sales-proposals','purchase-rules','company-credit','lists','approvals','sales-representative','bank-transfer','documents'].map(x=>'@mantajs/'+x);
 const NAMES=['manta','forge'].flatMap(s=>['core','all'].flatMap(c=>['backend','frontend'].map(a=>`${s}-${c}-${a}`)));
@@ -25,7 +25,7 @@ export function validateAuditPayload(payload,version){
   const lock=g.packageLock;assert.equal(lock.lockfileVersion,3);assert(record(lock.packages)&&record(lock.packages['']));
   const manifests=[['',g.packageJson],...Object.entries(g.workspaces).map(([name,p])=>[name.slice(0,-'/package.json'.length),p])];
   for(const [location,manifest]of manifests){assert(record(manifest)&&record(lock.packages[location]));for(const key of ['dependencies','devDependencies','optionalDependencies'])assert.equal(ordered(manifest[key]),ordered(lock.packages[location][key]),'Manifest differs from the native lock');}
-  const wanted=g.name.includes('-all-')?OWNED:OWNED.slice(0,2),found=[];
+  const wanted=selectedPackages(g.name.includes('-all-')?'all':'core'),found=[];
   for(const [location,entry]of Object.entries(lock.packages)){
    assert(record(entry));
    if(entry.link){assert(['apps/backend','apps/storefront'].includes(entry.resolved));assert(full||entry.resolved==='apps/backend');continue;}
