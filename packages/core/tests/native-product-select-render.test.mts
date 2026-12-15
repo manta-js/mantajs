@@ -1,19 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createRequire } from "node:module";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { TooltipProvider } from "@medusajs/ui";
-import i18next from "i18next";
-import { initReactI18next } from "react-i18next";
+
+const require = createRequire(import.meta.url);
+const { MemoryRouter } = require("react-router-dom");
+const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
+const { TooltipProvider } = require("@medusajs/ui");
+const i18next = require("i18next");
+const { initReactI18next } = require("react-i18next");
 
 // Exercise the real generated native Draft Add items table and variant cells.
 // This SSR seam does not claim browser interaction or a connected catalog.
 test("public product picker renders native variant columns and respects existing selection", async () => {
   Object.assign(globalThis, { __BACKEND_URL__: "/", __AUTH_TYPE__: "session", __JWT_TOKEN_STORAGE_KEY__: "medusa_auth_token" });
   await i18next.use(initReactI18next).init({ lng: "en", resources: { en: { translation: { filters: { searchLabel: "Search" } } } }, interpolation: { escapeValue: false } });
-  const { NativeProductSelectTable } = await import("../src/admin/commerce/product-select-native.js");
+  const { NativeProductSelectTable } = require("../src/admin/commerce/product-select-native.js");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const query = { q: undefined, order: undefined, offset: undefined, limit: 50, fields: "*inventory_items.inventory.location_levels,+inventory_quantity,+manage_inventory" };
   client.setQueryData(["product-variants", query], {
