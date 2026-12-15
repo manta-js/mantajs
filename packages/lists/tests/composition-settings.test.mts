@@ -5,6 +5,16 @@ import { isSharedConnectionSymbol } from "@medusajs/framework/utils";
 import ListsService from "../src/modules/lists/service";
 import { getSettings, setSettings } from "../src/lib/settings";
 
+// tsx can expose the CommonJS service through an additional default wrapper.
+function serviceConstructor(imported: unknown): typeof ListsService {
+  const candidate = typeof imported === "function" ? imported
+    : imported !== null && typeof imported === "object" && "default" in imported ? imported.default
+    : undefined;
+  assert.equal(typeof candidate, "function", "Resolve the actual Lists service constructor before testing validation");
+  return candidate as typeof ListsService;
+}
+const NativeListsService = serviceConstructor(ListsService);
+
 test("Lists reads immutable module composition without consulting legacy settings", async () => {
   const compositionSettings = Object.freeze({ enabled: true, personal_enabled: false, company_enabled: true, templates_enabled: false });
   const scope = { resolve: () => ({ compositionSettings, listListsSettings: async () => { throw new Error("Legacy database settings must not decide composition"); } }) } as any;
@@ -36,7 +46,7 @@ test("native Lists service options keep only frozen business composition", () =>
   const privateSymbol = Symbol("native loader infrastructure");
   const database = Object.freeze({ clientUrl: "postgres://private-native-fixture", debug: false });
   const options = Object.freeze({ database, [isSharedConnectionSymbol]: true, [privateSymbol]: "private fixture", personal_enabled: false, templates_enabled: false });
-  const service = new ListsService({}, options);
+  const service = new NativeListsService({}, options);
   const composition = service.compositionSettings;
   assert.deepEqual(composition, { enabled: true, personal_enabled: false, company_enabled: true, templates_enabled: false });
   assert.equal(Object.isFrozen(composition), true);
@@ -49,6 +59,8 @@ test("native Lists service options keep only frozen business composition", () =>
 });
 
 test("native module normalization preserves strict business validation", () => {
+  assert.equal(typeof NativeListsService, "function");
+  assert.equal(new NativeListsService({}).compositionSettings.enabled, true);
   for (const invalid of [
     { database: {}, personal_enabld: false },
     { database: {}, personal_enabled: "false" },
@@ -56,6 +68,6 @@ test("native module normalization preserves strict business validation", () => {
     { database: {}, enabled: false },
     { database: {}, other: true },
     null, [], "invalid",
-  ]) assert.throws(() => new ListsService({}, invalid));
+  ]) assert.throws(() => new NativeListsService({}, invalid), /Lists options must be an object|Invalid Lists option:/);
   assert.throws(() => listsComposition({ database: {} }), /Invalid Lists option: database/);
 });
