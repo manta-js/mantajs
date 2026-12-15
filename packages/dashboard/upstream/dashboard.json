@@ -8401,7 +8401,8 @@
     {
       "path": "components/layout/nav-item/nav-rules.ts",
       "upstream_sha256": null,
-      "manta_sha256": "5d93e985f6343e059d5b9c6f925b65ad717fc61122ab1e0f9d88b28020be6ef5"
+      "manta_sha256": "d3bd7aaf2d6c1c07fcbe9c420f1a128ff835e8c8390c412167beb3f782d1d811",
+      "reason": "Match query-bearing registered menu links by pathname while preserving their query on navigation."
     },
     {
       "path": "components/layout/nav-item/use-permitted-nav-items.ts",
@@ -8886,8 +8887,8 @@
     {
       "path": "lib/commerce-space/space.ts",
       "upstream_sha256": null,
-      "manta_sha256": "e55761209f6fc213bc2fe05336089b9bd66dfd21b3381a7e3d44713bf8af626f",
-      "reason": "Dashboard 1.0.6 groups registered suite settings under B2B and includes only the installed Company Approvals menu route; native request segmentation remains explicit."
+      "manta_sha256": "44adb62dac3d8f2abeb73d9df4f642bddf1bc188d12f92bdac54d26468d0584c",
+      "reason": "Compose installed B2B route families and settings in the merchant navigation while preserving native route registration and permission segmentation."
     },
     {
       "path": "lib/promotions.ts",
@@ -9458,7 +9459,8 @@
     {
       "path": "types/company-rbac.ts",
       "upstream_sha256": null,
-      "manta_sha256": "754d2017132946df2feb479de583fab4477606e22c567bb94f59b78b3e397c21"
+      "manta_sha256": "39ab9e414772827086c32354f287ca5d5047ef352b333aa27a2fd7588fe70de9",
+      "reason": "Declare the existing Company permission contracts used by the composed Admin navigation; backend authorization remains authoritative."
     },
     {
       "path": "vendor.d.ts",
