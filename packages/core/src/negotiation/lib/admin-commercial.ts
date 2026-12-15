@@ -354,7 +354,7 @@ export async function convertSalesProposal(req: MedusaRequest, res: MedusaRespon
           throw new MedusaError(MedusaError.Types.CONFLICT, "The published draft changed; publish a new revision");
         // Metadata is guarded by Core provenance on every public write surface.
         intent = { actor_id: actor(req), proposition_id: p.id, revision: p.revision, draft_version: input.draft_version, attempt: `merchant-proposal-${p.id}-${p.revision}`, signature: commercialSignature(native) };
-        await req.scope.resolve<any>(Modules.ORDER).updateOrders({ id: native.id, metadata: { ...native.metadata, [merchantPlacementKey]: intent } });
+        await req.scope.resolve<any>(Modules.ORDER).updateOrders([{ id: native.id, metadata: { ...native.metadata, [merchantPlacementKey]: intent } }]);
       }
       const proposition = await confirmMerchantProposition(req.scope, intent);
       return res.json({ proposition: await enrich(req, proposition), order: await order(req.scope, p.draft_order_id) });

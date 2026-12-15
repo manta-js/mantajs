@@ -11,13 +11,15 @@ export const merchantPlacementKey = "b2b_merchant_proposal_placement";
 export type MerchantPlacement = { actor_id: string; proposition_id: string; revision: number; draft_version: number; attempt: string; signature: string };
 /** Rechecked by the native stock/conversion guards. The intent comes from
  * protected server metadata, never a request header or a buyer impersonation. */
-export async function verifyMerchantPlacement(scope: MedusaContainer, p: any, intent: MerchantPlacement, { converted = false }: { converted?: boolean } = {}) {
+export async function verifyMerchantPlacement(scope: MedusaContainer, p: any, intent: MerchantPlacement, { converted = false, rollback = false }: { converted?: boolean; rollback?: boolean } = {}) {
   await assertPropositionLease(p.id);
   assertRevision(p, intent.revision);
-  assertQuoteOpen(p);
   if (p.origin !== "merchant" || p.status !== "published" || !p.published_snapshot || intent.proposition_id !== p.id)
     throw new MedusaError(MedusaError.Types.CONFLICT, "Only this published sales proposal can be converted");
   const native = await order(scope, p.draft_order_id);
+  // Expiry gates a new conversion. A real converted Order or trusted native
+  // compensation must still reconcile the original durable actor/snapshot.
+  if (native.is_draft_order === true && !rollback) assertQuoteOpen(p);
   const stored = native.metadata?.[merchantPlacementKey];
   if (!stored || Object.keys(intent).some(key => stored[key] !== intent[key as keyof MerchantPlacement]))
     throw new MedusaError(MedusaError.Types.CONFLICT, "Resume the original merchant placement");

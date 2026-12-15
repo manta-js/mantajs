@@ -51,7 +51,7 @@ async function boundDraft(scope: MedusaContainer, orderId: string) {
 }
 async function checkedInvocation(scope: MedusaContainer, p: any, mode: "payment" | "conversion" | "rollback"): Promise<any> {
  const merchant = merchantInvocation.getStore();
- if (merchant && mode !== "payment" && (merchant.mode === mode || merchant.mode === "conversion" && mode === "rollback")) { await verifyMerchantPlacement(scope, p, merchant.intent, { converted: mode === "rollback" }); return undefined; }
+ if (merchant && mode !== "payment" && (merchant.mode === mode || merchant.mode === "conversion" && mode === "rollback")) { await verifyMerchantPlacement(scope, p, merchant.intent, { converted: mode === "rollback", rollback: mode === "rollback" }); return undefined; }
  const token = invocation.getStore(); if (!token || (token.mode !== mode && !(mode === "rollback" && token.mode === "conversion"))) refuse("Use the negotiated Draft placement gateway before stock or payment");
  await assertPropositionLease(p.id); const attempt = await storedDraftAttempt(scope, token!.attempt_id);
  if (attempt.proposition_id !== p.id || attempt.draft_order_id !== p.draft_order_id || ["canceled", "committed", "reconciliation_required"].includes(attempt.state)) refuse("No current durable Draft placement attempt");

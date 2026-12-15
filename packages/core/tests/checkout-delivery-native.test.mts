@@ -86,3 +86,13 @@ test("a new published revision drops stale checkout ownership and address while 
   f.req.body.draft_version = selected.draft_version;
   await assert.rejects(f.api.selectCheckoutDelivery(f.req, f.res), /Another Company Buyer/i);
 });
+
+
+test("GET never advertises an obsolete revision's checkout address or readiness", async () => {
+  const f = fixture();
+  f.native.metadata.b2b_proposal_checkout_delivery = { proposition_id: f.p.id, company_id: f.p.company_id, revision: 1, customer_id: "former-buyer", shipping_address_id: "foreign-address", ready: true };
+  f.p.revision = 2;
+  const view = await f.api.getCheckoutDelivery(f.req, f.res);
+  assert.equal(view.ready, false);
+  assert.equal(view.selected_shipping_address_id, null);
+});
