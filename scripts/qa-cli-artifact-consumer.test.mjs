@@ -5,7 +5,8 @@ import {mkdtemp,mkdir,writeFile,rm,symlink,truncate,readFile,chmod} from 'node:f
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {dispatchInputs,artifactArguments,assertEmptyCache,verifyLocalArtifact,assertVendorGraph,tarEntries,cleanEnvironment,installedBin} from './qa-cli-artifact-consumer.mjs';
+import {gzipSync} from 'node:zlib';
+import {dispatchInputs,artifactArguments,assertEmptyCache,verifyLocalArtifact,assertVendorGraph,tarEntries,cleanEnvironment,installedBin,verifyExternalGraph,archiveInventory,failureDiagnostic,officialRegistryArchive} from './qa-cli-artifact-consumer.mjs';
 const version='1.1.0-alpha.3',sha='a'.repeat(64);
 test('dispatch accepts only exact prereleases, numeric asset ID and SHA256',()=>{
  assert.equal(dispatchInputs({CLI_VERSION:version,CLI_ASSET_ID:'123',CLI_SHA256:sha}).version,version);
@@ -101,4 +102,64 @@ test('reusable gate admits only manual invocations from the registered caller or
  assert.equal(allowed('push','cli-consumer.yml'),false);
  assert.equal(allowed('schedule','cli-artifact-consumer.yml'),false);
  assert.equal(allowed('workflow_dispatch','cli-consumer.yml','another/repository'),false);
+});
+
+test('native vendor-bundled ExcelJS is accepted only from owned archive manifest and exact files',async t=>{
+ const project=await mkdtemp(path.join(os.tmpdir(),'bundled-graph-'));t.after(()=>rm(project,{recursive:true,force:true}));
+ const directory='node_modules/@mantajs/documents/node_modules/exceljs',manifest=JSON.stringify({name:'exceljs',version:'4.4.0'}),implementation='module.exports = {};\n';
+ await mkdir(path.join(project,directory),{recursive:true});await writeFile(path.join(project,directory,'package.json'),manifest);await writeFile(path.join(project,directory,'excel.js'),implementation);
+ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+ const expected={'@mantajs/documents':{bundledPackages:{'node_modules/exceljs':{name:'exceljs',version:'4.4.0',manifestSha256:hash(manifest),files:{'package.json':hash(manifest),'excel.js':hash(implementation)}}}}};
+ const ownerManifest=JSON.stringify({name:'@mantajs/documents',version,bundleDependencies:['exceljs']});await writeFile(path.join(project,'node_modules/@mantajs/documents/package.json'),ownerManifest);
+ const packages={'node_modules/@mantajs/documents':{version,resolved:'file:vendor/documents.tgz'},[directory]:{version:'4.4.0',inBundle:true}};
+ const result=await verifyExternalGraph(project,{packages},expected);assert.equal(result.bundled,1);
+ for(const [location,entry]of [[directory,{version:'0.0.0',inBundle:true}],['node_modules/exceljs',{version:'4.4.0',inBundle:true}],['node_modules/@mantajs/core/node_modules/exceljs',{version:'4.4.0',inBundle:true}],[directory+'/node_modules/injected',{version:'1.0.0',inBundle:true}],['node_modules/@mantajs/documents/node_modules/../injected',{version:'1.0.0',inBundle:true}]])await assert.rejects(verifyExternalGraph(project,{packages:{'node_modules/@mantajs/documents':packages['node_modules/@mantajs/documents'],[location]:entry}},expected));
+ await writeFile(path.join(project,directory,'package.json'),JSON.stringify({name:'fake-exceljs',version:'4.4.0'}));await assert.rejects(verifyExternalGraph(project,{packages},expected));
+ await writeFile(path.join(project,directory,'package.json'),manifest);await writeFile(path.join(project,directory,'excel.js'),'tampered');await assert.rejects(verifyExternalGraph(project,{packages},expected));
+});
+test('unbundled dependencies retain official HTTPS registry validation even under a vendor owner',async()=>{
+ const owner={'@mantajs/documents':{bundledPackages:{}}};
+ await assert.rejects(verifyExternalGraph('/unused',{packages:{'node_modules/@mantajs/documents/node_modules/injected':{version:'1.0.0',resolved:'file:../injected'}}},owner));
+ await assert.rejects(verifyExternalGraph('/unused',{packages:{'node_modules/unrelated':{version:'1.0.0',inBundle:true,resolved:'https://registry.npmjs.org/unrelated/-/unrelated-1.0.0.tgz'}}},owner));
+ assert.equal((await verifyExternalGraph('/unused',{packages:{'node_modules/valid':{version:'1.0.0',resolved:'https://registry.npmjs.org/valid/-/valid-1.0.0.tgz'}}},owner)).registry,1);
+});
+
+function tgz(files){
+ const chunks=[];
+ for(const [name,value]of Object.entries(files)){
+  const body=Buffer.from(value),header=Buffer.alloc(512);assert.ok(name.length<100);
+  header.write(name);header.write('0000644\0',100);header.write(body.length.toString(8).padStart(11,'0')+'\0',124);header.write('0',156);
+  for(let i=148;i<156;i++)header[i]=32;
+  header.write(header.reduce((sum,v)=>sum+v,0).toString(8).padStart(6,'0')+'\0 ',148);
+  chunks.push(header,body,Buffer.alloc((512-body.length%512)%512));
+ }
+ return gzipSync(Buffer.concat([...chunks,Buffer.alloc(1024)]));
+}
+test('closed bundle inventory comes from actual TAR manifest bytes and runtime files',()=>{
+ const raw=JSON.stringify({name:'exceljs',version:'4.4.0'}),implementation='module.exports = {};';
+ const bytes=tgz({'package/package.json':JSON.stringify({name:'@mantajs/documents',version,bundleDependencies:['exceljs']}),'package/node_modules/exceljs/package.json':raw,'package/node_modules/exceljs/excel.js':implementation});
+ const inventory=archiveInventory(bytes),excel=inventory.bundledPackages['node_modules/exceljs'];
+ assert.equal(excel.name,'exceljs');assert.equal(excel.version,'4.4.0');assert.equal(excel.manifestSha256,createHash('sha256').update(raw).digest('hex'));assert.equal(excel.files['excel.js'],createHash('sha256').update(implementation).digest('hex'));assert.equal(Object.keys(inventory.bundledPackages).length,1);
+ assert.throws(()=>archiveInventory(tgz({'package/package.json':'{}','package/node_modules/exceljs/package.json':JSON.stringify({name:'injected',version:'4.4.0'})})));
+});
+test('public native bundles require exact official parent TAR/SRI/declaration and physical source files',async t=>{
+ const project=await mkdtemp(path.join(os.tmpdir(),'public-bundled-graph-'));t.after(()=>rm(project,{recursive:true,force:true}));
+ const parent='node_modules/@tailwindcss/oxide-wasm32-wasi',child=parent+'/node_modules/@emnapi/core';
+ const owner={name:'@tailwindcss/oxide-wasm32-wasi',version:'4.3.5',bundleDependencies:['@emnapi/core']},manifest=JSON.stringify(owner),childManifest=JSON.stringify({name:'@emnapi/core',version:'1.11.3'}),body='exports.native = true;';
+ const bytes=tgz({'package/package.json':manifest,'package/node_modules/@emnapi/core/package.json':childManifest,'package/node_modules/@emnapi/core/index.js':body}),url='https://registry.npmjs.org/@tailwindcss/oxide-wasm32-wasi/-/oxide-wasm32-wasi-4.3.5.tgz',integrity='sha512-'+createHash('sha512').update(bytes).digest('base64');
+ await mkdir(path.join(project,child),{recursive:true});await writeFile(path.join(project,parent,'package.json'),manifest);await writeFile(path.join(project,child,'package.json'),childManifest);await writeFile(path.join(project,child,'index.js'),body);
+ const packages={[parent]:{version:'4.3.5',resolved:url,integrity,bundleDependencies:owner.bundleDependencies},[child]:{version:'1.11.3',inBundle:true}};let loads=0;const loadArchive=async requested=>{assert.equal(requested,url);loads++;return bytes;};
+ const result=await verifyExternalGraph(project,{packages},{},{loadArchive});assert.equal(result.bundled,1);assert.equal(result.publicBundleOwners,1);assert.equal(loads,1);
+ for(const changed of [{[parent]:{...packages[parent],bundleDependencies:undefined}},{[parent]:{...packages[parent],bundleDependencies:['injected']}},{[parent]:{...packages[parent],integrity:'sha512-'+Buffer.alloc(64).toString('base64')}},{[parent]:{...packages[parent],resolved:'https://example.com/parent.tgz'}},{[child]:{...packages[child],version:'1.0.0'}},{[parent+'/node_modules/injected']:{version:'1.0.0',inBundle:true}}])await assert.rejects(verifyExternalGraph(project,{packages:{...packages,...changed}},{},{loadArchive}));
+ const undeclared=tgz({'package/package.json':JSON.stringify({...owner,bundleDependencies:undefined}),'package/node_modules/@emnapi/core/package.json':childManifest});
+ await assert.rejects(verifyExternalGraph(project,{packages:{...packages,[parent]:{...packages[parent],integrity:'sha512-'+createHash('sha512').update(undeclared).digest('base64')}}},{},{loadArchive:async()=>undeclared}));
+ await writeFile(path.join(project,child,'package.json'),JSON.stringify({name:'@emnapi/core',version:'spoofed'}));await assert.rejects(verifyExternalGraph(project,{packages},{},{loadArchive}));
+});
+test('official parent transport forbids other hosts and disables redirects; diagnostics expose only constants',async t=>{
+ const previous=globalThis.fetch;t.after(()=>{globalThis.fetch=previous;});let calls=0;
+ globalThis.fetch=async(url,options)=>{calls++;assert.equal(options.redirect,'error');return {ok:true,body:(async function*(){yield Buffer.from('archive');})()};};
+ await assert.rejects(officialRegistryArchive('https://registry.npmjs.org.evil.test/parent.tgz'));assert.equal(calls,0);
+ assert.equal((await officialRegistryArchive('https://registry.npmjs.org/parent.tgz')).toString(),'archive');assert.equal(calls,1);
+ assert.equal(failureDiagnostic({qaStage:'installed-external-graph',qaCheck:'BUNDLE_VERSION',message:'PRIVATE_DATABASE_PASSWORD'}),'stage=installed-external-graph check=BUNDLE_VERSION');
+ assert.equal(failureDiagnostic({qaStage:'PRIVATE_TOKEN',qaCheck:'PRIVATE_DATABASE_PASSWORD'}),'stage=consumer check=UNCLASSIFIED');
 });

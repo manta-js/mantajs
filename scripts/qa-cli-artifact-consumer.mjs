@@ -9,7 +9,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gunzipSync} from 'node:zlib';
 import {configuration,validateVersion,selectedPackages,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
 const MAX=64*1024**2;
-function check(ok,message){if(!ok)throw new Error(message);}
+function check(ok,message,code){if(!ok){const error=new Error(message);if(code)error.qaCheck=code;throw error;}}
 const digest=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest(algorithm==='sha512'?'base64':'hex');
 export function dispatchInputs(env){
  const version=validateVersion(env.CLI_VERSION);
@@ -53,8 +53,8 @@ export function inspectCandidate(bytes,version){
  const expected={};
  for(const name of selectedPackages('all')){
   const base=`mantajs-${name.slice(9)}-${version}.tgz`,archive=files.get(`package/vendor/${base}`);check(Buffer.isBuffer(archive),'Missing selected vendor package');
-  const inner=json(unpack(archive),'package/package.json');check(inner.name===name&&inner.version===version,'Vendor package version mismatch');
-  expected[name]={integrity:'sha512-'+digest(archive,'sha512'),filename:base};
+  const inventory=archiveInventory(archive),inner=inventory.manifest;check(inner.name===name&&inner.version===version,'Vendor package version mismatch');
+  expected[name]={integrity:'sha512-'+digest(archive,'sha512'),filename:base,...inventory};
  }
  const vendors=[...files.keys()].filter(name=>name.startsWith('package/vendor/')&&files.get(name)!==null);
  check(vendors.length===9,'Unexpected vendor archive composition');
@@ -81,6 +81,80 @@ export function assertVendorGraph(lock,expected,version){
  }
  check(found.size===9,'Incomplete candidate Manta graph');return found.size;
 }
+const PACKAGE_PATH=/^node_modules\/(?:@[^/]+\/)?[^/]+(?:\/node_modules\/(?:@[^/]+\/)?[^/]+)*$/;
+const packageName=location=>location.match(/(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)$/)?.[1];
+const safeLocation=location=>typeof location==='string'&&!location.split('/').some(v=>['.','..',''].includes(v))&&!/[\\\x00-\x1f\x7f]/.test(location);
+export function archiveInventory(bytes){
+ const files=unpack(bytes),manifest=json(files,'package/package.json'),bundledPackages={};
+ for(const [name,bytes]of files){
+  if(!Buffer.isBuffer(bytes)||!name.endsWith('/package.json'))continue;
+  const relative=name.slice('package/'.length,-'/package.json'.length);
+  if(!PACKAGE_PATH.test(relative))continue;
+  const item=JSON.parse(bytes.toString());check(item.name===packageName(relative)&&typeof item.version==='string','Invalid bundled manifest','BUNDLE_MANIFEST');
+  const prefix=`package/${relative}/`,inventory={};
+  for(const [file,body]of files)if(Buffer.isBuffer(body)&&file.startsWith(prefix)){
+   const within=file.slice(prefix.length);if(!within.startsWith('node_modules/')&&!within.includes('/node_modules/'))inventory[within]=digest(body);
+  }
+  bundledPackages[relative]={name:item.name,version:item.version,manifestSha256:digest(bytes),files:inventory};
+ }
+ return {manifest,manifestSha256:digest(files.get('package/package.json')),bundledPackages};
+}
+function officialURL(value){
+ try{const url=new URL(value);return url.protocol==='https:'&&url.hostname==='registry.npmjs.org'&&!url.username&&!url.password&&(!url.port||url.port==='443')&&!url.hash&&value.startsWith(REGISTRY);}catch{return false;}
+}
+export async function officialRegistryArchive(url){
+ check(officialURL(url),'Official registry archive required','EXTERNAL_REGISTRY_URL');
+ try{return await boundedResponse(await fetch(url,{redirect:'error',signal:AbortSignal.timeout(120000)}),MAX);}catch{check(false,'Native public parent download failed','BUNDLE_PARENT_DOWNLOAD');}
+}
+async function verifyManifest(project,location,inventory){
+ const target=path.join(project,location,'package.json');
+ check((await lstat(target)).isFile()&&await realpath(target)===target,'Bundled manifest must be a regular owned file','BUNDLE_MANIFEST');
+ check(digest(await readFile(target))===inventory.manifestSha256,'Installed bundled manifest differs from source TAR','BUNDLE_MANIFEST');
+}
+export async function verifyExternalGraph(project,lock,expected,{loadArchive=officialRegistryArchive}={}){
+ const packages=lock.packages??{},vendorLocations=new Map(),publicOwners=new Map();let bundled=0,registry=0;
+ for(const location of Object.keys(packages))if(Object.hasOwn(expected,packageName(location)))vendorLocations.set(location,expected[packageName(location)]);
+ const sourceForOwner=async owner=>{
+  if(vendorLocations.has(owner))return vendorLocations.get(owner);
+  if(publicOwners.has(owner))return publicOwners.get(owner);
+  const entry=packages[owner];check(entry&&!entry.inBundle&&!entry.link&&officialURL(entry.resolved),'Bundle has no official unbundled parent','BUNDLE_OWNER');
+  check(/^sha512-[A-Za-z0-9+/]{86}==$/.test(entry.integrity??''),'Public parent requires native SHA512 integrity','BUNDLE_PARENT_INTEGRITY');
+  const lockDeclared=entry.bundleDependencies??entry.bundledDependencies;check(lockDeclared===true||(Array.isArray(lockDeclared)&&lockDeclared.length>0&&lockDeclared.every(name=>typeof name==='string')),'Native parent lock does not declare bundles','BUNDLE_DECLARATION');
+  const bytes=await loadArchive(entry.resolved);check(Buffer.isBuffer(bytes)&&bytes.length>0&&bytes.length<=MAX,'Parent archive exceeds bound','BUNDLE_PARENT_INTEGRITY');
+  check('sha512-'+digest(bytes,'sha512')===entry.integrity,'Public parent archive SRI differs from native lock','BUNDLE_PARENT_INTEGRITY');
+  const inventory=archiveInventory(bytes);
+  check(inventory.manifest.name===packageName(owner)&&inventory.manifest.version===entry.version,'Public parent archive manifest differs from lock','BUNDLE_MANIFEST');
+  const declared=inventory.manifest.bundleDependencies??inventory.manifest.bundledDependencies;
+  check(declared===true||(Array.isArray(declared)&&declared.length>0&&declared.every(name=>typeof name==='string')),'Public parent does not declare bundled dependencies','BUNDLE_DECLARATION');
+  check(JSON.stringify(declared===true?true:[...declared].sort())===JSON.stringify(lockDeclared===true?true:[...lockDeclared].sort()),'Parent lock and source TAR bundle declarations differ','BUNDLE_DECLARATION');
+  await verifyManifest(project,owner,inventory);publicOwners.set(owner,inventory);return inventory;
+ };
+ for(const [location,entry]of Object.entries(packages)){
+  if(!location.includes('node_modules/'))continue;
+  check(safeLocation(location),'Unsafe installed package path','BUNDLE_PACKAGE_PATH');
+  if(entry.inBundle===true){
+   check(!entry.link,'Bundled package cannot be a workspace link','BUNDLE_PACKAGE_PATH');
+   let parent=location,last=parent.lastIndexOf('/node_modules/');
+   while(last>=0){parent=parent.slice(0,last);if(packages[parent]&&!packages[parent].inBundle)break;last=parent.lastIndexOf('/node_modules/');}
+   check(parent!==location&&packages[parent]&&!packages[parent].inBundle,'Bundle owner is unavailable','BUNDLE_OWNER');
+   const source=await sourceForOwner(parent),relative=location.slice(parent.length+1),item=source.bundledPackages?.[relative];
+   check(PACKAGE_PATH.test(relative)&&item&&item.name===packageName(location),'Bundled path is absent from exact parent TAR','BUNDLE_PACKAGE_PATH');
+   check(item.version===entry.version,'Bundled package version differs from parent TAR','BUNDLE_VERSION');
+   await verifyManifest(project,location,item);
+   for(const [relative,hash]of Object.entries(item.files)){
+    const target=path.join(project,location,relative);check((await lstat(target)).isFile()&&await realpath(target)===target&&digest(await readFile(target))===hash,'Installed bundled file differs from source TAR','BUNDLE_FILE_INTEGRITY');
+   }
+   bundled++;continue;
+  }
+  if(entry.link||vendorLocations.has(location))continue;
+  check(officialURL(entry.resolved),'External graph must resolve from official npm HTTPS','EXTERNAL_REGISTRY_URL');registry++;
+ }
+ return {bundled,registry,publicBundleOwners:publicOwners.size};
+}
+const DIAGNOSTIC_STAGES=new Set(['candidate-archive','installed-vendor-graph','installed-external-graph','setup-replay']);
+const DIAGNOSTIC_CHECKS=new Set(['EXTERNAL_REGISTRY_URL','BUNDLE_OWNER','BUNDLE_PACKAGE_PATH','BUNDLE_VERSION','BUNDLE_MANIFEST','BUNDLE_FILE_INTEGRITY','BUNDLE_PARENT_INTEGRITY','BUNDLE_PARENT_DOWNLOAD','BUNDLE_DECLARATION']);
+export function failureDiagnostic(error){return `stage=${DIAGNOSTIC_STAGES.has(error?.qaStage)?error.qaStage:'consumer'} check=${DIAGNOSTIC_CHECKS.has(error?.qaCheck)?error.qaCheck:'UNCLASSIFIED'}`;}
+async function validation(stage,fn){console.log(`Starting validation ${stage}`);try{const result=await fn();console.log(`Passed validation ${stage}`);return result;}catch(error){error.qaStage=stage;throw error;}}
 async function boundedResponse(response,limit){
  check(response.ok,'GitHub asset request failed');const chunks=[];let size=0;
  for await(const chunk of response.body){size+=chunk.length;check(size<=limit,'GitHub response exceeds bound');chunks.push(chunk);}return Buffer.concat(chunks);
@@ -147,7 +221,7 @@ export async function main(env=process.env){
  check((config.starter==='manta'&&config.mode==='mixed')||(config.starter==='forge'&&config.mode==='b2b'),'Unsupported candidate qualification case');
  check(process.versions.node==='24.14.1','Node 24.14.1 is required');
  const redis=new URL(env.REDIS_URL);check(redis.protocol==='redis:'&&redis.hostname==='127.0.0.1'&&!redis.username&&!redis.password&&/^\d+$/.test(redis.port),'Redis must be disposable local service');
- const file=path.join(env.RUNNER_TEMP,`create-manta-app-${config.version}.tgz`),expected=inspectCandidate(await verifyLocalArtifact(file,dispatch),config.version);
+ const file=path.join(env.RUNNER_TEMP,`create-manta-app-${config.version}.tgz`),expected=await validation('candidate-archive',async()=>inspectCandidate(await verifyLocalArtifact(file,dispatch),config.version));
  const root=await mkdtemp(path.join(env.RUNNER_TEMP,'manta-artifact-consumer-'));await chmod(root,0o700);
  try{
   const tool=path.join(root,'creator'),project=path.join(root,'commerce'),creatorCache=path.join(root,'creator-cache'),appCache=path.join(root,'application-cache');
@@ -169,14 +243,12 @@ export async function main(env=process.env){
   await audit('creator native production audit',tool);
   await assertEmptyCache(appCache);childEnv.npm_config_cache=appCache;childEnv.DATABASE_URL=config.databaseUrl;childEnv.REDIS_URL=redis.href;
   await command('cold candidate installed bin create, application install and setup',executable,artifactArguments(config,path.join(cli,'vendor')),{cwd:root,env:childEnv});
-  const lock=await jsonFile(path.join(project,'package-lock.json'));assertVendorGraph(lock,expected,config.version);
+  const lock=await jsonFile(path.join(project,'package-lock.json'));await validation('installed-vendor-graph',()=>assertVendorGraph(lock,expected,config.version));
   for(const name of Object.keys(expected)){
    for(const location of Object.keys(lock.packages).filter(value=>value.endsWith('node_modules/'+name))){const installed=await jsonFile(path.join(project,location,'package.json'));check(installed.name===name&&installed.version===config.version,'Installed candidate manifest mismatch');}
    check('sha512-'+digest(await readFile(path.join(project,'vendor',expected[name].filename)),'sha512')===expected[name].integrity,'Copied vendor bytes changed');
   }
-  for(const [location,entry]of Object.entries(lock.packages))if(location.includes('node_modules/')&&!entry.link&&!location.endsWith('node_modules/create-manta-app')&&!location.match(/node_modules\/@mantajs\//)){
-   check(typeof entry.resolved==='string'&&entry.resolved.startsWith(REGISTRY)&&new URL(entry.resolved).origin===new URL(REGISTRY).origin,'External graph must resolve from official npm HTTPS');
-  }
+  const graph=await validation('installed-external-graph',()=>verifyExternalGraph(project,lock,expected));console.log(JSON.stringify({stage:'installed external graph verified',...graph}));
   await audit('application native production audit',project);
   const pg=await import(pathToFileURL(path.join(cli,'node_modules/pg/lib/index.js')));const client=new pg.default.Client({connectionString:config.databaseUrl});await client.connect();
   try{
@@ -193,5 +265,5 @@ export async function main(env=process.env){
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{if(process.argv[2]==='--validate-inputs'){dispatchInputs(process.env);console.log('Candidate inputs accepted');}else if(process.argv[2]==='--download')await download();else await main();}
- catch{console.error('Candidate CLI consumer failed at the last stage; private child output is suppressed.');process.exitCode=1;}
+ catch(error){console.error(`Candidate CLI consumer failed: ${failureDiagnostic(error)}; private child output is suppressed.`);process.exitCode=1;}
 }
