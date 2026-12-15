@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RawQueryFragment } from '@medusajs/framework/mikro-orm/core';
-import { companyPaymentListQuery, listCompanyPayments, companyBankSubmissionFilter } from '../src/lib/company-payment-list';
+import { companyPaymentListQuery, listCompanyPayments, companyBankSubmissionFilter, bankSubmissionScopeFilter, assertBankOrderScope } from '../src/lib/company-payment-list';
 
 test('payment filters reject invalid page, status and arbitrary ordering', () => {
   for (const query of [{limit:0},{limit:101},{offset:-1},{status:'received'},{order:'provider_id;drop table payment'},{company_id:''}]) {
@@ -37,4 +37,22 @@ test('Bank submission predicate uses persisted Company attribution and confirmed
  const filter=companyBankSubmissionFilter({hasRegistration:()=>false} as any);
  const key=Object.keys(filter)[0];const fragment=RawQueryFragment.getKnownFragment(key,false);
  assert.ok(fragment);assert.match(fragment.sql,/b2b_order_context bank_ctx/);assert.match(fragment.sql,/is_draft_order = false/);assert.match(fragment.sql,/bank_ctx\.order_id/);assert.doesNotMatch(fragment.sql,/metadata/);
+});
+
+test('personal Bank scope excludes durable Company contexts and pending placements', () => {
+  const scope = { hasRegistration: () => false } as any;
+  for (const segment of ["personal", "company"] as const) {
+    const key = Object.keys(bankSubmissionScopeFilter(scope, segment))[0];
+    const fragment = RawQueryFragment.getKnownFragment(key, false)!;
+    assert.match(fragment.sql, /b2b_order_context/);
+    assert.match(fragment.sql, /is_draft_order = false/);
+    if (segment === "personal") { assert.match(fragment.sql, /not /); assert.match(fragment.sql, /b2b_order_placement/); assert.match(fragment.sql, /customer_id is not distinct from/); }
+    else assert.doesNotMatch(fragment.sql, /b2b_order_placement/);
+  }
+});
+test('Bank action scope returns not-found for an opposite or missing order before continuing', async () => {
+  const calls: unknown[] = [];
+  const scope = { hasRegistration: () => false, resolve: () => ({ raw: async (sql: string, bindings: unknown[]) => { calls.push({ sql, bindings }); return { rows: [] }; } }) } as any;
+  for (const segment of ["personal", "company"] as const) await assert.rejects(assertBankOrderScope(scope, "order_other_scope", segment), /Bank transfer not found/);
+  assert.equal(calls.length, 2);
 });

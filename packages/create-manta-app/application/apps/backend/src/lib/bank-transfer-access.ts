@@ -5,6 +5,10 @@ import {
 } from "@medusajs/framework/utils";
 type BankTransferAccess = {
   merchantSubmissionFilter?(): Record<string, unknown>;
+  merchantScope: {
+    submissionFilter(segment: "personal" | "company"): Record<string, unknown>;
+    assertOrderScope(input: { order_id: string; segment: "personal" | "company" }): Promise<void>;
+  };
   assertResourceAccess(input: {
     customer_id: string;
     resource_type: "cart" | "order";
@@ -12,7 +16,7 @@ type BankTransferAccess = {
     company_id?: string;
   }): Promise<void>;
 };
-import { companyBankSubmissionFilter } from "@mantajs/core/lib/company-payment-list";
+import { companyBankSubmissionFilter, bankSubmissionScopeFilter, assertBankOrderScope } from "@mantajs/core/lib/company-payment-list";
 import { core, fail, requireCompany } from "@mantajs/core/lib/context";
 
 /** Application adapter for the `bankTransferAccess` container contract.
@@ -25,6 +29,10 @@ export function createBankTransferAccess(
 ): BankTransferAccess {
   return {
     merchantSubmissionFilter: () => companyBankSubmissionFilter(scope),
+    merchantScope: {
+      submissionFilter: segment => bankSubmissionScopeFilter(scope, segment),
+      assertOrderScope: ({ order_id, segment }) => assertBankOrderScope(scope, order_id, segment),
+    },
     async assertResourceAccess(input) {
       const customerId = input?.customer_id;
       if (typeof customerId !== "string" || !customerId)

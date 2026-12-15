@@ -24,21 +24,22 @@ function boundary() {
   './middlewares/commerce-policy':{enforceCommercePolicy:()=>{throw new Error('Store policy must never run for Admin')}},
   './middlewares/cart-line-item-intents':{guardCartLineItemIntentRunner:()=>{}},
   './middlewares/bank-transfer-access':bridge,
+  './middlewares/document-commerce-access':{registerDocumentCommerceBridge:()=>{}},
  }).default
- return {route:config.routes.find(row=>row.matcher==='/admin/bank-transfers'),creates:()=>creates}
+ return {route:config.routes.find(row=>row.matcher==='/admin/bank-transfers'),routes:config.routes.filter(row=>['/admin/bank-transfers','/admin/b2b/bank-transfers'].includes(row.matcher)),creates:()=>creates}
 }
 function scope(keys=['b2b_core','bank_transfer']){const c=createContainer();for(const key of keys)c.register(key,asValue({}));return c}
-test('exported native middleware config mounts a string prefix for GET/HEAD Admin Bank only',()=>{
- const {route}=boundary();assert.ok(route,'Admin string-prefix middleware is missing');assert.equal(typeof route.matcher,'string');assert.deepEqual(route.methods,['GET','HEAD']);assert.equal(route.middlewares.length,1)
+test('native middleware mounts both merchant Bank scopes before reads and actions',()=>{
+ const {route,routes}=boundary();assert.equal(routes.length,2);assert.ok(route,'Admin string-prefix middleware is missing');assert.equal(typeof route.matcher,'string');assert.deepEqual(route.methods,['GET','HEAD','POST']);assert.equal(route.middlewares.length,1)
 })
 test('actual Express Admin prefix reaches the Bank handler with a request-scoped host bridge and no Store policy',async()=>{
  const b=boundary();assert.ok(b.route,'Admin prefix missing');const app=express();let authorized=0;const scopes=[]
  app.use((req,_res,next)=>{req.scope=scope();scopes.push(req.scope);req.auth_context={actor_type:'user',actor_id:'merchant'};next()})
- app.use(b.route.matcher,(req,res,next)=>{if(!b.route.methods.includes(req.method))return next();return b.route.middlewares[0](req,res,next)})
+ for(const route of b.routes) app.use(route.matcher,(req,res,next)=>{if(!route.methods.includes(req.method))return next();return route.middlewares[0](req,res,next)})
  // The native Bank authorization/handler boundary remains after registration.
- app.use('/admin/bank-transfers',(req,res)=>{authorized++;const adapter=req.scope.resolve('bankTransferAccess');assert.equal(adapter.scope,req.scope);res.json({registered:true,filter:adapter.merchantSubmissionFilter()})})
+ app.use(['/admin/bank-transfers','/admin/b2b/bank-transfers'],(req,res)=>{authorized++;const adapter=req.scope.resolve('bankTransferAccess');assert.equal(adapter.scope,req.scope);res.json({registered:true,filter:adapter.merchantSubmissionFilter()})})
  const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s))})
- try{const base=`http://127.0.0.1:${server.address().port}`;for(const path of ['/admin/bank-transfers?context=company','/admin/bank-transfers/orders/order_1','/admin/bank-transfers/orders/order_1/proof/proof_1/download']){const response=await fetch(base+path);assert.equal(response.status,200);assert.deepEqual(await response.json(),{registered:true,filter:{companyOrder:true}})}assert.equal(authorized,3);assert.equal(b.creates(),3);assert.notEqual(scopes[0],scopes[1])}finally{await new Promise(resolve=>server.close(resolve))}
+ try{const base=`http://127.0.0.1:${server.address().port}`;for(const path of ['/admin/bank-transfers','/admin/bank-transfers/orders/order_1','/admin/bank-transfers/orders/order_1/proof/proof_1/download','/admin/b2b/bank-transfers','/admin/b2b/bank-transfers/orders/order_1']){const response=await fetch(base+path);assert.equal(response.status,200);assert.deepEqual(await response.json(),{registered:true,filter:{companyOrder:true}})}assert.equal(authorized,5);assert.equal(b.creates(),5);assert.notEqual(scopes[0],scopes[1])}finally{await new Promise(resolve=>server.close(resolve))}
 })
 test('Admin registration stays idempotent and does not manufacture absent Core/Bank integrations',()=>{
  const b=boundary();assert.ok(b.route)

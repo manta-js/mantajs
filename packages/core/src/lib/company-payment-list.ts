@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { z } from "@medusajs/framework/zod";
 import { assertGlobalAdminContext } from "./authorize-admin";
 import { salesCompanySql } from "../sales-scope";
+import { companyOriginOrder } from "./order-segmentation";
 
 const statuses = ["authorized", "partially_captured", "captured", "partially_refunded", "refunded", "canceled"] as const;
 const dateRange = z.object({ $gte: z.coerce.date().optional(), $gt: z.coerce.date().optional(), $lte: z.coerce.date().optional(), $lt: z.coerce.date().optional(), $eq: z.coerce.date().optional() }).strict();
@@ -101,4 +102,41 @@ export function companyBankSubmissionFilter(scope: MedusaRequest["scope"]) {
       ${selection ? `and (${selection.sql})` : ""}
   )`, (selection?.bindings ?? []) as any[]);
   return { [predicate.toString()]: [] };
+}
+
+export type BankCommerceSegment = "personal" | "company";
+
+function bankOrderScope(scope: MedusaRequest["scope"], order: string, segment: BankCommerceSegment) {
+  if (segment === "personal") return { sql: `not ${companyOriginOrder(order)}`, bindings: [] as unknown[] };
+  const selection = salesCompanySql(scope, "bank_scope_ctx.company_id");
+  return {
+    sql: `exists (select 1 from b2b_order_context bank_scope_ctx
+      where bank_scope_ctx.deleted_at is null and bank_scope_ctx.order_id = ${order}.id
+      ${selection ? `and (${selection.sql})` : ""})`,
+    bindings: selection?.bindings ?? [],
+  };
+}
+
+/** Complementary merchant scopes use durable attribution, never editable metadata.
+ * Pending Company placements are excluded from personal tracking while their
+ * attribution is incomplete; Company tracking requires a committed attribution.
+ */
+export function bankSubmissionScopeFilter(scope: MedusaRequest["scope"], segment: BankCommerceSegment) {
+  const selection = bankOrderScope(scope, "bank_scope_order", segment);
+  const predicate = raw(alias => `exists (select 1 from "order" bank_scope_order
+    where bank_scope_order.id = ${alias}.order_id and bank_scope_order.deleted_at is null
+      and bank_scope_order.is_draft_order = false and (${selection.sql}))`, selection.bindings as any[]);
+  return { [predicate.toString()]: [] };
+}
+
+/** The same scope guards details, downloads and mutations before Bank executes them. */
+export async function assertBankOrderScope(scope: MedusaRequest["scope"], orderId: string, segment: BankCommerceSegment) {
+  const selection = bankOrderScope(scope, "bank_scope_order", segment);
+  const result = await scope.resolve(ContainerRegistrationKeys.PG_CONNECTION).raw(
+    `select bank_scope_order.id from "order" bank_scope_order
+     where bank_scope_order.id = ? and bank_scope_order.deleted_at is null
+       and bank_scope_order.is_draft_order = false and (${selection.sql}) limit 1`,
+    [orderId, ...selection.bindings] as any[],
+  );
+  if (!result.rows.length) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Bank transfer not found");
 }

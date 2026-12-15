@@ -1,3 +1,4 @@
+import { registerDocumentCommerceBridge } from "./middlewares/document-commerce-access"
 import {
   configureStoreSearch,
   defineMiddlewares,
@@ -13,11 +14,21 @@ import { guardCartLineItemIntentRunner } from "./middlewares/cart-line-item-inte
 export default defineMiddlewares({
   routes: [
     ...applicationMiddlewareRoutes(),
+    ...["/admin/manta/documents", "/admin/b2b/documents"].map(matcher => ({
+      matcher,
+      method: ["GET", "HEAD", "POST", "DELETE"] as ("GET" | "HEAD" | "POST" | "DELETE")[],
+      middlewares: [registerDocumentCommerceBridge],
+    })),
     {
       // String-prefix middleware runs before the plugin's terminal Admin route.
       // Register only the bridge, never the customer Store commerce policy.
       matcher: "/admin/bank-transfers",
-      method: ["GET", "HEAD"],
+      method: ["GET", "HEAD", "POST"],
+      middlewares: [registerBankTransferBridge],
+    },
+    {
+      matcher: "/admin/b2b/bank-transfers",
+      method: ["GET", "HEAD", "POST"],
       middlewares: [registerBankTransferBridge],
     },
     {

@@ -33,10 +33,10 @@ test("Bank history and proof keep current resource authorization after provider 
   assert.equal(f.loads(), 1)
 })
 test("merchant tracking GET/HEAD registers the host adapter in the current request scope", () => {
-  for (const method of ["GET", "HEAD"]) for (const route of ["/admin/bank-transfers?context=company", "/admin/bank-transfers/orders/order_1", "/admin/bank-transfers/orders/order_1/proof/proof_1/download"]) {
+  for (const method of ["GET", "HEAD", "POST"]) for (const route of ["/admin/b2b/bank-transfers", "/admin/b2b/bank-transfers/orders/order_1/review", "/admin/bank-transfers?context=company", "/admin/bank-transfers/orders/order_1", "/admin/bank-transfers/orders/order_1/proof/proof_1/download"]) {
     const f=fixture();registerBankTransferAccess(f.scope,method,route,f.dependencies);assert.equal(f.values.get("bankTransferAccess"),f.adapter);assert.equal(f.loads(),1)
   }
-  for (const [method,route] of [["POST","/admin/bank-transfers/orders/order_1/receipts"],["GET","/admin/bank-transfers-foreign"],["GET","/admin/bank-transfers%2forders/order_1"]]) {
+  for (const [method,route] of [["GET","/admin/bank-transfers-foreign"],["GET","/admin/bank-transfers%2forders/order_1"]]) {
     const f=fixture();registerBankTransferAccess(f.scope,method,route,f.dependencies);assert.equal(f.loads(),0)
   }
 })
