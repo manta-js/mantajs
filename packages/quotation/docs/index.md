@@ -14,11 +14,11 @@ To integrate: [overview](overview.md) → [installation](installation.md) → [A
 
 ## Edition 1.1.0-beta.1
 
-This source targets Core 1.1.0 and `@mantajs/quotation@1.0.2`. Final archive and registry qualification remain pending. [Historical 1.0.0 documentation](https://docs.mantajs.com/releases/quotation/1.0.0/r2/docs/index.md) retains its original scope.
+This source targets exact Core `1.1.0-beta.1` and `@mantajs/quotation@1.1.0-beta.1`. Final archive and registry qualification remain pending. [Historical 1.0.0 documentation](https://docs.mantajs.com/releases/quotation/1.0.0/r2/docs/index.md) retains its original scope.
 
-## Complete HTTP recipes
+## Historical HTTP recipe verification
 
-These public HTTP recipes passed 115 checks against the compared Core 1.1.0/facade 1.0.2 runtime. The [scoped receipt](recipe-verification.json) identifies the tested base archives and script; it does not qualify cold npm installation, browser UI, final documentation resealing or registry publication. Historical Core 1.0.5/facade 1.0.0 results remain separate.
+These historical public HTTP recipes passed 115 checks against the compared Core 1.1.0/facade 1.0.2 runtime. The [scoped receipt](recipe-verification.json) identifies the tested base archives and script; it does not qualify cold npm installation, browser UI, final documentation resealing or registry publication. Historical Core 1.0.5/facade 1.0.0 results remain separate.
 
 - [Customer RFQ](recipes/customer-rfq.md)
 - [Merchant Sales Proposal](recipes/merchant-sales-proposal.md)
