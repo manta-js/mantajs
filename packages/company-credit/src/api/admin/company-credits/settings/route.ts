@@ -9,10 +9,5 @@ export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) 
 };
 export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
   await assertCompanyCreditAdminAccess(req, res, "update", "store");
-  const body: unknown = req.body;
-  if (!body || typeof body !== "object" || Array.isArray(body) || !("enabled" in body) ||
-    typeof body.enabled !== "boolean" || Object.keys(body).some(key => key !== "enabled"))
-    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Use { enabled: boolean }");
-  await creditService(req.scope).setFeatureEnabled(body.enabled);
-  res.json({ enabled: await creditService(req.scope).isFeatureEnabled() });
+  throw new MedusaError(MedusaError.Types.CONFLICT, "configuration_managed_in_code: configure Company Credit in medusa-config.ts", "configuration_managed_in_code");
 };

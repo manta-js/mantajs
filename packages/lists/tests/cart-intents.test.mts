@@ -15,7 +15,7 @@ function fixture(company = false) {
   const list = { id: "list_1", title: "Mine", scope: company ? "company" : "personal", company_id: company ? "co_1" : null, customer_id: company ? null : "cus_1", published: false, items: [{ id: "item_a", variant_id: "variant_a", quantity: 2 }, { id: "item_b", variant_id: "variant_b", quantity: 3 }] };
   const cart = { id: "cart_1", customer_id: company ? "historic_creator" : "cus_1", sales_channel_id: "sc_1", completed_at: null, metadata: {}, items: [] };
   scope.register({
-    lists: asValue({ listListsSettings: async () => [settings], retrieveSavedList: async () => list }),
+    lists: asValue({ compositionSettings: settings, listListsSettings: async () => { throw Error("Legacy settings read"); }, retrieveSavedList: async () => list }),
     [Modules.CUSTOMER]: asValue({ retrieveCustomer: async () => ({ id: "cus_1" }) }),
     query: asValue({ graph: async () => ({ data: [cart] }) }),
     b2b_core: asValue({ retrieveCompany: async () => ({ id: "co_1", status: "active" }), listBuyers: async () => active ? [{ company_id: "co_1", customer_id: "cus_1", active: true, role: "employee" }] : [], listCartContexts: async () => company ? [{ company_id: "co_1", cart_id: cart.id }] : [], getPurchaseState: async () => ({ state: "open" }), listCheckoutAttempts: async () => [], extensions: { has: () => false } }),
@@ -43,9 +43,9 @@ for (const company of [false, true]) {
   test(`${company ? "Company" : "personal"}: ambiguous persisted intent stays pending with no Cart or rerun`, async () => {
     const f = fixture(company); await f.call(); f.pending(); const result = await f.call(); assert.equal(result.code, 202); assert.deepEqual(result.body, { intent_id: intent, status: "pending" }); assert.equal(f.runs(), 1);
   });
-  test(`${company ? "Company" : "personal"}: current settings and list access are checked before cached replay`, async () => {
-    const f = fixture(company); await f.call(); f.settings.enabled = false; await assert.rejects(f.call); assert.equal(f.runs(), 1);
-    f.settings.enabled = true; if (company) f.revoke(); else f.list.customer_id = "other"; await assert.rejects(f.call); assert.equal(f.runs(), 1);
+  test(`${company ? "Company" : "personal"}: configured list scope and access are checked before cached replay`, async () => {
+    const f = fixture(company); await f.call(); f.settings[company ? "company_enabled" : "personal_enabled"] = false; await assert.rejects(f.call); assert.equal(f.runs(), 1);
+    f.settings[company ? "company_enabled" : "personal_enabled"] = true; if (company) f.revoke(); else f.list.customer_id = "other"; await assert.rejects(f.call); assert.equal(f.runs(), 1);
   });
   test(`${company ? "Company" : "personal"}: edited list cannot silently change an unknown gesture`, async () => {
     const f = fixture(company); await f.call(); f.list.items[0].quantity = 9; assert.equal((await f.call()).code, 409); assert.equal(f.runs(), 1);

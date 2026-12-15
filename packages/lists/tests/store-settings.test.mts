@@ -11,12 +11,12 @@ import { guardStoreCommerceMode } from "@mantajs/core/lib/store-access";
 import { listsExtension } from "../src/extensions";
 
 async function requestCapabilities(key?: string, revoked = false, path = "/store/lists-settings") {
-  const settings = { id: "lists_settings", enabled: false, personal_enabled: true, company_enabled: false, templates_enabled: true, created_at: "private-timestamp", metadata: { private: true } };
+  const settings = { id: "lists_settings", enabled: true, personal_enabled: true, company_enabled: false, templates_enabled: true, created_at: "private-timestamp", metadata: { private: true } };
   const config = configManager.loadConfig({ baseDir: resolve(import.meta.dirname, ".."), projectConfig: { projectConfig: { http: { storeCors: "", adminCors: "", authCors: "", jwtSecret: "fixture", cookieSecret: "fixture" } } }, throwOnValidationError: false });
   const scope = createMedusaContainer();
   scope.register({
     logger: asValue({ debug() {}, info() {}, warn() {}, error() {} }), configModule: asValue(config),
-    lists: asValue({ listListsSettings: async () => [settings] }),
+    lists: asValue({ compositionSettings: settings, listListsSettings: async () => { throw Error("Legacy settings read"); } }),
     query: asValue({ graph: async (query: { entity: string; filters: { token: string } }) => {
       assert.equal(query.entity, "api_key"); assert.equal(query.filters.token, key);
       return { data: key === "pk_valid" ? [{ token: key, revoked_at: revoked ? "2000-01-01" : null, sales_channels_link: [{ sales_channel_id: "sc_1" }] }] : [] };
@@ -33,10 +33,10 @@ async function requestCapabilities(key?: string, revoked = false, path = "/store
     return { status: response.status, cache: response.headers.get("cache-control"), body: await response.json() };
   } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
 }
-test("anonymous publishable-key capability GET exposes exactly four shop toggles, including disabled usage", async () => {
+test("anonymous publishable-key GET exposes exactly the configured shop composition", async () => {
   const value = await requestCapabilities("pk_valid");
   assert.equal(value.status, 200);
-  assert.deepEqual(value.body, { settings: { enabled: false, personal_enabled: true, company_enabled: false, templates_enabled: true } });
+  assert.deepEqual(value.body, { settings: { enabled: true, personal_enabled: true, company_enabled: false, templates_enabled: true } });
   assert.equal(value.cache, "no-store");
 });
 test("native Store router rejects absent, unknown and revoked publishable keys", async () => {
@@ -51,7 +51,7 @@ test("registered capabilities remain public in private mode while other methods,
   const extensions = new B2BExtensionRegistry().register(listsExtension());
   const request = async (method: string, originalUrl: string, installed = true) => {
     let continued = false;
-    const req = { method, originalUrl, scope: { resolve: () => ({ extensions: installed ? extensions : undefined, listCommerceSettings: async () => [{ mode: "b2b_only" }] }) } } as unknown as MedusaRequest;
+    const req = { method, originalUrl, scope: { resolve: () => ({ extensions: installed ? extensions : undefined, commerce: { mode: "b2b_only" }, listCommerceSettings: async () => { throw Error("No legacy mode read"); } }) } } as unknown as MedusaRequest;
     await guardStoreCommerceMode(req, { setHeader() {} } as unknown as MedusaResponse, () => { continued = true; });
     return continued;
   };

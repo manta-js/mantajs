@@ -64,7 +64,6 @@ export type LedgerResult = {
 const conflict = (message: string): never => {
   throw new MedusaError(MedusaError.Types.CONFLICT, message);
 };
-const FEATURE_KEY = "company-credit";
 
 /**
  * Company credit ledger. `balance` is the available amount; active holds are
@@ -193,26 +192,17 @@ class CompanyCreditModuleService extends MedusaService({
 
   // ------------------------------------------------------------------ feature
 
-  /** A missing setting row means enabled. */
-  @InjectManager()
-  async isFeatureEnabled(@MedusaContext() context: Ctx = {}) {
-    const [setting] = await this.listCompanyCreditSettings({ key: FEATURE_KEY }, { take: 1 }, context);
-    return setting ? setting.enabled !== false : true;
+  /** Module presence activates credit; legacy settings are retained for export. */
+  async isFeatureEnabled(context: Ctx = {}) {
+    void context;
+    return true;
   }
 
-  @InjectManager()
-  async setFeatureEnabled(enabled: boolean, @MedusaContext() context: Ctx = {}) {
-    return this.setFeatureEnabled_(enabled, context);
-  }
-
-  @InjectTransactionManager()
-  protected async setFeatureEnabled_(enabled: boolean, @MedusaContext() context: Ctx = {}) {
-    if (typeof enabled !== "boolean")
-      throw new MedusaError(MedusaError.Types.INVALID_DATA, "enabled must be a boolean");
-    const [setting] = await this.listCompanyCreditSettings({ key: FEATURE_KEY }, { take: 1 }, context);
-    if (setting) await this.updateCompanyCreditSettings({ id: setting.id, enabled }, context);
-    else await this.createCompanyCreditSettings({ key: FEATURE_KEY, enabled }, context);
-    return enabled;
+  /** Historical API: composition belongs to the Medusa plugin configuration. */
+  async setFeatureEnabled(enabled: boolean, context: Ctx = {}): Promise<never> {
+    void enabled;
+    void context;
+    throw new MedusaError(MedusaError.Types.CONFLICT, "configuration_managed_in_code: configure Company Credit in medusa-config.ts", "configuration_managed_in_code");
   }
 
   // ---------------------------------------------------------------- checkout

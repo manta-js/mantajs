@@ -30,6 +30,7 @@ function load(relative: string): any {
     require: (id: string) => {
       if (id.endsWith("workflows/steps")) return { creditService: (scope: any) => scope.resolve("company_credit") };
       if (id.endsWith("/workflows")) return fakeWorkflows;
+      if (id.startsWith("@mantajs/core/")) return load(resolve(root, "../core/src", `${id.slice("@mantajs/core/".length)}.ts`));
       if (id.startsWith(".")) return load(resolve(dirname(file), `${id}.ts`));
       return require(id);
     },
@@ -98,8 +99,13 @@ for (const [file, method, resource, operation, body] of endpoints) {
     t.mock.method(MedusaModule, "isInstalled", () => true);
     const { req, res, effects } = request(body);
     req.rbac_context.permissions = [`${resource}:${operation}`];
-    await load(file)[method](req, res);
-    assert.equal(effects.responses, 1);
+    if (method === "POST" && file.includes("/settings/")) {
+      await assert.rejects(() => load(file)[method](req, res), /configuration_managed_in_code/);
+      assert.equal(effects.responses, 0);
+    } else {
+      await load(file)[method](req, res);
+      assert.equal(effects.responses, 1);
+    }
   });
 }
 
@@ -170,4 +176,14 @@ test("dedicated Admin workflows keep server actor/account identity and reject in
       assert.equal(workflows.length, 0);
     }
   }
+});
+
+
+test("composition cannot be changed through the historical credit settings endpoint", async (t) => {
+  t.mock.method(MedusaModule, "isInstalled", () => true);
+  const { req, res, effects } = request({ enabled: false });
+  req.rbac_context.permissions = ["store:update"];
+  await assert.rejects(() => load("src/api/admin/company-credits/settings/route.ts").POST(req, res), /configuration_managed_in_code/);
+  assert.equal(effects.database, 0);
+  assert.equal(effects.responses, 0);
 });

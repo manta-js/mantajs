@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { GET, POST } from "../src/api/admin/b2b/purchase-rules/settings/route";
 import middlewares from "../src/api/middlewares";
 import { adminGetMinimum } from "../src/lib/api";
-import { writeMinimum } from "../src/lib/runtime";
-import { purchaseRulesExtension } from "../src/extensions";
 function fixture() {
   const apiKey = {
     id: "apk_valid",
@@ -79,22 +77,19 @@ function fixture() {
   });
   return { req, response, history, apiKey };
 }
-test("settings endpoint persists disabled state and enabling is allowed while disabled", async () => {
+test("settings read reflects module presence and historical writes cannot change it", async () => {
   const { req, response } = fixture();
   const initial = response();
   await GET(req, initial as any);
   assert.deepEqual(initial.body, { enabled: true });
   assert.equal(initial.headers["Cache-Control"], "private, no-store");
-  const disabled = response();
-  await POST(req, disabled as any);
-  assert.deepEqual(disabled.body, { enabled: false });
+  for (const enabled of [false, true]) {
+    req.body = { enabled };
+    await assert.rejects(() => POST(req, response() as any), /configuration_managed_in_code/);
+  }
   const after = response();
   await GET(req, after as any);
-  assert.equal(after.body.enabled, false);
-  req.body = { enabled: true };
-  const enabled = response();
-  await POST(req, enabled as any);
-  assert.equal(enabled.body.enabled, true);
+  assert.equal(after.body.enabled, true);
 });
 test("strict settings bodies reject coercion, actor spoofing and unknown fields without mutation", async () => {
   const { req, response } = fixture();
@@ -126,33 +121,16 @@ test("settings reads and writes revalidate authenticated merchant identity", asy
     await assert.rejects(() => POST(req, response() as any));
   }
 });
-test("disabled feature keeps history readable, neutralizes validation and refuses new policy writes", async () => {
+test("removing the legacy switch preserves rule history without offering a false deactivation", async () => {
   const { req, response, history } = fixture();
-  await POST(req, response() as any);
+  await assert.rejects(() => POST(req, response() as any), /configuration_managed_in_code/);
   const read = response();
   await adminGetMinimum(req, read as any);
-  assert.equal(read.body.enabled, false);
+  assert.equal(read.body.enabled, true);
   assert.equal(read.body.history[0].reason, "Original merchant decision");
   assert.equal(history.length, 1);
-  await purchaseRulesExtension().validatePurchase!(
-    { operation: "cart.complete", commerce_type: "b2b" } as any,
-    { container: req.scope },
-  );
-  await assert.rejects(
-    () =>
-      writeMinimum(req.scope, {
-        scope: "shop",
-        scope_id: "default",
-        currency_code: "eur",
-        amount: "1",
-        expected_version: 1,
-        reason: "Disabled change",
-        request_key: "disabled_change",
-        actor_id: "user_a",
-      }),
-    /disabled/,
-  );
 });
+
 test("settings routes carry native store read/update policy after native authentication", () => {
   for (const [method, operation] of [
     ["GET", "read"],
@@ -174,10 +152,10 @@ test("settings routes carry native store read/update policy after native authent
 test("native secret-key identity works and revocation immediately blocks settings", async () => {
   const { req, response, apiKey } = fixture();
   req.auth_context = { actor_type: "api-key", actor_id: "apk_valid" };
-  await POST(req, response() as any);
+  await assert.rejects(() => POST(req, response() as any), /configuration_managed_in_code/);
   const read = response();
   await GET(req, read as any);
-  assert.equal(read.body.enabled, false);
+  assert.equal(read.body.enabled, true);
   apiKey.revoked_at = new Date(0);
   await assert.rejects(
     () => GET(req, response() as any),

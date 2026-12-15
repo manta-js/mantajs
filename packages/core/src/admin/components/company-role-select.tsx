@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 
 export type CompanyRole = "admin" | "employee";
 export const companyRoleLabel = (role: CompanyRole) =>
-  coreLabel(role === "employee" ? "Employee" : "Company admin");
+  coreLabel(role === "employee" ? "Member" : "Admin");
 
 export function CompanyRoleSelect({ value, onChange, disabled = false, hint = true }: {
   value: CompanyRole;
@@ -26,7 +26,7 @@ export function CompanyRoleSelect({ value, onChange, disabled = false, hint = tr
     </Select>
     {hint && <Text size="small" className="text-ui-fg-subtle">{coreLabel(value === "admin"
       ? "Company admins can manage members and place orders."
-      : "Employees can prepare purchases. Placing an order requires an allowance or approval.")}</Text>}
+      : "Members can place orders. When purchase approvals are configured, an allowance or approval may be required.")}</Text>}
   </div>;
 }
 

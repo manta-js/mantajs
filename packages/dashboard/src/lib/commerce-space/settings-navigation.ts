@@ -8,7 +8,7 @@ export function placeCommerceSettings<T extends { to: string }>(
   const isB2B = (entry: T) => ["/settings/company-commerce", "/settings/company-access", "/settings/quotation", "/settings/sales-proposals", "/settings/purchase-rules", "/settings/company-credit", "/settings/lists", "/settings/approvals"].includes(path(entry)) || path(entry).startsWith("/settings/b2b/")
   const entries = [...extensions, ...general].filter(isB2B)
   const unique = [...new Map(entries.map(entry => [path(entry), entry])).values()]
-  const rank = (entry: T) => path(entry) === "/settings/company-commerce" ? 0 : path(entry) === "/settings/company-access" ? 1 : 2
+  const rank = (entry: T) => path(entry) === "/settings/company-access" ? 0 : 1
   return {
     general: general.filter(entry => !isB2B(entry)),
     b2b: unique.sort((a, b) => rank(a) - rank(b)),

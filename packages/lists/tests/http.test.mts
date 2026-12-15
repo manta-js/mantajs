@@ -88,7 +88,7 @@ function fixture() {
   let active = true;
   let writes = 0;
   const svc = {
-    listListsSettings: async () => [settings],
+    compositionSettings: settings, listListsSettings: async () => { throw Error("Legacy settings read"); },
     updateListsSettings: async (input: Record<string, unknown>) => {
       writes++;
       Object.assign(settings, input);
@@ -275,12 +275,12 @@ test("a published merchant template copies independently into the explicit targe
   (f.rows[4].items as { quantity: number }[])[0].quantity = 99;
   assert.equal((copy.items as { quantity: number }[])[0].quantity, 3);
 });
-test("disabled feature preserves data and rejects new personal list; spoofed ownership is rejected", async () => {
+test("configured personal-list restriction preserves data; spoofed ownership is rejected", async () => {
   const f = fixture();
-  f.settings.enabled = false;
+  f.settings.personal_enabled = false;
   f.req.body = { title: "No" };
   await assert.rejects(() => f.invoke(personalCreate));
-  f.settings.enabled = true;
+  f.settings.personal_enabled = true;
   f.req.body = { title: "No", customer_id: "cus2", unit_price: 0 };
   await assert.rejects(() => f.invoke(personalCreate));
   assert.equal(f.writes(), 0);
@@ -293,7 +293,7 @@ test("Admin handlers reject Customer identity even when called without middlewar
   await assert.rejects(() => f.invoke(settingsPost));
   assert.equal(f.writes(), 0);
 });
-test("native merchant can inspect every list and persist independent usage toggles while disabled", async () => {
+test("native merchant can inspect every list but cannot change composition", async () => {
   const f = fixture();
   f.req.auth_context = {
     ...f.req.auth_context,
@@ -301,17 +301,14 @@ test("native merchant can inspect every list and persist independent usage toggl
     actor_id: "user1",
   };
   f.req.query = {};
-  let r = await f.invoke(adminGet);
+  const r = await f.invoke(adminGet);
   assert.equal((r.body as { count: number }).count, 6);
   f.req.body = { enabled: false, company_enabled: false };
-  await f.invoke(settingsPost);
-  assert.equal(f.settings.enabled, false);
-  assert.equal(f.settings.personal_enabled, true);
-  assert.equal(f.settings.company_enabled, false);
-  f.req.body = { enabled: true };
-  await f.invoke(settingsPost);
+  await assert.rejects(() => f.invoke(settingsPost), /configuration_managed_in_code/);
   assert.equal(f.settings.enabled, true);
-  assert.equal(f.settings.company_enabled, false);
+  assert.equal(f.settings.personal_enabled, true);
+  assert.equal(f.settings.company_enabled, true);
+  assert.equal(f.writes(), 0);
   f.req.auth_context = {
     ...f.req.auth_context,
     actor_type: "user",
