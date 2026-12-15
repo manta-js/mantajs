@@ -7,6 +7,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import express from "express";
 import { ApiLoader, defineMiddlewares } from "@medusajs/framework/http";
+import { configManager } from "@medusajs/framework/config";
 import { registerDocumentCommerceAccess } from "../src/lib/document-commerce-registration.ts";
 import { registerBankTransferAccess } from "../src/lib/bank-transfer-registration.ts";
 
@@ -37,6 +38,7 @@ test("native Medusa dispatch registers optional bridges before list, detail and 
   const symbol = `mantaBridgeTest${Date.now()}`;
   globalThis[symbol] = { routes: configs };
   await writeFile(path.join(root, "middlewares.js"), `module.exports = globalThis[${JSON.stringify(symbol)}]`);
+  configManager.loadConfig({ baseDir: root, projectConfig: { projectConfig: { http: { jwtSecret: "fixture-only-test-secret", cookieSecret: "fixture-only-test-secret" } } } });
   const app = express();
   let core = true;
   app.use((req, _res, next) => {
