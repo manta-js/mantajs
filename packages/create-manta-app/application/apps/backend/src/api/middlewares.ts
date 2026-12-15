@@ -4,6 +4,7 @@ import {
   authenticate,
 } from "@medusajs/framework/http"
 import { applicationMiddlewareRoutes } from "../lib/application-middlewares"
+import { registerBankTransferBridge } from "./middlewares/bank-transfer-access"
 import { enforceCommercePolicy } from "./middlewares/commerce-policy"
 import { guardCartLineItemIntentRunner } from "./middlewares/cart-line-item-intents"
 
@@ -12,6 +13,13 @@ import { guardCartLineItemIntentRunner } from "./middlewares/cart-line-item-inte
 export default defineMiddlewares({
   routes: [
     ...applicationMiddlewareRoutes(),
+    {
+      // String-prefix middleware runs before the plugin's terminal Admin route.
+      // Register only the bridge, never the customer Store commerce policy.
+      matcher: "/admin/bank-transfers",
+      method: ["GET", "HEAD"],
+      middlewares: [registerBankTransferBridge],
+    },
     {
       matcher: /^\/admin\/workflows-executions\/[^/]+\/(?:run|steps\/(?:success|failure))\/?$/i,
       method: ["POST"],
