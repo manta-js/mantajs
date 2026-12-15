@@ -274,7 +274,7 @@ test("merchant can read the customer's requested changes before editing either o
       kind,
     );
     assert.ok(
-      ui.text(ui.render()).includes(message),
+      ui.nodes().some(node => node.type === "Text" && ui.text(node).includes(message)),
       "Customer feedback must be visible before opening the native editor",
     );
     assert.ok(
