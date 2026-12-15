@@ -16,7 +16,8 @@
     "src/admin/lib/api.ts",
     "src/admin/i18n/core-labels.ts",
     "src/admin/lib/sales-capability.ts",
-    "src/admin/lib/table-filter-menu.tsx"
+    "src/admin/lib/table-filter-menu.tsx",
+    "src/types/rbac.ts"
   ],
   "exports": {
     "./package.json": "./package.json",
