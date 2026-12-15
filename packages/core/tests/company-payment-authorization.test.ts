@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { asValue } from "@medusajs/framework/awilix";
 import { BigNumber, MathBN, ContainerRegistrationKeys, Modules, createMedusaContainer } from "@medusajs/framework/utils";
+import { createWorkflow, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
+import { createAuthorizedCompanyPaymentStep } from "../src/workflows/company-payment";
+import { PAYMENT_PROVIDER_DATA } from "../src/lib/payment-provider-data";
 import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
 import { guardCompanyCartMutation } from "../src/lib/cart-hold";
 import { createCompanyCartPaymentWorkflow } from "../src/workflows/company-cart-mutations";
@@ -212,4 +215,37 @@ test("rounded native provider amount cannot exceed an exact raw financial author
 test("same actor frozen-session client data bypasses ordinary edit denial, other mutations stay frozen",async()=>{
   const f=fixture();f.state.allowed=true;f.core.extensions.register({id:"test.frozen",authorizeCompanyAction:async()=>{throw Error("approved candidate is frozen");}});
   await guardCompanyCartMutation(f.container,{...checked,payment_session:{id:"payses_a"}});await assert.rejects(()=>guardCompanyCartMutation(f.container,{...checked}));
+});
+
+
+const providerDataWorkflow=createWorkflow("test-company-provider-data",(input:{company_id:string;cart_id:string;customer_id:string;provider_id:string;data?:Record<string,unknown>})=>new WorkflowResponse(createAuthorizedCompanyPaymentStep(input)));
+function readyProviderDataFixture(){const f=fixture();f.state.allowed=true;f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];return f;}
+test("request-scoped provider data is visible after root singleton installation and overrides forged buyer data",async()=>{
+ const f=readyProviderDataFixture();await f.install();const child=f.container.createScope();const seen:unknown[]=[];
+ child.register({[PAYMENT_PROVIDER_DATA]:asValue({prepareProviderData:async(input:unknown)=>{seen.push(input);assert.equal(f.calls.psp.length,0);assert.equal(f.attempts[0].state,"prepared");return {bank_context:{signature:"server-only"}};}})});
+ await providerDataWorkflow(child).run({input:{...checked,provider_id:"pp_mock",data:{bank_context:{signature:"forged"},buyer_note:"retained"}}});
+ assert.equal(seen.length,1);assert.deepEqual(seen[0],{...checked,provider_id:"pp_mock",payment_collection_id:"pc_a",amount:"100",currency_code:"eur"});
+ const native=(f.calls.psp[0]as {input:{data:unknown}}).input.data;assert.deepEqual(native,{bank_context:{signature:"server-only"},buyer_note:"retained"});
+ assert.equal(f.attempts[0].state,"session_bound");
+ await providerDataWorkflow(child).run({input:{...checked,provider_id:"pp_mock",data:{bank_context:{signature:"different"}}}});assert.equal(seen.length,1);assert.equal(f.calls.psp.length,1);
+});
+test("provider-data signature failure occurs before claim, retains prepared receipt and retries without a second hold",async()=>{
+ const f=readyProviderDataFixture();let fail=true;f.container.register({[PAYMENT_PROVIDER_DATA]:asValue({prepareProviderData:async()=>{if(fail)throw Error("Signing refused");return {signed:"ok"};}})});
+ await assert.rejects(()=>providerDataWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock"}}),(error:{message?:string})=>error.message==="Signing refused");
+ assert.equal(f.calls.psp.length,0);assert.equal(f.attempts[0].state,"prepared");assert.equal(f.attempts[0].provider_attempted_at??null,null);assert.equal(f.calls.prepare,1);assert.equal(f.calls.compensate,0);
+ fail=false;await providerDataWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock"}});assert.equal(f.calls.prepare,1);assert.equal(f.calls.psp.length,1);
+});
+test("revoked actor and wrong Company cannot invoke optional provider signing or provider",async()=>{
+ for(const changed of ["revoked","company"]){const f=readyProviderDataFixture();let signed=0;f.container.register({[PAYMENT_PROVIDER_DATA]:asValue({prepareProviderData:async()=>{signed++;return {};}})});if(changed==="revoked")f.state.active=false;
+ await assert.rejects(()=>providerDataWorkflow(f.container).run({input:{...checked,...(changed==="company"?{company_id:"company_foreign"}:{}),provider_id:"pp_mock"}}));assert.equal(signed,0);assert.equal(f.calls.psp.length,0);}
+});
+test("provider signing receives exact canonical raw money strings without Number conversion",async()=>{
+ for(const amount of ["0.12345678901234567891","123456789012345678.91"]){const f=readyProviderDataFixture();const raw={value:amount,precision:20};const projected=new BigNumber(amount).numeric;f.cart.raw_total=raw;f.cart.total=projected;Object.assign(f.cart.payment_collection,{amount:projected,raw_amount:raw});let signedAmount:string|undefined;
+ f.container.register({[PAYMENT_PROVIDER_DATA]:asValue({prepareProviderData:async(input:{amount:string})=>{signedAmount=input.amount;return {signed:"exact"};}})});
+ // The native workflow's remote-query projection is intentionally rounded as Medusa does.
+ const original=f.container.resolve<any>(ContainerRegistrationKeys.REMOTE_QUERY);f.container.register({[ContainerRegistrationKeys.REMOTE_QUERY]:asValue(async(input:any)=>{const rows=await original(input);if(input.entryPoint==="payment_collection")return rows.map((row:any)=>({...row,amount:projected}));return rows;})});
+ await providerDataWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock"}});assert.equal(signedAmount,amount);assert(MathBN.eq((f.calls.psp[0]as {input:{amount:number}}).input.amount,raw));}
+});
+test("missing optional provider-data integration leaves other provider payloads unchanged",async()=>{
+ const f=readyProviderDataFixture();const data={customer_note:"native"};await providerDataWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock",data}});assert.deepEqual((f.calls.psp[0]as {input:{data:unknown}}).input.data,data);
 });
