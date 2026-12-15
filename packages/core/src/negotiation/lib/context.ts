@@ -1,3 +1,4 @@
+import { deliveryDeferred } from "./deferred-delivery";
 import { projectDraftCommercial } from "./commercial-acceptance";
 import { assertNegotiationOrigin } from "./features";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -31,6 +32,7 @@ export function unavailable(): never {
 export const orderFields = [
   "id",
   "display_id",
+  "version",
   "status",
   "is_draft_order",
   "customer_id",
@@ -151,6 +153,7 @@ export async function project(
     // Store reads an explicit allowlist; Admin keeps the full row.
     ...(store ? storePropositionBase(p) : p),
     ...lifecycleView(p),
+    delivery_deferred: deliveryDeferred(p),
     ...await projectDraftCommercial(scope, p, customerId),
     bank_transfer_settings,
     bank_transfer_state,

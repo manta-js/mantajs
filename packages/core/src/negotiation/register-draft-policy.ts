@@ -1,3 +1,4 @@
+import { assertPrivateDraftConversion } from "./lib/private-draft-conversion";
 import { installDraftPaymentGuard } from "./lib/draft-payment-guard";
 import type { LoaderOptions } from "@medusajs/framework/types";
 import { MedusaError } from "@medusajs/framework/utils";
@@ -38,6 +39,8 @@ export default function draftPolicy({
               );
             await assertPropositionTransferComplete(scope, p);
           } else {
+            if (/\/convert-to-order\/?$/i.test(input.path))
+              await assertPrivateDraftConversion(scope, input.order_id);
             const [t] = await service(scope).listCartTransfers(
               { draft_order_id: input.order_id },
               { take: 1 },

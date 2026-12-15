@@ -74,6 +74,7 @@ export function publicSnapshot(order: any): any {
   const value: any = pick(order, [
     "id",
     "display_id",
+    "version",
     "status",
     "is_draft_order",
     "customer_id",
@@ -159,6 +160,7 @@ export function commercialSignature(order: any) {
   delete snapshot.status;
   delete snapshot.is_draft_order;
   delete snapshot.display_id;
+  delete snapshot.version;
   return createHash("sha256")
     .update(JSON.stringify(canonical(snapshot)))
     .digest("hex");

@@ -14,6 +14,7 @@ const recovery = () =>
   );
 const fields = [
   "id",
+  "metadata",
   "is_draft_order",
   "payment_collections.id",
   "payment_collections.status",
@@ -108,6 +109,7 @@ export async function assertCommercialDraftMutable(
       );
     const native = data?.[0];
     if (
+      native?.metadata?.b2b_merchant_proposal_placement ||
       !native ||
       native.id !== p.draft_order_id ||
       native.is_draft_order !== true

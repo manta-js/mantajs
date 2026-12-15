@@ -1,3 +1,5 @@
+import { assertPrivateDraftConversion } from "./private-draft-conversion";
+import { verifyMerchantPlacement, type MerchantPlacement } from "./merchant-placement";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { MathBN, MedusaError, Modules } from "@medusajs/framework/utils";
@@ -9,6 +11,8 @@ import { advanceDraftAttempt, hasRequiredDraftApprovalReceipts, draftPlacementEx
 const invocation = new AsyncLocalStorage<{ attempt_id: string; mode: "payment" | "conversion" | "rollback" }>();
 const marker = Symbol.for("@mantajs/core/negotiated-draft-guard/v1");
 const contextKey = "manta_draft_placement_attempt_id";
+const merchantInvocation = new AsyncLocalStorage<{ intent: MerchantPlacement; mode: "conversion" | "rollback" }>();
+export const withMerchantDraftPlacementInvocation = <T>(intent: MerchantPlacement, mode: "conversion" | "rollback", job: () => Promise<T>) => merchantInvocation.run({ intent, mode }, job);
 let resumePlacement: ((scope: MedusaContainer, input: any) => Promise<unknown>) | undefined;
 export function registerDraftPlacementResumer(resume: (scope: MedusaContainer, input: any) => Promise<unknown>) { resumePlacement = resume; }
 async function resumeAfterNativePayment(scope: MedusaContainer, sessionId: string) {
@@ -40,12 +44,14 @@ async function serialize<T>(key: string, job: () => Promise<T>): Promise<T> {
 }
 async function boundDraft(scope: MedusaContainer, orderId: string) {
  const [p] = await service(scope).listPropositions({ draft_order_id: orderId }, { take: 1 });
- if (!p) return undefined;
  const { data } = await query(scope).graph({ entity: "order", fields: ["id", "is_draft_order"], filters: { id: orderId } });
+ if (!p) { if (data[0]?.is_draft_order === true) await assertPrivateDraftConversion(scope, orderId); return undefined; }
  if (!data[0]) refuse("Negotiated native resource disappeared");
  return data[0].is_draft_order === true ? p : undefined;
 }
-async function checkedInvocation(scope: MedusaContainer, p: any, mode: "payment" | "conversion" | "rollback") {
+async function checkedInvocation(scope: MedusaContainer, p: any, mode: "payment" | "conversion" | "rollback"): Promise<any> {
+ const merchant = merchantInvocation.getStore();
+ if (merchant && mode !== "payment" && (merchant.mode === mode || merchant.mode === "conversion" && mode === "rollback")) { await verifyMerchantPlacement(scope, p, merchant.intent, { converted: mode === "rollback" }); return undefined; }
  const token = invocation.getStore(); if (!token || (token.mode !== mode && !(mode === "rollback" && token.mode === "conversion"))) refuse("Use the negotiated Draft placement gateway before stock or payment");
  await assertPropositionLease(p.id); const attempt = await storedDraftAttempt(scope, token!.attempt_id);
  if (attempt.proposition_id !== p.id || attempt.draft_order_id !== p.draft_order_id || ["canceled", "committed", "reconciliation_required"].includes(attempt.state)) refuse("No current durable Draft placement attempt");
@@ -125,7 +131,7 @@ export function installDraftPaymentGuard(scope: MedusaContainer) {
     const data = object(row.data ?? row); if (data.is_draft_order === undefined) continue;
     const selector = row.selector ?? { id: row.id }; const actual = await orders.listOrders(selector, { take: null, select: ["id", "is_draft_order"] });
     for (const native of actual) {
-     const [p] = await service(scope).listPropositions({ draft_order_id: native.id }, { take: 1 }); if (!p) continue;
+     const [p] = await service(scope).listPropositions({ draft_order_id: native.id }, { take: 1 }); if (!p) { if (data.is_draft_order === false && native.is_draft_order === true) await assertPrivateDraftConversion(scope, native.id); continue; }
      if (data.is_draft_order === false && native.is_draft_order === true) await checkedInvocation(scope, p, "conversion");
      if (data.is_draft_order === true && native.is_draft_order === false) await checkedInvocation(scope, p, "rollback");
     }

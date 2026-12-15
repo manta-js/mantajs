@@ -43,7 +43,7 @@ test("the Orders endpoint actually used by native Draft detail returns its autho
   const { response, inputs, lookups } = await read();
   assert.deepEqual(Array.from(inputs[0].fields), ["id", "email", "is_draft_order"]);
   assert.equal(response.order.is_draft_order, true);
-  assert.deepEqual(response.order.draft_management, { bound: true, locked: false, path: "/b2b/sales-proposals/proposal_A" });
+  assert.deepEqual(response.order.draft_management, { sales_proposals_enabled: true, bound: true, locked: false, path: "/b2b/sales-proposals/proposal_A" });
   assert.deepEqual(response.order.company, { id: "company_A", name: "Atelier Rivage" });
   assert.equal(lookups.length, 1);
   assert.equal(lookups[0].filter.draft_order_id, "draft_A");
@@ -52,7 +52,7 @@ test("native unbound Drafts and absent optional management preserve their normal
   for (const options of [{ linked: false }, { optional: false }]) {
     const { response } = await read(options);
     assert.equal(response.order.is_draft_order, true);
-    assert.equal(response.order.draft_management, undefined);
+    assert.deepEqual(response.order.draft_management, options.optional === false ? undefined : { sales_proposals_enabled: true });
   }
 });
 test("final Company orders keep their existing identity without consulting Draft ownership", async () => {

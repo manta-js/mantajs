@@ -1,3 +1,4 @@
+import { assertPrivateDraftConversion } from "./private-draft-conversion";
 import type {
   MedusaRequest,
   MedusaResponse,
@@ -46,6 +47,8 @@ export async function propositionGuard(
     draft_order_id: orderId,
   });
   if (!p) {
+    if (req.method === "POST" && /^\/admin\/(?:b2b\/)?draft-orders\/[^/]+\/convert-to-order\/?$/i.test(path))
+      await assertPrivateDraftConversion(req.scope, orderId);
     // A Cart transfer draft before its proposition exists (or left in needs_recovery)
     // is invisible to Store and read-only to Admin native routes.
     const [transfer] = await service(req.scope).listCartTransfers(

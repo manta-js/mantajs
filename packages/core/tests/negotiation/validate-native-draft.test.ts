@@ -97,3 +97,10 @@ test("legacy editor still refuses duplicate variants", async () => {
   f.scope.resolve = (key: string) => key === "b2b_core" ? { ...original(key), listCompanyAddresses: async () => [{ id: "company_address" }] } : original(key);
   await assert.rejects(validateCommercial(f.scope, f.company.id, { ...f.native, shipping_option_id: "ship_a" }), /once/);
 });
+
+test("merchant publication can defer physical delivery selection to checkout", async () => {
+  const f = fixture();
+  f.native.shipping_methods = [];
+  await validateNativeDraftOffer(f.scope, f.company.id, f.native, { requireDelivery: false });
+  await assert.rejects(validateNativeDraftOffer(f.scope, f.company.id, f.native), /delivery/i);
+});

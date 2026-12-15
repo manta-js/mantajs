@@ -142,6 +142,7 @@ export async function validateNativeDraftOffer(
   scope: MedusaContainer,
   companyId: string,
   native: any,
+  { requireDelivery = true }: { requireDelivery?: boolean } = {},
 ) {
   const invalid = (message: string): never => {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, message);
@@ -227,10 +228,10 @@ export async function validateNativeDraftOffer(
   const physical = native.items.filter(
     (item: any) => item.requires_shipping !== false,
   );
-  if (physical.length && !methods.length)
+  if (requireDelivery && physical.length && !methods.length)
     invalid("Select delivery for the native draft");
   if (
-    !manualDelivery &&
+    (requireDelivery || methods.length > 0) && !manualDelivery &&
     physical.some((item: any) => {
       if (!item.variant_id) return false; // Native custom lines have no catalogue shipping profile.
       const profile = byId.get(item.variant_id)?.product?.shipping_profile?.id;

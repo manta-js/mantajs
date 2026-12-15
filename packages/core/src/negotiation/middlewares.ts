@@ -14,6 +14,11 @@ export const negotiationMiddlewares: { routes: MiddlewareRoute[] } = {
     },
     ...nativeNegotiationMiddlewares,
     {
+      matcher: /^\/admin\/b2b\/sales-proposals\/[^/]+\/convert-to-order\/?$/i,
+      method: ["POST"],
+      middlewares: [authorizeAdmin([{ resource: "order", operation: "create" }, { resource: "order", operation: "update" }])],
+    },
+    {
       matcher:
         /^\/admin\/b2b\/(?:companies\/[^/]+\/(?:propositions|quotes|cart-transfers)|sales-proposals|quote-requests|negotiations)(?:\/|$)/i,
       method: ["GET"],

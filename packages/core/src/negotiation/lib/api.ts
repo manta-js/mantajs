@@ -1,3 +1,5 @@
+import { deliveryDeferred, assertCheckoutDelivery } from "./deferred-delivery";
+import { nativeNegotiatedDraft } from "./draft-purchase";
 import { installDraftPaymentGuard, withDraftPlacementInvocation } from "./draft-payment-guard";
 import { advanceDraftAttempt, liveDraftAttempt, prepareNegotiatedDraftPlacement, storedDraftAttempt, verifyDraftAttempt } from "./draft-placement";
 import { acceptProposition, publicAcceptance } from "./commercial-acceptance";
@@ -290,7 +292,7 @@ async function publishOffer(req: MedusaRequest, res: MedusaResponse) {
       );
     const beforePublish = await order(req.scope, p.draft_order_id);
     assertCheckoutContact(beforePublish);
-    await validateNativeDraftOffer(req.scope, p.company_id, beforePublish);
+    await validateNativeDraftOffer(req.scope, p.company_id, beforePublish, { requireDelivery: p.origin !== "merchant" });
     await pinShipping(req.scope, p.draft_order_id);
     await updateOrderTaxLinesWorkflow(req.scope).run({
       input: { order_id: p.draft_order_id },
@@ -299,11 +301,11 @@ async function publishOffer(req: MedusaRequest, res: MedusaResponse) {
     if (!native.items.length || native.total <= 0)
       conflict("A proposition must contain a positive payable amount");
     if (
-      native.items.some((i: any) => i.requires_shipping) &&
+      p.origin !== "merchant" && native.items.some((i: any) => i.requires_shipping) &&
       !native.shipping_methods.length
     )
       conflict("Select delivery before publishing");
-    const snapshot = publicSnapshot(native);
+    const snapshot = { ...publicSnapshot(native), ...(p.origin === "merchant" && native.items.some((item: any) => item.requires_shipping !== false) && !native.shipping_methods?.length ? { delivery_deferred: { version: 1 } } : {}) };
     const { proposition: updated } = await service(
       req.scope,
     ).applyCommercialFact({
@@ -900,8 +902,8 @@ export async function requestChange(req: MedusaRequest, res: MedusaResponse) {
 }
 /** Commercial agreement only: neither payment initialization nor native conversion. */
 export async function accept(req: MedusaRequest, res: MedusaResponse) {
-  const input = body(req, z.object({ revision: revisionSchema }).strict());
-  const acceptance = await acceptProposition(req.scope, { company_id: companyId(req), proposition_id: propositionId(req), customer_id: actor(req), revision: input.revision });
+  const input = body(req, z.object({ revision: revisionSchema, draft_version: z.number().int().min(1).optional() }).strict());
+  const acceptance = await acceptProposition(req.scope, { company_id: companyId(req), proposition_id: propositionId(req), customer_id: actor(req), revision: input.revision, draft_version: input.draft_version });
   const p = await getProposition(req.scope, companyId(req), propositionId(req), actor(req), true);
   return res.json({ proposition: await project(req.scope, p, true, undefined, undefined, actor(req)), acceptance: publicAcceptance(acceptance), order: null, placement: { resource_reference: { type: "draft_order", id: p.draft_order_id }, state: "not_started" } });
 }
@@ -974,8 +976,9 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
     await updateOrderTaxLinesWorkflow(req.scope).run({
       input: { order_id: p.draft_order_id },
     });
-    const current = await order(req.scope, p.draft_order_id),
-      signature = commercialSignature(p.published_snapshot);
+    const current = await order(req.scope, p.draft_order_id);
+    if (deliveryDeferred(p)) assertCheckoutDelivery(p, await nativeNegotiatedDraft(req.scope, p.draft_order_id), actor(req));
+    const signature = commercialSignature(deliveryDeferred(p) ? current : p.published_snapshot);
     if (commercialSignature(current) !== signature)
       conflict(
         "Prices, taxes or delivery changed; ask the merchant for an updated proposition",
@@ -1038,6 +1041,7 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
       });
     }
     const [accepted] = await service(req.scope).listPropositionAcceptances({ proposition_id: p.id, company_id: p.company_id, revision: p.revision }, { take: 1 });
+    if (!accepted && deliveryDeferred(p)) conflict("Accept the current final delivery total before placing this proposal");
     if (!accepted) await acceptProposition(req.scope, { company_id: p.company_id, proposition_id: p.id, customer_id: actor(req), revision: p.revision });
     let placement = await prepareNegotiatedDraftPlacement(req.scope, { company_id: p.company_id, customer_id: actor(req), draft_order_id: p.draft_order_id });
     const saved = { proposition_id: p.id, order_id: p.draft_order_id, customer_id: actor(req), payment_code: input.payment_code, revision: p.revision, attempt: placement.id, signature, prepared, payments: [] as any[], draft_placement_attempt_id: placement.id };
