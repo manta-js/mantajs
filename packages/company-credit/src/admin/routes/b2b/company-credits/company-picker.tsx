@@ -1,8 +1,8 @@
-import { creditLabel, useCreditLocale } from "../../i18n";
+import { creditLabel, useCreditLocale } from "../../../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Label, Text } from "@medusajs/ui";
 import { Combobox } from "@medusajs/dashboard/components";
-import { creditApi, errorMessage } from "../../lib/client";
+import { creditApi, errorMessage } from "../../../lib/client";
 import { companyChoice, createCompanySearchLoader, type CompanyChoice } from "./company-picker-query";
 
 /** The same native searchable selector as other Admin resource fields. */

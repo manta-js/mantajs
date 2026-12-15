@@ -1,5 +1,2 @@
-import { defineRouteConfig } from "@medusajs/admin-sdk";
-import { ListBullet } from "@medusajs/icons";
-import { ListCollection } from "../lists/page";
-export const config = defineRouteConfig({ label: "Company lists", translationNs: "manta-lists", icon: ListBullet });
-export default function Collection() { return <ListCollection scope="company" />; }
+import { LegacyRoute } from "../../lib/legacy-route";
+export default function Redirect() { return <LegacyRoute from="/company-lists" to="/b2b/company-wishlists" />; }

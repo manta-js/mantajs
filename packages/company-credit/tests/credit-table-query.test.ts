@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { creditFilterState, changeCreditQuery, creditAccountQuery } from "../src/admin/routes/company-credits/table-query";
+import { creditFilterState, changeCreditQuery, creditAccountQuery } from "../src/admin/routes/b2b/company-credits/table-query";
 test("adding an empty Company filter keeps the native editor visible without filtering the server yet", () => {
  const next=changeCreditQuery(new URLSearchParams("offset=40"),{company_id:""});
  assert.deepEqual(creditFilterState(next),{company_id:null});assert.equal(next.has("offset"),false);

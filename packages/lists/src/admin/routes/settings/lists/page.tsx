@@ -9,7 +9,7 @@ import { ErrorState } from "../../../components/error-state";
 const toggles: { key: keyof Settings; title: string; description: string }[] = [
   { key: "enabled", title: "Enable Lists", description: "Allow customers and active company buyers to use saved lists." },
   { key: "personal_enabled", title: "Personal lists", description: "Allow each customer to manage their own lists." },
-  { key: "company_enabled", title: "Company lists", description: "Allow active buyers to share lists within their company." },
+  { key: "company_enabled", title: "Company wishlists", description: "Allow active buyers to share lists within their company." },
   { key: "templates_enabled", title: "Merchant templates", description: "Allow customers to browse published templates and copy them or add them to a cart." },
 ];
 function SettingsPage() {

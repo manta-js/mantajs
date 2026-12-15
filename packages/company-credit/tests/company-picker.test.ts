@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { companySearchPath, parseCompanyPage, createCompanySearchLoader } from "../src/admin/routes/company-credits/company-picker-query";
+import { companySearchPath, parseCompanyPage, createCompanySearchLoader } from "../src/admin/routes/b2b/company-credits/company-picker-query";
 
 test("Company search uses bounded native query pagination and validates real record names", () => {
   const url = new URL(companySearchPath(" Atelier & Rivage ", 5), "http://localhost");
