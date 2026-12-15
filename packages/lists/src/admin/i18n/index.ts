@@ -60,4 +60,8 @@ export function useListsLocale() {
 }
 export default { en: { "manta-lists": en }, fr: { "manta-lists": fr } };
 
-export const paginationTranslations = () => ({ of: label("of"), results: label("results"), pages: label("pages"), prev: label("Previous"), next: label("Next") });
+export const paginationTranslations = () => {
+  const instance = getI18n();
+  const native = (key: string, fallback: string) => instance?.t(`general.${key}`, { defaultValue: fallback }) ?? fallback;
+  return { of: native("of", label("of")), results: native("results", label("results")), pages: native("pages", label("pages")), prev: native("prev", instance?.language?.startsWith("fr") ? label("Previous") : "Prev"), next: native("next", label("Next")) };
+};
