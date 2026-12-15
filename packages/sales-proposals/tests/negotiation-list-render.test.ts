@@ -51,9 +51,10 @@ test("negotiation tables show native numbering, linked company and named contact
   assert.match(html, /Alex Martin<\/span><span[^>]*>alex@example.test/);
   assert.ok(!visible.includes("private_proposition"));
   assert.ok(!visible.includes("company_1"));
-  assert.ok(visible.includes("Create proposal"));
+  assert.ok(!visible.includes("Create proposal"));
+  assert.doesNotMatch(html, /href="\/b2b\/draft-orders\/create"/);
 });
-test("restricted roles retain row navigation but receive no company link or inaccessible create action", () => {
+test("restricted roles retain row navigation but receive no company link or create action", () => {
   const { html, visible, calls } = render(fixture, []);
   assert.ok(visible.includes("Atelier Rivage"));
   assert.doesNotMatch(html, /href="\/b2b\/companies\//);

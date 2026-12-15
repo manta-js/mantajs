@@ -1,5 +1,5 @@
 import type {} from "../../../types/rbac";
-import { Button, StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
+import { StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { usePermissions } from "@medusajs/dashboard/hooks";
@@ -150,13 +150,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
           },
         ]}
         onRowClick={(row) => navigate(`/b2b/${kind}/${row.id}`)}
-        actions={
-          kind === "sales-proposals" && hasPermission("order:create") ? (
-            <Button size="small" variant="secondary" asChild>
-              <Link to="/b2b/draft-orders/create">{t("b2b.negotiations.createProposal", "Create proposal")}</Link>
-            </Button>
-          ) : undefined
-        }
+
       />
       <Outlet />
     </>

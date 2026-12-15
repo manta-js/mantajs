@@ -9,7 +9,7 @@ import locales from "../src/admin/i18n";
 
 // Exercise the real component's event handlers and HTTP helper. A small hook
 // host supplies server observations; integrated browser coverage remains E2E.
-function mount(initial: Record<string, any>, kind = "quote-requests") {
+function mount(initial: Record<string, any>, kind = "quote-requests", permissions = ["*"]) {
   let p = initial;
   const state: any[] = [];
   let cursor = 0;
@@ -52,7 +52,7 @@ function mount(initial: Record<string, any>, kind = "quote-requests") {
     setTimeout,
     require(name: string) {
       if (name === "@medusajs/dashboard/hooks")
-        return { PermissionGuard: "PermissionGuard", usePermissions: () => ({ hasPermission: () => true }) };
+        return { PermissionGuard: "PermissionGuard", usePermissions: () => ({ hasPermission: (permission: string) => permissions.includes("*") || permissions.includes(permission) }) };
       if (name === "react-i18next") return { useTranslation: () => ({ t: (key: string, fallback?: string) => {
         const value = key.split(".").reduce((row: any, part) => row?.[part], locales.en.translation);
         return typeof value === "string" ? value : fallback || key;
@@ -288,4 +288,57 @@ test("merchant can read the customer's requested changes before editing either o
     assert.ok(feedback, "Feedback is a plain React text child");
     assert.equal(feedback.props.dangerouslySetInnerHTML, undefined);
   }
+});
+
+
+test("sales proposal document uses the native draft host and keeps proposal exchanges in its slots", () => {
+  const ui = mount(proposal("published", { draft_order_id: "order_native", company: { name: "Rivage" } }), "sales-proposals");
+  const document = ui.nodes().find((node) => node.type === "ProposalDocument");
+  assert.ok(document, "The linked native draft renders the proposal document");
+  assert.equal(document.props.draftId, "order_native");
+  assert.equal(document.props.negotiationId, "proposal_a");
+  assert.equal(document.props.base, "/b2b/sales-proposals/proposal_a");
+  assert.ok(document.props.heading);
+  assert.ok(document.props.mainAfter);
+  assert.ok(document.props.sidebarAfter);
+  assert.ok(!ui.nodes().some((node) => node.type === "CommercialSnapshot"));
+  assert.ok(ui.nodes().some((node) => node.props?.path?.endsWith("/messages")));
+  assert.ok(ui.nodes().some((node) => node.props?.path?.endsWith("/notes")));
+  assert.ok(ui.button("Withdraw"));
+});
+
+test("quotation retains its current document and actions", () => {
+  const ui = mount(proposal("published", { draft_order_id: "quote_draft" }), "quote-requests");
+  assert.ok(ui.nodes().some((node) => node.type === "CommercialSnapshot"));
+  assert.ok(!ui.nodes().some((node) => node.type === "ProposalDocument"));
+  assert.ok(ui.button("Cancel request"));
+});
+
+test("merchant conversion sends the observed draft version through the proposal engine", async (t) => {
+  const calls = capture(t);
+  const ui = mount(proposal("published", { draft_order_id: "order_native", draft_order: { version: 7 } }), "sales-proposals");
+  const button = ui.button("Convert to order");
+  assert.ok(button && !button.props.disabled);
+  await button.props.onClick();
+  assert.equal(calls[0].path, "/admin/b2b/sales-proposals/proposal_a/convert-to-order");
+  assert.deepEqual(calls[0].body, { revision: 3, draft_version: 7 });
+});
+
+test("merchant conversion is absent for private, closed, unversioned or editing proposals and quotations", () => {
+  for (const [status, patch] of [
+    ["draft", { draft_order: { version: 7 } }],
+    ["confirmed", { draft_order: { version: 7 } }],
+    ["published", {}],
+    ["published", { draft_order: { version: 7 }, revision_in_progress: true }],
+  ] as const) {
+    assert.equal(mount(proposal(status, patch), "sales-proposals").button("Convert to order"), undefined);
+  }
+  assert.equal(mount(proposal("published", { draft_order: { version: 7 } }), "quote-requests").button("Convert to order"), undefined);
+});
+
+
+test("read-only merchants cannot convert a published proposal", () => {
+  const ui = mount(proposal("published", { draft_order: { version: 7 } }), "sales-proposals", ["order:read"]);
+  assert.equal(ui.button("Convert to order"), undefined);
+  assert.equal(ui.button("Withdraw"), undefined);
 });

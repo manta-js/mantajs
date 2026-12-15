@@ -71,6 +71,10 @@ export default {
           "print": "Print",
           "draft": "Draft",
           "copy": {
+            "versions": "Versions",
+            "noPublishedVersions": "No published versions yet.",
+            "convertToOrder": "Convert to order",
+            "convertToOrderHint": "Create an unpaid order from this published proposal. Payment is handled on the order.",
             "privateNotes": "Private notes",
             "messages": "Messages",
             "onlyMerchantsCanReadTheseNotes": "Only merchants can read these notes.",
@@ -308,6 +312,10 @@ export default {
           "print": "Imprimer",
           "draft": "Brouillon",
           "copy": {
+            "versions": "Versions",
+            "noPublishedVersions": "Aucune version publiée.",
+            "convertToOrder": "Convertir en commande",
+            "convertToOrderHint": "Créer une commande non payée à partir de cette proposition publiée. Le paiement sera géré sur la commande.",
             "privateNotes": "Notes internes",
             "messages": "Messages",
             "onlyMerchantsCanReadTheseNotes": "Seule votre équipe peut lire ces notes.",
