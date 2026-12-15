@@ -83,7 +83,7 @@ export function validateCompositionLock(lock, options) {
  }
 }
 export async function planProject(options) {
- if(options.mode)renderBackendConfig(await readFile(path.join(getBackendDirectory(options.template),'medusa-config.ts'),'utf8'),options);
+ const backendConfig=renderBackendConfig(await readFile(path.join(getBackendDirectory(options.template),'medusa-config.ts'),'utf8'),options);
  const backend=JSON.parse(await readFile(path.join(getBackendDirectory(options.template),'package.json'),'utf8'));
  backend.dependencies ||= {};
  for(const name of Object.keys(versions))delete backend.dependencies[`@mantajs/${name}`];
@@ -106,7 +106,7 @@ export async function planProject(options) {
   }
  }
 
- return{backend,releaseLock};
+ return{backend,releaseLock,backendConfig};
 }
 async function restoreGitignores(dir) {
   for(const entry of await readdir(dir,{withFileTypes:true})) {
@@ -157,9 +157,8 @@ export async function scaffold(options) {
     }
     await writeFile(backendPath,json(backend));
     const backendDirectory=getBackendDirectory(dest);
-    // Infrastructure remains editable in the template; composition is emitted as code.
-    const infrastructure=await readFile(path.join(backendDirectory,'medusa-config.ts'),'utf8');
-    await writeFile(path.join(backendDirectory,'medusa-config.ts'),renderBackendConfig(infrastructure,options));
+    // Emit the exact configuration validated before prerequisites or DB work.
+    await writeFile(path.join(backendDirectory,'medusa-config.ts'),plan.backendConfig);
     await mkdir(path.join(backendDirectory,'src/lib'),{recursive:true});
     await writeFile(path.join(backendDirectory,'src/lib/application-middlewares.ts'),renderApplicationMiddlewares((options.composition??'all')==='all'));
     if(options.storefront!==false)await writeFile(path.join(getStorefrontDirectory(dest),'storefront.config.mjs'),

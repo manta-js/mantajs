@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -10,6 +10,7 @@ async function fixture(t){
  const options={template:path.join(directory,'template'),packagesDir:path.join(directory,'archives'),composition:'core',starter:'manta',storefront:false};
  await mkdir(path.join(options.template,'apps/backend'),{recursive:true});await mkdir(path.join(options.template,'locks'));await mkdir(options.packagesDir);
  await writeFile(path.join(options.template,'apps/backend/package.json'),JSON.stringify({dependencies:{}}));
+ await writeFile(path.join(options.template,'apps/backend/medusa-config.ts'),await readFile(new URL('../application/apps/backend/medusa-config.ts',import.meta.url)));
  const dependencies={},packages={};
  for(const [name,version]of Object.entries(selectedVersions(options))){const archive=`mantajs-${name}-${version}.tgz`,bytes=Buffer.from(`exact ${name} candidate bytes`);dependencies[`@mantajs/${name}`]=`file:../../vendor/${archive}`;await writeFile(path.join(options.packagesDir,archive),bytes);packages[`node_modules/@mantajs/${name}`]={version,resolved:`file:vendor/${archive}`,integrity:'sha512-'+createHash('sha512').update(bytes).digest('base64')};}
  const lock={manta:{compositionSchema:2},lockfileVersion:3,packages:{'apps/backend':{dependencies},...packages}},lockFile=path.join(options.template,'locks/manta-backend.json');await writeFile(lockFile,JSON.stringify(lock));
