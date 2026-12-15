@@ -4,7 +4,7 @@ import { PermissionGuard, useStorePermissions } from "@medusajs/dashboard/hooks"
 import { ActionMenu, LayoutComposer, Thumbnail } from "@medusajs/dashboard/components";
 import { Button, Container, DataTable, Heading, StatusBadge, Text, createDataTableColumnHelper, useDataTable, usePrompt, toast } from "@medusajs/ui";
 import { useState } from "react";
-import { Link, Navigate, useLocation, useNavigate, useParams, type LoaderFunctionArgs, type UIMatch } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams, useRevalidator, type LoaderFunctionArgs, type UIMatch } from "react-router-dom";
 import { PencilSquare, Trash } from "@medusajs/icons";
 import { api, ListItem, message, SavedList, useResource } from "../../../lib/client";
 import { ListForm } from "../../../components/list-form";
@@ -24,6 +24,7 @@ function ListDetail() {
   const list = resource.data?.list;
   const basePath = listCollectionPath(list?.scope);
   const navigate = useNavigate();
+  const revalidator = useRevalidator();
   const prompt = usePrompt();
   const { canUpdate } = useStorePermissions();
   const canManage = canUpdate && list?.scope === "template";
@@ -94,7 +95,7 @@ function ListDetail() {
       }}
     />
     {canManage && <>
-      <ListForm list={list} open={editing} onOpenChange={setEditing} onSaved={() => { resource.refresh(); toast.success(label("List saved")); }} />
+      <ListForm list={list} open={editing} onOpenChange={setEditing} onSaved={() => { resource.refresh(); void revalidator.revalidate(); toast.success(label("List saved")); }} />
       <ItemForm listId={list.id} existingVariantIds={list.items.map(item => item.variant_id)} item={editingItem} open={itemOpen} onOpenChange={setItemOpen} onSaved={() => { resource.refresh(); toast.success(label("Product saved")); }} />
     </>}
   </>;

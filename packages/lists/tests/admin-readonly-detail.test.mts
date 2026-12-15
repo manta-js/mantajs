@@ -24,7 +24,7 @@ function render(scope: "company" | "template" | "personal") {
     if (id === "@medusajs/dashboard/hooks") return { PermissionGuard: ({ children }: any) => children, useStorePermissions: () => ({ canUpdate: true }) };
     if (id === "@medusajs/dashboard/components") return { Thumbnail: () => null, LayoutComposer: Layout, ActionMenu: ({ groups }: any) => React.createElement("button", { "aria-label": "More actions", "data-actions": groups.flatMap((group: any) => group.actions.map((action: any) => action.label)).join(",") }, "…") };
     if (id === "@medusajs/ui") return { ...ui, usePrompt: () => async () => true };
-    if (id === "react-router-dom") return { ...router, useParams: () => ({ id: list.id }), useLocation: () => ({ pathname: scope === "company" ? "/b2b/company-wishlists/private_list_id" : "/b2b/product-lists/private_list_id", search: "", hash: "" }) };
+    if (id === "react-router-dom") return { ...router, useRevalidator: () => ({ revalidate() {} }), useParams: () => ({ id: list.id }), useLocation: () => ({ pathname: scope === "company" ? "/b2b/company-wishlists/private_list_id" : "/b2b/product-lists/private_list_id", search: "", hash: "" }) };
     if (id.endsWith("/list-form")) return { ListForm: () => null };
     if (id.endsWith("/item-form")) return { ItemForm: () => null };
     return nativeRequire(id);
