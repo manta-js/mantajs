@@ -20,10 +20,10 @@ function fixture() {
     b2b_proposition_financial_connection: fakePg(), customer: { retrieveCustomer: async () => ({ id: "buyer" }) },
     b2b_core: { retrieveCompany: async () => ({ id: "company", status: "active", currency_code: "eur" }), listBuyers: async () => [{ id: "member", customer_id: "buyer", company_id: "company", active: true, role: "admin" }], listOrderContexts: async () => [{ order_id: native.id, company_id: "company" }], listCompanyAddresses: async (filter: any) => filter.kind && filter.kind !== "billing" ? [] : [address] },
     b2b_proposition_management: { negotiationFeatures: new Set(["sales-proposals"]), retrieveProposition: async () => p, listPropositionPlacementAttempts: async () => [], listPropositionAcceptances: async () => [] },
-    query: { graph: async ({ entity }: any) => ({ data: entity === "order" ? [native] : entity === "shipping_options" ? options : entity === "sales_channel" ? [{ id: "channel", is_disabled: false }] : [] }) },
+    query: { graph: async ({ entity }: any) => ({ data: entity === "order" ? [structuredClone(native)] : entity === "shipping_options" ? options : entity === "sales_channel" ? [{ id: "channel", is_disabled: false }] : [] }) },
     region: { retrieveRegion: async () => ({ id: "region", currency_code: "eur" }) },
     fulfillment: { retrieveShippingOption: async (id: string) => options.find(option => option.id === id), listShippingProfiles: async () => [{ id: "profile_a", name: "Frozen" }, { id: "profile_b", name: "Ambient" }] },
-    order: { listOrderChanges: async () => [], updateOrders: async (data: any) => { Object.assign(native, data); calls.push({ name: "metadata", data }); } },
+    order: { listOrderChanges: async () => [], updateOrders: async (data: any) => { if (Array.isArray(data)) for (const row of data) Object.assign(native, row); calls.push({ name: "metadata", data }); } },
   };
   const scope: any = { hasRegistration: () => false, resolve: (key: string) => { assert(key in modules, key); return modules[key]; } };
   const workflow = (name: string) => () => ({ run: async ({ input }: any) => {
@@ -51,7 +51,10 @@ test("public checkout selector preserves native Draft and immutable offer while 
   const address = await f.api.selectCheckoutDelivery(f.req, f.res); assert.equal(address.ready, false);
   f.req.body = { revision: 1, draft_version: address.draft_version, shipping_option_ids: ["option_a", "option_b"] };
   const selected = await f.api.selectCheckoutDelivery(f.req, f.res);
-  assert.equal(selected.ready, true); assert.equal(selected.order.id, "draft"); assert.equal(selected.quote_total, 120);
+  assert.equal(selected.ready, true);
+  assert.equal(f.native.metadata.b2b_proposal_checkout_delivery?.ready, true, "The final envelope must persist through the native UpdateOrderDTO[] overload");
+  assert.equal((await f.api.getCheckoutDelivery(f.req, f.res)).ready, true, "A fresh DTO must observe persisted delivery readiness");
+  assert.equal(selected.order.id, "draft"); assert.equal(selected.quote_total, 120);
   assert.deepEqual(Array.from(selected.selected_shipping_option_ids), ["option_a", "option_b"]);
   assert.deepEqual(f.p.published_snapshot, original); assert.equal(f.p.revision, 1);
   const writes = f.calls.filter(call => call.name === "addDraftOrderShippingMethodsWorkflow");
@@ -65,4 +68,21 @@ test("public checkout rejects unlisted or duplicate native options before delive
     await assert.rejects(f.api.selectCheckoutDelivery(f.req, f.res));
     assert.equal(f.calls.filter(call => call.name === "addDraftOrderShippingMethodsWorkflow").length, 0);
   }
+});
+
+
+test("a new published revision drops stale checkout ownership and address while retaining the current-revision owner lock", async () => {
+  const f = fixture();
+  f.native.shipping_address = { address_1: "1 Factory", city: "Paris", country_code: "fr", phone: "123" };
+  f.native.metadata.b2b_proposal_checkout_delivery = { proposition_id: f.p.id, company_id: f.p.company_id, revision: 1, customer_id: "former-buyer", shipping_address_id: "foreign-address", ready: false };
+  f.p.revision = 2;
+  f.req.body = { revision: 2, draft_version: 3, shipping_option_ids: ["option_a"] };
+  const selected = await f.api.selectCheckoutDelivery(f.req, f.res);
+  assert.equal(selected.ready, true);
+  assert.equal(selected.selected_shipping_address_id, null, "Never carry an address ID from an obsolete envelope");
+  assert.equal(f.native.metadata.b2b_proposal_checkout_delivery.customer_id, "buyer");
+  assert.equal(f.native.metadata.b2b_proposal_checkout_delivery.revision, 2);
+  f.native.metadata.b2b_proposal_checkout_delivery.customer_id = "other-current-buyer";
+  f.req.body.draft_version = selected.draft_version;
+  await assert.rejects(f.api.selectCheckoutDelivery(f.req, f.res), /Another Company Buyer/i);
 });

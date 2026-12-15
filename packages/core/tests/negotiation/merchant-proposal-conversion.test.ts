@@ -16,7 +16,7 @@ function fixture() {
  native.metadata[merchantPlacementKey] = intent;
  const binding: any = { id: "binding", order_id: native.id, company_id: p.company_id, snapshot: {} };
  const engine: any = { negotiationFeatures: new Set(["sales-proposals"]), retrieveProposition: async () => p, listPropositions: async () => [p], listPropositionPlacementAttempts: async () => [], listPropositionAcceptances: async () => [], listQuoteMessages: async () => [], applyCommercialFact: async (input: any) => { assertCommercialWrite(p, input.update, input.expect, false); facts.push(input); Object.assign(p, input.update); return { proposition: p }; } };
- const orders = { listOrderChanges: async () => [], listOrders: async () => [native], updateOrders: async (update: any) => { calls.push("native conversion"); Object.assign(native, update); } };
+ const orders = { listOrderChanges: async () => [], listOrders: async () => [native], updateOrders: async (update: any) => { calls.push("native conversion"); for (const row of Array.isArray(update) ? update : [update]) Object.assign(native, row); } };
  const modules: any = { b2b_proposition_financial_connection: fakePg(), b2b_proposition_management: engine, b2b_core: { retrieveCompany: async () => ({ id: "company", status: "active", currency_code: "eur" }), listOrderContexts: async () => [binding], updateOrderContexts: async (data: any) => Object.assign(binding, data) }, query: { graph: async () => ({ data: [native] }) }, order: orders };
  const scope: any = { hasRegistration: (key: string) => ["b2b_proposition_management", "order"].includes(key), resolve: (key: string) => { assert(key in modules, `Unexpected effect ${key}`); return modules[key]; } };
  const req: any = { scope, params: { id: p.id }, originalUrl: "/admin/b2b/sales-proposals/proposal/convert-to-order", method: "POST", body: { revision: 1, draft_version: 3 }, auth_context: { actor_type: "user", actor_id: "merchant" } };
@@ -25,7 +25,7 @@ function fixture() {
 test("merchant native placement guard permits exactly the protected published document", async () => {
  const f = fixture(); installDraftPaymentGuard(f.scope);
  await assert.rejects((f.orders.updateOrders as any)({ id: "draft", is_draft_order: false }), /placement gateway/i);
- await withPropositionLease(f.scope, f.p.id, () => withMerchantDraftPlacementInvocation(f.intent, "conversion", () => (f.orders.updateOrders as any)({ id: "draft", is_draft_order: false })));
+ await withPropositionLease(f.scope, f.p.id, () => withMerchantDraftPlacementInvocation(f.intent, "conversion", () => (f.orders.updateOrders as any)([{ id: "draft", is_draft_order: false }])));
  assert.equal(f.native.is_draft_order, false); assert.deepEqual(f.calls, ["native conversion"]);
  assert.deepEqual(f.native.payment_collections, []);
 });
@@ -57,4 +57,24 @@ test("merchant endpoint refuses Store actor, private/stale/changed offers before
 test("direct workflow cannot turn private preparation into a merchant order", async () => {
  const f = fixture(); f.p.status = "draft";
  await assert.rejects(confirmMerchantProposition(f.scope, f.intent), /published sales proposal/i); assert.deepEqual(f.calls, []);
+});
+
+
+test("expired offers cannot begin a merchant conversion but a converted native intent finalizes and replays once", async () => {
+  const pending = fixture(); pending.p.expires_at = new Date(Date.now() - 60_000).toISOString();
+  await assert.rejects(convertSalesProposal(pending.req, pending.res), /expired/i);
+  assert.deepEqual(pending.calls, []); assert.deepEqual(pending.facts, []);
+  const converted = fixture(); converted.p.expires_at = pending.p.expires_at; converted.native.is_draft_order = false;
+  await convertSalesProposal(converted.req, converted.res);
+  assert.equal(converted.p.status, "confirmed"); assert.equal(converted.facts.length, 1);
+  await convertSalesProposal(converted.req, converted.res); assert.equal(converted.facts.length, 1);
+  assert.deepEqual(converted.native.payment_collections, []);
+});
+
+test("trusted native rollback can finish after expiry without admitting a new expired conversion", async () => {
+  const f = fixture(); f.p.expires_at = new Date(Date.now() - 60_000).toISOString(); f.native.is_draft_order = false;
+  installDraftPaymentGuard(f.scope);
+  await withPropositionLease(f.scope, f.p.id, () => withMerchantDraftPlacementInvocation(f.intent, "rollback", () => (f.orders.updateOrders as any)([{ id: "draft", is_draft_order: true }])));
+  assert.equal(f.native.is_draft_order, true);
+  await assert.rejects(convertSalesProposal(f.req, f.res), /expired/i);
 });
