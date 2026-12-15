@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,rm,symlink,truncate,readFile,chmod} from 'node:fs/promises';
 import os from 'node:os';
@@ -47,7 +48,7 @@ test('lifecycle environment cannot inherit token, SDK, npm cache/config or NODE_
 });
 test('workflow is manual with draft-read access and isolates token to GET download without artifact/cache actions',async()=>{
  const source=await readFile(new URL('../.github/workflows/cli-artifact-consumer.yml',import.meta.url),'utf8');
- assert.match(source,/on:\n  workflow_dispatch:/);assert.doesNotMatch(source,/^  (push|pull_request|schedule|release|workflow_call):/m);
+ assert.match(source,/on:\n  workflow_dispatch:/);assert.doesNotMatch(source,/^  (push|pull_request|schedule|release):/m);
  assert.match(source,/permissions:\n  contents: read/);assert.match(source,/consume:\n    permissions:\n      contents: write/);assert.doesNotMatch(source,/uses: actions\/(cache|upload-artifact|download-artifact)@/);
  assert.equal((source.match(/GH_TOKEN:/g)||[]).length,1);assert.match(source,/GH_TOKEN:.*\n        run: node scripts\/qa-cli-artifact-consumer.mjs --download/);
  assert.match(source,/starter: manta, mode: mixed/);assert.match(source,/starter: forge, mode: b2b/);
@@ -65,4 +66,39 @@ test('installed executable must be the npm symlink to executable CLI with Node h
  await writeFile(target,'console.log("missing hashbang");');await assert.rejects(installedBin(tool));
  await writeFile(target,'#!/usr/bin/env node\n');await rm(executable);await writeFile(executable,'#!/usr/bin/env node\n',{mode:0o755});await assert.rejects(installedBin(tool));
  await rm(executable);const outside=path.join(tool,'other.mjs');await writeFile(outside,'#!/usr/bin/env node\n',{mode:0o755});await symlink(outside,executable);await assert.rejects(installedBin(tool));
+});
+
+test('registered manual caller preserves registry matrix and routes candidate to local reusable workflow',async()=>{
+ const caller=await readFile(new URL('../.github/workflows/cli-consumer.yml',import.meta.url),'utf8');
+ const child=await readFile(new URL('../.github/workflows/cli-artifact-consumer.yml',import.meta.url),'utf8');
+ assert.match(caller,/on:\n  workflow_dispatch:/);assert.doesNotMatch(caller,/^  (push|pull_request|schedule|workflow_call|release):/m);
+ assert.equal((caller.match(/- \{node:/g)||[]).length,4);
+ assert.match(caller,/consume:\n    needs: validate-inputs\n    if: inputs\.asset_id == ''/);
+ assert.match(caller,/artifact:\n    needs: validate-inputs\n    if: inputs\.asset_id != ''/);
+ assert.match(caller,/uses: \.\/\.github\/workflows\/cli-artifact-consumer\.yml/);
+ assert.match(caller,/artifact:[\s\S]*permissions:\n      contents: write/);
+ assert.doesNotMatch(caller,/secrets: inherit|id-token:|npm publish/);assert.doesNotMatch(child,/secrets: inherit|id-token:|npm publish/);
+ assert.match(child,/workflow_call:\n    inputs:/);assert.match(child,/if: github\.event_name == 'workflow_dispatch'/);
+ for(const field of ['version','asset_id','sha256'])assert.match(child,new RegExp('workflow_call:[\\s\\S]*      '+field+':\\n        required: true\\n        type: string'));
+});
+test('registered input pair guard refuses either missing half before any consumer is eligible',async()=>{
+ const caller=await readFile(new URL('../.github/workflows/cli-consumer.yml',import.meta.url),'utf8');
+ const code=caller.match(/run: node -e '([^'\n]+)'/)?.[1];assert.ok(code,'manual caller must validate input pairing');
+ for(const [asset,hash,expected]of [['','',0],['123','a'.repeat(64),0],['123','',1],['','a'.repeat(64),1]]){
+  const result=spawnSync(process.execPath,['-e',code],{env:{ASSET_ID:asset,ASSET_SHA256:hash},encoding:'utf8'});
+  assert.equal(result.status,expected,`pair accepted/refused incorrectly: asset=${Boolean(asset)}, sha=${Boolean(hash)}`);
+ }
+});
+test('reusable gate admits only manual invocations from the registered caller or direct candidate workflow',async()=>{
+ const child=await readFile(new URL('../.github/workflows/cli-artifact-consumer.yml',import.meta.url),'utf8');
+ const expression=child.match(/^    if: (.+)$/m)?.[1];assert.ok(expression);
+ const evaluate=new Function('github','startsWith','format',`return (${expression});`);
+ const repository='manta-js/mantajs',ref=file=>`${repository}/.github/workflows/${file}@refs/heads/candidate`;
+ const allowed=(event,file,source=repository)=>evaluate({event_name:event,workflow_ref:ref(file),repository:source},(value,prefix)=>value.startsWith(prefix),(pattern,value)=>pattern.replace('{0}',value));
+ assert.equal(allowed('workflow_dispatch','cli-consumer.yml'),true);
+ assert.equal(allowed('workflow_dispatch','cli-artifact-consumer.yml'),true);
+ assert.equal(allowed('workflow_dispatch','other.yml'),false);
+ assert.equal(allowed('push','cli-consumer.yml'),false);
+ assert.equal(allowed('schedule','cli-artifact-consumer.yml'),false);
+ assert.equal(allowed('workflow_dispatch','cli-consumer.yml','another/repository'),false);
 });

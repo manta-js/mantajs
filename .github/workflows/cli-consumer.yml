@@ -3,16 +3,37 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact published 1.1.0-alpha.N or 1.1.0-beta.N CLI and suite version
+        description: Exact 1.1.0-alpha.N or beta.N version (published, or candidate with asset inputs)
         required: true
         type: string
+      asset_id:
+        description: Optional numeric draft CLI TAR asset ID for prepublication qualification
+        required: false
+        type: string
+        default: ''
+      sha256:
+        description: Required with asset_id; exact lowercase SHA256 of candidate CLI TAR
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
   group: cli-registry-consumer-${{ github.ref }}-${{ inputs.version }}
   cancel-in-progress: false
 jobs:
+  validate-inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require both optional artifact inputs together
+        env:
+          ASSET_ID: ${{ inputs.asset_id }}
+          ASSET_SHA256: ${{ inputs.sha256 }}
+        run: node -e 'if(Boolean(process.env.ASSET_ID)!==Boolean(process.env.ASSET_SHA256)){console.error("asset_id and sha256 must be supplied together");process.exit(1)}'
   consume:
+    needs: validate-inputs
+    if: inputs.asset_id == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -58,3 +79,14 @@ jobs:
           PGDATABASE: manta_consumer
           PGPASSWORD: qa-${{ github.run_id }}-${{ github.run_attempt }}
         run: node scripts/qa-cli-consumer.mjs
+
+  artifact:
+    needs: validate-inputs
+    if: inputs.asset_id != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/cli-artifact-consumer.yml
+    with:
+      version: ${{ inputs.version }}
+      asset_id: ${{ inputs.asset_id }}
+      sha256: ${{ inputs.sha256 }}

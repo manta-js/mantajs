@@ -14,6 +14,17 @@ on:
         description: Exact lowercase SHA256 of create-manta-app-VERSION.tgz
         required: true
         type: string
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      asset_id:
+        required: true
+        type: string
+      sha256:
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -26,6 +37,8 @@ jobs:
     # Draft-release reads require push access (candidate-audit.yml c7738fa0).
     # The token is used ONLY for GET requests: no publish or mutation operation,
     # and it is never passed to consumer lifecycle scripts or child processes.
+    # Reusable calls retain the caller github context; admit only these manual paths.
+    if: github.event_name == 'workflow_dispatch' && (startsWith(github.workflow_ref, format('{0}/.github/workflows/cli-consumer.yml@', github.repository)) || startsWith(github.workflow_ref, format('{0}/.github/workflows/cli-artifact-consumer.yml@', github.repository)))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
