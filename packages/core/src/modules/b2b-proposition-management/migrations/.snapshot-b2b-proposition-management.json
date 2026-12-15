@@ -2372,6 +2372,22 @@
           ],
           "mappedType": "enum"
         },
+        "approval_provider_ids": {
+          "name": "approval_provider_ids",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "receipts": {
           "name": "receipts",
           "type": "jsonb",
