@@ -135,7 +135,12 @@ export async function prepareNegotiatedDraftPlacement(scope: MedusaContainer, in
 }
 /** Only pure pre-PSP preparation or a proven native rollback can release holds. */
 export async function compensateDraftPlacement(scope: MedusaContainer, attempt: any, nativeRollbackProven = false) {
+ const { assertPropositionLease } = await import("./lease.js");
+ const propositionId = attempt.proposition_id;
+ await assertPropositionLease(propositionId);
  attempt = await storedDraftAttempt(scope, attempt.id);
+ // The caller's snapshot cannot substitute its lease for another durable attempt.
+ if (attempt.proposition_id !== propositionId) await assertPropositionLease(attempt.proposition_id);
  if (["committed", "canceled"].includes(attempt.state)) return;
  const native = await nativeNegotiatedDraft(scope, attempt.draft_order_id);
  if (native.is_draft_order !== true || attempt.payment_sessions?.length || (!["preparing", "prepared"].includes(attempt.state) && !nativeRollbackProven)) return reconcileDraftAttempt(scope, attempt, "Draft authorization may have funded or converted; retain its receipts");

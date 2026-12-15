@@ -141,3 +141,28 @@ test("compensation with every original provider releases the exact receipt once 
   assert.equal(f.attempt.confirmation_input.receipt_states[provider.id],"compensated"); assert.deepEqual(f.calls,["release-original"]);
  });
 });
+
+test("compensation without a proposition lease refuses before reads, release or transition", async () => {
+ const receipts = {"qa.draft-policy":{hold:"original"}};
+ const f = await compensationFixture({version:1,ids:["qa.draft-policy"]},receipts);
+ let reads=0,transitions=0;
+ const retrieve=f.engine.retrievePropositionPlacementAttempt, advance=f.engine.advancePropositionPlacementAttempt;
+ f.engine.retrievePropositionPlacementAttempt=async(...args:unknown[])=>{reads++;return retrieve(...args);};
+ f.engine.advancePropositionPlacementAttempt=async(...args:unknown[])=>{transitions++;return advance(...args);};
+ const query=f.scope.resolve("query"),graph=query.graph;
+ query.graph=async(...args:unknown[])=>{reads++;return graph(...args);};
+ const { compensateDraftPlacement } = await import("../../src/negotiation/lib/draft-placement.js");
+ await assert.rejects(compensateDraftPlacement(f.scope,f.attempt),/proposition.*lease|financial lease/i);
+ assert.equal(reads,0); assert.equal(transitions,0); assert.deepEqual(f.calls,[]);
+ assert.equal(f.attempt.state,"prepared"); assert.deepEqual(f.attempt.receipts,receipts);
+});
+test("a declared lease cannot authorize compensation of a different persisted proposition", async () => {
+ const receipts = {"qa.draft-policy":{hold:"original"}};
+ const f = await compensationFixture({version:1,ids:["qa.draft-policy"]},receipts);
+ const { compensateDraftPlacement } = await import("../../src/negotiation/lib/draft-placement.js");
+ const { withPropositionLease } = await import("../../src/negotiation/lib/lease.js");
+ await withPropositionLease(f.scope,"other-proposition",async()=>{
+  await assert.rejects(compensateDraftPlacement(f.scope,{...f.attempt,proposition_id:"other-proposition"}),/proposition.*lease|financial lease/i);
+  assert.deepEqual(f.calls,[]); assert.equal(f.attempt.state,"prepared"); assert.deepEqual(f.attempt.receipts,receipts);
+ });
+});
