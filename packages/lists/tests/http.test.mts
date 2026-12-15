@@ -83,6 +83,8 @@ function fixture() {
   ];
   const variants: Array<Record<string, unknown>> = [{ id: "v1", product_id: "prod_1", title: "Size M", sku: "SKU-M", product: { id: "prod_1", title: "Glove", thumbnail: "https://example.test/glove.png" } }];
   const variantQueries: Array<{ entity: string; filters: { id: string[] }; fields: string[] }> = [];
+  const summaryQueries: string[][] = [];
+  const listConfigs: Record<string, unknown>[] = [];
   let active = true;
   let writes = 0;
   const svc = {
@@ -96,6 +98,7 @@ function fixture() {
       filter: Record<string, unknown>,
       config: { skip: number; take: number; order?: Record<string, "ASC" | "DESC"> },
     ) => {
+      listConfigs.push(structuredClone(config));
       const match = (row: Record<string, unknown>, filter: Record<string, unknown>): boolean => Object.entries(filter).every(([key, value]) => {
         if (value === undefined) return true;
         if (key === "$or") return (value as Record<string, unknown>[]).some(part => match(row, part));
@@ -145,6 +148,15 @@ function fixture() {
               ? [{ company_id: "co1", customer_id: "cus1", active: true }]
               : [],
         };
+      if (key === "__pg_connection__") return { raw: async (_sql: string, ids: string[]) => {
+        summaryQueries.push([...ids]);
+        return { rows: ids.map(list_id => {
+          const row = rows.find(row => row.id === list_id)!;
+          const items = (row.items ?? []) as { variant_id: string; quantity: number }[];
+          const products = items.map(item => variants.find(variant => variant.id === item.variant_id)?.product_id);
+          return { list_id, reference_count: String(items.length), quantity_total: String(items.reduce((sum, item) => sum + item.quantity, 0)), product_count: products.every(product => typeof product === "string") ? String(new Set(products).size) : null };
+        }) };
+      } };
       if (key === "query") return { graph: async (query: { entity: string; filters: { id: string[] }; fields: string[] }) => {
         variantQueries.push(structuredClone(query));
         return { data: variants.filter(variant => query.filters.id.includes(String(variant.id))) };
@@ -193,6 +205,8 @@ function fixture() {
     rows,
     variants,
     variantQueries,
+    summaryQueries,
+    listConfigs,
     invoke,
     writes: () => writes,
     deactivate: () => {
@@ -344,7 +358,7 @@ test("personal wishlist cannot browse, read or copy published merchant product l
  f.req.body={title:"Forbidden copy"};await assert.rejects(()=>f.invoke(copyPost));
 });
 
-test("merchant list DTO distinguishes products, variant references and units with one native query for the page", async () => {
+test("merchant list DTO aggregates page-only products, references and units without loading items", async () => {
   const f = fixture();
   f.req.auth_context = { ...f.req.auth_context, actor_type: "user", actor_id: "user1" };
   f.variants.push({ id: "v2", product_id: "prod_1" }, { id: "v3", product_id: "prod_2" }, { id: "v_offpage", product_id: "prod_elsewhere" });
@@ -356,7 +370,10 @@ test("merchant list DTO distinguishes products, variant references and units wit
   assert.equal(response.count, 2);
   assert.equal(response.lists.length, 1);
   assert.deepEqual({ products: response.lists[0].product_count, references: response.lists[0].reference_count, units: response.lists[0].quantity_total }, { products: 2, references: 3, units: 12 });
-  assert.deepEqual(f.variantQueries, [{ entity: "variant", filters: { id: ["v1", "v2", "v3"] }, fields: ["id", "product_id"] }]);
+  assert.deepEqual(f.variantQueries, []);
+  assert.deepEqual(f.summaryQueries, [["metrics"]]);
+  assert.equal("relations" in f.listConfigs[0], false);
+  assert.equal("items" in response.lists[0], false);
 });
 test("missing native variants expose an unknown product count rather than a false zero", async () => {
   const f = fixture();
@@ -370,5 +387,6 @@ test("missing native variants expose an unknown product count rather than a fals
   assert.equal(response.lists[0].reference_count, 2);
   assert.equal(response.lists[0].quantity_total, 3);
   assert.equal(response.lists[1].product_count, 0);
-  assert.equal(f.variantQueries.length, 1);
+  assert.equal(f.variantQueries.length, 0);
+  assert.deepEqual(f.summaryQueries, [["missing", "empty"]]);
 });

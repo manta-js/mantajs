@@ -41,6 +41,8 @@ Copying a Product list requires source access in the active Company and enabled 
 
 ## Admin routes
 
+Collection rows contain parent metadata and `product_count`, `reference_count`, `quantity_total`; they do not include item arrays. Counts are aggregated in PostgreSQL for the already-filtered page of at most 100 list IDs. Missing/deleted native variants make the product count `null`; an empty list has zero counts. Item details remain available through the detail route.
+
 `/admin/lists` supports collection GET/POST and `/admin/lists/:id` supports GET/POST/DELETE. Item routes mirror the item mutations above. Creation accepts `title`, `scope` (`personal`, `company`, `template`), the matching `customer_id` or `company_id`, and optional `published` for templates only. The owner must exist. Detail POST accepts `title?` and `published?`; ownership is immutable through this route. Publication on a personal/Company list is refused.
 
 Admin GET filters: `scope`, `customer_id`, `company_id`, `published=true|false`, and `q` matching literal title/ID text (up to200 characters). Filters/search apply before pagination. `limit` is1–100, default20; `offset` is0–100000. `order` is a whitelisted field (`title`, `scope`, `published`, `created_at`, `updated_at`), optionally prefixed `-`; default `-created_at`, with a stable ID tie-breaker. Unknown sort expressions are refused.
