@@ -1,11 +1,11 @@
 {
-  "name": "beta-forge-core-frontend",
+  "name": "static-forge-core-frontend",
   "version": "0.1.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
-      "name": "beta-forge-core-frontend",
+      "name": "static-forge-core-frontend",
       "version": "0.1.0",
       "workspaces": [
         "apps/backend",
@@ -6078,7 +6078,7 @@
     "node_modules/@mantajs/core": {
       "version": "1.1.0-beta.1",
       "resolved": "file:vendor/mantajs-core-1.1.0-beta.1.tgz",
-      "integrity": "sha512-bF8RlT2+WTUxZvrV6If+T4A0UpNwlF1QjFOP06zHZK2odtQDfUzvQ8JtFUZZIXbGXo9g/XeFr9sX5iwsXk5uaw==",
+      "integrity": "sha512-U6bqrlPACXtnmuXjCXdYOvoIPY3kOTO+ZfH49itcrCA5TQEXL6e/hXAilU5AplUI34Emw9SbphoYPpwRS1Dwqg==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -6165,7 +6165,7 @@
     "node_modules/@mantajs/dashboard": {
       "version": "1.1.0-beta.1",
       "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.1.tgz",
-      "integrity": "sha512-mabWU+TzLNXYLQyL+pNz4BkmdBRI87wuibQoRBIG2UNpnEKoQQ8Hl7c8G0QaeNHqRDd8jZlJdnSL98MU54Ms/Q==",
+      "integrity": "sha512-Cx8le9Fh+aoB2N2OOfqphvqlLbnIeVhsO3gjL/DqLaaVPGuDt+MjcM41qHI1c+O8Y5KBl/Tns6YXP1cg5xeXcQ==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -27123,5 +27123,8 @@
         "zod": "^3.25.0 || ^4.0.0"
       }
     }
+  },
+  "manta": {
+    "compositionSchema": 2
   }
 }
