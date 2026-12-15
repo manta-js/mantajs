@@ -115,4 +115,9 @@ export {
 } from "../components/modals"
 
 // Optional host presentation consumed by Core through its native Dashboard peer.
-export { default as OrderPaymentsAdapter } from "virtual:manta/order-payments-adapter"
+import SelectedOrderPaymentsAdapter from "virtual:manta/order-payments-adapter"
+import type { OrderPaymentsAdapterProps } from "../lib/order-payments-adapter"
+
+export function OrderPaymentsAdapter(props: OrderPaymentsAdapterProps) {
+  return <SelectedOrderPaymentsAdapter {...props} />
+}
