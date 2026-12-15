@@ -28,9 +28,14 @@ const Admissions = () => {
   const [filtersReady, setFiltersReady] = useState(initialQuery === null);
   useEffect(() => {
     if (filtersReady || !initialQuery) return;
+    // Router navigation may commit after the local state update. Wait for the
+    // real URL before mounting the table, so its first read is also filtered.
+    if (params.toString() === initialQuery.toString()) {
+      setFiltersReady(true);
+      return;
+    }
     setParams(initialQuery, { replace: true });
-    setFiltersReady(true);
-  }, [filtersReady, initialQuery, setParams]);
+  }, [filtersReady, initialQuery, params, setParams]);
   // Do not mount the resource/table until the native status chip and request
   // share the same initial URL. Clearing or changing it later stays possible.
   if (!filtersReady) return <Skeleton className="h-40 w-full" />;
