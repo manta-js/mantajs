@@ -192,6 +192,7 @@ function authenticateB2BStore(
 export default defineMiddlewares({
   routes: [
     ...salesListSelectionRoutes,
+    { matcher: "/admin/b2b/payment-overview", method: ["GET"], middlewares: [authorize([{ resource: "payment", operation: "read" }, { resource: "order", operation: "read" }])] },
     {
       matcher: "/admin/b2b/companies/:company_id/buyers/create",
       method: ["POST"],

@@ -4,6 +4,7 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils";
 type BankTransferAccess = {
+  merchantSubmissionFilter?(): Record<string, unknown>;
   assertResourceAccess(input: {
     customer_id: string;
     resource_type: "cart" | "order";
@@ -11,6 +12,7 @@ type BankTransferAccess = {
     company_id?: string;
   }): Promise<void>;
 };
+import { companyBankSubmissionFilter } from "@mantajs/core/lib/company-payment-list";
 import { core, fail, requireCompany } from "@mantajs/core/lib/context";
 
 /** Application adapter for the `bankTransferAccess` container contract.
@@ -22,6 +24,7 @@ export function createBankTransferAccess(
   scope: MedusaContainer,
 ): BankTransferAccess {
   return {
+    merchantSubmissionFilter: () => companyBankSubmissionFilter(scope),
     async assertResourceAccess(input) {
       const customerId = input?.customer_id;
       if (typeof customerId !== "string" || !customerId)

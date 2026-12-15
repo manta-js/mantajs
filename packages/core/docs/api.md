@@ -284,3 +284,21 @@ See [admission and employee invitations](admission.md) for the Store/Admin contr
 
 
 Admission policy: anonymous `GET /store/b2b/admission-settings` returns only registration mode and issuance enablement. Intake returns 202 in review, 201 with Company/Buyer in immediate mode, and 403 in invitation-only mode. `POST /store/b2b/invitations/claim` accepts only `{token}` with native authenticated unregistered Customer bearer identity; it reuses a guest Customer or creates a native account without consuming the invitation. Re-login, then explicitly accept. See [the admission contract](admission.md) for settings, hooks and revocation semantics.
+
+## B2B payment overview
+
+`GET /admin/b2b/payment-overview` is a read-only merchant list behind native
+`payment:read` and `order:read` policies and the global Admin context. It projects
+native payments of confirmed Orders carrying persisted Company attribution. It
+excludes personal Orders and Company Drafts; current portfolio selection is
+applied before count and pagination. Native payment mutation routes are unchanged.
+
+Filters: `q` (Company name, Order reference, payment ID or provider),
+`company_id`, `provider_id`, `status`, `created_at` operator map, `limit`1–100,
+`offset`0–100000, and `order` (`created_at`, `-created_at`, `amount`, `-amount`).
+Status is `authorized`, `partially_captured`, `captured`, `partially_refunded`,
+`refunded` or `canceled`. The response contains `payments`, `count`, `limit`,
+`offset`. Each row includes Company/Order identifiers and labels, provider,
+currency and native amounts as decimal strings: `amount`, `captured_amount`,
+`refunded_amount`, `received_amount` (captures minus refunds). Authorizations are
+not money received, and proof approval is not a capture.
