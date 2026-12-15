@@ -1,8 +1,10 @@
 # Manta Core
 
+[Coordinated Beta features and migration limits](docs/beta-1.md)
+
 `@mantajs/core` makes a company a purchasing account in Medusa. People keep their own logins, can buy for several businesses and share each company's carts, addresses and orders. The merchant controls business admission; colleagues can invite each other without sharing passwords. Medusa continues to run catalogue, pricing, payments, stock and order processing.
 
-> This source describes the **unreleased Core 1.2.0 candidate**. Admission, invitation identity linking and B2B-only enforcement belong to that candidate. Published 1.0.5 manifests remain historical; they do not identify or distribute this candidate.
+> Suite candidate `@mantajs/core@1.1.0-beta.1` for Medusa 2.23.1. This offline source does not announce npm publication or a general production qualification.
 
 ## Start with the experience
 

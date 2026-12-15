@@ -1,6 +1,6 @@
 # Manta Lists
 
-> Personal and Company lists and merchant templates for Medusa2.23.1 / Manta Core^1.2.0. Candidate edition; publication and final web URL are pending.
+> Personal and Company lists and merchant templates for Medusa2.23.1 / Manta Core 1.1.0-beta.1. Candidate edition; publication and final web URL are pending.
 
 - [Start here](docs/index.md)
 - [Buyer and merchant guide — English](docs/guide.en.md)
@@ -13,3 +13,4 @@
 The release manifest must name the final public documentation URL after publication. Do not infer registry availability or a deployed storefront from these local sources.
 
 - [Durable Cart gestures](docs/cart-intents.md): stable per-gesture UUID, personal/Company full or selected transfer, pending reconciliation and24h scope.
+- [Coordinated Beta features and migration limits](docs/beta-1.md): Current scope, upgrade limits and proof boundaries.

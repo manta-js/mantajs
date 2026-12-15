@@ -1,6 +1,6 @@
 # Règles d’achat
 
-Candidat local non publié `@mantajs/purchase-rules@2.0.0`, Medusa2.23.1 et Core1.2.0 candidate avec contrat de mutation panier de lancement.
+Candidat local non publié `@mantajs/purchase-rules@1.1.0-beta.1`, Medusa2.23.1 et Core 1.1.0-beta.1 candidate avec contrat de mutation panier de lancement.
 
 Lot par variante :1 sans règle. Un lot de2 accepte2/4/6 et refuse3 ; un lot de32 accepte32/64. Deux variantes ne se compensent jamais. Les règles produit existantes deviennent des lots hérités par chaque variante ; un défaut explicite de variante remplace cet héritage. Listes tous B2B, groupes d’entreprises ou entreprises : plus petite valeur explicite applicable, sans priorité par taille de groupe. Le défaut produit/boutique sert uniquement en absence de valeur ciblée. Null hérite ;0 désactive un montant et est interdit pour une quantité.
 

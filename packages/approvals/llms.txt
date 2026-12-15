@@ -1,6 +1,6 @@
 # @mantajs/approvals
 
-Shared Cart/negotiated-native-Draft Company Employee monthly purchase autonomy and one-use Company Admin approvals for Medusa2.23.1/Core^1.2.0.
+Shared Cart/negotiated-native-Draft Company Employee monthly purchase autonomy and one-use Company Admin approvals for Medusa2.23.1/Core 1.1.0-beta.1.
 
 - [Offline reference](docs/index.md)
 - [English functional and operations guide](docs/guide.en.md)
@@ -9,3 +9,4 @@ Shared Cart/negotiated-native-Draft Company Employee monthly purchase autonomy a
 - [Installation](README.md)
 
 Money is exact native major units. Employee zero prohibits even free autonomous purchases. Company Admin is unlimited. Never trust client totals/roles, release unknown payment holds, or call provider submission inbox delivery.
+- [Coordinated Beta features and migration limits](docs/beta-1.md): Current scope, upgrade limits and proof boundaries.

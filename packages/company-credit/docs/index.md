@@ -1,5 +1,7 @@
 # Company Credit reference
 
+[Coordinated Beta features and migration limits](beta-1.md)
+
 Company Credit lets an active Company Buyer explicitly settle a cart with
 merchant-granted credit. One account belongs to a Company and its currency.
 Credit is payment, not a discount; it does not lower the merchandise minimum.

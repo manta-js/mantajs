@@ -2,7 +2,7 @@
 
 ## Supported target
 
-The package targets Medusa/framework/CLI2.23.1 and Manta Core^1.2.0. Its engine requires Node>=22.22.0; the current local toolchain uses Node24.14.1. A version requirement is not a claim that every supported engine/composition has been qualified.
+The package targets Medusa/framework/CLI2.23.1 and Manta Core 1.1.0-beta.1. Its engine requires Node>=22.22.0; the current local toolchain uses Node24.14.1. A version requirement is not a claim that every supported engine/composition has been qualified.
 
 Admin peers are UI4.3.1, Admin SDK/icons/dashboard/JS SDK2.23.1, React/React DOM^19.3.1, React Router7.18.5, i18next27.1.1 and react-i18next18.0.1. React Hook Form7.92.0 is a direct dependency. Consult package.json for the complete machine-readable contract.
 

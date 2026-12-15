@@ -2,7 +2,7 @@
 
 # Installation
 
-Candidate runtime: `@mantajs/sales-proposals@1.0.2` with `@mantajs/core@1.1.0`. Use a Medusa 2.23.1 application with PostgreSQL, native locking and the normal catalogue, region, tax, shipping and payment configuration. Node 24.14.1/npm 11.21.3 are the qualification toolchain; Node >=22.22.0 is a declared minimum, not a separately executed matrix.
+Candidate runtime: `@mantajs/sales-proposals@1.1.0-beta.1` with `@mantajs/core@1.1.0-beta.1`. Use a Medusa 2.23.1 application with PostgreSQL, native locking and the normal catalogue, region, tax, shipping and payment configuration. Node 24.14.1/npm 11.21.3 are the qualification toolchain; Node >=22.22.0 is a declared minimum, not a separately executed matrix.
 
 
 ## Install matched packages
@@ -10,7 +10,7 @@ Candidate runtime: `@mantajs/sales-proposals@1.0.2` with `@mantajs/core@1.1.0`. 
 After npm registry confirmation only, install the matching candidate versions:
 
 ```sh
-npm install --strict-peer-deps @mantajs/core@1.1.0 @mantajs/sales-proposals@1.0.2
+npm install --strict-peer-deps @mantajs/core@1.1.0-beta.1 @mantajs/sales-proposals@1.1.0-beta.1
 ```
 
 Preserve your existing application configuration and add these entries to its `plugins` array:

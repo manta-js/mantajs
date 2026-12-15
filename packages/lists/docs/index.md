@@ -1,6 +1,8 @@
 # Manta Lists
 
-Save product variants and quantities for another purchase. A Customer can keep several personal lists; active Company buyers share Company lists; merchants publish reusable templates.
+[Coordinated Beta features and migration limits](beta-1.md)
+
+Save product variants and quantities for another purchase. A Customer keeps personal wishlists in the B2C workspace; active Company buyers share Company lists; merchants publish reusable Product lists accessible only in Company context.
 
 These documents describe the candidate package. They do not announce an npm publication or a qualified storefront deployment.
 

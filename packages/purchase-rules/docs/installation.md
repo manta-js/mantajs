@@ -4,7 +4,7 @@
 
 Unpublished candidate: install only the exact qualified archives supplied by your integrator. Do not treat the following future npm names as a publication receipt.
 
-Required peers: `@mantajs/core ^1.2.0`, Medusa/framework/Admin SDK/icons2.23.1, UI4.3.1, React19.3.1 and react-router-dom7.18.5; Node>=22.22.0. Core is a peer, never a runtime dependency that installs a second copy.
+Required peers: `@mantajs/core 1.1.0-beta.1`, Medusa/framework/Admin SDK/icons2.23.1, UI4.3.1, React19.3.1 and react-router-dom7.18.5; Node>=22.22.0. Core is a peer, never a runtime dependency that installs a second copy.
 
 Preserve the host configuration and register both plugins:
 

@@ -1,6 +1,6 @@
 # Your first Manta B2B shop
 
-The creator prepares the same Manta application in two modes: **B2B** (company purchasing only), or **B2B + B2C** (`mixed`, personal and company purchasing). Core, Dashboard and the Carbon storefront are included. Your technical choice of PostgreSQL does not change the commerce experience.
+The creator prepares the same Manta application in two modes: **B2B** (company purchasing only), or **B2B + B2C** (`mixed`, personal and company purchasing). Core and Dashboard are included; the selected Manta or Forge storefront is connected when requested. The default composition also installs the optional suite plugins. Your technical choice of PostgreSQL does not change the commerce experience.
 
 ## Open your shop
 
@@ -21,12 +21,12 @@ In the Admin, inspect Products and Settings, then the Manta company area. The de
 
 For a first company purchase, use an active demo buyer, open its company workspace, select a Manta product and follow the storefront checkout. In mixed mode, compare this with the personal shopping context. Then inspect the result in the merchant Admin. The demonstration payment option is local; no real charge is made by the seed. This is the intended introductory exercise, not evidence that every checkout path has been replayed for your installation.
 
-New company admission uses merchant review by default. When trying your own company registration, visit the merchant Admin to review the request before expecting an active company workspace. Roles, financial approvals and additional commercial plugins are outside this first composition.
+New company admission uses merchant review by default. When trying your own company registration, visit the merchant Admin to review the request before expecting an active company workspace. The full composition includes the optional commerce plugins. Their persisted settings, payment providers and business policies still require explicit configuration; installation alone never grants purchase authority or credit.
 
 ## Develop your application
 
 - `apps/backend`: Medusa application, Manta Core and Dashboard configuration, workflows and the Manta seed.
-- `apps/storefront`: the Carbon storefront.
+- `apps/storefront`: the selected Manta or Forge storefront.
 - `scripts/setup.mjs`: migrations, guarded seed, merchant invitation and storefront environment.
 - `manta.project.json`: the selected Manta mode and merchant email.
 

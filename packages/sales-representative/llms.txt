@@ -5,3 +5,4 @@ Optional Company representative and immutable order responsibility for native Me
 - [API and attribution lifecycle](docs/index.md)
 - [Follow companies and orders](docs/guides/en.md)
 - [Suivre ses entreprises et commandes](docs/guides/fr.md)
+- [Coordinated Beta features and migration limits](docs/beta-1.md): Current scope, upgrade limits and proof boundaries.

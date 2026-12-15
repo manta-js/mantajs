@@ -10,6 +10,7 @@
     "security": "docs/security.md",
     "operations": "docs/operations.md",
     "compatibility": "docs/compatibility.md",
-    "release": "docs/release.md"
+    "release": "docs/release.md",
+    "beta-candidate": "docs/beta-1.md"
   }
 }

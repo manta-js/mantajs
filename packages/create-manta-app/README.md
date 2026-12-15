@@ -2,14 +2,14 @@
 
 Create a complete Manta B2B commerce application: Core, merchant Dashboard, nine optional commerce plugins and a Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
 
-This is the 1.1.0-alpha.1 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
+This is the 1.1.0-beta.1 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
 
 ## Start a project
 
 No global install is needed. With Node 24.x, npm and Git >=2.28:
 
 ```sh
-npx --yes --package=/absolute/path/create-manta-app-1.1.0-alpha.1.tgz create-manta-app
+npx --yes --package=/absolute/path/create-manta-app-1.1.0-beta.1.tgz create-manta-app
 ```
 
 The interactive creator asks:
@@ -22,9 +22,9 @@ The interactive creator asks:
 
 Use the arrow keys to select one option and Enter to confirm. The full suite is selected automatically; individual composition flags are for advanced use.
 
-Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals Sales Representative and Documents are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
+Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals, Account Manager (`@mantajs/sales-representative`) and Documents are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
 
-The generated backend registers extensions only when their explicit `MANTA_*` flags are true. Purchase Rules, Lists, Approvals and Sales Representative bootstrap themselves; Credit and Bank objects are passed to Core extensions. Modules come from native compiled plugin discovery; Bank's explicit module/provider configuration merges by native module key. Bank starts without receiving instructions, so its real capability remains unavailable until merchant/provider/region configuration is complete. A separate random `BANK_TRANSFER_CONTEXT_SECRET` is generated; JWT is never reused. No minimum amount or credit balance is seeded. Disabling a loaded feature preserves its readable history; removing its registration removes dependent UI.
+The generated backend registers extensions only when their explicit `MANTA_*` flags are true. Purchase Rules, Lists, Approvals and Account Manager bootstrap themselves; Credit and Bank objects are passed to Core extensions. Modules come from native compiled plugin discovery; Bank's explicit module/provider configuration merges by native module key. Bank starts without receiving instructions, so its real capability remains unavailable until merchant/provider/region configuration is complete. A separate random `BANK_TRANSFER_CONTEXT_SECRET` is generated; JWT is never reused. No minimum amount or credit balance is seeded. Disabling a loaded feature preserves its readable history; removing its registration removes dependent UI.
 
 Store capabilities are read from current module registration and persisted feature state, not npm presence. Registered-module resolution or settings failures propagate. Bank reports its native registered/enabled/configured/available flags; the region-specific native payment-provider endpoint remains authoritative for checkout.
 
@@ -40,7 +40,7 @@ Set `DATABASE_URL` in the shell and pass `--database external`. Alternatively, t
 
 Pass `--database docker`. Docker Engine and Compose must already be installed. The generated Compose project starts dedicated PostgreSQL and Redis services with persistent volumes, loopback ports and health checks. The default host ports are5433 and6379; change them with `--db-port` and `--redis-port`. PostgreSQL has a random password. The Compose project scope is random and persisted in its private root `.env`.
 
-The backend and Carbon still run with Node. This prototype does not claim that the entire application has production Docker images. Ctrl+C stops the development servers; `docker compose stop` stops the data services while preserving their volumes.
+The backend and storefront still run with Node. This prototype does not claim that the entire application has production Docker images. Ctrl+C stops the development servers; `docker compose stop` stops the data services while preserving their volumes.
 
 Redis is optional for the single-process local/external discovery path. Set `REDIS_URL` or use `--redis-url` for an explicit existing instance. Docker mode uses its own Redis by default and ignores an unrelated inherited `REDIS_URL`. The starter registers the native Medusa Redis providers when configured; it does not implement its own cache or queue.
 
@@ -122,7 +122,7 @@ The Alpha source snapshots are Manta
 `cace015357feab3585a418cb8372296d586c21ef` and Forge
 `9a5018b8c3ee6b98542ef4839870283b418a0604`. Source qualification does not itself
 prove public Git or npm availability. Core, Dashboard and all nine optional
-plugins, including Bank Transfer and Documents, use `1.1.0-alpha.1`.
+plugins, including Bank Transfer and Documents, use `1.1.0-beta.1`.
 Core-only installs Core/Dashboard and omits the nine optional packages.
 
 The eight locks were produced by native npm 11.21.3 with strict peers against

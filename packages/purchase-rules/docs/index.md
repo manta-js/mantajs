@@ -1,6 +1,8 @@
 # Purchase Rules
 
-Candidate2.0.0 for Medusa2.23.1 and Manta Core1.2.0 candidate. See [compatibility](compatibility.md) for qualification limits, [installation](installation.md), [API](api.md), [data](data.md), [security](security.md), [extensions](extensions.md), [use cases](use-cases.md), [operations](operations.md), [release](release.md), and [French overview](fr.md).
+[Coordinated Beta features and migration limits](beta-1.md)
+
+Candidate2.0.0 for Medusa2.23.1 and Manta Core 1.1.0-beta.1 candidate. See [compatibility](compatibility.md) for qualification limits, [installation](installation.md), [API](api.md), [data](data.md), [security](security.md), [extensions](extensions.md), [use cases](use-cases.md), [operations](operations.md), [release](release.md), and [French overview](fr.md).
 
 Quantity multiples default to1 per variant. A lot of2 accepts2/4/6 and rejects3. Quantities of different variants never combine. Product rules are inherited lot sizes for each variant; an explicit variant shop default replaces inheritance from the product shop default. Rules target all B2B companies, company groups or explicit companies. The smallest value among applicable targeted lists wins. Product/store defaults are considered only when no targeted list has an explicit value. Group size is irrelevant. Null inherits; amount0 disables. Quantity0 is invalid.
 

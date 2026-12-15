@@ -1,5 +1,7 @@
 # Follow your companies and orders
 
+Display label: **Account Manager**. Technical package, capability and API identifiers remain `sales-representative` / `sales_representative`.
+
 Sales Representative connects an existing merchant Admin user to a Company so the team can follow responsibility for accounts and orders. It creates no separate sales login and no restricted view of the Admin.
 
 Open a Company's detail page in the Admin. In **Sales representative**, select an existing merchant user and save. Company update permission is required. One Company has at most one current representative; clear the selection to leave it unassigned.

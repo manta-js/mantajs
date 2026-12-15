@@ -22,6 +22,7 @@ Functional documentation for the unreleased 1.2.0 candidate, targeting Medusa 2.
 - [Installation reference and historical npm instructions](docs/installation.md)
 - [Extension mechanisms](docs/extensions.md)
 - [Agent entry](docs/agents.md)
-- [Candidate 1.2.0 documentation manifest, edition r5](docs/release-manifest.json)
+- [Candidate 1.1.0-beta.1 documentation manifest, edition r5](docs/release-manifest.json)
 
 Native Medusa owns authentication/passwords; Buyer membership authorizes a Customer for one Company. Default review approval atomically activates the recorded authenticated applicant as a Buyer; it creates no first-contact invitation. Employee invitations retain explicit acceptance. Roles belong to each Buyer–Company: Admin by default, Employee explicitly assigned. Employee preparation access does not imply order-placement authority. Optional Approvals owns purchasing thresholds and decision workflows. Never infer cross-company access from a CompanyGroup.
+- [Coordinated Beta features and migration limits](docs/beta-1.md): Current scope, upgrade limits and proof boundaries.

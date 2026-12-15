@@ -1,4 +1,6 @@
-# Sales responsibility
+# Account Manager responsibility
+
+[Coordinated Beta features and migration limits](beta-1.md)
 
 Functional journeys: [English](guides/en.md) · [Français](guides/fr.md)
 
