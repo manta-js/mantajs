@@ -122,7 +122,7 @@ function mount(initial: Record<string, any>, kind = "quote-requests", permission
     },
     button(name: string) {
       const rendered = nodes();
-      const button = rendered.find((n) => n.type === "Button" && text(n) === name);
+      const button = rendered.find((n) => n.type === "Button" && text(n) === name && typeof n.props.onClick === "function");
       if (button) return button;
       // Native ActionMenu stores its real guarded actions in groups; expose the
       // same handlers, disabled flags and navigation targets to these tests.

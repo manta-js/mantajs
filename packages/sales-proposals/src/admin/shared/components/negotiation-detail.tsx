@@ -531,7 +531,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
         <div className="flex flex-col gap-y-1">
           <Heading>{negotiationIdentity(p).reference}</Heading>
           <div className="flex items-center gap-x-2">
-            <StatusBadge color={negotiationStatusColor(p.status)}>{translatedLabel(p.status)}</StatusBadge>
+            <StatusBadge color={negotiationStatusColor(p.status)}>{t(`b2b.negotiations.statuses.${p.status}`, label(p.status))}</StatusBadge>
             <Text size="small" className="text-ui-fg-subtle">{t("b2b.negotiations.revision", "Revision")} {p.revision}</Text>
             <PaymentStatus payment={p.payment} />
             {p.revision_in_progress && <Text size="small" className="text-ui-fg-subtle">{t("b2b.negotiations.copy.revisionInProgress", "Revision in progress")}</Text>}
