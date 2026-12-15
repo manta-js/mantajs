@@ -140,6 +140,14 @@ export async function compensateDraftPlacement(scope: MedusaContainer, attempt: 
  const native = await nativeNegotiatedDraft(scope, attempt.draft_order_id);
  if (native.is_draft_order !== true || attempt.payment_sessions?.length || (!["preparing", "prepared"].includes(attempt.state) && !nativeRollbackProven)) return reconcileDraftAttempt(scope, attempt, "Draft authorization may have funded or converted; retain its receipts");
  const providers = draftPlacementExtensions(scope); const states = { ...(attempt.confirmation_input?.receipt_states ?? {}) };
+ // Check every initial obligation before releasing even one known hold. A native
+ // rollback proves the Draft reverted, not that a removed provider released it.
+ const ids = new Set(providers.map(provider => provider.id));
+ const approvalIds = requiredDraftApprovalProviders(attempt);
+ if (approvalIds === null || approvalIds.some(id => !ids.has(id)) || Object.keys(attempt.receipts ?? {}).some(id => !ids.has(id)))
+  return reconcileDraftAttempt(scope, attempt, "Initial Draft receipt provider or approval policy is missing or ambiguous; retain every hold");
+ if (attempt.confirmation_input?.preparing_provider)
+  return reconcileDraftAttempt(scope, attempt, "Draft provider preparation has an unknown outcome; retain every hold for reconciliation");
  for (const provider of [...providers].reverse()) {
   if (!Object.prototype.hasOwnProperty.call(attempt.receipts, provider.id) || states[provider.id] === "compensated") continue;
   await provider.compensateDraftPlacement({ receipt: attempt.receipts[provider.id], idempotency_key: attempt.idempotency_key }, { container: scope }); states[provider.id] = "compensated";

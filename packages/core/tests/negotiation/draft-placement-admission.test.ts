@@ -77,3 +77,67 @@ test("an interrupted preparing attempt stays resumable with its initial approval
  const result = await readDraftPlacementAuthorization(f.scope,{company_id:"company",customer_id:"employee",draft_order_id:f.native.id});
  assert.equal(result.resume_available,true);
 });
+
+async function compensationFixture(policy: unknown, receipts: Record<string, unknown>, state = "prepared") {
+ const f = fixture("validate"), core = f.scope.resolve("b2b_core"), engine = f.scope.resolve("b2b_proposition_management");
+ const { draftAuthorityHash } = await import("../../src/negotiation/lib/draft-placement.js");
+ const buyer = (await core.listBuyers())[0], snapshot = negotiatedDraftSnapshot(f.native,"company",f.p.id,f.p.revision);
+ const attempt = await engine.createPropositionPlacementAttempts({id:"placement",company_id:"company",customer_id:"employee",buyer_id:buyer.id,draft_order_id:f.native.id,proposition_id:f.p.id,revision:f.p.revision,acceptance_id:"acceptance",authority_hash:draftAuthorityHash("company","employee",buyer),snapshot,snapshot_hash:draftSnapshotHash(snapshot),idempotency_key:"initial-placement",role:"employee",approval_provider_ids:policy,receipts,payment_sessions:[],confirmation_input:{receipt_states:{}},state});
+ return {...f,core,engine,attempt};
+}
+for (const rollback of [false,true]) test(`compensation retains all original holds when a receipt provider is missing, native rollback=${rollback}`, async () => {
+ const receipts = {"qa.draft-policy":{hold:"present"},"removed.finance":{hold:"missing"}};
+ const f = await compensationFixture({version:1,ids:[]},receipts);
+ const { compensateDraftPlacement, prepareNegotiatedDraftPlacement } = await import("../../src/negotiation/lib/draft-placement.js");
+ const { withPropositionLease } = await import("../../src/negotiation/lib/lease.js");
+ await withPropositionLease(f.scope,f.p.id,async()=>{
+  await assert.rejects(compensateDraftPlacement(f.scope,f.attempt,rollback),/initial.*provider|initial.*policy/i);
+  assert.equal(f.attempt.state,"reconciliation_required"); assert.deepEqual(f.attempt.receipts,receipts); assert.deepEqual(f.calls,[]);
+  const originalId = f.attempt.id;
+  await assert.rejects(prepareNegotiatedDraftPlacement(f.scope,{company_id:"company",customer_id:"employee",draft_order_id:f.native.id}),/receipt provider|reconciliation|policy is missing/i);
+  assert.equal((await f.engine.listPropositionPlacementAttempts())[0].id,originalId);
+ });
+ assert.deepEqual(f.effects,[]);
+});
+test("compensation cannot cancel a preparation whose required approval provider disappeared before its receipt", async () => {
+ const f = await compensationFixture({version:1,ids:["removed.approvals"]},{});
+ const { compensateDraftPlacement } = await import("../../src/negotiation/lib/draft-placement.js");
+ const { withPropositionLease } = await import("../../src/negotiation/lib/lease.js");
+ await withPropositionLease(f.scope,f.p.id,async()=>{
+  await assert.rejects(compensateDraftPlacement(f.scope,f.attempt),/initial.*provider|initial.*policy/i);
+  assert.equal(f.attempt.state,"reconciliation_required"); assert.deepEqual(f.attempt.receipts,{}); assert.deepEqual(f.calls,[]);
+ });
+});
+test("compensation retains an ambiguous legacy Member receipt for reconciliation", async () => {
+ const receipts = {"qa.draft-policy":{hold:"legacy"}};
+ const f = await compensationFixture(null,receipts);
+ const { compensateDraftPlacement } = await import("../../src/negotiation/lib/draft-placement.js");
+ const { withPropositionLease } = await import("../../src/negotiation/lib/lease.js");
+ await withPropositionLease(f.scope,f.p.id,async()=>{
+  await assert.rejects(compensateDraftPlacement(f.scope,f.attempt),/initial.*policy|ambiguous/i);
+  assert.equal(f.attempt.state,"reconciliation_required"); assert.deepEqual(f.attempt.receipts,receipts); assert.deepEqual(f.calls,[]);
+ });
+});
+test("compensation retains an interrupted provider preparation with unknown outcome", async () => {
+ const f = await compensationFixture({version:1,ids:["qa.draft-policy"]},{},"preparing");
+ f.attempt.confirmation_input.preparing_provider = "qa.draft-policy";
+ const { compensateDraftPlacement } = await import("../../src/negotiation/lib/draft-placement.js");
+ const { withPropositionLease } = await import("../../src/negotiation/lib/lease.js");
+ await withPropositionLease(f.scope,f.p.id,async()=>{
+  await assert.rejects(compensateDraftPlacement(f.scope,f.attempt),/provider.*preparation|unknown outcome|reconciliation/i);
+  assert.equal(f.attempt.state,"reconciliation_required"); assert.deepEqual(f.attempt.receipts,{}); assert.deepEqual(f.calls,[]);
+ });
+});
+test("compensation with every original provider releases the exact receipt once and keeps its history", async () => {
+ const receipts = {"qa.draft-policy":{hold:"original"}};
+ const f = await compensationFixture({version:1,ids:["qa.draft-policy"]},receipts);
+ const provider = f.core.extensions.list()[0];
+ provider.compensateDraftPlacement = async (input: unknown) => {assert.deepEqual(input,{receipt:receipts["qa.draft-policy"],idempotency_key:"initial-placement"});f.calls.push("release-original");};
+ const { compensateDraftPlacement } = await import("../../src/negotiation/lib/draft-placement.js");
+ const { withPropositionLease } = await import("../../src/negotiation/lib/lease.js");
+ await withPropositionLease(f.scope,f.p.id,async()=>{
+  await compensateDraftPlacement(f.scope,f.attempt); await compensateDraftPlacement(f.scope,f.attempt);
+  assert.equal(f.attempt.state,"canceled"); assert.deepEqual(f.attempt.receipts,receipts);
+  assert.equal(f.attempt.confirmation_input.receipt_states[provider.id],"compensated"); assert.deepEqual(f.calls,["release-original"]);
+ });
+});
