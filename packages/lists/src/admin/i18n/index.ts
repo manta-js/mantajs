@@ -16,7 +16,7 @@ const fr: Record<string, string> = {
   "Personal": "Personnel", "Company": "Entreprise", "Merchant template": "Liste de produits", "Merchant": "Marchand",
   "Unnamed company": "Entreprise sans nom", "Unnamed customer": "Client sans nom", "Published": "Publié", "Draft": "Brouillon",
   "Published templates": "Modèles publiés", "Unpublished lists": "Listes non publiées", "Search title or list ID": "Rechercher une liste",
-  "No lists yet": "Aucune liste", "Create a list or merchant template to get started.": "Créez une liste ou un modèle marchand pour commencer.",
+  "No lists yet": "Aucune liste", "Create a list or merchant template to get started.": "Créez une liste pour commencer.",
   "No matching lists": "Aucune liste correspondante", "Change your search or filters.": "Modifiez la recherche ou les filtres.",
   "Keep variant references and quantities for future purchases.": "Conservez les références des variantes et les quantités pour de futurs achats.",
   "Enter a title": "Saisissez un titre", "Personal list": "Wishlist personnelle", "Company list": "Liste d’entreprise", "Customer": "Client",
@@ -40,7 +40,7 @@ const fr: Record<string, string> = {
   "Lists are currently unavailable to customers. The individual feature settings below are retained.": "Les listes sont actuellement indisponibles pour les clients. Les réglages individuels ci-dessous sont conservés.",
   "Enabled": "Activé", "Disabled": "Désactivé", "Loading…": "Chargement…", "Disabling a feature preserves lists and their items. Merchant management remains available.": "La désactivation conserve les listes et leurs articles. La gestion par le marchand reste disponible.",
 };
-const en = { ...Object.fromEntries(Object.keys(fr).map(key => [key, key])), "Merchant template": "Product list", "Merchant templates": "Product lists", "Personal list": "Wishlist", "Personal": "Wishlist" };
+const en = { ...Object.fromEntries(Object.keys(fr).map(key => [key, key])), "Merchant template": "Product list", "Merchant templates": "Product lists", "Personal list": "Wishlist", "Personal": "Wishlist", "Create a list or merchant template to get started.": "Create a list to get started." };
 function install(instance: i18n | undefined) {
   if (!instance || typeof instance.addResourceBundle !== "function") return;
   for (const [language, resources] of Object.entries({ en, fr })) {
