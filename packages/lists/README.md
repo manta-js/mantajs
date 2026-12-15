@@ -1,12 +1,16 @@
 # @mantajs/lists
 
+[Coordinated Beta features and migration limits](docs/beta-1.md)
+
+Suite candidate: `@mantajs/lists@1.1.0-beta.1` for Medusa 2.23.1; not published or generally qualified by this offline guide.
+
 Start with the [offline guides and reference](docs/index.md), including [English](docs/guide.en.md) and [French](docs/guide.fr.md) functional guides.
 
-Medusa 2.23.1 / Manta Core ^1.2.0 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
+Medusa 2.23.1 / Manta Core 1.1.0-beta.1 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
 
-Lists hold variant references and quantities only. Personal lists belong to one Customer; Company lists are shared by its currently active Buyers. Published merchant templates can be copied independently or added directly to a cart. No public links exist.
+Lists hold variant references and quantities only. Personal wishlists belong to one Customer in the personal B2C workspace; Company lists are shared by its currently active Buyers in the Company workspace. Product lists are merchant-prepared templates available only in the Company workspace; they can be independently copied into Company lists or added directly to a Company cart. No public links exist.
 
-Store API requires native authenticated Customers. Personal requests explicitly include `?context=personal`; Company requests use `/store/b2b/companies/:company_id/lists`. Collection GET/POST; `/:id` GET/POST/DELETE; `/:id/items` POST (`variant_id`, `quantity`); `/:id/items/:item_id` POST (`quantity`)/DELETE; `/:id/copy` POST (`title`); `/:id/cart-intents` POST (`intent_id` UUID, `cart_id`, optional distinct `item_ids`) for retryable gestures; legacy `/:id/cart` POST remains additive without deduplication. An omitted selection transfers every line. Published templates appear at `/store/list-templates` or Company `/list-templates` and can use the same detail/copy/cart routes by ID.
+Store API requires native authenticated Customers. Personal requests explicitly include `?context=personal`; Company requests use `/store/b2b/companies/:company_id/lists`. Collection GET/POST; `/:id` GET/POST/DELETE; `/:id/items` POST (`variant_id`, `quantity`); `/:id/items/:item_id` POST (`quantity`)/DELETE; `/:id/copy` POST (`title`); `/:id/cart-intents` POST (`intent_id` UUID, `cart_id`, optional distinct `item_ids`) for retryable gestures; legacy `/:id/cart` POST remains additive without deduplication. An omitted selection transfers every line. Published Product lists appear at `/store/b2b/companies/:company_id/list-templates` and use the Company detail/copy/cart routes by ID. Personal context cannot read or copy templates or add them to a personal cart.
 
 Cart transfer sends variant/quantity to the native batch workflow, refreshing prices, inventory and purchase policies. Errors reject the batch; no partial success is reported. The destination must match the explicit context and publishable sales channel. A source list is unchanged by cart operations.
 
@@ -20,7 +24,7 @@ Backend callers can import `addPersonalListToCartWorkflow` from `@mantajs/lists/
 
 The optional `tests/postgres.integration.mts` suite requires `LISTS_TEST_DATABASE_URL` pointing to an isolated disposable database and the package build. It checks native module bootstrap, migrations, independent copies, transaction rollback and preservation after migration replay.
 
-Admin pages are available at `/app/lists` and `/app/settings/lists`. The FR/EN list uses native type/publication filters, searchable Company and personal Customer filters (20 options per request), title/ID search, sorting and pagination (20 rows), with named owners and current product variants in list details. Owner names are plain text; the row opens its list. Native drawers manage creation, titles, quantities and template publication; native confirmation protects deletion. Settings independently control global, personal, Company and template usage. Merchant access follows the same native `store:read` / `store:update` policies as the API. Owner and variant pickers also respect the native resource read permissions.
+Admin Company lists are at `/app/company-lists`; merchant Product lists are at `/app/product-lists`. The generic `/app/lists` entry remains compatible under its existing all-scope native permissions. Settings remain at `/app/settings/lists`. The FR/EN list uses native type/publication filters, searchable Company and personal Customer filters (20 options per request), title/ID search, sorting and pagination (20 rows), with named owners and current product variants in list details. Owner names are plain text; the row opens its list. Native drawers manage creation, titles, quantities and template publication; native confirmation protects deletion. Settings independently control global, personal, Company and template usage. Merchant access follows the same native `store:read` / `store:update` policies as the API. Owner and variant pickers also respect the native resource read permissions.
 
 No publication, deployment or full connected cart acceptance is claimed by this package.
 

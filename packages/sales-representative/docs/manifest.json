@@ -10,6 +10,7 @@
     "security": "docs/index.md",
     "operations": "docs/installation.md",
     "compatibility": "docs/index.md",
-    "release": "docs/installation.md"
+    "release": "docs/installation.md",
+    "beta-candidate": "docs/beta-1.md"
   }
 }

@@ -55,7 +55,7 @@ Workflow discovery synchronously registers the Lists extension after modules ini
 
 There are no Lists-scheduled jobs or custom payment/mail providers. There is no public sharing link, per-list access-role editor, automatic synchronization of copies, fixed-price list or inventory reservation.
 
-The new [Cart intent workflow](cart-intents.md) holds the same native Cart lock across live source/destination authorization and its nested child. It stores the complete server-derived binding for86400 seconds. The helper is consumed from the validated Core1.2 candidate exposing `@mantajs/core/lib/cart-line-item-intents`; older Core builds lacking that public helper cannot install this edition.
+The new [Cart intent workflow](cart-intents.md) holds the same native Cart lock across live source/destination authorization and its nested child. It stores the complete server-derived binding for86400 seconds. The helper is consumed from the validated Core 1.1.0-beta.1 candidate exposing `@mantajs/core/lib/cart-line-item-intents`; older Core builds lacking that public helper cannot install this edition.
 
 
 ## Personal identity selection

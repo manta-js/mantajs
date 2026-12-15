@@ -47,3 +47,4 @@
 
 - [This web edition](https://mantajs.com/releases/quotation/1.0.0/r2/docs/index.md)
 - [Runtime archive identity](https://mantajs.com/releases/quotation/1.0.0/r2/distribution.json)
+- [Coordinated Beta features and migration limits](docs/beta-1.md): Current scope, upgrade limits and proof boundaries.

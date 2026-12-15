@@ -1,4 +1,4 @@
-# sales-proposals 1.0.2 — launch candidate
+# sales-proposals 1.1.0-beta.1 — launch candidate
 
 This edition is a candidate. Final metadata/archive reseal, matching dependency graph, native/browser acceptance and public registry availability remain pending; this page does not announce a release.
 

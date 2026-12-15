@@ -1,6 +1,6 @@
 # Company roles
 
-Core 1.2 introduces two roles on each Buyer–Company membership. They do not change the person's native Customer account or the merchant's native Admin permissions. The same person can be Admin in one company and Employee in another.
+Core 1.1.0-beta.1 introduces two roles on each Buyer–Company membership. They do not change the person's native Customer account or the merchant's native Admin permissions. The same person can be Admin in one company and Employee in another.
 
 | Role | Company access |
 | --- | --- |

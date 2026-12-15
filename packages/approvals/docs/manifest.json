@@ -10,6 +10,7 @@
     "security": "docs/contracts.md",
     "operations": "docs/guide.en.md",
     "compatibility": "docs/index.md",
-    "release": "docs/index.md"
+    "release": "docs/index.md",
+    "beta-candidate": "docs/beta-1.md"
   }
 }

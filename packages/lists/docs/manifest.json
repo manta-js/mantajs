@@ -10,6 +10,7 @@
     "security": "docs/contracts.md",
     "operations": "docs/operations-release.md",
     "compatibility": "docs/operations-release.md",
-    "release": "docs/operations-release.md"
+    "release": "docs/operations-release.md",
+    "beta-candidate": "docs/beta-1.md"
   }
 }

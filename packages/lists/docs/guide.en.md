@@ -1,6 +1,8 @@
-# Personal lists, Company lists and merchant templates
+# Personal wishlists, Company lists and Product lists
 
 Lists keep references to product variants and positive whole quantities. They do not save a price or reserve stock. A connected storefront uses the buyer's current purchase context when transferring a list to a cart.
+
+Personal storefront navigation uses a heart and Wishlist; Company product actions use Save to list. These labels do not change the technical scope values.
 
 ## Choose the owner
 
@@ -22,13 +24,13 @@ The native cart workflow recalculates prices and validates availability and purc
 
 ## Use merchant templates
 
-Published templates appear in the template catalog. Add selected lines or the entire template directly to a cart. You can also copy a template into a new personal or Company list when that destination's list usage is enabled.
+Published Product lists appear in their own catalog in the Company workspace. Add selected lines or the entire Product list to that Company cart, or copy it into a new Company list when Company-list usage is enabled. Product lists are unavailable in the personal workspace, including direct read, copy and cart actions.
 
 A copy has its own owner, title and line records. Later edits to the template or source list do not update copies. Templates are read-only for customers; the merchant controls their content and publication. Draft templates are hidden from Store customers.
 
 ## Merchant management
 
-Open `/app/lists` in the native Admin. The table shows all list types, owner names and template publication. Search titles or list IDs, filter by type/publication/Company, and filter by Customer in personal scope. Lists and owner-option requests use twenty-row pages. Owner names are plain text; opening a row opens its list. Select personal scope before adding a Customer filter. Clearing all filters returns to the first results page.
+Open `/app/company-lists` for Company lists or `/app/product-lists` for merchant Product lists. The compatible `/app/lists` route retains its all-scope permissions. The table shows all list types, owner names and template publication. Search titles or list IDs, filter by type/publication/Company, and filter by Customer in personal scope. Lists and owner-option requests use twenty-row pages. Owner names are plain text; opening a row opens its list. Select personal scope before adding a Customer filter. Clearing all filters returns to the first results page.
 
 Create a personal list, Company list or template using the native drawer. Details show current product/variant references, SKU and quantity. Edit the title, add products, change quantities, remove lines and publish/unpublish templates. Deletion uses a native confirmation. Copies and existing carts remain separate.
 
@@ -36,6 +38,6 @@ Create a personal list, Company list or template using the native drawer. Detail
 
 Under `/app/settings/lists`, manage four independent switches: global Lists, personal lists, Company lists and merchant templates. Disabling preserves lists and items; merchant management remains available.
 
-A published template can still be added directly to a cart when template usage is enabled but owned-list usage is disabled. Copying that template additionally requires the destination's personal/Company usage. Global disabling closes all Store usage without resetting the other switches.
+A published template can still be added directly to a cart when template usage is enabled but owned-list usage is disabled. Copying that Product list additionally requires Company-list usage. Global disabling closes all Store usage without resetting the other switches.
 
 Merchant access requires native `store:read` or `store:update` as appropriate. Native owner and variant pickers retain their resource read permissions. Detailed contracts and refusal cases are in the [API reference](api.md).

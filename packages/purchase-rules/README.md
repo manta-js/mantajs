@@ -1,6 +1,8 @@
 # Manta Purchase Rules
 
-Local unpublished `@mantajs/purchase-rules@2.0.0` candidate for Medusa2.23.1 / Manta Core1.2.0 candidate. Runtime and archive acceptance are required before release.
+[Coordinated Beta features and migration limits](docs/beta-1.md)
+
+Local unpublished `@mantajs/purchase-rules@1.1.0-beta.1` candidate for Medusa2.23.1 / Manta Core 1.1.0-beta.1 candidate. Runtime and archive acceptance are required before release.
 
 B2B per-variant quantity multiples, minimum merchandise order amounts, overlapping company/group lists, and audited merchant cart exceptions. Uses native Medusa Admin components. No credit, payment terms or B2C restrictions. Prices and stocks remain per unit.
 
@@ -12,4 +14,4 @@ Quantity is summed only for identical variants and must be divisible by the effe
 
 Installation and compatibility details below describe a candidate, not an available npm release. Existing policy audit data is preserved.
 
-Version 2 changes quantity eligibility from the published 1.x product minimum to independent variant multiples. Existing product rules are inherited separately by each variant; audit rows remain intact. This is a major upgrade, never a bundle or combined-variant minimum. [Migration from 1.x](docs/migration-2.md) describes the changed cart behavior. Order amount minimums are unchanged.
+The coordinated 1.1.0-beta.1 candidate changes quantity eligibility from earlier product-minimum editions to independent variant multiples. Existing product rules are inherited separately by each variant; audit rows remain intact. This behavioral upgrade requires explicit cart requalification; it does not create bundles or combined-variant minimums. [Migration from 1.x](docs/migration-2.md) describes the changed cart behavior. Order amount minimums are unchanged.

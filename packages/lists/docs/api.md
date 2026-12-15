@@ -35,9 +35,9 @@ Let `BASE` be `/store/lists?context=personal` for the personal collection, or `/
 
 Titles are trimmed strings of1–200 characters. IDs contain letters, digits, `_` or `-`, at most120 characters. Quantities are integers1–10000. Item IDs in a selection must be distinct and belong to this list; an omitted selection means all lines. Empty lists/selections are refused for transfer. Collection pagination uses limit1–100 (Store default50) and offset0–100000.
 
-Catalogs are `GET /store/list-templates?context=personal` and `GET /store/b2b/companies/COMPANY_ID/list-templates`. They expose published templates only and use Store pagination. Read, copy and cart actions use the relevant list-by-ID routes above. Store customers cannot modify merchant templates.
+The Product list catalog is `GET /store/b2b/companies/COMPANY_ID/list-templates`. It exposes published merchant templates only and uses Store pagination. Read, copy and cart actions use the Company list-by-ID routes above. Personal template catalog, detail, copy and cart access are unavailable (`not_found`). Store customers cannot modify merchant templates.
 
-Copying requires both source access and enabled destination personal/Company usage. Direct template-to-cart requires enabled template usage, without requiring the destination's owned-list toggle.
+Copying a Product list requires source access in the active Company and enabled Company-list usage. Personal wishlists cannot receive template copies. Direct template-to-cart requires enabled template usage, without requiring the destination's owned-list toggle.
 
 ## Admin routes
 

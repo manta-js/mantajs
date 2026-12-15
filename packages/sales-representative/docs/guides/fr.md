@@ -1,5 +1,7 @@
 # Suivre ses entreprises et commandes
 
+Display label: **Account Manager**. Technical package, capability and API identifiers remain `sales-representative` / `sales_representative`.
+
 Sales Representative rattache un utilisateur Admin marchand existant à une entreprise pour suivre la responsabilité des comptes et des commandes. Il ne crée ni connexion commerciale distincte ni vue restreinte de l’Admin.
 
 Ouvrez la fiche d’une entreprise dans l’Admin. Dans **Sales representative**, choisissez un utilisateur marchand existant et enregistrez. La permission de modification de l’entreprise est requise. Une entreprise possède au plus un référent courant ; effacez la sélection pour la laisser sans référent.

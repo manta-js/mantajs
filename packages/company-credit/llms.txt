@@ -20,3 +20,4 @@ commerce API extension, not a documentary MCP or an operational MCP server.
 - [Operations](docs/operations.md)
 - [Compatibility](docs/compatibility.md)
 - [Release status](docs/release.md)
+- [Coordinated Beta features and migration limits](docs/beta-1.md): Current scope, upgrade limits and proof boundaries.

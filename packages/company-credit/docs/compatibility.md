@@ -1,6 +1,6 @@
 # Compatibility
 
-Candidate package: `@mantajs/company-credit@0.1.1`, peer `@mantajs/core ^1.1.0`
+Candidate package: `@mantajs/company-credit@1.1.0-beta.1`, peer `@mantajs/core 1.1.0-beta.1`
 with the launch checkout lifecycle, Medusa/framework/Admin SDK 2.23.1 and UI 4.3.1.
 The declared peer versions and Node >=22.22.0 remain authoritative. There is no
 second Core runtime dependency. Native Admin works without the Manta Dashboard.

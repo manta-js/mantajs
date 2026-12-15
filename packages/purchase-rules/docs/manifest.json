@@ -11,6 +11,7 @@
     "operations": "docs/operations.md",
     "compatibility": "docs/compatibility.md",
     "release": "docs/release.md",
-    "fr": "docs/fr.md"
+    "fr": "docs/fr.md",
+    "beta-candidate": "docs/beta-1.md"
   }
 }
