@@ -15,6 +15,8 @@ for (const composition of ['all','core']) test(`generated ${composition} applica
  try{
   await mkdir(path.dirname(source),{recursive:true})
   await writeFile(source,'import {OrderBankTransfer} from "@mantajs/bank-transfer/ui"')
+  const helper=path.join(backend,'integrations/admin/bank-transfer-payment-presentation.ts')
+  await writeFile(helper,'export const presentation = {}')
   await writeFile(path.join(backend,'admin-composition.ts'),`export const dashboardIntegrations = {orderPaymentsAdapter:'./${integration}'}\n`)
   await pruneApplicationIntegrations(dir,{composition})
   // The generated config is plain static JavaScript, with no package loading.
@@ -22,9 +24,11 @@ for (const composition of ['all','core']) test(`generated ${composition} applica
   const {dashboardIntegrations}=await import(pathToFileURL(compositionFile).href)
   if(composition==='core'){
    await assert.rejects(access(source),{code:'ENOENT'})
+   await assert.rejects(access(helper),{code:'ENOENT'})
    assert.deepEqual(dashboardIntegrations,{})
   }else{
    await access(source)
+   await access(helper)
    assert.equal(dashboardIntegrations.orderPaymentsAdapter,'./'+integration)
   }
  }finally{await rm(dir,{recursive:true,force:true})}

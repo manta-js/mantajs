@@ -197,6 +197,7 @@ export async function pruneApplicationIntegrations(project, options) {
   const installed = selectedVersions(options);
   if (!Object.hasOwn(installed, 'bank-transfer')) {
     await rm(path.join(backend, 'integrations/admin/bank-transfer-payments.tsx'), { force: true });
+    await rm(path.join(backend, 'integrations/admin/bank-transfer-payment-presentation.ts'), { force: true });
     await mkdir(backend, { recursive: true });
     await writeFile(path.join(backend, 'admin-composition.ts'), 'export const dashboardIntegrations = {}\n');
   }

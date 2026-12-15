@@ -21,7 +21,7 @@ export default function BankTransferPaymentsAdapter({ order, children }: OrderPa
     ])
   }, [order.id, queryClient])
   const detail = resource.error ? null : resource.detail
-  const presentation = bankTransferPaymentPresentation(order, detail, bankLabel("Bank transfer"), bankLabel("Manual offline"))
+  const presentation = bankTransferPaymentPresentation(order, detail, bankLabel("Bank transfer"), `${bankLabel("Bank transfer")} · ${bankLabel("Manual offline")}`)
   return children({
     ...presentation,
     content: <OrderBankTransfer key={`${companyContext}:${order.id}`} orderId={order.id}
