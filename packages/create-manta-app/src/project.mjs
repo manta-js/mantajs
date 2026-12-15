@@ -193,12 +193,19 @@ export function versionProject(dest) {
 
 /** Composition boundary for application integrations whose package is omitted. */
 export async function pruneApplicationIntegrations(project, options) {
-  if (Object.hasOwn(selectedVersions(options), 'documents')) return;
   const backend = getBackendDirectory(project);
+  const installed = selectedVersions(options);
+  if (!Object.hasOwn(installed, 'bank-transfer')) {
+    await rm(path.join(backend, 'integrations/admin/bank-transfer-payments.tsx'), { force: true });
+    await mkdir(backend, { recursive: true });
+    await writeFile(path.join(backend, 'admin-composition.ts'), 'export const dashboardIntegrations = {}\n');
+  }
+  if (Object.hasOwn(installed, 'documents')) return;
   const paths = [
     'src/documents/demo-line-sheet.ts', 'src/documents/demo-packing-slip.ts',
     'src/lib/demo-documents.ts', 'src/lib/demo-documents-middleware.ts', 'src/lib/admin-order-documents.ts',
     'src/admin/widgets/order-documents.tsx',
+    'src/admin/components/order-documents-summary.tsx', 'src/admin/components/order-documents-table.tsx',
     'src/api/store/b2b/companies/[company_id]/documents',
     'src/api/store/b2b/companies/[company_id]/orders/[order_id]/documents',
     'src/api/admin/orders/[order_id]/documents',

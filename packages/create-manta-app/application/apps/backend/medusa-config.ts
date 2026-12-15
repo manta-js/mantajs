@@ -3,6 +3,7 @@ import { fileProviderModule } from "./src/lib/file-provider"
 import { loadEnv, defineConfig } from "@medusajs/framework/utils"
 import { getCommerceMode } from "./src/lib/commerce-policy"
 import { STARTER_DEFAULT_MODE } from "./src/lib/commerce-mode"
+import { dashboardIntegrations } from "./admin-composition"
 import { bankTransferModules, enabledFlag, mantaPlugins } from "./src/lib/manta-plugins"
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
@@ -16,7 +17,7 @@ if (!/^[A-Za-z0-9_-]{1,64}$/.test(adminCookieName))
 
 module.exports = defineConfig({
   plugins: nativeB2C ? [] : mantaPlugins(process.env),
-  admin: nativeB2C || !enabledFlag("MANTA_DASHBOARD",process.env.MANTA_DASHBOARD??"true") ? adminConfig : require("@mantajs/dashboard/config").withB2BDashboard(adminConfig),
+  admin: nativeB2C || !enabledFlag("MANTA_DASHBOARD",process.env.MANTA_DASHBOARD??"true") ? adminConfig : require("@mantajs/dashboard/config").withB2BDashboard(adminConfig, dashboardIntegrations),
   modules: [fileProviderModule(process.env), ...emailProviderModules(process.env), ...(nativeB2C ? [] : bankTransferModules(process.env)), ...(process.env.REDIS_URL ? [
     {
       resolve: "@medusajs/medusa/locking",
