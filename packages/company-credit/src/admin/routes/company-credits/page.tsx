@@ -58,7 +58,7 @@ const Accounts = () => {
     helper.accessor("company_id", { header: "Company", cell: ({ row }) => <Link className="font-medium text-ui-fg-interactive" title={row.original.company_id} to={`/b2b/companies/${row.original.company_id}`}>{companyLabels[row.original.company_id] || "Loading company…"}</Link> }),
     helper.accessor("currency_code", { header: "Currency", cell: ({ getValue }) => getValue().toUpperCase() }),
     helper.accessor("balance", { header: "Available", align: "right", cell: ({ row }) => money(row.original.balance, row.original.currency_code) }),
-    helper.display({ id: "reserved", header: "Reserved", align: "right", cell: ({ row }) => row.original.reserved === undefined ? "—" : money(row.original.reserved, row.original.currency_code) }),
+    helper.display({ id: "reserved", header: "Reserved", cell: ({ row }) => row.original.reserved === undefined ? "—" : money(row.original.reserved, row.original.currency_code) }),
     helper.display({ id: "account", header: "", cell: ({ row }) => <Link className="text-ui-fg-interactive" to={`/company-credits/${row.original.id}`}>View account</Link> }),
   ];
   const filtering: DataTableFilteringState = { ...(companyFilter ? { company_id: companyFilter } : {}), ...(currencyFilter ? { currency_code: currencyFilter } : {}) };
@@ -67,7 +67,7 @@ const Accounts = () => {
     pagination: { state: { pageIndex: offset / 20, pageSize: 20 }, onPaginationChange: state => change({ offset: String(state.pageIndex * 20) }, false) },
     filtering: { state: filtering, onFilteringChange: values => change({ company_id: typeof values.company_id === "string" ? values.company_id : undefined, currency_code: typeof values.currency_code === "string" ? values.currency_code.toLowerCase() : undefined }) },
     filters: [
-      { id: "company_id", type: "custom", label: "Company", options: accounts.map(account => ({ value: account.company_id, label: companyLabels[account.company_id] || "Company" })), render: ({ value, onChange }) => <div className="w-72 p-3"><CompanyPicker value={typeof value === "string" ? value : ""} onChange={onChange} onReadyChange={() => {}} /></div> },
+      { id: "company_id", type: "custom", label: "Company", render: ({ value, onChange }) => <div className="w-72 p-3"><CompanyPicker value={typeof value === "string" ? value : ""} onChange={onChange} onReadyChange={() => {}} /></div> },
       { id: "currency_code", type: "string", label: "Currency" },
     ],
   });
@@ -84,5 +84,5 @@ const Accounts = () => {
     </Drawer.Body><Drawer.Footer><Button type="button" variant="secondary" disabled={busy} onClick={() => setShowForm(false)}>Cancel</Button><Button type="submit" disabled={!company || !companyReady || busy} isLoading={busy}>Create account</Button></Drawer.Footer></form></Drawer.Content></Drawer>
   </Container>;
 };
-export const config = defineRouteConfig({ label: "Company credit", icon: CurrencyDollar, nested: "/b2b/companies" });
+export const config = defineRouteConfig({ label: "Company credit", icon: CurrencyDollar });
 export default Accounts;
