@@ -17,7 +17,7 @@ const socketStat = statSync(socketDirectory);
 assert.ok(socketStat.isDirectory(), "The socket directory must exist");
 assert.equal(socketStat.mode & 0o777, 0o700, "The socket directory must be private");
 assert.equal(socketStat.uid, process.getuid!(), "The socket directory must belong to this Factory user");
-const probeId = process.env.PROBE_ID;
+const probeId = process.env.MANTA_DRAFT_APPROVAL_PROBE_ID;
 assert.match(probeId ?? "", /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, "An explicit disposable UUID probe identity is required");
 const database = "manta_draft_approval_migration";
 const db = new pg.Client({ host: socketDirectory, port: 5432, database, user: process.env.MANTA_DRAFT_APPROVAL_PGUSER ?? "manta_probe" });
