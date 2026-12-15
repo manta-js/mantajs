@@ -115,7 +115,7 @@
     "apps/backend/node_modules/@mantajs/lists": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-lists-1.1.0-alpha.3.tgz",
-      "integrity": "sha512-Xk9nknC2xY74BN1rF7z+lTBq7vBCJets6CTVTYTIqcLTHTIsJy/2qIW6LRj9SjOeghKEcQVTYZ+L1zX/V8PO+Q==",
+      "integrity": "sha512-+vhUE2Fwy3z/eF0oKX2ggIQwxMDQJJ/QO4y1mEmWtihHMbVbmniLdCfdQfKt3DofYOZHmmuTrjeP9aoYEs0TIA==",
       "license": "MIT",
       "dependencies": {
         "react-hook-form": "7.92.0"
@@ -3712,7 +3712,7 @@
     "node_modules/@mantajs/core": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-core-1.1.0-alpha.3.tgz",
-      "integrity": "sha512-NF15MiW/or468t1UHoIiQq8I3xLbRhvlNfGxSWkuub8JVR2ZBkDk5TCpIbf0Jl22Vd0pejynxy+KWl82DPvfwA==",
+      "integrity": "sha512-0l/CO9iVC2Yu100XjMSAEyVSMosUvdbmVsOF7QC5/SffciOikmVfpYMlxJM0ZOB+9/II4PkrMuQZGVo+WwJJVA==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",

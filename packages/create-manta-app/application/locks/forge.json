@@ -6078,7 +6078,7 @@
     "node_modules/@mantajs/core": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-core-1.1.0-alpha.3.tgz",
-      "integrity": "sha512-NF15MiW/or468t1UHoIiQq8I3xLbRhvlNfGxSWkuub8JVR2ZBkDk5TCpIbf0Jl22Vd0pejynxy+KWl82DPvfwA==",
+      "integrity": "sha512-0l/CO9iVC2Yu100XjMSAEyVSMosUvdbmVsOF7QC5/SffciOikmVfpYMlxJM0ZOB+9/II4PkrMuQZGVo+WwJJVA==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
