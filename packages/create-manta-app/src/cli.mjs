@@ -68,7 +68,7 @@ export async function main(args=process.argv.slice(2)){
   if(o.database==='external'&&o.databaseUrl)o.dbName=new URL(o.databaseUrl).pathname.slice(1);
   if(o.install&&!o.skipDb&&process.env.NODE_ENV==='production')throw new Error('Demo setup is unavailable in production.');
   await assertNewDestination(path.resolve(o.cwd,o.name));
-  console.log(`\nWelcome to Manta\nProject: ${o.name}\nCommerce: ${o.mode==='b2b'?'B2B only':'B2B + B2C'}\nStorefront: ${o.storefront?(o.starter==='forge'?'Forge':'Manta'):'not installed'}\nDashboard + Core: included\nExtensions: ${o.composition==='all'?'Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals, Account Manager, Documents':'not installed'}\nPostgreSQL: ${o.database}\nMerchant: ${o.adminEmail}\nRelease: ${version}\n`);
+  console.log(`\nWelcome to Manta\nProject: ${o.name}\nCommerce: ${o.mode==='b2b'?'B2B only':'B2B + B2C'}\nStorefront: ${o.storefront?(o.starter==='forge'?'Forge':'Manta'):'not installed'}\nDashboard + Core: included\nExtensions: ${o.composition==='all'?'Quotation, Sales Proposals, Company Credit, Bank Transfer, Lists, Sales Representative, Documents':'not installed'}\nPostgreSQL: ${o.database}\nMerchant: ${o.adminEmail}\nRelease: ${version}\n`);
   if(v['dry-run']){console.log('Dry run: no files written, processes started or network access.');return;}
   await new MantaProjectCreator(o).create();
 }

@@ -34,7 +34,7 @@ export class MantaProjectCreator {
     const o=this.options;
     const logDir=path.join(this.dest,'.starter','cli-logs');
     if(!o.install){console.log(`Next: cd ${o.name}\nReview apps/backend/.env and README.md.\nInstall: npm ${existsSync(path.join(this.dest,'package-lock.json'))?'ci':'install'}\n${o.database==='docker'?'Start PostgreSQL + Redis: docker compose up -d --wait\n':'Prepare a dedicated PostgreSQL database before setup.\n'}Initialize Manta: npm run setup\nStart: npm run dev`);return;}
-    console.log(`Installing Manta Core, Dashboard${(o.composition??'all')==='all'?', Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer':''}${o.storefront===false?'':' and storefront'}…`);
+    console.log(`Installing Manta Core, Dashboard${(o.composition??'all')==='all'?', Quotation, Sales Proposals, Company Credit, Bank Transfer, Lists, Sales Representative and Documents':''}${o.storefront===false?'':' and storefront'}…`);
     await run('npm',[existsSync(path.join(this.dest,'package-lock.json'))?'ci':'install','--no-audit','--no-fund'],this.dest,'Dependency installation',{env:this.environment,logDir});
     if(o.skipDb){console.log(`Dependencies installed. Next: cd ${o.name}, configure apps/backend/.env, then npm run setup && npm run dev.`);return;}
     if(o.database==='docker'){
