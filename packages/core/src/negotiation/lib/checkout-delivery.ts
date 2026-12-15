@@ -1,3 +1,4 @@
+import { assertCheckoutContact } from "../../lib/checkout-contact";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError, Modules, QueryContext } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
@@ -99,7 +100,7 @@ export async function selectCheckoutDelivery(req: MedusaRequest, res: MedusaResp
     await updateOrderTaxLinesWorkflow(req.scope).run({ input: { order_id: native.id } });
     const final = await nativeNegotiatedDraft(req.scope, native.id);
     assertDeferredMerchandise(p, final);
-    if (selectedIds.length) await validateNativeDraftOffer(req.scope, p.company_id, final);
+    if (selectedIds.length) { assertCheckoutContact(final); await validateNativeDraftOffer(req.scope, p.company_id, final); }
     const envelope = { proposition_id: p.id, revision: p.revision, company_id: p.company_id, customer_id: customerId, shipping_address_id: input.shipping_address_id ?? previous?.shipping_address_id ?? null, ready: selectedIds.length > 0, snapshot_hash: draftSnapshotHash(negotiatedDraftSnapshot(final, p.company_id, p.id, p.revision)) };
     await req.scope.resolve<any>(Modules.ORDER).updateOrders({ id: final.id, metadata: { ...final.metadata, [checkoutDeliveryKey]: envelope } });
     final.metadata = { ...final.metadata, [checkoutDeliveryKey]: envelope };
