@@ -151,8 +151,16 @@ export async function verifyExternalGraph(project,lock,expected,{loadArchive=off
  }
  return {bundled,registry,publicBundleOwners:publicOwners.size};
 }
+export function assertReplayStable(first,replay,report=value=>console.log(JSON.stringify(value))){
+ const same=(left,right)=>JSON.stringify(left)===JSON.stringify(right);
+ if(same(first,replay))return;
+ const parse=value=>{try{return typeof value==='string'?new URL(value):null;}catch{return null;}};
+ const before=first?.setup,after=replay?.setup,left=parse(before?.accessUrl),right=parse(after?.accessUrl);
+ report({stage:'setup replay comparison',fullStateEqual:false,regionEqual:before?.region===after?.region,productIdsEqual:same(before?.products,after?.products),productIdsNamesEqual:same(first?.products,replay?.products),accessKindEqual:before?.accessKind===after?.accessKind,accessURLOriginPathEqual:Boolean(left&&right&&left.origin===right.origin&&left.pathname===right.pathname),accessURLTokenEquality:Boolean(left&&right&&same(left.searchParams.getAll('token'),right.searchParams.getAll('token'))),accessURLExactEquality:before?.accessUrl===after?.accessUrl});
+ check(false,'Setup replay changed semantic access, product IDs or names','SETUP_REPLAY_MISMATCH');
+}
 const DIAGNOSTIC_STAGES=new Set(['candidate-archive','installed-vendor-graph','installed-external-graph','setup-replay']);
-const DIAGNOSTIC_CHECKS=new Set(['EXTERNAL_REGISTRY_URL','BUNDLE_OWNER','BUNDLE_PACKAGE_PATH','BUNDLE_VERSION','BUNDLE_MANIFEST','BUNDLE_FILE_INTEGRITY','BUNDLE_PARENT_INTEGRITY','BUNDLE_PARENT_DOWNLOAD','BUNDLE_DECLARATION']);
+const DIAGNOSTIC_CHECKS=new Set(['EXTERNAL_REGISTRY_URL','BUNDLE_OWNER','BUNDLE_PACKAGE_PATH','BUNDLE_VERSION','BUNDLE_MANIFEST','BUNDLE_FILE_INTEGRITY','BUNDLE_PARENT_INTEGRITY','BUNDLE_PARENT_DOWNLOAD','BUNDLE_DECLARATION','SETUP_REPLAY_MISMATCH']);
 export function failureDiagnostic(error){return `stage=${DIAGNOSTIC_STAGES.has(error?.qaStage)?error.qaStage:'consumer'} check=${DIAGNOSTIC_CHECKS.has(error?.qaCheck)?error.qaCheck:'UNCLASSIFIED'}`;}
 async function validation(stage,fn){console.log(`Starting validation ${stage}`);try{const result=await fn();console.log(`Passed validation ${stage}`);return result;}catch(error){error.qaStage=stage;throw error;}}
 async function boundedResponse(response,limit){
@@ -257,8 +265,10 @@ export async function main(env=process.env){
    await run('backend and Admin build',[npm,'run','build','--workspace','apps/backend'],project,{env:{...childEnv,NODE_ENV:'production'}});
    await run('backend types',[npm,'run','typecheck','--workspace','apps/backend'],project,{env:{...childEnv,NODE_ENV:'production'}});
    await run('storefront production build',[npm,'run','build','--workspace','apps/storefront'],project,{env:{...childEnv,NODE_ENV:'production'}});
-   await run('setup replay',[npm,'run','setup'],project);
-   check(JSON.stringify(first)===JSON.stringify(await state()),'Setup replay changed semantic access, product IDs or names');
+   await validation('setup-replay',async()=>{
+    await run('setup replay',[npm,'run','setup'],project);
+    assertReplayStable(first,await state());
+   });
   }finally{await client.end();}
   console.log(JSON.stringify({result:'PASS',scope:'prepublication TAR candidate; external dependencies cold official npm; not proof of registry publication',version:config.version,assetId:dispatch.assetId,sha256:dispatch.sha256,starter:config.starter,mode:config.mode,packages:9}));
  }finally{await rm(root,{recursive:true,force:true});console.log('Removed isolated candidate files, credentials and both npm caches');}

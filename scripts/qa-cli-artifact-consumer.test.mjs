@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
-import {dispatchInputs,artifactArguments,assertEmptyCache,verifyLocalArtifact,assertVendorGraph,tarEntries,cleanEnvironment,installedBin,verifyExternalGraph,archiveInventory,failureDiagnostic,officialRegistryArchive} from './qa-cli-artifact-consumer.mjs';
+import {dispatchInputs,artifactArguments,assertEmptyCache,verifyLocalArtifact,assertVendorGraph,tarEntries,cleanEnvironment,installedBin,verifyExternalGraph,archiveInventory,failureDiagnostic,officialRegistryArchive,assertReplayStable} from './qa-cli-artifact-consumer.mjs';
 const version='1.1.0-alpha.3',sha='a'.repeat(64);
 test('dispatch accepts only exact prereleases, numeric asset ID and SHA256',()=>{
  assert.equal(dispatchInputs({CLI_VERSION:version,CLI_ASSET_ID:'123',CLI_SHA256:sha}).version,version);
@@ -162,4 +162,32 @@ test('official parent transport forbids other hosts and disables redirects; diag
  assert.equal((await officialRegistryArchive('https://registry.npmjs.org/parent.tgz')).toString(),'archive');assert.equal(calls,1);
  assert.equal(failureDiagnostic({qaStage:'installed-external-graph',qaCheck:'BUNDLE_VERSION',message:'PRIVATE_DATABASE_PASSWORD'}),'stage=installed-external-graph check=BUNDLE_VERSION');
  assert.equal(failureDiagnostic({qaStage:'PRIVATE_TOKEN',qaCheck:'PRIVATE_DATABASE_PASSWORD'}),'stage=consumer check=UNCLASSIFIED');
+});
+
+test('setup replay mismatch diagnostics identify changed fields using booleans only and retain full equality',()=>{
+ const first={setup:{region:'reg_PRIVATE',products:['prod_PRIVATE'],accessKind:'invite',accessUrl:'http://localhost:9000/app/invite?token=PRIVATE_INITIAL_TOKEN'},products:[{id:'prod_PRIVATE',title:'PRIVATE_PRODUCT_NAME'}]};
+ const cases=[
+  ['regionEqual',value=>{value.setup.region='reg_CHANGED';}],
+  ['productIdsEqual',value=>{value.setup.products=['prod_CHANGED'];}],
+  ['productIdsNamesEqual',value=>{value.products[0].title='PRIVATE_CHANGED_NAME';}],
+  ['accessKindEqual',value=>{value.setup.accessKind='login';}],
+  ['accessURLOriginPathEqual',value=>{value.setup.accessUrl='http://localhost:9000/app/login?token=PRIVATE_INITIAL_TOKEN';}],
+  ['accessURLTokenEquality',value=>{value.setup.accessUrl='http://localhost:9000/app/invite?token=PRIVATE_ROTATED_TOKEN';}],
+ ];
+ for(const [field,mutate]of cases){
+  const changed=structuredClone(first),reports=[];mutate(changed);
+  assert.throws(()=>assertReplayStable(first,changed,report=>reports.push(report)),error=>error.qaCheck==='SETUP_REPLAY_MISMATCH');
+  assert.equal(reports.length,1);assert.equal(reports[0][field],false);assert.equal(reports[0].fullStateEqual,false);
+  for(const [key,value]of Object.entries(reports[0]))assert.equal(typeof value,key==='stage'?'string':'boolean');
+  assert.doesNotMatch(JSON.stringify(reports),/PRIVATE|localhost|token=|reg_|prod_/);
+ }
+ const unknown=structuredClone(first);unknown.extra='PRIVATE_UNKNOWN_FIELD';
+ assert.throws(()=>assertReplayStable(first,unknown,()=>{}),error=>error.qaCheck==='SETUP_REPLAY_MISMATCH');
+ const reports=[];assertReplayStable(first,structuredClone(first),value=>reports.push(value));assert.deepEqual(reports,[]);
+});
+test('malformed access URLs still fail replay with a closed diagnostic and no raw URL output',()=>{
+ const before={setup:{region:'reg_PRIVATE',products:[],accessKind:'invite',accessUrl:'http://localhost:9000/app/invite?token=PRIVATE_TOKEN'},products:[]};
+ const after=structuredClone(before);after.setup.accessUrl='PRIVATE_INVALID_URL';const reports=[];
+ assert.throws(()=>assertReplayStable(before,after,value=>reports.push(value)),error=>error.qaCheck==='SETUP_REPLAY_MISMATCH');
+ assert.equal(reports[0].accessURLOriginPathEqual,false);assert.equal(reports[0].accessURLTokenEquality,false);assert.doesNotMatch(JSON.stringify(reports),/PRIVATE/);
 });
