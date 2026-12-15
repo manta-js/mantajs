@@ -12,6 +12,7 @@ for(const composition of ['all','core'])for(const mode of ['b2b','mixed'])test(`
   const template=path.join(cwd,'template');await cp(application,template,{recursive:true});
   await mkdir(path.join(template,'apps/storefront'),{recursive:true});
   await writeFile(path.join(template,'apps/storefront/package.json'),'{}');
+  await writeFile(path.join(template,'apps/storefront/next.config.ts'),'export default withManta({ /* BEGIN MANTA CONFIG */ /* END MANTA CONFIG */ })');
   const dest=await scaffold({cwd,template,name:'shop',mode,composition,database:'external',dbPort:5432,adminEmail:'admin@example.test',install:false});
   const backend=path.join(dest,'apps/backend');
   const config=await readFile(path.join(backend,'medusa-config.ts'),'utf8');
@@ -48,10 +49,12 @@ for(const composition of ['all','core'])for(const mode of ['b2b','mixed'])test(`
   }
   const env=await readFile(path.join(backend,'.env'),'utf8');
   assert.doesNotMatch(env,/MANTA_PROFILE|COMMERCE_MODE|MANTA_COMPOSITION|MANTA_DASHBOARD|MANTA_LISTS|MANTA_APPROVALS|MANTA_PURCHASE_RULES|MANTA_COMPANY_CREDIT|MANTA_BANK_TRANSFER|MANTA_DOCUMENTS/);
-  const frontend=await import(path.join(dest,'apps/storefront/storefront.config.mjs'));
-  assert.equal(frontend.default.commerceMode,mode);
-  assert.deepEqual(frontend.default.plugins,composition==='all'?['quotation','sales-proposals','company-credit','lists','sales-representative','bank-transfer','documents']:[]);
-  if(composition==='all')assert.deepEqual(frontend.default.lists,{personal:true,company:true,templates:true});
+  const next=await readFile(path.join(dest,'apps/storefront/next.config.ts'),'utf8');
+  const frontend=new Function('withManta',next.replace('export default','return'))(value=>value).manta;
+  assert.equal(frontend.commerce.mode,mode==='b2b'?'b2b_only':'mixed');
+  assert.deepEqual(frontend.plugins,composition==='all'?['quotation','sales-proposals','company-credit','lists','sales-representative','bank-transfer','documents']:[]);
+  if(composition==='all')assert.deepEqual(frontend.lists,{personal:true,company:true,templates:true});
+  await assert.rejects(readFile(path.join(dest,'apps/storefront/storefront.config.mjs')),{code:'ENOENT'});
  } finally {await rm(cwd,{recursive:true,force:true});}
 });
 

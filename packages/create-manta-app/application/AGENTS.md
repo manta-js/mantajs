@@ -1,6 +1,6 @@
 # Developing a Manta application
 
-This application uses native Medusa APIs, modules, links, Query and workflows. Manta adds Company membership, permissions and optional commerce extensions. Check the installed package versions and explicit composition in medusa-config.ts and storefront.config.mjs before relying on an extension.
+This application uses native Medusa APIs, modules, links, Query and workflows. Manta adds Company membership, permissions and optional commerce extensions. Check the installed package versions and explicit composition in medusa-config.ts and the manta key in next.config.ts before relying on an extension.
 
 Connect documentation from the project root:
 

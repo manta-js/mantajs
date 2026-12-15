@@ -61,3 +61,19 @@ export function renderBackendConfig(source, {mode='mixed',composition='all'}={})
 export function renderApplicationMiddlewares(documents) {
   return `import type { MiddlewareRoute } from "@medusajs/framework/http"\n\n/** Static application composition; rebuild after editing integrations. */\nexport function applicationMiddlewareRoutes(): MiddlewareRoute[] {\n${documents?'  return require("./demo-documents-middleware").demoDocumentMiddlewares':'  return []'}\n}\n`;
 }
+
+export const storefrontPlugins = Object.freeze(['quotation','sales-proposals','company-credit','lists','sales-representative','bank-transfer','documents']);
+
+/** Configure the starter through its typed Next adapter, preserving native options. */
+export function renderStorefrontConfig(source, {mode='mixed',composition='all'}={}) {
+  if(!['b2b','mixed'].includes(mode)||!['core','all'].includes(composition))throw new Error('Invalid static composition');
+  const tokens=[...source.matchAll(/\b(?:BEGIN|END) MANTA CONFIG\b/g)];
+  const begin=[...source.matchAll(/\/\* BEGIN MANTA CONFIG \*\//g)];
+  const end=[...source.matchAll(/\/\* END MANTA CONFIG \*\//g)];
+  if(tokens.length!==2||begin.length!==1||end.length!==1||begin[0].index>=end[0].index)
+    throw new Error('Invalid Next composition: require one ordered /* BEGIN MANTA CONFIG */ and /* END MANTA CONFIG */. Regenerate the starter template.');
+  const all=composition==='all';
+  const manta={commerce:{mode:mode==='b2b'?'b2b_only':'mixed'},plugins:all?storefrontPlugins:[],...(all?{lists:{personal:true,company:true,templates:true}}:{})};
+  const body='\n  manta: '+JSON.stringify(manta,null,2).replaceAll('\n','\n  ')+',\n  ';
+  return source.slice(0,begin[0].index+begin[0][0].length)+body+source.slice(end[0].index);
+}

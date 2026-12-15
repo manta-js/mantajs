@@ -3,12 +3,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { randomBytes, createHash } from 'node:crypto';
 import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { renderBackendConfig, renderApplicationMiddlewares } from './static-configuration.mjs';
+import { renderBackendConfig, renderApplicationMiddlewares, renderStorefrontConfig } from './static-configuration.mjs';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
 // Candidate versions only. Registry availability is checked before any project/DB write.
 export const versions = {"core":"1.1.0-beta.1","dashboard":"1.1.0-beta.1","quotation":"1.1.0-beta.1","sales-proposals":"1.1.0-beta.1","purchase-rules":"1.1.0-beta.1","company-credit":"1.1.0-beta.1","lists":"1.1.0-beta.1","approvals":"1.1.0-beta.1","sales-representative":"1.1.0-beta.1","bank-transfer":"1.1.0-beta.1","documents":"1.1.0-beta.1"};
 export const selectedVersions = options => Object.fromEntries(Object.entries(versions).filter(([name])=>(options.composition??'all')==='all'?!['approvals','purchase-rules'].includes(name):['core','dashboard'].includes(name)));
-export const storefrontPlugins = ['quotation','sales-proposals','company-credit','lists','sales-representative','bank-transfer','documents'];
+export { storefrontPlugins } from './static-configuration.mjs';
 export const lockName = options => `${options.starter??'manta'}${(options.composition??'all')==='all'?'-all':''}${options.storefront===false?'-backend':''}.json`;
 export const json = (value) => `${JSON.stringify(value,null,2)}\n`;
 export function validate(options) {
@@ -84,6 +84,16 @@ export function validateCompositionLock(lock, options) {
 }
 export async function planProject(options) {
  const backendConfig=renderBackendConfig(await readFile(path.join(getBackendDirectory(options.template),'medusa-config.ts'),'utf8'),options);
+ let frontendConfig;
+ if(options.storefront!==false) {
+  const directory=getStorefrontDirectory(options.template);
+  try {await lstat(path.join(directory,'storefront.config.mjs'));throw new Error('Legacy storefront.config.mjs is not supported. Use the single manta key in next.config.ts and regenerate the starter template.');}
+  catch(error) {if(error.code!=='ENOENT')throw error;}
+  let source;
+  try {source=await readFile(path.join(directory,'next.config.ts'),'utf8');}
+  catch(error) {if(error.code==='ENOENT')throw new Error('Next composition requires next.config.ts with MANTA CONFIG markers. Regenerate the starter template.');throw error;}
+  frontendConfig=renderStorefrontConfig(source,options);
+ }
  const backend=JSON.parse(await readFile(path.join(getBackendDirectory(options.template),'package.json'),'utf8'));
  backend.dependencies ||= {};
  for(const name of Object.keys(versions))delete backend.dependencies[`@mantajs/${name}`];
@@ -106,7 +116,7 @@ export async function planProject(options) {
   }
  }
 
- return{backend,releaseLock,backendConfig};
+ return{backend,releaseLock,backendConfig,frontendConfig};
 }
 async function restoreGitignores(dir) {
   for(const entry of await readdir(dir,{withFileTypes:true})) {
@@ -123,6 +133,8 @@ export async function scaffold(options) {
   validate(options);
   await checkTemplate(options.template,{storefront:options.storefront!==false});
   await checkPackages(options);
+  // Validate both configurations before reserving a destination or doing DB work.
+  const plan=options.plan??await planProject(options);
   const dest=path.resolve(options.cwd,options.name);
   await assertNewDestination(dest);
   await mkdir(dest,{mode:0o755}); // exclusive reservation, never overwrite another creator
@@ -142,7 +154,6 @@ export async function scaffold(options) {
     root.scripts.test='npm run test:starter --workspace apps/backend'+(options.storefront===false?'':' && npm test --workspace apps/storefront');
     await writeFile(path.join(dest,'package.json'),json(root));
     const backendPath=path.join(getBackendDirectory(dest),'package.json');
-    const plan=options.plan??await planProject(options);
     const backend=plan.backend;
     backend.dependencies ||= {};
     for(const name of Object.keys(versions))delete backend.dependencies[`@mantajs/${name}`];
@@ -161,8 +172,7 @@ export async function scaffold(options) {
     await writeFile(path.join(backendDirectory,'medusa-config.ts'),plan.backendConfig);
     await mkdir(path.join(backendDirectory,'src/lib'),{recursive:true});
     await writeFile(path.join(backendDirectory,'src/lib/application-middlewares.ts'),renderApplicationMiddlewares((options.composition??'all')==='all'));
-    if(options.storefront!==false)await writeFile(path.join(getStorefrontDirectory(dest),'storefront.config.mjs'),
-      'export default '+json({commerceMode:options.mode,plugins:(options.composition??'all')==='all'?storefrontPlugins:[],...((options.composition??'all')==='all'?{lists:{personal:true,company:true,templates:true}}:{})}));
+    if(options.storefront!==false)await writeFile(path.join(getStorefrontDirectory(dest),'next.config.ts'),plan.frontendConfig);
     // Use only an exact qualified lock for this starter/composition. Missing
     // candidate locks deliberately require npm install and remain a release gate.
     const releaseLock=plan.releaseLock;

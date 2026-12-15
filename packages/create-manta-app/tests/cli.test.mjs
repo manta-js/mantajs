@@ -16,6 +16,7 @@ async function fixture() {
   await writeFile(path.join(template, 'package.json'), JSON.stringify({name:'carbon',private:true,workspaces:['apps/backend','apps/storefront'],scripts:{setup:'node scripts/setup.mjs',dev:'node scripts/dev.mjs'}}));
   await writeFile(path.join(template, 'apps/backend/package.json'), JSON.stringify({name:'backend',dependencies:{'@mantajs/core':versions.core,'@mantajs/dashboard':versions.dashboard}}));
   await writeFile(path.join(template, 'apps/storefront/package.json'), JSON.stringify({name:'storefront'}));
+  await writeFile(path.join(template, 'apps/storefront/next.config.ts'), 'export default withManta({ /* BEGIN MANTA CONFIG */ /* END MANTA CONFIG */ })');
   await cp(new URL('../application/apps/backend/medusa-config.ts',import.meta.url),path.join(template,'apps/backend/medusa-config.ts'));
   await writeFile(path.join(template,'compose.yaml'),'name: ${MANTA_PROJECT_ID}\nservices:\n  postgres:\n    image: postgres:17-alpine\n  redis:\n    image: redis:7-alpine\n');
   return {cwd, template};
