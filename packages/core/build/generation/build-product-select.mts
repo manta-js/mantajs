@@ -26,7 +26,8 @@ const result = await build({
   plugins: [{ name: "native-draft-product-selection", setup(builder) {
     builder.onResolve({ filter: /^native-draft-add-items$/ }, () => ({ path: nativePath, namespace: "draft-selection" }));
     builder.onLoad({ filter: /.*/, namespace: "draft-selection" }, () => ({
-      contents: source + '\nexport { DataTable$1 as DraftVariantTable, useColumns as useVariantColumns, useProductVariants, useQueryParams };\n',
+      // Drop the unrelated route/plugin registration tail before tree shaking.
+      contents: source.slice(0, source.indexOf("\nvar CustomItemForm =")) + '\nexport { DataTable$1 as DraftVariantTable, useColumns as useVariantColumns, useProductVariants, useQueryParams };\n',
       loader: "js", resolveDir: path.dirname(nativePath),
     }));
     builder.onLoad({ filter: /product-select-native\.tsx\.source$/ }, async args => ({ contents: await readFile(args.path, "utf8"), loader: "tsx" }));

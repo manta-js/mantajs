@@ -12,7 +12,7 @@ import { initReactI18next } from "react-i18next";
 // This SSR seam does not claim browser interaction or a connected catalog.
 test("public product picker renders native variant columns and respects existing selection", async () => {
   Object.assign(globalThis, { __BACKEND_URL__: "/", __AUTH_TYPE__: "session", __JWT_TOKEN_STORAGE_KEY__: "medusa_auth_token" });
-  await i18next.use(initReactI18next).init({ lng: "en", resources: {}, interpolation: { escapeValue: false } });
+  await i18next.use(initReactI18next).init({ lng: "en", resources: { en: { translation: { filters: { searchLabel: "Search" } } } }, interpolation: { escapeValue: false } });
   const { NativeProductSelectTable } = await import("../src/admin/commerce/product-select-native.js");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const query = { q: undefined, order: undefined, offset: undefined, limit: 50, fields: "*inventory_items.inventory.location_levels,+inventory_quantity,+manage_inventory" };

@@ -79,7 +79,7 @@ function ListDetail() {
             <Container className="p-0">
               <div className="flex items-center justify-between px-6 py-4">
                 <div><Heading level="h2">{label("Products")}</Heading><Text size="small" className="text-ui-fg-subtle">{label("Current product references and quantities. Prices and stock are checked in the destination cart.")}</Text></div>
-                {canManage && <Button size="small" variant="secondary" disabled={busy} onClick={() => { setEditingItem(undefined); setItemOpen(true); }}>{label("Add product")}</Button>}
+                {canManage && <PermissionGuard permission="product_variant:read"><Button size="small" variant="secondary" disabled={busy} onClick={() => { setEditingItem(undefined); setItemOpen(true); }}>{label("Add product")}</Button></PermissionGuard>}
               </div>
               <DataTable instance={table}><DataTable.Table emptyState={{ empty: { heading: label("No products yet"), description: canManage ? label("Add a product variant to this list.") : undefined } }} /><DataTable.Pagination translations={paginationTranslations()} /></DataTable>
             </Container>
