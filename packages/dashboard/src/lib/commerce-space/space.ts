@@ -339,6 +339,7 @@ export function b2bOnlyRedirect(pathname: string): string | null {
 export const B2B_PLUGIN_PAGES = {
   orders: `${B2B_PATH}/orders`,
   approvals: `${B2B_PATH}/approvals`,
+  payments: `${B2B_PATH}/payments`,
   drafts: `${B2B_PATH}/draft-orders`,
   salesProposals: `${B2B_PATH}/sales-proposals`,
   invitations: `${B2B_PATH}/invitations`,
@@ -383,6 +384,9 @@ export type MenuIcon =
   | "companies"
   | "promotions"
   | "priceLists"
+  | "payments"
+  | "lists"
+  | "rules"
 
 export type MenuSection = {
   id: "catalog" | "b2c" | "b2b" | "native"
@@ -454,25 +458,23 @@ function b2bLinks(routes: readonly string[]): MenuLink[] {
   const group = (parent: MenuLink, children: MenuLink[]): MenuLink[] =>
     has(routes, parent.to) ? [{ ...parent, items: children }] : children
   const available = (label: string, to: string): MenuLink[] =>
-    has(routes, to) ? [link(label, to)] : []
-  const proposalLinks = group(
-    link("b2b.menu.salesProposals", B2B_PLUGIN_PAGES.salesProposals),
-    has(routes, B2B_PLUGIN_PAGES.salesProposals) ? available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts) : []
-  )
-  const orderChildren = has(routes, B2B_PLUGIN_PAGES.salesProposals)
-    ? proposalLinks
-    : [...available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts), ...proposalLinks]
+    has(routes, to.split("?")[0]) ? [link(label, to)] : []
+
   return [
-    ...group({ ...link("orders.domain", B2B_PLUGIN_PAGES.orders), icon: "orders" }, orderChildren),
+    ...group({ ...link("orders.domain", B2B_PLUGIN_PAGES.orders), icon: "orders" }, has(routes,B2B_PLUGIN_PAGES.salesProposals) ? [] : available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts)),
+    ...group({...link("b2b.menu.salesProposals", B2B_PLUGIN_PAGES.salesProposals), icon: "orders"}, has(routes,B2B_PLUGIN_PAGES.salesProposals) ? available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts) : []),
     ...group({ ...link("b2b.menu.carts", B2B_PLUGIN_PAGES.carts), icon: "carts" },
       available("b2b.menu.quotations", B2B_PLUGIN_PAGES.quoteRequests)),
-    ...(has(routes,B2B_PLUGIN_PAGES.approvals)?[{label:"b2b.menu.approvals",to:B2B_PLUGIN_PAGES.approvals,icon:"approvals" as const}]:[]),
+    ...group({ ...link("b2b.menu.companies", B2B_PLUGIN_PAGES.companies), icon: "companies" }, [
+      ...available("b2b.menu.companyGroups", B2B_PLUGIN_PAGES.companyGroups),
+      ...available("b2b.menu.companyCredit", "/company-credits"),
+      ...available("b2b.menu.companyLists", "/company-lists"),
+      ...available("b2b.menu.accessRequests", B2B_PLUGIN_PAGES.admissionRequests),
+    ]),
     ...group({ ...link("b2b.menu.buyers", B2B_PLUGIN_PAGES.buyers), icon: "customers" },
       available("b2b.menu.teamInvitations", B2B_PLUGIN_PAGES.invitations)),
-    ...group({ ...link("b2b.menu.companies", B2B_PLUGIN_PAGES.companies), icon: "companies" }, [
-      ...available("b2b.menu.accessRequests", B2B_PLUGIN_PAGES.admissionRequests),
-      ...available("b2b.menu.companyGroups", B2B_PLUGIN_PAGES.companyGroups),
-    ]),
+    ...group({...link("b2b.menu.payments", B2B_PLUGIN_PAGES.payments), icon: "payments"},
+      available("b2b.menu.bankTransfer", "/bank-transfers?context=company")),
     ...(has(routes, B2B_PLUGIN_PAGES.priceLists) ? [{
       label: "priceLists.domain",
       to: B2B_PLUGIN_PAGES.priceLists,
@@ -486,6 +488,8 @@ function b2bLinks(routes: readonly string[]): MenuLink[] {
         ? [{ label: "campaigns.domain", to: B2B_PLUGIN_PAGES.campaigns }]
         : [],
     }] : []),
+    ...(has(routes,"/settings/purchase-rules") ? [{label:"b2b.menu.purchaseRules",to:"/settings/purchase-rules",icon:"rules" as const}] : []),
+    ...(has(routes,B2B_PLUGIN_PAGES.approvals)?[{label:"b2b.menu.approvals",to:B2B_PLUGIN_PAGES.approvals,icon:"approvals" as const}]:[]),
   ]
 }
 
@@ -502,7 +506,7 @@ export function buildCommerceMenu(
   const reservationPath = availability.b2b && mode === "b2b_only" && has(routes, B2B_PLUGIN_PAGES.reservations)
     ? B2B_PLUGIN_PAGES.reservations
     : "/reservations"
-  const catalog: MenuSection = { id: "catalog", links: catalogLinks(reservationPath) }
+  const catalog: MenuSection = { id: "catalog", links: [...catalogLinks(reservationPath), ...(availability.b2b && has(routes,"/product-lists") ? [{label:"b2b.menu.productLists",to:"/product-lists",icon:"lists" as const}] : [])] }
 
   if (!availability.b2b) {
     const [orders, customers, priceLists, promotions] = b2cLinks(routes)

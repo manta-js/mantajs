@@ -340,7 +340,7 @@ export const adminGet = adminBoundary(async (req, res) => {
   };
   const sort = order.startsWith("-") ? order.slice(1) : order;
   const [rows, count] = await lists(req.scope).listAndCountSavedLists(filter, {
-    take: limit, skip: offset,
+    take: limit, skip: offset, relations: ["items"],
     order: { [sort]: order.startsWith("-") ? "DESC" : "ASC", id: "DESC" },
   });
   const customerIds = [...new Set(rows.flatMap(list => list.customer_id ? [list.customer_id] : []))];
@@ -350,7 +350,7 @@ export const adminGet = adminBoundary(async (req, res) => {
   const enriched = rows.map(list => {
     const customer = customers.find((customer: { id: string }) => customer.id === list.customer_id);
     const company = companies.find(company => company.id === list.company_id);
-    return { ...list, owner_label: company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") : null) || null };
+    return { ...list, reference_count: list.items?.length ?? 0, quantity_total: (list.items ?? []).reduce((total, item) => total + item.quantity, 0), owner_label: company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") : null) || null };
   });
   return res.json({ lists: enriched, count, limit, offset });
 });

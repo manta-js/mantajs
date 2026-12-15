@@ -15,6 +15,7 @@ import { NativeRemoteTable } from "../commerce/screens";
 import { remoteTablePrefix, remoteTableQuery, migrateRemoteTableQuery } from "../commerce/native-remote-table-query";
 import {
   hasPortfolioList,
+  accountManagerFilter,
   SalesPortfolioFilter,
   salesPortfolioColumns,
   useSalesPortfolio,
@@ -90,7 +91,7 @@ export function RemoteTable({
   useTranslation();
   const [urlParams, setUrlParams] = useSearchParams();
   const prefix = remoteTablePrefix(path, collection, queryPrefix ?? explicitPrefix);
-  const filterDefinitions = (filters ?? []).map(filter => {
+  const filterDefinitions = [...(filters ?? []), ...(portfolioEnabled ? accountManagerFilter(portfolio) : [])].map(filter => {
     const value = filter as any;
     return { ...value, key: value.key ?? value.id,
       type: ["radio", "multiselect"].includes(value.type) ? "select" : value.type,
@@ -154,14 +155,6 @@ export function RemoteTable({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <SalesPortfolioFilter
-            state={{
-              ...portfolio,
-              select: (value) => {
-                portfolio.select(value);
-              },
-            }}
-          />
           {typeof actions === "function" ? actions(activeParams) : actions}
         </div>
       </div>
@@ -173,7 +166,7 @@ export function RemoteTable({
         <>
           {toolbar && <div className="px-6 pt-4">{toolbar}</div>}
           <NativeRemoteTable rows={rows} count={data?.count ?? rows.length} loading={!data && (resource.loading || portfolio.loading || !!migration)}
-            columns={nativeColumns} filters={filterDefinitions} orderBy={orderBy.length ? orderBy : undefined} prefix={prefix}
+            columns={nativeColumns} afterFilter={<SalesPortfolioFilter state={portfolio} />} filters={filterDefinitions} orderBy={orderBy.length ? orderBy : undefined} prefix={prefix}
             queryObject={queryObject} search={enableSearch} onRowClick={onRowClick} navigateTo={navigateTo}
             emptyState={{ title: emptyState?.heading ?? coreLabel("No items to display"), message: emptyState?.description ?? coreLabel("New items will appear here.") }} />
         </>

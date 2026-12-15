@@ -79,7 +79,7 @@ export default class SalesRepresentativeService extends MedusaService({SalesAssi
     for (const id of companyIds) result[id] = [];
     if (!companyIds.length) return result;
     const assigned = await rows(context, `select sa.company_id,su.id user_id,su.first_name,su.last_name from sales_assignment sa join "user" su on su.id=sa.user_id and su.deleted_at is null where sa.deleted_at is null and sa.company_id in (${companyIds.map(()=>"?").join(",")}) order by sa.company_id`,companyIds);
-    for (const row of assigned) result[row.company_id].push({user_id:row.user_id,name:[row.first_name,row.last_name].filter(Boolean).join(" ") || row.user_id,origins:[{type:"direct"}]});
+    for (const row of assigned) result[row.company_id].push({user_id:row.user_id,first_name:row.first_name ?? null,last_name:row.last_name ?? null,name:[row.first_name,row.last_name].filter(Boolean).join(" ") || "Unnamed user",origins:[{type:"direct"}]});
     return result;
   }
 
@@ -91,7 +91,7 @@ export default class SalesRepresentativeService extends MedusaService({SalesAssi
     const bindings = q.trim() ? [`%${q.trim()}%`] : [];
     const list = await rows(context, `select u.id user_id,u.first_name,u.last_name from "user" u where u.deleted_at is null${search} order by u.first_name,u.last_name,u.id limit ? offset ?`,[...bindings,limit,offset]);
     const [count] = await rows(context, `select count(*)::int count from "user" u where u.deleted_at is null${search}`,bindings);
-    return {sales_representatives:list.map((row: {user_id: string; first_name: string | null; last_name: string | null})=>({...row,id:row.user_id,name:[row.first_name,row.last_name].filter(Boolean).join(" ") || row.user_id})),count:count.count,limit,offset};
+    return {sales_representatives:list.map((row: {user_id: string; first_name: string | null; last_name: string | null})=>({...row,id:row.user_id,name:[row.first_name,row.last_name].filter(Boolean).join(" ") || "Unnamed user"})),count:count.count,limit,offset};
   }
 
   @InjectManager()

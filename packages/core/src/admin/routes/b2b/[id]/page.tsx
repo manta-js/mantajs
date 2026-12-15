@@ -402,7 +402,6 @@ const CompanyDetail = () => {
   const modalTitle = coreLabel(modal ? modalTitles[modal.kind] : "Company");
   return (
     <div className="flex flex-col gap-y-4">
-      <SalesAssignmentSection kind="companies" id={id || ""} editable={canUpdate} />
       <div className="flex w-full flex-col items-start gap-x-4 gap-y-3 xl:grid xl:grid-cols-[minmax(0,1fr)_440px]">
         <div className="flex w-full min-w-0 flex-col gap-y-4">
           <Container className="divide-y p-0">
@@ -531,7 +530,7 @@ const CompanyDetail = () => {
               )}
             </div>
           </Container>
-
+          <SalesAssignmentSection kind="companies" id={id || ""} editable={canUpdate} />
         </div>
       </div>
       {unsaved.guard}

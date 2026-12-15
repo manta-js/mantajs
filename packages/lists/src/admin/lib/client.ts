@@ -32,5 +32,5 @@ export function useResource<T>(path: string | null) {
 }
 export type Variant = { id: string; title: string; sku: string | null; product: { id: string; title: string; thumbnail: string | null } | null };
 export type ListItem = { id: string; variant_id: string; quantity: number; variant: Variant | null };
-export type SavedList = { id: string; title: string; scope: "personal" | "company" | "template"; customer_id: string | null; company_id: string | null; owner_label?: string | null; published: boolean; created_at: string; updated_at: string; items: ListItem[] };
+export type SavedList = { reference_count?: number; quantity_total?: number; id: string; title: string; scope: "personal" | "company" | "template"; customer_id: string | null; company_id: string | null; owner_label?: string | null; published: boolean; created_at: string; updated_at: string; items: ListItem[] };
 export type Settings = { enabled: boolean; personal_enabled: boolean; company_enabled: boolean; templates_enabled: boolean };

@@ -2,18 +2,24 @@ import { getI18n, useTranslation } from "react-i18next";
 import type { i18n } from "i18next";
 
 const fr: Record<string, string> = {
+  "Create product list": "Créer une liste de produits",
+  "Lists do not fix prices or reserve stock. Publishing makes a product list available to business customers.": "Les listes ne figent pas les prix et ne réservent pas de stock. La publication rend la liste de produits accessible aux clients professionnels.",
+  "Product lists": "Listes de produits", "References": "Références", "Total quantity": "Quantité totale",
+  "Ready-to-use product selections published for business customers.": "Sélections de produits prêtes à l’emploi publiées pour les clients professionnels.",
+  "Shared purchase lists owned by each company.": "Listes d’achat partagées propres à chaque entreprise.",
+
   "Add filter": "Ajouter un filtre", "Clear all": "Tout effacer", "Selected company": "Entreprise sélectionnée", "Selected customer": "Client sélectionné", "Search companies…": "Rechercher une entreprise…", "Search customers…": "Rechercher un client…",
   "of": "sur", "results": "résultats", "pages": "pages", "Previous": "Précédent", "Next": "Suivant",
   "Lists": "Listes", "Create list": "Créer une liste", "Edit list": "Modifier la liste",
   "Personal lists, shared Company lists and merchant templates.": "Listes personnelles, listes partagées d’entreprise et modèles marchands.",
   "Title": "Titre", "Type": "Type", "Owner": "Propriétaire", "Publication": "Publication", "Created": "Création",
-  "Personal": "Personnel", "Company": "Entreprise", "Merchant template": "Modèle marchand", "Merchant": "Marchand",
+  "Personal": "Personnel", "Company": "Entreprise", "Merchant template": "Liste de produits", "Merchant": "Marchand",
   "Unnamed company": "Entreprise sans nom", "Unnamed customer": "Client sans nom", "Published": "Publié", "Draft": "Brouillon",
   "Published templates": "Modèles publiés", "Unpublished lists": "Listes non publiées", "Search title or list ID": "Rechercher une liste",
   "No lists yet": "Aucune liste", "Create a list or merchant template to get started.": "Créez une liste ou un modèle marchand pour commencer.",
   "No matching lists": "Aucune liste correspondante", "Change your search or filters.": "Modifiez la recherche ou les filtres.",
   "Keep variant references and quantities for future purchases.": "Conservez les références des variantes et les quantités pour de futurs achats.",
-  "Enter a title": "Saisissez un titre", "Personal list": "Liste personnelle", "Company list": "Liste d’entreprise", "Customer": "Client",
+  "Enter a title": "Saisissez un titre", "Personal list": "Wishlist personnelle", "Company list": "Liste d’entreprise", "Customer": "Client",
   "Select a company": "Sélectionnez une entreprise", "Select a customer": "Sélectionnez un client", "Search…": "Rechercher…",
   "Publish template": "Publier le modèle", "Cancel": "Annuler", "Save": "Enregistrer", "Edit": "Modifier", "Delete": "Supprimer", "Retry": "Réessayer",
   "Lists do not fix prices or reserve stock. Publishing makes a merchant template available to signed-in customers.": "Les listes ne figent pas les prix et ne réservent pas de stock. La publication rend le modèle accessible aux clients connectés.",
@@ -34,7 +40,7 @@ const fr: Record<string, string> = {
   "Lists are currently unavailable to customers. The individual feature settings below are retained.": "Les listes sont actuellement indisponibles pour les clients. Les réglages individuels ci-dessous sont conservés.",
   "Enabled": "Activé", "Disabled": "Désactivé", "Loading…": "Chargement…", "Disabling a feature preserves lists and their items. Merchant management remains available.": "La désactivation conserve les listes et leurs articles. La gestion par le marchand reste disponible.",
 };
-const en = Object.fromEntries(Object.keys(fr).map(key => [key, key]));
+const en = { ...Object.fromEntries(Object.keys(fr).map(key => [key, key])), "Merchant template": "Product list", "Merchant templates": "Product lists", "Personal list": "Wishlist", "Personal": "Wishlist" };
 function install(instance: i18n | undefined) {
   if (!instance || typeof instance.addResourceBundle !== "function") return;
   for (const [language, resources] of Object.entries({ en, fr })) {

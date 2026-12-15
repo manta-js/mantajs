@@ -2,6 +2,8 @@ import { MedusaError } from "@medusajs/framework/utils";
 export const PORTFOLIO_LOCK = "manta-sales-portfolio";
 export type Representative = {
   user_id: string;
+  first_name?: string | null;
+  last_name?: string | null;
   name: string;
   origins?: Array<{
     type: "direct" | "group";

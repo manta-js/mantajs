@@ -4128,6 +4128,12 @@
       "unavailable": "Les réglages de commerce nécessitent le plugin Manta Core sur le serveur."
     },
     "menu": {
+      "companyCredit": "Crédit entreprise",
+      "companyLists": "Listes d’entreprise",
+      "payments": "Paiements",
+      "bankTransfer": "Virement bancaire",
+      "productLists": "Listes de produits",
+      "purchaseRules": "Règles d’achat",
       "salesProposals": "Propositions commerciales",
       "carts": "Paniers",
       "quotations": "Devis",

@@ -8,6 +8,8 @@ import {
   CurrencyDollar,
   EllipsisHorizontal,
   MagnifyingGlass,
+  ListBullet,
+  Adjustments,
   OpenRectArrowOut,
   Receipt,
   ReceiptPercent,
@@ -226,10 +228,12 @@ const Header = () => {
 
 const NATIVE_MENU_PERMISSIONS: Record<string, Permission> = {
   "/approvals": "b2b_company:read", "/companies": "b2b_company:read", "/company-groups": "b2b_company_group:read", "/invitations": "b2b_company:read", "/admission-requests": "b2b_company:read", "/carts": "b2b_company:read", "/draft-orders": "order:read", "/sales-proposals": "order:read", "/quote-requests": "order:read",
+  "/payments": "payment:read", "/bank-transfers": "order:read", "/company-credits": "company_credit_account:read", "/company-lists": "store:read", "/product-lists": "store:read", "/settings/purchase-rules": "b2b_company:read",
   "/orders": "order:read", "/products": "product:read", "/collections": "product_collection:read", "/categories": "product_category:read", "/product-options": "product_option:read", "/inventory": "inventory_item:read", "/reservations": "reservation_item:read", "/customers": "customer:read", "/buyers": "customer:read", "/customer-groups": "customer_group:read", "/promotions": "promotion:read", "/campaigns": "campaign:read", "/price-lists": "price_list:read",
 }
 const menuPermissions = (to: string): Permission[] | undefined => {
-  const nativePath = to.replace(/^\/b2b(?=\/)/, "")
+  const nativePath = to.split("?")[0].replace(/^\/b2b(?=\/)/, "")
+  if (nativePath === "/payments") return ["payment:read", "order:read"]
   const permission = NATIVE_MENU_PERMISSIONS[nativePath]
   return permission ? [permission] : undefined
 }
@@ -244,6 +248,9 @@ const MENU_ICONS: Record<MenuIcon, ReactNode> = {
   companies: <UserGroup />,
   promotions: <ReceiptPercent />,
   priceLists: <CurrencyDollar />,
+  payments: <CurrencyDollar />,
+  lists: <ListBullet />,
+  rules: <Adjustments />,
 }
 
 type NavSection = {
@@ -332,7 +339,12 @@ const SidebarRoutes = () => {
   const sections = useCoreSections()
 
   const { getMenu } = useExtension()
-  const menuItems = usePermittedNavItems(getMenu("coreExtensions"))
+  const permittedMenuItems = usePermittedNavItems(getMenu("coreExtensions"))
+  // Without Core, standalone plugins retain their normal native entries.
+  const managed = new Set(["/company-credits", "/company-lists", "/product-lists", "/bank-transfers", "/settings/purchase-rules"])
+  const menuItems = sections?.some(section => section.id === "b2b")
+    ? permittedMenuItems.filter(item => !managed.has(item.to))
+    : permittedMenuItems
 
   if (!sections) {
     return (

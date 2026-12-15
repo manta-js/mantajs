@@ -62,7 +62,7 @@ export function useSalesPortfolio(enabled = true) {
       .catch((cause) => {
         if (!live) return;
         if (cause.status === 404 || cause.statusCode === 404) setContext(null);
-        else setError(cause.message || coreLabel("The portfolio could not be loaded."));
+        else setError(cause.message || coreLabel("Account managers could not be loaded."));
       })
       .finally(() => live && setLoading(false));
     return () => {
@@ -115,38 +115,26 @@ export function SalesPortfolioFilter({
   useCoreLocale();
   const orders = /^\/b2b\/orders(?:\/|$)/.test(useLocation().pathname);
   if (!state.context) return null;
-  if (state.context.restricted) return <Badge color="blue">{coreLabel("My portfolio")}</Badge>;
-  return (
-    <div className="flex items-center gap-2">
-      <Text size="small" className="text-ui-fg-subtle">
-        {coreLabel("Portfolio")}
-      </Text>
-      <Select value={state.selected} onValueChange={state.select}>
-        <Select.Trigger className="w-56" aria-label={coreLabel("Portfolio")}>
-          <Select.Value />
-        </Select.Trigger>
-        <Select.Content>
-          <Select.Item value="mine">{coreLabel(orders ? "My orders" : "My companies")}</Select.Item>
-          <Select.Item value="all">{coreLabel(orders ? "All orders" : "All companies")}</Select.Item>
-          <Select.Item value="unassigned">{coreLabel(orders ? "Unassigned orders" : "Unassigned companies")}</Select.Item>
-          {state.representatives.map((row) => (
-            <Select.Item key={row.user_id} value={`user:${row.user_id}`}>
-              {representativeName(row.user || row)}
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select>
-    </div>
-  );
+  const mine = state.context.restricted || state.selected === "mine";
+  return <Button size="small" variant="secondary" aria-pressed={mine} disabled={state.context.restricted} onClick={() => state.select(mine ? "all" : "mine")}>
+    {coreLabel(orders ? "My orders" : "My companies")}
+  </Button>;
 }
 
-export function representativeName(person: Record<string, any> = {}) {
-  return (
-    person.name ||
-    [person.first_name, person.last_name].filter(Boolean).join(" ") ||
-    person.email ||
-    coreLabel("Former representative")
-  );
+/** A native Account manager filter. The API continues to enforce actor access. */
+export function accountManagerFilter(state: ReturnType<typeof useSalesPortfolio>) {
+  if (!state.context || state.context.restricted) return [];
+  return [{ key: "sales_representative_id", type: "select" as const, label: coreLabel("Account manager"), searchable: true, multiple: false,
+    options: state.representatives.map(row => ({ value: row.user_id, label: representativeName(row.user || row) })) }];
+}
+
+export function representativeName(person: Record<string, any> = {}, historical = false) {
+  const name = [person.first_name, person.last_name].filter(value => typeof value === "string" && value.trim()).map(value => value.trim()).join(" ");
+  if (name) return name;
+  // Earlier immutable order snapshots retain a display name, not separate name
+  // fields. Preserve that historical human name without exposing old ID/email fallbacks.
+  if (historical && typeof person.name === "string" && person.name.trim() && person.name !== person.user_id && !person.name.includes("@")) return person.name;
+  return coreLabel("Unnamed user");
 }
 export function SalesRepresentativesCell({
   row,
@@ -178,11 +166,11 @@ export function SalesRepresentativesCell({
                 : coreLabel("Via {{name}}", { name: origin.name || coreLabel("Company group") }),
             )
             .join(", ");
-          return `${representativeName(person)}${origins ? `: ${origins}` : ""}`;
+          return `${representativeName(person, historical)}${origins ? `: ${origins}` : ""}`;
         })
         .join("; ")}
     >
-      {representatives.map(representativeName).join(", ")}
+      {representatives.map(person => representativeName(person, historical)).join(", ")}
     </span>
   );
 }
@@ -193,7 +181,7 @@ export function salesPortfolioColumns(
   const helper = createDataTableColumnHelper<Row>();
   return [
     helper.accessor("sales_representatives", {
-      header: coreLabel("Sales representatives"),
+      header: coreLabel("Account manager"),
       cell: ({ row }) => <SalesRepresentativesCell row={row.original} />,
     }),
     ...(historical
@@ -256,11 +244,11 @@ export function SalesAssignmentSection({
     }
   };
   return (
-    <Container className="divide-y p-0" aria-label={coreLabel("Sales representative")} >
+    <Container className="divide-y p-0" aria-label={coreLabel("Account manager")} >
       <div className="flex flex-col gap-2 px-6 py-4">
-        <Heading level="h2">{coreLabel("Sales representative")}</Heading>
+        <Heading level="h2">{coreLabel("Account manager")}</Heading>
         <Text size="small" className="text-ui-fg-subtle">
-          {coreLabel("The assigned representative is responsible for this company's future orders.")}
+          {coreLabel("The account manager follows this company and its future orders.")}
         </Text>
       </div>
       {error && (
@@ -318,8 +306,8 @@ export function SalesAssignmentSection({
       {editable && !portfolio.context.restricted && (
         <div className="flex flex-wrap items-center gap-3 px-6 pb-4">
           <Select value={selected} onValueChange={setSelected}>
-            <Select.Trigger aria-label={coreLabel("Assign representative")} className="w-56">
-              <Select.Value placeholder={coreLabel("Select representative")} />
+            <Select.Trigger aria-label={coreLabel("Assign account manager")} className="w-56">
+              <Select.Value placeholder={coreLabel("Select account manager")} />
             </Select.Trigger>
             <Select.Content>
               {portfolio.representatives.map((row) => (
@@ -329,7 +317,7 @@ export function SalesAssignmentSection({
                 ))}
             </Select.Content>
           </Select>
-          <Button size="small" variant="secondary" disabled={!selected || busy} isLoading={busy} onClick={() => mutate()}>{coreLabel("Assign representative")}</Button>
+          <Button size="small" variant="secondary" disabled={!selected || busy} isLoading={busy} onClick={() => mutate()}>{coreLabel("Assign account manager")}</Button>
         </div>
       )}
     </Container>
