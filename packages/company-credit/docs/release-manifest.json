@@ -3,16 +3,17 @@
   "package": "@mantajs/company-credit",
   "version": "1.1.0-beta.1",
   "docsRevision": 1,
-  "runtimeSource": "c64598bd978ec72deda8a7d8c52694e4a8ea69e4",
+  "runtimeSource": "4a558251b1c2fb47984a5c1508244464d68a9754",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/company-credit/1.1.0-beta.1/r1/docs/index.md",
   "canonicalDocsUrl": "https://mantajs.com/docs/",
   "status": "candidate-not-published",
-  "distribution": "Offline source seal. Exact archives and their integrity must be produced and qualified separately.",
+  "distribution": "Private candidate archive with byte-identical retained runtime payload; documentation resealed. Not published.",
   "qualificationStatus": "pending-integrated-release",
   "npmAvailability": "unverified",
   "files": {
     "AGENTS.md": "5cfba8bf297eccce2d381c0d54a613ae487fc248a764468393603c18d11cf72b",
+    "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
     "NOTICE.md": "f80032bd2fa0d2e1ee7a5cb2cde3adebfb2fa528bb33cc29bbf471d287b6cae0",
     "README.md": "1828d5475b1cbf60c53d76cb8fa436d54cf7758f77a2f4fd40c4a994985d8d61",
     "docs/api.md": "f90dfdc5fa759384abf122b3f0d6234cf78269fac80c57e84e411e7454c37fca",
@@ -29,6 +30,6 @@
     "docs/release.md": "f32308f613f9bf97cce2fda861dfbe851df01b731dfaf24fe3a9fa26c8a0c12c",
     "docs/security.md": "88e5bd54397086298c8378a7d1ca58a5ab2d07dbf0fd48ce2eaaeb2ed41f9f12",
     "llms.txt": "21e3253a5dde8f56251edeeb5118d61242e57811a0ee1a005062796e7c982223",
-    "package.json": "930d3888132377f9b23fd3749167f2f4a0cf6cf0708e91ff8e1bc6f98830fa3e"
+    "package.json": "38db3507a66e12da213825a5557c16544dbfc7ee151cc61e53ac0144c4f4ee61"
   }
 }
