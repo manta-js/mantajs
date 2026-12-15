@@ -20,7 +20,8 @@ const createColumns = () => [
     cell: ({ row }) => (
       <Link
         to={`/b2b/companies/${row.original.id}`}
-        className="text-ui-fg-base font-medium hover:underline"
+        className="block max-w-48 truncate text-ui-fg-base font-medium hover:underline"
+        title={row.original.name}
       >
         {row.original.name}
       </Link>
