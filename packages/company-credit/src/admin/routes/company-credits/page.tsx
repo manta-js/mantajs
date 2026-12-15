@@ -1,3 +1,4 @@
+import { creditFilterState, changeCreditQuery, creditAccountQuery } from "./table-query";
 import CompanyPicker from "./company-picker";
 import { CurrencyDollar } from "@medusajs/icons";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
@@ -30,17 +31,10 @@ const Accounts = () => {
   const [companyReady, setCompanyReady] = useState(false);
   const [currency, setCurrency] = useState("");
   const [balance, setBalance] = useState("0");
-  const change = (values: Record<string, string | undefined>, reset = true) => setParams(previous => {
-    const next = new URLSearchParams(previous);
-    if (reset) next.delete("offset");
-    for (const [key, value] of Object.entries(values)) { if (value) next.set(key, value); else next.delete(key); }
-    return next;
-  });
+  const change = (values: Record<string, string | undefined>, reset = true) => setParams(previous => changeCreditQuery(previous, values, reset));
   useEffect(() => {
     let live = true; setLoading(true); setError("");
-    const query = new URLSearchParams({ limit: "20", offset: String(offset) });
-    if (companyFilter) query.set("company_id", companyFilter);
-    if (currencyFilter) query.set("currency_code", currencyFilter);
+    const query = creditAccountQuery(params);
     creditApi<AccountList>(`/admin/company-credits?${query}`).then(data => {
       if (live) { setAccounts(data.company_credit_accounts ?? data.accounts ?? []); setCount(data.count ?? 0); }
     }).catch((e: unknown) => { if (live) { setAccounts([]); setCount(0); setError(errorMessage(e)); } }).finally(() => { if (live) setLoading(false); });
@@ -61,11 +55,11 @@ const Accounts = () => {
     helper.display({ id: "reserved", header: "Reserved", cell: ({ row }) => row.original.reserved === undefined ? "—" : money(row.original.reserved, row.original.currency_code) }),
     helper.display({ id: "account", header: "", cell: ({ row }) => <Link className="text-ui-fg-interactive" to={`/company-credits/${row.original.id}`}>View account</Link> }),
   ];
-  const filtering: DataTableFilteringState = { ...(companyFilter ? { company_id: companyFilter } : {}), ...(currencyFilter ? { currency_code: currencyFilter } : {}) };
+  const filtering: DataTableFilteringState = creditFilterState(params);
   const table = useDataTable({ columns, data: accounts, rowCount: count, getRowId: row => row.id, isLoading: loading, autoResetPageIndex: false,
     onRowClick: (event, row) => { if (!event.defaultPrevented && !(event.target as HTMLElement).closest("a,button,input,select,textarea")) navigate(`/company-credits/${row.id}`); },
     pagination: { state: { pageIndex: offset / 20, pageSize: 20 }, onPaginationChange: state => change({ offset: String(state.pageIndex * 20) }, false) },
-    filtering: { state: filtering, onFilteringChange: values => change({ company_id: typeof values.company_id === "string" ? values.company_id : undefined, currency_code: typeof values.currency_code === "string" ? values.currency_code.toLowerCase() : undefined }) },
+    filtering: { state: filtering, onFilteringChange: values => change({ company_id: "company_id" in values ? typeof values.company_id === "string" ? values.company_id : "" : undefined, currency_code: "currency_code" in values ? typeof values.currency_code === "string" ? values.currency_code.toLowerCase() : "" : undefined }) },
     filters: [
       { id: "company_id", type: "custom", label: "Company", render: ({ value, onChange }) => <div className="w-72 p-3"><CompanyPicker value={typeof value === "string" ? value : ""} onChange={onChange} onReadyChange={() => {}} /></div> },
       { id: "currency_code", type: "string", label: "Currency" },
