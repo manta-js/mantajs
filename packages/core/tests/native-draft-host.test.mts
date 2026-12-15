@@ -113,6 +113,21 @@ test("proposal conversion occupies the native summary footer after totals and a 
   assert.equal(footer.props.children[0].props.variant, "dashed");
   assert.ok(!rendered.some(node => node.type === "Footer"));
 });
+test("private draft proposal action and ellipsis share the native trailing action group", () => {
+  const start = output.indexOf("var GeneralSection = ({ order }) => {");
+  const section = output.slice(start, output.indexOf("// src/admin/", start));
+  const jsx = (type: unknown, props: unknown) => ({ type, props });
+  const tree = vm.runInNewContext(section + ";GeneralSection({order:{id:'draft',display_id:49,created_at:'2026-12-15',sales_channel:{name:'Store'},draft_management:{sales_proposals_enabled:true}}})", {
+    jsx, jsxs: jsx, Container: "Container", Heading: "Heading", ActionMenu: "ActionMenu", Copy: "Copy", Badge: "Badge", Link: "Link", Skeleton: "Skeleton", Text: "Text", Channels: "Channels", Trash: "Trash", NativeDraftHeaderActions: "NativeDraftHeaderActions",
+    EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS: ["order:update"],
+    useNavigate: () => () => {}, usePermissions: () => ({ hasPermission: () => true, hasAllPermissions: () => true }),
+    useDeleteDraftOrder: () => ({ mutateAsync: () => {}, isPending: false }), useRegion: () => ({ region: null }), getFullDate: () => "Dec 15, 2026",
+  });
+  const trailing = tree.props.children.at(-1);
+  assert.equal(trailing.type, "div");
+  assert.equal(trailing.props.className, "flex items-center gap-x-2");
+  assert.deepEqual(Array.from(trailing.props.children, (child: any) => child.type), ["NativeDraftHeaderActions", "ActionMenu"]);
+});
 test("the public native header slot works before and after the optional plugin registers, without mounting a widget", async () => {
   const file = new URL("../src/admin/commerce/native-draft-host.tsx", import.meta.url);
   const require = createRequire(file);

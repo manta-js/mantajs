@@ -43,7 +43,12 @@ const usePermissions = () => {
   detail = once(detail, '/* @__PURE__ */ jsx(LayoutComposer.Entry, {\n\t\t\t\t\tid: "MetadataSection",', 'draftHost?.mainAfter, /* @__PURE__ */ jsx(LayoutComposer.Entry, {\n\t\t\t\t\tid: "MetadataSection",');
   detail = once(detail, "})] })", "}), draftHost?.sidebarAfter] })");
   out = out.slice(0, detailStart) + detail + out.slice(detailEnd);
-  out = once(out, "(canEditSalesChannel || canDelete) &&", "order.draft_management?.sales_proposals_enabled && jsx(NativeDraftHeaderActions, { data: order }), (canEditSalesChannel || canDelete) &&");
+  const generalStart = out.indexOf("var GeneralSection = ({ order }) => {");
+  const generalEnd = out.indexOf("// src/admin/", generalStart);
+  let general = out.slice(generalStart, generalEnd);
+  general = once(general, "})] }), (canEditSalesChannel || canDelete) &&", '})] }), jsxs("div", { className: "flex items-center gap-x-2", children: [order.draft_management?.sales_proposals_enabled && jsx(NativeDraftHeaderActions, { data: order }), (canEditSalesChannel || canDelete) &&');
+  general = once(general, "}] : []] }] })]\n\t});", "}] : []] }] })] })]\n\t});");
+  out = out.slice(0, generalStart) + general + out.slice(generalEnd);
   // Proposal conversion uses the same native summary footer surface rather
   // than introducing a separate card or an action in the heading.
   out = once(out, "var SummarySection = ({ order }) => {", "var SummarySection = ({ order }) => {\n  const draftHost = useNativeDraftHost();");
