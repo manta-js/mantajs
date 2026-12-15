@@ -1,4 +1,5 @@
 import RuleLists from "./rule-lists";
+import EntityPicker from "./entity-picker";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import {
   Switch,
@@ -139,6 +140,7 @@ const PurchaseRulesPage = () => {
     if (
       !data ||
       !data.enabled ||
+      enabled !== true ||
       loadedKey !== selectedKey ||
       saving ||
       featureSaving
@@ -176,6 +178,14 @@ const PurchaseRulesPage = () => {
     <div className="flex min-w-0 flex-col gap-y-3">
       <Container className="min-w-0">
         <Heading>Purchase rules</Heading>
+        <Text className="mt-2 text-ui-fg-subtle">
+          Configure B2B purchase lots and order amount minimums. Product lists
+          select products; these rules control the quantities and amounts buyers can order.
+        </Text>
+        <nav aria-label="Purchase rule sections" className="mt-4 flex flex-wrap gap-4 text-small-plus">
+          <a className="text-ui-fg-interactive hover:underline" href="#purchase-rule-lists">Variant lots and targeted minimums</a>
+          <a className="text-ui-fg-interactive hover:underline" href="#purchase-order-defaults">Order defaults and cart exceptions</a>
+        </nav>
         <div className="flex items-center gap-3 py-4">
           <Switch
             id="purchase-rules-enabled"
@@ -209,8 +219,8 @@ const PurchaseRulesPage = () => {
         )}
       </Container>
       <RuleLists featureEnabled={enabled} />
-      <Container className="min-w-0">
-        <Heading>Order defaults and cart exceptions</Heading>
+      <Container id="purchase-order-defaults" className="min-w-0 scroll-mt-6">
+        <Heading level="h2">Order defaults and cart exceptions</Heading>
         {data?.enabled === false && (
           <Text>
             Purchase Rules is disabled. History remains available; enable the
@@ -218,8 +228,9 @@ const PurchaseRulesPage = () => {
           </Text>
         )}
         <Text className="text-ui-fg-subtle">
-          Set fallback order minimums, legacy company rules or one audited cart
-          exception. Amount rules apply to company cart checkout.
+          Set a store fallback or an audited exception for one company cart.
+          Use the rule list above for all-B2B, company group or company targeting.
+          A cart exception changes only the order amount minimum, never its purchase lots.
         </Text>
         <div className="grid gap-4 py-6 md:grid-cols-3">
           <div className="flex flex-col gap-2">
@@ -244,21 +255,21 @@ const PurchaseRulesPage = () => {
               </Select.Content>
             </Select>
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="rule-target">
-              {scope === "shop"
-                ? "Store scope"
-                : scope === "company"
-                  ? "Company ID"
-                  : "Cart ID"}
-            </Label>
-            <Input
-              id="rule-target"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              disabled={scope === "shop" || saving}
+          {scope === "shop" ? (
+            <div className="flex flex-col gap-2"><Label>Store scope</Label><Text>Default B2B order minimum</Text></div>
+          ) : (
+            <EntityPicker
+              key={scope}
+              kind={scope === "company" ? "company" : "cart"}
+              single
+              selected={target ? [target] : []}
+              onChange={(ids) => setTarget(ids[0] ?? "")}
+              onSelect={(record) => {
+                if (scope === "cart" && /^[a-z]{3}$/.test(record.currency_code ?? "")) setCurrency(record.currency_code!);
+              }}
+              disabled={saving}
             />
-          </div>
+          )}
           <div className="flex flex-col gap-2">
             <Label htmlFor="rule-currency">Currency</Label>
             <Input
@@ -327,7 +338,7 @@ const PurchaseRulesPage = () => {
               <Button
                 onClick={save}
                 isLoading={saving}
-                disabled={!reason.trim() || !data.enabled || featureSaving}
+                disabled={!reason.trim() || !data.enabled || enabled !== true || featureSaving}
               >
                 Save minimum
               </Button>

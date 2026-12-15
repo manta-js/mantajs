@@ -21,3 +21,12 @@ test("initial rules controls cannot open a draft before settings and list permis
     assert(attributes.includes("disabled"), "The native button must be disabled while either setting is unknown");
   }
 });
+
+test("the settings entry exposes both targeted purchase rules and cart exceptions", () => {
+  const html = renderToStaticMarkup(createElement(PurchaseRulesPage));
+  assert.match(html, /aria-label="Purchase rule sections"/);
+  assert.match(html, /href="#purchase-rule-lists"/);
+  assert.match(html, /href="#purchase-order-defaults"/);
+  assert.match(html, /company group or company targeting/);
+  assert.match(html, /never its purchase lots/);
+});

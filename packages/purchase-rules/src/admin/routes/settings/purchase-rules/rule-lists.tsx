@@ -1,5 +1,6 @@
 import EntityPicker from "./entity-picker";
 import VariantPicker from "./variant-picker";
+import ResourceName from "./resource-name";
 import { canSaveRule, lotExamples, ruleWriteBody, type AdminRule as Rule } from "./rule-form";
 import {
   Drawer,
@@ -48,13 +49,14 @@ export default function RuleLists({ featureEnabled = null }: { featureEnabled?: 
     [count, setCount] = useState(0),
     [offset, setOffset] = useState(0),
     [loading, setLoading] = useState(true),
+    [listError, setListError] = useState(""),
     [error, setError] = useState(""),
     [editing, setEditing] = useState<Rule | null>(null),
     [reason, setReason] = useState(""),
     [saving, setSaving] = useState(false),
     [reload, setReload] = useState(0),
     [requestKey, setRequestKey] = useState<string | null>(null);
-  const mutationReady = featureEnabled === true && enabled === true && !loading;
+  const mutationReady = featureEnabled === true && enabled === true && !loading && !listError;
   useEffect(() => {
     // Wait for parent feature permissions before loading rules.
     if (featureEnabled === null) {
@@ -64,7 +66,7 @@ export default function RuleLists({ featureEnabled = null }: { featureEnabled?: 
     }
     const abort = new AbortController();
     setLoading(true);
-    setError("");
+    setListError("");
     request(`/admin/b2b/purchase-rule-lists?limit=20&offset=${offset}`, {
       signal: abort.signal,
     })
@@ -76,7 +78,7 @@ export default function RuleLists({ featureEnabled = null }: { featureEnabled?: 
         }
       })
       .catch((e) => {
-        if (!abort.signal.aborted) setError(e.message);
+        if (!abort.signal.aborted) setListError(e.message);
       })
       .finally(() => {
         if (!abort.signal.aborted) setLoading(false);
@@ -126,7 +128,7 @@ export default function RuleLists({ featureEnabled = null }: { featureEnabled?: 
     }
   };
   return (
-    <Container className="min-w-0">
+    <Container id="purchase-rule-lists" className="min-w-0 scroll-mt-6">
       <div className="flex items-start justify-between gap-4">
         <Heading level="h2">Variant lots and order minimums</Heading>
         <Button
@@ -152,13 +154,15 @@ export default function RuleLists({ featureEnabled = null }: { featureEnabled?: 
           changes require enabling the feature.
         </Text>
       )}
-      {error && (
+      {listError && (
         <Text role="alert" className="text-ui-fg-error">
-          {error}
+          {listError}
         </Text>
       )}
       {loading ? (
         <Text>Loading rules…</Text>
+      ) : listError ? (
+        <Button type="button" variant="secondary" onClick={() => setReload((n) => n + 1)}>Retry rules</Button>
       ) : (
         <>
           <div className="max-w-full overflow-x-auto" role="region" aria-label="Rule lists" tabIndex={0}>
@@ -178,13 +182,17 @@ export default function RuleLists({ featureEnabled = null }: { featureEnabled?: 
                     <Text size="small">Version {r.version}</Text>
                   </Table.Cell>
                   <Table.Cell>
-                    {r.kind === "quantity"
-                      ? (r.variant_id ? `Variant ${r.variant_id}` : `Inherited product lot · ${r.product_id}`)
-                      : `Order · ${r.currency_code?.toUpperCase()}`}
+                    {r.kind === "quantity" ? <>
+                      <ResourceName kind="product" id={r.product_id ?? ""}/>
+                      <Text size="small" className="text-ui-fg-subtle">{r.variant_id
+                        ? <ResourceName kind="variant" id={r.variant_id} productId={r.product_id ?? ""}/>
+                        : "Inherited by each product variant"}</Text>
+                    </> : `Order · ${r.currency_code?.toUpperCase()}`}
                   </Table.Cell>
                   <Table.Cell>
                     {audienceLabels[r.audience]}
-                    <Text size="small">{r.audience_ids.join(", ")}</Text>
+                    {r.audience_ids.slice(0, 3).map((id) => <Text key={id} size="small" className="text-ui-fg-subtle"><ResourceName kind={r.audience === "groups" ? "group" : "company"} id={id}/></Text>)}
+                    {r.audience_ids.length > 3 && <Text size="small">+{r.audience_ids.length - 3} more</Text>}
                   </Table.Cell>
                   <Table.Cell>
                     <Badge>{r.value === null ? "Inherited" : r.kind === "quantity" ? `Lot of ${r.value}` : r.value}</Badge>
@@ -304,7 +312,7 @@ export default function RuleLists({ featureEnabled = null }: { featureEnabled?: 
                     {editing.version && !editing.variant_id ? (
                       <Text size="small">Inherited product lot: applies to each variant separately. Create a new rule to target a specific variant.</Text>
                     ) : (
-                      <VariantPicker productId={editing.product_id ?? ""} selected={editing.variant_id} onChange={(variant_id)=>patch({variant_id})} disabled={saving || !!editing.version || !mutationReady}/>
+                      <VariantPicker key={editing.product_id} productId={editing.product_id ?? ""} selected={editing.variant_id} onChange={(variant_id)=>patch({variant_id})} disabled={saving || !!editing.version || !mutationReady}/>
                     )}
                   </>
                 ) : (

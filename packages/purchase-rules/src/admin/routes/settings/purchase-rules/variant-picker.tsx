@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Input, Label, Table, Text } from "@medusajs/ui";
+import ResourceName from "./resource-name";
 type Variant = {id:string;title?:string;sku?:string|null};
 /** Uses the native product variant endpoint; quantities never span variants. */
 export default function VariantPicker({productId,selected,onChange,disabled=false}:{productId:string;selected:string|null;onChange:(id:string)=>void;disabled?:boolean}) {
@@ -24,7 +25,7 @@ export default function VariantPicker({productId,selected,onChange,disabled=fals
   },[productId,query,offset,disabled,revision]);
   return <div className="flex flex-col gap-2">
     <Label htmlFor="pick-variant">Variant</Label>
-    {selected && <Badge>{selected}</Badge>}
+    {selected && <Badge><ResourceName key={`${productId}:${selected}`} kind="variant" id={selected} productId={productId}/></Badge>}
     {!disabled && <>
       <Input id="pick-variant" placeholder="Search variants by title or SKU" value={query} onChange={event=>{setQuery(event.target.value);setOffset(0);}} disabled={!productId}/>
       {!productId ? <Text size="small">Select a product to choose its variant.</Text> : <>

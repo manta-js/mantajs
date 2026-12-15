@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { Button, Input, Label, Table, Text, Badge } from "@medusajs/ui";
-type Kind = "product" | "group" | "company";
+import ResourceName from "./resource-name";
+import { resourceLabel, type ResourceRecord } from "./resource-label";
+type Kind = "product" | "group" | "company" | "cart";
 const endpoints = {
   product: "/admin/products",
   group: "/admin/b2b/company-groups",
   company: "/admin/b2b/companies",
+  cart: "/admin/b2b/carts",
 };
 const collections = {
   product: "products",
   group: "company_groups",
   company: "companies",
+  cart: "carts",
 };
 /** Search native resources instead of asking merchants to transcribe identifiers. */
 export default function EntityPicker({
@@ -18,17 +22,19 @@ export default function EntityPicker({
   onChange,
   disabled = false,
   single = false,
+  onSelect,
 }: {
   kind: Kind;
   selected: string[];
   onChange: (ids: string[]) => void;
   disabled?: boolean;
   single?: boolean;
+  onSelect?: (record: ResourceRecord) => void;
 }) {
   const [query, setQuery] = useState(""),
     [offset, setOffset] = useState(0),
     [rows, setRows] = useState<
-      Array<{ id: string; name?: string; title?: string }>
+      ResourceRecord[]
     >([]),
     [count, setCount] = useState(0),
     [loading, setLoading] = useState(false),
@@ -73,16 +79,16 @@ export default function EntityPicker({
           ? "Product"
           : kind === "group"
             ? "Company groups"
-            : "Companies"}
+            : kind === "cart" ? "Company cart" : "Companies"}
       </Label>
       <div className="flex gap-2 flex-wrap">
         {selected.map((id) => (
           <Badge key={id}>
-            {id}
+            <ResourceName kind={kind} id={id} />
             {!disabled && (
               <button
                 type="button"
-                aria-label={`Remove ${id}`}
+                aria-label={`Remove selected ${kind}`}
                 className="ml-2"
                 onClick={() => onChange(selected.filter((v) => v !== id))}
               >
@@ -96,7 +102,7 @@ export default function EntityPicker({
         <>
           <Input
             id={`pick-${kind}`}
-            placeholder={`Search ${kind === "company" ? "companies" : `${kind}s`}`}
+            placeholder={kind === "cart" ? "Search company or buyer" : `Search ${kind === "company" ? "companies" : `${kind}s`}`}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -117,9 +123,9 @@ export default function EntityPicker({
                   {rows.map((row) => (
                     <Table.Row key={row.id}>
                       <Table.Cell>
-                        {row.title ?? row.name ?? row.id}
+                        {resourceLabel(kind, row)}
                         <Text size="small" className="text-ui-fg-subtle">
-                          {row.id}
+                          {kind === "cart" && row.completed_at ? "Completed cart" : row.id}
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
@@ -127,15 +133,17 @@ export default function EntityPicker({
                           type="button"
                           size="small"
                           variant="secondary"
-                          onClick={() =>
+                          disabled={kind === "cart" && !!row.completed_at}
+                          onClick={() => {
                             onChange(
                               selected.includes(row.id)
                                 ? selected.filter((v) => v !== row.id)
                                 : single
                                   ? [row.id]
                                   : [...selected, row.id],
-                            )
-                          }
+                            );
+                            if (!selected.includes(row.id)) onSelect?.(row);
+                          }}
                         >
                           {selected.includes(row.id) ? "Remove" : "Select"}
                         </Button>
