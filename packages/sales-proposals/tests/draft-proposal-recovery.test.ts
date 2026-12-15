@@ -21,6 +21,7 @@ function mount(initial: any, permissions = ["order:read", "order:update"]) {
   vm.runInContext(ts.transpileModule(readFileSync(file, "utf8") + "\nexport { PublishDraftProposal };", { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, vm.createContext({ exports, console, require(id: string) {
     if (id === "react") return { useState(value: any) { const index = cursor++; if (!(index in state)) state[index] = value; return [state[index], (next: any) => { state[index] = typeof next === "function" ? next(state[index]) : next; }]; } };
     if (id === "react-i18next") return { useTranslation: () => ({ t: (key: string, fallback: string) => fallback || key }) };
+    if (id === "@mantajs/core/admin-draft-host") return { DraftHeaderAction: ({ children }: any) => children };
     if (id === "@medusajs/dashboard/hooks") return { PermissionGuard: ({ permission, children }: any) => permissions.includes(permission) ? children : null };
     if (id === "@tanstack/react-query") return { useQueryClient: () => ({ invalidateQueries: async () => {} }) };
     if (id === "react-router-dom") return { ...nativeRequire(id), useNavigate: () => (path: string) => { destinations.push(path); } };
@@ -36,14 +37,14 @@ function mount(initial: any, permissions = ["order:read", "order:update"]) {
     if (!element || typeof element !== "object") return [];
     return [element, ...[element.props?.children].flat(Infinity).flatMap(child => nodes(child))];
   }
-  const publish = () => nodes(tree()).find(node => typeof node.props?.onClick === "function" && node.props.children === "Make available / share");
+  const publish = () => nodes(tree()).find(node => typeof node.props?.onClick === "function" && node.props.children === "Convert to sales proposal");
   return { render, publish, destinations, refreshes: () => refreshes, observe: (next: any) => { observed = next; } };
 }
 const preparation = { draft_version: 7, proposition: { id: "proposal_A", revision: 3, status: "draft", stage: "preparation", origin: "merchant" } };
 test("private linked preparations retain publication instead of offering a workspace that would404", () => {
   const widget = mount(preparation);
-  assert.ok(widget.render().includes("Make available / share"));
-  assert.ok(widget.render().includes("This draft is private"));
+  assert.ok(widget.render().includes("Convert to sales proposal"));
+  assert.ok(!widget.render().includes("<h2"), "publication is an action, without a second document card");
   assert.ok(!widget.render().includes("Open proposal"));
   assert.ok(!widget.render().includes('href="/b2b/sales-proposals/proposal_A"'));
   assert.equal(widget.publish().props.disabled, false);
@@ -59,7 +60,7 @@ test("failed publication stays recoverable and a new explicit click reuses the s
   await widget.publish().props.onClick();
   assert.equal(calls.length, 1);
   assert.ok(widget.render().includes("Add at least one item"));
-  assert.ok(widget.render().includes("Make available / share"));
+  assert.ok(widget.render().includes("Convert to sales proposal"));
   assert.ok(!widget.render().includes("Open proposal"));
   assert.deepEqual(widget.destinations, []);
   assert.equal(widget.refreshes(), 1);
@@ -76,7 +77,7 @@ test("engaged revisions open the actual installed workspace even while status is
     const html = widget.render();
     assert.ok(html.includes(`href="${path}"`));
     assert.ok(html.includes(origin === "customer" ? "Open quotation" : "Open proposal"));
-    assert.ok(!html.includes("Make available / share"));
+    assert.ok(!html.includes("Convert to sales proposal"));
   }
 });
 test("missing workspaces never create a broken link or allow accidental republishing", () => {
@@ -84,9 +85,9 @@ test("missing workspaces never create a broken link or allow accidental republis
   const html = widget.render();
   assert.ok(html.includes("The negotiation workspace is unavailable."));
   assert.ok(!html.includes("Open proposal"));
-  assert.ok(!html.includes("Make available / share"));
+  assert.ok(!html.includes("Convert to sales proposal"));
 });
 test("read-only merchant still cannot publish a private linked preparation", () => {
   const widget = mount(preparation, ["order:read"]);
-  assert.ok(!widget.render().includes("Make available / share"));
+  assert.ok(!widget.render().includes("Convert to sales proposal"));
 });

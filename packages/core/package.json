@@ -17,6 +17,7 @@
     "src/admin/i18n/core-labels.ts",
     "src/admin/lib/sales-capability.ts",
     "src/admin/lib/table-filter-menu.tsx",
+    "src/admin/commerce/native-draft-host.tsx",
     "src/types/rbac.ts"
   ],
   "exports": {
@@ -35,6 +36,7 @@
     "./docs/*": "./docs/*",
     "./llms.txt": "./llms.txt",
     "./admin-sales": "./src/admin/lib/sales-portfolio.tsx",
+    "./admin-draft-host": "./src/admin/commerce/native-draft-host.tsx",
     "./negotiation": {
       "types": "./.medusa/server/src/negotiation/index.d.ts",
       "default": "./.medusa/server/src/negotiation/index.js"

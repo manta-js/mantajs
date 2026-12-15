@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import vm from "node:vm";
+import test from "node:test";
+import ts from "typescript";
+import { createRequire } from "node:module";
+import { adaptCoreDraftRuntime } from "../build/generation/adapt-core-draft-runtime.mts";
+import { adaptCommercialDraftRuntime } from "../build/generation/adapt-commercial-draft-runtime.mts";
+
+const core = fileURLToPath(new URL("../src/admin/commerce/", import.meta.url));
+const source = await readFile(path.join(core, "draft-source.mjs"), "utf8");
+const nativeRoot = fileURLToPath(new URL("../../dashboard/src/", import.meta.url));
+const output = adaptCoreDraftRuntime(source, nativeRoot, core);
+function detail(host?: Record<string, unknown>, input = output) {
+  const start = input.indexOf("var NativeDraftDetail = () => {");
+  assert.ok(start >= 0, "native document host must exist");
+  const section = input.slice(start, input.indexOf("// src/admin/", start));
+  const requested: unknown[] = [];
+  const jsx = (type: unknown, props: unknown) => ({ type, props });
+  const context = vm.createContext({
+    jsx, jsxs: jsx, Fragment$1: "Fragment", LayoutComposer: Object.assign("Layout", { Entry: "Entry" }),
+    GeneralSection: "GeneralSection", SummarySection: "SummarySection", ShippingSection: "ShippingSection",
+    MetadataSection: "MetadataSection", JsonViewSection: "JsonViewSection", ActivitySection: "ActivitySection",
+    CustomerSection: "CustomerSection", ActiveOrderChange: "ActiveOrderChange", PageSkeleton: "PageSkeleton", PermissionGuard: "PermissionGuard",
+    CoreManagedDraftNavigate: "Navigate", useNativeDraftHost: () => host,
+    useParams: () => ({ id: "route_draft" }),
+    useOrder: (id: string) => { requested.push(id); return { order: { id, display_id: 1 } }; },
+    useOrderChanges: () => ({ order_changes: [] }),
+  });
+  return { tree: vm.runInContext(section + ";NativeDraftDetail()", context), requested };
+}
+function nodes(value: any): any[] {
+  if (!value || typeof value !== "object") return [];
+  return [value, ...[value.props?.children].flat(Infinity).flatMap(nodes), ...Object.values(value.props?.sections ?? {}).flatMap(nodes)];
+}
+test("Core renders the same native summary, company/address section and activity without a shipping method entry", () => {
+  const { tree, requested } = detail();
+  assert.deepEqual(requested, ["route_draft"]);
+  const types = nodes(tree).map(node => node.type);
+  for (const section of ["GeneralSection", "SummarySection", "CustomerSection", "ActivitySection"]) assert.ok(types.includes(section));
+  assert.ok(!types.includes("ShippingSection"));
+});
+test("proposal host reads its bound draft and inserts negotiation sections into the native two-column layout", () => {
+  const heading = { type: "ProposalHeading" }, mainAfter = { type: "Messages" }, sidebarAfter = { type: "Versions" };
+  const { tree, requested } = detail({ draftId: "bound_draft", readOnly: true, heading, mainAfter, sidebarAfter });
+  assert.deepEqual(requested, ["bound_draft"]);
+  const types = nodes(tree).map(node => node.type);
+  assert.ok(types.includes("ProposalHeading"));
+  assert.ok(types.includes("Messages"));
+  assert.ok(types.includes("Versions"));
+  assert.ok(types.includes("SummarySection"));
+  assert.ok(types.includes("CustomerSection"));
+  assert.ok(!types.includes("ActiveOrderChange"));
+  assert.ok(!types.includes("GeneralSection"));
+});
+test("only native draft controls lose mutation permissions in a read-only proposal host", () => {
+  const start = output.indexOf("const usePermissions = () => {");
+  const end = output.indexOf("\n};", start) + 3;
+  for (const readOnly of [false, true]) {
+    const hook = vm.runInNewContext(output.slice(start, end) + ";usePermissions", {
+      useNativeDraftHost: () => ({ readOnly }),
+      nativeDraftPermissions: () => ({ hasPermission: () => true, hasAllPermissions: () => true }),
+    });
+    assert.equal(hook().hasPermission("order:read"), true);
+    assert.equal(hook().hasPermission("order:update"), !readOnly);
+    assert.equal(hook().hasAllPermissions(["order:update", "product:read"]), !readOnly);
+  }
+});
+test("the native conversion footer yields to the installed header action and remains usable without the plugin", () => {
+  const start = output.indexOf("var SummarySection = ({ order }) => {");
+  const section = output.slice(start, output.indexOf("var Item$1 =", start));
+  const jsx = (type: unknown, props: unknown) => ({ type, props });
+  for (const installed of [false, true]) {
+    const tree = vm.runInNewContext(section + ";SummarySection({order:{id:'draft',items:[],currency_code:'usd'}})", {
+      jsx, jsxs: jsx, Container: "Container", Heading: "Heading", ActionMenu: "ActionMenu", Plus: "Plus", ReceiptPercent: "ReceiptPercent", Divider: "Divider", Total: "Total", Footer: "Footer", Fragment$1: "Fragment",
+      EDIT_DRAFT_ORDER_PERMISSIONS: ["order:update"], EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS: ["order:update"],
+      useDraftHeaderActionRegistered: () => installed,
+      usePermissions: () => ({ hasPermission: () => true, hasAllPermissions: () => true }),
+    });
+    assert.equal(nodes(tree).some(node => node.type === "Footer"), !installed);
+  }
+});
+test("the public native header slot works before and after the optional plugin registers, without mounting a widget", async () => {
+  const file = new URL("../src/admin/commerce/native-draft-host.tsx", import.meta.url);
+  const require = createRequire(file);
+  const exports: Record<string, any> = {};
+  vm.runInNewContext(ts.transpileModule(await readFile(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, { exports, require(name: string) {
+    if (name === "react") return { ...require(name), useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot() };
+    return require(name);
+  } });
+  assert.equal(exports.useDraftHeaderActionRegistered(), false);
+  assert.equal(exports.NativeDraftHeaderActions({ data: { id: "draft_A" } }), null);
+  const Action = () => null;
+  exports.registerNativeDraftHeaderAction(Action);
+  assert.equal(exports.useDraftHeaderActionRegistered(), true);
+  const element = exports.NativeDraftHeaderActions({ data: { id: "draft_A", version: 7 } });
+  assert.equal(element.type, Action);
+  assert.deepEqual(element.props.data, { id: "draft_A", version: 7 });
+});
+test("proposal composition uses the same host while Quotation keeps its existing editor", () => {
+  const proposal = adaptCommercialDraftRuntime(source, "/sales-proposals/runtime.tsx", core, true);
+  assert.ok(detail({ draftId: "proposal_draft", readOnly: true }, proposal).tree);
+  const quotation = adaptCommercialDraftRuntime(source, "/quotation/runtime.tsx", core);
+  assert.ok(!quotation.includes("NativeDraftDetailFrame"));
+  assert.ok(quotation.includes('id: "ShippingSection"'));
+});

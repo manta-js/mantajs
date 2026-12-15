@@ -61,7 +61,7 @@ const result = await build({
       name: "scoped-negotiation-native-runtime",
       setup(builder) {
         builder.onLoad({ filter: /\/draft-source\.mjs$/ }, () => {
-          const contents = adaptCommercialDraftRuntime(native, path.join(product, "runtime.tsx"), path.join(root, "packages/core/src/admin/commerce"));
+          const contents = adaptCommercialDraftRuntime(native, path.join(product, "runtime.tsx"), path.join(root, "packages/core/src/admin/commerce"), facade === "sales-proposals");
           return { contents, loader: "js", resolveDir: path.dirname(source) };
         });
       },
