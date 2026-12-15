@@ -21,7 +21,7 @@ Add only Core to the existing plugins array:
 
 ```ts
 plugins: [
-  { resolve: "@mantajs/core", options: {} },
+  { resolve: "@mantajs/core", options: { commerce: { mode: "mixed" } } },
 ]
 ```
 
@@ -38,7 +38,7 @@ npm install --strict-peer-deps @mantajs/core@1.1.0-beta.1 @mantajs/quotation@1.1
 
 ```ts
 plugins: [
-  { resolve: "@mantajs/core", options: {} },
+  { resolve: "@mantajs/core", options: { commerce: { mode: "mixed" } } },
   { resolve: "@mantajs/quotation", options: {} },
 ]
 ```
@@ -51,7 +51,7 @@ npx medusa build
 npx medusa start
 ```
 
-Each facade supplies its menus/editors and enables its origin. Missing capabilities refuse their origins. Without persisted settings, installed origins permit initiation; an explicit false remains respected. Disabling initiation does not close existing records.
+Each facade supplies its menus/editors and enables its origin. Missing capabilities refuse their origins. Registered Quotation and Sales Proposals capabilities determine their respective initiation origins; historical database flags do not override this composition. Remove an origin from code and restart/rebuild to disable new initiation without closing existing records. Compatibility GET routes report the effective origins; POST `/admin/b2b/quote-settings` returns HTTP 409 with `configuration_managed_in_code`.
 
 <a id="intégrations-facultatives"></a>
 ## Optional integrations

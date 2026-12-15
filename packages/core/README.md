@@ -17,7 +17,7 @@ The functional guides assume a prepared Manta application: backend, a connected 
 5. [Invite colleagues and remove access](docs/guides/en/invite-colleagues.md).
 6. [Choose a commerce mode and place company orders](docs/guides/en/commerce-and-orders.md).
 
-Review is the default: application, merchant approval, then explicit invitation acceptance. Immediate access is an option for a **new** company; matching a name or VAT number never automatically joins an existing company. Core provides Admin and Employee roles per Company membership. Admin manages the team and places orders; Employee prepares purchases and needs an explicit order authorization extension. Both retain Company resource access within those controls. Core defines no founder role; the optional Approvals plugin manages purchase decisions and monthly allowances.
+Review is the default: application, merchant approval, then explicit invitation acceptance. Immediate access is an option for a **new** company; matching a name or VAT number never automatically joins an existing company. Core provides Admin and Member roles per Company membership. Admin manages the team and places orders; Members can prepare and place Cart or negotiated Draft orders when Approvals is absent, subject to all current Company, native payment and financial checks. An installed approval provider that refuses or fails remains blocking. Both retain Company resource access within those controls. Core defines no founder role; the optional Approvals plugin manages purchase decisions and monthly allowances.
 
 ## Integrate or extend
 
