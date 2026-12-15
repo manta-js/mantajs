@@ -24,8 +24,8 @@ test("proposal document mounts native reads in the generated screen's own scoped
     require(id: string) {
       calls.push(id);
       if (id === "@mantajs/core/admin-draft-host") return {
-        NativeDraftDetailHost: ({ children, heading, mainAfter, sidebarAfter }: any) =>
-          createElement("section", {}, heading, children, mainAfter, sidebarAfter),
+        NativeDraftDetailHost: ({ children, heading, mainAfter, sidebarAfter, summaryAfter }: any) =>
+          createElement("section", {}, heading, children, summaryAfter, mainAfter, sidebarAfter),
       };
       if (id === "../commerce/screens.js") return {
         NegotiationRuntime: ({ children, ...scope }: any) => createElement(Scope.Provider, { value: scope }, children),
@@ -50,6 +50,7 @@ test("proposal document mounts native reads in the generated screen's own scoped
       base: "/b2b/sales-proposals/proposal_authorized_company",
       heading: createElement("h1", {}, "Sales proposal #42"),
       mainAfter: createElement("div", {}, createElement("p", {}, "Messages"), createElement("p", {}, "Please adjust quantity\nKeep <strong>this text</strong> literal")),
+      summaryAfter: createElement("button", {}, "Convert to order"),
       sidebarAfter: createElement("p", {}, "Versions"),
     }), {
       onAllReady() { stream.pipe(output); },
@@ -62,5 +63,6 @@ test("proposal document mounts native reads in the generated screen's own scoped
   assert.match(markup, /Please adjust quantity\nKeep &lt;strong&gt;this text&lt;\/strong&gt; literal/);
   assert.doesNotMatch(markup, /<strong>this text<\/strong>/);
   assert.match(markup, /Versions/);
+  assert.match(markup, /Convert to order/);
   assert.ok(calls.includes("../commerce/screens.js"));
 });

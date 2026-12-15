@@ -11,7 +11,7 @@ function render(payment: any, language = "en") {
   const context = vm.createContext({ exports, require(name: string) {
     if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
     if (name === "react-i18next") return {useTranslation:()=>({t:(key:string,fallback:string)=>key.split(".").reduce((row:any,part:string)=>row?.[part],translations[language].translation)??fallback})};
-    if (name === "@medusajs/ui") return { Badge: "Badge" };
+    if (name === "@medusajs/ui") return { StatusBadge: "StatusBadge" };
     throw new Error(`Unexpected dependency ${name}`);
   }});
   vm.runInContext(ts.transpileModule(readFileSync(new URL("../src/admin/shared/components/payment-status.tsx", import.meta.url), "utf8"), {
@@ -33,3 +33,9 @@ test("payment status uses the active French locale",()=>{
  assert.equal(text(render({order_id:"order",status:"captured"},"fr")),"Paiement: Payé")
  assert.equal(text(render({order_id:"order",status:null},"fr")),"Paiement: Indisponible")
 })
+
+test("native status color distinguishes captured funds from authorization", () => {
+  assert.equal(render({ order_id: "order", status: "captured" }).props.color, "green");
+  assert.equal(render({ order_id: "order", status: "authorized" }).props.color, "blue");
+  assert.equal(render({ order_id: "order", status: "not_paid" }).props.color, "grey");
+});

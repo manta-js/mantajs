@@ -1,3 +1,4 @@
+import { negotiationStatusColor } from "../lib/status-color";
 import type {} from "../../../types/rbac";
 import { StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, Outlet, useNavigate } from "react-router-dom";
@@ -55,7 +56,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
     helper.accessor("status", {
       header: t("b2b.negotiations.statusLabel", "Status"),
       cell: ({ getValue }) => (
-        <StatusBadge color={getValue() === "confirmed" ? "green" : "grey"}>
+        <StatusBadge color={kind === "sales-proposals" ? negotiationStatusColor(String(getValue())) : getValue() === "confirmed" ? "green" : "grey"}>
           {t(`b2b.negotiations.statuses.${getValue()}`, label(getValue()))}
         </StatusBadge>
       ),

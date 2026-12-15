@@ -30,10 +30,12 @@ export function ProposalDocument({
   heading,
   mainAfter,
   sidebarAfter,
+  summaryAfter,
 }: DocumentScope & {
   heading: ReactNode;
   mainAfter: ReactNode;
   sidebarAfter: ReactNode;
+  summaryAfter?: ReactNode;
 }) {
   return (
     <NativeDraftDetailHost
@@ -41,6 +43,7 @@ export function ProposalDocument({
       heading={heading}
       mainAfter={mainAfter}
       sidebarAfter={sidebarAfter}
+      summaryAfter={summaryAfter}
       readOnly
     >
       <Suspense fallback={<Skeleton className="h-40 w-full" />}>
