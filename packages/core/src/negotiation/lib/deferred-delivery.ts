@@ -6,7 +6,7 @@ export const deliveryDeferred = (p: any) => p.origin === "merchant" && p.publish
 /** The negotiated merchandise stays fixed while native delivery and taxes are
  * selected at checkout. No other offer is eligible for this comparison. */
 export function merchandiseSignature(native: any) {
-  const snapshot = publicSnapshot(native);
+  const snapshot = JSON.parse(JSON.stringify(publicSnapshot(native)));
   return draftSnapshotHash({ id: snapshot.id, customer_id: snapshot.customer_id, email: snapshot.email, region_id: snapshot.region_id, sales_channel_id: snapshot.sales_channel_id, currency_code: snapshot.currency_code, billing_address: snapshot.billing_address, promotions: snapshot.promotions,
     items: snapshot.items.map((item: any) => ({ id: item.id, variant_id: item.variant_id, title: item.title, quantity: item.quantity, unit_price: item.unit_price, is_tax_inclusive: item.is_tax_inclusive, adjustments: item.adjustments })) });
 }

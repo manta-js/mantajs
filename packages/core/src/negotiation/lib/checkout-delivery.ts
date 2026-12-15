@@ -14,7 +14,7 @@ import { refreshShippingPromotions } from "./shipping-promotions";
 import { draftSnapshotHash, negotiatedDraftSnapshot } from "./draft-snapshot";
 import { checkoutDeliveryKey, deliveryDeferred, assertDeferredMerchandise } from "./deferred-delivery";
 const key = z.string().min(1).max(120);
-const selection = z.object({ revision: z.number().int().min(1), draft_version: z.number().int().min(1), shipping_address_id: key.optional(), shipping_option_id: key.optional() }).strict().refine(input => input.shipping_address_id || input.shipping_option_id, "Select a company address or delivery option");
+const selection = z.object({ revision: z.number().int().min(1), draft_version: z.number().int().min(1), shipping_address_id: key.optional(), shipping_option_id: key.optional(), shipping_option_ids: z.array(key).min(1).max(20).refine(ids => new Set(ids).size === ids.length, "Duplicate shipping options").optional() }).strict().refine(input => input.shipping_address_id || input.shipping_option_id || input.shipping_option_ids, "Select a company address or delivery option").refine(input => !(input.shipping_option_id && input.shipping_option_ids), "Select singular or multiple delivery options");
 const addressFields = ["id", "kind", "company", "first_name", "last_name", "address_1", "address_2", "city", "province", "postal_code", "country_code", "phone"];
 const pick = (row: any, fields: string[]) => Object.fromEntries(fields.filter(field => row[field] != null).map(field => [field, row[field]]));
 function conflict(message: string): never { throw new MedusaError(MedusaError.Types.CONFLICT, message); }
@@ -42,9 +42,11 @@ async function options(req: MedusaRequest, native: any) {
 async function view(req: MedusaRequest, p: any, native: any) {
   const addresses = await b2b(req.scope).listCompanyAddresses({ company_id: p.company_id });
   const available = await options(req, native);
+  const profileIds = [...new Set(available.map((option: any) => option.shipping_profile_id).filter(Boolean))];
+  const profiles = profileIds.length ? await req.scope.resolve<any>(Modules.FULFILLMENT).listShippingProfiles({ id: profileIds }, { select: ["id", "name"] }) : [];
   const envelope = native.metadata?.[checkoutDeliveryKey];
   const ready = Boolean(envelope?.ready && envelope.snapshot_hash === draftSnapshotHash(negotiatedDraftSnapshot(native, p.company_id, p.id, p.revision)));
-  return { revision: p.revision, draft_version: native.version, shipping_addresses: addresses.map((address: any) => pick(address, addressFields)), shipping_options: available.map((option: any) => pick(option, ["id", "name", "price_type", "shipping_profile_id"])), order: publicSnapshot(native), quote_total: native.total, currency_code: native.currency_code, ready, selected_shipping_address_id: envelope?.shipping_address_id ?? null, selected_shipping_option_id: native.shipping_methods?.[0]?.shipping_option_id ?? null };
+  return { revision: p.revision, draft_version: native.version, shipping_addresses: addresses.map((address: any) => pick(address, addressFields)), shipping_options: available.map((option: any) => ({ ...pick(option, ["id", "name", "price_type", "shipping_profile_id"]), shipping_profile_name: profiles.find((profile: any) => profile.id === option.shipping_profile_id)?.name ?? null })), order: publicSnapshot(native), quote_total: native.total, currency_code: native.currency_code, ready, selected_shipping_address_id: envelope?.shipping_address_id ?? null, selected_shipping_option_id: native.shipping_methods?.[0]?.shipping_option_id ?? null, selected_shipping_option_ids: (native.shipping_methods ?? []).map((method: any) => method.shipping_option_id).filter(Boolean) };
 }
 export async function getCheckoutDelivery(req: MedusaRequest, res: MedusaResponse) {
   const { p, native } = await read(req);
@@ -55,6 +57,7 @@ export async function selectCheckoutDelivery(req: MedusaRequest, res: MedusaResp
   const parsed = selection.safeParse(req.body);
   if (!parsed.success) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Provide only revision, draft_version and company delivery selections");
   const input = parsed.data;
+  const selectedIds = input.shipping_option_ids ?? (input.shipping_option_id ? [input.shipping_option_id] : []);
   const initial = await read(req);
   return withPropositionLease(req.scope, `draft:${initial.p.draft_order_id}`, () => withPropositionLease(req.scope, initial.p.id, async () => {
     const { p, native, customerId } = await read(req);
@@ -72,15 +75,20 @@ export async function selectCheckoutDelivery(req: MedusaRequest, res: MedusaResp
       address = addresses.find((row: any) => row.id === input.shipping_address_id && row.company_id === p.company_id);
       if (!address) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Company delivery address not found");
       const { id: _id, kind: _kind, ...shipping_address } = pick(address, addressFields);
-      await updateDraftOrderWorkflow(req.scope).run({ input: { id: native.id, shipping_address } });
+      await updateDraftOrderWorkflow(req.scope).run({ input: { id: native.id, shipping_address, user_id: customerId } });
     }
     const current = await nativeNegotiatedDraft(req.scope, native.id);
-    if (input.shipping_option_id && !(await options(req, current)).some((option: any) => option.id === input.shipping_option_id)) conflict("This delivery option is unavailable for the Company draft");
+    if (selectedIds.length) {
+      const available = await options(req, current);
+      if (selectedIds.some(id => !available.some((option: any) => option.id === id))) conflict("This delivery option is unavailable for the Company draft");
+      const profiles = selectedIds.map(id => available.find((option: any) => option.id === id)?.shipping_profile_id);
+      if (new Set(profiles).size !== profiles.length) conflict("Select one delivery option per shipping profile");
+    }
     await beginDraftOrderEditWorkflow(req.scope).run({ input: { order_id: native.id } });
     try {
       for (const method of current.shipping_methods ?? []) await removeDraftOrderShippingMethodWorkflow(req.scope).run({ input: { order_id: native.id, shipping_method_id: method.id } });
-      if (input.shipping_option_id) await addDraftOrderShippingMethodsWorkflow(req.scope).run({ input: { order_id: native.id, shipping_option_id: input.shipping_option_id } });
-      await confirmDraftOrderEditWorkflow(req.scope).run({ input: { order_id: native.id } });
+      for (const id of selectedIds) await addDraftOrderShippingMethodsWorkflow(req.scope).run({ input: { order_id: native.id, shipping_option_id: id } });
+      await confirmDraftOrderEditWorkflow(req.scope).run({ input: { order_id: native.id, confirmed_by: customerId } });
     } catch (error) {
       await cancelDraftOrderEditWorkflow(req.scope).run({ input: { order_id: native.id } }).catch(() => undefined);
       throw error;
@@ -89,8 +97,8 @@ export async function selectCheckoutDelivery(req: MedusaRequest, res: MedusaResp
     await updateOrderTaxLinesWorkflow(req.scope).run({ input: { order_id: native.id } });
     const final = await nativeNegotiatedDraft(req.scope, native.id);
     assertDeferredMerchandise(p, final);
-    if (input.shipping_option_id) await validateNativeDraftOffer(req.scope, p.company_id, final);
-    const envelope = { proposition_id: p.id, revision: p.revision, company_id: p.company_id, customer_id: customerId, shipping_address_id: input.shipping_address_id ?? previous?.shipping_address_id ?? null, ready: Boolean(input.shipping_option_id), snapshot_hash: draftSnapshotHash(negotiatedDraftSnapshot(final, p.company_id, p.id, p.revision)) };
+    if (selectedIds.length) await validateNativeDraftOffer(req.scope, p.company_id, final);
+    const envelope = { proposition_id: p.id, revision: p.revision, company_id: p.company_id, customer_id: customerId, shipping_address_id: input.shipping_address_id ?? previous?.shipping_address_id ?? null, ready: selectedIds.length > 0, snapshot_hash: draftSnapshotHash(negotiatedDraftSnapshot(final, p.company_id, p.id, p.revision)) };
     await req.scope.resolve<any>(Modules.ORDER).updateOrders({ id: final.id, metadata: { ...final.metadata, [checkoutDeliveryKey]: envelope } });
     final.metadata = { ...final.metadata, [checkoutDeliveryKey]: envelope };
     res.setHeader("Cache-Control", "private, no-store");

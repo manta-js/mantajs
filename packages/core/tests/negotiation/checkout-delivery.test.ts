@@ -22,8 +22,8 @@ test("deferred checkout accepts full native delivery and final total, preserving
  const accepted = await acceptProposition(f.scope, { company_id: "company", proposition_id: "proposal", customer_id: "buyer", revision: 1, draft_version: 4 });
  assert.equal(accepted.snapshot.total, 110); assert.equal(accepted.snapshot.shipping_methods[0].amount, 10);
  assert.equal(accepted.snapshot_hash, draftSnapshotHash(negotiatedDraftSnapshot(f.native, "company", "proposal", 1)));
- assert.deepEqual(f.p.published_snapshot, original); await readDraftOffer(f.scope, "company", "buyer", "proposal");
- f.native.total = 111; await assert.rejects(readDraftOffer(f.scope, "company", "buyer", "proposal"), /delivery|changed/i);
+ assert.deepEqual(f.p.published_snapshot, original); await readDraftOffer(f.scope, "company", "buyer", "proposal", { advisory: true });
+ f.native.total = 111; await assert.rejects(readDraftOffer(f.scope, "company", "buyer", "proposal", { advisory: true }), /delivery|changed/i);
 });
 test("delivery selection requires same Company Buyer, revision/version, owned address and strict fields", async () => {
  for (const change of [
@@ -33,6 +33,8 @@ test("delivery selection requires same Company Buyer, revision/version, owned ad
   (f: any) => { f.req.body.draft_version = 99; },
   (f: any) => { f.req.body.custom_amount = 0; },
   (f: any) => { f.req.body.metadata = {}; },
+  (f: any) => { f.req.body.shipping_option_ids = ["a", "a"]; },
+  (f: any) => { f.req.body.shipping_option_ids = ["a"]; f.req.body.shipping_option_id = "b"; },
   (f: any) => { f.revoke(); },
   (_f: any) => {},
  ]) {
@@ -50,7 +52,7 @@ test("deferred offer cannot accept before delivery or without observed final nat
 test("merchandise price/quantity tampering cannot hide behind selected delivery, and legacy remains full-strict", async () => {
  for (const field of ["quantity", "unit_price"]) { const f = fixture(); f.deliver(); f.native.items[0][field]++; assert.throws(() => assertCheckoutDelivery(f.p, f.native, "buyer"), /merchandise/i); }
  const f = fixture(); f.deliver(); delete f.p.published_snapshot.delivery_deferred;
- await assert.rejects(readDraftOffer(f.scope, "company", "buyer", "proposal"), /changed/i);
+ await assert.rejects(readDraftOffer(f.scope, "company", "buyer", "proposal", { advisory: true }), /changed/i);
  assert.equal(merchandiseSignature(f.native), merchandiseSignature(f.p.published_snapshot));
 });
 test("delivery mutation after immutable acceptance is refused before native writes", async () => {
