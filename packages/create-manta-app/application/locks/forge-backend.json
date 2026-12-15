@@ -19,8 +19,8 @@
       "version": "0.0.1",
       "license": "MIT",
       "dependencies": {
-        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-beta.1.tgz",
-        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-beta.1.tgz",
+        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-alpha.3.tgz",
+        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-alpha.3.tgz",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/admin-shared": "2.23.1",
         "@medusajs/caching": "2.23.1",
@@ -3537,9 +3537,8 @@
       }
     },
     "node_modules/@mantajs/core": {
-      "version": "1.1.0-beta.1",
-      "resolved": "file:vendor/mantajs-core-1.1.0-beta.1.tgz",
-      "integrity": "sha512-U6bqrlPACXtnmuXjCXdYOvoIPY3kOTO+ZfH49itcrCA5TQEXL6e/hXAilU5AplUI34Emw9SbphoYPpwRS1Dwqg==",
+      "version": "1.1.0-alpha.3",
+      "resolved": "file:vendor/mantajs-core-1.1.0-alpha.3.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -3624,9 +3623,8 @@
       }
     },
     "node_modules/@mantajs/dashboard": {
-      "version": "1.1.0-beta.1",
-      "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.1.tgz",
-      "integrity": "sha512-Cx8le9Fh+aoB2N2OOfqphvqlLbnIeVhsO3gjL/DqLaaVPGuDt+MjcM41qHI1c+O8Y5KBl/Tns6YXP1cg5xeXcQ==",
+      "version": "1.1.0-alpha.3",
+      "resolved": "file:vendor/mantajs-dashboard-1.1.0-alpha.3.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
