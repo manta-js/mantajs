@@ -18,7 +18,10 @@
     "src/admin/lib/sales-capability.ts",
     "src/admin/lib/table-filter-menu.tsx",
     "src/admin/commerce/native-draft-host.tsx",
-    "src/types/rbac.ts"
+    "src/types/rbac.ts",
+    "src/admin/commerce/product-select.tsx",
+    "src/admin/commerce/product-select-native.js",
+    "src/admin/commerce/product-select-native.d.ts"
   ],
   "exports": {
     "./package.json": "./package.json",
@@ -52,10 +55,14 @@
     "./admin-filter-menu": {
       "types": "./src/admin/lib/table-filter-menu.tsx",
       "default": "./src/admin/lib/table-filter-menu.tsx"
+    },
+    "./admin-product-select": {
+      "types": "./src/admin/commerce/product-select.tsx",
+      "default": "./src/admin/commerce/product-select.tsx"
     }
   },
   "scripts": {
-    "build": "node build/generate.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts && node build/emit-recipes.mts --package core",
+    "build": "node build/generate.mts --write && node build/generation/build-product-select.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts && node build/emit-recipes.mts --package core",
     "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mts tests/negotiation/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tests.json && tsc --noEmit -p build/tsconfig.generation.json && tsc --noEmit -p tsconfig.render-tests.json && tsc --noEmit -p build/tsconfig.recipe.json"
   },

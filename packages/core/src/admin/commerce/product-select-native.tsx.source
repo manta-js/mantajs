@@ -1,0 +1,28 @@
+import { keepPreviousData } from "@tanstack/react-query";
+import { DraftVariantTable, useVariantColumns, useProductVariants, useQueryParams } from "native-draft-add-items";
+import type { NativeProductSelectTableProps } from "./product-select";
+
+export function NativeProductSelectTable({ selectedIds, disabledIds = [], onSelectionChange, prefix = "products" }: NativeProductSelectTableProps) {
+  const { q, order, offset } = useQueryParams(["q", "order", "offset"], prefix);
+  const { variants, count, isPending, isError, error } = useProductVariants({
+    q, order, offset: offset ? parseInt(offset) : undefined, limit: 50,
+    fields: "*inventory_items.inventory.location_levels,+inventory_quantity,+manage_inventory",
+  }, { placeholderData: keepPreviousData });
+  const columns = useVariantColumns();
+  if (isError) throw error;
+  return <DraftVariantTable
+    data={variants}
+    columns={columns}
+    isLoading={isPending}
+    getRowId={(row: { id: string }) => row.id}
+    rowCount={count}
+    prefix={prefix}
+    layout="fill"
+    rowSelection={{
+      state: Object.fromEntries([...selectedIds, ...disabledIds].map(id => [id, true])),
+      onRowSelectionChange: (selection: Record<string, boolean>) => onSelectionChange(Object.keys(selection).filter(id => selection[id] && !disabledIds.includes(id))),
+      enableRowSelection: (row: { original: { id: string } }) => !disabledIds.includes(row.original.id),
+    }}
+    autoFocusSearch
+  />;
+}

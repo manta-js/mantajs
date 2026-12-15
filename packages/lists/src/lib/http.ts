@@ -357,8 +357,13 @@ export const adminGet = adminBoundary(async (req, res) => {
   });
   return res.json({ lists: enriched, count, limit, offset });
 });
+function assertMerchantTemplate(list: { scope: string }) {
+  if (list.scope !== "template")
+    throw new ListsError("forbidden", "Customer-owned lists are read-only in Admin");
+}
 export const adminPost = adminBoundary(async (req, res) => {
   const input = parse(adminCreate, req.body);
+  assertMerchantTemplate(input);
   const data = validateList({
     ...input,
     customer_id: input.customer_id ?? null,
@@ -391,6 +396,7 @@ export const adminDetailGet = adminBoundary(async (req, res) => {
 });
 export const adminDetailPost = adminBoundary(async (req, res) => {
   const list = await row(req);
+  assertMerchantTemplate(list);
   const patch = parse(
     z
       .object({ title: name.optional(), published: z.boolean().optional() })
@@ -404,11 +410,13 @@ export const adminDetailPost = adminBoundary(async (req, res) => {
 });
 export const adminDetailDelete = adminBoundary(async (req, res) => {
   const list = await row(req);
+  assertMerchantTemplate(list);
   await lists(req.scope).softDeleteSavedLists(list.id);
   return res.json({ id: list.id, deleted: true });
 });
 export const adminItemsPost = adminBoundary(async (req, res) => {
   const list = await row(req);
+  assertMerchantTemplate(list);
   const input = parse(itemSchema, req.body);
   if (list.items.some((i) => i.variant_id === input.variant_id))
     throw new ListsError(
@@ -426,6 +434,7 @@ export const adminItemsPost = adminBoundary(async (req, res) => {
 });
 export const adminItemPost = adminBoundary(async (req, res) => {
   const list = await row(req);
+  assertMerchantTemplate(list);
   const input = parse(
     z.object({ quantity: z.number().int().min(1).max(10000) }).strict(),
     req.body,
@@ -441,6 +450,7 @@ export const adminItemPost = adminBoundary(async (req, res) => {
 });
 export const adminItemDelete = adminBoundary(async (req, res) => {
   const list = await row(req);
+  assertMerchantTemplate(list);
   const item = list.items.find((i) => i.id === identifier(req.params.item_id));
   if (!item) throw new ListsError("not_found", "List item not found");
   await lists(req.scope).softDeleteSavedListItems(item.id);

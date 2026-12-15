@@ -1,1 +1,1 @@
-export { default } from "../../../lists/[id]/page";
+export { default, loader, handle } from "../../../lists/[id]/page";

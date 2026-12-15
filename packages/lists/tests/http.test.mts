@@ -12,6 +12,11 @@ import { GET as detailGet } from "../src/api/store/lists/[id]/route";
 import { POST as copyPost } from "../src/api/store/lists/[id]/copy/route";
 import { GET as companyGet } from "../src/api/store/b2b/companies/[company_id]/lists/route";
 import { GET as templatesGet } from "../src/api/store/list-templates/route";
+import { POST as storeListPost } from "../src/api/store/b2b/companies/[company_id]/lists/[id]/route";
+import { POST as adminCreate } from "../src/api/admin/lists/route";
+import { POST as adminListPost, DELETE as adminListDelete } from "../src/api/admin/lists/[id]/route";
+import { POST as adminItemsPost } from "../src/api/admin/lists/[id]/items/route";
+import { POST as adminItemPost, DELETE as adminItemDelete } from "../src/api/admin/lists/[id]/items/[item_id]/route";
 import { GET as adminGet } from "../src/api/admin/lists/route";
 import { GET as adminDetailGet } from "../src/api/admin/lists/[id]/route";
 import { POST as settingsPost } from "../src/api/admin/lists/settings/route";
@@ -123,6 +128,13 @@ function fixture() {
       rows.push(row);
       return row;
     },
+    updateSavedLists: async (input: Record<string, unknown>) => {
+      writes++; const target = rows.find(row => row.id === input.id)!; Object.assign(target, input); return target;
+    },
+    softDeleteSavedLists: async (_id: string) => { writes++; },
+    createSavedListItems: async (input: Record<string, unknown>) => { writes++; return { id: "new_item", ...input }; },
+    updateSavedListItems: async (input: Record<string, unknown>) => { writes++; return input; },
+    softDeleteSavedListItems: async (_id: string) => { writes++; },
     copySavedList: async(input:Record<string,unknown>,items:unknown[])=>{
       writes++;const row={id:"new_"+writes,...structuredClone(input),items:structuredClone(items)};rows.push(row);return row;
     },
@@ -386,4 +398,72 @@ test("missing native variants expose an unknown product count rather than a fals
   assert.equal(response.lists[1].product_count, 0);
   assert.equal(f.variantQueries.length, 0);
   assert.deepEqual(f.summaryQueries, [["missing", "empty"]]);
+});
+
+
+test("merchant Admin cannot create or mutate company-owned wishlists", async () => {
+  const operations = [
+    [adminCreate, { title: "Merchant overwrite", scope: "company", company_id: "co1" }],
+    [adminListPost, { title: "Merchant overwrite" }],
+    [adminListDelete, {}],
+    [adminItemsPost, { variant_id: "v2", quantity: 1 }],
+    [adminItemPost, { quantity: 9 }],
+    [adminItemDelete, {}],
+  ] as const;
+  for (const [handler, input] of operations) {
+    const f = fixture();
+    f.req.auth_context = { actor_type: "user", actor_id: "user1" };
+    f.req.params = { id: "lc1", item_id: "company_item" };
+    f.req.body = input;
+    f.rows.find(row => row.id === "lc1")!.items = [{ id: "company_item", variant_id: "v1", quantity: 2 }];
+    await assert.rejects(() => f.invoke(handler), (error: any) => error.type === "not_allowed");
+    assert.equal(f.writes(), 0, "Refused company writes have no persistent effects");
+  }
+});
+
+test("merchant Admin retains template CRUD and item writes", async () => {
+  for (const [handler, input] of [
+    [adminCreate, { title: "Starter pack", scope: "template" }],
+    [adminListPost, { title: "Updated selection", published: false }],
+    [adminListDelete, {}],
+    [adminItemsPost, { variant_id: "v2", quantity: 1 }],
+    [adminItemPost, { quantity: 4 }],
+    [adminItemDelete, {}],
+  ] as const) {
+    const f = fixture();
+    f.req.auth_context = { actor_type: "user", actor_id: "user1" };
+    f.req.params = { id: "lt1", item_id: "it" };
+    f.req.body = input;
+    await f.invoke(handler);
+    assert.equal(f.writes(), 1);
+  }
+});
+
+test("authorized company customers retain Store wishlist edits", async () => {
+  const f = fixture();
+  f.req.query = { context: "company", company_id: "co1" };
+  f.req.params = { id: "lc1", company_id: "co1" };
+  f.req.body = { title: "Buyer selection" };
+  const result = await f.invoke(storeListPost);
+  assert.equal((result.body as any).list.title, "Buyer selection");
+  assert.equal(f.writes(), 1);
+});
+
+
+test("merchant Admin cannot mutate personal customer lists either", async () => {
+  for (const [handler, input] of [
+    [adminCreate, { title: "Overwrite", scope: "personal", customer_id: "cus1" }],
+    [adminListPost, { title: "Overwrite" }],
+    [adminListDelete, {}],
+    [adminItemsPost, { variant_id: "v2", quantity: 1 }],
+    [adminItemPost, { quantity: 9 }],
+    [adminItemDelete, {}],
+  ] as const) {
+    const f = fixture();
+    f.req.auth_context = { actor_type: "user", actor_id: "user1" };
+    f.req.params = { id: "l1", item_id: "i1" };
+    f.req.body = input;
+    await assert.rejects(() => f.invoke(handler), (error: any) => error.type === "not_allowed");
+    assert.equal(f.writes(), 0);
+  }
 });

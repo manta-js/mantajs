@@ -2,6 +2,7 @@ import { getI18n, useTranslation } from "react-i18next";
 import type { i18n } from "i18next";
 
 const fr: Record<string, string> = {
+  "Selected variants": "Variantes sélectionnées",
   "Create product list": "Créer une liste de produits",
   "Lists do not fix prices or reserve stock. Publishing makes a product list available to business customers.": "Les listes ne figent pas les prix et ne réservent pas de stock. La publication rend la liste de produits accessible aux clients professionnels.",
   "Product lists": "Listes de produits", "References": "Références", "Total quantity": "Quantité totale",
