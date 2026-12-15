@@ -60,7 +60,12 @@ export const fr: Record<string, string> = {
   "Loading settings…": "Chargement des réglages…",
   "Enter a positive amount.": "Saisissez un montant positif.",
   "Enter a reason.": "Saisissez un motif.",
-  "Disabling preserves balances and movement history. Credit already selected on a cart continues through settlement; buyers can remove it. Canceling an order in full restores the company credit used to pay it.": "La désactivation conserve les soldes et l’historique des mouvements. Le crédit déjà sélectionné dans un panier reste utilisable pour son règlement ; les acheteurs peuvent le retirer. L’annulation complète d’une commande restitue le crédit entreprise utilisé pour la régler."
+  "Disabling preserves balances and movement history. Credit already selected on a cart continues through settlement; buyers can remove it. Canceling an order in full restores the company credit used to pay it.": "La désactivation conserve les soldes et l’historique des mouvements. Le crédit déjà sélectionné dans un panier reste utilisable pour son règlement ; les acheteurs peuvent le retirer. L’annulation complète d’une commande restitue le crédit entreprise utilisé pour la régler.",
+  "The account changed. Reload the account, review the updated balance, then confirm this movement again.": "Le compte a changé. Rechargez le compte, vérifiez le nouveau solde, puis confirmez à nouveau ce mouvement.",
+  "The result could not be confirmed. Retry this same movement to check its outcome before starting another.": "Le résultat n’a pas pu être confirmé. Réessayez ce même mouvement pour vérifier son résultat avant d’en commencer un autre.",
+  "The account could not be reloaded. Your values are kept. Retry reloading before confirming.": "Le compte n’a pas pu être rechargé. Vos valeurs sont conservées. Réessayez le rechargement avant de confirmer.",
+  "Your identity and the date are recorded. If the account changes, reload it here before confirming again.": "Votre identité et la date sont enregistrées. Si le compte change, rechargez-le ici avant de confirmer à nouveau.",
+  "Retry movement": "Réessayer le mouvement"
 };
 export const en = Object.fromEntries(Object.keys(fr).map(key => [key, key]));
 export function creditMessage(text: string, language = "en") { return language.startsWith("fr") ? fr[text] ?? text : text; }

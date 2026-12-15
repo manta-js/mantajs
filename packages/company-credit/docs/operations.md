@@ -47,3 +47,11 @@ checkout generations. These four checks are not expressed by the DML snapshot:
 a direct database-to-model schema diff can propose dropping them. Do not apply
 that diff or a generated CREATE baseline blindly. Preserve these checks, the
 migration journal and financial rows when rehearsing an upgrade.
+
+## Recovering an Admin movement after a changed balance
+
+When confirmation is refused because the account changed, the movement drawer keeps its direction, amount and reason. Choose **Reload account** in the drawer to retrieve the current account and its ledger, review the new balance, then confirm voluntarily. Reloading never records a movement. If reloading fails, the values remain and confirmation stays blocked until a successful reload.
+
+If the response to a confirmation is lost or cannot be verified, the drawer freezes the submitted values and offers **Retry movement**. This replays the same request identity and values, including the original expected balance; it does not silently create a new adjustment. A fresh request identity is allocated after an explicit refused conflict has been reloaded successfully. Native optimistic balance checks and ledger receipts remain authoritative.
+
+En cas de solde modifié, le drawer conserve le type, le montant et le motif. **Recharger le compte** relit le compte et son historique sans enregistrer de mouvement ; la confirmation suivante reste volontaire. Si le résultat d’une confirmation est incertain, les champs sont figés et **Réessayer le mouvement** reprend la même requête et la même clé, sans créer silencieusement une nouvelle opération.

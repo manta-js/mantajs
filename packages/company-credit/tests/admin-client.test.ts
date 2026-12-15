@@ -84,3 +84,11 @@ for (const [body, message] of [
     await assert.rejects(creditApi("/admin/company-credit/settings"), { message });
   });
 }
+
+for (const status of [409, 503]) {
+  test(`fallback preserves HTTP ${status} so recovery never confuses refusal with uncertain outcome`, async t => {
+    adminWindow(t);
+    t.mock.method(globalThis, "fetch", async () => Response.json({ message: "Native response" }, { status }));
+    await assert.rejects(creditApi("/admin/company-credits/account/transactions", "POST", { amount: 1 }), { message: "Native response", status });
+  });
+}
