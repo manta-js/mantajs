@@ -37,7 +37,7 @@ test("native Medusa dispatch registers optional bridges before list, detail and 
   const root = await mkdtemp(path.join(tmpdir(), "manta-bridge-routing-"));
   const symbol = `mantaBridgeTest${Date.now()}`;
   globalThis[symbol] = { routes: configs };
-  await writeFile(path.join(root, "middlewares.js"), `module.exports = globalThis[${JSON.stringify(symbol)}]`);
+  await writeFile(path.join(root, "middlewares.js"), `exports.default = globalThis[${JSON.stringify(symbol)}]`);
   configManager.loadConfig({ baseDir: root, projectConfig: { projectConfig: { http: { jwtSecret: "fixture-only-test-secret", cookieSecret: "fixture-only-test-secret" } } } });
   const app = express();
   let core = true;
