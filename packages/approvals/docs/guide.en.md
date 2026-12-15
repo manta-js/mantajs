@@ -4,7 +4,7 @@ Company Buyer roles come from Core. An active Buyer without an explicit historic
 
 The amount is the final native Cart total plus its credit-line total: after discounts, tax and shipping, before credit financing. Review delivery and taxes before requesting approval. The backend reloads the authorized shared Company Cart and current Buyer; browser totals, roles and requester IDs cannot authorize a purchase.
 
-An Member submits a frozen commercial snapshot. A different active Company Admin can approve or reject it. Pending and approved requests freeze ordinary Cart edits; invalidate first to change the purchase, then request again. Repeating submission of the active candidate returns the same request. Rejected or invalidated candidates can start a new audited request. Approval applies once to the exact candidate and its policy/month. Changed pricing, currency, policy or authority requires review again.
+A Member submits a frozen commercial snapshot. A different active Company Admin can approve or reject it. Pending and approved requests freeze ordinary Cart edits; invalidate first to change the purchase, then request again. Repeating submission of the active candidate returns the same request. Rejected or invalidated candidates can start a new audited request. Approval applies once to the exact candidate and its policy/month. Changed pricing, currency, policy or authority requires review again.
 
 Monthly reservations serialize competing checkouts. A reservation is retained across payment action, timeout or unknown outcome; a GET never reserves or releases it. A hold belongs to its original month, including when a payment resumes next month. Only verified checkout rollback/cancellation can release the matching reservation generation. A policy reduction preserves existing consumption and holds; it can block further authorization. Final order consumption and compensation are idempotent.
 
@@ -30,7 +30,7 @@ The unpublished legacy monetary migration restores a raw value only if it agrees
 
 ## Accepted offer, then actual Draft placement
 
-An Member may accept a published offer as a commercial Company fact without starting payment, reserving quota or creating an Order. The acceptance keeps its first signatory as history. The authenticated Buyer who later places the actual native Draft is checked independently; that Buyer spends their own Company/currency monthly budget shared with Cart purchases.
+A Member may accept a published offer as a commercial Company fact without starting payment, reserving quota or creating an Order. The acceptance keeps its first signatory as history. The authenticated Buyer who later places the actual native Draft is checked independently; that Buyer spends their own Company/currency monthly budget shared with Cart purchases.
 
 Draft requests bind the actual resource ID, proposition, current accepted revision and immutable acceptance ID. No Cart is invented. Changing any of these facts requires review; ordinary commercial changes are blocked while a request is pending or approved. A distinct Company Admin decides over-limit requests. One reservation covers the full final Draft amount before financing and before the first payment session, across every installment.
 
