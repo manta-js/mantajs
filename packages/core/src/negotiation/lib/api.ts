@@ -1,4 +1,4 @@
-import { deliveryDeferred, assertCheckoutDelivery } from "./deferred-delivery";
+import { deliveryDeferred, assertCheckoutDelivery, merchandiseSignature } from "./deferred-delivery";
 import { nativeNegotiatedDraft } from "./draft-purchase";
 import { installDraftPaymentGuard, withDraftPlacementInvocation } from "./draft-payment-guard";
 import { advanceDraftAttempt, liveDraftAttempt, prepareNegotiatedDraftPlacement, storedDraftAttempt, verifyDraftAttempt } from "./draft-placement";
@@ -305,7 +305,7 @@ async function publishOffer(req: MedusaRequest, res: MedusaResponse) {
       !native.shipping_methods.length
     )
       conflict("Select delivery before publishing");
-    const snapshot = { ...publicSnapshot(native), ...(p.origin === "merchant" && native.items.some((item: any) => item.requires_shipping !== false) && !native.shipping_methods?.length ? { delivery_deferred: { version: 1 } } : {}) };
+    const snapshot = { ...publicSnapshot(native), ...(p.origin === "merchant" && native.items.some((item: any) => item.requires_shipping !== false) && !native.shipping_methods?.length ? { delivery_deferred: { version: 1, merchandise_hash: merchandiseSignature(await nativeNegotiatedDraft(req.scope, p.draft_order_id)) } } : {}) };
     const { proposition: updated } = await service(
       req.scope,
     ).applyCommercialFact({

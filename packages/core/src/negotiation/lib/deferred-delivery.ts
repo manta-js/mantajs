@@ -8,10 +8,10 @@ export const deliveryDeferred = (p: any) => p.origin === "merchant" && p.publish
 export function merchandiseSignature(native: any) {
   const snapshot = JSON.parse(JSON.stringify(publicSnapshot(native)));
   return draftSnapshotHash({ id: snapshot.id, customer_id: snapshot.customer_id, email: snapshot.email, region_id: snapshot.region_id, sales_channel_id: snapshot.sales_channel_id, currency_code: snapshot.currency_code, billing_address: snapshot.billing_address, promotions: snapshot.promotions,
-    items: snapshot.items.map((item: any) => ({ id: item.id, variant_id: item.variant_id, title: item.title, quantity: item.quantity, unit_price: item.unit_price, is_tax_inclusive: item.is_tax_inclusive, adjustments: item.adjustments })) });
+    items: negotiatedDraftSnapshot(native, "merchandise", "merchandise", 1).items.map((item: any) => { const { total: _total, tax_lines: _tax, ...commercial } = item; return commercial; }) });
 }
 export function assertDeferredMerchandise(p: any, native: any) {
-  if (!deliveryDeferred(p) || merchandiseSignature(native) !== merchandiseSignature(p.published_snapshot))
+  if (!deliveryDeferred(p) || merchandiseSignature(native) !== p.published_snapshot.delivery_deferred.merchandise_hash)
     throw new MedusaError(MedusaError.Types.CONFLICT, "The published merchandise changed; request a new offer revision");
 }
 export function assertCheckoutDelivery(p: any, native: any, customerId?: string, { requireReady = true }: { requireReady?: boolean } = {}) {

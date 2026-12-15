@@ -5,6 +5,7 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import { publicSnapshot } from "../src/negotiation/lib/policy.ts";
+import { merchandiseSignature } from "../src/negotiation/lib/deferred-delivery.ts";
 import { fakePg } from "./negotiation/fake-pg.ts";
 const file = new URL("../src/negotiation/lib/checkout-delivery.ts", import.meta.url);
 const source = await readFile(file, "utf8");
@@ -12,7 +13,7 @@ const require = createRequire(file);
 function fixture() {
   const calls: any[] = [];
   const native: any = { id: "draft", version: 3, customer_id: "contact", email: "contact@example.test", is_draft_order: true, total: 100, currency_code: "eur", region_id: "region", sales_channel_id: "channel", items: [{ id: "item", title: "Custom physical product", quantity: 1, unit_price: 100, requires_shipping: true }], shipping_methods: [], payment_collections: [], metadata: {} };
-  const p: any = { id: "proposal", draft_order_id: native.id, company_id: "company", origin: "merchant", revision: 1, stage: "negotiation", status: "published", history: [], published_snapshot: { ...publicSnapshot(native), delivery_deferred: { version: 1 } } };
+  const p: any = { id: "proposal", draft_order_id: native.id, company_id: "company", origin: "merchant", revision: 1, stage: "negotiation", status: "published", history: [], published_snapshot: { ...publicSnapshot(native), delivery_deferred: { version: 1, merchandise_hash: merchandiseSignature(native) } } };
   const address = { id: "address", company_id: "company", kind: "billing", address_1: "1 Factory", city: "Paris", country_code: "fr", phone: "123" };
   const options = ["a", "b"].map(id => ({ id: `option_${id}`, name: `Shipping ${id}`, shipping_profile_id: `profile_${id}`, price_type: "flat", provider: { is_enabled: true } }));
   const modules: any = {
