@@ -159,9 +159,10 @@ export function assertReplayStable(first,replay,report=value=>console.log(JSON.s
  report({stage:'setup replay comparison',fullStateEqual:false,regionEqual:before?.region===after?.region,productIdsEqual:same(before?.products,after?.products),productIdsNamesEqual:same(first?.products,replay?.products),accessKindEqual:before?.accessKind===after?.accessKind,accessURLOriginPathEqual:Boolean(left&&right&&left.origin===right.origin&&left.pathname===right.pathname),accessURLTokenEquality:Boolean(left&&right&&same(left.searchParams.getAll('token'),right.searchParams.getAll('token'))),accessURLExactEquality:before?.accessUrl===after?.accessUrl});
  check(false,'Setup replay changed semantic access, product IDs or names','SETUP_REPLAY_MISMATCH');
 }
-const DIAGNOSTIC_STAGES=new Set(['candidate-archive','installed-vendor-graph','installed-external-graph','setup-replay']);
-const DIAGNOSTIC_CHECKS=new Set(['EXTERNAL_REGISTRY_URL','BUNDLE_OWNER','BUNDLE_PACKAGE_PATH','BUNDLE_VERSION','BUNDLE_MANIFEST','BUNDLE_FILE_INTEGRITY','BUNDLE_PARENT_INTEGRITY','BUNDLE_PARENT_DOWNLOAD','BUNDLE_DECLARATION','SETUP_REPLAY_MISMATCH']);
-export function failureDiagnostic(error){return `stage=${DIAGNOSTIC_STAGES.has(error?.qaStage)?error.qaStage:'consumer'} check=${DIAGNOSTIC_CHECKS.has(error?.qaCheck)?error.qaCheck:'UNCLASSIFIED'}`;}
+const DIAGNOSTIC_STAGES=new Set(['candidate-archive','installed-vendor-graph','installed-external-graph','setup-replay','cleanup']);
+const DIAGNOSTIC_CHECKS=new Set(['EXTERNAL_REGISTRY_URL','BUNDLE_OWNER','BUNDLE_PACKAGE_PATH','BUNDLE_VERSION','BUNDLE_MANIFEST','BUNDLE_FILE_INTEGRITY','BUNDLE_PARENT_INTEGRITY','BUNDLE_PARENT_DOWNLOAD','BUNDLE_DECLARATION','SETUP_REPLAY_MISMATCH','CLEANUP_REMOVE_FAILED','CLEANUP_ROOT_REMAINS','OWNED_GROUP_REMAINS','OWNED_GROUP_INSPECTION','OWNED_GROUP_STOP']);
+const CLEANUP_FS_CODES=new Set(['ENOTEMPTY','EPERM','EBUSY','EACCES','EMFILE','ENFILE','ENOENT','EIO','EROFS']);
+export function failureDiagnostic(error){return `stage=${DIAGNOSTIC_STAGES.has(error?.qaStage)?error.qaStage:'consumer'} check=${DIAGNOSTIC_CHECKS.has(error?.qaCheck)?error.qaCheck:'UNCLASSIFIED'}${error?.qaStage==='cleanup'?` fsCode=${CLEANUP_FS_CODES.has(error?.qaFsCode)?error.qaFsCode:'UNKNOWN'}`:''}`;}
 async function validation(stage,fn){console.log(`Starting validation ${stage}`);try{const result=await fn();console.log(`Passed validation ${stage}`);return result;}catch(error){error.qaStage=stage;throw error;}}
 async function boundedResponse(response,limit){
  check(response.ok,'GitHub asset request failed');const chunks=[];let size=0;
@@ -197,20 +198,70 @@ export function cleanEnvironment(env,root,cache){return {
  PATH:env.PATH,HOME:root,TMPDIR:root,CI:'true',NODE_ENV:'development',NEXT_TELEMETRY_DISABLED:'1',MEDUSA_DISABLE_TELEMETRY:'true',
  npm_config_registry:REGISTRY,npm_config_cache:cache,npm_config_userconfig:path.join(root,'public.npmrc'),npm_config_globalconfig:path.join(root,'global.npmrc'),npm_config_strict_peer_deps:'true',npm_config_offline:'false',npm_config_audit:'false',npm_config_fund:'false',npm_config_ignore_scripts:'false',
  };}
-async function command(stage,executable,args,{cwd,env,inspect,expected,timeout=1800000}){
+const pause=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
+async function liveOwnedGroup(group){
+ // Query only this session's process metadata, never host command lines/env.
+ return new Promise((resolve,reject)=>{
+  const query=spawn('/bin/ps',['-s',String(group),'-o','pid=,pgid=,sid=,stat='],{env:{PATH:'/usr/bin:/bin',LC_ALL:'C'},stdio:['ignore','pipe','pipe']});let output='',stderr=false,failed=false;
+  const fail=()=>{failed=true;query.kill('SIGKILL');};
+  query.stdout.on('data',chunk=>{output+=chunk;if(output.length>65536)fail();});query.stderr.on('data',()=>{stderr=true;});
+  const timer=setTimeout(fail,1000);query.once('error',()=>{failed=true;});
+  query.once('close',code=>{
+   clearTimeout(timer);
+   try{
+    check(!failed&&!stderr&&(code===0||(code===1&&!output.trim())),'Owned group cannot be inspected','OWNED_GROUP_INSPECTION');
+    const rows=output.trim()?output.trim().split('\n').map(line=>line.trim().split(/\s+/)):[];
+    check(rows.every(row=>row.length===4&&row.slice(0,3).every(value=>/^\d+$/.test(value))),'Invalid owned group metadata','OWNED_GROUP_INSPECTION');
+    resolve(rows.some(([,pgrp,session,state])=>Number(pgrp)===group&&Number(session)===group&&!['Z','X'].includes(state[0])));
+   }catch(error){reject(error);}
+  });
+ });
+}
+async function drainOwnedGroup(group,kill){
+ if(!group)return;
+ kill('SIGTERM');let deadline=Date.now()+1000;
+ while(await liveOwnedGroup(group)){if(Date.now()>=deadline)break;await pause(25);}
+ if(await liveOwnedGroup(group)){
+  kill('SIGKILL');deadline=Date.now()+1000;
+  while(await liveOwnedGroup(group)){if(Date.now()>=deadline)break;await pause(25);}
+ }
+ check(!await liveOwnedGroup(group),'Owned command group remains active','OWNED_GROUP_REMAINS');
+}
+export async function command(stage,executable,args,{cwd,env,inspect,expected,timeout=1800000}){
  console.log(`Starting ${stage}`);
  await new Promise((resolve,reject)=>{
-  const child=spawn(executable,args,{cwd,env,detached:true,shell:false,stdio:['ignore','pipe','pipe']});let output='',overflow=false,timedOut=false,escalation;
-  const kill=signal=>{if(child.pid)try{process.kill(-child.pid,signal);}catch{}};
-  const stop=()=>{kill('SIGTERM');escalation=setTimeout(()=>kill('SIGKILL'),1500);};
+  const child=spawn(executable,args,{cwd,env,detached:true,shell:false,stdio:['ignore','pipe','pipe']});let output='',overflow=false,timedOut=false,escalation,stopping=false,groupError;
+  // detached:true creates exactly this new Linux process group and session.
+  // Never signal the Factory job, host group or any unrelated process group.
+  const kill=signal=>{if(child.pid)try{process.kill(-child.pid,signal);}catch(error){if(error.code!=='ESRCH')groupError=error;}};
+  const stop=()=>{if(stopping)return;stopping=true;kill('SIGTERM');escalation=setTimeout(()=>kill('SIGKILL'),1500);};
   const signal=()=>{timedOut=true;stop();};process.once('SIGINT',signal);process.once('SIGTERM',signal);
   child.stdout.on('data',chunk=>{if(inspect||expected!==undefined){output+=chunk;if(output.length>4*1024**2){overflow=true;stop();}}});child.stderr.resume();
   const timer=setTimeout(signal,timeout);let error;
-  child.once('error',value=>{error=value;});child.once('close',code=>{
-   clearTimeout(timer);clearTimeout(escalation);process.off('SIGINT',signal);process.off('SIGTERM',signal);
-   try{check(!error&&!overflow&&!timedOut&&code===0,`${stage} failed`);if(expected!==undefined)check(output.trim()===expected,'Unexpected command version');if(inspect)inspect(output);resolve();}catch(value){kill('SIGKILL');reject(value);}
+  child.once('error',value=>{error=value;});child.once('exit',stop);
+  child.once('close',async code=>{
+   clearTimeout(timer);process.off('SIGINT',signal);process.off('SIGTERM',signal);
+   let primary;
+   try{check(!error&&!overflow&&!timedOut&&code===0,`${stage} failed`);if(expected!==undefined)check(output.trim()===expected,'Unexpected command version');if(inspect)inspect(output);}catch(value){primary=value;}
+   try{await drainOwnedGroup(child.pid,kill);check(!groupError,'Owned group stop failed','OWNED_GROUP_STOP');}
+   catch(value){value.qaStage='cleanup';if(primary)console.error(`Secondary owned-group failure: ${failureDiagnostic(value)}`);else primary=value;}
+   finally{clearTimeout(escalation);}
+   if(primary)reject(primary);else resolve();
   });
  });console.log(`Passed ${stage}`);
+}
+export async function withConsumerCleanup(root,work,{remove=rm,probe=lstat,report=value=>console.log(value),reportError=value=>console.error(value)}={}){
+ let result,primary,failed=false,cleanup;
+ try{result=await work();}catch(error){primary=error;failed=true;}
+ try{
+  await remove(root,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+  let absent=false;try{await probe(root);}catch(error){if(error.code==='ENOENT')absent=true;else throw error;}
+  check(absent,'Consumer root remains after cleanup','CLEANUP_ROOT_REMAINS');
+ }catch(error){cleanup=new Error('Consumer cleanup failed');cleanup.qaStage='cleanup';cleanup.qaCheck=error.qaCheck==='CLEANUP_ROOT_REMAINS'?'CLEANUP_ROOT_REMAINS':'CLEANUP_REMOVE_FAILED';cleanup.qaFsCode=CLEANUP_FS_CODES.has(error.code)?error.code:'UNKNOWN';}
+ if(failed){if(cleanup)reportError(`Secondary cleanup failure: ${failureDiagnostic(cleanup)}`);throw primary;}
+ if(cleanup)throw cleanup;
+ report('Removed isolated candidate files, credentials and both npm caches');
+ report(JSON.stringify(result));return result;
 }
 // Resolve npm's installed public executable. Guards are exercised independently.
 export async function installedBin(tool){
@@ -231,7 +282,7 @@ export async function main(env=process.env){
  const redis=new URL(env.REDIS_URL);check(redis.protocol==='redis:'&&redis.hostname==='127.0.0.1'&&!redis.username&&!redis.password&&/^\d+$/.test(redis.port),'Redis must be disposable local service');
  const file=path.join(env.RUNNER_TEMP,`create-manta-app-${config.version}.tgz`),expected=await validation('candidate-archive',async()=>inspectCandidate(await verifyLocalArtifact(file,dispatch),config.version));
  const root=await mkdtemp(path.join(env.RUNNER_TEMP,'manta-artifact-consumer-'));await chmod(root,0o700);
- try{
+ return withConsumerCleanup(root,async()=>{
   const tool=path.join(root,'creator'),project=path.join(root,'commerce'),creatorCache=path.join(root,'creator-cache'),appCache=path.join(root,'application-cache');
   await mkdir(tool);await writeFile(path.join(tool,'package.json'),'{"private":true}');
   await writeFile(path.join(root,'public.npmrc'),`registry=${REGISTRY}\n@mantajs:registry=${REGISTRY}\n`,{mode:0o600});await writeFile(path.join(root,'global.npmrc'),'');
@@ -270,8 +321,8 @@ export async function main(env=process.env){
     assertReplayStable(first,await state());
    });
   }finally{await client.end();}
-  console.log(JSON.stringify({result:'PASS',scope:'prepublication TAR candidate; external dependencies cold official npm; not proof of registry publication',version:config.version,assetId:dispatch.assetId,sha256:dispatch.sha256,starter:config.starter,mode:config.mode,packages:9}));
- }finally{await rm(root,{recursive:true,force:true});console.log('Removed isolated candidate files, credentials and both npm caches');}
+  return {result:'PASS',scope:'prepublication TAR candidate; external dependencies cold official npm; not proof of registry publication',version:config.version,assetId:dispatch.assetId,sha256:dispatch.sha256,starter:config.starter,mode:config.mode,packages:9};
+ });
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{if(process.argv[2]==='--validate-inputs'){dispatchInputs(process.env);console.log('Candidate inputs accepted');}else if(process.argv[2]==='--download')await download();else await main();}

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
-import {dispatchInputs,artifactArguments,assertEmptyCache,verifyLocalArtifact,assertVendorGraph,tarEntries,cleanEnvironment,installedBin,verifyExternalGraph,archiveInventory,failureDiagnostic,officialRegistryArchive,assertReplayStable} from './qa-cli-artifact-consumer.mjs';
+import {dispatchInputs,artifactArguments,assertEmptyCache,verifyLocalArtifact,assertVendorGraph,tarEntries,cleanEnvironment,installedBin,verifyExternalGraph,archiveInventory,failureDiagnostic,officialRegistryArchive,assertReplayStable,withConsumerCleanup,command} from './qa-cli-artifact-consumer.mjs';
 const version='1.1.0-alpha.3',sha='a'.repeat(64);
 test('dispatch accepts only exact prereleases, numeric asset ID and SHA256',()=>{
  assert.equal(dispatchInputs({CLI_VERSION:version,CLI_ASSET_ID:'123',CLI_SHA256:sha}).version,version);
@@ -190,4 +190,32 @@ test('malformed access URLs still fail replay with a closed diagnostic and no ra
  const after=structuredClone(before);after.setup.accessUrl='PRIVATE_INVALID_URL';const reports=[];
  assert.throws(()=>assertReplayStable(before,after,value=>reports.push(value)),error=>error.qaCheck==='SETUP_REPLAY_MISMATCH');
  assert.equal(reports[0].accessURLOriginPathEqual,false);assert.equal(reports[0].accessURLTokenEquality,false);assert.doesNotMatch(JSON.stringify(reports),/PRIVATE/);
+});
+
+test('cleanup uses bounded native retries, verifies absence and reports PASS only after deletion',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'consumer-cleanup-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ await writeFile(path.join(root,'private'),'PRIVATE_CREDENTIAL');const events=[];
+ const result=await withConsumerCleanup(root,async()=>({result:'PASS'}),{remove:async(directory,options)=>{events.push('remove');assert.equal(events.some(value=>value.includes('PASS')),false);assert.equal(options.maxRetries,5);assert.equal(options.retryDelay,200);await rm(directory,options);},probe:async directory=>{events.push('probe');return readFile(directory);},report:value=>events.push(value)});
+ assert.equal(result.result,'PASS');assert.equal(events[0],'remove');assert.equal(events[1],'probe');assert.equal(events.filter(value=>value.includes('PASS')).length,1);await assert.rejects(readFile(path.join(root,'private')));assert.doesNotMatch(JSON.stringify(events),/PRIVATE|consumer-cleanup-/);
+});
+test('cleanup failures remain failures, preserve primary error and never expose private paths',async()=>{
+ for(const code of ['ENOTEMPTY','EPERM','EBUSY','PRIVATE_UNLISTED']){
+  const reports=[],fsError=Object.assign(new Error('PRIVATE_CREDENTIAL /private/path'),{code,path:'/private/path'});
+  await assert.rejects(withConsumerCleanup('/owned/private',async()=>({result:'PASS'}),{remove:async()=>{throw fsError;},report:value=>reports.push(value)}),error=>error.qaStage==='cleanup'&&error.qaCheck==='CLEANUP_REMOVE_FAILED'&&!failureDiagnostic(error).includes('PRIVATE'));
+  assert.deepEqual(reports,[]);
+  const primary=Object.assign(new Error('PRIVATE_PRIMARY'),{qaStage:'setup-replay',qaCheck:'SETUP_REPLAY_MISMATCH'}),secondary=[];
+  await assert.rejects(withConsumerCleanup('/owned/private',async()=>{throw primary;},{remove:async()=>{throw fsError;},report:()=>{},reportError:value=>secondary.push(value)}),error=>error===primary);
+  assert.equal(secondary.length,1);assert.doesNotMatch(JSON.stringify(secondary),/PRIVATE|private\/path/);
+ }
+ await assert.rejects(withConsumerCleanup('/owned/private',async()=>({result:'PASS'}),{remove:async()=>{},probe:async()=>({}),report:()=>{}}),error=>error.qaCheck==='CLEANUP_ROOT_REMAINS');
+});
+test('command stops its own background writer after a successful parent exit',async t=>{
+ const root=await mkdtemp(path.join(os.tmpdir(),'consumer-owned-group-'));t.after(()=>rm(root,{recursive:true,force:true}));
+ const file=path.join(root,'writer'),childScript=path.join(root,'child.mjs'),parentScript=path.join(root,'parent.mjs');
+ await writeFile(childScript,`import {writeFileSync} from 'node:fs';process.on('SIGTERM',()=>{});let count=0;setInterval(()=>writeFileSync(${JSON.stringify(file)},String(count++)),10);`);
+ await writeFile(parentScript,`import {spawn} from 'node:child_process';import {existsSync} from 'node:fs';const child=spawn(process.execPath,[${JSON.stringify(childScript)}],{stdio:'ignore'});child.unref();while(!existsSync(${JSON.stringify(file)}))await new Promise(resolve=>setTimeout(resolve,5));`);
+ // The old implementation leaves this writer alive; test cleanup kills only
+ // its recorded group, never another Factory job or shared service.
+ await command('owned writer test',process.execPath,[parentScript],{cwd:root,env:{PATH:process.env.PATH},timeout:5000});
+ const snapshot=await readFile(file,'utf8').catch(()=>null);await new Promise(resolve=>setTimeout(resolve,150));assert.equal(await readFile(file,'utf8').catch(()=>null),snapshot);
 });
