@@ -34,24 +34,12 @@ function store(rows: any[] = []) {
   };
 }
 
-test("Commerce mode defaults to mixed without a stored row", async () => {
-  const { svc } = store();
-  assert.deepEqual(await readCommerceSettings(svc as any), { mode: "mixed" });
-});
-
-test("Commerce mode is one store-wide row, created then updated", async () => {
-  const s = store();
-  assert.deepEqual(await writeCommerceMode(s.svc as any, "b2b_only"), {
-    previous: undefined,
-    settings: { mode: "b2b_only" },
-  });
-  assert.deepEqual(await writeCommerceMode(s.svc as any, "mixed"), {
-    previous: { id: "bcset_1", mode: "b2b_only" },
-    settings: { mode: "mixed" },
-  });
-  assert.deepEqual(s.calls, ["create:b2b_only", "update:mixed"]);
-  assert.equal(s.rows.length, 1);
-  assert.deepEqual(await readCommerceSettings(s.svc as any), { mode: "mixed" });
+test("Commerce mode is required in code and ignores legacy rows", async () => {
+  const legacy = store([{ id: "old", mode: "mixed" }]);
+  await assert.rejects(readCommerceSettings(legacy.svc as any), /commerce.mode/);
+  assert.deepEqual(await readCommerceSettings({ ...legacy.svc, commerce: { mode: "b2b_only" } } as any), { mode: "b2b_only" });
+  await assert.rejects(writeCommerceMode(legacy.svc as any, "mixed"), (error: any) => error.type === "conflict" && error.message === "configuration_managed_in_code");
+  assert.deepEqual(legacy.calls, []);
 });
 
 test("Commerce settings body only accepts a known mode", () => {

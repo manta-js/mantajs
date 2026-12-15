@@ -1,14 +1,14 @@
 # Company purchase approvals
 
-Company Buyer roles come from Core. An active Buyer without an explicit historical role is an Admin. Company Admins have unlimited autonomy. Employees have a monthly limit per Company, Buyer and currency; the default is zero. Zero requires approval even for a free purchase. Limits use UTC calendar months and exact native major currency units, up to 28 integer and 20 fractional digits. No currency conversion is performed.
+Company Buyer roles come from Core. An active Buyer without an explicit historical role is an Admin. Company Admins have unlimited autonomy. Members have a monthly limit per Company, Buyer and currency; the default is zero. Zero requires approval even for a free purchase. Limits use UTC calendar months and exact native major currency units, up to 28 integer and 20 fractional digits. No currency conversion is performed.
 
 The amount is the final native Cart total plus its credit-line total: after discounts, tax and shipping, before credit financing. Review delivery and taxes before requesting approval. The backend reloads the authorized shared Company Cart and current Buyer; browser totals, roles and requester IDs cannot authorize a purchase.
 
-An Employee submits a frozen commercial snapshot. A different active Company Admin can approve or reject it. Pending and approved requests freeze ordinary Cart edits; invalidate first to change the purchase, then request again. Repeating submission of the active candidate returns the same request. Rejected or invalidated candidates can start a new audited request. Approval applies once to the exact candidate and its policy/month. Changed pricing, currency, policy or authority requires review again.
+An Member submits a frozen commercial snapshot. A different active Company Admin can approve or reject it. Pending and approved requests freeze ordinary Cart edits; invalidate first to change the purchase, then request again. Repeating submission of the active candidate returns the same request. Rejected or invalidated candidates can start a new audited request. Approval applies once to the exact candidate and its policy/month. Changed pricing, currency, policy or authority requires review again.
 
 Monthly reservations serialize competing checkouts. A reservation is retained across payment action, timeout or unknown outcome; a GET never reserves or releases it. A hold belongs to its original month, including when a payment resumes next month. Only verified checkout rollback/cancellation can release the matching reservation generation. A policy reduction preserves existing consumption and holds; it can block further authorization. Final order consumption and compensation are idempotent.
 
-Company Carts are shared: their creator is historical information, not a private ownership ACL. Other Employees can see that a Cart is blocked and its request ID/status/requester ID, but cannot read another Employee's snapshot or quota. Company Admins can inspect the complete Company request. Merchant users configure policies and inspect audit under native permissions; they cannot approve purchases in a Company Admin's place.
+Company Carts are shared: their creator is historical information, not a private ownership ACL. Other Members can see that a Cart is blocked and its request ID/status/requester ID, but cannot read another Member's snapshot or quota. Company Admins can inspect the complete Company request. Merchant users configure policies and inspect audit under native permissions; they cannot approve purchases in a Company Admin's place.
 
 ## Notifications and operations
 
@@ -18,7 +18,7 @@ New requests notify distinct active Company Admins. Decisions and invalidations 
 
 `sent` means accepted by the native notification provider, not delivered to an inbox. Retry keeps each native notification/provider idempotency ID; a provider should honor idempotency to avoid duplicate external delivery after a crash. After fixing configuration, a permitted merchant can POST `/admin/approvals/:id/notifications/retry`; it resets the bounded retry counter for pending/failed records, retaining total attempts. It never resets an active claim or a submitted record.
 
-Review requests, notification state and payment reconciliation before intervening. Do not manually release unknown/fundable payment holds. Negotiated native Draft placement uses dedicated callbacks after commercial acceptance; other direct Employee order creation requires its own qualified adapter. A completion-only hook is insufficient to guard arbitrary PSP client-side funding; Core's prepayment authorization guards and the exact installed provider path must also be qualified.
+Review requests, notification state and payment reconciliation before intervening. Do not manually release unknown/fundable payment holds. Negotiated native Draft placement uses dedicated callbacks after commercial acceptance; other direct Member order creation requires its own qualified adapter. A completion-only hook is insufficient to guard arbitrary PSP client-side funding; Core's prepayment authorization guards and the exact installed provider path must also be qualified.
 
 ## Installation and customization
 
@@ -30,7 +30,7 @@ The unpublished legacy monetary migration restores a raw value only if it agrees
 
 ## Accepted offer, then actual Draft placement
 
-An Employee may accept a published offer as a commercial Company fact without starting payment, reserving quota or creating an Order. The acceptance keeps its first signatory as history. The authenticated Buyer who later places the actual native Draft is checked independently; that Buyer spends their own Company/currency monthly budget shared with Cart purchases.
+An Member may accept a published offer as a commercial Company fact without starting payment, reserving quota or creating an Order. The acceptance keeps its first signatory as history. The authenticated Buyer who later places the actual native Draft is checked independently; that Buyer spends their own Company/currency monthly budget shared with Cart purchases.
 
 Draft requests bind the actual resource ID, proposition, current accepted revision and immutable acceptance ID. No Cart is invented. Changing any of these facts requires review; ordinary commercial changes are blocked while a request is pending or approved. A distinct Company Admin decides over-limit requests. One reservation covers the full final Draft amount before financing and before the first payment session, across every installment.
 

@@ -2,7 +2,7 @@
   "name": "@mantajs/approvals",
   "version": "1.1.0-beta.1",
   "license": "MIT",
-  "description": "Company Employee monthly autonomy and approvals, adapted from Medusa B2B starter",
+  "description": "Company Member monthly autonomy and approvals, adapted from Medusa B2B starter",
   "files": [
     ".medusa/server",
     "README.md",

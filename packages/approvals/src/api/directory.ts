@@ -31,5 +31,5 @@ export async function enrichDirectory(container:MedusaContainer,rows:Row[]):Prom
 }
 export async function policyTarget(container:MedusaContainer,company_id:string,buyer_id:string) {
  const buyers=await (container.resolve("b2b_core") as any).listBuyers({id:buyer_id,company_id,active:true},{take:1});
- if(!buyers.length||buyers[0].role!=="employee")throw new MedusaError(MedusaError.Types.FORBIDDEN,"Active Company Employee required");
+ if(!buyers.length||buyers[0].role!=="employee")throw new MedusaError(MedusaError.Types.FORBIDDEN,"Active Company Member required");
 }

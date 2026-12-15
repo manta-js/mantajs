@@ -99,7 +99,7 @@ function fixture(opts: { failBuyer?: boolean; callerManaged?: boolean } = {}) {
     b2bCompanyGroupService: repo("CompanyGroup"),
     b2bCompanyGroupMembershipService: repo("CompanyGroupMembership"),
   };
-  service = new B2BCoreService(container);
+  service = new B2BCoreService(container, { commerce: { mode: "mixed" } });
   const business = () =>
     delivered.filter((e) => e.name.startsWith("b2b.")).map((e) => e);
   return { service, sequence, delivered, business, tables, contexts };

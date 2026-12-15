@@ -11,7 +11,7 @@ export function DirectoryPicker({ kind, companyId, employeesOnly = false, value,
  const [search, setSearch] = useState(""); const [options, setOptions] = useState<Option[]>([]); const [loading, setLoading] = useState(false); const [error, setError] = useState(""); const [revision, setRevision] = useState(0);
  const generation = useRef(0); const cursor = useRef({ offset: 0, count: 0 }); const selectedRef = useRef(selected); selectedRef.current = selected;
  const path = kind === "company" ? "/admin/b2b/companies" : kind === "buyer" && companyId ? `/admin/b2b/companies/${encodeURIComponent(companyId)}/buyers` : kind === "currency" ? "/admin/currencies" : null;
- const title = kind === "company" ? "Company" : kind === "currency" ? "Currency" : employeesOnly ? "Employee" : "Buyer";
+ const title = kind === "company" ? "Company" : kind === "currency" ? "Currency" : employeesOnly ? "Member" : "Buyer";
  async function fetchPage(offset: number, version: number) {
   if (!path) return;
   setLoading(true); setError("");
@@ -25,5 +25,5 @@ export function DirectoryPicker({ kind, companyId, employeesOnly = false, value,
  }
  useEffect(() => { const version = ++generation.current; cursor.current = { offset: 0, count: 0 }; const timer = setTimeout(() => { void fetchPage(0, version); }, 250); return () => { clearTimeout(timer); generation.current++; }; }, [path, search, revision, employeesOnly]);
  const values = selected && !options.some(row => row.value === selected.value) ? [selected, ...options] : options;
- return <div><Combobox aria-label={label(title)} disabled={disabled || !path} value={value} onChange={next => { const option = values.find(row => row.value === next); if (option) onSelected?.(option); onChange(next || ""); }} options={values} searchValue={search} onSearchValueChange={setSearch} placeholder={label(kind === "company" ? "Search companies…" : kind === "currency" ? "Search currencies…" : employeesOnly ? "Search Employees…" : "Search Buyers…")} isFetchingNextPage={loading} fetchNextPage={() => { if (!loading && cursor.current.offset < cursor.current.count) void fetchPage(cursor.current.offset, generation.current); }} /><ErrorState error={error} retry={() => setRevision(previous => previous + 1)} /></div>;
+ return <div><Combobox aria-label={label(title)} disabled={disabled || !path} value={value} onChange={next => { const option = values.find(row => row.value === next); if (option) onSelected?.(option); onChange(next || ""); }} options={values} searchValue={search} onSearchValueChange={setSearch} placeholder={label(kind === "company" ? "Search companies…" : kind === "currency" ? "Search currencies…" : employeesOnly ? "Search Members…" : "Search Buyers…")} isFetchingNextPage={loading} fetchNextPage={() => { if (!loading && cursor.current.offset < cursor.current.count) void fetchPage(cursor.current.offset, generation.current); }} /><ErrorState error={error} retry={() => setRevision(previous => previous + 1)} /></div>;
 }

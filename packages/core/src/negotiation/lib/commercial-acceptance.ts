@@ -24,8 +24,8 @@ export async function projectDraftCommercial(scope: MedusaContainer, p: any, cus
  actions.accept = Boolean(customerId) && (!current || record.accepted_by_customer_id === customerId);
  if (current && customerId) {
   const buyer = await negotiationBuyer(scope, p.company_id, customerId); const providers = draftPlacementExtensions(scope);
-  actions.request_approval = buyer.role === "employee" && providers.length > 0 && placement.state === "none";
-  if ((buyer.role === "admin" || providers.length > 0) && (placement.state === "none" || placement.resume_available)) {
+  actions.request_approval = buyer.role === "employee" && providers.some(provider => provider.placementApproval === true) && placement.state === "none";
+  if ((placement.state === "none" || placement.resume_available)) {
    const input = { schema_version: 1 as const, operation: "draft.complete" as const, resource_reference: { type: "draft_order" as const, id: p.draft_order_id }, cart_id: null, company_id: p.company_id, customer_id: customerId, actor: { type: "customer" as const, id: customerId }, proposition_id: p.id, resource_revision: p.revision, acceptance_id: record.id, idempotency_key: `draft-advisory:${record.id}:${customerId}` };
    try { for (const provider of providers) await provider.validateDraftPlacement(input, { container: scope }); actions.place = true; } catch { actions.place = false; }
   }

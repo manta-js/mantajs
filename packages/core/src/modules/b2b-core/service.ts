@@ -359,6 +359,7 @@ export default class B2BCoreService extends MedusaService({
 
   /** Extensions of this module instance only (no global registry). */
   readonly extensions: B2BExtensionRegistry;
+  readonly commerce: Readonly<{ mode: "b2b_only" | "mixed" }>;
   private salesPortfolioAdapter?: SalesCoreAdapter;
   registerSalesPortfolioAdapter(adapter: SalesCoreAdapter): Promise<void> {
     if (this.salesPortfolioAdapter)
@@ -383,6 +384,9 @@ export default class B2BCoreService extends MedusaService({
     super(...args);
     this.extensions = new B2BExtensionRegistry();
     const options = args[1] as B2BCoreOptions | undefined;
+    if (!options?.commerce || !["b2b_only", "mixed"].includes(options.commerce.mode))
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Core commerce.mode must be b2b_only or mixed");
+    this.commerce = Object.freeze({ mode: options.commerce.mode });
     for (const extension of options?.extensions ?? [])
       this.extensions.register(extension);
   }

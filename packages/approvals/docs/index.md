@@ -2,7 +2,7 @@
 
 [Coordinated Beta features and migration limits](beta-1.md)
 
-Use Approvals when Employees may prepare purchases but need a Company Admin’s decision beyond their monthly allowance. Core supplies the membership roles. Company Admins remain unlimited; an Employee’s default allowance is zero. Cart and accepted-offer Draft purchases consume one shared monthly budget.
+Use Approvals when Members may prepare purchases but need a Company Admin’s decision beyond their monthly allowance. Core supplies the membership roles. Company Admins remain unlimited; an Member’s default allowance is zero. Cart and accepted-offer Draft purchases consume one shared monthly budget.
 
 1. [Install and configure notifications](guide.en.md#installation-and-customization).
 2. Follow the [English purchase journey](guide.en.md) or [guide français](guide.fr.md).

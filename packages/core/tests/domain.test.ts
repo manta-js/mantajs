@@ -109,7 +109,7 @@ function fixture() {
     },
   };
   return {
-    service: new B2BCoreService(container),
+    service: new B2BCoreService(container, { commerce: { mode: "mixed" } }),
     memberships,
     contexts,
     groups,

@@ -4,7 +4,7 @@ import { MathBN, MedusaError, Modules } from "@medusajs/framework/utils";
 import { installCompanyPaymentGuard } from "../../lib/company-payment-guard";
 import { service, query } from "./context";
 import { assertPropositionLease, withPropositionLease } from "./lease";
-import { advanceDraftAttempt, draftPlacementExtensions, draftPlacementInput, liveDraftAttempt, reconcileDraftAttempt, storedDraftAttempt, verifyDraftAttempt } from "./draft-placement";
+import { advanceDraftAttempt, hasRequiredDraftApprovalReceipts, draftPlacementExtensions, draftPlacementInput, liveDraftAttempt, reconcileDraftAttempt, storedDraftAttempt, verifyDraftAttempt } from "./draft-placement";
 
 const invocation = new AsyncLocalStorage<{ attempt_id: string; mode: "payment" | "conversion" | "rollback" }>();
 const marker = Symbol.for("@mantajs/core/negotiated-draft-guard/v1");
@@ -51,7 +51,7 @@ async function checkedInvocation(scope: MedusaContainer, p: any, mode: "payment"
  if (attempt.proposition_id !== p.id || attempt.draft_order_id !== p.draft_order_id || ["canceled", "committed", "reconciliation_required"].includes(attempt.state)) refuse("No current durable Draft placement attempt");
  if (mode === "rollback" && attempt.payment_sessions?.length) refuse("Do not roll back a potentially fundable converted Draft; reconcile the original placement");
  await verifyDraftAttempt(scope, attempt);
- if (attempt.role === "employee" && !Object.keys(attempt.receipts ?? {}).length) refuse("Employee placement needs its original Approval receipt");
+ if (!hasRequiredDraftApprovalReceipts(attempt)) refuse("Draft placement needs its initial approval receipts");
  if (mode !== "rollback") for (const provider of draftPlacementExtensions(scope)) await provider.validateDraftPlacement(draftPlacementInput(attempt), { container: scope });
  return attempt;
 }
@@ -73,7 +73,7 @@ async function checkedSession(scope: MedusaContainer, id: string) {
    const fresh = await storedDraftAttempt(scope, attempt.id);
    return advanceDraftAttempt(scope, fresh, { payment_sessions: fresh.payment_sessions.map((item: any) => item.key === claim.key ? { ...item, session_id: id } : item) });
   });
-  if (attempt.role === "employee" && !Object.keys(attempt.receipts ?? {}).length) refuse("Employee Draft session has no original receipt");
+  if (!hasRequiredDraftApprovalReceipts(attempt)) refuse("Draft session has no initial approval receipt");
   for (const provider of draftPlacementExtensions(scope)) await provider.validateDraftPlacement(draftPlacementInput(attempt), { container: scope });
   return attempt;
  });

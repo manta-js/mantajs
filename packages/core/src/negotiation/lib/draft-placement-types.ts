@@ -8,6 +8,7 @@ export type DraftPlacementInput = Readonly<{
 export type DraftPlacementContext = { readonly container: MedusaContainer };
 export type DraftPlacementExtension = {
  readonly id: string;
+ readonly placementApproval?: true;
  validateDraftPlacement(input: DraftPlacementInput, context: DraftPlacementContext): Promise<void> | void;
  prepareDraftPlacement(input: DraftPlacementInput, context: DraftPlacementContext): Promise<DraftPlacementReceipt | undefined> | DraftPlacementReceipt | undefined;
  completeDraftPlacement(input: { receipt: DraftPlacementReceipt; order_id: string; idempotency_key: string }, context: DraftPlacementContext): Promise<void> | void;

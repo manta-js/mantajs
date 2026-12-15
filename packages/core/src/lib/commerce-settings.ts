@@ -1,6 +1,5 @@
 import { z } from "@medusajs/framework/zod";
 import { MedusaError } from "@medusajs/framework/utils";
-import type B2BCoreService from "../modules/b2b-core/service";
 
 /**
  * Store-wide commerce policy and Admin presentation. "b2b_only" closes native
@@ -18,38 +17,21 @@ export const commerceSettingsBody = z
   .object({ mode: z.enum(commerceModes) })
   .strict();
 
-type CommerceSettingsStore = Pick<
-  B2BCoreService,
-  "listCommerceSettings" | "createCommerceSettings" | "updateCommerceSettings"
->;
+type CommerceSettingsStore = { readonly commerce?: Readonly<{ mode: CommerceMode }> };
 
-async function storedSetting(svc: CommerceSettingsStore) {
-  const [row] = await svc.listCommerceSettings(
-    { scope: COMMERCE_SETTINGS_SCOPE },
-    { take: 1 },
-  );
-  return row as { id: string; mode: CommerceMode } | undefined;
+/** Read only the validated options of this Core instance. Legacy rows remain for export. */
+export async function readCommerceSettings(svc: CommerceSettingsStore): Promise<CommerceSettings> {
+  const mode = svc.commerce?.mode;
+  if (!mode || !commerceModes.includes(mode))
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Core commerce.mode must be b2b_only or mixed");
+  return { mode };
 }
 
-export async function readCommerceSettings(
-  svc: CommerceSettingsStore,
-): Promise<CommerceSettings> {
-  const row = await storedSetting(svc);
-  if (!row) return { mode: DEFAULT_COMMERCE_MODE };
-  if (!commerceModes.includes(row.mode))
-    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid stored commerce mode");
-  return { mode: row.mode };
+export function configurationManagedInCode(): never {
+  throw new MedusaError(MedusaError.Types.CONFLICT, "configuration_managed_in_code", "configuration_managed_in_code");
 }
 
-/** Upsert of the single store row; `previous` feeds the workflow compensation. */
-export async function writeCommerceMode(
-  svc: CommerceSettingsStore,
-  mode: CommerceMode,
-) {
-  const row = await storedSetting(svc);
-  const previous = row ? { id: row.id, mode: row.mode } : undefined;
-  if (previous) await svc.updateCommerceSettings({ id: previous.id, mode });
-  else
-    await svc.createCommerceSettings({ scope: COMMERCE_SETTINGS_SCOPE, mode });
-  return { previous, settings: { mode } satisfies CommerceSettings };
+/** Compatibility entry point: composition can only change by configuring Core. */
+export async function writeCommerceMode(_svc: unknown, _mode: CommerceMode): Promise<never> {
+  return configurationManagedInCode();
 }

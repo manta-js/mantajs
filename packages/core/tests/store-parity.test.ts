@@ -204,7 +204,7 @@ function addressServiceFixture() {
       },
     },
   };
-  return { service: new B2BCoreService(container), sequence, rows };
+  return { service: new B2BCoreService(container, { commerce: { mode: "mixed" } }), sequence, rows };
 }
 test("default shipping replacement clears the old default before creating within one Company-locked transaction", async () => {
   const { service, rows, sequence } = addressServiceFixture();

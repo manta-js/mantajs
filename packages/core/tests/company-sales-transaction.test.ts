@@ -90,7 +90,7 @@ function fixture() {
     b2bCompanyAddressService: persist("b2b_company_address"),
     b2bCompanyGroupService: persist("b2b_company_group"),
     b2bCompanyGroupMembershipService: persist("b2b_company_group_membership"),
-  } as any);
+  } as any, { commerce: { mode: "mixed" } });
   return { service, tables, sequence, delivered, transaction: () => tx };
 }
 

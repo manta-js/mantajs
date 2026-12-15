@@ -12,7 +12,7 @@ test("Buyer context exposes only the commerce mode with native Customer read pol
   assert.deepEqual(route.middlewares.flatMap((middleware: any) => middleware.policies ?? []), [{ resource: "customer", operation: "read" }]);
   for (const mode of ["mixed", "b2b_only"]) {
     let response: unknown;
-    await GET({ scope: { resolve: () => ({ listCommerceSettings: async () => [{ mode, secret: "not-exposed" }] }) } } as any, { json: (body: unknown) => { response = body; } } as any);
+    await GET({ scope: { resolve: () => ({ commerce: { mode }, listCommerceSettings: async () => [{ mode: "invalid", secret: "not-exposed" }] }) } } as any, { json: (body: unknown) => { response = body; } } as any);
     assert.deepEqual(response, { commerce: { mode } });
   }
 });

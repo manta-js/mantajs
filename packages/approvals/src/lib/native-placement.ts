@@ -121,7 +121,7 @@ export const resolveApprovalPlacement: ApprovalPlacementResolver = (input, conte
   return resolver(input, context);
 };
 
-/** Internal read-only Employee policy hook. HTTP commands use the active-Cart
+/** Internal read-only Member policy hook. HTTP commands use the active-Cart
  * resolver above, even when a prior payment receipt still exists. */
 export const resolveApprovalPlacementForRevalidation: ApprovalPlacementResolver = (input, context) => {
   const resolver = context.container.hasRegistration("approvalPlacementResolver")

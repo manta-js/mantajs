@@ -40,7 +40,7 @@ export function createApprovalsExtension(options:{resolvePlacement?:ApprovalPlac
   return {...candidate,...actor,snapshot_hash:approvalSnapshotHash(candidate.snapshot),idempotency_key};
  };
  return {
-  id:"mantajs.approvals",feature:{key:"approvals",label:"Approvals",isEnabled:enabled},
+  id:"mantajs.approvals",placementApproval:true,feature:{key:"approvals",label:"Approvals",isEnabled:enabled},
   authorizeCompanyAction:async(input,context)=>{
    if(await enabled(context) && input.action==="cart.prepare" && input.cart_id)await approvalService(context.container).assertCartMutable(input.cart_id);
   },
@@ -57,21 +57,21 @@ export function createApprovalsExtension(options:{resolvePlacement?:ApprovalPlac
    if(input.actor.type!=="customer")throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Authenticated placement actor required");
    if(!input.company_id || !input.actor.id)throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Authenticated Company placement required");
    const actor=await resolveApprovalActor(context.container,input.company_id,input.actor.id);
-   // Admin rights never depend on an Employee monetary/snapshot adapter.
+   // Admin rights never depend on a Member monetary/snapshot adapter.
    if(actor.role==="admin") {
-    // Taking over a pending Employee cart is an explicit, audited invalidation first.
+    // Taking over a pending Member cart is an explicit, audited invalidation first.
     if(input.cart_id)await approvalService(context.container).assertCartMutable(input.cart_id);
     return;
    }
    const candidate=await placement(input,context,`approvals:${input.idempotency_key}`);
-   if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Employee approval provider is disabled");
+   if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Member approval provider is disabled");
    return await approvalService(context.container).preparePlacement(candidate)??undefined;
   },
   validateDraftPlacement:async(input,context)=>{
    assertDraftInput(input);
    const actor=await resolveApprovalActor(context.container,input.company_id,input.actor.id);
    if(actor.role==="admin"){await approvalService(context.container).assertResourceMutable(input.resource_reference);return;}
-   if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Employee approval provider is disabled");
+   if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Member approval provider is disabled");
    const candidate=await checkedDraftPlacement(input,context,options.resolveDraftPlacement);
    if(!await approvalService(context.container).canPlace(candidate))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Draft monthly autonomy exceeded or exact approval required");
   },
@@ -79,7 +79,7 @@ export function createApprovalsExtension(options:{resolvePlacement?:ApprovalPlac
    assertDraftInput(input);
    const actor=await resolveApprovalActor(context.container,input.company_id,input.actor.id);
    if(actor.role==="admin"){await approvalService(context.container).assertResourceMutable(input.resource_reference);return;}
-   if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Employee approval provider is disabled");
+   if(!(await enabled(context)))throw new MedusaError(MedusaError.Types.NOT_ALLOWED,"Member approval provider is disabled");
    const candidate=await checkedDraftPlacement(input,context,options.resolveDraftPlacement);
    return await approvalService(context.container).preparePlacement(candidate)??undefined;
   },

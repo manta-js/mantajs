@@ -93,7 +93,7 @@ function holdServiceFixture() {
         ),
     },
   };
-  return { service: new B2BCoreService(container), holds, locks };
+  return { service: new B2BCoreService(container, { commerce: { mode: "mixed" } }), holds, locks };
 }
 
 test("a Cart without hold is open and exposes no holder", async () => {

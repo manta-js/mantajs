@@ -13,7 +13,7 @@ const scopeFor = (module: any) => ({
         },
 });
 
-test("quote defaults apply only to missing configuration, preserving explicit disabled flags", async () => {
+test("quote defaults apply only to missing configuration, ignoring legacy disabled flags", async () => {
   const missing = new MedusaError(
     MedusaError.Types.NOT_FOUND,
     "Missing settings",
@@ -36,40 +36,15 @@ test("quote defaults apply only to missing configuration, preserving explicit di
   module.retrieveQuoteSettings = async () => disabled;
   module.listQuoteSettings = async () => [disabled];
   assert.deepEqual(await getQuoteSettings(scopeFor(module)), {
-    merchant_initiated: false,
+    merchant_initiated: true,
     customer_initiated: true,
   });
 });
 
-test("lookup failure cannot enable quote initiation or insert replacement settings", async () => {
-  const failure = new Error("Database lookup unavailable");
-  let writes = 0;
-  const module = {
-    retrieveQuoteSettings: async () => {
-      throw failure;
-    },
-    listQuoteSettings: async () => {
-      throw failure;
-    },
-    createQuoteSettings: async () => {
-      writes++;
-    },
-    updateQuoteSettings: async () => {
-      writes++;
-    },
-  };
-  const scope = scopeFor(module);
-  await assert.rejects(getQuoteSettings(scope), (error) => error === failure);
-  await assert.rejects(
-    quoteSettings(
-      {
-        method: "POST",
-        body: { merchant_initiated: true, customer_initiated: false },
-        scope,
-      } as any,
-      { json: (data: any) => data } as any,
-    ),
-    (error) => error === failure,
-  );
-  assert.equal(writes, 0);
+test("legacy lookup errors are irrelevant and writes are refused", async () => {
+ let writes = 0;
+ const module = { listQuoteSettings: async () => { throw Error("legacy database unused"); }, createQuoteSettings: async () => { writes++; } };
+ assert.deepEqual(await getQuoteSettings(scopeFor(module)), { merchant_initiated:true, customer_initiated:true });
+ await assert.rejects(quoteSettings({method:"POST",body:{merchant_initiated:false,customer_initiated:false},scope:scopeFor(module)} as any,{json:(x:any)=>x} as any), (error:any)=>error.type === "conflict" && error.message === "configuration_managed_in_code");
+ assert.equal(writes,0);
 });

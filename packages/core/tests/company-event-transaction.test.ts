@@ -58,7 +58,7 @@ function fixture(fail = false, existing = false) {
       },
     },
   };
-  service = new B2BCoreService(container);
+  service = new B2BCoreService(container, { commerce: { mode: "mixed" } });
   return { service, sequence };
 }
 
