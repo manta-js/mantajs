@@ -73,8 +73,8 @@ export const MainLayout = () => {
 }
 
 /**
- * Manta selects registered B2B plugin adapters in both commerce modes.
- * B2B-only stores also redirect native B2C pages to their B2B counterparts.
+ * B2B-only stores select registered plugin adapters and native B2B pages.
+ * Mixed stores keep both generic and B2B plugin pages accessible.
  * Standalone plugins retain their generic pages when Core is absent.
  */
 const useB2BOnlyRedirect = (): string | null | undefined => {

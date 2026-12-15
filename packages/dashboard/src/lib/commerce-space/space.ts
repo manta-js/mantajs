@@ -323,7 +323,7 @@ export function toSpacePath(space: CommerceSpace, to: string): string {
 }
 
 /** Optional generic plugins retain their standard Medusa routes outside Manta.
- * Manta selects their registered B2B adapters without requiring a Core import
+ * B2B-only Manta selects their registered adapters without requiring a Core import
  * or capability probe inside independently installed plugins.
  */
 export function b2bPluginRedirect(pathname: string, routes: readonly string[]): string | null {
@@ -574,7 +574,7 @@ export function commercePageRedirect(state: CommerceMenuState, pathname: string,
   const target = pluginTarget ?? b2bOnlyRedirect(pathname)
   if (!target) return null
   if (!state.ready) return undefined
-  if (!state.b2b || (!pluginTarget && state.mode !== "b2b_only")) return null
+  if (!state.b2b || state.mode !== "b2b_only") return null
   return target
 }
 

@@ -33,11 +33,11 @@ test("Manta redirects generic plugin links only to registered B2B adapters", () 
   assert.equal(b2bPluginRedirect("/products", routes), null)
 })
 
-test("standalone Medusa keeps generic pages while Manta selects B2B in both modes", () => {
+test("standalone and mixed stores keep both scopes while B2B-only selects its adapters", () => {
   for (const mode of ["mixed", "b2b_only"] as const) {
     for (const path of ["/documents", "/documents/doc_123", "/bank-transfers"]) {
       assert.equal(commercePageRedirect({ ready: true, b2b: false, mode }, path, routes), null)
-      assert.equal(commercePageRedirect({ ready: true, b2b: true, mode }, path, routes), `/b2b${path}`)
+      assert.equal(commercePageRedirect({ ready: true, b2b: true, mode }, path, routes), mode === "b2b_only" ? `/b2b${path}` : null)
       assert.equal(commercePageRedirect({ ready: true, b2b: true, mode }, path, []), null)
     }
   }

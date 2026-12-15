@@ -8390,7 +8390,7 @@
     {
       "path": "components/layout/main-layout/main-layout.tsx",
       "upstream_sha256": "55caf01fff82223cd9050d0b8c6497532dda83214662f5bed14a92e3e8e2be27",
-      "manta_sha256": "f304d520ec0a66256eefb778fb131c1287c1ab4b9db2874f5596d361a95a6f3e",
+      "manta_sha256": "5e572302bcb3db00b71af4e9d4953b130bb175bb5e902bd4e8a66f5f92c1c2aa",
       "reason": "Arrange registered B2B operations and Company resources in the approved commerce navigation, retaining native permission checks and standalone plugin menus."
     },
     {
@@ -8887,7 +8887,7 @@
     {
       "path": "lib/commerce-space/space.ts",
       "upstream_sha256": null,
-      "manta_sha256": "4471db6e4dd7ca459cb81072560bd31c0b19d222a7272945475f7ac9789eb04e",
+      "manta_sha256": "183e3e84ddbbdc8bac32665f87d9df0fb5ee15383efe2058141decb01257b37d",
       "reason": "Compose installed B2B route families and settings in the merchant navigation while preserving native route registration and permission segmentation."
     },
     {
