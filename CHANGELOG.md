@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Company Bank payment preparation
+
+Company checkout now prepares trusted provider data inside its authorized workflow, before native payment effects. The optional Manta Bank adapter signs the persisted receiving-instructions snapshot for the verified cart and collection, including shared Company carts. Server data overrides conflicting client data. Personal Bank checkout and existing order settlement keep their native paths. This source change does not publish an npm release.
+
 ## TypeScript source-only checkout
 
 Hand-written Dashboard tooling, configuration, tests and remaining source tooling use strict TypeScript. Generated Admin snapshots, runtime CLI/configuration JavaScript and compiler declarations are reconstructed during the build and are not tracked in Git. Documentation is available as Markdown. Documents is maintained separately as medusa-plugin-documents. Existing published npm versions are unchanged; no npm publication or website deployment accompanies this commit.
