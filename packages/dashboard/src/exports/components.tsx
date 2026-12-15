@@ -113,3 +113,6 @@ export {
   useRouteModal,
   useStackedModal,
 } from "../components/modals"
+
+// Optional host presentation consumed by Core through its native Dashboard peer.
+export { default as OrderPaymentsAdapter } from "virtual:manta/order-payments-adapter"

@@ -30,3 +30,5 @@ The shared [negotiation engine](docs/negotiation/index.md) lives in Core. Option
 ## License
 
 [MIT](LICENSE). Native-derived Admin components retain the [Medusa license and source records](upstream/README.md).
+
+Company order Payments reuse the optional host `OrderPaymentsAdapter` presentation when available. With the unmodified Medusa Dashboard, Core keeps the native payment controls without an application virtual-module resolver. This changes presentation only; payment authorization, captures and permissions remain native.

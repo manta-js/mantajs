@@ -60,3 +60,5 @@ The module exports a React component accepting `OrderPaymentsAdapterProps` from 
 Read [the reference](docs/index.md), [compatibility](docs/compatibility.md), [candidate release notes](docs/release.md) and [ejection/extension guide](docs/dashboard-guide.md). Preserve [LICENSE](LICENSE), [NOTICE](NOTICE.md) and provenance in redistributions.
 
 The candidate groups registered Company-specific settings under **B2B** while preserving native General settings and generic extension entries. Read [settings navigation](docs/settings-navigation.md); navigation grants no additional backend permissions.
+
+Core-generated Company order screens consume the optional `OrderPaymentsAdapter` capability exported from the host Dashboard components. The unmodified Medusa Dashboard supplies no such capability, so Core preserves its native payment presentation and actions. No Bank plugin is required by Dashboard.
