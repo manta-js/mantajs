@@ -18,6 +18,7 @@ export function NativeProductSelectTable({ selectedIds, disabledIds = [], onSele
     rowCount={count}
     prefix={prefix}
     layout="fill"
+    pageSize={50}
     rowSelection={{
       state: Object.fromEntries([...selectedIds, ...disabledIds].map(id => [id, true])),
       onRowSelectionChange: (selection: Record<string, boolean>) => onSelectionChange(Object.keys(selection).filter(id => selection[id] && !disabledIds.includes(id))),
