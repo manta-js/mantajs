@@ -42,6 +42,7 @@ import { useCommerceMenuState } from "../../../hooks/api/b2b"
 import {
   B2B_PATH,
   b2bOnlyRedirect,
+  b2bPluginRedirect,
   buildCommerceMenu,
   MenuIcon,
   MenuLink,
@@ -73,14 +74,16 @@ export const MainLayout = () => {
 }
 
 /**
- * In a B2B-only store, the B2C pages lead to their B2B counterparts. A B2C
- * page waits for the commerce mode (undefined) rather than flash; other
- * pages render at once.
+ * Manta selects registered B2B plugin adapters in both commerce modes.
+ * B2B-only stores also redirect native B2C pages to their B2B counterparts.
+ * Standalone plugins retain their generic pages when Core is absent.
  */
 const useB2BOnlyRedirect = (): string | null | undefined => {
   const location = useLocation()
   const commerce = useCommerceMenuState()
-  const target = b2bOnlyRedirect(location.pathname)
+  const { getExtensionRoutePaths } = useExtension()
+  const pluginTarget = b2bPluginRedirect(location.pathname, getExtensionRoutePaths())
+  const target = pluginTarget ?? b2bOnlyRedirect(location.pathname)
 
   if (!target) {
     return null
@@ -88,7 +91,7 @@ const useB2BOnlyRedirect = (): string | null | undefined => {
   if (!commerce.ready) {
     return undefined
   }
-  if (!commerce.b2b || commerce.mode !== "b2b_only") {
+  if (!commerce.b2b || (!pluginTarget && commerce.mode !== "b2b_only")) {
     return null
   }
   return `${target}${location.search}${location.hash}`

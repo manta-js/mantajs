@@ -322,6 +322,21 @@ export function toSpacePath(space: CommerceSpace, to: string): string {
   return to
 }
 
+/** Optional generic plugins retain their standard Medusa routes outside Manta.
+ * Manta selects their registered B2B adapters without requiring a Core import
+ * or capability probe inside independently installed plugins.
+ */
+export function b2bPluginRedirect(pathname: string, routes: readonly string[]): string | null {
+  for (const native of ["/bank-transfers", "/documents"]) {
+    const target = `${B2B_PATH}${native}`
+    const rest = matchPage(pathname, native)
+    if (rest !== null && routes.some(route => normalizeRoutePath(route) === target)) {
+      return `${target}${rest}`
+    }
+  }
+  return null
+}
+
 /**
  * Where a B2C page leads when the store sells B2B only, or null when the
  * page is not a B2C page. Customer groups have no B2B counterpart: their
