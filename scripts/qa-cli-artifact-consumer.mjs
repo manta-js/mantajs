@@ -1,0 +1,184 @@
+// Prepublication artifact qualification. Manta bytes come from the supplied TAR;
+// all other dependencies come from official npm HTTPS with initially empty caches.
+import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {existsSync} from 'node:fs';
+import {chmod,lstat,mkdir,mkdtemp,readFile,readdir,realpath,rm,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {gunzipSync} from 'node:zlib';
+import {configuration,validateVersion,selectedPackages,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
+const MAX=64*1024**2;
+function check(ok,message){if(!ok)throw new Error(message);}
+const digest=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest(algorithm==='sha512'?'base64':'hex');
+export function dispatchInputs(env){
+ const version=validateVersion(env.CLI_VERSION);
+ check(/^[1-9]\d{0,19}$/.test(env.CLI_ASSET_ID??''),'Invalid numeric asset ID');
+ check(/^[a-f0-9]{64}$/.test(env.CLI_SHA256??''),'Invalid SHA256');
+ return {version,assetId:env.CLI_ASSET_ID,sha256:env.CLI_SHA256};
+}
+export function artifactArguments(config,vendor){return ['commerce','--yes','--database','external','--starter',config.starter,'--composition','all','--mode',config.mode,'--packages-dir',vendor,'--no-start','--no-browser'];}
+export async function assertEmptyCache(directory){
+ try{check((await lstat(directory)).isDirectory()&&(await readdir(directory)).length===0,'npm cache is not initially empty');}catch(error){if(error.code!=='ENOENT')throw error;}
+}
+export async function verifyLocalArtifact(file,{version,sha256}){
+ check(typeof file==='string'&&path.isAbsolute(file)&&path.basename(file)===`create-manta-app-${version}.tgz`,'Expected named local CLI archive');
+ const info=await lstat(file);check(info.isFile()&&info.size>0&&info.size<=MAX,'CLI archive is not a bounded regular file');
+ const bytes=await readFile(file);check(digest(bytes)===sha256,'CLI archive SHA256 mismatch');return bytes;
+}
+// Inspect before npm extraction. Refuse links, special files, traversal, ambiguous
+// duplicate paths and extended headers; npm pack emits ordinary ustar entries.
+export function tarEntries(tar){
+ const files=new Map();let offset=0;
+ while(offset+512<=tar.length){
+  const h=tar.subarray(offset,offset+512);if(h.every(v=>v===0)){check(tar.subarray(offset).every(v=>v===0),'Data after TAR terminator');return files;}
+  const str=(start,length)=>h.subarray(start,start+length).toString().replace(/\0.*$/s,'');
+  const name=[str(345,155),str(0,100)].filter(Boolean).join('/').replace(/\/$/,'');
+  check(name.startsWith('package/')&&!name.split('/').some(v=>['..','.',''].includes(v))&&!/[\\\x00-\x1f\x7f]/.test(name),'Unsafe TAR path');
+  const checksum=str(148,8).trim();check(/^[0-7]+$/.test(checksum),'Invalid TAR checksum');
+  check(h.reduce((sum,v,i)=>sum+(i>=148&&i<156?32:v),0)===parseInt(checksum,8),'TAR checksum mismatch');
+  const rawSize=str(124,12).trim();check(/^[0-7]+$/.test(rawSize),'Invalid TAR size');const size=parseInt(rawSize,8);
+  const type=str(156,1);check(['','0','5'].includes(type),'Unsupported TAR entry');
+  check(Number.isSafeInteger(size)&&size<=256*1024**2&&offset+512+Math.ceil(size/512)*512<=tar.length,'Truncated or oversized TAR');
+  check(!files.has(name),'Duplicate TAR path');files.set(name,type==='5'?null:tar.subarray(offset+512,offset+512+size));offset+=512+Math.ceil(size/512)*512;
+ }
+ throw new Error('Missing TAR terminator');
+}
+function unpack(bytes){return tarEntries(gunzipSync(bytes,{maxOutputLength:256*1024**2}));}
+function json(files,name){check(Buffer.isBuffer(files.get(name)),`Missing archive manifest ${name}`);return JSON.parse(files.get(name).toString());}
+export function inspectCandidate(bytes,version){
+ const files=unpack(bytes),pkg=json(files,'package/package.json');
+ check(pkg.name==='create-manta-app'&&pkg.version===version&&pkg.bin?.['create-manta-app']==='bin/create-manta-app.mjs','Unexpected CLI manifest');
+ check(pkg.bundleDependencies?.includes('pg')&&files.has('package/node_modules/pg/package.json'),'CLI pg dependency is not bundled');
+ const expected={};
+ for(const name of selectedPackages('all')){
+  const base=`mantajs-${name.slice(9)}-${version}.tgz`,archive=files.get(`package/vendor/${base}`);check(Buffer.isBuffer(archive),'Missing selected vendor package');
+  const inner=json(unpack(archive),'package/package.json');check(inner.name===name&&inner.version===version,'Vendor package version mismatch');
+  expected[name]={integrity:'sha512-'+digest(archive,'sha512'),filename:base};
+ }
+ const vendors=[...files.keys()].filter(name=>name.startsWith('package/vendor/')&&files.get(name)!==null);
+ check(vendors.length===9,'Unexpected vendor archive composition');
+ for(const [manifest,template]of [['starter-source.json','application'],['starter-forge-source.json','application-forge']]){
+  const source=json(files,'package/'+manifest);check(/^[a-f0-9]{40}$/.test(source.commit??'')&&source.template===template&&Object.keys(source.files??{}).length>0,'Missing starter provenance');
+  const observed=new Set();
+  for(const [relative,hash]of Object.entries(source.files)){
+   const target=relative.startsWith('../vendor/')?'package/vendor/'+relative.slice(10):`package/templates/${template}/${relative}`;
+   check(!relative.replace(/^\.\.\/vendor\//,'').split('/').some(v=>['..','.',''].includes(v))&&/^[a-f0-9]{64}$/.test(hash),'Unsafe provenance entry');
+   check(Buffer.isBuffer(files.get(target))&&digest(files.get(target))===hash,'Starter provenance hash mismatch');observed.add(target);
+  }
+  const actual=[...files.keys()].filter(name=>files.get(name)!==null&&(name.startsWith(`package/templates/${template}/`)||name.startsWith('package/vendor/')));
+  check(actual.length===observed.size&&actual.every(name=>observed.has(name)),'Unrecorded starter file');
+ }
+ return expected;
+}
+export function assertVendorGraph(lock,expected,version){
+ const found=new Set();
+ for(const [location,entry]of Object.entries(lock.packages??{})){
+  const name=location.match(/(?:^|\/)node_modules\/(@mantajs\/[^/]+)$/)?.[1];if(!name)continue;
+  check(Object.hasOwn(expected,name)&&entry.version===version,'Unexpected Manta dependency/version');
+  check(/^sha512-[A-Za-z0-9+/]{86}==$/.test(entry.integrity??'')&&entry.integrity===expected[name].integrity,'Vendor integrity mismatch');
+  check(typeof entry.resolved==='string'&&entry.resolved.startsWith('file:')&&entry.resolved.endsWith(`mantajs-${name.slice(9)}-${version}.tgz`),'Manta dependency must resolve to candidate vendor');found.add(name);
+ }
+ check(found.size===9,'Incomplete candidate Manta graph');return found.size;
+}
+async function boundedResponse(response,limit){
+ check(response.ok,'GitHub asset request failed');const chunks=[];let size=0;
+ for await(const chunk of response.body){size+=chunk.length;check(size<=limit,'GitHub response exceeds bound');chunks.push(chunk);}return Buffer.concat(chunks);
+}
+export async function download(env=process.env){
+ const config=dispatchInputs(env);check(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(env.GITHUB_REPOSITORY??''),'Invalid source repository');
+ check(env.GITHUB_API_URL==='https://api.github.com'&&typeof env.GH_TOKEN==='string'&&env.GH_TOKEN.length>0,'Expected GitHub API credentials');
+ check(path.isAbsolute(env.RUNNER_TEMP??''),'Invalid download directory');
+ const base=`https://api.github.com/repos/${env.GITHUB_REPOSITORY}`,headers={Authorization:`Bearer ${env.GH_TOKEN}`,'X-GitHub-Api-Version':'2022-11-28',Accept:'application/vnd.github+json'};
+ const get=async url=>JSON.parse((await boundedResponse(await fetch(url,{headers,signal:AbortSignal.timeout(60000)}),4*1024**2)).toString());
+ let match;
+ for(let page=1;page<=10&&!match;page++){
+  const releases=await get(`${base}/releases?per_page=100&page=${page}`);check(Array.isArray(releases),'Invalid release response');
+  for(const release of releases.filter(value=>value.draft===true)){
+   for(let assetPage=1;assetPage<=10&&!match;assetPage++){
+    const assets=await get(`${base}/releases/${release.id}/assets?per_page=100&page=${assetPage}`);
+    check(Array.isArray(assets),'Invalid asset response');match=assets.find(asset=>String(asset.id)===config.assetId);if(assets.length<100)break;
+   }
+   if(match)break;
+  }
+  if(releases.length<100)break;
+ }
+ check(match&&match.name===`create-manta-app-${config.version}.tgz`&&match.size>0&&match.size<=MAX&&match.state==='uploaded','Asset must be bounded CLI TAR in same-repository draft release');
+ const bytes=await boundedResponse(await fetch(`${base}/releases/assets/${config.assetId}`,{headers:{...headers,Accept:'application/octet-stream'},signal:AbortSignal.timeout(120000)}),MAX);
+ check(bytes.length===match.size&&digest(bytes)===config.sha256,'Downloaded candidate size/SHA256 mismatch');
+ const file=path.join(env.RUNNER_TEMP,match.name);await writeFile(file,bytes,{flag:'wx',mode:0o600});
+ console.log(JSON.stringify({stage:'candidate downloaded',repository:env.GITHUB_REPOSITORY,assetId:config.assetId,version:config.version,sha256:config.sha256,bytes:bytes.length}));
+}
+// Never forward the workflow environment to lifecycle scripts. In particular,
+// no GitHub/npm tokens, SDK paths, npm configs or local caches are inherited.
+export function cleanEnvironment(env,root,cache){return {
+ PATH:env.PATH,HOME:root,TMPDIR:root,CI:'true',NODE_ENV:'development',NEXT_TELEMETRY_DISABLED:'1',MEDUSA_DISABLE_TELEMETRY:'true',
+ npm_config_registry:REGISTRY,npm_config_cache:cache,npm_config_userconfig:path.join(root,'public.npmrc'),npm_config_globalconfig:path.join(root,'global.npmrc'),npm_config_offline:'false',npm_config_audit:'false',npm_config_fund:'false',npm_config_ignore_scripts:'false',
+ };}
+async function command(stage,executable,args,{cwd,env,inspect,expected,timeout=1800000}){
+ console.log(`Starting ${stage}`);
+ await new Promise((resolve,reject)=>{
+  const child=spawn(executable,args,{cwd,env,detached:true,shell:false,stdio:['ignore','pipe','pipe']});let output='',overflow=false,timedOut=false,escalation;
+  const kill=signal=>{if(child.pid)try{process.kill(-child.pid,signal);}catch{}};
+  const stop=()=>{kill('SIGTERM');escalation=setTimeout(()=>kill('SIGKILL'),1500);};
+  const signal=()=>{timedOut=true;stop();};process.once('SIGINT',signal);process.once('SIGTERM',signal);
+  child.stdout.on('data',chunk=>{if(inspect||expected!==undefined){output+=chunk;if(output.length>4*1024**2){overflow=true;stop();}}});child.stderr.resume();
+  const timer=setTimeout(signal,timeout);let error;
+  child.once('error',value=>{error=value;});child.once('close',code=>{
+   clearTimeout(timer);clearTimeout(escalation);process.off('SIGINT',signal);process.off('SIGTERM',signal);
+   try{check(!error&&!overflow&&!timedOut&&code===0,`${stage} failed`);if(expected!==undefined)check(output.trim()===expected,'Unexpected command version');if(inspect)inspect(output);resolve();}catch(value){kill('SIGKILL');reject(value);}
+  });
+ });console.log(`Passed ${stage}`);
+}
+async function npmPath(env){for(const dir of env.PATH.split(path.delimiter)){const file=path.join(dir,'npm');if(existsSync(file)){const target=await realpath(file);if(target.endsWith('/npm-cli.js'))return target;}}throw new Error('Native npm not found');}
+async function jsonFile(file){return JSON.parse(await readFile(file,'utf8'));}
+export async function main(env=process.env){
+ const dispatch=dispatchInputs(env),config=configuration({...env,CLI_COMPOSITION:'all'});
+ check((config.starter==='manta'&&config.mode==='mixed')||(config.starter==='forge'&&config.mode==='b2b'),'Unsupported candidate qualification case');
+ check(process.versions.node==='24.14.1','Node 24.14.1 is required');
+ const redis=new URL(env.REDIS_URL);check(redis.protocol==='redis:'&&redis.hostname==='127.0.0.1'&&!redis.username&&!redis.password&&/^\d+$/.test(redis.port),'Redis must be disposable local service');
+ const file=path.join(env.RUNNER_TEMP,`create-manta-app-${config.version}.tgz`),expected=inspectCandidate(await verifyLocalArtifact(file,dispatch),config.version);
+ const root=await mkdtemp(path.join(env.RUNNER_TEMP,'manta-artifact-consumer-'));await chmod(root,0o700);
+ try{
+  const tool=path.join(root,'creator'),project=path.join(root,'commerce'),creatorCache=path.join(root,'creator-cache'),appCache=path.join(root,'application-cache');
+  await mkdir(tool);await writeFile(path.join(tool,'package.json'),'{"private":true}');
+  await writeFile(path.join(root,'public.npmrc'),`registry=${REGISTRY}\n@mantajs:registry=${REGISTRY}\n`,{mode:0o600});await writeFile(path.join(root,'global.npmrc'),'');
+  await assertEmptyCache(creatorCache);await assertEmptyCache(appCache);
+  const npm=await npmPath(env);check((await jsonFile(path.resolve(npm,'../../package.json'))).version==='11.21.3','npm 11.21.3 is required');
+  const childEnv=cleanEnvironment(env,root,creatorCache);
+  const run=(stage,args,cwd=root,options={})=>command(stage,process.execPath,args,{cwd,env:childEnv,...options});
+  await run('cold candidate creator install',[npm,'install','--prefix',tool,'--save-exact','--no-audit','--no-fund',`--registry=${REGISTRY}`,file]);
+  const cli=path.join(tool,'node_modules/create-manta-app');check((await jsonFile(path.join(cli,'package.json'))).version===config.version,'Installed creator version mismatch');
+  await run('candidate bin version',[path.join(cli,'bin/create-manta-app.mjs'),'--version'],root,{expected:config.version});
+  const audit=async(stage,cwd)=>run(stage,[npm,'audit','--omit=dev','--audit-level=high','--json',`--registry=${REGISTRY}`],cwd,{timeout:180000,inspect(raw){
+   const summary=productionAuditSummary(raw);check(summary.high===0&&summary.critical===0,'High/critical production advisory');console.log(JSON.stringify({stage,nativeReportSha256:digest(raw),...summary}));
+  }});
+  await audit('creator native production audit',tool);
+  await assertEmptyCache(appCache);childEnv.npm_config_cache=appCache;childEnv.DATABASE_URL=config.databaseUrl;childEnv.REDIS_URL=redis.href;
+  await run('cold candidate create, application install and setup',[path.join(cli,'bin/create-manta-app.mjs'),...artifactArguments(config,path.join(cli,'vendor'))]);
+  const lock=await jsonFile(path.join(project,'package-lock.json'));assertVendorGraph(lock,expected,config.version);
+  for(const name of Object.keys(expected)){
+   for(const location of Object.keys(lock.packages).filter(value=>value.endsWith('node_modules/'+name))){const installed=await jsonFile(path.join(project,location,'package.json'));check(installed.name===name&&installed.version===config.version,'Installed candidate manifest mismatch');}
+   check('sha512-'+digest(await readFile(path.join(project,'vendor',expected[name].filename)),'sha512')===expected[name].integrity,'Copied vendor bytes changed');
+  }
+  for(const [location,entry]of Object.entries(lock.packages))if(location.includes('node_modules/')&&!entry.link&&!location.endsWith('node_modules/create-manta-app')&&!location.match(/node_modules\/@mantajs\//)){
+   check(typeof entry.resolved==='string'&&entry.resolved.startsWith(REGISTRY)&&new URL(entry.resolved).origin===new URL(REGISTRY).origin,'External graph must resolve from official npm HTTPS');
+  }
+  await audit('application native production audit',project);
+  const pg=await import(pathToFileURL(path.join(cli,'node_modules/pg/lib/index.js')));const client=new pg.default.Client({connectionString:config.databaseUrl});await client.connect();
+  try{
+   const state=async()=>({setup:await setupState(project),products:(await client.query('SELECT id,title FROM product WHERE deleted_at IS NULL ORDER BY id')).rows});
+   const first=await state();check(first.products.length>0&&first.products.every(value=>typeof value.title==='string'&&value.title.length>0),'Seed products missing names');
+   await run('backend and Admin build',[npm,'run','build','--workspace','apps/backend'],project,{env:{...childEnv,NODE_ENV:'production'}});
+   await run('backend types',[npm,'run','typecheck','--workspace','apps/backend'],project,{env:{...childEnv,NODE_ENV:'production'}});
+   await run('storefront production build',[npm,'run','build','--workspace','apps/storefront'],project,{env:{...childEnv,NODE_ENV:'production'}});
+   await run('setup replay',[npm,'run','setup'],project);
+   check(JSON.stringify(first)===JSON.stringify(await state()),'Setup replay changed semantic access, product IDs or names');
+  }finally{await client.end();}
+  console.log(JSON.stringify({result:'PASS',scope:'prepublication TAR candidate; external dependencies cold official npm; not proof of registry publication',version:config.version,assetId:dispatch.assetId,sha256:dispatch.sha256,starter:config.starter,mode:config.mode,packages:9}));
+ }finally{await rm(root,{recursive:true,force:true});console.log('Removed isolated candidate files, credentials and both npm caches');}
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ try{if(process.argv[2]==='--validate-inputs'){dispatchInputs(process.env);console.log('Candidate inputs accepted');}else if(process.argv[2]==='--download')await download();else await main();}
+ catch{console.error('Candidate CLI consumer failed at the last stage; private child output is suppressed.');process.exitCode=1;}
+}

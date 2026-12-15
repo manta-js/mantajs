@@ -1,0 +1,82 @@
+name: Candidate CLI TAR cold consumer
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact candidate 1.1.0-alpha.N or beta.N (need not be on npm)
+        required: true
+        type: string
+      asset_id:
+        description: Numeric CLI TAR asset ID in a draft release of this repository
+        required: true
+        type: string
+      sha256:
+        description: Exact lowercase SHA256 of create-manta-app-VERSION.tgz
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: cli-artifact-consumer-${{ github.ref }}-${{ inputs.asset_id }}
+  cancel-in-progress: false
+jobs:
+  consume:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {starter: manta, mode: mixed}
+          - {starter: forge, mode: b2b}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: manta_consumer
+          POSTGRES_PASSWORD: qa-${{ github.run_id }}-${{ github.run_attempt }}
+        ports: ['5432/tcp']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d manta_consumer"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7
+        ports: ['6379/tcp']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+    env:
+      CLI_VERSION: ${{ inputs.version }}
+      CLI_ASSET_ID: ${{ inputs.asset_id }}
+      CLI_SHA256: ${{ inputs.sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with: {node-version: '24.14.1', package-manager-cache: false}
+      - name: Validate bounded candidate inputs
+        run: node scripts/qa-cli-artifact-consumer.mjs --validate-inputs
+      - name: Pin native public npm (separate toolchain cache)
+        run: npm install --global npm@11.21.3 --ignore-scripts --registry=https://registry.npmjs.org/ --cache="$RUNNER_TEMP/toolchain-npm-cache"
+      - name: Download exact same-repository draft asset read only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qa-cli-artifact-consumer.mjs --download
+      # No npm cache restore, SDK hydration, upload-artifact or publication step.
+      # Both consumer caches are created empty by the script in a new private root.
+      - name: Qualify candidate TAR with frontend and nine selected vendor packages
+        env:
+          CLI_STARTER: ${{ matrix.starter }}
+          CLI_MODE: ${{ matrix.mode }}
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGDATABASE: manta_consumer
+          PGPASSWORD: qa-${{ github.run_id }}-${{ github.run_attempt }}
+          REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
+        run: node scripts/qa-cli-artifact-consumer.mjs
+      - name: Remove downloaded candidate
+        if: always()
+        run: node --input-type=module -e 'import {readdir,rm} from "node:fs/promises"; import path from "node:path"; for (const name of await readdir(process.env.RUNNER_TEMP)) if (/^create-manta-app-1\.1\.0-(alpha|beta)\.\d+\.tgz$/.test(name)) await rm(path.join(process.env.RUNNER_TEMP,name),{force:true});'
