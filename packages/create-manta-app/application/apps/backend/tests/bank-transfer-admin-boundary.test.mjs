@@ -29,12 +29,12 @@ function boundary() {
 }
 function scope(keys=['b2b_core','bank_transfer']){const c=createContainer();for(const key of keys)c.register(key,asValue({}));return c}
 test('exported native middleware config mounts a string prefix for GET/HEAD Admin Bank only',()=>{
- const {route}=boundary();assert.ok(route,'Admin string-prefix middleware is missing');assert.equal(typeof route.matcher,'string');assert.deepEqual(route.method,['GET','HEAD']);assert.equal(route.middlewares.length,1)
+ const {route}=boundary();assert.ok(route,'Admin string-prefix middleware is missing');assert.equal(typeof route.matcher,'string');assert.deepEqual(route.methods,['GET','HEAD']);assert.equal(route.middlewares.length,1)
 })
 test('actual Express Admin prefix reaches the Bank handler with a request-scoped host bridge and no Store policy',async()=>{
  const b=boundary();assert.ok(b.route,'Admin prefix missing');const app=express();let authorized=0;const scopes=[]
  app.use((req,_res,next)=>{req.scope=scope();scopes.push(req.scope);req.auth_context={actor_type:'user',actor_id:'merchant'};next()})
- app.use(b.route.matcher,(req,res,next)=>{if(!b.route.method.includes(req.method))return next();return b.route.middlewares[0](req,res,next)})
+ app.use(b.route.matcher,(req,res,next)=>{if(!b.route.methods.includes(req.method))return next();return b.route.middlewares[0](req,res,next)})
  // The native Bank authorization/handler boundary remains after registration.
  app.use('/admin/bank-transfers',(req,res)=>{authorized++;const adapter=req.scope.resolve('bankTransferAccess');assert.equal(adapter.scope,req.scope);res.json({registered:true,filter:adapter.merchantSubmissionFilter()})})
  const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s))})
