@@ -83,7 +83,7 @@ export async function listCompanyPayments(req: MedusaRequest, res: MedusaRespons
       order_id, order_display_id, company_id, company_name, status,
       amount::text as amount, captured_amount::text as captured_amount, refunded_amount::text as refunded_amount,
       (captured_amount - refunded_amount)::text as received_amount
-    from payment_rows${where} order by ${orderColumn} ${descending ? "desc" : "asc"}, id asc limit ? offset ?`,
+    from payment_rows${where} order by payment_rows.${orderColumn} ${descending ? "desc" : "asc"}, payment_rows.id asc limit ? offset ?`,
     [...bindings, input.limit, input.offset] as any[]);
   res.setHeader("Cache-Control", "private, no-store");
   return res.json({ payments: page.rows, count: Number(count.rows[0]?.count ?? 0), limit: input.limit, offset: input.offset });

@@ -35,7 +35,9 @@ try {
  const authorized=all.payments.find((p:any)=>p.id==='pay_authorized');assert.equal(authorized.status,'authorized');assert.equal(authorized.captured_amount,'0');
  const precise=all.payments.find((p:any)=>p.id==='pay_precise');assert.equal(precise.amount,'0.1234567890123456789');assert.equal(precise.captured_amount,'0.1234567890123456789');
  const filtered=await list({company_id:'co1',status:'partially_refunded',q:'Wholesale',limit:1,offset:0});assert.equal(filtered.count,1);assert.equal(filtered.payments[0].id,'pay_refunded');
+ const descending=await list({order:'-amount'});assert.deepEqual(descending.payments.map((p:any)=>p.id),['pay_refunded','pay_authorized','pay_precise']);
+ const ascending=await list({order:'amount'});assert.deepEqual(ascending.payments.map((p:any)=>p.id),['pay_precise','pay_authorized','pay_refunded']);
  const paged=await list({limit:1,offset:2});assert.equal(paged.count,3);assert.equal(paged.payments.length,1);
  assert.equal((await list({q:"%' OR 1=1 --"})).count,0);
- console.log(JSON.stringify({status:'passed',checks:10,scope:'isolated PostgreSQL native-shaped projection fixtures, not a native checkout receipt'}));
+ console.log(JSON.stringify({status:'passed',checks:12,scope:'isolated PostgreSQL native-shaped projection fixtures, not a native checkout receipt'}));
 } finally {await db.end();}
