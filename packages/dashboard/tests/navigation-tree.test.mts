@@ -1,7 +1,7 @@
 import type {} from "../src/types/company-rbac.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
-import { filterPermittedNavItems, getIsOpen, type NavBranch } from "../src/components/layout/nav-item/nav-rules.ts"
+import { filterPermittedNavItems, getIsOpen, isPathActive, type NavBranch } from "../src/components/layout/nav-item/nav-rules.ts"
 
 test("third-level permissions remove denied drafts while keeping allowed siblings", () => {
   const tree = [{ to: "/orders", items: [{ to: "/proposals", items: [
@@ -29,3 +29,12 @@ test("Company readers retain Team invitations inside a non-navigable Buyers cont
  assert.deepEqual(filtered[0].items?.map(child => child.to), ["/b2b/invitations"])
  assert.equal(filterPermittedNavItems(tree, () => false).length, 0)
 })
+
+
+test("query-bearing Bank links keep their Payments parent expanded and their own page active", () => {
+  const bank = { to: "/bank-transfers?context=company" };
+  assert.equal(getIsOpen("/b2b/payments", [bank], "/bank-transfers"), true);
+  assert.equal(isPathActive("/bank-transfers", bank.to), true);
+  assert.equal(isPathActive("/bank-transfers/order_1", bank.to), true);
+  assert.equal(isPathActive("/bank-transfers-other", bank.to), false);
+});
