@@ -6,7 +6,7 @@ This is the 1.1.0-beta.1 release candidate; npm availability must be confirmed b
 
 ## Start a project
 
-No global install is needed. With Node 24.x, npm and Git >=2.28:
+Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed native workflows and locks. Docker mode supplies dedicated PostgreSQL and Redis; for local/external PostgreSQL, also configure a dedicated Redis with `--redis-url` or `REDIS_URL` before following the cart journey. Starting without Redis is limited to discovery and cannot qualify the first Company cart action. No global install is needed:
 
 ```sh
 npx --yes --package=/absolute/path/create-manta-app-1.1.0-beta.1.tgz create-manta-app
@@ -24,7 +24,7 @@ Use the arrow keys to select one option and Enter to confirm. The full suite is 
 
 Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals, Account Manager (`@mantajs/sales-representative`) and Documents are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
 
-The generated backend registers extensions only when their explicit `MANTA_*` flags are true. Purchase Rules, Lists, Approvals and Account Manager bootstrap themselves; Credit and Bank objects are passed to Core extensions. Modules come from native compiled plugin discovery; Bank's explicit module/provider configuration merges by native module key. Bank starts without receiving instructions, so its real capability remains unavailable until merchant/provider/region configuration is complete. A separate random `BANK_TRANSFER_CONTEXT_SECRET` is generated; JWT is never reused. No minimum amount or credit balance is seeded. Disabling a loaded feature preserves its readable history; removing its registration removes dependent UI.
+The generated backend registers extensions only when their explicit `MANTA_*` flags are true. Purchase Rules, Lists, Approvals and Account Manager bootstrap themselves; Credit and Bank objects are passed to Core extensions. Modules come from native compiled plugin discovery; Bank's explicit module/provider configuration merges by native module key. Plugin defaults have no receiving instructions; the explicitly enabled disposable demo seed can add clearly fictitious instructions and the demo region provider. Merchant installations must configure real instructions/provider/region deliberately. A separate random `BANK_TRANSFER_CONTEXT_SECRET` is generated; JWT is never reused. In the disposable all-composition demo only, the seed adds a 75 EUR merchandise minimum, quantity multiple 3 on the selected demo product and synthetic 50 EUR Company credit when the matching plugins are available. These are fixtures, not production balances or merchant defaults. Disabling a loaded feature preserves its readable history; removing its registration removes dependent UI.
 
 Store capabilities are read from current module registration and persisted feature state, not npm presence. Registered-module resolution or settings failures propagate. Bank reports its native registered/enabled/configured/available flags; the region-specific native payment-provider endpoint remains authoritative for checkout.
 
@@ -42,7 +42,7 @@ Pass `--database docker`. Docker Engine and Compose must already be installed. T
 
 The backend and storefront still run with Node. This prototype does not claim that the entire application has production Docker images. Ctrl+C stops the development servers; `docker compose stop` stops the data services while preserving their volumes.
 
-Redis is optional for the single-process local/external discovery path. Set `REDIS_URL` or use `--redis-url` for an explicit existing instance. Docker mode uses its own Redis by default and ignores an unrelated inherited `REDIS_URL`. The starter registers the native Medusa Redis providers when configured; it does not implement its own cache or queue.
+Without Redis the local/external application is limited to discovery: durable Company cart operations fail closed until native Redis workflow and locking providers are configured. Set `REDIS_URL` or use `--redis-url` for an explicit existing instance. Docker mode uses its own Redis by default and ignores an unrelated inherited `REDIS_URL`. The starter registers the native Medusa Redis providers when configured; it does not implement its own cache or queue.
 
 ## Generated application
 
@@ -59,7 +59,7 @@ my-manta/
   compose.yaml     # Docker mode only
 ```
 
-The storefront is `http://localhost:8000`; the merchant Dashboard is `http://localhost:9000/app`. Setup writes the private merchant invitation to `apps/backend/.starter/admin-invitation.txt`. Open it to choose your merchant password. The CLI starts the selected servers, waits for real availability and attempts to open the invitation and storefront; `--no-browser` disables opening tabs. If the OS opener is unavailable, the URLs and private invitation file remain usable.
+The storefront is `http://localhost:8000`; the merchant Dashboard is `http://localhost:9000/app`. Setup records current merchant access in private `apps/backend/.starter/admin-access.json`: `kind: invite` contains the native invitation to choose your password; `kind: login` points an existing native account to login. The private invitation file remains available when an invitation applies. The CLI starts the selected servers, waits for real availability and attempts to open the current merchant access URL and storefront; `--no-browser` disables opening tabs. If the OS opener is unavailable, the URLs and private invitation file remain usable.
 
 The Manta seed prepares its branded catalog, native commerce context and company demo accounts appropriate to the profile. It is guarded and replayable. Follow the generated README's first B2B journey to explore the same data in your boutique and Dashboard. Real PSP/SMTP providers and production onboarding are separate configuration work.
 
