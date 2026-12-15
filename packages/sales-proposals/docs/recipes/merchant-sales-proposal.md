@@ -1,6 +1,6 @@
 # Merchant Sales Proposal: publish the same native draft and accept it once
 
-> Historical execution recipe: package versions, script and verification receipt below identify the original tested edition. They do not qualify `1.1.0-beta.1`. For the current candidate, commercial acceptance creates no Order; placement remains a separate authorized operation. See the installed Core `docs/negotiation/acceptance.en.md` and `acceptance.fr.md`.
+> Historical execution recipe: package versions, script and verification receipt below identify the original tested edition. They do not qualify `1.1.0-alpha.3`. For the current candidate, commercial acceptance creates no Order; placement remains a separate authorized operation. See the installed Core `docs/negotiation/acceptance.en.md` and `acceptance.fr.md`.
 
 This recipe exercises the compatible combined `/confirm` action with a Company Admin. Core 1.2 additionally provides a separate `/accept` commercial agreement that creates no Order, stock reservation or payment. An Employee uses the separate acceptance and authorized placement journey; the optional Approvals plugin supplies monthly thresholds and decisions. See the installed Core `docs/negotiation/acceptance.en.md` and `acceptance.fr.md`.
 

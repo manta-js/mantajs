@@ -1,8 +1,8 @@
-# Migrating quantity rules to the coordinated 1.1.0-beta.1 suite
+# Migrating quantity rules to the coordinated 1.1.0-alpha.3 suite
 
-The coordinated `1.1.0-beta.1` candidate changes eligibility from earlier product-minimum editions to an independent purchase multiple for each variant. This is a behavioral upgrade requiring explicit requalification, regardless of the suite version number. The retained filename `migration-2.md` reflects the earlier development label, not a package version. It does not create bundles, alter per-unit prices or stock, or change order amount thresholds.
+The coordinated `1.1.0-alpha.3` candidate changes eligibility from earlier product-minimum editions to an independent purchase multiple for each variant. This is a behavioral upgrade requiring explicit requalification, regardless of the suite version number. The retained filename `migration-2.md` reflects the earlier development label, not a package version. It does not create bundles, alter per-unit prices or stock, or change order amount thresholds.
 
-| Existing rule value 2 | Published 1.x product minimum | 1.1.0-beta.1 variant lot |
+| Existing rule value 2 | Published 1.x product minimum | 1.1.0-alpha.3 variant lot |
 | --- | --- | --- |
 | Variant M: 2 units | Meets the minimum | Valid: one lot |
 | Variant M: 3 units | Meets the minimum | Refused: not a multiple of 2 |

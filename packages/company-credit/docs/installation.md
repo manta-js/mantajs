@@ -5,12 +5,12 @@
 Unpublished candidate: use only the exact qualified archives supplied by your
 integrator. These names and versions are not an npm availability claim.
 
-Requires the Core 1.1.0-beta.1 launch implementation, Medusa/framework/Admin SDK 2.23.1,
+Requires the Core 1.1.0-alpha.3 launch implementation, Medusa/framework/Admin SDK 2.23.1,
 UI 4.3.1, the package's declared React peers, PostgreSQL and native locking. Keep
 one Core instance; preserve the host database, secrets and existing providers.
 
 ```sh
-npm install --strict-peer-deps /absolute/path/to/qualified/mantajs-core-1.1.0.tgz /absolute/path/to/qualified/mantajs-company-credit-1.1.0-beta.1.tgz
+npm install --strict-peer-deps /absolute/path/to/qualified/mantajs-core-1.1.0.tgz /absolute/path/to/qualified/mantajs-company-credit-1.1.0-alpha.3.tgz
 ```
 
 Merge into medusa-config.ts:

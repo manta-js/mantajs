@@ -1,6 +1,6 @@
 # Install and operate Sales Representative
 
-This candidate targets Medusa 2.23.1, Node >=22.22.0 and Manta Core 1.1.0-beta.1. Install the matching packages with your application's package manager. Follow the [plugin and module configuration](../README.md), then run `npx medusa db:migrate` before starting the backend. Plugin registration installs the Core capability; no extra representative authentication provider is required.
+This candidate targets Medusa 2.23.1, Node >=22.22.0 and Manta Core 1.1.0-alpha.3. Install the matching packages with your application's package manager. Follow the [plugin and module configuration](../README.md), then run `npx medusa db:migrate` before starting the backend. Plugin registration installs the Core capability; no extra representative authentication provider is required.
 
 Company representatives are native Admin Users. In the native Admin, open a Company, select its representative, and save. Company update permission and a global merchant context are required. The Core pages provide optional My companies and My orders tracking filters with normal pagination. Clearing a filter restores the ordinary native permissions; a tracking selection is not an ACL.
 

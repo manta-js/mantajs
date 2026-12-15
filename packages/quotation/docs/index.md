@@ -6,15 +6,15 @@
 
 Read [overview](overview.md) to choose the plugin, then [installation](installation.md), [use cases](use-cases.md), and [API](api.md). Developers extending it should read [extensions](extensions.md) and [security](security.md). Operators should read [operations](operations.md), [compatibility](compatibility.md), and [release](release.md).
 
-This package is a business facade of the negotiation backend included in Core 1.1.0-beta.1. It does not own a second set of tables. [Data ownership](data.md) explains migration.
+This package is a business facade of the negotiation backend included in Core 1.1.0-alpha.3. It does not own a second set of tables. [Data ownership](data.md) explains migration.
 
 ## Reading order for this edition
 
 To integrate: [overview](overview.md) → [installation](installation.md) → [API](api.md) → [use cases](use-cases.md). To extend: [data](data.md) → [extensions](extensions.md) → [security](security.md). To troubleshoot or upgrade: [operations](operations.md) → [compatibility](compatibility.md) → [release](release.md). The compatibility matrix distinguishes current executed scenarios, remaining limits and historical evidence.
 
-## Edition 1.1.0-beta.1
+## Edition 1.1.0-alpha.3
 
-This source targets exact Core `1.1.0-beta.1` and `@mantajs/quotation@1.1.0-beta.1`. Final archive and registry qualification remain pending. [Historical 1.0.0 documentation](https://docs.mantajs.com/releases/quotation/1.0.0/r2/docs/index.md) retains its original scope.
+This source targets exact Core `1.1.0-alpha.3` and `@mantajs/quotation@1.1.0-alpha.3`. Final archive and registry qualification remain pending. [Historical 1.0.0 documentation](https://docs.mantajs.com/releases/quotation/1.0.0/r2/docs/index.md) retains its original scope.
 
 ## Historical HTTP recipe verification
 

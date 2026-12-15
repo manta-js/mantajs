@@ -1,6 +1,6 @@
 # Manta Lists
 
-> Personal and Company lists and merchant templates for Medusa2.23.1 / Manta Core 1.1.0-beta.1. Candidate edition; publication and final web URL are pending.
+> Personal and Company lists and merchant templates for Medusa2.23.1 / Manta Core 1.1.0-alpha.3. Candidate edition; publication and final web URL are pending.
 
 - [Start here](docs/index.md)
 - [Buyer and merchant guide — English](docs/guide.en.md)

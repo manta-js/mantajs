@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0-beta.1 — unpublished candidate
+## 1.1.0-alpha.3 — unpublished candidate
 
 - Draft approval advice remains readable while another operation holds the financial lease. Read advice is informational; confirmation still rechecks authorization and financial writes retain their exclusive lease.
 - Company memberships provide Admin and Employee roles; existing memberships default to Admin.

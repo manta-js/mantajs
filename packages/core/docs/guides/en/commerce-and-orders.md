@@ -48,7 +48,7 @@ The merchant can also prepare a company Draft Order and place an order on its be
 
 Core supplies company accounts, admission/invitations, shared resources, attribution, commercial targeting context and the shared negotiation backend. Quotation and Sales Proposals activate their respective quotation journeys and UI; Core alone does not add their screens. Documents, credit, special payment terms and other extensions have their own contracts.
 
-Core 1.1.0-beta.1 provides [Admin and Member roles](company-roles.md). Custom roles, department-only visibility, budgets, manager purchase approval and holding permission inheritance need an additional policy/extension. Merchant admission review is not purchase approval.
+Core 1.1.0-alpha.3 provides [Admin and Member roles](company-roles.md). Custom roles, department-only visibility, budgets, manager purchase approval and holding permission inheritance need an additional policy/extension. Merchant admission review is not purchase approval.
 
 For filtering, attribution and interrupted checkout recovery, see [segmentation](../../segmentation.md), [native API](../../native-api.md) and [operations](../../operations.md). After a lost checkout response, inspect existing order/state before trying to pay again.
 

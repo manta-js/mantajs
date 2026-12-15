@@ -4,7 +4,7 @@
 
 `@mantajs/core` makes a company a purchasing account in Medusa. People keep their own logins, can buy for several businesses and share each company's carts, addresses and orders. The merchant controls business admission; colleagues can invite each other without sharing passwords. Medusa continues to run catalogue, pricing, payments, stock and order processing.
 
-> Suite candidate `@mantajs/core@1.1.0-beta.1` for Medusa 2.23.1. This offline source does not announce npm publication or a general production qualification.
+> Suite candidate `@mantajs/core@1.1.0-alpha.3` for Medusa 2.23.1. This offline source does not announce npm publication or a general production qualification.
 
 ## Start with the experience
 

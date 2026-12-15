@@ -1,10 +1,10 @@
-> Suite candidate `@mantajs/quotation@1.1.0-beta.1`, requiring exact `@mantajs/core@1.1.0-beta.1`. This is an offline candidate, not an npm publication receipt.
+> Suite candidate `@mantajs/quotation@1.1.0-alpha.3`, requiring exact `@mantajs/core@1.1.0-alpha.3`. This is an offline candidate, not an npm publication receipt.
 
 [Coordinated Beta features and migration limits](docs/beta-1.md)
 
 # Quotation
 
-Buyer quote requests and merchant quotation workflows. The backend negotiation engine is included in Manta Core 1.1.0-beta.1. This plugin adds its business capability and native Admin screens; it requires no separate engine package.
+Buyer quote requests and merchant quotation workflows. The backend negotiation engine is included in Manta Core 1.1.0-alpha.3. This plugin adds its business capability and native Admin screens; it requires no separate engine package.
 
 ## Quickstart
 
@@ -29,6 +29,6 @@ npx medusa build
 npx medusa start
 ```
 
-Keep one Core entry when installing both facades. Do not register the former `@b2b/proposition-management` plugin with Core 1.1.0-beta.1. No native file patch or postinstall rewrite is required. Documents and payment integrations remain optional.
+Keep one Core entry when installing both facades. Do not register the former `@b2b/proposition-management` plugin with Core 1.1.0-alpha.3. No native file patch or postinstall rewrite is required. Documents and payment integrations remain optional.
 
 Read [the offline reference](docs/index.md), [installation and upgrade](docs/installation.md), [API](docs/api.md), [security](docs/security.md) and [compatibility](docs/compatibility.md). The installation page identifies the matched candidate versions and distinguishes local archives from registry availability. Read the final release receipt for exact archive and qualification scope.

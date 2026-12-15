@@ -1,8 +1,8 @@
-# Integrated negotiation — Core 1.1.0-beta.1
+# Integrated negotiation — Core 1.1.0-alpha.3
 
 [Reference](index.md) · [Installation](installation.md) · [Migration](operations.md#upgrade-from-the-separate-engine)
 
-Core contains the backend formerly distributed as `@b2b/proposition-management`. Quotation 1.0.1 and Sales Proposals 1.0.1 candidates depend on Core `1.1.0-beta.1` and own the business UI; Core adds no negotiation menu/widget. Persistent module identities `b2b_proposition_management` and `b2b_offer_delivery`, migration history and record/draft IDs remain unchanged. Never register the old engine alongside Core.
+Core contains the backend formerly distributed as `@b2b/proposition-management`. Quotation 1.0.1 and Sales Proposals 1.0.1 candidates depend on Core `1.1.0-alpha.3` and own the business UI; Core adds no negotiation menu/widget. Persistent module identities `b2b_proposition_management` and `b2b_offer_delivery`, migration history and record/draft IDs remain unchanged. Never register the old engine alongside Core.
 
 The engine includes terminal retained RFQ cancellation, reversible pending editor sessions and a native linked-order payment projection. It also retains the engine's existing payment compensation and Cart transfer protocols. Backend integrations use `@mantajs/core/negotiation`; old package imports are not compatibility aliases. Technical `negotiation/lib/*` exports are not stable general primitives or authorization boundaries.
 

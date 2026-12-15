@@ -2,7 +2,7 @@
 
 [Coordinated Beta features and migration limits](docs/beta-1.md)
 
-Technical package: `@mantajs/sales-representative@1.1.0-beta.1`. The Account Manager label does not rename its module or API routes.
+Technical package: `@mantajs/sales-representative@1.1.0-alpha.3`. The Account Manager label does not rename its module or API routes.
 
 Native Medusa Admin users can be assigned as the single current commercial representative of a Manta Company. Order responsibility is prepared before placement and committed when the native Order is placed. It survives Company reassignment. The buyer or Admin who performed an action remains distinct from the responsible representative.
 

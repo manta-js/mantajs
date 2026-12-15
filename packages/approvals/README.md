@@ -2,11 +2,11 @@
 
 [Coordinated Beta features and migration limits](docs/beta-1.md)
 
-Suite candidate: `@mantajs/approvals@1.1.0-beta.1` for Medusa 2.23.1; not published or generally qualified by this offline guide.
+Suite candidate: `@mantajs/approvals@1.1.0-alpha.3` for Medusa 2.23.1; not published or generally qualified by this offline guide.
 
 Start with the [offline guides and reference](docs/index.md).
 
-Optional native Medusa2.23.1 plugin adapted from the official Medusa B2B starter (`4fbf7f5c9e36ef95efa39ed2620192acd256aa6d`, MIT); see NOTICE.md and LICENSE. Requires Core 1.1.0-beta.1. Register `@mantajs/approvals` as a Medusa plugin, run its migrations, and enable native scheduled jobs. Plugin discovery loads the `approval` module and workflow registration installs its Core extension automatically.
+Optional native Medusa2.23.1 plugin adapted from the official Medusa B2B starter (`4fbf7f5c9e36ef95efa39ed2620192acd256aa6d`, MIT); see NOTICE.md and LICENSE. Requires Core 1.1.0-alpha.3. Register `@mantajs/approvals` as a Medusa plugin, run its migrations, and enable native scheduled jobs. Plugin discovery loads the `approval` module and workflow registration installs its Core extension automatically.
 
 Core owns Company Buyer roles. Admin is unlimited; Member has a monthly Company/Buyer/currency limit. Default zero requires approval even for a free purchase. Exact amount = native final Cart total + credit_line_total, after discounts, taxes and shipping, before credit financing. Server raw monetary fields preserve up to20 fractional digits. Client totals and roles never authorize placement.
 

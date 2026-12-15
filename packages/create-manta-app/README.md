@@ -2,14 +2,14 @@
 
 Create a complete Manta B2B commerce application: Core, merchant Dashboard, nine optional commerce plugins and a Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
 
-This is the 1.1.0-beta.1 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
+This is the 1.1.0-alpha.3 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
 
 ## Start a project
 
 Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed native workflows and locks. Docker mode supplies dedicated PostgreSQL and Redis; for local/external PostgreSQL, also configure a dedicated Redis with `--redis-url` or `REDIS_URL` before following the cart journey. Starting without Redis is limited to discovery and cannot qualify the first Company cart action. No global install is needed:
 
 ```sh
-npx --yes --package=/absolute/path/create-manta-app-1.1.0-beta.1.tgz create-manta-app
+npx --yes --package=/absolute/path/create-manta-app-1.1.0-alpha.3.tgz create-manta-app
 ```
 
 The interactive creator asks:
@@ -122,7 +122,7 @@ The Alpha source snapshots are Manta
 `cace015357feab3585a418cb8372296d586c21ef` and Forge
 `9a5018b8c3ee6b98542ef4839870283b418a0604`. Source qualification does not itself
 prove public Git or npm availability. Core, Dashboard and all nine optional
-plugins, including Bank Transfer and Documents, use `1.1.0-beta.1`.
+plugins, including Bank Transfer and Documents, use `1.1.0-alpha.3`.
 Core-only installs Core/Dashboard and omits the nine optional packages.
 
 The eight locks were produced by native npm 11.21.3 with strict peers against
@@ -157,7 +157,7 @@ Native Codex parsing/editing uses temporary directories with permissions0700 and
 
 ## V2 candidate composition
 
-The 0.4 creator selects Core 1.2 (Company Admin/Employee roles), Purchase Rules 2.0 (per-variant quantity multiples), and the initial Lists, Approvals and Sales Representative plugins. The Purchase Rules major migration changes aggregated product minimums into independent variant multiples; review its migration guide before an existing-shop upgrade.
+The coordinated suite candidate is 1.1.0-alpha.3. Launch installs nine packages, with Admin/Member company roles in Core. Approvals and Purchase Rules remain separately installable packages and are excluded from the launch composition. Purchase Rules applies quantity multiples independently per variant; review its migration guide before upgrading an existing shop.
 
 Launch excludes Approvals. Invitation acceptance retains its own configured storefront URL. SMTP/provider configuration remains explicit.
 

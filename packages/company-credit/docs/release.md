@@ -1,6 +1,6 @@
 # Release status
 
-1.1.0-beta.1 is a local unpublished candidate. This guide does not claim that its npm
+1.1.0-alpha.3 is a local unpublished candidate. This guide does not claim that its npm
 package, archives, runtime migrations or hosted documentation are released or
 qualified. The release owner records exact package versions, archive integrity,
 source identities and runtime receipts before publishing.

@@ -12,4 +12,4 @@ Use Approvals when Members may prepare purchases but need a Company Admin’s de
 
 An accepted offer is a commercial agreement, not an Order. Actual placement rechecks the current Buyer and exact server amounts before payment. A distinct Company Admin approves or rejects a frozen request. Merchants inspect requests and configure policies; they do not impersonate that decision.
 
-The candidate targets Medusa 2.23.1 and Core 1.1.0-beta.1. Its source, local qualification and public distribution have separate states. A captured notification verifies provider submission, not email inbox delivery. External payment providers and custom storefronts require qualification of their own funding and recovery paths.
+The candidate targets Medusa 2.23.1 and Core 1.1.0-alpha.3. Its source, local qualification and public distribution have separate states. A captured notification verifies provider submission, not email inbox delivery. External payment providers and custom storefronts require qualification of their own funding and recovery paths.

@@ -1,4 +1,4 @@
-# Compatibility — @mantajs/quotation 1.1.0-beta.1
+# Compatibility — @mantajs/quotation 1.1.0-alpha.3
 
 Required Core: **^1.1.0**. Target Medusa/framework/Admin SDK/dashboard/icons/JS SDK **2.23.1**, UI **4.3.1**, React/React DOM **^19.3.1**, React Router **7.18.5**. The qualification toolchain is Linux, Node 24.14.1, npm 11.21.3 and TypeScript 6.0.3 with PostgreSQL and native locking. Node >=22.22.0 is declared; every admitted Node version is not separately qualified.
 

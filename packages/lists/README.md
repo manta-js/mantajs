@@ -2,11 +2,11 @@
 
 [Coordinated Beta features and migration limits](docs/beta-1.md)
 
-Suite candidate: `@mantajs/lists@1.1.0-beta.1` for Medusa 2.23.1; not published or generally qualified by this offline guide.
+Suite candidate: `@mantajs/lists@1.1.0-alpha.3` for Medusa 2.23.1; not published or generally qualified by this offline guide.
 
 Start with the [offline guides and reference](docs/index.md), including [English](docs/guide.en.md) and [French](docs/guide.fr.md) functional guides.
 
-Medusa 2.23.1 / Manta Core 1.1.0-beta.1 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
+Medusa 2.23.1 / Manta Core 1.1.0-alpha.3 plugin. Register `@mantajs/lists` in plugins and `@mantajs/lists/modules/lists` as `lists` module; run native Medusa migrations.
 
 Lists hold variant references and quantities only. Personal wishlists belong to one Customer in the personal B2C workspace; Company lists are shared by its currently active Buyers in the Company workspace. Product lists are merchant-prepared templates available only in the Company workspace; they can be independently copied into Company lists or added directly to a Company cart. No public links exist.
 

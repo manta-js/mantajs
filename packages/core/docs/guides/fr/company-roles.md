@@ -1,6 +1,6 @@
 # Rôles dans une entreprise
 
-Core 1.1.0-beta.1 introduit deux rôles sur chaque rattachement Buyer–Company. Ils ne modifient ni le compte Customer natif de la personne ni les permissions Admin du marchand. Une personne peut être Admin dans une entreprise et Member dans une autre.
+Core 1.1.0-alpha.3 introduit deux rôles sur chaque rattachement Buyer–Company. Ils ne modifient ni le compte Customer natif de la personne ni les permissions Admin du marchand. Une personne peut être Admin dans une entreprise et Member dans une autre.
 
 | Rôle | Accès à l’entreprise |
 | --- | --- |
