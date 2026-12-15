@@ -22,6 +22,12 @@ function render(row: Record<string, any>, permissions = ["b2b_company:read", "cu
       if (id === "react-i18next") return { useTranslation: () => ({ t: (_key: string, value: any) => typeof value === "string" ? value : String(value.defaultValue).replaceAll("{{title}}", value.title) }) };
       if (id === "@medusajs/dashboard/hooks") return { usePermissions: () => ({ hasPermission: (permission: string) => permissions.includes(permission) }) };
       if (id === "@mantajs/core/admin-sales") return { hasPortfolioList: () => false, useSalesPortfolio: () => ({ loading: false }), SalesPortfolioFilter: () => null, salesPortfolioColumns: () => [] };
+      if (id === "@mantajs/core/admin-filter-menu") {
+        const source = new URL("../../../../../core/src/admin/lib/table-filter-menu.tsx", file);
+        const actualExports: Record<string, unknown> = {};
+        vm.runInNewContext(ts.transpileModule(readFileSync(source, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, { exports: actualExports, require: createRequire(source) });
+        return actualExports;
+      }
       if (id === "../lib/api") return { ...actualApi, useResource: (path: string | null) => {
         if (path) calls.push(path);
         return { data: path?.includes("/admin/users/") ? { user: { first_name: "Robin", last_name: "Marchand" } } : { sales_proposals: [row], count: 100 }, loading: false, refresh() {} };
@@ -72,4 +78,20 @@ test("negotiation table applies restored URL query state to the server read", ()
   assert.equal(url.searchParams.get("q"), "Rivage");
   assert.equal(url.searchParams.get("status"), "published");
   assert.equal(url.searchParams.get("order"), "-created_at");
+});
+
+test("commercial table exposes the native Add filter control before its grouped search tools", () => {
+  const { html, visible } = render(fixture);
+  assert.match(visible, /Add filter/);
+  assert.match(html, /role="group" aria-label="Table filters"/);
+  assert.match(html, /role="group" aria-label="Table controls"/);
+  assert.ok(html.indexOf('aria-label="Table filters"') < html.indexOf('aria-label="Table controls"'));
+  assert.match(html, /placeholder="Search Sales proposals"/);
+});
+
+test("a pending native filter is displayed without sending an empty status to the server", () => {
+  const query = "?" + new URLSearchParams({ "table:sales_proposals": JSON.stringify({ filtering: { status: null } }) }).toString();
+  const { calls } = render(fixture, [], query);
+  const url = new URL(calls.find(path => path.startsWith("/admin/b2b/sales-proposals"))!, "http://test.invalid");
+  assert.equal(url.searchParams.has("status"), false);
 });

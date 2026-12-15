@@ -1,3 +1,4 @@
+import { NativeTableFilterMenu } from "@mantajs/core/admin-filter-menu";
 import { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -205,19 +206,19 @@ export function RemoteTable({
             filters ||
             enableSorting ||
             enableColumnVisibility) && (
-            <DataTable.Toolbar>
-              {filters && <DataTable.FilterMenu tooltip={t("b2b.negotiations.filter", "Filter")} />}
-              {enableSorting && <DataTable.SortingMenu tooltip={t("b2b.negotiations.sort", "Sort")} />}
-              {enableSearch && (
-                <DataTable.Search
-                  placeholder={t("b2b.negotiations.search", { title, defaultValue: "Search {{title}}" })}
-                />
-              )}
-              {enableColumnVisibility && (
-                <div className="ml-auto">
-                  <DataTable.ColumnVisibilityMenu tooltip={t("b2b.negotiations.columns", "Columns")} />
-                </div>
-              )}
+            <DataTable.Toolbar className="flex items-center justify-between px-6 py-3" translations={{ clearAll: t("b2b.negotiations.clearAll", "Clear all") }}>
+              <div role="group" aria-label={t("b2b.negotiations.tableFilters", "Table filters")}>
+                {filters && <NativeTableFilterMenu instance={instance} label={t("b2b.negotiations.addFilter", "Add filter")} />}
+              </div>
+              <div role="group" aria-label={t("b2b.negotiations.tableControls", "Table controls")} className="ml-auto flex items-center gap-x-2">
+                {enableSearch && (
+                  <DataTable.Search
+                    placeholder={t("b2b.negotiations.search", { title, defaultValue: "Search {{title}}" })}
+                  />
+                )}
+                {enableSorting && <DataTable.SortingMenu tooltip={t("b2b.negotiations.sort", "Sort")} />}
+                {enableColumnVisibility && <DataTable.ColumnVisibilityMenu tooltip={t("b2b.negotiations.columns", "Columns")} />}
+              </div>
             </DataTable.Toolbar>
           )}
           <div className="overflow-x-auto">
@@ -234,7 +235,13 @@ export function RemoteTable({
               }}
             />
           </div>
-          <DataTable.Pagination />
+          <DataTable.Pagination translations={{
+            of: t("b2b.negotiations.pagination.of", "of"),
+            results: t("b2b.negotiations.pagination.results", "results"),
+            pages: t("b2b.negotiations.pagination.pages", "pages"),
+            prev: t("b2b.negotiations.pagination.previous", "Previous"),
+            next: t("b2b.negotiations.pagination.next", "Next"),
+          }} />
         </DataTable>
       )}
     </Container>

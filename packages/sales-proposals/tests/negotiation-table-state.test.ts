@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readTableState, patchTableState } from "../src/admin/shared/lib/table-state";
 
+test("adding a native filter keeps its pending editor until a value is selected", () => {
+  const pending = patchTableState(new URLSearchParams(), "quote_requests", { filtering: { status: null }, pageIndex: 0 });
+  assert.deepEqual(readTableState(pending, "quote_requests").filtering, { status: null });
+  const selected = patchTableState(pending, "quote_requests", { filtering: { status: "published" } });
+  assert.deepEqual(readTableState(selected, "quote_requests").filtering, { status: "published" });
+});
+
 test("negotiation table restores filters, search, columns, sorting and page independently", () => {
   let params = new URLSearchParams("tab=details&other=keep");
   params = patchTableState(params, "sales_proposals", { pageIndex: 2, search: "Rivage", sorting: { id: "created_at", desc: true }, filtering: { status: ["published"] }, columns: { revision: false } });
