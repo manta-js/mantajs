@@ -4,6 +4,7 @@ import {mkdtemp,mkdir,writeFile,readFile,rm,cp} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {stripTypeScriptTypes} from 'node:module';
+import {pathToFileURL} from 'node:url';
 import {scaffold,checkTemplate} from '../src/project.mjs';
 const application=new URL('../application/',import.meta.url);
 for(const composition of ['all','core'])for(const mode of ['b2b','mixed'])test(`static composition ${composition}/${mode}`,async()=>{
@@ -22,14 +23,24 @@ for(const composition of ['all','core'])for(const mode of ['b2b','mixed'])test(`
   const module={exports:{}};
   const body=stripTypeScriptTypes(config.replace(/^import .* from ".*"\n/gm,''));
   const credit={id:'credit'},bank={id:'bank'};
-  new Function('module','require','process','loadEnv','defineConfig','fileProviderModule','emailProviderModules','companyCreditExtension','bankTransferExtension',body)(module,()=>({withB2BDashboard:value=>value}),{env:{COMMERCE_MODE:'invalid',MANTA_PROFILE:'b2c',MANTA_APPROVALS:'true'},cwd:()=>backend},()=>{},value=>value,()=>({resolve:'file'}),()=>[],credit,bank);
+  const compositionFile=path.join(backend,'admin-composition.mjs');
+  await writeFile(compositionFile,await readFile(path.join(backend,'admin-composition.ts')));
+  const {dashboardIntegrations}=await import(pathToFileURL(compositionFile).href);
+  assert.deepEqual(dashboardIntegrations,composition==='all'?{orderPaymentsAdapter:'./integrations/admin/bank-transfer-payments.tsx'}:{});
+  const dashboardCalls=[];
+  const requireDashboard=name=>{
+   assert.equal(name,'@mantajs/dashboard/config');
+   return {withB2BDashboard:(value,integrations)=>{assert.equal(integrations,dashboardIntegrations);dashboardCalls.push(integrations);return value;}};
+  };
+  new Function('module','require','process','loadEnv','defineConfig','fileProviderModule','emailProviderModules','companyCreditExtension','bankTransferExtension','dashboardIntegrations',body)(module,requireDashboard,{env:{COMMERCE_MODE:'invalid',MANTA_PROFILE:'b2c',MANTA_APPROVALS:'true'},cwd:()=>backend},()=>{},value=>value,()=>({resolve:'file'}),()=>[],credit,bank,dashboardIntegrations);
   const resolved=module.exports;
   assert.equal(resolved.projectConfig.sessionOptions.name,mode==='b2b'?'manta_b2b_admin':'manta_mixed_admin');
   // One merchant edit of Core's mode also changes the derived cookie boundary.
   const editedBody=stripTypeScriptTypes(config.replace(/^import .* from ".*"\n/gm,'').replace(/mode: "(?:mixed|b2b_only)" as const/,'mode: "b2b_only" as const'));
   const edited={exports:{}};
-  new Function('module','require','process','loadEnv','defineConfig','fileProviderModule','emailProviderModules','companyCreditExtension','bankTransferExtension',editedBody)(edited,()=>({withB2BDashboard:value=>value}),{env:{},cwd:()=>backend},()=>{},value=>value,()=>({resolve:'file'}),()=>[],credit,bank);
+  new Function('module','require','process','loadEnv','defineConfig','fileProviderModule','emailProviderModules','companyCreditExtension','bankTransferExtension','dashboardIntegrations',editedBody)(edited,requireDashboard,{env:{},cwd:()=>backend},()=>{},value=>value,()=>({resolve:'file'}),()=>[],credit,bank,dashboardIntegrations);
   assert.equal(edited.exports.projectConfig.sessionOptions.name,'manta_b2b_admin');
+  assert.equal(dashboardCalls.length,2);
   assert.equal(resolved.plugins[0].options.commerce.mode,mode==='b2b'?'b2b_only':'mixed');
   assert.deepEqual(resolved.plugins[0].options.extensions,composition==='all'?[credit,bank]:[]);
   assert.equal(resolved.plugins.length,composition==='all'?8:1);
