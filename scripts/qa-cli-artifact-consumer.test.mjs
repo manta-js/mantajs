@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,rm,symlink,truncate,readFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,rm,symlink,truncate,readFile,chmod} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {dispatchInputs,artifactArguments,assertEmptyCache,verifyLocalArtifact,assertVendorGraph,tarEntries,cleanEnvironment} from './qa-cli-artifact-consumer.mjs';
+import {dispatchInputs,artifactArguments,assertEmptyCache,verifyLocalArtifact,assertVendorGraph,tarEntries,cleanEnvironment,installedBin} from './qa-cli-artifact-consumer.mjs';
 const version='1.1.0-alpha.3',sha='a'.repeat(64);
 test('dispatch accepts only exact prereleases, numeric asset ID and SHA256',()=>{
  assert.equal(dispatchInputs({CLI_VERSION:version,CLI_ASSET_ID:'123',CLI_SHA256:sha}).version,version);
@@ -42,13 +42,27 @@ test('TAR guard refuses traversal, links, truncated data and duplicate entries',
 
 test('lifecycle environment cannot inherit token, SDK, npm cache/config or NODE_OPTIONS',()=>{
  const clean=cleanEnvironment({PATH:'/tools/bin',GH_TOKEN:'private',NPM_TOKEN:'private',SDKROOT:'/sdk',NODE_OPTIONS:'--require malicious',npm_config_cache:'/hydrated',npm_config_userconfig:'/private/npmrc'},'/owned','/owned/fresh');
- assert.equal(clean.npm_config_cache,'/owned/fresh');assert.equal(clean.npm_config_registry,'https://registry.npmjs.org/');
+ assert.equal(clean.npm_config_strict_peer_deps,'true');assert.equal(clean.npm_config_cache,'/owned/fresh');assert.equal(clean.npm_config_registry,'https://registry.npmjs.org/');
  for(const field of ['GH_TOKEN','NPM_TOKEN','SDKROOT','NODE_OPTIONS'])assert.ok(!(field in clean));
 });
-test('workflow is manual, read only and isolates token to download without artifact/cache actions',async()=>{
+test('workflow is manual with draft-read access and isolates token to GET download without artifact/cache actions',async()=>{
  const source=await readFile(new URL('../.github/workflows/cli-artifact-consumer.yml',import.meta.url),'utf8');
  assert.match(source,/on:\n  workflow_dispatch:/);assert.doesNotMatch(source,/^  (push|pull_request|schedule|release|workflow_call):/m);
- assert.match(source,/permissions:\n  contents: read/);assert.doesNotMatch(source,/uses: actions\/(cache|upload-artifact|download-artifact)@/);
+ assert.match(source,/permissions:\n  contents: read/);assert.match(source,/consume:\n    permissions:\n      contents: write/);assert.doesNotMatch(source,/uses: actions\/(cache|upload-artifact|download-artifact)@/);
  assert.equal((source.match(/GH_TOKEN:/g)||[]).length,1);assert.match(source,/GH_TOKEN:.*\n        run: node scripts\/qa-cli-artifact-consumer.mjs --download/);
  assert.match(source,/starter: manta, mode: mixed/);assert.match(source,/starter: forge, mode: b2b/);
+});
+
+test('installed executable must be the npm symlink to executable CLI with Node hashbang',async t=>{
+ const tool=await mkdtemp(path.join(os.tmpdir(),'installed-bin-'));t.after(()=>rm(tool,{recursive:true,force:true}));
+ const directory=path.join(tool,'node_modules/.bin'),cli=path.join(tool,'node_modules/create-manta-app/bin');
+ await mkdir(directory,{recursive:true});await mkdir(cli,{recursive:true});
+ const executable=path.join(directory,'create-manta-app'),target=path.join(cli,'create-manta-app.mjs');
+ await writeFile(target,'#!/usr/bin/env node\nconsole.log("fixture");\n',{mode:0o755});
+ await symlink('../create-manta-app/bin/create-manta-app.mjs',executable);
+ assert.equal(await installedBin(tool),executable);
+ await chmod(target,0o644);await assert.rejects(installedBin(tool));await chmod(target,0o755);
+ await writeFile(target,'console.log("missing hashbang");');await assert.rejects(installedBin(tool));
+ await writeFile(target,'#!/usr/bin/env node\n');await rm(executable);await writeFile(executable,'#!/usr/bin/env node\n',{mode:0o755});await assert.rejects(installedBin(tool));
+ await rm(executable);const outside=path.join(tool,'other.mjs');await writeFile(outside,'#!/usr/bin/env node\n',{mode:0o755});await symlink(outside,executable);await assert.rejects(installedBin(tool));
 });

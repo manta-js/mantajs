@@ -113,7 +113,7 @@ export async function download(env=process.env){
 // no GitHub/npm tokens, SDK paths, npm configs or local caches are inherited.
 export function cleanEnvironment(env,root,cache){return {
  PATH:env.PATH,HOME:root,TMPDIR:root,CI:'true',NODE_ENV:'development',NEXT_TELEMETRY_DISABLED:'1',MEDUSA_DISABLE_TELEMETRY:'true',
- npm_config_registry:REGISTRY,npm_config_cache:cache,npm_config_userconfig:path.join(root,'public.npmrc'),npm_config_globalconfig:path.join(root,'global.npmrc'),npm_config_offline:'false',npm_config_audit:'false',npm_config_fund:'false',npm_config_ignore_scripts:'false',
+ npm_config_registry:REGISTRY,npm_config_cache:cache,npm_config_userconfig:path.join(root,'public.npmrc'),npm_config_globalconfig:path.join(root,'global.npmrc'),npm_config_strict_peer_deps:'true',npm_config_offline:'false',npm_config_audit:'false',npm_config_fund:'false',npm_config_ignore_scripts:'false',
  };}
 async function command(stage,executable,args,{cwd,env,inspect,expected,timeout=1800000}){
  console.log(`Starting ${stage}`);
@@ -129,6 +129,16 @@ async function command(stage,executable,args,{cwd,env,inspect,expected,timeout=1
    try{check(!error&&!overflow&&!timedOut&&code===0,`${stage} failed`);if(expected!==undefined)check(output.trim()===expected,'Unexpected command version');if(inspect)inspect(output);resolve();}catch(value){kill('SIGKILL');reject(value);}
   });
  });console.log(`Passed ${stage}`);
+}
+// Resolve npm's installed public executable. Guards are exercised independently.
+export async function installedBin(tool){
+ check(path.isAbsolute(tool),'Expected absolute creator installation');
+ const executable=path.join(tool,'node_modules/.bin/create-manta-app'),target=path.join(tool,'node_modules/create-manta-app/bin/create-manta-app.mjs');
+ check((await lstat(executable)).isSymbolicLink(),'Installed npm bin must be a symlink');
+ check(await realpath(executable)===target,'Installed npm bin points outside the selected CLI');
+ const info=await lstat(target);check(info.isFile()&&(info.mode&0o111)!==0,'Installed CLI must be executable');
+ check((await readFile(target,'utf8')).startsWith('#!/usr/bin/env node\n'),'Installed CLI must use its Node hashbang');
+ return executable;
 }
 async function npmPath(env){for(const dir of env.PATH.split(path.delimiter)){const file=path.join(dir,'npm');if(existsSync(file)){const target=await realpath(file);if(target.endsWith('/npm-cli.js'))return target;}}throw new Error('Native npm not found');}
 async function jsonFile(file){return JSON.parse(await readFile(file,'utf8'));}
@@ -147,15 +157,18 @@ export async function main(env=process.env){
   const npm=await npmPath(env);check((await jsonFile(path.resolve(npm,'../../package.json'))).version==='11.21.3','npm 11.21.3 is required');
   const childEnv=cleanEnvironment(env,root,creatorCache);
   const run=(stage,args,cwd=root,options={})=>command(stage,process.execPath,args,{cwd,env:childEnv,...options});
+  await run('native strict peer dependency configuration',[npm,'config','get','strict-peer-deps'],root,{env:{...childEnv,npm_config_cache:path.join(root,'configuration-check-cache')},expected:'true'});
+  await assertEmptyCache(creatorCache);
   await run('cold candidate creator install',[npm,'install','--prefix',tool,'--save-exact','--no-audit','--no-fund',`--registry=${REGISTRY}`,file]);
   const cli=path.join(tool,'node_modules/create-manta-app');check((await jsonFile(path.join(cli,'package.json'))).version===config.version,'Installed creator version mismatch');
-  await run('candidate bin version',[path.join(cli,'bin/create-manta-app.mjs'),'--version'],root,{expected:config.version});
+  const executable=await installedBin(tool);
+  await command('candidate installed bin version',executable,['--version'],{cwd:root,env:childEnv,expected:config.version});
   const audit=async(stage,cwd)=>run(stage,[npm,'audit','--omit=dev','--audit-level=high','--json',`--registry=${REGISTRY}`],cwd,{timeout:180000,inspect(raw){
    const summary=productionAuditSummary(raw);check(summary.high===0&&summary.critical===0,'High/critical production advisory');console.log(JSON.stringify({stage,nativeReportSha256:digest(raw),...summary}));
   }});
   await audit('creator native production audit',tool);
   await assertEmptyCache(appCache);childEnv.npm_config_cache=appCache;childEnv.DATABASE_URL=config.databaseUrl;childEnv.REDIS_URL=redis.href;
-  await run('cold candidate create, application install and setup',[path.join(cli,'bin/create-manta-app.mjs'),...artifactArguments(config,path.join(cli,'vendor'))]);
+  await command('cold candidate installed bin create, application install and setup',executable,artifactArguments(config,path.join(cli,'vendor')),{cwd:root,env:childEnv});
   const lock=await jsonFile(path.join(project,'package-lock.json'));assertVendorGraph(lock,expected,config.version);
   for(const name of Object.keys(expected)){
    for(const location of Object.keys(lock.packages).filter(value=>value.endsWith('node_modules/'+name))){const installed=await jsonFile(path.join(project,location,'package.json'));check(installed.name===name&&installed.version===config.version,'Installed candidate manifest mismatch');}

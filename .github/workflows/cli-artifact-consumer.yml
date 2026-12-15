@@ -21,6 +21,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   consume:
+    permissions:
+      contents: write
+    # Draft-release reads require push access (candidate-audit.yml c7738fa0).
+    # The token is used ONLY for GET requests: no publish or mutation operation,
+    # and it is never passed to consumer lifecycle scripts or child processes.
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
