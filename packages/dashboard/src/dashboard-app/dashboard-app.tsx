@@ -105,7 +105,12 @@ export class DashboardApp {
       const coreRoutesMap = createRouteMap(filteredCoreRoutes)
       const settingsRoutesMap = createRouteMap(filteredSettingsRoutes)
 
-      extensionRoutePaths.push(...filteredCoreRoutes.map(route => route.path))
+      // Settings extensions retain their full /settings/... path. The sidebar
+      // needs the same registry as the router to discover optional entry points.
+      extensionRoutePaths.push(
+        ...filteredCoreRoutes.map(route => route.path),
+        ...filteredSettingsRoutes.map(route => route.path)
+      )
       coreRoutes.push(...coreRoutesMap)
       settingsRoutes.push(...settingsRoutesMap)
     }

@@ -160,7 +160,7 @@ export type DashboardPlugin = {
 
 export type ExtensionApi = {
   getMenu: (path: MenuItemKey) => INavItem[]
-  /** Paths of the main routes added by extensions. */
+  /** Absolute paths registered by extensions, including /settings/... routes. */
   getExtensionRoutePaths: () => string[]
   getWidgets: (zone: InjectionZone) => ComponentType[]
   getLayout: (layoutId: string) => LayoutDefinition | undefined
