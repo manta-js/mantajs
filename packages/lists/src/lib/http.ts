@@ -22,6 +22,7 @@ import {
   type ListData,
 } from "./policy";
 import { getSettings, lists, setSettings } from "./settings";
+import { adminListSummaries } from "./admin-list-summary";
 type Req = AuthenticatedMedusaRequest;
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/);
 const name = z.string().trim().min(1).max(200);
@@ -340,26 +341,19 @@ export const adminGet = adminBoundary(async (req, res) => {
   };
   const sort = order.startsWith("-") ? order.slice(1) : order;
   const [rows, count] = await lists(req.scope).listAndCountSavedLists(filter, {
-    take: limit, skip: offset, relations: ["items"],
+    take: limit, skip: offset,
     order: { [sort]: order.startsWith("-") ? "DESC" : "ASC", id: "DESC" },
   });
   const customerIds = [...new Set(rows.flatMap(list => list.customer_id ? [list.customer_id] : []))];
   const companyIds = [...new Set(rows.flatMap(list => list.company_id ? [list.company_id] : []))];
   const customers = customerIds.length ? await req.scope.resolve(Modules.CUSTOMER).listCustomers({ id: customerIds }) : [];
   const companies = companyIds.length ? await core(req.scope).listCompanies({ id: companyIds }) : [];
-  // Resolve only the variants referenced by this already-filtered page. One
-  // native graph read serves every list; unknown/deleted references remain explicit.
-  const variantIds = [...new Set(rows.flatMap(list => (list.items ?? []).map(item => item.variant_id)))];
-  const variants: { id: string; product_id?: string | null }[] = variantIds.length
-    ? (await req.scope.resolve("query").graph({ entity: "variant", filters: { id: variantIds }, fields: ["id", "product_id"] })).data
-    : [];
-  const parents = new Map(variants.map(variant => [variant.id, variant.product_id]));
+  const summaries = await adminListSummaries(req.scope, rows.map(list => list.id));
   const enriched = rows.map(list => {
     const customer = customers.find((customer: { id: string }) => customer.id === list.customer_id);
     const company = companies.find(company => company.id === list.company_id);
-    const productIds = (list.items ?? []).map(item => parents.get(item.variant_id));
-    const productCount = productIds.every(value => typeof value === "string" && value.length > 0) ? new Set(productIds).size : null;
-    return { ...list, product_count: productCount, reference_count: list.items?.length ?? 0, quantity_total: (list.items ?? []).reduce((total, item) => total + item.quantity, 0), owner_label: company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") : null) || null };
+    const { items: _items, ...parent } = list;
+    return { ...parent, ...summaries.get(list.id)!, owner_label: company?.name || (customer ? [customer.first_name, customer.last_name].filter(Boolean).join(" ") : null) || null };
   });
   return res.json({ lists: enriched, count, limit, offset });
 });
