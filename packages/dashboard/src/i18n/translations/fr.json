@@ -4129,8 +4129,9 @@
     },
     "menu": {
       "companyCredit": "Crédit entreprise",
-      "companyLists": "Listes d’entreprise",
+      "companyLists": "Wishlists d’entreprise",
       "payments": "Paiements",
+      "documents": "Documents",
       "bankTransfer": "Virement bancaire",
       "productLists": "Listes de produits",
       "purchaseRules": "Règles d’achat",

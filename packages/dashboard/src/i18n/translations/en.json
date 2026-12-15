@@ -4070,8 +4070,9 @@
   "b2b": {
     "menu": {
       "companyCredit": "Company credit",
-      "companyLists": "Company lists",
+      "companyLists": "Company wishlists",
       "payments": "Payments",
+      "documents": "Documents",
       "bankTransfer": "Bank transfer",
       "productLists": "Product lists",
       "purchaseRules": "Purchase rules",

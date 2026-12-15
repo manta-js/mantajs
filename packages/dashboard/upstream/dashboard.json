@@ -8390,7 +8390,7 @@
     {
       "path": "components/layout/main-layout/main-layout.tsx",
       "upstream_sha256": "55caf01fff82223cd9050d0b8c6497532dda83214662f5bed14a92e3e8e2be27",
-      "manta_sha256": "996fd704fce28715abc5d8988f76ac61f7edf68f67b093c5c2f9c68acd0c4cb8",
+      "manta_sha256": "473e6403acd5a9be64c5479825407662ed1bed70d3dc7d6d4e6524fac0f16e84",
       "reason": "Arrange registered B2B operations and Company resources in the approved commerce navigation, retaining native permission checks and standalone plugin menus."
     },
     {
@@ -8817,7 +8817,7 @@
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "8611b45bd067fb95938e9529638c539e9929bdf1290e816a938f378d08f535ac",
+      "manta_sha256": "d21d1983afebfd0b411a99f2489025c97f57a3e034eed0f8dceac90704845867",
       "reason": "Translate Company credit/lists, Product lists, Payments, Bank transfer and Purchase rules commerce navigation labels."
     },
     {
@@ -8829,7 +8829,7 @@
     {
       "path": "i18n/translations/fr.json",
       "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
-      "manta_sha256": "39a3c25b9f27566fe9fbc85e05e610e8b7d914c57fc1d117560954fab1d36bb7",
+      "manta_sha256": "84c83b73a640469bbe8d223df003ce428cc20775b3688879ded70cb8e879c63a",
       "reason": "Translate the corresponding French commerce navigation labels."
     },
     {
@@ -8887,7 +8887,7 @@
     {
       "path": "lib/commerce-space/space.ts",
       "upstream_sha256": null,
-      "manta_sha256": "44adb62dac3d8f2abeb73d9df4f642bddf1bc188d12f92bdac54d26468d0584c",
+      "manta_sha256": "b0935c88ea17ad6988c04a0ecab411e1c8e37ec0578b85f382c6051b0ea47750",
       "reason": "Compose installed B2B route families and settings in the merchant navigation while preserving native route registration and permission segmentation."
     },
     {

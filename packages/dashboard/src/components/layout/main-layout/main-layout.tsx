@@ -1,7 +1,10 @@
 // Type-only names for optional Core menu resources; Core owns registration and policies.
 import type {} from "../../../types/company-rbac"
 import {
-  Buildings,
+  ArchiveBox,
+  DocumentText,
+  DocumentTextSolid,
+  CreditCard,
   CheckCircle,
   BuildingStorefront,
   CogSixTooth,
@@ -43,6 +46,7 @@ import {
   MenuIcon,
   MenuLink,
   MenuSection,
+  isOwnedMenuPath,
 } from "../../../lib/commerce-space/space"
 import { queryClient } from "../../../lib/query-client"
 import { useExtension } from "../../../providers/extension-provider"
@@ -228,7 +232,7 @@ const Header = () => {
 
 const NATIVE_MENU_PERMISSIONS: Record<string, Permission> = {
   "/approvals": "b2b_company:read", "/companies": "b2b_company:read", "/company-groups": "b2b_company_group:read", "/invitations": "b2b_company:read", "/admission-requests": "b2b_company:read", "/carts": "b2b_company:read", "/draft-orders": "order:read", "/sales-proposals": "order:read", "/quote-requests": "order:read",
-  "/payments": "payment:read", "/bank-transfers": "order:read", "/company-credits": "company_credit_account:read", "/company-lists": "store:read", "/product-lists": "store:read", "/settings/purchase-rules": "b2b_company:read",
+  "/payments": "payment:read", "/bank-transfers": "order:read", "/company-credits": "company_credit_account:read", "/company-wishlists": "store:read", "/product-lists": "store:read", "/settings/purchase-rules": "b2b_company:read",
   "/orders": "order:read", "/products": "product:read", "/collections": "product_collection:read", "/categories": "product_category:read", "/product-options": "product_option:read", "/inventory": "inventory_item:read", "/reservations": "reservation_item:read", "/customers": "customer:read", "/buyers": "customer:read", "/customer-groups": "customer_group:read", "/promotions": "promotion:read", "/campaigns": "campaign:read", "/price-lists": "price_list:read",
 }
 const menuPermissions = (to: string): Permission[] | undefined => {
@@ -240,15 +244,17 @@ const menuPermissions = (to: string): Permission[] | undefined => {
 
 const MENU_ICONS: Record<MenuIcon, ReactNode> = {
   orders: <Receipt />,
+  salesProposals: <DocumentText />,
+  documents: <DocumentTextSolid />,
   approvals: <CheckCircle />,
   carts: <ShoppingCart />,
   products: <Tag />,
-  inventory: <Buildings />,
+  inventory: <ArchiveBox />,
   customers: <Users />,
   companies: <UserGroup />,
   promotions: <ReceiptPercent />,
   priceLists: <CurrencyDollar />,
-  payments: <CurrencyDollar />,
+  payments: <CreditCard />,
   lists: <ListBullet />,
   rules: <Adjustments />,
 }
@@ -341,9 +347,9 @@ const SidebarRoutes = () => {
   const { getMenu } = useExtension()
   const permittedMenuItems = usePermittedNavItems(getMenu("coreExtensions"))
   // Without Core, standalone plugins retain their normal native entries.
-  const managed = new Set(["/company-credits", "/company-lists", "/product-lists", "/bank-transfers", "/settings/purchase-rules"])
+  const managed = new Set(["/company-credits", "/company-lists", "/product-lists", "/bank-transfers", "/documents", "/settings/purchase-rules"])
   const menuItems = sections?.some(section => section.id === "b2b")
-    ? permittedMenuItems.filter(item => !managed.has(item.to))
+    ? permittedMenuItems.filter(item => !managed.has(item.to.split("?")[0]) && !isOwnedMenuPath(item.to.split("?")[0]))
     : permittedMenuItems
 
   if (!sections) {

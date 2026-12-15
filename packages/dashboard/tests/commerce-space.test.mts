@@ -187,7 +187,7 @@ test("full B2B composition places commercial and access pages at their approved 
     assert.deepEqual(at("/b2b/sales-proposals").items, [{ label: "b2b.menu.drafts", to: "/b2b/draft-orders" }])
     assert.deepEqual(at("/b2b/carts").items, [{ label: "b2b.menu.quotations", to: "/b2b/quote-requests" }])
     assert.deepEqual(at("/b2b/buyers").items, [{ label: "b2b.menu.teamInvitations", to: "/b2b/invitations" }])
-    assert.deepEqual(at("/b2b/companies").items, [{ label: "b2b.menu.companyGroups", to: "/b2b/company-groups" }, { label: "b2b.menu.accessRequests", to: "/b2b/admission-requests" }])
+    assert.deepEqual(at("/b2b/companies").items, [{ label: "b2b.menu.accessRequests", to: "/b2b/admission-requests" }, { label: "b2b.menu.companyGroups", to: "/b2b/company-groups" }])
     assert.equal(links.some(link => link.to === "/b2b/draft-orders"), false)
     assert.equal(new Set(flat(links)).size, flat(links).length)
     for (const route of commercial) assert.equal(isOwnedMenuPath(route), true)

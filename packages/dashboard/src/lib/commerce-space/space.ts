@@ -353,6 +353,11 @@ export const B2B_PLUGIN_PAGES = {
   priceLists: `${B2B_PATH}/price-lists`,
   promotions: `${B2B_PATH}/promotions`,
   campaigns: `${B2B_PATH}/campaigns`,
+  companyCredit: `${B2B_PATH}/company-credits`,
+  companyWishlists: `${B2B_PATH}/company-wishlists`,
+  productLists: `${B2B_PATH}/product-lists`,
+  bankTransfer: `${B2B_PATH}/bank-transfers`,
+  documents: `${B2B_PATH}/documents`,
 } as const
 
 function normalizeRoutePath(path: string): string {
@@ -376,6 +381,8 @@ export type MenuLink = {
 
 export type MenuIcon =
   | "orders"
+  | "salesProposals"
+  | "documents"
   | "approvals"
   | "carts"
   | "products"
@@ -462,19 +469,20 @@ function b2bLinks(routes: readonly string[]): MenuLink[] {
 
   return [
     ...group({ ...link("orders.domain", B2B_PLUGIN_PAGES.orders), icon: "orders" }, has(routes,B2B_PLUGIN_PAGES.salesProposals) ? [] : available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts)),
-    ...group({...link("b2b.menu.salesProposals", B2B_PLUGIN_PAGES.salesProposals), icon: "orders"}, has(routes,B2B_PLUGIN_PAGES.salesProposals) ? available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts) : []),
+    ...group({...link("b2b.menu.salesProposals", B2B_PLUGIN_PAGES.salesProposals), icon: "salesProposals"}, has(routes,B2B_PLUGIN_PAGES.salesProposals) ? available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts) : []),
     ...group({ ...link("b2b.menu.carts", B2B_PLUGIN_PAGES.carts), icon: "carts" },
       available("b2b.menu.quotations", B2B_PLUGIN_PAGES.quoteRequests)),
     ...group({ ...link("b2b.menu.companies", B2B_PLUGIN_PAGES.companies), icon: "companies" }, [
-      ...available("b2b.menu.companyGroups", B2B_PLUGIN_PAGES.companyGroups),
-      ...available("b2b.menu.companyCredit", "/company-credits"),
-      ...available("b2b.menu.companyLists", "/company-lists"),
       ...available("b2b.menu.accessRequests", B2B_PLUGIN_PAGES.admissionRequests),
+      ...available("b2b.menu.companyGroups", B2B_PLUGIN_PAGES.companyGroups),
+      ...available("b2b.menu.companyCredit", B2B_PLUGIN_PAGES.companyCredit),
+      ...available("b2b.menu.companyLists", B2B_PLUGIN_PAGES.companyWishlists),
     ]),
     ...group({ ...link("b2b.menu.buyers", B2B_PLUGIN_PAGES.buyers), icon: "customers" },
       available("b2b.menu.teamInvitations", B2B_PLUGIN_PAGES.invitations)),
     ...group({...link("b2b.menu.payments", B2B_PLUGIN_PAGES.payments), icon: "payments"},
-      available("b2b.menu.bankTransfer", "/bank-transfers?context=company")),
+      available("b2b.menu.bankTransfer", B2B_PLUGIN_PAGES.bankTransfer)),
+    ...(has(routes, B2B_PLUGIN_PAGES.productLists) ? [{label: "b2b.menu.productLists", to: B2B_PLUGIN_PAGES.productLists, icon: "lists" as const}] : []),
     ...(has(routes, B2B_PLUGIN_PAGES.priceLists) ? [{
       label: "priceLists.domain",
       to: B2B_PLUGIN_PAGES.priceLists,
@@ -488,8 +496,8 @@ function b2bLinks(routes: readonly string[]): MenuLink[] {
         ? [{ label: "campaigns.domain", to: B2B_PLUGIN_PAGES.campaigns }]
         : [],
     }] : []),
-    ...(has(routes,"/settings/purchase-rules") ? [{label:"b2b.menu.purchaseRules",to:"/settings/purchase-rules",icon:"rules" as const}] : []),
     ...(has(routes,B2B_PLUGIN_PAGES.approvals)?[{label:"b2b.menu.approvals",to:B2B_PLUGIN_PAGES.approvals,icon:"approvals" as const}]:[]),
+    ...(has(routes,B2B_PLUGIN_PAGES.documents)?[{label:"b2b.menu.documents",to:B2B_PLUGIN_PAGES.documents,icon:"documents" as const}]:[]),
   ]
 }
 
@@ -506,7 +514,7 @@ export function buildCommerceMenu(
   const reservationPath = availability.b2b && mode === "b2b_only" && has(routes, B2B_PLUGIN_PAGES.reservations)
     ? B2B_PLUGIN_PAGES.reservations
     : "/reservations"
-  const catalog: MenuSection = { id: "catalog", links: [...catalogLinks(reservationPath), ...(availability.b2b && has(routes,"/product-lists") ? [{label:"b2b.menu.productLists",to:"/product-lists",icon:"lists" as const}] : [])] }
+  const catalog: MenuSection = { id: "catalog", links: catalogLinks(reservationPath) }
 
   if (!availability.b2b) {
     const [orders, customers, priceLists, promotions] = b2cLinks(routes)
