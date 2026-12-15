@@ -1,5 +1,5 @@
 import {test} from 'node:test';
-import {versions} from '../src/project.mjs';
+import {versions,selectedVersions} from '../src/project.mjs';
 import assert from 'node:assert/strict';
 import {cp,mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -50,7 +50,7 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   assert.equal(run('bundle-starter.mjs',[frontend,archives]).status,0);
   const shared=run('bundle-starter.mjs',[frontend,'-','forge']);assert.equal(shared.status,0,shared.stderr);
   assert.equal(run('verify-bundle.mjs').status,0);assert.equal(run('verify-bundle.mjs',['forge']).status,0);
-  const sharedSource=JSON.parse(await readFile(path.join(cli,'starter-forge-source.json'),'utf8'));assert.equal(Object.keys(sharedSource.files).filter(file=>file.startsWith('../vendor/')).length,Object.keys(versions).length);
+  const sharedSource=JSON.parse(await readFile(path.join(cli,'starter-forge-source.json'),'utf8'));assert.equal(Object.keys(sharedSource.files).filter(file=>file.startsWith('../vendor/')).length,Object.keys(selectedVersions({composition:"all"})).length);
   await writeFile(path.join(cli,'templates/application/extra.mjs'),'console.log(1)');
   assert.notEqual(run('verify-bundle.mjs').status,0,'unrecorded file refused');await rm(path.join(cli,'templates/application/extra.mjs'));
   await writeFile(path.join(cli,'templates/application/package.json'),'{"changed":true}');

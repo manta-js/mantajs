@@ -26,7 +26,7 @@ Buyers can read packing slips shared with their Company from the order details. 
 
 The local storage configuration uses authenticated private downloads. The generic Documents interface hides temporary private link actions for this configuration; public document links are independent. If you select another storage provider, enable private download links only when that provider supplies working, appropriately scoped links.
 
-Documents and Bank have generic settings. Purchase Rules, Company Credit and negotiation settings belong to professional commerce. Access to Company files is rechecked when listing, generating and downloading. A known document ID does not grant access.
+Documents and Bank have generic operational settings. Company Credit and negotiation settings belong to professional commerce. Composition is configured in code and requires a rebuild. Access to Company files is rechecked when listing, generating and downloading. A known document ID does not grant access.
 
 ## Replay and storage
 

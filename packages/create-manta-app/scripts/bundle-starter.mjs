@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkTemplate,versions } from '../src/project.mjs';
+import { checkTemplate,selectedVersions,validateCompositionLock } from '../src/project.mjs';
 const storefront=process.argv[2];
 const starter=process.argv[4]||'manta';
 if(!['manta','forge'].includes(starter))throw new Error('Starter must be manta or forge');
@@ -53,6 +53,7 @@ try {
   const target=path.join(dest,'locks',name);
   try {
    const lock=JSON.parse(await readFile(target,'utf8'));
+   validateCompositionLock(lock,{composition:name.includes('-all')?'all':'core'});
    if(!name.includes('-backend')) {
     const entry=lock.packages?.['apps/storefront'];
     if(!entry)throw new Error('Composition lock is missing the storefront workspace.');
@@ -96,7 +97,7 @@ try {
  const archives=process.argv[3]==='-'?null:process.argv[3],vendor=path.join(work,'vendor');
  if(archives){
   await mkdir(vendor);
-  for(const name of Object.entries(versions).map(([name,version])=>`mantajs-${name}-${version}.tgz`)){
+  for(const name of Object.entries(selectedVersions({composition:"all"})).map(([name,version])=>`mantajs-${name}-${version}.tgz`)){
    const source=path.join(path.resolve(archives),name);
    if(!(await lstat(source)).isFile())throw new Error('Candidate package must be a regular archive file.');
    await cp(source,path.join(vendor,name));files[`../vendor/${name}`]=createHash('sha256').update(await readFile(path.join(vendor,name))).digest('hex');
@@ -104,7 +105,7 @@ try {
  }
  if(!archives){
   const shared=path.join(root,'vendor');
-  try{await lstat(shared);for(const [name,version]of Object.entries(versions)){const filename=`mantajs-${name}-${version}.tgz`;files[`../vendor/${filename}`]=createHash('sha256').update(await readFile(path.join(shared,filename))).digest('hex');}}catch(error){if(error.code!=='ENOENT'||error.path!==shared)throw error;}
+  try{await lstat(shared);for(const [name,version]of Object.entries(selectedVersions({composition:"all"}))){const filename=`mantajs-${name}-${version}.tgz`;files[`../vendor/${filename}`]=createHash('sha256').update(await readFile(path.join(shared,filename))).digest('hex');}}catch(error){if(error.code!=='ENOENT'||error.path!==shared)throw error;}
  }
  // Replace the previous generated snapshot only after validating both sources.
  await rm(path.join(root,'templates',templateName),{recursive:true,force:true});await mkdir(path.join(root,'templates'),{recursive:true});

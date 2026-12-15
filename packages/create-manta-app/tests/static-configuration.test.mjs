@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,mkdir,writeFile,readFile,rm,cp} from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {stripTypeScriptTypes} from 'node:module';
+import {scaffold} from '../src/project.mjs';
+const application=new URL('../application/',import.meta.url);
+for(const composition of ['all','core'])for(const mode of ['b2b','mixed'])test(`static composition ${composition}/${mode}`,async()=>{
+ const cwd=await mkdtemp(path.join(os.tmpdir(),'manta-static-'));
+ try {
+  const template=path.join(cwd,'template');await cp(application,template,{recursive:true});
+  await mkdir(path.join(template,'apps/storefront'),{recursive:true});
+  await writeFile(path.join(template,'apps/storefront/package.json'),'{}');
+  const dest=await scaffold({cwd,template,name:'shop',mode,composition,database:'external',dbPort:5432,adminEmail:'admin@example.test',install:false});
+  const backend=path.join(dest,'apps/backend');
+  const config=await readFile(path.join(backend,'medusa-config.ts'),'utf8');
+  assert.match(config,new RegExp(`commerce: \{ mode: "${mode==='b2b'?'b2b_only':'mixed'}" as const \}`));
+  assert.doesNotMatch(config,/MANTA_PROFILE|COMMERCE_MODE|MANTA_COMPOSITION|mantaPlugins|enabledFlag|MANTA_APPROVALS|MANTA_PURCHASE_RULES/);
+  assert.doesNotMatch(config,/@mantajs\/(approvals|purchase-rules)/);
+  const module={exports:{}};
+  const body=stripTypeScriptTypes(config.replace(/^import .* from ".*"\n/gm,''));
+  const credit={id:'credit'},bank={id:'bank'};
+  new Function('module','require','process','loadEnv','defineConfig','fileProviderModule','emailProviderModules','companyCreditExtension','bankTransferExtension',body)(module,()=>({withB2BDashboard:value=>value}),{env:{COMMERCE_MODE:'invalid',MANTA_PROFILE:'b2c',MANTA_APPROVALS:'true'},cwd:()=>backend},()=>{},value=>value,()=>({resolve:'file'}),()=>[],credit,bank);
+  const resolved=module.exports;
+  assert.equal(resolved.plugins[0].options.commerce.mode,mode==='b2b'?'b2b_only':'mixed');
+  assert.deepEqual(resolved.plugins[0].options.extensions,composition==='all'?[credit,bank]:[]);
+  assert.equal(resolved.plugins.length,composition==='all'?8:1);
+  const payments=resolved.modules.filter(value=>value.resolve==='@medusajs/medusa/payment');
+  assert.equal(payments.length,composition==='all'?1:0);
+  if(composition==='all'){assert.equal(payments[0].options.providers[0].id,'bank');assert.deepEqual(resolved.plugins.find(plugin=>plugin.resolve==='@mantajs/lists').options,{personal_enabled:true,company_enabled:true,templates_enabled:true});}
+  assert.equal(config.includes('@mantajs/bank-transfer'),composition==='all');
+  assert.equal(config.includes('companyCreditExtension'),composition==='all');
+  assert.equal(config.includes('bankTransferExtension'),composition==='all');
+  if(composition==='core'){
+   const middlewares=await readFile(path.join(backend,'src/api/middlewares.ts'),'utf8');
+   assert.doesNotMatch(middlewares,/registerBankTransfer|registerDocumentCommerce|bank-transfers|admin\/manta\/documents/);
+   const policy=await readFile(path.join(backend,'src/api/middlewares/commerce-policy.ts'),'utf8');
+   assert.doesNotMatch(policy,/registerBankTransfer|bank-transfer/);
+   const seed=await readFile(path.join(backend,'src/lib/demo-commerce-seed-runtime.ts'),'utf8');
+   assert.doesNotMatch(seed,/@mantajs\/|companyCredit|purchase_rules|bank_transfer/);
+  }
+  const env=await readFile(path.join(backend,'.env'),'utf8');
+  assert.doesNotMatch(env,/MANTA_PROFILE|COMMERCE_MODE|MANTA_COMPOSITION|MANTA_DASHBOARD|MANTA_LISTS|MANTA_APPROVALS|MANTA_PURCHASE_RULES|MANTA_COMPANY_CREDIT|MANTA_BANK_TRANSFER|MANTA_DOCUMENTS/);
+  const frontend=await import(path.join(dest,'apps/storefront/storefront.config.mjs'));
+  assert.equal(frontend.default.commerceMode,mode);
+  assert.deepEqual(frontend.default.plugins,composition==='all'?['quotation','sales-proposals','company-credit','lists','sales-representative','bank-transfer','documents']:[]);
+  if(composition==='all')assert.deepEqual(frontend.default.lists,{personal:true,company:true,templates:true});
+ } finally {await rm(cwd,{recursive:true,force:true});}
+});
+
+test('seed and setup consume static composition without restoring legacy authorities',async()=>{
+ const seed=await readFile(new URL('../application/apps/backend/src/scripts/seed-starter-demo.ts',import.meta.url),'utf8');
+ assert.doesNotMatch(seed,/COMMERCE_MODE|initializeStarterCommerceMode|writeCommerceMode|createCommerceSettings|updateCommerceSettings/);
+});
+
+test('setup replay strips obsolete composition env and preserves both configuration files',async t=>{
+ const {setup}=await import('../application/scripts/setup.mjs');
+ const {readFileSync,writeFileSync}=await import('node:fs');
+ const cwd=await mkdtemp(path.join(os.tmpdir(),'manta-setup-static-'));t.after(()=>rm(cwd,{recursive:true,force:true}));
+ const backend=path.join(cwd,'apps/backend');await mkdir(backend,{recursive:true});
+ await writeFile(path.join(cwd,'manta.project.json'),JSON.stringify({mode:'b2b',adminEmail:'admin@example.test',storefront:false}));
+ await writeFile(path.join(backend,'.env'),'DATABASE_URL=postgres://localhost/disposable\nMANTA_PROFILE=mixed\nCOMMERCE_MODE=mixed\nMANTA_APPROVALS=true\n');
+ await writeFile(path.join(backend,'medusa-config.ts'),'merchant edited static composition');
+ const calls=[];
+ const run=(_binary,args,{env})=>{
+  calls.push(env);
+  if(args[1]?.endsWith('reconcile-admin-access.ts')){
+   const request=JSON.parse(readFileSync(env.MANTA_ADMIN_ACCESS_INPUT,'utf8'));
+   writeFileSync(path.join(backend,'.starter/admin-access.json'),JSON.stringify({version:1,requestId:request.requestId,email:request.email,kind:'login',url:'http://localhost:9000/app/login'}));
+  }
+ };
+ setup({rootDir:cwd,environment:{},run});setup({rootDir:cwd,environment:{},run});
+ assert.ok(calls.length===10);
+ for(const env of calls)for(const key of ['MANTA_PROFILE','COMMERCE_MODE','MANTA_APPROVALS'])assert.equal(Object.hasOwn(env,key),false);
+ assert.equal(await readFile(path.join(backend,'medusa-config.ts'),'utf8'),'merchant edited static composition');
+});

@@ -25,7 +25,7 @@ Your selected mode is `b2b` (company purchasing only) or `mixed` (B2B + B2C), re
 
 Ctrl+C stops the applications. To stop Docker infrastructure and keep its data, run `docker compose stop`. Existing infrastructure and databases must be dedicated to this project before applying a demonstration seed.
 
-The selected composition can include Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer. Core-only generation omits these extensions. Generic roles and financial approvals are outside this launch composition. Media/payment/email production providers and deployment recipes are separate configuration steps.
+The selected composition can include Quotation, Sales Proposals, Company Credit, Bank Transfer, Lists, Account Manager and Documents. Core-only generation omits these extensions. Generic roles and financial approvals are outside this launch composition. Media/payment/email production providers and deployment recipes are separate configuration steps.
 
 ## Medusa Cloud preparation
 
@@ -47,7 +47,7 @@ See [Medusa Cloud email prerequisites](https://docs.medusajs.com/cloud/emails) a
 
 ## Commerce extensions
 
-Generated all-composition applications include Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer. Core-only generation is available with `--composition core`; commerce mode remains B2B or mixed. Explicit backend `MANTA_PURCHASE_RULES`, `MANTA_COMPANY_CREDIT` and `MANTA_BANK_TRANSFER` flags control registration. Purchase auto-registers its validator; Bank/Credit lifecycle objects are registered once in Core options.
+Generated launch applications install nine packages: Core, Dashboard, Quotation, Sales Proposals, Company Credit, Bank Transfer, Lists, Account Manager and Documents. Approvals and Purchase Rules remain separate packages and are excluded from launch. `--composition core` installs Core and Dashboard only. Edit the explicit `optionsCore.commerce.mode` (`b2b_only` or `mixed`), plugin declarations and providers in `apps/backend/medusa-config.ts`, and the matching `apps/storefront/storefront.config.mjs`, then rebuild. Bank/Credit extensions are registered exactly once. Setup and seed preserve configuration.
 
 Configure Bank receiving instructions in native Admin and enable its provider for the target region before offering it. No fictitious instructions or balances are supplied. Keep the generated dedicated BANK_TRANSFER_CONTEXT_SECRET private and separate from JWT. Provider setup and actual loaded capabilities govern availability; historical records remain readable after feature deactivation. Run the normal Medusa db:migrate setup after adding/removing modules on owned disposable data first.
 

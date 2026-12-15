@@ -13,3 +13,5 @@ or missing selected-archive integrity.
 These are local archive locks. Registry mode resolves its own graph after exact
 package availability checks. Cold application installation, new/upgrade database
 migrations and functional acceptance remain separate release evidence.
+
+Static-composition generation requires `manta.compositionSchema: 2` in each newly generated lock. This records the new graph contract, not acceptance by itself. Regenerate all eight locks against the exact archives, verify nine packages for launch and two for Core, and qualify their SRI before adding this marker. Historical locks are intentionally retained and refused until that work is authorized and completed.

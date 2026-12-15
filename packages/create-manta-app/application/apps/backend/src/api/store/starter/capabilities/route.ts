@@ -6,7 +6,7 @@ import { starterCapabilities, readExtensionCapabilities } from "../../../../lib/
  * and CORS remain effective. Identity/Company access is checked on each resource.
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
-  if (process.env.MANTA_PROFILE === "b2c") return res.status(404).json({message: "Company commerce is not installed"})
+  if (!req.scope.hasRegistration("b2b_core")) return res.status(404).json({message: "Company commerce is not installed"})
   const { getQuoteSettings } = require("@mantajs/core/negotiation/lib/quote-settings")
   const { readCommerceSettings } = require("@mantajs/core/lib/commerce-settings")
   res.setHeader("Cache-Control", "private, no-store")

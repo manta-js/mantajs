@@ -3,10 +3,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { randomBytes, createHash } from 'node:crypto';
 import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { renderBackendConfig, renderApplicationMiddlewares } from './static-configuration.mjs';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
 // Candidate versions only. Registry availability is checked before any project/DB write.
 export const versions = {"core":"1.1.0-beta.1","dashboard":"1.1.0-beta.1","quotation":"1.1.0-beta.1","sales-proposals":"1.1.0-beta.1","purchase-rules":"1.1.0-beta.1","company-credit":"1.1.0-beta.1","lists":"1.1.0-beta.1","approvals":"1.1.0-beta.1","sales-representative":"1.1.0-beta.1","bank-transfer":"1.1.0-beta.1","documents":"1.1.0-beta.1"};
-export const selectedVersions = options => Object.fromEntries(Object.entries(versions).filter(([name])=>(options.composition??'all')==='all'||['core','dashboard'].includes(name)));
+export const selectedVersions = options => Object.fromEntries(Object.entries(versions).filter(([name])=>(options.composition??'all')==='all'?!['approvals','purchase-rules'].includes(name):['core','dashboard'].includes(name)));
+export const storefrontPlugins = ['quotation','sales-proposals','company-credit','lists','sales-representative','bank-transfer','documents'];
 export const lockName = options => `${options.starter??'manta'}${(options.composition??'all')==='all'?'-all':''}${options.storefront===false?'-backend':''}.json`;
 export const json = (value) => `${JSON.stringify(value,null,2)}\n`;
 export function validate(options) {
@@ -71,7 +73,17 @@ export function validateFrontendReactGraph(lock,frontend,{storefront=true}={}) {
    throw new Error(`Frontend ${name} requires one qualified root identity matching its exact pin ${pin}; regenerate and qualify the composition lock before creating the project.`);
  }
 }
+/** Static-composition locks require an explicit regenerated graph receipt. */
+export function validateCompositionLock(lock, options) {
+ if(lock.manta?.compositionSchema!==2)throw new Error('Starter lock predates static composition. Regenerate and qualify the composition lock before creating the project.');
+ const selected=new Set(Object.keys(selectedVersions(options)).map(name=>'@mantajs/'+name));
+ for(const [location,entry]of Object.entries(lock.packages??{})) {
+  for(const name of Object.keys(versions))if(location.endsWith('node_modules/@mantajs/'+name)&&!selected.has('@mantajs/'+name))throw new Error(`Starter lock contains omitted @mantajs/${name}; regenerate and qualify the composition lock.`);
+  for(const field of ['dependencies','devDependencies','optionalDependencies','peerDependencies'])for(const name of Object.keys(entry[field]??{}))if(name.startsWith('@mantajs/')&&Object.hasOwn(versions,name.slice(9))&&!selected.has(name))throw new Error(`Starter lock references omitted ${name}; regenerate and qualify the composition lock.`);
+ }
+}
 export async function planProject(options) {
+ if(options.mode)renderBackendConfig(await readFile(path.join(getBackendDirectory(options.template),'medusa-config.ts'),'utf8'),options);
  const backend=JSON.parse(await readFile(path.join(getBackendDirectory(options.template),'package.json'),'utf8'));
  backend.dependencies ||= {};
  for(const name of Object.keys(versions))delete backend.dependencies[`@mantajs/${name}`];
@@ -80,6 +92,7 @@ export async function planProject(options) {
  if(options.packagesDir){try{releaseLock=JSON.parse(await readFile(path.join(options.template,'locks',lockName(options)),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}}
  if(releaseLock&&!isDeepStrictEqual(releaseLock.packages?.['apps/backend']?.dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
  if(releaseLock){
+  validateCompositionLock(releaseLock,options);
   if(options.storefront!==false)validateFrontendReactGraph(releaseLock,JSON.parse(await readFile(path.join(getStorefrontDirectory(options.template),'package.json'),'utf8')));
   // Matching names/versions are insufficient: rebuilt local candidates can have
   // different bytes. Refuse stale/missing lock integrity before creating a DB.
@@ -115,7 +128,7 @@ export async function scaffold(options) {
   await mkdir(dest,{mode:0o755}); // exclusive reservation, never overwrite another creator
   try {
     await cp(options.template,dest,{recursive:true,filter:source=>path.basename(source)!=='.git'});
-    if(!options.packagesDir)await rm(path.join(dest,'vendor'),{recursive:true,force:true});
+    await rm(path.join(dest,'vendor'),{recursive:true,force:true});
     if(options.storefront===false)await rm(getStorefrontDirectory(dest),{recursive:true,force:true});
     await restoreGitignores(dest);
     await pruneApplicationIntegrations(dest, options);
@@ -143,6 +156,14 @@ export async function scaffold(options) {
       } else backend.dependencies[key]=version;
     }
     await writeFile(backendPath,json(backend));
+    const backendDirectory=getBackendDirectory(dest);
+    // Infrastructure remains editable in the template; composition is emitted as code.
+    const infrastructure=await readFile(path.join(backendDirectory,'medusa-config.ts'),'utf8');
+    await writeFile(path.join(backendDirectory,'medusa-config.ts'),renderBackendConfig(infrastructure,options));
+    await mkdir(path.join(backendDirectory,'src/lib'),{recursive:true});
+    await writeFile(path.join(backendDirectory,'src/lib/application-middlewares.ts'),renderApplicationMiddlewares((options.composition??'all')==='all'));
+    if(options.storefront!==false)await writeFile(path.join(getStorefrontDirectory(dest),'storefront.config.mjs'),
+      'export default '+json({commerceMode:options.mode,plugins:(options.composition??'all')==='all'?storefrontPlugins:[],...((options.composition??'all')==='all'?{lists:{personal:true,company:true,templates:true}}:{})}));
     // Use only an exact qualified lock for this starter/composition. Missing
     // candidate locks deliberately require npm install and remain a release gate.
     const releaseLock=plan.releaseLock;
@@ -156,10 +177,10 @@ export async function scaffold(options) {
     const secret=()=>randomBytes(32).toString('hex');
     const postgresPassword=secret();
     const databaseUrl=options.database==='docker' ? `postgres://manta:${postgresPassword}@127.0.0.1:${options.dbPort}/manta` : options.databaseUrl||'';
-    const env={DATABASE_URL:databaseUrl,JWT_SECRET:secret(),COOKIE_SECRET:secret(),PORT:'9000',FRONTEND_PORT:'8000',MANTA_PROFILE:options.mode,COMMERCE_MODE:options.mode==='b2b'?'b2b_only':'mixed',MANTA_COMPOSITION:options.composition??'all',MANTA_DASHBOARD:'true',STARTER_BACKEND_URL:'http://localhost:9000',STARTER_STOREFRONT_URL:'http://localhost:8000',STORE_CORS:'http://localhost:8000',AUTH_CORS:'http://localhost:8000,http://localhost:9000',ADMIN_CORS:'http://localhost:9000'};
-    if((options.composition??'all')==='all'){env.BANK_TRANSFER_CONTEXT_SECRET=secret();env.MANTA_PURCHASE_RULES='true';env.MANTA_COMPANY_CREDIT='true';env.MANTA_BANK_TRANSFER='true';env.MANTA_LISTS='true';env.MANTA_APPROVALS='true';env.MANTA_SALES_REPRESENTATIVE='true';env.MANTA_DOCUMENTS='true';}
+    const env={DATABASE_URL:databaseUrl,JWT_SECRET:secret(),COOKIE_SECRET:secret(),PORT:'9000',FRONTEND_PORT:'8000',STARTER_BACKEND_URL:'http://localhost:9000',STARTER_STOREFRONT_URL:'http://localhost:8000',STORE_CORS:'http://localhost:8000',AUTH_CORS:'http://localhost:8000,http://localhost:9000',ADMIN_CORS:'http://localhost:9000'};
+    if((options.composition??'all')==='all')env.BANK_TRANSFER_CONTEXT_SECRET=secret();
     if(options.storefront===false){delete env.FRONTEND_PORT;delete env.STARTER_STOREFRONT_URL;env.STORE_CORS='';env.AUTH_CORS='http://localhost:9000';}
-    if(env.STARTER_STOREFRONT_URL){env.MANTA_INVITATION_ACCEPT_URL=new URL('/business-invitation',env.STARTER_STOREFRONT_URL).href;if(env.MANTA_APPROVALS==='true')env.MANTA_APPROVALS_STOREFRONT_URL=new URL('/business-approvals',env.STARTER_STOREFRONT_URL).href;}
+    if(env.STARTER_STOREFRONT_URL){env.MANTA_INVITATION_ACCEPT_URL=new URL('/business-invitation',env.STARTER_STOREFRONT_URL).href;}
     if(options.redisUrl)env.REDIS_URL=options.redisUrl;
     else if(options.database==='docker')env.REDIS_URL=`redis://127.0.0.1:${options.redisPort||6379}`;
     await writeFile(path.join(getBackendDirectory(dest),'.env'),Object.entries(env).map(([k,v])=>`${k}=${JSON.stringify(v)}`).join('\n')+'\n',{mode:0o600});
@@ -208,4 +229,43 @@ export async function pruneApplicationIntegrations(project, options) {
     'tests/demo-documents.test.mjs', 'tests/demo-documents-express.test.mjs', 'tests/demo-order-documents.test.mjs', 'tests/demo-admin-order-documents.test.mjs',
   ];
   for (const relativePath of paths) await rm(path.join(backend, relativePath), { recursive: true, force: true });
+  // Core-only applications carry no plugin-specific host bridge or route.
+  for(const [relative,transform] of [
+    ['src/api/middlewares.ts',source=>{
+      source=source.replace(/^import .*registerDocumentCommerceBridge.*\n/m,'').replace(/^import .*registerBankTransferBridge.*\n/m,'');
+      const start=source.indexOf('    ...["/admin/manta/documents"');
+      const end=source.indexOf('    {\n      matcher: /^\\/admin\\/workflows-executions');
+      if(start!==-1&&end>start)source=source.slice(0,start)+source.slice(end);
+      return source;
+    }],
+    ['src/api/middlewares/commerce-policy.ts',source=>{
+      source=source.replace(/^import .*registerBankTransferAccess.*\n/m,'');
+      const start=source.indexOf('  registerBankTransferAccess('),end=source.indexOf('  const { readCommerceSettings }');
+      return start===-1?source:source.slice(0,start)+source.slice(end);
+    }],
+  ]) {
+    const target=path.join(backend,relative);
+    try {await writeFile(target,transform(await readFile(target,'utf8')));}catch(error){if(error.code!=='ENOENT')throw error;}
+  }
+  async function pruneBridges(directory) {
+    let entries;try{entries=await readdir(directory,{withFileTypes:true});}catch(error){if(error.code==='ENOENT')return;throw error;}
+    for(const entry of entries){
+      const target=path.join(directory,entry.name);
+      if(entry.isDirectory())await pruneBridges(target);
+      else if(/bank-transfer|document-commerce/.test(entry.name))await rm(target);
+    }
+  }
+  await pruneBridges(path.join(backend,'src'));
+  const commerceSeed=path.join(backend,'src/lib/demo-commerce-seed-runtime.ts');
+  try {await lstat(commerceSeed);await writeFile(commerceSeed,
+    'export async function seedDemoCommerceRuntime(_container: unknown, _input: unknown) {\n  return { schema_version: 1, fixture: "manta-demo-commerce-v1", bank: null, rules: [], credit: null }\n}\n');}catch(error){if(error.code!=='ENOENT')throw error;}
+  for(const name of ['demo-commerce-seed-runtime.test.mjs','demo-commerce-seed.test.mjs'])await rm(path.join(backend,'tests',name),{force:true});
+  // Product tests for omitted host integrations are omitted with their source.
+  let tests=[];try{tests=await readdir(path.join(backend,'tests'));}catch(error){if(error.code!=='ENOENT')throw error;}
+  for(const name of tests)if(/bank-transfer|document-commerce/.test(name))await rm(path.join(backend,'tests',name));
+  // The middleware manifest is generated after pruning by scaffold. Standalone
+  // pruning also leaves a valid integration boundary for existing consumers.
+  const manifest=path.join(backend,'src/lib/application-middlewares.ts');
+  try { await lstat(manifest); await writeFile(manifest,renderApplicationMiddlewares(false)); } catch(error) {if(error.code!=='ENOENT')throw error;}
+
 }

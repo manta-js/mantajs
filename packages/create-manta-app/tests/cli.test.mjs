@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import {createHash} from 'node:crypto';
-import {versions} from '../src/project.mjs';
+import {versions,selectedVersions} from '../src/project.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, cp, writeFile, readFile, lstat, symlink, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -16,6 +16,7 @@ async function fixture() {
   await writeFile(path.join(template, 'package.json'), JSON.stringify({name:'carbon',private:true,workspaces:['apps/backend','apps/storefront'],scripts:{setup:'node scripts/setup.mjs',dev:'node scripts/dev.mjs'}}));
   await writeFile(path.join(template, 'apps/backend/package.json'), JSON.stringify({name:'backend',dependencies:{'@mantajs/core':versions.core,'@mantajs/dashboard':versions.dashboard}}));
   await writeFile(path.join(template, 'apps/storefront/package.json'), JSON.stringify({name:'storefront'}));
+  await cp(new URL('../application/apps/backend/medusa-config.ts',import.meta.url),path.join(template,'apps/backend/medusa-config.ts'));
   await writeFile(path.join(template,'compose.yaml'),'name: ${MANTA_PROJECT_ID}\nservices:\n  postgres:\n    image: postgres:17-alpine\n  redis:\n    image: redis:7-alpine\n');
   return {cwd, template};
 }
@@ -63,12 +64,14 @@ test('missing template and missing external database leave no project',async()=>
 });
 test('local candidates are copied and referenced relatively, not from the source directory',async()=>{
   const {cwd,template}=await fixture(); const archives=path.join(cwd,'archives'); await mkdir(archives);
-  for(const name of Object.entries(versions).map(([name,version])=>`mantajs-${name}-${version}.tgz`)) await writeFile(path.join(archives,name),'fixture');
+  for(const name of Object.entries(selectedVersions({composition:"all"})).map(([name,version])=>`mantajs-${name}-${version}.tgz`)) await writeFile(path.join(archives,name),'fixture');
+  await mkdir(path.join(template,'vendor'));await writeFile(path.join(template,'vendor/retired-approvals.tgz'),'old');
   const r=cli(cwd,['shop','--template-dir',template,'--packages-dir',archives,'--no-install','--yes']);
   assert.equal(r.status,0,r.stderr);
   const pkg=JSON.parse(await readFile(path.join(cwd,'shop/apps/backend/package.json')));
   assert.equal(pkg.dependencies['@mantajs/core'],`file:../../vendor/mantajs-core-${versions.core}.tgz`);
   assert.doesNotMatch(JSON.stringify(pkg),new RegExp(archives));
+  assert.deepEqual((await readdir(path.join(cwd,'shop/vendor'))).sort(),Object.entries(selectedVersions({composition:'all'})).map(([name,version])=>`mantajs-${name}-${version}.tgz`).sort());
 });
 async function processes(cwd, fail='') {
   const commands=path.join(cwd,'commands');await mkdir(commands);
@@ -87,7 +90,7 @@ test('orchestrates install, PostgreSQL, setup then dev and does not expose setup
   assert.doesNotMatch(r.stdout+r.stderr,/never:expose/);
   const calls=(await readFile(env.TRACE,'utf8')).trim().split('\n').map(JSON.parse);
   assert.deepEqual(calls.map(x=>[x.command,x.args]),[
-    ['npm',['--version']],...Object.entries(versions).map(([name,version])=>['npm',['view',`@mantajs/${name}@${version}`,'version']]),['docker',['compose','version']],['npm',['install','--no-audit','--no-fund']],['docker',['compose','up','-d','--wait']],['npm',['run','setup']]
+    ['npm',['--version']],...Object.entries(selectedVersions({composition:'all'})).map(([name,version])=>['npm',['view',`@mantajs/${name}@${version}`,'version']]),['docker',['compose','version']],['npm',['install','--no-audit','--no-fund']],['docker',['compose','up','-d','--wait']],['npm',['run','setup']]
   ]);
 });
 test('failed setup retains project, stops before dev and reports failure without secret',async()=>{
@@ -162,7 +165,7 @@ test('selects the candidate dependency lock, renames it and uses npm ci',async()
   for(const name of Object.entries(versions).map(([name,version])=>`mantajs-${name}-${version}.tgz`))await writeFile(path.join(archives,name),'fixture');
   await mkdir(path.join(template,'locks'));
   const dependencies={'@mantajs/core':`file:../../vendor/mantajs-core-${versions.core}.tgz`,'@mantajs/dashboard':`file:../../vendor/mantajs-dashboard-${versions.dashboard}.tgz`};
-  await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({name:'original',lockfileVersion:3,packages:{'':{name:'original'},'apps/backend':{dependencies},...Object.fromEntries(['core','dashboard'].map(name=>[`node_modules/@mantajs/${name}`,{integrity:'sha512-'+createHash('sha512').update('fixture').digest('base64')}]))}}));
+  await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({manta:{compositionSchema:2},name:'original',lockfileVersion:3,packages:{'':{name:'original'},'apps/backend':{dependencies},...Object.fromEntries(['core','dashboard'].map(name=>[`node_modules/@mantajs/${name}`,{integrity:'sha512-'+createHash('sha512').update('fixture').digest('base64')}]))}}));
   const r=cli(cwd,['shop','--composition','core','--template-dir',template,'--packages-dir',archives,'--skip-db','--yes'],env);
   assert.equal(r.status,0,r.stderr);
   assert.equal(JSON.parse(await readFile(path.join(cwd,'shop/package-lock.json'))).name,'shop');
@@ -248,15 +251,16 @@ test('Git failure after database creation preserves private configuration and gi
  assert.match(r.stderr,/git init/);assert.doesNotMatch(r.stdout+r.stderr,/database-secret/);
 });
 
-test('default assembly installs eight extensions; core composition remains independent',async()=>{
+test('default assembly installs nine packages without runtime composition flags',async()=>{
  for(const composition of ['all','core']){
   const {cwd,template}=await fixture();
   const result=cli(cwd,['shop','--composition',composition,'--template-dir',template,'--no-install','--yes']);
   assert.equal(result.status,0,result.stderr);
   const root=path.join(cwd,'shop');const pkg=JSON.parse(await readFile(path.join(root,'apps/backend/package.json')));
-  for(const name of ['quotation','sales-proposals','purchase-rules','company-credit','bank-transfer','lists','approvals','sales-representative'])assert.equal(Boolean(pkg.dependencies[`@mantajs/${name}`]),composition==='all');
-  const env=await readFile(path.join(root,'apps/backend/.env'),'utf8');assert.match(env,new RegExp(`MANTA_COMPOSITION="${composition}"`));
-  if(composition==='all'){const value=env.match(/BANK_TRANSFER_CONTEXT_SECRET="([a-f0-9]+)"/)[1];assert.equal(value.length,64);assert.doesNotMatch(env,/BANK_TRANSFER_INSTRUCTIONS/);for(const flag of ['MANTA_LISTS','MANTA_APPROVALS','MANTA_SALES_REPRESENTATIVE'])assert.match(env,new RegExp(flag+'=\"true\"'));assert.match(env,/MANTA_APPROVALS_STOREFRONT_URL=\"http:\/\/localhost:8000\/business-approvals\"/);}
+  assert.deepEqual(Object.keys(pkg.dependencies).filter(name=>name.startsWith('@mantajs/')).sort(),Object.keys(selectedVersions({composition})).map(name=>'@mantajs/'+name).sort());
+  const env=await readFile(path.join(root,'apps/backend/.env'),'utf8');
+  assert.doesNotMatch(env,/MANTA_COMPOSITION|MANTA_APPROVALS|MANTA_PURCHASE_RULES|MANTA_LISTS|COMMERCE_MODE/);
+  if(composition==='all'){const value=env.match(/BANK_TRANSFER_CONTEXT_SECRET="([a-f0-9]+)"/)[1];assert.equal(value.length,64);assert.doesNotMatch(env,/BANK_TRANSFER_INSTRUCTIONS/);}
   else assert.doesNotMatch(env,/BANK_TRANSFER_CONTEXT_SECRET/);
  }
 });
@@ -285,7 +289,7 @@ test('rebuilt same-version local archives fail integrity preflight before databa
  const {cwd,template}=await fixture();const env=await failingGitAfterDatabase(cwd),archives=path.join(cwd,'archives');await mkdir(archives);
  const dependencies={};const entries={};
  for(const name of ['core','dashboard']){const version=versions[name],file=`mantajs-${name}-${version}.tgz`;await writeFile(path.join(archives,file),'qualified bytes');dependencies[`@mantajs/${name}`]=`file:../../vendor/${file}`;entries[`node_modules/@mantajs/${name}`]={version,resolved:`file:vendor/${file}`,integrity:'sha512-'+createHash('sha512').update('qualified bytes').digest('base64')};}
- await mkdir(path.join(template,'locks'));await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({packages:{'apps/backend':{dependencies},...entries}}));
+ await mkdir(path.join(template,'locks'));await writeFile(path.join(template,'locks/manta.json'),JSON.stringify({manta:{compositionSchema:2},packages:{'apps/backend':{dependencies},...entries}}));
  await writeFile(path.join(archives,`mantajs-core-${versions.core}.tgz`),'rebuilt bytes, same version');
  const result=cli(cwd,['shop','--database','local','--composition','core','--packages-dir',archives,'--template-dir',template,'--yes'],env);
  assert.notEqual(result.status,0);assert.match(result.stderr,/@mantajs\/core.*integrity/);assert.equal(existsSync(env.TRACE),false,'No prerequisite process or DB command should run');assert.equal(existsSync(path.join(cwd,'shop')),false);
@@ -328,7 +332,7 @@ test('bundled preview archives never opt the default registry project into file 
  const result=cli(cwd,['shop','--template-dir',template,'--no-install','--yes'],env);
  assert.equal(result.status,0,result.stderr);
  const deps=JSON.parse(await readFile(path.join(cwd,'shop/apps/backend/package.json'))).dependencies;
- for(const [name,version]of Object.entries(versions))assert.equal(deps[`@mantajs/${name}`],version);
+ for(const [name,version]of Object.entries(selectedVersions({composition:'all'})))assert.equal(deps[`@mantajs/${name}`],version);
  assert.equal(existsSync(path.join(cwd,'shop/vendor')),false);
  assert.equal(existsSync(path.join(cwd,'shop/apps/backend/vendor/medusa-cloud-types/index.d.ts')),true);
  assert.equal(existsSync(env.TRACE),false,'no-install must not invoke npm or Docker');
