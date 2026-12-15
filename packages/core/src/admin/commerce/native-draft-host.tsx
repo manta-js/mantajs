@@ -3,6 +3,7 @@ import { createContext, Fragment, useContext, useSyncExternalStore, type Compone
 type Host = {
   draftId?: string;
   heading?: ReactNode;
+  summaryAfter?: ReactNode;
   mainAfter?: ReactNode;
   sidebarAfter?: ReactNode;
   readOnly?: boolean;

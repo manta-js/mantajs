@@ -38,7 +38,10 @@ const usePermissions = () => {
   if ([...detail.matchAll(shipping)].length !== 1) throw Error("Native draft shipping layout boundary changed");
   const showShipping = proposalHost ? "false" : "!draftHost?.readOnly && !order.draft_management?.sales_proposals_enabled";
   detail = detail.replace(shipping, entry => entry.replace("jsx(LayoutComposer.Entry", `${showShipping} && jsx(LayoutComposer.Entry`));
-  detail = once(detail, "jsx(JsonViewSection, { data: order })\n\t\t\t\t})", "jsx(JsonViewSection, { data: order })\n\t\t\t\t}), draftHost?.mainAfter");
+  detail = once(detail, "jsx(SummarySection, { order })\n\t\t\t\t}),", "jsx(SummarySection, { order })\n\t\t\t\t}), draftHost?.summaryAfter,");
+  // Negotiation content precedes the native technical sections. Metadata and
+  // JSON remain the last main-column sections for both drafts and proposals.
+  detail = once(detail, '/* @__PURE__ */ jsx(LayoutComposer.Entry, {\n\t\t\t\t\tid: "MetadataSection",', 'draftHost?.mainAfter, /* @__PURE__ */ jsx(LayoutComposer.Entry, {\n\t\t\t\t\tid: "MetadataSection",');
   detail = once(detail, "})] })", "}), draftHost?.sidebarAfter] })");
   out = out.slice(0, detailStart) + detail + out.slice(detailEnd);
   out = once(out, "(canEditSalesChannel || canDelete) &&", "order.draft_management?.sales_proposals_enabled && jsx(NativeDraftHeaderActions, { data: order }), (canEditSalesChannel || canDelete) &&");

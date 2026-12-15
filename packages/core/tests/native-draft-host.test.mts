@@ -49,12 +49,17 @@ test("private Core proposal drafts suppress shipping only when the server enable
   }
 });
 test("proposal host reads its bound draft and inserts negotiation sections into the native two-column layout", () => {
-  const heading = { type: "ProposalHeading" }, mainAfter = { type: "Messages" }, sidebarAfter = { type: "Versions" };
-  const { tree, requested } = detail({ draftId: "bound_draft", readOnly: true, heading, mainAfter, sidebarAfter });
+  const heading = { type: "ProposalHeading" }, summaryAfter = { type: "ConvertProposal" }, mainAfter = { type: "Messages" }, sidebarAfter = { type: "Versions" };
+  const { tree, requested } = detail({ draftId: "bound_draft", readOnly: true, heading, summaryAfter, mainAfter, sidebarAfter });
   assert.deepEqual(requested, ["bound_draft"]);
   const types = nodes(tree).map(node => node.type);
   assert.ok(types.includes("ProposalHeading"));
   assert.ok(types.includes("Messages"));
+  assert.equal(types.indexOf("ConvertProposal"), types.indexOf("SummarySection") + 1);
+  assert.ok(types.indexOf("Messages") < types.indexOf("MetadataSection"));
+  assert.ok(types.indexOf("MetadataSection") < types.indexOf("JsonViewSection"));
+  const main = nodes(tree).find(node => node.props?.sections)?.props.sections.main;
+  assert.deepEqual(nodes(main).filter(node => typeof node.type === "string" && node.type.endsWith("Section")).map(node => node.type).slice(-2), ["MetadataSection", "JsonViewSection"]);
   assert.ok(types.includes("Versions"));
   assert.ok(types.includes("SummarySection"));
   assert.ok(types.includes("CustomerSection"));
