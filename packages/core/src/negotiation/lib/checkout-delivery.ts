@@ -28,6 +28,8 @@ async function read(req: MedusaRequest) {
   const native = await nativeNegotiatedDraft(req.scope, p.draft_order_id);
   const [binding] = await b2b(req.scope).listOrderContexts({ order_id: native.id, company_id: p.company_id }, { take: 1 });
   if (!binding || binding.order_id !== native.id || binding.company_id !== p.company_id || native.is_draft_order !== true) conflict("The actual Company draft is required");
+  const company = await b2b(req.scope).retrieveCompany(p.company_id);
+  if (company.status !== "active" || company.currency_code !== native.currency_code || native.metadata?.b2b_context?.company_id && native.metadata.b2b_context.company_id !== p.company_id) conflict("Company currency or native attribution changed");
   assertDeferredMerchandise(p, native);
   return { p, native, customerId: actor.actor_id as string };
 }

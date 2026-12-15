@@ -4,9 +4,9 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
-import { publicSnapshot } from "../../src/negotiation/lib/policy.ts";
-import { fakePg } from "./fake-pg.ts";
-const file = new URL("../../src/negotiation/lib/checkout-delivery.ts", import.meta.url);
+import { publicSnapshot } from "../src/negotiation/lib/policy.ts";
+import { fakePg } from "./negotiation/fake-pg.ts";
+const file = new URL("../src/negotiation/lib/checkout-delivery.ts", import.meta.url);
 const source = await readFile(file, "utf8");
 const require = createRequire(file);
 function fixture() {

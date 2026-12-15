@@ -23,7 +23,7 @@ export async function verifyMerchantPlacement(scope: MedusaContainer, p: any, in
     throw new MedusaError(MedusaError.Types.CONFLICT, "Resume the original merchant placement");
   const [binding] = await b2b(scope).listOrderContexts({ order_id: native.id, company_id: p.company_id }, { take: 1 });
   const company = await b2b(scope).retrieveCompany(p.company_id);
-  if (!binding || binding.order_id !== native.id || binding.company_id !== p.company_id || company.status !== "active" || company.currency_code !== native.currency_code || native.customer_id !== p.published_snapshot.customer_id)
+  if (!binding || binding.order_id !== native.id || binding.company_id !== p.company_id || company.status !== "active" || company.currency_code !== native.currency_code || native.customer_id !== p.published_snapshot.customer_id || native.metadata?.b2b_context?.company_id && native.metadata.b2b_context.company_id !== p.company_id)
     throw new MedusaError(MedusaError.Types.CONFLICT, "Sales proposal Company or contact changed");
   if ((!converted && native.is_draft_order !== true) || commercialSignature(native) !== intent.signature)
     throw new MedusaError(MedusaError.Types.CONFLICT, "The published native draft changed; reload the sales proposal");
