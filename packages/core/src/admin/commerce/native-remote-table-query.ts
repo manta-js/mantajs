@@ -34,7 +34,23 @@ export function remoteTableQuery(params: URLSearchParams, prefix: string | undef
   return query;
 }
 /** Retain existing deep links while moving from UI4 JSON state to the native query controls. */
-export function migrateRemoteTableQuery(params: URLSearchParams, collection: string, prefix: string | undefined, filterKeys: readonly string[], sortKeys: readonly string[]) {
+export function migrateRemoteTableQuery(params: URLSearchParams, collection: string, prefix: string | undefined, filterKeys: readonly string[], sortKeys: readonly string[], initialDefaults?: Readonly<Record<string, string>>): URLSearchParams | null {
+  // Only a route's first-entry initializer supplies defaults. Native filter
+  // changes and Clear all call this without defaults and remain user-controlled.
+  if (initialDefaults) {
+    const migrated = migrateRemoteTableQuery(params, collection, prefix, filterKeys, sortKeys);
+    const initial = migrated ?? new URLSearchParams(params);
+    let added = false;
+    for (const [key, value] of Object.entries(initialDefaults)) {
+      const name = nativeFilterKey(prefix, key);
+      if (filterKeys.includes(key) && value && !initial.has(name)) {
+        initial.set(name, value);
+        added = true;
+      }
+    }
+    if (added) initial.delete(nativeFilterKey(prefix, "offset"));
+    return added || migrated ? initial : null;
+  }
   const legacy = params.get(`table:${collection}`);
   if (!legacy) return null;
   let saved: Record<string, any>;

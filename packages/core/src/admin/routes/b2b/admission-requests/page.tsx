@@ -1,8 +1,10 @@
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
-import { StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
-import { Link, useNavigate } from "react-router-dom";
+import { Skeleton, StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { migrateRemoteTableQuery } from "../../../commerce/native-remote-table-query";
 import { RemoteTable } from "../../../components/table";
 import { Row, date } from "../../../lib/api";
 const helper = createDataTableColumnHelper<Row>();
@@ -19,6 +21,19 @@ const createColumns = () => [
 const Admissions = () => {
   useCoreLocale();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [initialQuery] = useState(() => migrateRemoteTableQuery(
+    params, "admission_requests", undefined, ["status"], ["created_at", "status"], { status: "pending" },
+  ));
+  const [filtersReady, setFiltersReady] = useState(initialQuery === null);
+  useEffect(() => {
+    if (filtersReady || !initialQuery) return;
+    setParams(initialQuery, { replace: true });
+    setFiltersReady(true);
+  }, [filtersReady, initialQuery, setParams]);
+  // Do not mount the resource/table until the native status chip and request
+  // share the same initial URL. Clearing or changing it later stays possible.
+  if (!filtersReady) return <Skeleton className="h-40 w-full" />;
   return <RemoteTable onRowClick={row => navigate(`/b2b/admission-requests/${row.id}`)} title={coreLabel("Access requests")} description={coreLabel("Review company details before granting professional access. Approval adds the applicant to the company as an active buyer.")} path="/admin/b2b/admission-requests" collection="admission_requests" columns={createColumns()} pageSize={20} enableSearch enableSorting
     filters={[{ key: "status", label: coreLabel("Status"), type: "select", multiple: false, options: ["pending", "approved", "rejected"].map(value => ({ value, label: coreLabel(value[0].toUpperCase()+value.slice(1)) })) }]} />;
 };
