@@ -1,4 +1,4 @@
-import { deliveryDeferred, assertCheckoutDelivery } from "./deferred-delivery";
+import { deliveryDeferred, assertCheckoutDelivery, assertDeferredMerchandise } from "./deferred-delivery";
 import { nativeNegotiatedDraft } from "./draft-purchase";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { MedusaError } from "@medusajs/framework/utils";
@@ -27,6 +27,7 @@ export async function verifyMerchantPlacement(scope: MedusaContainer, p: any, in
     throw new MedusaError(MedusaError.Types.CONFLICT, "Sales proposal Company or contact changed");
   if ((!converted && native.is_draft_order !== true) || commercialSignature(native) !== intent.signature)
     throw new MedusaError(MedusaError.Types.CONFLICT, "The published native draft changed; reload the sales proposal");
+  if (deliveryDeferred(p)) assertDeferredMerchandise(p, await nativeNegotiatedDraft(scope, native.id));
   if (intent.signature !== commercialSignature(p.published_snapshot)) {
     if (!deliveryDeferred(p)) throw new MedusaError(MedusaError.Types.CONFLICT, "The published native draft changed");
     assertCheckoutDelivery(p, await nativeNegotiatedDraft(scope, native.id), undefined, { requireReady: false });

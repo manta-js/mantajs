@@ -1,4 +1,4 @@
-import { deliveryDeferred, assertCheckoutDelivery } from "./deferred-delivery";
+import { deliveryDeferred, assertCheckoutDelivery, assertDeferredMerchandise } from "./deferred-delivery";
 import { nativeNegotiatedDraft } from "./draft-purchase";
 import { assertGlobalAdminContext } from "../../lib/authorize-admin";
 import { merchantPlacementKey, type MerchantPlacement } from "./merchant-placement";
@@ -347,6 +347,7 @@ export async function convertSalesProposal(req: MedusaRequest, res: MedusaRespon
         await assertCommercialDraftMutable(req.scope, p);
         await assertNoPendingNativeEdit(req.scope, p);
         assertQuoteOpen(p);
+        if (deliveryDeferred(p)) assertDeferredMerchandise(p, await nativeNegotiatedDraft(req.scope, native.id));
         if (deliveryDeferred(p) && commercialSignature(native) !== commercialSignature(p.published_snapshot))
           assertCheckoutDelivery(p, await nativeNegotiatedDraft(req.scope, native.id), undefined, { requireReady: false });
         else if (commercialSignature(native) !== commercialSignature(p.published_snapshot))
