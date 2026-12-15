@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { MedusaApp, MedusaAppMigrateUp } from "@medusajs/framework/modules-sdk";
 import { createMedusaContainer, ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { asValue } from "@medusajs/framework/awilix";
-import { knex } from "knex";
+import knex from "knex";
 import { adminListSummaries } from "../src/lib/admin-list-summary";
 
 // Native Product 2.23.1 and Lists migrations, not handcrafted lookalike tables.
