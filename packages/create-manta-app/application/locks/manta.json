@@ -6078,6 +6078,7 @@
     "node_modules/@mantajs/core": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-core-1.1.0-alpha.3.tgz",
+      "integrity": "sha512-AADokEEr+GBe6dzu50fr+iFdkGK4JYbm8YMd3HHkG98/97vjGIhR4BBcTgLyOrF2oCndY2HJCzUD3j4jO9fZbw==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -6164,6 +6165,7 @@
     "node_modules/@mantajs/dashboard": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-dashboard-1.1.0-alpha.3.tgz",
+      "integrity": "sha512-omNMjsTLgN3y6pwtTVDMp6l2kbThta/0LZjCysOZpG1LQ+SvC6n2xvVeq6XoiEcp4f2YA6XN1VvxFzCZEKr9SQ==",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
