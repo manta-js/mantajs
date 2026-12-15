@@ -24,7 +24,7 @@ const CreditSettings = () => {
     {error && <div className="mt-4"><Alert variant="error">{error}</Alert><Button variant="secondary" onClick={() => setRevision(v => v + 1)}>Reload settings</Button></div>}
     <div className="my-6 flex items-center justify-between"><label htmlFor="company-credit-enabled">Enable new company credit selections</label><Switch id="company-credit-enabled" checked={enabled ?? false} disabled={enabled === null || saving} onCheckedChange={update} /></div>
     {enabled === null && !error && <Text>Loading settings…</Text>}
-    <Text className="text-ui-fg-subtle">Disabling preserves balances and movement history. Credit already selected on a cart continues through settlement; buyers can remove it. Native full order cancellation restores the credit paid.</Text>
+    <Text className="text-ui-fg-subtle">Disabling preserves balances and movement history. Credit already selected on a cart continues through settlement; buyers can remove it. Canceling an order in full restores the company credit used to pay it.</Text>
   </Container>;
 };
 export const config = defineRouteConfig({ label: "Company credit" });
