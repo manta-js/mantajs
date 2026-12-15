@@ -81,6 +81,8 @@ function fixture() {
       items: [],
     },
   ];
+  const variants: Array<Record<string, unknown>> = [{ id: "v1", product_id: "prod_1", title: "Size M", sku: "SKU-M", product: { id: "prod_1", title: "Glove", thumbnail: "https://example.test/glove.png" } }];
+  const variantQueries: Array<{ entity: string; filters: { id: string[] }; fields: string[] }> = [];
   let active = true;
   let writes = 0;
   const svc = {
@@ -143,7 +145,10 @@ function fixture() {
               ? [{ company_id: "co1", customer_id: "cus1", active: true }]
               : [],
         };
-      if (key === "query") return { graph: async () => ({ data: [{ id: "v1", title: "Size M", sku: "SKU-M", product: { id: "prod_1", title: "Glove", thumbnail: "https://example.test/glove.png" } }] }) };
+      if (key === "query") return { graph: async (query: { entity: string; filters: { id: string[] }; fields: string[] }) => {
+        variantQueries.push(structuredClone(query));
+        return { data: variants.filter(variant => query.filters.id.includes(String(variant.id))) };
+      } };
       throw new Error(key);
     },
   };
@@ -186,6 +191,8 @@ function fixture() {
     req,
     settings,
     rows,
+    variants,
+    variantQueries,
     invoke,
     writes: () => writes,
     deactivate: () => {
@@ -335,4 +342,33 @@ test("personal wishlist cannot browse, read or copy published merchant product l
  const f=fixture();await assert.rejects(()=>f.invoke(templatesGet));
  f.req.params={id:"lt1"};await assert.rejects(()=>f.invoke(detailGet));
  f.req.body={title:"Forbidden copy"};await assert.rejects(()=>f.invoke(copyPost));
+});
+
+test("merchant list DTO distinguishes products, variant references and units with one native query for the page", async () => {
+  const f = fixture();
+  f.req.auth_context = { ...f.req.auth_context, actor_type: "user", actor_id: "user1" };
+  f.variants.push({ id: "v2", product_id: "prod_1" }, { id: "v3", product_id: "prod_2" }, { id: "v_offpage", product_id: "prod_elsewhere" });
+  f.rows.splice(0, f.rows.length,
+    { id: "metrics", title: "AA Metrics", scope: "company", company_id: "co1", customer_id: null, published: false, items: [{ id: "one", variant_id: "v1", quantity: 2 }, { id: "two", variant_id: "v2", quantity: 4 }, { id: "three", variant_id: "v3", quantity: 6 }] },
+    { id: "offpage", title: "ZZ Other", scope: "company", company_id: "co2", customer_id: null, published: false, items: [{ id: "four", variant_id: "v_offpage", quantity: 1 }] });
+  f.req.query = { limit: "1", offset: "0", scope: "company", order: "title" };
+  const response = (await f.invoke(adminGet)).body as { lists: { product_count: number | null; reference_count: number; quantity_total: number }[]; count: number };
+  assert.equal(response.count, 2);
+  assert.equal(response.lists.length, 1);
+  assert.deepEqual({ products: response.lists[0].product_count, references: response.lists[0].reference_count, units: response.lists[0].quantity_total }, { products: 2, references: 3, units: 12 });
+  assert.deepEqual(f.variantQueries, [{ entity: "variant", filters: { id: ["v1", "v2", "v3"] }, fields: ["id", "product_id"] }]);
+});
+test("missing native variants expose an unknown product count rather than a false zero", async () => {
+  const f = fixture();
+  f.req.auth_context = { ...f.req.auth_context, actor_type: "user", actor_id: "user1" };
+  f.rows.splice(0, f.rows.length,
+    { id: "missing", title: "AA Missing", scope: "template", customer_id: null, company_id: null, published: true, items: [{ id: "one", variant_id: "v1", quantity: 2 }, { id: "deleted", variant_id: "v_missing", quantity: 1 }] },
+    { id: "empty", title: "ZZ Empty", scope: "template", customer_id: null, company_id: null, published: false, items: [] });
+  f.req.query = { order: "title" };
+  const response = (await f.invoke(adminGet)).body as { lists: { product_count: number | null; reference_count: number; quantity_total: number }[] };
+  assert.equal(response.lists[0].product_count, null);
+  assert.equal(response.lists[0].reference_count, 2);
+  assert.equal(response.lists[0].quantity_total, 3);
+  assert.equal(response.lists[1].product_count, 0);
+  assert.equal(f.variantQueries.length, 1);
 });

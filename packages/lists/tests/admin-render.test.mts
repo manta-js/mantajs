@@ -12,22 +12,39 @@ const { initReactI18next } = require("react-i18next") as typeof import("react-i1
 await i18next.use(initReactI18next).init({ lng: "en", fallbackLng: "en", resources: {}, interpolation: { escapeValue: false } });
 const { PermissionsProvider } = require("@medusajs/dashboard/hooks") as typeof import("@medusajs/dashboard/hooks");
 const { default: SettingsPage, config: settingsConfig } = require("../src/admin/routes/settings/lists/page.tsx") as { default: React.ComponentType; config: { label: string; translationNs: string } };
-const { config: listConfig } = require("../src/admin/routes/lists/page.tsx") as { config: { label: string; translationNs: string } };
+const { config: companyConfig } = require("../src/admin/routes/company-lists/page.tsx") as { config: { label: string; translationNs: string } };
+const { config: productConfig } = require("../src/admin/routes/product-lists/page.tsx") as { config: { label: string; translationNs: string } };
+const legacy = require("../src/admin/routes/lists/page.tsx") as { config?: unknown };
 function render(page: React.ComponentType, permissions: ("store:read" | "store:update")[]) {
   return renderToStaticMarkup(React.createElement(PermissionsProvider, { policy: { permissions } }, React.createElement(page)));
 }
 test("native settings expose independent feature controls and hide the page without read permission", () => {
   const html = render(SettingsPage, ["store:read", "store:update"]);
-  for (const label of ["Enable Lists", "Personal lists", "Company lists", "Merchant templates", "preserves lists"]) assert.ok(html.includes(label), label);
+  for (const label of ["Enable Lists", "Personal lists", "Company lists", "Product lists", "preserves lists"]) assert.ok(html.includes(label), label);
   assert.equal(render(SettingsPage, []), "");
   assert.equal((html.match(/role="switch"/g) || []).length, 4);
   assert.ok(!render(SettingsPage, ["store:read"]).includes('role="switch"'));
 });
 
 
-test("native sidebar and document titles share the independent Lists translation namespace", () => {
-  for (const config of [settingsConfig, listConfig]) {
-    assert.equal(config.label, "Lists");
-    assert.equal(config.translationNs, "manta-lists");
+test("Company and Product list entries share the Lists namespace without a duplicate legacy menu", () => {
+  assert.equal(companyConfig.label, "Company lists");
+  assert.equal(productConfig.label, "Product lists");
+  for (const config of [settingsConfig, companyConfig, productConfig]) assert.equal(config.translationNs, "manta-lists");
+  assert.equal(legacy.config, undefined);
+});
+
+
+test("native list columns render distinct products, references and units without inventing unknown products", () => {
+  const { createListColumns } = require("../src/admin/components/list-columns.tsx") as { createListColumns: () => { id?: string; header?: unknown; cell?: (props: { row: { original: Record<string, unknown> } }) => React.ReactNode }[] };
+  const columns = createListColumns();
+  const row = { product_count: 2, reference_count: 3, quantity_total: 12 };
+  for (const [id, header, value] of [["products", "Products", "2"], ["references", "References", "3"], ["units", "Total quantity", "12"]]) {
+    const column = columns.find(column => column.id === id); assert.ok(column); assert.equal(column.header, header); assert.equal(typeof column.cell, "function");
+    const html = renderToStaticMarkup(React.createElement("td", null, column.cell!({ row: { original: row } })));
+    assert.equal(html, `<td>${value}</td>`);
   }
+  const products = columns.find(column => column.id === "products")!;
+  assert.equal(renderToStaticMarkup(React.createElement("td", null, products.cell!({ row: { original: { ...row, product_count: null } } }))), "<td>—</td>");
+  assert.equal(renderToStaticMarkup(React.createElement("td", null, products.cell!({ row: { original: { ...row, product_count: 0 } } }))), "<td>0</td>");
 });
