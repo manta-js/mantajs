@@ -20,7 +20,7 @@ const Accounts = () => {
   const rawOffset = Number(params.get("offset") || 0);
   const offset = Number.isSafeInteger(rawOffset) && rawOffset >= 0 ? Math.floor(rawOffset / 20) * 20 : 0;
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const companyLabels = useCompanyLabels(accounts.map(account => account.company_id));
+  const companyLabels = useCompanyLabels([...accounts.map(account => account.company_id), ...(companyFilter ? [companyFilter] : [])]);
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -56,12 +56,19 @@ const Accounts = () => {
     helper.display({ id: "account", header: "", cell: ({ row }) => <Link className="text-ui-fg-interactive" to={`/company-credits/${row.original.id}`}>View account</Link> }),
   ];
   const filtering: DataTableFilteringState = creditFilterState(params);
+  // UI4 resolves a custom filter's chip label through the same options metadata
+  // as its built-in resource filters. Keep the ID in URL/API state only.
+  const companyFilterDefinition = {
+    id: "company_id", type: "custom" as const, label: "Company",
+    options: companyFilter ? [{ value: companyFilter, label: companyLabels[companyFilter] || "Loading company…" }] : [],
+    render: ({ value, onChange }: { value: unknown; onChange: (value: string) => void }) => <div className="w-72 p-3"><CompanyPicker value={typeof value === "string" ? value : ""} onChange={onChange} onReadyChange={() => {}} /></div>,
+  };
   const table = useDataTable({ columns, data: accounts, rowCount: count, getRowId: row => row.id, isLoading: loading, autoResetPageIndex: false,
     onRowClick: (event, row) => { if (!event.defaultPrevented && !(event.target as HTMLElement).closest("a,button,input,select,textarea")) navigate(`/company-credits/${row.id}`); },
     pagination: { state: { pageIndex: offset / 20, pageSize: 20 }, onPaginationChange: state => change({ offset: String(state.pageIndex * 20) }, false) },
     filtering: { state: filtering, onFilteringChange: values => change({ company_id: "company_id" in values ? typeof values.company_id === "string" ? values.company_id : "" : undefined, currency_code: "currency_code" in values ? typeof values.currency_code === "string" ? values.currency_code.toLowerCase() : "" : undefined }) },
     filters: [
-      { id: "company_id", type: "custom", label: "Company", render: ({ value, onChange }) => <div className="w-72 p-3"><CompanyPicker value={typeof value === "string" ? value : ""} onChange={onChange} onReadyChange={() => {}} /></div> },
+      companyFilterDefinition,
       { id: "currency_code", type: "string", label: "Currency" },
     ],
   });
