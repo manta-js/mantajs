@@ -44,9 +44,12 @@ test("Draft respects the current Company group amount list", async () => {
  await f.extension.validateDraftPlacement(f.input, { container: f.scope }); f.state.groups = [];
  await assert.rejects(() => f.extension.validateDraftPlacement(f.input, { container: f.scope }), /minimum|Minimum/);
 });
-test("disabled Purchase Rules do not enforce Draft quantity or minimum and grant no receipt", async () => {
- const f = fixture(); f.state.enabled = false; f.native.items[0].raw_quantity.value = "3";
- await f.extension.validateDraftPlacement(f.input, { container: f.scope }); assert.equal(await f.extension.prepareDraftPlacement(f.input, { container: f.scope }), undefined); assert.deepEqual(f.state.reads, []);
+test("a legacy disabled switch cannot neutralize an installed Draft rule or grant authorization", async () => {
+ const f = fixture(); f.state.enabled = false; f.native.items[0].raw_quantity.value = "3"; f.refresh();
+ await assert.rejects(() => f.extension.validateDraftPlacement(f.input, { container: f.scope }), /multiple of 2/);
+ f.native.items[0].raw_quantity.value = "4"; f.refresh();
+ await f.extension.validateDraftPlacement(f.input, { container: f.scope });
+ assert.equal(await f.extension.prepareDraftPlacement(f.input, { container: f.scope }), undefined);
 });
 test("unsafe native Draft quantities are refused rather than rounded to integers", async () => {
  const f = fixture(); f.native.items[0].raw_quantity.value = "9007199254740993"; f.refresh();
