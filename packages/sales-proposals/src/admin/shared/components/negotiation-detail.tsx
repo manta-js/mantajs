@@ -9,6 +9,7 @@ import {
   StatusBadge,
   Button,
   Container,
+  Copy,
   Drawer,
   Heading,
   Input,
@@ -529,7 +530,8 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
     <Container className="p-0">
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex flex-col gap-y-1">
-          <Heading>{negotiationIdentity(p).reference}</Heading>
+          <div className="flex items-center gap-x-2"><Heading>{negotiationIdentity(p).reference}</Heading><Copy content={negotiationIdentity(p).reference} /></div>
+          {p.created_at && <Text size="small" className="text-ui-fg-subtle">{date(p.created_at)}{p.draft_order?.sales_channel?.name ? ` · ${p.draft_order.sales_channel.name}` : ""}</Text>}
           <div className="flex items-center gap-x-2">
             <StatusBadge color={negotiationStatusColor(p.status)}>{t(`b2b.negotiations.statuses.${p.status}`, label(p.status))}</StatusBadge>
             <Text size="small" className="text-ui-fg-subtle">{t("b2b.negotiations.revision", "Revision")} {p.revision}</Text>
