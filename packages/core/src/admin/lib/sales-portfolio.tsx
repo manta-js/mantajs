@@ -116,7 +116,7 @@ export function SalesPortfolioFilter({
   const orders = /^\/b2b\/orders(?:\/|$)/.test(useLocation().pathname);
   if (!state.context) return null;
   const mine = state.context.restricted || state.selected === "mine";
-  return <Button size="small" variant="secondary" aria-pressed={mine} disabled={state.context.restricted} onClick={() => state.select(mine ? "all" : "mine")}>
+  return <Button size="small" variant={mine ? "primary" : "secondary"} aria-pressed={mine} disabled={state.context.restricted} onClick={() => state.select(mine ? "all" : "mine")}>
     {coreLabel(orders ? "My orders" : "My companies")}
   </Button>;
 }

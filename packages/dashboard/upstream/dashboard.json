@@ -8378,6 +8378,11 @@
       "manta_sha256": "3a52044214794fbd6d5d6fe803c87309e9c5e7d2bc432a0fff505ddfd3260fba"
     },
     {
+      "path": "components/layout-composer/core-layouts.tsx",
+      "upstream_sha256": "c46ee8a79cfecf6391e56041482224add778172a42be5f8d5d28c6fbe96a0eb5",
+      "manta_sha256": "bfcc26bc5dd8a024ab257156565a969f8190e9ac65135700b8ea666788a85f76"
+    },
+    {
       "path": "components/layout-composer/detail-page-defaults.tsx",
       "upstream_sha256": "d08578c6fa4f29afa6d136c71001ce125b48297f25615134a051f25a7819101b",
       "manta_sha256": "2547e5649bded40c48ed1c430d65b6a6f086d97c141ff8a8c539abc10fb520cb"
@@ -8385,8 +8390,8 @@
     {
       "path": "components/layout/main-layout/main-layout.tsx",
       "upstream_sha256": "55caf01fff82223cd9050d0b8c6497532dda83214662f5bed14a92e3e8e2be27",
-      "manta_sha256": "377405182a6a6a633d575dd8ef30d2bde00112435eb53686279def12df1a5c83",
-      "reason": "Dashboard 1.0.6 groups optional suite settings and exposes the registered Company Approvals entry with native navigation and translated labels."
+      "manta_sha256": "996fd704fce28715abc5d8988f76ac61f7edf68f67b093c5c2f9c68acd0c4cb8",
+      "reason": "Arrange registered B2B operations and Company resources in the approved commerce navigation, retaining native permission checks and standalone plugin menus."
     },
     {
       "path": "components/layout/nav-item/nav-item.tsx",
@@ -8409,6 +8414,11 @@
       "manta_sha256": "7e2a1cc1cb1cc4253c749a027a6f434c990fd53f82160a30fcf0c232c358d887"
     },
     {
+      "path": "components/layout/settings-layout/settings-sidebar-layout-component.tsx",
+      "upstream_sha256": "794975f2c05c4e27f122a6a3c193392ee0585fa811a3fbbf257fc55311afd213",
+      "manta_sha256": "7e3a36e0ab0bc9703de01d568cd9e115fb14bd90e185777adf00a21465c41343"
+    },
+    {
       "path": "components/layout/shell/breadcrumb-context.ts",
       "upstream_sha256": null,
       "manta_sha256": "52e71b180e5a26b42a2d3b9ece77b48ff70eae6c781d2a3f78d652f9f8ec7e9f"
@@ -8429,9 +8439,28 @@
       "manta_sha256": "c8dbe1f5a3ffc631a64f67f59e5ac962728bbe509d3e376c350b1b059daba683"
     },
     {
+      "path": "components/table/data-table/data-table-filter/data-table-filter.tsx",
+      "upstream_sha256": "073e49d4c8d538210660c70e7cd3ff5031ad2e46a6bf543935094cb4285533fd",
+      "manta_sha256": "3b8873af2e8a026e6875553bcc7b66cb09420304db98e42c1a353c2ca30342dd",
+      "reason": "Place the contextual My companies control after the native Add filter trigger without changing filter editors or their server authority."
+    },
+    {
+      "path": "components/table/data-table/data-table-query/data-table-query.tsx",
+      "upstream_sha256": "4d04b14092fea31fdc443dd6ed23c6c5d01720aaf088b7ec4b43566a4b6b67ec",
+      "manta_sha256": "7bc583715ecb920574cadc91e3a4cfc7f09067dbbf6a9c48f1f43d73cbd32a01",
+      "reason": "Forward the optional afterFilter control through the native toolbar layout."
+    },
+    {
+      "path": "components/table/data-table/data-table.tsx",
+      "upstream_sha256": "d1472af83c26e24864efe280f1cba5cfabf5eae2eed5e13d711240d37885c48d",
+      "manta_sha256": "e529878f945c1bc2c1148dfbfd40a15529844dde61c87d58c653ed76b18a5980",
+      "reason": "Pass the optional afterFilter content to the native query toolbar while preserving native rows, pagination and loading states."
+    },
+    {
       "path": "dashboard-app/dashboard-app.tsx",
       "upstream_sha256": "afa0d759bb760bcefaa726756b8c28271c4eaa54931585cf264039287f3d30ba",
-      "manta_sha256": "2528c9881896e0cb1d9e20f14637a1cf64a892a0d63eee6d1e49d9d806e1cab4"
+      "manta_sha256": "3ca27ba8fa8b9be5d7697038075465df4c8ec5637d86e09a1a9d9d6ad55a8b01",
+      "reason": "Expose registered Settings extension paths to the commerce navigation; preserve the real router and plugin discovery."
     },
     {
       "path": "dashboard-app/routes/get-route.map.tsx",
@@ -8441,7 +8470,8 @@
     {
       "path": "dashboard-app/types.ts",
       "upstream_sha256": "8c5cc4c7089989b71ea2e9e15fa0345ac5699782f794361562bdd5b123748081",
-      "manta_sha256": "1a45e4c87b97d63c1cbea5f9d2a303dc85644be11243fd491b6e3ef93c497e15"
+      "manta_sha256": "dc770c74c4c41d3bebcf74dd0d1df582845871918398df427ce31c8111215f62",
+      "reason": "Document Settings paths in the public extension-route registry contract."
     },
     {
       "path": "exports/hooks.ts",
@@ -8764,6 +8794,11 @@
       "manta_sha256": "a682bb55408c26076f79f65fe1d9af9e68bebdffa2c53af7b353488d9da645b6"
     },
     {
+      "path": "hooks/use-combobox-data.tsx",
+      "manta_sha256": "f75dff3bdfa7c83e330255625020b1bc6ab21f747cdd691e2c70feebe1eb8b3b",
+      "reason": "Allow Company offer selectors to discard prior query placeholders when selected Companies or groups change; native default behavior is preserved for other Combobox consumers."
+    },
+    {
       "path": "hooks/use-offer-targeting.tsx",
       "upstream_sha256": null,
       "manta_sha256": "62234e109f5084d7be1e768dbb050f1946923d21e329a83ba611489ed365f816"
@@ -8781,19 +8816,31 @@
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "d481187e41c1dc1951fba9bc80f97ab276f8b0f8e3f7ead6d7be4ab711cfd250",
-      "reason": "Dashboard 1.0.6 groups optional suite settings and exposes the registered Company Approvals entry with native navigation and translated labels."
+      "manta_sha256": "8611b45bd067fb95938e9529638c539e9929bdf1290e816a938f378d08f535ac",
+      "reason": "Translate Company credit/lists, Product lists, Payments, Bank transfer and Purchase rules commerce navigation labels."
+    },
+    {
+      "path": "i18n/translations/enGB.json",
+      "upstream_sha256": "1aedfa7bfaaf042046352d5bef906022014e8c63966fb473592f228a70aa4807",
+      "manta_sha256": "2bc8822e78fb0ff5c8a043d1060ffa0dc6bfd0ac027246e8fe4e44305367211e",
+      "reason": "Add the Company Approvals navigation label to the native en-GB locale."
     },
     {
       "path": "i18n/translations/fr.json",
       "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
-      "manta_sha256": "e6d6b686ab7b027dbaeed3bc4fde3eeb3e8249265911fb785790fc56a445f9cc",
-      "reason": "Dashboard 1.0.6 groups optional suite settings and exposes the registered Company Approvals entry with native navigation and translated labels."
+      "manta_sha256": "39a3c25b9f27566fe9fbc85e05e610e8b7d914c57fc1d117560954fab1d36bb7",
+      "reason": "Translate the corresponding French commerce navigation labels."
     },
     {
       "path": "i18n/translations/index.ts",
       "upstream_sha256": "5ff4c055d5df9b5635124438d19f831af92c549534398ca9ff1abc1217db5806",
       "manta_sha256": "be13994848872eac46312796af7e427a54da77f194364b4929b30889260d2136"
+    },
+    {
+      "path": "lib/__tests__/promotions.spec.ts",
+      "upstream_sha256": "e1d879f993064c6629817b414c7a4b8ef9ba53e56d7d2c87f9ff1de445248d43",
+      "manta_sha256": "49b73bfb5e87e0992282ea605894c93f931db7b7d008e8307ecd6aba13660d5d",
+      "reason": "Clarify that promotion status locale labels resolve through getters at assertion time."
     },
     {
       "path": "lib/client/b2b-client.ts",
@@ -8841,6 +8888,11 @@
       "upstream_sha256": null,
       "manta_sha256": "e55761209f6fc213bc2fe05336089b9bd66dfd21b3381a7e3d44713bf8af626f",
       "reason": "Dashboard 1.0.6 groups registered suite settings under B2B and includes only the installed Company Approvals menu route; native request segmentation remains explicit."
+    },
+    {
+      "path": "lib/promotions.ts",
+      "upstream_sha256": "90419a3bcb1597bcad0a4d881948e1dbc1659ac4c91b178a63c85a0b0ba98942",
+      "manta_sha256": "e437eed72ce82cdca8adb9533fe09c0783cbe7be4285dc907f073620dde4e9f3"
     },
     {
       "path": "lib/search/search-query.ts",
@@ -9412,43 +9464,6 @@
       "path": "vendor.d.ts",
       "upstream_sha256": null,
       "manta_sha256": "e2d352d2a55cbc7c515546645ce6a6fc34f0563ca5554521a928ce46ba9a4699"
-    },
-    {
-      "path": "hooks/use-combobox-data.tsx",
-      "manta_sha256": "f75dff3bdfa7c83e330255625020b1bc6ab21f747cdd691e2c70feebe1eb8b3b",
-      "reason": "Allow Company offer selectors to discard prior query placeholders when selected Companies or groups change; native default behavior is preserved for other Combobox consumers."
-    },
-    {
-      "path": "components/layout-composer/core-layouts.tsx",
-      "upstream_sha256": "c46ee8a79cfecf6391e56041482224add778172a42be5f8d5d28c6fbe96a0eb5",
-      "manta_sha256": "bfcc26bc5dd8a024ab257156565a969f8190e9ac65135700b8ea666788a85f76"
-    },
-    {
-      "path": "components/layout/settings-layout/settings-sidebar-layout-component.tsx",
-      "upstream_sha256": "794975f2c05c4e27f122a6a3c193392ee0585fa811a3fbbf257fc55311afd213",
-      "manta_sha256": "7e3a36e0ab0bc9703de01d568cd9e115fb14bd90e185777adf00a21465c41343"
-    },
-    {
-      "path": "components/table/data-table/data-table-filter/data-table-filter.tsx",
-      "upstream_sha256": "073e49d4c8d538210660c70e7cd3ff5031ad2e46a6bf543935094cb4285533fd",
-      "manta_sha256": "ae9728fd5af3ca76aa24b8664a813829d384505bcf862c22ef2a03ad514eaf05"
-    },
-    {
-      "path": "lib/promotions.ts",
-      "upstream_sha256": "90419a3bcb1597bcad0a4d881948e1dbc1659ac4c91b178a63c85a0b0ba98942",
-      "manta_sha256": "e437eed72ce82cdca8adb9533fe09c0783cbe7be4285dc907f073620dde4e9f3"
-    },
-    {
-      "path": "lib/__tests__/promotions.spec.ts",
-      "upstream_sha256": "e1d879f993064c6629817b414c7a4b8ef9ba53e56d7d2c87f9ff1de445248d43",
-      "manta_sha256": "49b73bfb5e87e0992282ea605894c93f931db7b7d008e8307ecd6aba13660d5d",
-      "reason": "Clarify that promotion status locale labels resolve through getters at assertion time."
-    },
-    {
-      "path": "i18n/translations/enGB.json",
-      "upstream_sha256": "1aedfa7bfaaf042046352d5bef906022014e8c63966fb473592f228a70aa4807",
-      "manta_sha256": "2bc8822e78fb0ff5c8a043d1060ffa0dc6bfd0ac027246e8fe4e44305367211e",
-      "reason": "Add the Company Approvals navigation label to the native en-GB locale."
     }
   ]
 }
