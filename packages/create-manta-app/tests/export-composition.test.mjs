@@ -11,7 +11,19 @@ function fixture(rows={}) {
   purchase_rules:{listPurchaseRulesSettings:async()=>[{enabled:false}]},
   ...rows,
  };
- return {calls,scope:{hasRegistration:name=>Object.hasOwn(services,name),resolve:name=>{calls.push(name);return new Proxy(services[name],{get:(target,key)=>{if(/create|update|delete|set/.test(String(key)))throw new Error('writes forbidden');return target[key];}})}};
+ const scope={
+  hasRegistration:name=>Object.hasOwn(services,name),
+  resolve(name){
+   calls.push(name);
+   return new Proxy(services[name],{
+    get(target,key){
+     if(/create|update|delete|set/.test(String(key)))throw new Error('writes forbidden');
+     return target[key];
+    },
+   });
+  },
+ };
+ return {calls,scope};
 }
 test('export preserves legacy OFF choices without writes or sensitive fields',async()=>{
  const {scope}=fixture();
