@@ -81,3 +81,5 @@ export {
   getFormattedCountry,
   isSameAddress,
 } from "../lib/addresses"
+
+export type { OrderPaymentsAdapterProps, OrderPaymentsPresentation } from "../lib/order-payments-adapter"

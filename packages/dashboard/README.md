@@ -37,6 +37,18 @@ npx medusa develop
 
 The helper composes the host Vite callback, selects the fork and deduplicates shared providers. Preserve `admin.storefrontUrl` for customer payment links. The optional CLI installer is documented in the [Dashboard guide](docs/dashboard-guide.md).
 
+## Optional payment presentation
+
+An application can add provider-specific content to the native Order Payments section at Admin build time:
+
+```ts
+admin: withB2BDashboard(adminConfig, {
+  orderPaymentsAdapter: "./integrations/admin/provider-payments.tsx",
+})
+```
+
+The module exports a React component accepting `OrderPaymentsAdapterProps` from `@mantajs/dashboard/lib`. It calls `children({ content, paymentLabels, handledPendingSessionIds, handledPaymentIds })`. Each field is optional. Labels and action handling use exact native payment/session IDs. Refund actions remain native. The default adapter preserves the complete native payment display and actions and requires no provider plugin or Core. Applications install the selected module only in compositions containing its optional dependencies.
+
 ## Behavior and limits
 
 - Dashboard’s Settings → B2B → Commerce type uses Core to store `mixed` or `b2b_only` on the server. Navigation visibility grants no permission.

@@ -24,7 +24,7 @@ export interface AdminOptions {
   vite?: (config: UserConfig) => UserConfig | undefined
   [key: string]: unknown
 }
-export interface B2BDashboardOptions { ejected?: string; cwd?: string }
+export interface B2BDashboardOptions { ejected?: string; cwd?: string; /** Optional application module, selected only at Admin build time. */ orderPaymentsAdapter?: string }
 export interface DashboardTarget { mode: "dist" | "source"; dir: string }
 export interface DraftOrderProvenance { upstream: { name: string; version: string; sha256: string }; output: string }
 type RequireVitePlugin<T extends Plugin> = T
@@ -313,11 +313,24 @@ function b2bDraftOrderVitePlugin(target: DashboardTarget, provenance: DraftOrder
   }
 }
 
+const ORDER_PAYMENTS_ADAPTER = "virtual:manta/order-payments-adapter"
+
+function orderPaymentsAdapterVitePlugin(entry?: string, cwd = process.cwd()): Plugin {
+  const resolved = entry ? path.resolve(cwd, entry) : "\0" + ORDER_PAYMENTS_ADAPTER
+  if (entry && !fs.statSync(resolved).isFile()) throw new Error("Order payments adapter must be an application module: " + resolved)
+  return {
+    name: "b2b-dashboard:order-payments-adapter",
+    enforce: "pre",
+    resolveId(id) { return id === ORDER_PAYMENTS_ADAPTER ? resolved : null },
+    load(id) { return !entry && id === resolved ? "export default function OrderPaymentsAdapter({children}) { return children({}) }" : null },
+  }
+}
+
 /**
  * Composes the merchant's vite config with the dashboard selection.
  * `userVite` is the merchant's `admin.vite` callback, if any.
  */
-function composeVite(userVite: AdminOptions["vite"], target: DashboardTarget): ViteFactory {
+function composeVite(userVite: AdminOptions["vite"], target: DashboardTarget, options: Pick<B2BDashboardOptions, "orderPaymentsAdapter" | "cwd"> = {}): ViteFactory {
   const aliases = createDashboardAliases(target)
   return (baseConfig) => {
     const user = (userVite ? userVite(baseConfig) : undefined) ?? {}
@@ -346,6 +359,7 @@ function composeVite(userVite: AdminOptions["vite"], target: DashboardTarget): V
       plugins: [
         b2bDashboardVitePlugin(target, aliases, stylesheet.imports),
         b2bDraftOrderVitePlugin(target),
+        orderPaymentsAdapterVitePlugin(options.orderPaymentsAdapter, options.cwd),
         ...(user.plugins ?? []),
       ],
     }
@@ -364,10 +378,10 @@ function withB2BDashboard<T extends AdminOptions = AdminOptions>(admin?: T, opti
 function withB2BDashboard(admin: AdminOptions = {}, options: B2BDashboardOptions = {}): AdminOptions {
   if (admin.disable) return admin
   const target = resolveDashboardTarget(options)
-  return { ...admin, vite: composeVite(admin.vite, target) }
+  return { ...admin, vite: composeVite(admin.vite, target, options) }
 }
 
-export { withB2BDashboard, composeVite, createDashboardAliases, resolveDashboardTarget, b2bDashboardVitePlugin, b2bDraftOrderVitePlugin, DEDUPE, DRAFT_ORDER_ADMIN, ENTRIES, PACKAGE_ROOT, PLUGIN_NAME }
+export { withB2BDashboard, orderPaymentsAdapterVitePlugin, ORDER_PAYMENTS_ADAPTER, composeVite, createDashboardAliases, resolveDashboardTarget, b2bDashboardVitePlugin, b2bDraftOrderVitePlugin, DEDUPE, DRAFT_ORDER_ADMIN, ENTRIES, PACKAGE_ROOT, PLUGIN_NAME }
 
 export default {
   withB2BDashboard,

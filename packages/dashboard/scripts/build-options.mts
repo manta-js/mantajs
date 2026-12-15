@@ -18,7 +18,7 @@ export function assetBuildOptions({ root, entryPoints, dist, plugins = [] }: Ass
     // Published assets must not bake esbuild's unminified browser dev branch.
     // Source/ejected builds remain the consuming application's responsibility.
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
-    external: ["virtual:medusa/*"],
+    external: ["virtual:medusa/*", "virtual:manta/order-payments-adapter"],
     plugins,
     minify: false,
     sourcemap: false,

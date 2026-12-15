@@ -9204,7 +9204,7 @@
     {
       "path": "routes/orders/order-detail/components/order-payment-section/order-payment-section.tsx",
       "upstream_sha256": "b13233e2706da9015e48697b1d5579fc6235593eb5d579ef8e9d017189be8e66",
-      "manta_sha256": "8c6f1c4d4f45f5e8ae23c29b73d47ef9fc273501156a88399ad4f9810e33e54e"
+      "manta_sha256": "b2d088e6ee61804413ab7909ef9b174afbe7db2b662a0ee570e4a5c3a433ccb2"
     },
     {
       "path": "routes/orders/order-detail/components/order-summary-section/order-summary-section.tsx",
@@ -9466,6 +9466,12 @@
       "path": "vendor.d.ts",
       "upstream_sha256": null,
       "manta_sha256": "e2d352d2a55cbc7c515546645ce6a6fc34f0563ca5554521a928ce46ba9a4699"
+    },
+    {
+      "path": "exports/lib.ts",
+      "upstream_sha256": "808711aba16d55f8e56629dda82ca0d118a998e781af187eac34567ec6fc7340",
+      "manta_sha256": "bc91fc03747f319f711debe86d440bd8e56e36c3ba160eb04f559de105990a19",
+      "reason": "Generic optional application-owned order Payments presentation; native payment actions are preserved by default."
     }
   ]
 }
