@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "package": "@mantajs/sales-representative",
-  "version": "1.1.0-beta.1",
+  "version": "1.1.0-alpha.3",
   "docsRevision": 1,
-  "runtimeSource": "9c0d24253a545b9d5ba0dbaaf85907a0f61c16af",
+  "runtimeSource": "85d6d050a78a3bcdec1b39727e781404b0dc3341",
   "medusaVersion": "2.23.1",
-  "docsUrl": "https://mantajs.com/releases/sales-representative/1.1.0-beta.1/r1/docs/index.md",
+  "docsUrl": "https://mantajs.com/releases/sales-representative/1.1.0-alpha.3/r1/docs/index.md",
   "canonicalDocsUrl": "https://mantajs.com/docs/",
   "status": "candidate-not-published",
   "distribution": "Private candidate archive with byte-identical retained runtime payload; documentation resealed. Not published.",
@@ -14,15 +14,15 @@
   "files": {
     "AGENTS.md": "e0f2059ec5757f653d31aa3ad307a7cb19da473d3c119f33a4cf2fbcbfed2fee",
     "LICENSE": "61754b9a2fa225b7b7806626a0e3bfdaa44acad877040922356d2faa4be045c1",
-    "README.md": "f9d31c654045e1e0d144378ea836c2d99a0192f96e5a86ae43749a6910c53800",
+    "README.md": "b125fbf88b6c9400589a7b63d15029caba91d6a110332c9b79d8bce36cbc1090",
     "docs/beta-1.md": "58e721aec029c1d91c2ecad253fa44b1b19ec7d08c0869eb7bd25594c9acabed",
     "docs/guides/en.md": "f0310a23ea81ab607a830f68c70fb8ae6416561113f01632fa5b21c68cfb1c09",
     "docs/guides/fr.md": "b8a397e6eb146880fd97fa366c7a1ff62fce08ead1eb679ed7de15702c9834d0",
     "docs/history/release-manifest.0.1.0-r1.json": "3648d3acffd3a4c93fb5cc86beaf3f801cb0447c15a88f7e06a912af21e53df6",
     "docs/index.md": "e1a0938a53e706e0a38cc52a01cae1f7515bdad24d765f3b280a93afd4daead7",
-    "docs/installation.md": "1b1525cfbeef93e07d8dcc4ae19b58c0e55a635791d67b63efb087a153c905d6",
+    "docs/installation.md": "cd226500cc29d9074ed962c19dea2271a192230125fbee72edd7759d435afed9",
     "docs/manifest.json": "ddb92bca9b95fe5fde1636d1bd8ed3fb6045745d882282394adddf389eee4a12",
     "llms.txt": "9fc052d8052130ffc6725a09be12218e49acd78e767b291158edcc3ecdaae620",
-    "package.json": "8fd3a562d0fcc3b93513a223760af07a92d7c0c9200546fd44ff49b7714e8ebb"
+    "package.json": "90b86f31ace3423cbedac561085be0f1d1a8ec44543c31041a6b794e460e4e76"
   }
 }
