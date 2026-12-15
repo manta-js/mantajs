@@ -141,6 +141,10 @@ export async function main(env=process.env){
   await run('install exact public creator',[npm,'install','--prefix',tool,'--save-exact','--no-audit','--no-fund',`--registry=${REGISTRY}`,`create-manta-app@${config.version}`]);
   const cli=path.join(tool,'node_modules/create-manta-app');
   requireValue(JSON.parse(await readFile(path.join(cli,'package.json'),'utf8')).version===config.version,'Registry creator version differs from the requested release');
+  await run('creator production dependency audit',[npm,'audit','--omit=dev','--audit-level=high','--json',`--registry=${REGISTRY}`],tool,{timeout:120000,inspectStdout(raw){
+   const summary=productionAuditSummary(raw);console.log(JSON.stringify({stage:'creator production dependency audit',...summary}));
+   requireValue(summary.high===0&&summary.critical===0,'High or critical creator production dependency advisory');
+  }});
   await run('exact public creator version',[path.join(cli,'bin/create-manta-app.mjs'),'--version'],root,{expectedStdout:config.version});
   // npm installation is isolated from this checkout; its bundled template is the
   // public artifact under test, never a backend/template from the repository.
