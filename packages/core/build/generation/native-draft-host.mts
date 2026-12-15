@@ -6,7 +6,7 @@ const once = (source: string, before: string, after: string) => {
 /** Reviewed insertion points in the pinned Medusa 2.23.1 native draft layout.
  * Applied after the existing native section/hash adapters, in both Core and
  * commercial builds. The B2C extension is deliberately untouched. */
-export function adaptNativeDraftHost(source: string) {
+export function adaptNativeDraftHost(source: string, proposalHost = false) {
   let out = source;
   // Only this native module receives the read-only permission projection. The
   // merchant's proposal actions continue using the host's real permissions.
@@ -16,7 +16,7 @@ export function adaptNativeDraftHost(source: string) {
   if (!out.includes("usePermissions as nativeDraftPermissions")) {
     out = once(out, "import { usePermissions, PermissionGuard,", "import { usePermissions as nativeDraftPermissions, PermissionGuard,");
   }
-  out = `import { NativeDraftDetailFrame, NativeDraftHeaderActions, useNativeDraftHost, useDraftHeaderActionRegistered } from "@mantajs/core/admin-draft-host";
+  out = `import { NativeDraftDetailFrame, NativeDraftHeaderActions, useNativeDraftHost } from "@mantajs/core/admin-draft-host";
 const usePermissions = () => {
   const permissions = nativeDraftPermissions();
   const readOnly = useNativeDraftHost()?.readOnly;
@@ -36,13 +36,14 @@ const usePermissions = () => {
   detail = once(detail, "jsx(GeneralSection, { order })", "draftHost?.heading ?? jsx(GeneralSection, { order })");
   const shipping = /\s*\/\* @__PURE__ \*\/ jsx\(LayoutComposer.Entry, \{\s*id: "ShippingSection",[\s\S]*?\n\t\t\t\t\}\),/g;
   if ([...detail.matchAll(shipping)].length !== 1) throw Error("Native draft shipping layout boundary changed");
-  detail = detail.replace(shipping, "");
+  const showShipping = proposalHost ? "false" : "!draftHost?.readOnly && !order.draft_management?.sales_proposals_enabled";
+  detail = detail.replace(shipping, entry => entry.replace("jsx(LayoutComposer.Entry", `${showShipping} && jsx(LayoutComposer.Entry`));
   detail = once(detail, "jsx(JsonViewSection, { data: order })\n\t\t\t\t})", "jsx(JsonViewSection, { data: order })\n\t\t\t\t}), draftHost?.mainAfter");
   detail = once(detail, "})] })", "}), draftHost?.sidebarAfter] })");
   out = out.slice(0, detailStart) + detail + out.slice(detailEnd);
-  out = once(out, "(canEditSalesChannel || canDelete) &&", "jsx(NativeDraftHeaderActions, { data: order }), (canEditSalesChannel || canDelete) &&");
-  // No direct conversion for a draft whose installed proposal widget owns the
-  // header action. An absent optional plugin leaves native conversion usable.
-  out = once(out, 'const canConvert = hasPermission("order:update");', 'const headerActionRegistered = useDraftHeaderActionRegistered();\n  const canConvert = hasPermission("order:update") && !headerActionRegistered && !order.draft_management?.sales_proposals_enabled;');
+  out = once(out, "(canEditSalesChannel || canDelete) &&", "order.draft_management?.sales_proposals_enabled && jsx(NativeDraftHeaderActions, { data: order }), (canEditSalesChannel || canDelete) &&");
+  // The trusted per-draft capability controls both the proposal header and the
+  // native conversion footer. Client registration alone cannot change a Core-only draft.
+  out = once(out, 'const canConvert = hasPermission("order:update");', 'const canConvert = hasPermission("order:update") && !order.draft_management?.sales_proposals_enabled;');
   return out;
 }

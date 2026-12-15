@@ -20,5 +20,5 @@ export function adaptCommercialDraftRuntime(source: string, runtimeModule: strin
   contents = adaptNativeDraftEditInitiation(contents);
   contents = adaptNativeDraftPromotions(contents);
   const saved = adaptNativeDraftItemsSave(contents, path.join(core, "draft-item-editor-context.tsx"));
-  return proposalHost ? adaptNativeDraftHost(saved) : saved;
+  return proposalHost ? adaptNativeDraftHost(saved, true) : saved;
 }
