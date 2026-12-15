@@ -49,7 +49,7 @@ test("proposal document mounts native reads in the generated screen's own scoped
       draftId: "native_draft_42",
       base: "/b2b/sales-proposals/proposal_authorized_company",
       heading: createElement("h1", {}, "Sales proposal #42"),
-      mainAfter: createElement("p", {}, "Messages"),
+      mainAfter: createElement("div", {}, createElement("p", {}, "Messages"), createElement("p", {}, "Please adjust quantity\nKeep <strong>this text</strong> literal")),
       sidebarAfter: createElement("p", {}, "Versions"),
     }), {
       onAllReady() { stream.pipe(output); },
@@ -59,6 +59,8 @@ test("proposal document mounts native reads in the generated screen's own scoped
   assert.match(markup, /data-native-draft="native_draft_42"/);
   assert.match(markup, /proposal_authorized_company/);
   assert.match(markup, /Messages/);
+  assert.match(markup, /Please adjust quantity\nKeep &lt;strong&gt;this text&lt;\/strong&gt; literal/);
+  assert.doesNotMatch(markup, /<strong>this text<\/strong>/);
   assert.match(markup, /Versions/);
   assert.ok(calls.includes("../commerce/screens.js"));
 });
