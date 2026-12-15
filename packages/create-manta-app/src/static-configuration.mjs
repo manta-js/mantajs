@@ -4,7 +4,7 @@ export function renderBackendConfig(source, {mode='mixed',composition='all'}={})
   for(const marker of ['IMPORTS','OPTIONS','PLUGINS','MODULES'])if(!source.includes('BEGIN MANTA '+marker)||!source.includes('END MANTA '+marker))throw new Error('Starter config predates static composition; regenerate and qualify the template.');
   const all=composition==='all';
   const imports=all ? 'import { companyCreditExtension } from "@mantajs/company-credit/workflows"\nimport { bankTransferExtension } from "@mantajs/bank-transfer/lib/extension"\n' : '';
-  const declarations=`const commerceMode: string = "${mode==='b2b'?'b2b_only':'mixed'}" as const\nconst optionsCore = { commerce: { mode: "${mode==='b2b'?'b2b_only':'mixed'}" as const }, extensions: [${all?'companyCreditExtension, bankTransferExtension':''}] }\n`;
+  const declarations=`const optionsCore = { commerce: { mode: "${mode==='b2b'?'b2b_only':'mixed'}" as const }, extensions: [${all?'companyCreditExtension, bankTransferExtension':''}] }\nconst commerceMode: string = optionsCore.commerce.mode\n`;
   const plugins=['{ resolve: "@mantajs/core", options: optionsCore }',...(all?[
     '{ resolve: "@mantajs/quotation", options: {} }',
     '{ resolve: "@mantajs/sales-proposals", options: {} }',

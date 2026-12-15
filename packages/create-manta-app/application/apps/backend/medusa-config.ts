@@ -8,8 +8,8 @@ import { bankTransferExtension } from "@mantajs/bank-transfer/lib/extension"
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
 // BEGIN MANTA OPTIONS
-const commerceMode: string = "mixed" as const
 const optionsCore = { commerce: { mode: "mixed" as const }, extensions: [companyCreditExtension, bankTransferExtension] }
+const commerceMode: string = optionsCore.commerce.mode
 // END MANTA OPTIONS
 const adminConfig = { disable: process.env.MEDUSA_ADMIN_DISABLE === "true", storefrontUrl: process.env.STARTER_STOREFRONT_URL }
 const adminCookieName = process.env.STARTER_ADMIN_COOKIE_NAME ||

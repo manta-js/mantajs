@@ -4,7 +4,7 @@ import {mkdtemp,mkdir,writeFile,readFile,rm,cp} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {stripTypeScriptTypes} from 'node:module';
-import {scaffold} from '../src/project.mjs';
+import {scaffold,checkTemplate} from '../src/project.mjs';
 const application=new URL('../application/',import.meta.url);
 for(const composition of ['all','core'])for(const mode of ['b2b','mixed'])test(`static composition ${composition}/${mode}`,async()=>{
  const cwd=await mkdtemp(path.join(os.tmpdir(),'manta-static-'));
@@ -23,6 +23,12 @@ for(const composition of ['all','core'])for(const mode of ['b2b','mixed'])test(`
   const credit={id:'credit'},bank={id:'bank'};
   new Function('module','require','process','loadEnv','defineConfig','fileProviderModule','emailProviderModules','companyCreditExtension','bankTransferExtension',body)(module,()=>({withB2BDashboard:value=>value}),{env:{COMMERCE_MODE:'invalid',MANTA_PROFILE:'b2c',MANTA_APPROVALS:'true'},cwd:()=>backend},()=>{},value=>value,()=>({resolve:'file'}),()=>[],credit,bank);
   const resolved=module.exports;
+  assert.equal(resolved.projectConfig.sessionOptions.name,mode==='b2b'?'manta_b2b_admin':'manta_mixed_admin');
+  // One merchant edit of Core's mode also changes the derived cookie boundary.
+  const editedBody=stripTypeScriptTypes(config.replace(/^import .* from ".*"\n/gm,'').replace(/mode: "(?:mixed|b2b_only)" as const/,'mode: "b2b_only" as const'));
+  const edited={exports:{}};
+  new Function('module','require','process','loadEnv','defineConfig','fileProviderModule','emailProviderModules','companyCreditExtension','bankTransferExtension',editedBody)(edited,()=>({withB2BDashboard:value=>value}),{env:{},cwd:()=>backend},()=>{},value=>value,()=>({resolve:'file'}),()=>[],credit,bank);
+  assert.equal(edited.exports.projectConfig.sessionOptions.name,'manta_b2b_admin');
   assert.equal(resolved.plugins[0].options.commerce.mode,mode==='b2b'?'b2b_only':'mixed');
   assert.deepEqual(resolved.plugins[0].options.extensions,composition==='all'?[credit,bank]:[]);
   assert.equal(resolved.plugins.length,composition==='all'?8:1);
@@ -74,4 +80,11 @@ test('setup replay strips obsolete composition env and preserves both configurat
  assert.ok(calls.length===10);
  for(const env of calls)for(const key of ['MANTA_PROFILE','COMMERCE_MODE','MANTA_APPROVALS'])assert.equal(Object.hasOwn(env,key),false);
  assert.equal(await readFile(path.join(backend,'medusa-config.ts'),'utf8'),'merchant edited static composition');
+});
+
+test('custom templates containing a generated .manta manifest are refused',async t=>{
+ const cwd=await mkdtemp(path.join(os.tmpdir(),'manta-generated-template-'));t.after(()=>rm(cwd,{recursive:true,force:true}));
+ await cp(application,cwd,{recursive:true});await mkdir(path.join(cwd,'.manta'));
+ await writeFile(path.join(cwd,'.manta/manifest.json'),'{}');
+ await assert.rejects(checkTemplate(cwd,{storefront:false}),/runtime files/);
 });

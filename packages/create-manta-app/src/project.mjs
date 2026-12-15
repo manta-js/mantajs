@@ -41,7 +41,7 @@ async function checkTree(dir,root=dir) {
     const target=path.join(dir,entry.name);
     if(dir===root && entry.name==='.git' && entry.isDirectory())continue;
     if(entry.isSymbolicLink()) throw new Error('Starter must not contain symbolic links.');
-    if(['.git','node_modules','.next','.medusa','.starter'].includes(entry.name) || (entry.name.startsWith('.env') && !['.env.example','.env.template'].includes(entry.name))) throw new Error('Starter contains runtime files; use a clean bundled starter.');
+    if(['.git','node_modules','.next','.medusa','.manta','.starter'].includes(entry.name) || (entry.name.startsWith('.env') && !['.env.example','.env.template'].includes(entry.name))) throw new Error('Starter contains runtime files; use a clean bundled starter.');
     if(entry.isDirectory()) await checkTree(target,root);
   }
 }
