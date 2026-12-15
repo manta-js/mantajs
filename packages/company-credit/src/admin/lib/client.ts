@@ -1,3 +1,4 @@
+import { creditLocale } from "../i18n";
 type SdkFetch = <T>(path: string, init: { method: string; body?: unknown }) => Promise<T>;
 type AdminWindow = Window & { __sdk?: { client?: { fetch?: SdkFetch } } };
 
@@ -13,6 +14,6 @@ export async function creditApi<T>(path: string, method = "GET", body?: unknown)
   return data as T;
 }
 export function money(value: unknown, currency: string) {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(Number(value ?? 0));
+  return new Intl.NumberFormat(creditLocale(), { style: "currency", currency }).format(Number(value ?? 0));
 }
 export const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
