@@ -6,7 +6,7 @@ function fixture(keys = ["b2b_core", "bank_transfer"]) {
   const values = new Map(keys.map(key => [key, {}]))
   let loads = 0
   const scope = { hasRegistration: (key) => values.has(key), register: (key, value) => { values.set(key, value) } }
-  const adapter = { assertResourceAccess: async () => {} }
+  const adapter = { assertResourceAccess: async () => {}, paymentProviderData: {prepareProviderData:async()=>undefined} }
   const dependencies = { create: (seen) => { assert.equal(seen, scope); loads++; return adapter }, value: (value) => value }
   return { scope, dependencies, values, adapter, loads: () => loads }
 }
@@ -40,3 +40,11 @@ test("merchant tracking GET/HEAD registers the host adapter in the current reque
     const f=fixture();registerBankTransferAccess(f.scope,method,route,f.dependencies);assert.equal(f.loads(),0)
   }
 })
+
+test("Company route registers provider-data in its current scope, including an existing access adapter",()=>{
+ for(const existing of [false,true]){const f=fixture();if(existing)f.values.set("bankTransferAccess",{});registerBankTransferAccess(f.scope,"POST","/store/b2b/companies/co_1/carts/cart_1/payment-sessions",f.dependencies);assert.equal(f.values.get("b2bPaymentProviderData"),f.adapter.paymentProviderData);registerBankTransferAccess(f.scope,"POST","/store/b2b/companies/co_1/carts/cart_1/payment-sessions",f.dependencies);assert.equal(f.loads(),1);}
+});
+test("ordinary history and standalone absence never install the Company provider-data adapter",()=>{
+ for(const keys of [[],["bank_transfer"],["b2b_core"]]){const f=fixture(keys);registerBankTransferAccess(f.scope,"POST","/store/b2b/companies/co_1/carts/cart_1/payment-sessions",f.dependencies);assert.equal(f.values.has("b2bPaymentProviderData"),false);}
+ const f=fixture();registerBankTransferAccess(f.scope,"GET","/admin/bank-transfers",f.dependencies);assert.equal(f.values.has("b2bPaymentProviderData"),false);
+});

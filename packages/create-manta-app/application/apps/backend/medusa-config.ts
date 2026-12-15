@@ -1,6 +1,7 @@
 import { emailProviderModules } from "./src/lib/email-provider"
 import { fileProviderModule } from "./src/lib/file-provider"
 import { loadEnv, defineConfig } from "@medusajs/framework/utils"
+import { dashboardIntegrations } from "./admin-composition"
 // BEGIN MANTA IMPORTS
 import { companyCreditExtension } from "@mantajs/company-credit/workflows"
 import { bankTransferExtension } from "@mantajs/bank-transfer/lib/extension"
@@ -30,7 +31,7 @@ module.exports = defineConfig({
     { resolve: "@mantajs/documents", options: { private_storage_verified: true, private_download_links: false } },
   ],
   // END MANTA PLUGINS
-  admin: require("@mantajs/dashboard/config").withB2BDashboard(adminConfig),
+  admin: require("@mantajs/dashboard/config").withB2BDashboard(adminConfig, dashboardIntegrations),
   modules: [fileProviderModule(process.env), ...emailProviderModules(process.env), /* BEGIN MANTA MODULES */ {
     resolve: "@mantajs/bank-transfer/modules/bank-transfer",
   }, {

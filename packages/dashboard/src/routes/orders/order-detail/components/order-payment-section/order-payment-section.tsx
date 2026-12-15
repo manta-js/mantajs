@@ -1,3 +1,5 @@
+import OrderPaymentsAdapter from "virtual:manta/order-payments-adapter"
+import type { OrderPaymentsPresentation } from "../../../../../lib/order-payments-adapter"
 import { OrderCreditLineDTO } from "@medusajs/types"
 import { ArrowDownRightMini, DocumentText, XCircle } from "@medusajs/icons"
 import { AdminOrder, AdminPayment, HttpTypes } from "@medusajs/types"
@@ -55,8 +57,10 @@ export const OrderPaymentSection = ({
     .filter(Boolean) as ExtendedRefund[]
 
   return (
-    <Container className="divide-y divide-dashed p-0">
+    <OrderPaymentsAdapter order={order}>{presentation => <Container className="divide-y divide-dashed p-0">
       <Header order={order} />
+
+      {presentation.content}
 
       <PaymentBreakdown
         order={order}
@@ -64,10 +68,11 @@ export const OrderPaymentSection = ({
         payments={payments}
         refunds={refunds}
         currencyCode={order.currency_code}
+        presentation={presentation}
       />
 
       <Total order={order} />
-    </Container>
+    </Container>}</OrderPaymentsAdapter>
   )
 }
 
@@ -140,11 +145,15 @@ const Payment = ({
   payment,
   refunds,
   currencyCode,
+  paymentLabels,
+  handledPaymentIds,
 }: {
   order: ExtendedOrder
   payment: HttpTypes.AdminPayment
   refunds: HttpTypes.AdminRefund[]
   currencyCode: string
+  paymentLabels?: OrderPaymentsPresentation["paymentLabels"]
+  handledPaymentIds?: OrderPaymentsPresentation["handledPaymentIds"]
 }) => {
   const spacePath = useSpacePath()
   const { t } = useTranslation()
@@ -206,6 +215,7 @@ const Payment = ({
 
   const showCapture =
     canCapturePayment &&
+    !handledPaymentIds?.includes(payment.id) &&
     payment.captured_at === null &&
     payment.canceled_at === null
 
@@ -235,7 +245,7 @@ const Payment = ({
         </div>
         <div className="hidden items-center justify-end sm:flex">
           <Text size="small" leading="compact">
-            {formatProvider(payment.provider_id)}
+            {paymentLabels?.[payment.id] ?? formatProvider(payment.provider_id)}
           </Text>
         </div>
         <div className="flex items-center justify-end">
@@ -424,12 +434,14 @@ const PaymentBreakdown = ({
   refunds,
   currencyCode,
   plugins,
+  presentation,
 }: {
   order: ExtendedOrder
   payments: HttpTypes.AdminPayment[]
   refunds: ExtendedRefund[]
   currencyCode: string
   plugins: HttpTypes.AdminPlugin[]
+  presentation: OrderPaymentsPresentation
 }) => {
   const pendingAuthSessions = (order.payment_collections ?? []).flatMap((pc) =>
     ((pc as any).payment_sessions ?? [])
@@ -472,7 +484,7 @@ const PaymentBreakdown = ({
 
   return (
     <div className="flex flex-col divide-y divide-dashed">
-      {pendingAuthSessions.map(({ session_id }) => (
+      {pendingAuthSessions.filter(({ session_id }) => !presentation.handledPendingSessionIds?.includes(session_id)).map(({ session_id }) => (
         <PendingAuthorizationBanner
           key={session_id}
           order={order}
@@ -491,6 +503,8 @@ const PaymentBreakdown = ({
                   (refund) => refund.payment_id === event.id
                 )}
                 currencyCode={currencyCode}
+                paymentLabels={presentation.paymentLabels}
+                handledPaymentIds={presentation.handledPaymentIds}
               />
             )
           case "refund":
