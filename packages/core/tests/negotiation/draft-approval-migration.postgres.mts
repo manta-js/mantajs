@@ -1,7 +1,8 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
+import { isAbsolute } from "node:path";
 import pg from "pg";
 import { Migration20261215120000DraftApprovalPolicy } from "../../src/modules/b2b-proposition-management/migrations/Migration20261215120000DraftApprovalPolicy.ts";
 
@@ -10,16 +11,23 @@ import { Migration20261215120000DraftApprovalPolicy } from "../../src/modules/b2
 assert.ok(readFileSync("/proc/self/cgroup", "utf8").includes("factory-job-"), "Factory required");
 assert.equal(process.env.MANTA_DRAFT_APPROVAL_MIGRATION, "1", "Explicit disposable probe required");
 const host = process.env.MANTA_DRAFT_APPROVAL_PGHOST;
-assert.equal(host, "/home/olivier/FACTORY/CODE/TRAVAUX/MEDUSA/CONFIGURATION_STATIQUE_LANCEMENT_20261215/CORE/PG", "Only the owned Unix socket is allowed");
+assert.ok(host && isAbsolute(host), "An explicit absolute Unix socket directory is required");
+const socketDirectory = realpathSync(host);
+const socketStat = statSync(socketDirectory);
+assert.ok(socketStat.isDirectory(), "The socket directory must exist");
+assert.equal(socketStat.mode & 0o777, 0o700, "The socket directory must be private");
+assert.equal(socketStat.uid, process.getuid!(), "The socket directory must belong to this Factory user");
+const probeId = process.env.PROBE_ID;
+assert.match(probeId ?? "", /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, "An explicit disposable UUID probe identity is required");
 const database = "manta_draft_approval_migration";
-const db = new pg.Client({ host, port: 5432, database, user: process.env.MANTA_DRAFT_APPROVAL_PGUSER ?? "manta_probe" });
+const db = new pg.Client({ host: socketDirectory, port: 5432, database, user: process.env.MANTA_DRAFT_APPROVAL_PGUSER ?? "manta_probe" });
 const schema = `draft_approval_${randomUUID().replaceAll("-", "")}`;
 const migration = new Migration20261215120000DraftApprovalPolicy({} as any, {} as any);
 const checks: string[] = [];
 await db.connect();
 try {
- const isolation = (await db.query("select current_database() as name, inet_server_addr() as address, current_setting('listen_addresses') as listeners")).rows[0];
- assert.deepEqual(isolation, { name: database, address: null, listeners: "" });
+ const isolation = (await db.query("select current_database() as name, inet_server_addr() as address, current_setting('listen_addresses') as listeners, current_setting('manta.disposable_probe_id', true) as probe_id")).rows[0];
+ assert.deepEqual(isolation, { name: database, address: null, listeners: "", probe_id: probeId });
  checks.push("private_database_unix_only");
  await db.query(`create schema "${schema}"`);
  await db.query(`set search_path to "${schema}"`);
