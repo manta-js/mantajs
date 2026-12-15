@@ -53,7 +53,7 @@ one boolean and reuse the placeholder claims.
 A main push changing `release/plan.json`, or a dispatch on main, validates the
 plan. An absent/disabled plan is a successful no-op. Prepare pins the native npm toolchain (including its shipped semver7.8.6); no project dependency installation occurs. Prepare uses read-only GitHub
 API calls, downloads bounded qualified assets, inspects native TARs, and compares
-all eleven CLI vendor TARs against the nine workspace plugin archives plus external Bank and Documents.
+the nine launch CLI vendor TARs against their exact qualified archives from the full eleven-library catalogue. Approvals and Purchase Rules remain mandatory catalogue artifacts but are omitted from the launch vendor set.
 The closed workspace set is Core, Dashboard, Quotation, Sales Proposals, Purchase
 Rules, Company Credit, Lists, Approvals, Sales Representative and create-manta-app.
 Every member is mandatory in both plan and attestation; Bank and Documents remain external.
