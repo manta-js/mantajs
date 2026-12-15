@@ -9,6 +9,8 @@ const { renderToStaticMarkup } = require("react-dom/server");
 const { build } = require("esbuild");
 
 test("Core keeps native payment presentation with the unmodified Medusa Dashboard", async () => {
+  // Constants supplied by the native Medusa Admin bundler.
+  Object.assign(globalThis, { __BACKEND_URL__: "/", __AUTH_TYPE__: "session", __JWT_TOKEN_STORAGE_KEY__: "", __BASE__: "/", __STOREFRONT_URL__: "", __MAX_UPLOAD_FILE_SIZE__: 1048576 });
   const native = require("@medusajs/dashboard/components");
   assert.equal(Reflect.get(native, "OrderPaymentsAdapter"), undefined);
   const file = fileURLToPath(new URL("../src/admin/commerce/optional-order-payments-adapter.tsx", import.meta.url));
