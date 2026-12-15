@@ -38,13 +38,18 @@ const usePermissions = () => {
   if ([...detail.matchAll(shipping)].length !== 1) throw Error("Native draft shipping layout boundary changed");
   const showShipping = proposalHost ? "false" : "!draftHost?.readOnly && !order.draft_management?.sales_proposals_enabled";
   detail = detail.replace(shipping, entry => entry.replace("jsx(LayoutComposer.Entry", `${showShipping} && jsx(LayoutComposer.Entry`));
-  detail = once(detail, "jsx(SummarySection, { order })\n\t\t\t\t}),", "jsx(SummarySection, { order })\n\t\t\t\t}), draftHost?.summaryAfter,");
   // Negotiation content precedes the native technical sections. Metadata and
   // JSON remain the last main-column sections for both drafts and proposals.
   detail = once(detail, '/* @__PURE__ */ jsx(LayoutComposer.Entry, {\n\t\t\t\t\tid: "MetadataSection",', 'draftHost?.mainAfter, /* @__PURE__ */ jsx(LayoutComposer.Entry, {\n\t\t\t\t\tid: "MetadataSection",');
   detail = once(detail, "})] })", "}), draftHost?.sidebarAfter] })");
   out = out.slice(0, detailStart) + detail + out.slice(detailEnd);
   out = once(out, "(canEditSalesChannel || canDelete) &&", "order.draft_management?.sales_proposals_enabled && jsx(NativeDraftHeaderActions, { data: order }), (canEditSalesChannel || canDelete) &&");
+  // Proposal conversion uses the same native summary footer surface rather
+  // than introducing a separate card or an action in the heading.
+  out = once(out, "var SummarySection = ({ order }) => {", "var SummarySection = ({ order }) => {\n  const draftHost = useNativeDraftHost();");
+  out = once(out,
+    'jsx(Footer, { order })] })\n\t\t]',
+    'jsx(Footer, { order })] }), draftHost?.summaryAfter && jsxs(Fragment$1, { children: [jsx(Divider, { variant: "dashed" }), draftHost.summaryAfter] })\n\t\t]');
   // The trusted per-draft capability controls both the proposal header and the
   // native conversion footer. Client registration alone cannot change a Core-only draft.
   out = once(out, 'const canConvert = hasPermission("order:update");', 'const canConvert = hasPermission("order:update") && !order.draft_management?.sales_proposals_enabled;');

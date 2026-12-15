@@ -55,7 +55,6 @@ test("proposal host reads its bound draft and inserts negotiation sections into 
   const types = nodes(tree).map(node => node.type);
   assert.ok(types.includes("ProposalHeading"));
   assert.ok(types.includes("Messages"));
-  assert.equal(types.indexOf("ConvertProposal"), types.indexOf("SummarySection") + 1);
   assert.ok(types.indexOf("Messages") < types.indexOf("MetadataSection"));
   assert.ok(types.indexOf("MetadataSection") < types.indexOf("JsonViewSection"));
   const main = nodes(tree).find(node => node.props?.sections)?.props.sections.main;
@@ -89,12 +88,30 @@ test("the native conversion footer follows the server proposal capability, indep
     const tree = vm.runInNewContext(section + `;SummarySection({order:{id:'draft',items:[],currency_code:'usd',draft_management:{sales_proposals_enabled:${enabled}}}})`, {
       jsx, jsxs: jsx, Container: "Container", Heading: "Heading", ActionMenu: "ActionMenu", Plus: "Plus", ReceiptPercent: "ReceiptPercent", Divider: "Divider", Total: "Total", Footer: "Footer", Fragment$1: "Fragment",
       EDIT_DRAFT_ORDER_PERMISSIONS: ["order:update"], EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS: ["order:update"],
+      useNativeDraftHost: () => null,
       useDraftHeaderActionRegistered: () => installed,
       usePermissions: () => ({ hasPermission: () => true, hasAllPermissions: () => true }),
     });
     assert.equal(nodes(tree).some(node => node.type === "Footer"), !enabled);
    }
   }
+});
+test("proposal conversion occupies the native summary footer after totals and a dashed divider", () => {
+  const start = output.indexOf("var SummarySection = ({ order }) => {");
+  const section = output.slice(start, output.indexOf("var Item$1 =", start));
+  const jsx = (type: unknown, props: unknown) => ({ type, props });
+  const tree = vm.runInNewContext(section + ";SummarySection({order:{id:'draft',items:[],currency_code:'usd',draft_management:{sales_proposals_enabled:true}}})", {
+    jsx, jsxs: jsx, Container: "Container", Heading: "Heading", ActionMenu: "ActionMenu", Plus: "Plus", ReceiptPercent: "ReceiptPercent", Divider: "Divider", Total: "Total", Footer: "Footer", Fragment$1: "Fragment",
+    EDIT_DRAFT_ORDER_PERMISSIONS: ["order:update"], EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS: ["order:update"],
+    useNativeDraftHost: () => ({ summaryAfter: { type: "ConvertProposal" } }),
+    usePermissions: () => ({ hasPermission: () => false, hasAllPermissions: () => false }),
+  });
+  const rendered = nodes(tree);
+  assert.ok(rendered.findIndex(node => node.type === "ConvertProposal") > rendered.findIndex(node => node.type === "Total"));
+  const footer = rendered.find(node => node.type === "Fragment" && node.props.children?.some((child: any) => child?.type === "ConvertProposal"));
+  assert.equal(footer.props.children[0].type, "Divider");
+  assert.equal(footer.props.children[0].props.variant, "dashed");
+  assert.ok(!rendered.some(node => node.type === "Footer"));
 });
 test("the public native header slot works before and after the optional plugin registers, without mounting a widget", async () => {
   const file = new URL("../src/admin/commerce/native-draft-host.tsx", import.meta.url);
