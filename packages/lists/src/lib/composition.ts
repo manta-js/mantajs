@@ -19,3 +19,13 @@ export function listsComposition(options: unknown = {}): ListsComposition {
   }
   return Object.freeze({ enabled: true, personal_enabled: true, company_enabled: true, templates_enabled: true, ...options });
 }
+
+/** Medusa injects database infrastructure and symbols into module service options. */
+export function listsModuleComposition(options: unknown = {}): ListsComposition {
+  if (!options || typeof options !== "object" || Array.isArray(options))
+    return listsComposition(options);
+  const businessOptions = Object.fromEntries(
+    Object.entries(options).filter(([key]) => key !== "database"),
+  );
+  return listsComposition(businessOptions);
+}
