@@ -3,7 +3,7 @@
   "package": "@mantajs/dashboard",
   "version": "1.1.0-beta.1",
   "docsRevision": 1,
-  "runtimeSource": "0fb553fd69e1c2f64b2ab9a1eb2a2d99ff0b70b6",
+  "runtimeSource": "9c0d24253a545b9d5ba0dbaaf85907a0f61c16af",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/releases/dashboard/1.1.0-beta.1/r1/docs/index.md",
   "canonicalDocsUrl": "https://mantajs.com/docs/",
@@ -12,7 +12,7 @@
   "qualificationStatus": "pending-integrated-release",
   "npmAvailability": "unverified",
   "files": {
-    "AGENTS.md": "b132e2bc459ad08aaa1d4257936a1f325832f69b40a6de8e0637df51b443ec4f",
+    "AGENTS.md": "842dc1948cdeb451f3e4fb66060500d85d509d4b57fa5d08ddefe6107fb4d973",
     "LICENSE": "cf67cc556c17e0b00dc0c74a3d71db8dec9aae98af747a2503803a640fba9bb5",
     "NOTICE.md": "fd226a669b318c133740353c3bc3bd8dae3ec1cd26fe8a10422bcfe7fe58d7fb",
     "README.md": "4ead53b63ab95ec438be4541d5b87bb4b8669474b12b012a3517e0256072679c",
