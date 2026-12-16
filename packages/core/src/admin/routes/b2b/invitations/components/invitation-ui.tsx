@@ -1,3 +1,4 @@
+import { DataTableStatusCell } from "../../../../components/native-table-status-cell";
 import { EllipsisHorizontal } from "@medusajs/icons";
 import { Button, DropdownMenu, IconButton, Input, Label, StatusBadge, Text, toast } from "@medusajs/ui";
 import { Link, useOutletContext } from "react-router-dom";
@@ -34,8 +35,10 @@ export function InvitationAvailability({ settings: suppliedSettings }: { setting
 export const deliveryLabels: Record<string, string> = { not_sent: "Not sent", sent: "Sent", failed: "Failed" };
 const deliveryMessages: Record<string, string> = { notifications_disabled: "Email delivery is disabled.", accept_url_required: "Invitations are not configured. Contact your administrator.", notification_provider_failed: "The invitation email could not be sent." };
 export const deliveryMessage = (code?: string | null) => code ? coreLabel(deliveryMessages[code] || "Invitation delivery is unavailable.") : "";
-export function InvitationDelivery({ status }: { status?: string }) {
-  return <StatusBadge color={status === "sent" ? "green" : status === "failed" ? "red" : "grey"}>{coreLabel(deliveryLabels[status || ""] || "Unknown")}</StatusBadge>;
+export function InvitationDelivery({ status, cell = false }: { status?: string; cell?: boolean }) {
+  const color = status === "sent" ? "green" : status === "failed" ? "red" : "grey";
+  const value = coreLabel(deliveryLabels[status || ""] || "Unknown");
+  return cell ? <DataTableStatusCell color={color}>{value}</DataTableStatusCell> : <StatusBadge color={color}>{value}</StatusBadge>;
 }
 export function InvitationActions({ invitation, onDetails, onAction, canUpdate, busy, issuanceReady }: {
   invitation: Row; onDetails?: () => void; onAction: (action: "retry" | "revoke") => void;

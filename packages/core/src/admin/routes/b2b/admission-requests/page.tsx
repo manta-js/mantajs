@@ -1,7 +1,8 @@
+import { DataTableStatusCell } from "../../../components/native-table-status-cell";
 import { coreLabel, useCoreLocale } from "../../../i18n/core-labels";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
-import { Skeleton, StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
+import { Skeleton, createDataTableColumnHelper } from "@medusajs/ui";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { migrateRemoteTableQuery } from "../../../commerce/native-remote-table-query";
@@ -15,7 +16,7 @@ const createColumns = () => [
     const name = [contact?.first_name, contact?.last_name].map(value => typeof value === "string" ? value.trim() : "").filter(Boolean).join(" ");
     return <span>{name || coreLabel("Unnamed applicant")}</span>;
   } }),
-  helper.accessor("status", { header: coreLabel("Status"), enableSorting: true, cell: ({ getValue }) => <StatusBadge color={getValue() === "approved" ? "green" : getValue() === "pending" ? "orange" : "red"}>{coreLabel(String(getValue()).replace(/^./, c => c.toUpperCase()))}</StatusBadge> }),
+  helper.accessor("status", { header: coreLabel("Status"), enableSorting: true, cell: ({ getValue }) => <DataTableStatusCell color={getValue() === "approved" ? "green" : getValue() === "pending" ? "orange" : "red"}>{coreLabel(String(getValue()).replace(/^./, c => c.toUpperCase()))}</DataTableStatusCell> }),
   helper.accessor("created_at", { header: coreLabel("Requested"), enableSorting: true, cell: ({ getValue }) => date(getValue()) }),
 ];
 const Admissions = () => {

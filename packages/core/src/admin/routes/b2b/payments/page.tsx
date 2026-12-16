@@ -1,7 +1,8 @@
+import { DataTableStatusCell } from "../../../components/native-table-status-cell";
 import { coreLabel } from "../../../i18n/core-labels";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { CreditCard } from "@medusajs/icons";
-import { StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
+import { createDataTableColumnHelper } from "@medusajs/ui";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -28,7 +29,7 @@ const Payments = () => {
     helper.accessor("order_display_id", { header: label("Order", "Commande"), cell: ({row}) => <Link className="font-medium hover:underline" to={`/b2b/orders/${row.original.order_id}`}>#{row.original.order_display_id}</Link> }),
     helper.accessor("company_name", {header: label("Company", "Entreprise"), cell: ({row}) => <span className="block max-w-48 truncate" title={row.original.company_name}>{row.original.company_name || label("Deleted company", "Entreprise supprimée")}</span>}),
     helper.accessor("provider_id", {header: label("Payment method", "Moyen de paiement"), cell: ({getValue}) => <span title={getValue()}>{providerName(getValue())}</span>}),
-    helper.accessor("status", {header: label("Status", "Statut"), cell: ({getValue}) => <StatusBadge color={statusColors[getValue()] || "grey"}>{statusLabels[getValue()]?.[fr?1:0] || getValue()}</StatusBadge>}),
+    helper.accessor("status", {header: label("Status", "Statut"), cell: ({getValue}) => <DataTableStatusCell color={statusColors[getValue()] || "grey"}>{statusLabels[getValue()]?.[fr?1:0] || getValue()}</DataTableStatusCell>}),
     helper.accessor("amount", {header: label("Authorized", "Autorisé"), enableSorting: true, cell:({row})=>amount(row.original.amount,row.original.currency_code)}),
     helper.accessor("captured_amount", {header: label("Received", "Reçu"), cell:({row})=>amount(row.original.captured_amount,row.original.currency_code)}),
     helper.accessor("refunded_amount", {header: label("Refunded", "Remboursé"), cell:({row})=>amount(row.original.refunded_amount,row.original.currency_code)}),

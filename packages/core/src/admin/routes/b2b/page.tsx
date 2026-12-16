@@ -1,3 +1,4 @@
+import { DataTableStatusCell } from "../../components/native-table-status-cell";
 import { coreLabel, useCoreLocale } from "../../i18n/core-labels";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
@@ -5,7 +6,6 @@ import { Buildings } from "@medusajs/icons";
 import { getFormattedCountry } from "@medusajs/dashboard/lib";
 import {
   Button,
-  StatusBadge,
   createDataTableColumnHelper,
   type DataTableFilter,
 } from "@medusajs/ui";
@@ -31,9 +31,9 @@ const createColumns = () => [
     header: coreLabel("Status"),
     enableSorting: true,
     cell: ({ getValue }) => (
-      <StatusBadge color={getValue() === "active" ? "green" : "orange"}>
+      <DataTableStatusCell color={getValue() === "active" ? "green" : "orange"}>
         {coreLabel(getValue() === "active" ? "Active" : "Suspended")}
-      </StatusBadge>
+      </DataTableStatusCell>
     ),
   }),
   helper.accessor("country_code", {

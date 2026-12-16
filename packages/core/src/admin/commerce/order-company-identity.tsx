@@ -7,7 +7,7 @@ import { companyOrderIdentity, type CompanyOrder } from "./order-identity";
 
 export const OrderCompanyCell = ({ order }: { order: CompanyOrder }) => {
   const identity = companyOrderIdentity(order);
-  return <span>{identity.company}</span>;
+  return <span className="block max-w-40 truncate" title={identity.company}>{identity.company}</span>;
 };
 /** Replaces the native Customer ID/contact/company rows inside its existing section. */
 export const OrderCompanyIdentity = ({ order }: { order: CompanyOrder }) => {

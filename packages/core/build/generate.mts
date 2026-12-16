@@ -40,6 +40,15 @@ const nativeCombobox = "// Adapted from the MIT Medusa 2.23.1 Dashboard combobox
 if (process.argv.includes("--write")) await writeFile(nativeComboboxPath, nativeCombobox)
 if (process.argv.includes("--check") && await readFile(nativeComboboxPath, "utf8") !== nativeCombobox)
   throw Error("Core native combobox is stale. Regenerate it with --write.")
+// Reuse the pinned native table indicator, distinct from header StatusBadge pills.
+const nativeStatusPath = path.join(core, "../components/native-table-status-cell.tsx")
+const nativeStatus = "// Generated from the MIT Medusa 2.23.1 Dashboard table status cell. Copyright (c) Medusa.\n" +
+  (await readFile(path.join(native, "components/data-table/components/data-table-status-cell/data-table-status-cell.tsx"), "utf8"))
+    .replace('import { PropsWithChildren } from "react"', 'import type { PropsWithChildren } from "react"')
+if (process.argv.includes("--write")) await writeFile(nativeStatusPath, nativeStatus)
+if (process.argv.includes("--check") && await readFile(nativeStatusPath, "utf8") !== nativeStatus)
+  throw Error("Core native table status cell is stale. Regenerate it with --write.")
+
 const entries = {
   customerList: "customers/customer-list",
   customerDetail: "customers/customer-detail",

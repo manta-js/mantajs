@@ -69,13 +69,19 @@ export function CartDetail({ cart, onRefresh, refreshing = false }: { cart: Row;
     <div className="flex w-full flex-col gap-y-3 xl:mt-0">
       <Container className="divide-y p-0">
         <div className="px-6 py-4"><Heading level="h2">{t("b2b.cartDetail.company")}</Heading></div>
-        <div className="px-6 py-4"><IdentityLink name={cart.company?.name || t("b2b.cartDetail.unavailableCompany")} to={`/b2b/companies/${encodeURIComponent(cart.company_id)}`} /></div>
-        <PermissionGuard permission="customer:read"><div className="flex flex-col gap-y-2 px-6 py-4"><Text size="small" weight="plus">{t("b2b.cartDetail.buyer")}</Text>{cart.buyer ? <>
-          <IdentityLink name={name || t("b2b.cartDetail.unknownBuyer")} to={`/b2b/buyers/${encodeURIComponent(cart.buyer.id)}`} />
-          {cart.buyer.email && <div className="flex min-w-0 items-center justify-between gap-x-2"><Text size="small" className="break-all text-ui-fg-subtle">{cart.buyer.email}</Text><Copy content={cart.buyer.email} /></div>}
-        </> : <Text size="small" className="text-ui-fg-subtle">{t("b2b.cartDetail.unknownBuyer")}</Text>}</div></PermissionGuard>
-        {(cart.contact || cart.email) && (cart.contact || cart.email) !== cart.buyer?.email && <PermissionGuard permission="customer:read"><div className="flex flex-col gap-y-2 px-6 py-4"><Text size="small" weight="plus">{t("b2b.cartDetail.contact")}</Text><Text size="small" className="break-all text-ui-fg-subtle">{cart.contact || cart.email}</Text></div></PermissionGuard>}
-        <div className="flex flex-col gap-y-2 px-6 py-4"><Text size="small" weight="plus">{t("b2b.cartDetail.lastActivity")}</Text><Text size="small" className="text-ui-fg-subtle"><CartTimestamp value={cart.last_activity_at} /></Text></div>
+        <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle">
+          <Text size="small" leading="compact" weight="plus">{t("fields.name")}</Text>
+          <IdentityLink name={cart.company?.name || t("b2b.cartDetail.unavailableCompany")} to={`/b2b/companies/${encodeURIComponent(cart.company_id)}`} />
+        </div>
+        <PermissionGuard permission="customer:read"><div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle">
+          <Text size="small" leading="compact" weight="plus">{t("b2b.cartDetail.buyer")}</Text>
+          <div className="flex min-w-0 flex-col gap-y-2">{cart.buyer ? <>
+            <IdentityLink name={name || t("b2b.cartDetail.unknownBuyer")} to={`/b2b/buyers/${encodeURIComponent(cart.buyer.id)}`} />
+            {cart.buyer.email && <div className="grid grid-cols-[1fr_20px] items-start gap-x-2"><Text size="small" leading="compact" className="break-all text-ui-fg-subtle">{cart.buyer.email}</Text><Copy content={cart.buyer.email} className="text-ui-fg-muted" /></div>}
+          </> : <Text size="small" className="text-ui-fg-subtle">{t("b2b.cartDetail.unknownBuyer")}</Text>}</div>
+        </div></PermissionGuard>
+        {(cart.contact || cart.email) && (cart.contact || cart.email) !== cart.buyer?.email && <PermissionGuard permission="customer:read"><div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle"><Text size="small" leading="compact" weight="plus">{t("fields.email")}</Text><Text size="small" leading="compact" className="break-all">{cart.contact || cart.email}</Text></div></PermissionGuard>}
+        <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle"><Text size="small" leading="compact" weight="plus">{t("b2b.cartDetail.lastActivity")}</Text><Text size="small" leading="compact"><CartTimestamp value={cart.last_activity_at} /></Text></div>
       </Container>
       <CartActivity key={cartActivityKey(cart)} cart={cart} />
     </div>
