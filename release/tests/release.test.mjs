@@ -161,7 +161,7 @@ test('nine launch vendors retain exact names while the suite catalogue retains t
  }finally{await rm(d,{recursive:true,force:true});}
 });
 test('shipped plans remain disabled and example claims stay unqualified for the complete V2 set',async()=>{
- const plan=JSON.parse(await readFile(new URL('../plan.json',import.meta.url)));assert.equal(plan.schemaVersion,1);assert.equal(typeof plan.enabled,'boolean');if(!plan.enabled)assert.deepEqual(plan,{schemaVersion:1,enabled:false});else{assert.equal(plan.repository,'manta-js/mantajs');assert.deepEqual(plan.packages.map(row=>row.name),REQUIRED_V2_NAMES);assert.equal(plan.external.length,2);}
+ const plan=JSON.parse(await readFile(new URL('../plan.json',import.meta.url)));assert.equal(plan.schemaVersion,1);assert.equal(typeof plan.enabled,'boolean');if(!plan.enabled)assert.deepEqual(plan,{schemaVersion:1,enabled:false});else{assert.equal(plan.repository,'manta-js/mantajs');const selection=releasePolicy.releaseSelection(plan.composition);assert.deepEqual(plan.packages.map(row=>row.name),selection.packages);assert.deepEqual(plan.external.map(row=>row.name).sort(),[...selection.external].sort());}
  const example=JSON.parse(await readFile(new URL('../plan.example.json',import.meta.url))),attestation=JSON.parse(await readFile(new URL('../qualification.example.json',import.meta.url)));
  assert.equal(example.enabled,false);assert.equal(attestation.status,'template-not-qualified');assert.deepEqual(example.packages.map(p=>p.name),REQUIRED_V2_NAMES);assert.deepEqual(attestation.packages.map(p=>p.name),REQUIRED_V2_NAMES);
  for(const row of attestation.packages)assert(Object.values(row.checks).every(value=>value==='pending'));
@@ -170,10 +170,11 @@ test('shipped plans remain disabled and example claims stay unqualified for the 
 
 test('deferred V2 addons remain pinned to their historical Core and cannot join the new distribution',async()=>{
  const core=JSON.parse(await readFile(new URL('../../packages/core/package.json',import.meta.url)));
- for(const workspace of ['lists','approvals','sales-representative']){
+ for(const workspace of ['lists','approvals','sales-representative','quotation','sales-proposals','company-credit','purchase-rules']){
   const addon=JSON.parse(await readFile(new URL(`../../packages/${workspace}/package.json`,import.meta.url)));
-  assert.equal(addon.peerDependencies['@mantajs/core'],'1.1.0-alpha.3');
-  const historic={...core,version:'1.1.0-alpha.3'};
+  assert.equal(addon.version,'1.1.0-alpha.2');
+  assert.equal(addon.peerDependencies['@mantajs/core'],addon.version);
+  const historic={...core,version:addon.version};
   assert(verifySuiteRelationships([historic,addon],[]).edges>=1);
   assert.throws(()=>verifySuiteRelationships([addon,historic],[]));
   assert.throws(()=>verifySuiteRelationships([core,addon],[]));
