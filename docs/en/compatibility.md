@@ -32,7 +32,14 @@ Keep your project and database. On a separate branch, edit the application’s r
 }
 ```
 
-Run `npm install --package-lock-only`. Review the changes to `package-lock.json` and check that Core and Dashboard remain at 1.1.0-beta.1. If your project has no lockfile, this resolves the full dependency tree. Review it before continuing.
+If the project has a v3 lockfile, remove only the stale RushStack semver 7.5.4 entry before asking npm to refresh it. npm 11 can retain that copy even after you add the override.
+
+```sh
+node -e "const fs=require('node:fs'),f='package-lock.json',l=JSON.parse(fs.readFileSync(f)),k='node_modules/@rushstack/node-core-library/node_modules/semver';if(l.packages[k]?.version==='7.5.4'){delete l.packages[k];fs.writeFileSync(f,JSON.stringify(l,null,2)+'\n')}"
+npm install --package-lock-only
+```
+
+Review the changes to `package-lock.json` and check that Core and Dashboard remain at 1.1.0-beta.1. If your project has no lockfile, this resolves the full dependency tree. Review it before continuing.
 
 ```sh
 npm ci

@@ -32,7 +32,14 @@ Conservez le projet et sa base de données. Sur une branche distincte, ouvrez le
 }
 ```
 
-Lancez `npm install --package-lock-only`. Examinez les changements de `package-lock.json` et vérifiez que Core et Dashboard restent en version 1.1.0-beta.1. Si le projet ne possède aucun fichier de verrouillage, npm résout toutes les dépendances. Vérifiez le résultat avant de poursuivre.
+Si votre projet possède un verrou npm de version 3, retirez uniquement l’entrée obsolète de semver 7.5.4 de RushStack avant de le recalculer. npm 11 peut conserver cette copie malgré la règle ajoutée.
+
+```sh
+node -e "const fs=require('node:fs'),f='package-lock.json',l=JSON.parse(fs.readFileSync(f)),k='node_modules/@rushstack/node-core-library/node_modules/semver';if(l.packages[k]?.version==='7.5.4'){delete l.packages[k];fs.writeFileSync(f,JSON.stringify(l,null,2)+'\n')}"
+npm install --package-lock-only
+```
+
+Examinez les changements de `package-lock.json` et vérifiez que Core et Dashboard restent en version 1.1.0-beta.1. Si le projet ne possède aucun fichier de verrouillage, npm résout toutes les dépendances. Vérifiez le résultat avant de poursuivre.
 
 ```sh
 npm ci

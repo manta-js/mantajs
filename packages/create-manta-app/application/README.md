@@ -57,11 +57,13 @@ Use the declared Node 24.14.1 and npm 11.21.3 toolchain when resolving this grap
 {
   "overrides": {
     "@medusajs/cloud": { "dompurify": "3.5.0" },
-    "@rushstack/node-core-library": { "ajv": "8.20.0" },
+    "@rushstack/node-core-library": { "ajv": "8.20.0", "semver": "7.8.6" },
     "glob@14.0.2": "14.0.6"
   }
 }
 ```
+
+Keep the generated package-lock.json in Git and run `npm ci` from the application root. The RushStack override selects [semver 7.8.6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6). Run `npm explain semver@7.8.6` to verify its use by RushStack.
 
 These policies belong to the application that installs Medusa. npm ignores overrides declared by a leaf plugin. For an existing Medusa 2.23.1 host, merge the same policies into its installation-root package.json, regenerate its lock with strict peer checks, and run production/full audits plus application tests. Preserve any other deliberate host policies. Installing a Manta plugin alone does not apply these host corrections.
 

@@ -14,4 +14,11 @@ Open a buyer in the Manta Dashboard to see their role alongside each company. Th
 
 The 1.1.0-beta.2 creator pins Core and Dashboard together. A new public-registry project uses a root `package-lock.json` and `npm ci`. Its application overrides select `semver@7.8.6` for `@rushstack/node-core-library`. The company access rules and ordering workflow are unchanged.
 
-For an existing [beta 1](beta-1.md) application, keep your project and data. In a separate branch, add `"semver": "7.8.6"` under `overrides["@rushstack/node-core-library"]` in the root `package.json`, keeping the existing `ajv` override. Run `npm install --package-lock-only`, review the lockfile, then run `npm ci` and `npm run build`. This updates the dependency resolution while retaining your current Manta versions.
+For an existing [beta 1](beta-1.md) application, keep your project and data. In a separate branch, add `"semver": "7.8.6"` under `overrides["@rushstack/node-core-library"]` in the root `package.json`, keeping the existing `ajv` override. If the project has a v3 lockfile, remove only the stale RushStack semver 7.5.4 entry before asking npm to refresh it. npm 11 can retain that copy even after you add the override.
+
+```sh
+node -e "const fs=require('node:fs'),f='package-lock.json',l=JSON.parse(fs.readFileSync(f)),k='node_modules/@rushstack/node-core-library/node_modules/semver';if(l.packages[k]?.version==='7.5.4'){delete l.packages[k];fs.writeFileSync(f,JSON.stringify(l,null,2)+'\n')}"
+npm install --package-lock-only
+```
+
+Review the lockfile, then run `npm ci` and `npm run build`. This updates the dependency resolution while retaining your current Manta versions.
