@@ -55,7 +55,7 @@ function mount(initial: Record<string, any>, kind = "quote-requests", permission
     setTimeout,
     require(name: string) {
       if (name === "@medusajs/dashboard/hooks")
-        return { PermissionGuard: "PermissionGuard", usePermissions: () => ({ hasPermission: (permission: string) => permissions.includes("*") || permissions.includes(permission) }) };
+        return { PermissionGuard: "PermissionGuard", useDate: () => ({ getFullDate: ({date}: {date: string}) => date }), usePermissions: () => ({ hasPermission: (permission: string) => permissions.includes("*") || permissions.includes(permission) }) };
       if (name === "react-i18next") return { useTranslation: () => ({ t: (key: string, fallback?: string) => {
         const value = key.split(".").reduce((row: any, part) => row?.[part], locales.en.translation);
         return typeof value === "string" ? value : fallback || key;
@@ -176,7 +176,7 @@ test("clearing expiry is explicit and scoped to the observed dossier/revision", 
   const calls = capture(t);
   const ui = mount(proposal());
   ui.openPublication();
-  ui.expiry().props.onChange({ target: { value: "" } });
+  ui.expiry().props.onChange(null);
   await ui.publish();
   assert.equal(calls[0].body.expires_at, null);
   ui.observe(
