@@ -5,7 +5,22 @@ import { createMedusaContainer } from "@medusajs/framework/utils";
 import type { MedusaRequest, MedusaResponse, MedusaNextFunction } from "@medusajs/framework/http";
 import middleware from "../src/api/middlewares";
 import { currentSalesScope, hasSalesSelection, salesResourceSql, withSalesFilter } from "../src/sales-scope";
-import { portfolioPredicate, anyRepresentativePredicate, orderPredicate, anyOrderRepresentativePredicate, groupPredicate } from "../../sales-representative/src/portfolio";
+import type { SalesSql } from "../src/sales-scope";
+
+// Stand in for the optional sales provider. Core owns dispatch and binding order.
+function predicateFor(resource: string) {
+  return (column: string, ids: string[] = []): SalesSql => ({
+    sql: `${resource}(${column}${ids.map(() => ", ?").join("")})`,
+    bindings: [...ids],
+  });
+}
+const portfolioQuery = {
+  portfolioPredicate: predicateFor("company_selected"),
+  anyRepresentativePredicate: predicateFor("company_assigned"),
+  orderPredicate: predicateFor("order_selected"),
+  anyOrderRepresentativePredicate: predicateFor("order_assigned"),
+  groupPredicate: predicateFor("group_selected"),
+};
 
 function fixture(installed = true) {
   const parent = createMedusaContainer();
@@ -17,7 +32,7 @@ function fixture(installed = true) {
   } }));
   if (installed) parent.register("sales_representative", asValue({
     getProfile: async () => { throw Error("Tracking must not require a separate profile"); },
-    portfolioQuery: { portfolioPredicate, anyRepresentativePredicate, orderPredicate, anyOrderRepresentativePredicate, groupPredicate },
+    portfolioQuery,
   }));
   function request(path: string, query: Record<string, unknown>, actor = "user_a", actorType = "user") {
     return { path, method: "GET", query, scope: parent.createScope(), auth_context: { actor_id: actor, actor_type: actorType } } as unknown as MedusaRequest;
@@ -47,7 +62,7 @@ for (const [path,kind] of [["/admin/b2b/companies","company"],["/admin/b2b/order
     assert.deepEqual(currentSalesScope(req.scope), { actor_id: "user_a", restricted: false, user_ids: ["user_a"] });
     const descriptor = salesResourceSql(req.scope, kind, "resource")!;
     assert.deepEqual(descriptor.bindings, ["user_a"]);
-    assert.match(descriptor.sql, kind === "order" ? /sf\.state='committed'/ : /sales_assignment/);
+    assert.match(descriptor.sql, kind === "order" ? /order_selected\(resource\.id, \?\)/ : /company_selected\(resource\.id, \?\)/);
     const filtered = withSalesFilter(req.scope, { q: "Northstar", status: "active" }, kind);
     assert.equal(filtered.q, "Northstar"); assert.ok(Array.isArray(filtered.$and));
     assert.deepEqual(req.query, before, "Native search/pagination input stays intact");
