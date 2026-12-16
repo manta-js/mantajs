@@ -20,7 +20,7 @@ function render(row: Record<string, any>, permissions = ["b2b_company:read", "cu
     const exports: any = {};
     const context = vm.createContext({ exports, console, Date, URLSearchParams, require(id: string) {
       if (id === "react-i18next") return { useTranslation: () => ({ t: (_key: string, value: any) => typeof value === "string" ? value : String(value.defaultValue).replaceAll("{{title}}", value.title) }) };
-      if (id === "@medusajs/dashboard/hooks") return { usePermissions: () => ({ hasPermission: (permission: string) => permissions.includes(permission) }) };
+      if (id === "@medusajs/dashboard/hooks") return { usePermissions: () => ({ hasPermission: (permission: string) => permissions.includes(permission) }), useDate: () => ({ getFullDate: ({date}: {date: string}) => new Date(date).toLocaleDateString("en-US", {year:"numeric",month:"short",day:"numeric"}) }) };
       if (id === "@mantajs/core/admin-sales") return { hasPortfolioList: () => false, useSalesPortfolio: () => ({ loading: false }), SalesPortfolioFilter: () => null, salesPortfolioColumns: () => [] };
       if (id === "@mantajs/core/admin-filter-menu") {
         const source = new URL("../../../../../core/src/admin/lib/table-filter-menu.tsx", file);
@@ -44,20 +44,22 @@ function render(row: Record<string, any>, permissions = ["b2b_company:read", "cu
   return { html, visible: html.replace(/<[^>]*>/g, ""), calls };
 }
 const fixture = { id: "private_proposition", company_id: "company_1", company: { name: "Atelier Rivage" }, display_id: 42, status: "published", revision: 1, assignee_user_id: "user_1", draft_order: { email: "alex@example.test", shipping_address: { first_name: "Alex", last_name: "Martin" }, currency_code: "eur", total: 10 } };
-test("negotiation tables show native numbering, linked company and named contact with secondary email", () => {
+test("negotiation tables show native numbering, neutral company text and named contact with secondary email", () => {
   const { html, visible } = render(fixture);
   assert.match(visible, /#42/);
-  assert.match(html, /href="\/b2b\/companies\/company_1"[^>]*>Atelier Rivage/);
-  assert.match(html, /Alex Martin<\/span><span[^>]*>alex@example.test/);
+  assert.doesNotMatch(html, /href="\/b2b\/companies\//);
+  assert.match(html, /title="Alex Martin"/);
+  assert.match(html, /title="alex@example.test"/);
   assert.ok(!visible.includes("private_proposition"));
   assert.ok(!visible.includes("company_1"));
   assert.ok(!visible.includes("Create proposal"));
+  assert.doesNotMatch(html, /href="\/b2b\/draft-orders\/create"/);
 });
-test("restricted roles retain row navigation but receive no company link or inaccessible create action", () => {
+test("restricted roles retain row navigation but receive no company link or create action", () => {
   const { html, visible, calls } = render(fixture, []);
   assert.ok(visible.includes("Atelier Rivage"));
   assert.doesNotMatch(html, /href="\/b2b\/companies\//);
-  assert.match(html, /href="\/b2b\/sales-proposals\/private_proposition"/);
+  assert.match(html, /cursor-pointer/);
   assert.ok(!visible.includes("Create proposal"));
   assert.ok(!visible.includes("alex@example.test"));
   assert.ok(!visible.includes("Alex Martin"));
@@ -94,4 +96,14 @@ test("a pending native filter is displayed without sending an empty status to th
   const { calls } = render(fixture, [], query);
   const url = new URL(calls.find(path => path.startsWith("/admin/b2b/sales-proposals"))!, "http://test.invalid");
   assert.equal(url.searchParams.has("status"), false);
+});
+
+test("commercial default columns fit the native list while optional follow-up columns stay available", () => {
+  const { html } = render({...fixture, created_at:"2026-12-15T12:34:56Z"});
+  const headers = [...html.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map(match=>match[1].replace(/<[^>]*>/g,""));
+  for(const name of ["Reference","Company","Status","Contact","Total","Created"]) assert.ok(headers.includes(name), name);
+  for(const name of ["Revision","Follow up owner","Next action","Due"]) assert.ok(!headers.includes(name), name);
+  const query="?"+new URLSearchParams({"table:sales_proposals":JSON.stringify({columns:{revision:true,follow_up_action:true}})});
+  const selected=render(fixture,undefined,query).html;
+  assert.match(selected, />Revision</);assert.match(selected, />Next action</);
 });

@@ -58,6 +58,7 @@ export function RemoteTable({
   enableSearch = true,
   enableSorting = false,
   enableColumnVisibility = false,
+  defaultColumnVisibility = {},
   pageSize = 10,
 }: {
   path: string;
@@ -72,6 +73,7 @@ export function RemoteTable({
   enableSearch?: boolean;
   enableSorting?: boolean;
   enableColumnVisibility?: boolean;
+  defaultColumnVisibility?: Record<string, boolean>;
   pageSize?: number;
 }) {
   const portfolioEnabled = hasPortfolioList(path);
@@ -156,7 +158,7 @@ export function RemoteTable({
     ...(enableColumnVisibility
       ? {
           columnVisibility: {
-            state: columnVisibility,
+            state: { ...defaultColumnVisibility, ...columnVisibility },
             onColumnVisibilityChange: value => patchState({ columns: value }),
           },
         }
@@ -221,7 +223,7 @@ export function RemoteTable({
               </div>
             </DataTable.Toolbar>
           )}
-          <div className="min-w-0 overflow-x-auto [&_table]:min-w-max [&_th]:whitespace-nowrap">
+          <div className="min-w-0 overflow-x-auto [&_th]:whitespace-nowrap">
             <DataTable.Table
               emptyState={{
                 empty: {

@@ -1,9 +1,9 @@
 import { negotiationStatusColor } from "../lib/status-color";
 import type {} from "../../../types/rbac";
 import { StatusBadge, createDataTableColumnHelper } from "@medusajs/ui";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { usePermissions } from "@medusajs/dashboard/hooks";
+import { usePermissions, useDate } from "@medusajs/dashboard/hooks";
 import { negotiationIdentity } from "../lib/negotiation-identity";
 import { RemoteTable } from "./table";
 import { date, label, money, useResource, type Row } from "../lib/api";
@@ -30,27 +30,18 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
   const canReadContact = hasPermission("customer:read");
-  const canReadCompanies = hasPermission("b2b_company:read");
+  const { getFullDate } = useDate();
   const helper = createDataTableColumnHelper<Row>();
   const columns = [
     helper.accessor("id", {
       header: t("b2b.negotiations.reference", "Reference"),
-      cell: ({ row }) => (
-        <Link
-          className="text-ui-fg-interactive"
-          to={`/b2b/${kind}/${row.original.id}`}
-        >
-          {negotiationIdentity(row.original).reference}
-        </Link>
-      ),
+      cell: ({ row }) => <span className="font-medium">{negotiationIdentity(row.original).reference}</span>,
     }),
     helper.accessor("company", {
       header: t("b2b.negotiations.company", "Company"),
       cell: ({ row }) => {
         const identity = negotiationIdentity(row.original);
-        return identity.companyLink && canReadCompanies
-          ? <Link className="text-ui-fg-interactive hover:underline" to={identity.companyLink} onClick={event => event.stopPropagation()}>{identity.company}</Link>
-          : <span>{identity.company}</span>;
+        return <span className="block max-w-36 truncate" title={identity.company}>{identity.company}</span>;
       },
     }),
     helper.accessor("status", {
@@ -66,7 +57,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
       header: t("b2b.negotiations.contact", "Contact"),
       cell: ({ row }) => {
         const identity = negotiationIdentity(row.original);
-        return <div className="flex flex-col"><span>{identity.contact}</span>{identity.email && <span className="text-ui-fg-subtle">{identity.email}</span>}</div>;
+        return <div className="flex max-w-36 flex-col"><span className="truncate" title={identity.contact}>{identity.contact}</span>{identity.email && <span className="truncate text-ui-fg-subtle" title={identity.email}>{identity.email}</span>}</div>;
       },
     })
     ] : []),
@@ -108,7 +99,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
     helper.accessor("created_at", {
       header: t("b2b.negotiations.created", "Created"),
       enableSorting: true,
-      cell: ({ getValue }) => <span className="whitespace-nowrap">{date(getValue())}</span>,
+      cell: ({ getValue }) => <span className="whitespace-nowrap">{getValue() ? getFullDate({ date: getValue() }) : "—"}</span>,
     }),
   ];
   const title =
@@ -123,6 +114,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
         pageSize={20}
         enableSorting
         enableColumnVisibility
+        defaultColumnVisibility={{ revision: false, assignee_user_id: false, follow_up_action: false, follow_up_due_at: false }}
         filters={[
           {
             id: "status",
