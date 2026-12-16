@@ -5,7 +5,7 @@ import { useResource } from "../lib/api";
 import { CartActivitySection } from "../commerce/cart-activity-section";
 import { getI18n, useTranslation } from "react-i18next";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
-import { Container, Copy, Heading, Skeleton, StatusBadge, Text } from "@medusajs/ui";
+import { Button, Container, Copy, Heading, Skeleton, StatusBadge, Text } from "@medusajs/ui";
 import { Link } from "react-router-dom";
 import type { Row } from "../lib/api";
 import { CartItemsSection } from "../commerce/cart-items-section";
