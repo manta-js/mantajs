@@ -3,9 +3,20 @@
 | English | Français |
 | --- | --- |
 | [Explore Manta](en/index.md) | [Découvrir Manta](fr/index.md) |
-| [Install and order](en/quickstart.md) | [Installer et commander](fr/quickstart.md) |
-| [Developer reference](https://mantajs.com/docs/) | [Référence développeur](https://mantajs.com/fr/docs/) |
+| [Place a first order](en/quickstart.md) | [Passer une première commande](fr/quickstart.md) |
+| [Create your Manta application](en/start.md) | [Créer votre application Manta](fr/start.md) |
+| [Manta and Forge storefronts](en/starters.md) | [Les boutiques Manta et Forge](fr/starters.md) |
+| [Merchant Dashboard](en/administration.md) | [Dashboard du marchand](fr/administration.md) |
+| [Companies and access](en/companies-access.md) | [Entreprises et accès](fr/companies-access.md) |
+| [Buyers](en/buyers.md) | [Acheteurs](fr/buyers.md) |
+| [Invitations](en/invitations.md) | [Invitations](fr/invitations.md) |
+| [Catalogue and prices](en/catalogue-pricing.md) | [Catalogue et prix](fr/catalogue-pricing.md) |
+| [Shared carts and checkout](en/purchasing.md) | [Panier partagé et passage de commande](fr/purchasing.md) |
+| [Company orders](en/orders.md) | [Commandes de l’entreprise](fr/orders.md) |
+| [Core walkthroughs](en/recipes.md) | [Exercices avec Core](fr/recipes.md) |
+| [Compatibility](en/compatibility.md) | [Compatibilité](fr/compatibility.md) |
+| [Store API](reference/store-api.md) | [API de la boutique](reference/store-api.md) |
+| [Admin API](reference/admin-api.md) | [API du marchand](reference/admin-api.md) |
 | [Connect both documentation servers](agents/index.md) | [Connecter les deux serveurs documentaires](agents/index.md) |
-| [Release notes](https://mantajs.com/docs/changelog/) | [Notes de version](https://mantajs.com/fr/docs/changelog/) |
 
-[GitHub](../README.md) · [Changelog](../CHANGELOG.md)
+[Manta](../README.md) · [Changelog](../CHANGELOG.md)

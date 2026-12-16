@@ -12,4 +12,4 @@ For Claude Code or Cursor, replace `codex` with `claude` or `cursor`. Reopen the
 
 Pour Claude Code ou Cursor, remplacez `codex` par `claude` ou `cursor`. Rouvrez le projet, vérifiez les autorisations et demandez une source à chaque serveur.
 
-[Setup guide](https://mantajs.com/docs/start/#agents) · [Guide de connexion](https://mantajs.com/fr/docs/start/#agents) · [Documentation](../README.md)
+[Setup guide](../en/start.md#agents) · [Guide de connexion](../fr/start.md#agents) · [Documentation](../README.md)

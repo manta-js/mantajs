@@ -1,0 +1,28 @@
+# Shared carts and checkout
+
+[English guide](index.md) · [Français](../fr/purchasing.md)
+
+Prepare a purchase with a colleague and review the total before placing the order.
+
+## Work on the same cart
+
+In this example, Karim, a Member of Northstar Sports, adds two pairs of Skyline Runner at €60 each to the shared cart. Alice, an Admin, refreshes the cart, checks the subtotal of €120 before tax and shipping, then confirms the order. Either buyer can place an order without a role-based spending limit or approval. Company prices, stock, shipping and payment rules apply to both.
+
+## Prepare the purchase
+
+1. Sign in and select the company in Manta’s workspace selector. Confirm the company name before adding products.
+2. Select a variant, review its price, enter a quantity and add it to the cart.
+3. Check the billing and delivery addresses, currency, contact email and delivery phone.
+4. Continue through shipping and payment, review the final totals and place the order. Your environment’s configured payment provider determines the payment step.
+
+Checkout requires a valid contact email and a non-empty delivery phone number. Enter these transaction contacts in the cart even if a colleague places the order. The contact is not silently inferred from the person clicking Place order.
+
+An open cart does not freeze commercial conditions. Before completion, Manta refreshes the applicable company prices. Re-read the current totals, shipping and payment state before confirming. Only the placed order preserves its historical prices.
+
+Expected result: the company’s order list contains the new order. It retains the company identity, addresses and attribution as they were when placed. Later address changes do not rewrite that order.
+
+## If checkout stops
+
+Refresh the cart and company order list before placing another order. A lost response does not prove that checkout failed. If access is refused, check the selected company and ask the merchant to verify company status and company membership. For a held or transferred cart, the merchant checks the preparation state.
+
+[Find your company order](orders.md)

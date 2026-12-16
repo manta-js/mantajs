@@ -1,6 +1,6 @@
 # Passer sa première commande entreprise
 
-[English](../en/quickstart.md) · [Guide d’installation](https://mantajs.com/fr/docs/start/)
+[English](../en/quickstart.md) · [Guide d’installation](start.md)
 
 Installez Node.js 24, npm et Git. Pour un essai local, Docker Engine et Compose peuvent démarrer PostgreSQL et Redis. Si vous fournissez votre propre base PostgreSQL, réservez-la à ce projet et définissez `REDIS_URL` en privé avant de lancer le créateur. Le panier entreprise nécessite Redis.
 
@@ -16,4 +16,4 @@ npx create-manta-app
 4. Vérifiez les adresses, l’e-mail de contact, le téléphone de livraison et le mode d’expédition. Sélectionnez le paiement de test du système et validez une seule fois. Aucune carte n’est débitée.
 5. Comparez le numéro de commande, l’entreprise et le montant dans l’historique de l’entreprise et dans le Dashboard du marchand.
 
-[Essayer le panier partagé](https://mantajs.com/fr/docs/recipes/) · [Dépannage](https://mantajs.com/fr/docs/compatibility/) · [Retour au guide](index.md)
+[Essayer le panier partagé](recipes.md) · [Dépannage](compatibility.md) · [Retour au guide](index.md)

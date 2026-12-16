@@ -10,9 +10,9 @@ Alice is also a Member at Summit Outdoor. Switching companies changes the prices
 
 ## Explore the beta
 
-- [Follow the tutorial](https://mantajs.com/learn/) or [compare the two storefronts](https://mantajs.com/docs/starters/).
-- [Review applications](https://mantajs.com/docs/companies-access/) and [invite colleagues](https://mantajs.com/docs/invitations/).
-- [Set company prices](https://mantajs.com/docs/catalogue-pricing/), [share a cart](https://mantajs.com/docs/purchasing/) and [track orders](https://mantajs.com/docs/orders/).
-- Integrate with Medusa using the [Store API](https://mantajs.com/docs/reference/store-api/) and [Admin API](https://mantajs.com/docs/reference/admin-api/).
+- [Try the walkthroughs](recipes.md) or [compare the two storefronts](starters.md).
+- [Review applications](companies-access.md) and [invite colleagues](invitations.md).
+- [Set company prices](catalogue-pricing.md), [share a cart](purchasing.md) and [track orders](orders.md).
+- Integrate with Medusa using the [Store API](../reference/store-api.md) and [Admin API](../reference/admin-api.md).
 
 [Developer tools](../agents/index.md) · [Release notes](../../CHANGELOG.md)

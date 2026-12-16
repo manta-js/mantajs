@@ -1,0 +1,28 @@
+# Panier partagé et passage de commande
+
+[Guide français](index.md) · [English](../en/purchasing.md)
+
+Préparez vos achats avec un collègue et vérifiez le total avant de commander.
+
+## Travailler sur le même panier
+
+Dans cet exemple, Karim, Membre de Northstar Sports, ajoute deux paires de Skyline Runner à 60 € la paire au panier partagé. Alice, Admin, actualise le panier, vérifie le sous-total de 120 € hors taxes et livraison, puis confirme la commande. Chacun peut commander sans plafond lié au rôle ni validation hiérarchique. Les mêmes tarifs d’entreprise et conditions de stock, de livraison et de paiement s’appliquent aux deux acheteurs.
+
+## Préparer l’achat
+
+1. Connectez-vous et sélectionnez l’entreprise dans le sélecteur d’espace Manta. Vérifiez son nom avant d’ajouter des produits.
+2. Sélectionnez une variante, vérifiez son prix, choisissez une quantité et ajoutez-la au panier.
+3. Contrôlez les adresses de facturation et de livraison, la devise, l’e-mail de contact et le téléphone de livraison.
+4. Poursuivez avec la livraison et le paiement, vérifiez les totaux et passez la commande. Le fournisseur de paiement configuré dans votre environnement détermine cette étape.
+
+La finalisation exige un e-mail de contact valide et un téléphone de livraison renseigné. Indiquez ces coordonnées dans le panier, même si un collègue passe la commande. Le contact n’est pas déduit silencieusement de la personne qui clique pour commander.
+
+Un panier ouvert ne fige pas les conditions commerciales. Avant la finalisation, Manta actualise les prix entreprise applicables. Relisez le total courant, la livraison et l’état du paiement avant de confirmer. Seule la commande passée conserve ses prix historiques.
+
+Résultat attendu : la liste de commandes de l’entreprise contient la nouvelle commande. Elle conserve l’identité de l’entreprise, les adresses et l’attribution au moment de la commande. Une modification ultérieure d’adresse ne réécrit pas cette commande.
+
+## Si la validation s’interrompt
+
+Actualisez le panier et les commandes entreprise avant de passer une autre commande. Une réponse perdue ne prouve pas l’échec de la finalisation. Si l’accès est refusé, vérifiez l’entreprise sélectionnée et demandez au marchand de contrôler le statut entreprise et le rattachement. Pour un panier bloqué ou transféré, le marchand vérifie l’état de préparation.
+
+[Retrouver votre commande entreprise](orders.md)

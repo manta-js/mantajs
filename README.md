@@ -8,9 +8,9 @@ Manta permet à chaque entreprise cliente de gérer son équipe et de retrouver 
 
 ## Start a project · Créer un projet
 
-Use Node.js 24, npm and Git. Choose Docker for PostgreSQL and Redis, or [prepare both services](https://mantajs.com/docs/start/). With Medusa 2.23.1, avoid `dist` anywhere in the project path.
+Use Node.js 24, npm and Git. Choose Docker for PostgreSQL and Redis, or [prepare both services](docs/en/start.md). With Medusa 2.23.1, avoid `dist` anywhere in the project path.
 
-Utilisez Node.js 24, npm et Git. Choisissez Docker pour PostgreSQL et Redis ou [préparez les deux services](https://mantajs.com/fr/docs/start/). Avec Medusa 2.23.1, évitez `dist` dans le chemin du projet.
+Utilisez Node.js 24, npm et Git. Choisissez Docker pour PostgreSQL et Redis ou [préparez les deux services](docs/fr/start.md). Avec Medusa 2.23.1, évitez `dist` dans le chemin du projet.
 
 ```sh
 npx create-manta-app
@@ -23,11 +23,11 @@ Choisissez **Manta** ou **Forge** pour tester une commande entreprise. Les deux 
 | Beta 1 | English | Français |
 | --- | --- | --- |
 | [create-manta-app](packages/create-manta-app/) | [Place your first order](docs/en/quickstart.md) | [Passer la première commande](docs/fr/quickstart.md) |
-| [@mantajs/core](packages/core/) | [Manage company access](https://mantajs.com/docs/companies-access/) | [Gérer les accès entreprise](https://mantajs.com/fr/docs/companies-access/) |
-| [@mantajs/dashboard](packages/dashboard/) | [Merchant administration](https://mantajs.com/docs/administration/) | [Administration marchand](https://mantajs.com/fr/docs/administration/) |
+| [@mantajs/core](packages/core/) | [Manage company access](docs/en/companies-access.md) | [Gérer les accès entreprise](docs/fr/companies-access.md) |
+| [@mantajs/dashboard](packages/dashboard/) | [Merchant administration](docs/en/administration.md) | [Administration marchand](docs/fr/administration.md) |
 
-The creator installs Core and Dashboard. Experimental extensions remain on [dev](https://github.com/manta-js/mantajs/tree/dev/packages).
+The creator installs Core and Dashboard. Experimental extensions remain on `dev`.
 
-Le créateur installe Core et Dashboard. Les extensions expérimentales restent sur [dev](https://github.com/manta-js/mantajs/tree/dev/packages).
+Le créateur installe Core et Dashboard. Les extensions expérimentales restent sur `dev`.
 
-[Interactive tutorial](https://mantajs.com/learn/) · [Tutoriel interactif](https://mantajs.com/fr/learn/) · [Documentation](docs/README.md) · [MIT](LICENSE)
+[Core walkthroughs](docs/en/recipes.md) · [Cas pratiques](docs/fr/recipes.md) · [Documentation](docs/README.md) · [MIT](LICENSE)

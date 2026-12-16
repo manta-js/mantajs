@@ -1,6 +1,6 @@
 # Place your first company order
 
-[Français](../fr/quickstart.md) · [Installation guide](https://mantajs.com/docs/start/)
+[Français](../fr/quickstart.md) · [Installation guide](start.md)
 
 Install Node.js 24, npm and Git. For a local trial, Docker Engine and Compose can start PostgreSQL and Redis for you. If you supply your own PostgreSQL database, dedicate it to this project and set `REDIS_URL` privately before running the creator. Redis is required for the company cart.
 
@@ -16,4 +16,4 @@ npx create-manta-app
 4. Check the addresses, contact email, delivery phone number and shipping option. Use the system test payment and submit once. No card is charged.
 5. Match the order number, company and total in the company’s order history and the merchant Dashboard.
 
-[Try a shared cart](https://mantajs.com/docs/recipes/) · [Troubleshooting](https://mantajs.com/docs/compatibility/) · [Back to the guide](index.md)
+[Try a shared cart](recipes.md) · [Troubleshooting](compatibility.md) · [Back to the guide](index.md)

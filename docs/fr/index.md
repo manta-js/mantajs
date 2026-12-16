@@ -10,9 +10,9 @@ Alice est également Membre de Summit Outdoor. Quand elle change d’entreprise,
 
 ## Explorer la bêta
 
-- [Suivre le tutoriel](https://mantajs.com/fr/learn/) ou [comparer les deux boutiques](https://mantajs.com/fr/docs/starters/).
-- [Examiner les demandes](https://mantajs.com/fr/docs/companies-access/) et [inviter des collègues](https://mantajs.com/fr/docs/invitations/).
-- [Définir les tarifs entreprise](https://mantajs.com/fr/docs/catalogue-pricing/), [partager un panier](https://mantajs.com/fr/docs/purchasing/) et [suivre les commandes](https://mantajs.com/fr/docs/orders/).
-- Intégrer Manta à Medusa avec les API [Store](https://mantajs.com/fr/docs/reference/store-api/) et [Admin](https://mantajs.com/fr/docs/reference/admin-api/).
+- [Suivre les cas pratiques](recipes.md) ou [comparer les deux boutiques](starters.md).
+- [Examiner les demandes](companies-access.md) et [inviter des collègues](invitations.md).
+- [Définir les tarifs entreprise](catalogue-pricing.md), [partager un panier](purchasing.md) et [suivre les commandes](orders.md).
+- Intégrer Manta à Medusa avec les API [Store](../reference/store-api.md) et [Admin](../reference/admin-api.md).
 
 [Outils de développement](../agents/index.md) · [Notes de version](../../CHANGELOG.md)
