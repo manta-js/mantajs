@@ -140,7 +140,7 @@ const AccountDetail = () => {
         </Container>
       </LayoutComposer.Entry>,
     }} />
-    <Drawer open={editing} onOpenChange={value => { if (!busy) setEditing(value); }}><Drawer.Content className="overflow-hidden"><Drawer.Header className="shrink-0"><Drawer.Title>{label("Record movement")}</Drawer.Title><Drawer.Description>{label("Record a credit or debit with a reason.")}</Drawer.Description></Drawer.Header><form noValidate onSubmit={record} className="flex min-h-0 flex-1 flex-col"><Drawer.Body className="flex min-h-0 flex-1 flex-col gap-y-5 overflow-y-auto">
+    <Drawer open={editing} onOpenChange={value => { if (!busy) setEditing(value); }}><Drawer.Content className="overflow-hidden"><Drawer.Header className="shrink-0"><Drawer.Title>{label("Record movement")}</Drawer.Title><Drawer.Description>{label("Record a credit or debit with a reason.")}</Drawer.Description></Drawer.Header><form noValidate onSubmit={record} className="flex min-h-0 flex-1 flex-col"><Drawer.Body className="flex min-h-0 flex-1 flex-col gap-y-6 overflow-y-auto">
       {error && <Alert role="alert" variant="error">{error}</Alert>}
       {needsReload && <Button type="button" size="small" variant="secondary" disabled={busy} isLoading={session.phase === "reloading"} onClick={() => void reloadInDrawer()}>{label("Reload account")}</Button>}
       <Text size="small">{label("Available credit")}: {account ? money(account.balance, account.currency_code) : "—"}</Text>
