@@ -68,7 +68,7 @@
     "apps/backend/node_modules/@mantajs/bank-transfer": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-bank-transfer-1.1.0-alpha.3.tgz",
-      "integrity": "sha512-7DgNEfuzXwUL28SuSo8WRW52UqPntbszbHzmV+uISseKz+DECe4pasLZ7Tvsc720/l+9oGnuAd8khaTzsfe8Sw==",
+      "integrity": "sha512-9P9ymDqXfbaulK5Lvgs8IKVqZNJPmMNZ8/ZBVaijE2hZcvPfZgDH64t4k5Vfd7fk8kVByPlDXVKTmt86xDKwBg==",
       "license": "MIT",
       "engines": {
         "node": ">=22.22.0"
@@ -115,7 +115,7 @@
     "apps/backend/node_modules/@mantajs/lists": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-lists-1.1.0-alpha.3.tgz",
-      "integrity": "sha512-fGNyfAHJIaW8YWJsKTpSnHUJqOQX9KITngYCS6RrGkDwsYbtWB93KbKNvRDvG8EU8T7IFsamWGLFqBAenid8IA==",
+      "integrity": "sha512-et24uDOsykkOkqeXVu/IBEa/bH3TOJP1artqAbFel38cVISE7oG3jcuYo3zf1hggHoX92VU71f4GhhBc3WxFDA==",
       "license": "MIT",
       "dependencies": {
         "react-hook-form": "7.92.0"
@@ -3890,7 +3890,7 @@
     "node_modules/@mantajs/documents": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-documents-1.1.0-alpha.3.tgz",
-      "integrity": "sha512-vWSSEQv6odsUSSdyX2w8Csq8FDzmokYPTo3dZRxlLPzFJTBN/IutcRhtPAFApW5ahVU9dSJ7QKcl0Yg4lCkAww==",
+      "integrity": "sha512-yOdMV33SZWT9GoipAz1dzU6XCpSpP9415lmIohsnwzX7KBe4QxOBiI9DtR1C9zM3BFCB2XD1rtvU6q1KQ1FhIg==",
       "bundleDependencies": [
         "exceljs"
       ],
@@ -4760,7 +4760,7 @@
     "node_modules/@mantajs/quotation": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-quotation-1.1.0-alpha.3.tgz",
-      "integrity": "sha512-ZdsyGzYeGXolWWopo7kez/Ee77WM0MILsJiQvXW4FInx/VT1DU51SXsmJX4MLBFVTDMMDDrOlSbcR3PBvWvFoA==",
+      "integrity": "sha512-uZn69ylu0NeMY3WSfi/JJCn8Ditbz6IE0SZxADGTbsmtYlIaJiG+v5clPFheFKk3juY0fbRSXNA2yuqhWrjCoQ==",
       "license": "MIT",
       "dependencies": {
         "@mantajs/core": "1.1.0-alpha.3",
@@ -4786,7 +4786,7 @@
     "node_modules/@mantajs/sales-proposals": {
       "version": "1.1.0-alpha.3",
       "resolved": "file:vendor/mantajs-sales-proposals-1.1.0-alpha.3.tgz",
-      "integrity": "sha512-M6UpG0zkEDm9nJKFgM+15no8KG2Cr2MYQJANdjnVYo1vkVy5uHd7+oDB6UkY25TFXcBE29xjkAHssZN5A60BMQ==",
+      "integrity": "sha512-choPEZZgetla/Xl1ax+fN7l18DBzK6n8f+FovYd8Qa7PjjUQOfMtvpC+67SPyQEU3lqnSlu7oJ216vM0xBi+Dg==",
       "license": "MIT",
       "dependencies": {
         "@mantajs/core": "1.1.0-alpha.3",
