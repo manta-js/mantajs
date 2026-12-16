@@ -22,7 +22,7 @@ const result=await build({stdin:{contents:`export { CartsList } from ${JSON.stri
  builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:'guards',namespace:'guards'}));
  builder.onLoad({filter:/.*/,namespace:'guards'},()=>({loader:'js',contents:'export const PermissionGuard=({children,permission,permissions,requireAll})=>{const granted=globalThis.__cartContactPermissions;return (permission?granted.includes(permission):requireAll?permissions.every(p=>granted.includes(p)):permissions.some(p=>granted.includes(p)))?children:null};export const usePermissions=()=>({hasPermission:p=>globalThis.__cartContactPermissions.includes(p)});'}));
  builder.onResolve({filter:/^file:\/\//},args=>({path:args.path,external:true}));
- builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/},args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
+ builder.onResolve({filter:/^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui|@medusajs\/icons)$/},args=>({path:pathToFileURL(require.resolve(args.path)).href,external:true}));
  builder.onResolve({filter:/commerce\/cart-activity-section$/},()=>({path:"activity",namespace:"cart-activity"}));
  builder.onLoad({filter:/.*/,namespace:"cart-activity"},()=>({loader:"js",contents:`import React from ${JSON.stringify(pathToFileURL(require.resolve("react")).href)};export const CartActivitySection=({activities,children})=>React.createElement("section",null,activities.map(x=>React.createElement("article",{key:x.id},x.title,x.children)),children);`}));
  builder.onResolve({filter:/commerce\/cart-items-section$/},()=>({path:'items',namespace:'cart-ui'}));
