@@ -122,6 +122,7 @@ test("private draft proposal action and ellipsis share the native trailing actio
     EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS: ["order:update"],
     useNavigate: () => () => {}, usePermissions: () => ({ hasPermission: () => true, hasAllPermissions: () => true }),
     usePrompt: () => async () => true,
+    useSpacePath: () => (path: string) => `/b2b${path}`,
     useDeleteDraftOrder: () => ({ mutateAsync: () => {}, isPending: false }), useRegion: () => ({ region: null }), getFullDate: () => "Dec 15, 2026",
   });
   const trailing = tree.props.children.at(-1);
