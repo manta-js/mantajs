@@ -4,7 +4,7 @@
 
 Let one person buy for themselves and several businesses, let colleagues share their company's purchases, and let the merchant control who joins. **Manta Core** supplies the company commerce engine; Medusa keeps its catalogue, pricing, payments, stock and order engines. In the complete Manta application, the **storefront** is the customer's website and the **Admin** is the merchant team's workspace.
 
-This documentation describes the coordinated **Core 1.1.0-beta.2 candidate**, including admission and invitations. The [candidate distribution manifest](release-manifest.json) identifies this prepared edition; it does not confirm npm availability. Earlier packages do not provide these new journeys: use the versioned documentation shipped with the installed package. The guides below assume an already running Manta application with its connected storefront and Admin. They do not depend on a project-creation CLI being available.
+Core 1.1.0-beta.2 includes company admission and invitations. The guides assume a running application with a connected storefront and Dashboard. See the [release manifest](release-manifest.json) for the published archive identity.
 
 ## Discover: is this the right foundation?
 
@@ -35,7 +35,7 @@ Read [what Core provides and when to adopt it](adoption.md), then [the domain an
 - **Commerce:** [data model](data.md), [segmentation](segmentation.md), [native contracts](native-api.md), [API](api.md), [use cases](use-cases.md).
 - **Integration:** [entry-point map](integration-recipes.md), [extensions](extensions.md), [negotiation engine and its optional business plugins](negotiation/index.md).
 - **Admin extensions:** [shared native table filter menu](admin-filter-menu.md).
-- **Candidate changes:** [changelog](changelog.md).
+- **Release notes:** [changelog](changelog.md).
 - **Existing applications:** [installation reference](installation.md), [compatibility](compatibility.md), [operations](operations.md), [historical release notes](release.md).
 - **Automation:** [agent instructions](agents.md), [verification scope](verification.md).
 

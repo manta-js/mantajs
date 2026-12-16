@@ -16,7 +16,7 @@ With Medusa 2.23.1, avoid the lowercase sequence `dist` in the project name and 
 npx create-manta-app
 ```
 
-The command uses the default version on npm. For a local beta 2 candidate, follow the [CLI archive instructions](../../packages/create-manta-app/README.md).
+To pin this release, run `npx create-manta-app@1.1.0-beta.2`. See [CLI options](../../packages/create-manta-app/README.md).
 
 The assistant asks for your project name, commerce mode and storefront, then the merchant account and database. Use ↑/↓ and Enter for each menu.
 

@@ -18,4 +18,4 @@
 - With Sales Representative installed, native Orders filters and CSV export share the selected portfolio.
 - Admin extensions can reuse the [shared native table filter menu](admin-filter-menu.md), retaining their existing Medusa UI4 table state and asynchronous editors.
 
-The [candidate manifest](release-manifest.json) identifies the prepared documentation edition. This changelog does not confirm npm publication or qualification of every installation profile.
+See the [current release manifest](release-manifest.json) for the published package and its integrity.

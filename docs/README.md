@@ -1,4 +1,4 @@
-# Manta · 1.1.0-beta.2 · candidate
+# Manta · 1.1.0-beta.2 · 2026-12-16
 
 | English | Français |
 | --- | --- |

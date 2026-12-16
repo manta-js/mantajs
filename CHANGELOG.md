@@ -1,6 +1,6 @@
 # Manta · Changelog
 
-## 1.1.0-beta.2 · candidate
+## 1.1.0-beta.2 · 2026-12-16
 
 The creator, Core and Dashboard target the same version for Medusa 2.23.1. New projects use a public npm registry lockfile and `npm ci`. The application pins `semver@7.8.6` for `@rushstack/node-core-library`. [Apply the fix to an existing beta 1 project](docs/en/compatibility.md#beta-1).
 

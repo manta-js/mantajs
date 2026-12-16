@@ -1,18 +1,18 @@
-# Create Manta App — source candidate
+# Create Manta App
 
 Create a Manta B2B commerce application with Core, the merchant Dashboard and an optional Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**.
 
-This is the 1.1.0-beta.2 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
+The [published CLI](https://www.npmjs.com/package/create-manta-app/v/1.1.0-beta.2) builds on Medusa’s `create-medusa-app` 2.23.1. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
 
 ## Start a project
 
 Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed native workflows and locks. Docker mode supplies dedicated PostgreSQL and Redis; for local/external PostgreSQL, also configure a dedicated Redis with `--redis-url` or `REDIS_URL` before following the cart journey. Starting without Redis is limited to discovery and cannot qualify the first Company cart action. No global install is needed:
 
 ```sh
-npx --yes --package=/absolute/path/create-manta-app-1.1.0-beta.2.tgz create-manta-app
+npx create-manta-app@1.1.0-beta.2
 ```
 
-To test this candidate before registry availability, supply `--packages-dir /absolute/path/to/archives` after the command above. The directory must contain the matching Core and Dashboard archives. The CLI archive alone selects registry mode by default.
+For local builds only, supply `--packages-dir /absolute/path/to/archives` with matching Core and Dashboard archives.
 
 ### Reinstall or update an existing project
 
@@ -55,7 +55,7 @@ Set `DATABASE_URL` in the shell and pass `--database external`. Alternatively, t
 
 Pass `--database docker`. Docker Engine and Compose must already be installed. The generated Compose project starts dedicated PostgreSQL and Redis services with persistent volumes, loopback ports and health checks. The default host ports are5433 and6379; change them with `--db-port` and `--redis-port`. PostgreSQL has a random password. The Compose project scope is random and persisted in its private root `.env`.
 
-The backend and storefront still run with Node. This prototype does not claim that the entire application has production Docker images. Ctrl+C stops the development servers; `docker compose stop` stops the data services while preserving their volumes.
+The backend and storefront still run with Node. Docker supplies the local database and Redis services. Ctrl+C stops the development servers; `docker compose stop` stops the data services while preserving their volumes.
 
 Without Redis the local/external application is limited to discovery: durable Company cart operations fail closed until native Redis workflow and locking providers are configured. Set `REDIS_URL` or use `--redis-url` for an explicit existing instance. Docker mode uses its own Redis by default and ignores an unrelated inherited `REDIS_URL`. The starter registers the native Medusa Redis providers when configured; it does not implement its own cache or queue.
 
@@ -113,9 +113,9 @@ Bundle clean, committed sources. The prepack check verifies the exact snapshot a
 
 Manta creator, backend template and orchestration sources belong in `manta-js/mantajs`; frontend sources remain in the independently clonable `manta-js/starter-manta` and `manta-js/starter-forge` repositories. Each keeps its own license and pinned reference. The generated snapshot, candidate tarballs and creator dependencies are ignored by Git. `starter-source.json` / `starter-forge-source.json` bind the backend source commit/tree, storefront commit/tree, transformations and all generated file/archive hashes.
 
-This source candidate is not an available public npm command or hosted release. Use the exact local archive path shown above. The release owner must qualify the exact archives, bundled sources and public registry availability before publication. This candidate is prepared for public distribution; preparation alone is not a publication receipt. The creator preserves Medusa's MIT notices and the MIT licences and provenance included with the Manta and Forge storefront snapshots.
+The creator preserves the MIT notices and source references for Medusa and the Manta and Forge storefronts.
 
-Maintain the fork by reviewing upstream changes against the recorded commit, preserving the Manta-specific difference set and replaying the two-profile, database, seed, interruption and onboarding recipes. Download time, compilation and infrastructure readiness affect startup; no thirty-second or production qualification is claimed by this prototype.
+Maintain the fork by reviewing upstream changes against the recorded commit, preserving the Manta-specific difference set and replaying the two-profile, database, seed, interruption and onboarding recipes. Startup time depends on package downloads, compilation and database readiness.
 
 Generated applications are initialized as clean Git repositories with a first commit. Secrets and runtime output remain ignored. By default, the creator uses exact pinned npm registry versions, even when its own archive includes preview packages. Registry generation writes a root `package-lock.json` for the selected storefront or backend-only application. It uses public npm registry URLs and integrity digests for Core and Dashboard. The creator removes local vendor archives and uses `npm ci` for installation. A missing or invalid lock stops creation. `--no-install` and `--dry-run` perform no registry requests. Explicit `--packages-dir /path/to/archives` selects local preview archives and their matching composition-specific locks; unused lock sources are removed.
 

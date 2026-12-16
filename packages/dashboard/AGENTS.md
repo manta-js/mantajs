@@ -1,8 +1,8 @@
-# Integrate the local Dashboard 1.1.0-beta.2 candidate
+# Integrate Manta Dashboard 1.1.0-beta.2
 
-This checkout contains the unpublished `@mantajs/dashboard@1.1.0-beta.2` candidate with B2B settings grouping, company navigation and native stylesheet selection. Published 1.0.4 archives and documentation manifests remain historical references. Do not infer publication or qualification of 1.1.0-beta.2 from those references. The CLI installs Core and Dashboard together.
+Use [`@mantajs/dashboard@1.1.0-beta.2`](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.2) with Medusa 2.23.1. The CLI installs Core and Dashboard together.
 
 1. Read [the reference](docs/index.md), [installation](docs/installation.md) and [compatibility](docs/compatibility.md).
-2. Compare the installed candidate to its exact source and local archive digest. This candidate’s [documentation manifest](docs/release-manifest.json) identifies its own source and offline edition; it does not prove registry availability.
+2. Check the installed version and integrity against the [release manifest](docs/release-manifest.json).
 3. Keep Medusa authentication and Company boundaries. Use documented public exports and workflows; navigation and client-provided IDs grant no authority.
 4. Check [operations](docs/operations.md) before retrying interrupted work. Report a reproducible documentation gap without credentials or customer data.

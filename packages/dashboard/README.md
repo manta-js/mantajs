@@ -1,20 +1,20 @@
-> Suite candidate `@mantajs/dashboard@1.1.0-beta.2`. Package and documentation availability are verified separately; historical distribution receipts do not qualify this candidate.
+> [@mantajs/dashboard@1.1.0-beta.2](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.2) targets Medusa 2.23.1.
 
 [Beta scope and migration limits](docs/beta-2.md)
 
-# Manta Dashboard 1.1.0-beta.2 — local candidate
+# Manta Dashboard 1.1.0-beta.2
 
 Optional MIT community fork of the Medusa Admin navigation, with shared catalog pages and separate B2C/B2B spaces. **Core owns the company pages, APIs and business rules.** Core also runs in the native Medusa Admin without this Dashboard.
 
-Version **1.1.0-beta.2**, an unpublished local candidate based on the official Medusa **2.23.1** Dashboard sources.
+Version **1.1.0-beta.2**, based on the official Medusa **2.23.1** Dashboard sources.
 The prerequisite is a functioning, supported Medusa 2.23.1 application. Follow
 [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app)
 if you need to create one. Detailed native dependency versions and the qualified
 scope belong to the [compatibility reference](docs/compatibility.md).
 
-## Install the candidate after registry confirmation
+## Install Dashboard
 
-The command below targets this candidate version and requires separate registry confirmation. Local qualification uses its identified archive and matching receipts; the historical 1.0.4 distribution does not qualify 1.0.6.
+Use the same release of Core and Dashboard.
 
 Keep the existing Medusa application configuration. Install the exact npm package version and retain its integrity in the application lockfile. The package needs no backend plugin registration or migration; install Core separately for Company APIs/pages.
 
@@ -57,8 +57,8 @@ The module exports a React component accepting `OrderPaymentsAdapterProps` from 
 - Native permission providers, route guards, SSO integration and audit pages are retained. The proprietary Enterprise backend modules still require a Medusa commercial agreement; this release does not qualify an Enterprise deployment profile.
 - `npx b2b-dashboard eject` copies the editable sources and notices into the consumer; it never overwrites an existing destination.
 
-Read [the reference](docs/index.md), [compatibility](docs/compatibility.md), [candidate release notes](docs/release.md) and [ejection/extension guide](docs/dashboard-guide.md). Preserve [LICENSE](LICENSE), [NOTICE](NOTICE.md) and provenance in redistributions.
+Read [the reference](docs/index.md), [compatibility](docs/compatibility.md), [release notes](docs/release.md) and [ejection/extension guide](docs/dashboard-guide.md). Preserve [LICENSE](LICENSE), [NOTICE](NOTICE.md) and provenance in redistributions.
 
-The candidate groups registered Company-specific settings under **B2B** while preserving native General settings and generic extension entries. Read [settings navigation](docs/settings-navigation.md); navigation grants no additional backend permissions.
+Dashboard groups registered Company-specific settings under **B2B** while preserving native General settings and generic extension entries. Read [settings navigation](docs/settings-navigation.md); navigation grants no additional backend permissions.
 
 Core-generated Company order screens consume the optional `OrderPaymentsAdapter` capability exported from the host Dashboard components. The unmodified Medusa Dashboard supplies no such capability, so Core preserves its native payment presentation and actions. No Bank plugin is required by Dashboard.

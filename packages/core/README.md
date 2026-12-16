@@ -2,9 +2,9 @@
 
 [Beta scope and migration limits](docs/beta-2.md)
 
-`@mantajs/core` makes a company a purchasing account in Medusa. People keep their own logins, can buy for several businesses and share each company's carts, addresses and orders. The merchant controls business admission; colleagues can invite each other without sharing passwords. Medusa continues to run catalogue, pricing, payments, stock and order processing.
+`@mantajs/core` makes a company a purchasing account in Medusa. People keep their own logins, can buy for several businesses and share each company's carts, addresses and orders. The merchant controls business admission; company admins can invite members without sharing passwords. Medusa continues to run catalogue, pricing, payments, stock and order processing.
 
-> Suite candidate `@mantajs/core@1.1.0-beta.2` for Medusa 2.23.1. This offline source does not announce npm publication or a general production qualification.
+> [@mantajs/core@1.1.0-beta.2](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.2) targets Medusa 2.23.1.
 
 ## Start with the experience
 
@@ -21,7 +21,7 @@ Review is the default: application and merchant approval activate the signed-in 
 
 ## Integrate or extend
 
-Core targets Medusa **2.23.1** for this candidate. See [compatibility](docs/compatibility.md) and the [installation reference](docs/installation.md) for existing applications; the latter preserves the published 1.0.5 instructions separately. The package includes modules, migrations, routes, workflows and company Admin pages. Dashboard arranges those screens; the storefront connects to the same backend contracts.
+Core targets Medusa **2.23.1** for this release. See [compatibility](docs/compatibility.md) and the [installation reference](docs/installation.md) for existing applications; the latter preserves the published 1.0.5 instructions separately. The package includes modules, migrations, routes, workflows and company Admin pages. Dashboard arranges those screens; the storefront connects to the same backend contracts.
 
 [Admission and authentication](docs/admission.md) · [API](docs/api.md) · [Data model](docs/data.md) · [Security](docs/security.md) · [Operations](docs/operations.md) · [Integration map](docs/integration-recipes.md) · [Agent instructions](docs/agents.md).
 

@@ -14,7 +14,7 @@ npm ls @mantajs/core @mantajs/dashboard @medusajs/medusa
 
 ## Réinstaller un projet bêta 2
 
-Le créateur de la version candidate écrit un fichier `package-lock.json` à la racine du projet selon les options choisies. En mode registre, il référence les paquets publics npm et leurs empreintes d’intégrité. Conservez-le dans Git avec `package.json`. Pour réinstaller les dépendances, lancez `npm ci` à la racine de l’application avec Node.js 24 et npm 11.21.3. Cette commande remplace `node_modules` et conserve le fichier de verrouillage.
+Le CLI de la bêta 2 écrit un fichier `package-lock.json` à la racine du projet selon les options choisies. En mode registre, il référence les paquets publics npm et leurs empreintes d’intégrité. Conservez-le dans Git avec `package.json`. Pour réinstaller les dépendances, lancez `npm ci` à la racine de l’application avec Node.js 24 et npm 11.21.3. Cette commande remplace `node_modules` et conserve le fichier de verrouillage.
 
 <a id="beta-1"></a>
 ## Appliquer le correctif à un projet bêta 1 existant

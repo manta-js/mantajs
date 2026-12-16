@@ -1,6 +1,6 @@
 # Company admission and team invitations
 
-This candidate adds reviewed Company onboarding to Core. Native Medusa still owns Customer authentication, login and passwords. The storefront may create the native Customer inside its professional application form; it must not make the user register as a personal shopper first. In a mixed shop that same Customer can buy personally while a Company request is pending. A pending request never creates a Company or an active Buyer, and never grants Company catalogue or prices.
+Core supports reviewed Company onboarding. Native Medusa still owns Customer authentication, login and passwords. The storefront may create the native Customer inside its professional application form; it must not make the user register as a personal shopper first. In a mixed shop that same Customer can buy personally while a Company request is pending. A pending request never creates a Company or an active Buyer, and never grants Company catalogue or prices.
 
 ## Migration and compatibility
 
@@ -148,9 +148,9 @@ Claim requires a pending invitation, matching stored provider email and active C
 
 The claim body cannot set names or phone. The invited person owns their profile: the connected Manta and Forge pages collect their first/last name during registration, authenticate again after claim, and save those values through native `/store/customers/me`. Admin invitation forms collect only email and never overwrite an existing profile. Claim leaves the invitation pending and creates no Buyer or Company visibility. Explicit acceptance creates membership for the authenticated Customer. If a response is interrupted, try native login first and inspect that identity's own state before retrying; do not attach an unrelated Guest or replay acceptance blindly. Native Auth metadata binding and compensation preserve concurrent foreign bindings; native authentication and passwords remain Medusa-owned.
 
-## Candidate verification
+## Verification
 
-Focused unit tests cover token lifecycle, intake identity isolation and safe response projections. `tests/integration/admission.ts` runs through native services and real PostgreSQL in a fresh Factory database `/medusa_admission_test`, with `MANTA_ADMISSION_TEST=1` and `ADMISSION_RECEIPT` set. It covers pending/no access, duplicate admission, atomic approval/active applicant Buyer, explicit existing Company selection, disabled issuance/no acceptance URL, concurrent approval, approval rollback, concurrent one-time acceptance, wrong identity, revocation, expiry, rotation, suspension and rejection. That service test does not qualify HTTP middleware or Admin UI by itself. Replay the native Store/Admin and browser flows against candidate builds before release. This change is not published.
+Focused unit tests cover token lifecycle, intake identity isolation and safe response projections. `tests/integration/admission.ts` runs through native services and real PostgreSQL in a fresh Factory database `/medusa_admission_test`, with `MANTA_ADMISSION_TEST=1` and `ADMISSION_RECEIPT` set. It covers pending/no access, duplicate admission, atomic approval/active applicant Buyer, explicit existing Company selection, disabled issuance/no acceptance URL, concurrent approval, approval rollback, concurrent one-time acceptance, wrong identity, revocation, expiry, rotation, suspension and rejection. That service test does not qualify HTTP middleware or Admin UI by itself. Replay the native Store/Admin and browser flows against candidate builds before release.
 
 ## Default merchant onboarding
 
