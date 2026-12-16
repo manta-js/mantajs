@@ -1,4 +1,4 @@
-import { CompanyBuyerRoleCell } from "../../../components/company-role-select";
+import { CompanyBuyerRoleCell, CompanyBuyerRoleEditor } from "../../../components/company-role-select";
 import { KeyboundForm } from "@medusajs/dashboard/components";
 import { useUnsavedForm } from "../../../components/unsaved-form";
 import { CompanyInvitations } from "../../../components/company-invitations";
@@ -282,18 +282,19 @@ const CompanyDetail = () => {
     }
   };
   const personalAccount = useBuyerPersonalAccount();
+  const [editingBuyerRole, setEditingBuyerRole] = useState<Row | null>(null);
   const employeeColumns = useMemo(
     () => [
       column.display({
         id: "email", header: () => coreLabel("Email"),
-        cell: ({ row }) => canReadBuyers ? <Link className="hover:underline" to={`/b2b/buyers/${row.original.customer_id}`}>{row.original.customer?.email || "—"}</Link> : <span>{row.original.customer?.email || "—"}</span>,
+        cell: ({ row }) => canReadBuyers ? <Link className="block max-w-48 truncate hover:underline" title={row.original.customer?.email} to={`/b2b/buyers/${row.original.customer_id}`}>{row.original.customer?.email || "—"}</Link> : <span>{row.original.customer?.email || "—"}</span>,
       }),
       column.display({
         id: "name", header: () => coreLabel("Name"),
         cell: ({ row }) => <CustomerNameCell firstName={row.original.customer?.first_name} lastName={row.original.customer?.last_name} />,
       }),
       ...(personalAccount ? [column.display({ id: "personal_account", header: () => coreLabel("Personal account"), cell: ({ row }) => <CustomerAccountCell hasAccount={row.original.customer?.has_account} /> })] : []),
-      column.display({ id: "role", header: () => coreLabel("Role"), cell: ({ row }) => <CompanyBuyerRoleCell companyId={id!} customerId={row.original.customer_id} role={row.original.role} editable={canUpdate && !!row.original.active} onRefresh={refresh} /> }),
+      column.display({ id: "role", header: () => coreLabel("Role"), cell: ({ row }) => <CompanyBuyerRoleCell role={row.original.role} /> }),
       column.display({ id: "access", header: () => coreLabel("Access"), cell: ({ row }) => <CompanyBuyerAccess active={!!row.original.active} hasMembership={!!row.original.buyer_id} /> }),
       column.display({
         id: "created_at", header: () => coreLabel("First seen"),
@@ -312,6 +313,10 @@ const CompanyDetail = () => {
                     to: `/b2b/buyers/${row.original.customer_id}`,
                   }] : []),
                   ...(canUpdate && row.original.active && row.original.buyer_id ? [{
+                    label: coreLabel("Edit role"),
+                    icon: <PencilSquare />,
+                    onClick: () => setEditingBuyerRole(row.original),
+                  }, {
                     label: coreLabel("Remove buyer"),
                     icon: <Trash />,
                     onClick: () =>
@@ -505,15 +510,7 @@ const CompanyDetail = () => {
           <Container className="divide-y p-0">
             <div className="flex items-center justify-between px-6 py-4">
               <Heading level="h2">{coreLabel("Billing address")}</Heading>
-              <PermissionGuard permission="b2b_company:update"><Button
-                variant="transparent"
-                size="small"
-                onClick={() => setModal({ kind: "billing" })}
-                aria-label={coreLabel("Edit billing address")}
-                disabled={billingResource.loading || !!billingResource.error}
-              >
-                <PencilSquare />
-              </Button></PermissionGuard>
+              <PermissionGuard permission="b2b_company:update"><ActionMenu groups={[{ actions: [{ label: coreLabel("Edit billing address"), icon: <PencilSquare />, onClick: () => setModal({ kind: "billing" }), disabled: billingResource.loading || !!billingResource.error }] }]} /></PermissionGuard>
             </div>
             <div className="px-6 py-4">
               {billingResource.error ? (
@@ -534,6 +531,7 @@ const CompanyDetail = () => {
         </div>
       </div>
       {unsaved.guard}
+      {editingBuyerRole && <CompanyBuyerRoleEditor key={editingBuyerRole.customer_id} companyId={id!} customerId={editingBuyerRole.customer_id} role={editingBuyerRole.role} editable={canUpdate && !!editingBuyerRole.active && !!editingBuyerRole.buyer_id} onRefresh={refresh} onClose={() => setEditingBuyerRole(null)} />}
       <Drawer
         open={!!modal}
         onOpenChange={(open) => {

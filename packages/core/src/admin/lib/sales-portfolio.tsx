@@ -1,7 +1,9 @@
+import { ActionMenu } from "@medusajs/dashboard/components";
+import { PencilSquare } from "@medusajs/icons";
 import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { probeSalesCapability } from "./sales-capability";
 import { useEffect, useState } from "react";
-import { Badge, Button, Container, Heading, Select, Text, createDataTableColumnHelper } from "@medusajs/ui";
+import { Badge, Button, Container, Drawer, Heading, Label, Select, Text, createDataTableColumnHelper } from "@medusajs/ui";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { api, type Row } from "./api";
 import { portfolioQuery, resolvePortfolioSelection } from "./sales-selection";
@@ -209,6 +211,7 @@ export function SalesAssignmentSection({
 }) {
   useCoreLocale();
   const portfolio = useSalesPortfolio(kind === "companies");
+  const [editing, setEditing] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
@@ -236,6 +239,7 @@ export function SalesAssignmentSection({
     try {
       await api(path, "POST", { user_id: userId ? null : selected });
       setSelected("");
+      setEditing(false);
       setVersion((n) => n + 1);
     } catch (cause) {
       setError((cause as Error).message);
@@ -245,11 +249,12 @@ export function SalesAssignmentSection({
   };
   return (
     <Container className="divide-y p-0" aria-label={coreLabel("Account manager")} >
-      <div className="flex flex-col gap-2 px-6 py-4">
-        <Heading level="h2">{coreLabel("Account manager")}</Heading>
+      <div className="flex items-center justify-between gap-4 px-6 py-4">
+        <div><Heading level="h2">{coreLabel("Account manager")}</Heading>
         <Text size="small" className="text-ui-fg-subtle">
           {coreLabel("The account manager follows this company and its future orders.")}
-        </Text>
+        </Text></div>
+        {editable && !portfolio.context.restricted && <ActionMenu groups={[{ actions: [{ label: coreLabel("Edit"), icon: <PencilSquare />, disabled: loading || busy, onClick: () => { setSelected(rows.find(row => (row.origins || [{ type: "direct" }]).some((origin: Row) => origin.type === "direct"))?.user_id || ""); setEditing(true); } }] }]} />}
       </div>
       {error && (
         <div role="alert" className="px-6 py-3">
@@ -273,9 +278,6 @@ export function SalesAssignmentSection({
           )}
           {rows.map((row) => {
             const origins = row.origins || [{ type: "direct" }];
-            const direct = origins.some(
-              (origin: Row) => origin.type === "direct",
-            );
             return (
               <div
                 key={row.user_id || row.id}
@@ -295,31 +297,31 @@ export function SalesAssignmentSection({
                       .join(", ")}
                   </Text>
                 </div>
-                {editable && !portfolio.context?.restricted && direct && (
-                  <Button size="small" variant="transparent" disabled={busy} onClick={() => mutate(row.user_id)}>{coreLabel("Remove")}</Button>
-                )}
+
               </div>
             );
           })}
         </div>
       )}
-      {editable && !portfolio.context.restricted && (
-        <div className="flex flex-wrap items-center gap-3 px-6 pb-4">
-          <Select value={selected} onValueChange={setSelected}>
-            <Select.Trigger aria-label={coreLabel("Assign account manager")} className="w-56">
-              <Select.Value placeholder={coreLabel("Select account manager")} />
-            </Select.Trigger>
-            <Select.Content>
-              {portfolio.representatives.map((row) => (
-                  <Select.Item key={row.user_id} value={row.user_id}>
-                    {representativeName(row.user || row)}
-                  </Select.Item>
-                ))}
-            </Select.Content>
-          </Select>
-          <Button size="small" variant="secondary" disabled={!selected || busy} isLoading={busy} onClick={() => mutate()}>{coreLabel("Assign account manager")}</Button>
-        </div>
-      )}
+      {editable && !portfolio.context.restricted && <Drawer open={editing} onOpenChange={open => { if (!busy) setEditing(open); }}><Drawer.Content>
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={event => {
+          event.preventDefault();
+          const direct = rows.find(row => (row.origins || [{ type: "direct" }]).some((origin: Row) => origin.type === "direct"));
+          if (busy || (!selected && !direct?.user_id)) return;
+          void mutate(selected ? undefined : direct?.user_id);
+        }}>
+          <Drawer.Header><Drawer.Title>{coreLabel("Account manager")}</Drawer.Title></Drawer.Header>
+          <Drawer.Body className="flex min-h-0 flex-1 flex-col gap-y-4 overflow-y-auto">
+            <Label htmlFor="account-manager-select">{coreLabel("Assign account manager")}</Label>
+            <Select value={selected || "unassigned"} onValueChange={value => setSelected(value === "unassigned" ? "" : value)} disabled={busy}>
+              <Select.Trigger id="account-manager-select"><Select.Value placeholder={coreLabel("Select account manager")} /></Select.Trigger>
+              <Select.Content><Select.Item value="unassigned">{coreLabel("Unassigned")}</Select.Item>{selected && !portfolio.representatives.some(row => row.user_id === selected) && <Select.Item value={selected}>{representativeName(rows.find(row => row.user_id === selected)?.user || rows.find(row => row.user_id === selected) || {})}</Select.Item>}{portfolio.representatives.map(row => <Select.Item key={row.user_id} value={row.user_id}>{representativeName(row.user || row)}</Select.Item>)}</Select.Content>
+            </Select>
+            {error && <Text role="alert" size="small" className="text-ui-fg-error">{error}</Text>}
+          </Drawer.Body>
+          <Drawer.Footer><Button size="small" type="button" variant="secondary" disabled={busy} onClick={() => setEditing(false)}>{coreLabel("Cancel")}</Button><Button size="small" type="submit" disabled={busy || (!selected && !rows.some(row => row.user_id && (row.origins || [{ type: "direct" }]).some((origin: Row) => origin.type === "direct")))} isLoading={busy}>{coreLabel("Save")}</Button></Drawer.Footer>
+        </form>
+      </Drawer.Content></Drawer>}
     </Container>
   );
 }
