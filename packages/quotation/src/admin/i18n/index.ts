@@ -28,7 +28,13 @@ export default {
           "clearAll": "Clear all",
           "tableFilters": "Table filters",
           "tableControls": "Table controls",
-          "pagination": { "of": "of", "results": "results", "pages": "pages", "previous": "Previous", "next": "Next" },
+          "pagination": {
+            "of": "of",
+            "results": "results",
+            "pages": "pages",
+            "previous": "Previous",
+            "next": "Next"
+          },
           "sort": "Sort",
           "columns": "Columns",
           "search": "Search {{title}}",
@@ -170,7 +176,11 @@ export default {
             "authorized": "Authorized",
             "partiallyAuthorized": "Partially authorized",
             "quoteRequest": "Quote request",
-            "salesProposal": "Sales proposal"
+            "salesProposal": "Sales proposal",
+            "versions": "Versions",
+            "noPublishedVersions": "No published versions yet.",
+            "convertToOrder": "Convert to order",
+            "convertToOrderHint": "Create an unpaid order from this published proposal. Payment is handled on the order."
           },
           "paymentStatuses": {
             "not_paid": "Not paid",
@@ -265,7 +275,13 @@ export default {
           "clearAll": "Tout effacer",
           "tableFilters": "Filtres du tableau",
           "tableControls": "Outils du tableau",
-          "pagination": { "of": "sur", "results": "résultats", "pages": "pages", "previous": "Précédent", "next": "Suivant" },
+          "pagination": {
+            "of": "sur",
+            "results": "résultats",
+            "pages": "pages",
+            "previous": "Précédent",
+            "next": "Suivant"
+          },
           "sort": "Trier",
           "columns": "Colonnes",
           "search": "Rechercher dans {{title}}",
@@ -407,7 +423,11 @@ export default {
             "authorized": "Autorisé",
             "partiallyAuthorized": "Partiellement autorisé",
             "quoteRequest": "Demande de devis",
-            "salesProposal": "Proposition commerciale"
+            "salesProposal": "Proposition commerciale",
+            "versions": "Versions",
+            "noPublishedVersions": "Aucune version publiée.",
+            "convertToOrder": "Convertir en commande",
+            "convertToOrderHint": "Créer une commande non payée à partir de cette proposition publiée. Le paiement sera géré sur la commande."
           },
           "paymentStatuses": {
             "not_paid": "Non payé",

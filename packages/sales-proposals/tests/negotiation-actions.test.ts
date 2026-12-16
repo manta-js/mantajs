@@ -11,6 +11,7 @@ import locales from "../src/admin/i18n";
 // host supplies server observations; integrated browser coverage remains E2E.
 function mount(initial: Record<string, any>, kind = "quote-requests", permissions = ["*"]) {
   let p = initial;
+  const opened: string[] = [];
   const state: any[] = [];
   let cursor = 0;
   const file = new URL(
@@ -50,6 +51,7 @@ function mount(initial: Record<string, any>, kind = "quote-requests", permission
     exports,
     console,
     Date,
+    window: { open: (path: string) => opened.push(path) },
     setTimeout,
     require(name: string) {
       if (name === "@medusajs/dashboard/hooks")
@@ -115,6 +117,9 @@ function mount(initial: Record<string, any>, kind = "quote-requests", permission
           : "";
   return {
     render,
+    opened,
+    openPublication() { nodes().filter(n => n.type === "ActionMenu").flatMap(n => n.props.groups).flatMap(group => group.actions).find(a => a.label === "Make available").onClick(); },
+    async publish() { this.openPublication(); await nodes().find(n => n.type === "form").props.onSubmit({ preventDefault() {} }); },
     nodes,
     text,
     observe(next: any) {
@@ -162,20 +167,22 @@ function capture(t: any) {
 test("untouched publication preserves exact expiry seconds and milliseconds", async (t) => {
   const calls = capture(t);
   const ui = mount(proposal());
+  ui.openPublication();
   assert.ok(ui.expiry().props.value, "Existing expiry is visible");
-  await ui.button("Make available").props.onClick();
+  await ui.publish();
   assert.equal(calls[0].body.expires_at, "2099-12-10T12:34:56.789Z");
 });
 test("clearing expiry is explicit and scoped to the observed dossier/revision", async (t) => {
   const calls = capture(t);
   const ui = mount(proposal());
+  ui.openPublication();
   ui.expiry().props.onChange({ target: { value: "" } });
-  await ui.button("Make available").props.onClick();
+  await ui.publish();
   assert.equal(calls[0].body.expires_at, null);
   ui.observe(
     proposal("draft", { revision: 4, expires_at: "2099-12-11T00:00:00.123Z" }),
   );
-  await ui.button("Make available").props.onClick();
+  await ui.publish();
   assert.equal(calls[1].body.expires_at, "2099-12-11T00:00:00.123Z");
   ui.observe(
     proposal("draft", {
@@ -183,7 +190,7 @@ test("clearing expiry is explicit and scoped to the observed dossier/revision", 
       expires_at: "2099-12-12T00:00:00.456Z",
     }),
   );
-  await ui.button("Make available").props.onClick();
+  await ui.publish();
   assert.equal(calls[2].body.expires_at, "2099-12-12T00:00:00.456Z");
 });
 test("email retry after an ambiguous response reuses its key, including remount", async (t) => {
@@ -248,18 +255,12 @@ test("RFQ cancellation closes private, requested, shared and expired requests th
     assert.equal(mount(proposal(status)).button("Cancel request"), undefined);
   const closed = mount(proposal("cancelled"));
   assert.equal(closed.button("Make available"), undefined);
-  assert.ok(
-    !closed
-      .nodes()
-      .some((n) => n.type === "Link" && closed.text(n) === "Edit offer"),
-  );
+  assert.equal(closed.button("Edit offer"), undefined);
 });
 test("backend-permitted rejected revisions remain editable and confirmed messages remain writable", () => {
   for (const status of ["customer_rejected", "merchant_rejected"]) {
     const ui = mount(proposal(status));
-    assert.ok(
-      ui.nodes().some((n) => n.type === "Link" && ui.text(n) === "Edit offer"),
-    );
+    assert.ok(ui.button("Edit offer")?.props.to.includes("/draft/"));
   }
   const ui = mount(proposal("confirmed"));
   const messages = ui.nodes().find((n) => n.props?.path?.endsWith("/messages"));
@@ -269,11 +270,8 @@ test("existing print route remains available during a private revision", () => {
   const revision = mount(
     proposal("draft", { history: [{ action: "published" }] }),
   );
-  assert.ok(
-    revision
-      .nodes()
-      .some((n) => n.type === "Link" && n.props.to.endsWith("/print")),
-  );
+  revision.button("Print / save PDF").props.onClick();
+  assert.equal(revision.opened[0], "/app/b2b/quote-requests/proposal_a/print");
 });
 
 test("merchant can read the customer's requested changes before editing either offer facade", () => {
@@ -318,11 +316,16 @@ test("sales proposal document uses the native draft host and keeps proposal exch
   assert.ok(ui.button("Withdraw"));
 });
 
-test("quotation retains its current document and actions", () => {
+test("quotation uses its own native draft runtime and preserves request actions", () => {
   const ui = mount(proposal("published", { draft_order_id: "quote_draft" }), "quote-requests");
-  assert.ok(ui.nodes().some((node) => node.type === "CommercialSnapshot"));
-  assert.ok(!ui.nodes().some((node) => node.type === "ProposalDocument"));
+  assert.ok(!ui.nodes().some((node) => node.type === "CommercialSnapshot"));
+  const document = ui.nodes().find((node) => node.type === "ProposalDocument");
+  assert.ok(document);
+  assert.equal(document.props.base, "/b2b/quote-requests/proposal_a");
+  assert.equal(document.props.draftId, "quote_draft");
   assert.ok(ui.button("Cancel request"));
+  assert.equal(ui.button("Withdraw"), undefined);
+  assert.equal(ui.button("Convert to order"), undefined);
 });
 
 test("merchant conversion sends the observed draft version through the proposal engine", async (t) => {
@@ -369,4 +372,10 @@ test("proposal publication drawer closes on successful publish and preserves err
   fail = false;
   await submit().props.onSubmit({ preventDefault() {} });
   assert.equal(drawer().props.open, false, "Successful native publication closes the drawer");
+});
+
+test("requested quotation keeps Prepare offer and company-scoped native editor navigation", () => {
+  const ui = mount(proposal("requested", { draft_order_id: "quote_draft" }), "quote-requests");
+  assert.equal(ui.button("Prepare offer").props.to, "/b2b/quote-requests/proposal_a/draft/quote_draft/items");
+  assert.ok(ui.button("Cancel request"));
 });

@@ -5,7 +5,6 @@ import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
 import { representativeName } from "@mantajs/core/admin-sales";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Badge,
   StatusBadge,
   Button,
   Container,
@@ -22,7 +21,7 @@ import {
 } from "@medusajs/ui";
 import { ActionMenu, SectionRow } from "@medusajs/dashboard/components";
 import { PencilSquare, XCircle, ArrowUpRightOnBox, DocumentText, Envelope } from "@medusajs/icons";
-import { Link, Outlet, useParams, useHref } from "react-router-dom";
+import { Outlet, useParams, useHref } from "react-router-dom";
 import {
   api,
   date,
@@ -33,7 +32,6 @@ import {
 } from "../lib/api";
 import { requestEmailDelivery } from "../lib/delivery-request";
 import { OfferDocuments } from "./offer-documents";
-import { CommercialSnapshot } from "./snapshot";
 import { ProposalDocument } from "./proposal-document";
 import { PaymentStatus } from "./payment-status";
 import type { NegotiationKind } from "./negotiation-list";
@@ -471,61 +469,6 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
       setBusy(false);
     }
   }
-  const legacyHeading = (
-    <Container>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <Heading>
-            {t(kind === "sales-proposals" ? "b2b.negotiations.salesProposal" : "b2b.negotiations.quotation", kind === "sales-proposals" ? "Sales proposal" : "Quotation")}{" "}
-            {negotiationIdentity(p).reference}
-          </Heading>
-          <div className="mt-2 flex gap-2">
-            <Badge>{translatedLabel(p.status)}</Badge>
-            <Badge>{t("b2b.negotiations.revision", "Revision")} {p.revision}</Badge>
-            <PaymentStatus payment={p.payment} />
-            {p.revision_in_progress && <Badge>{t("b2b.negotiations.copy.revisionInProgress", "Revision in progress")}</Badge>}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="small" variant="secondary" asChild>
-            <Link to={`/b2b/${kind}`}>{t("b2b.negotiations.copy.backToList", "Back to list")}</Link>
-          </Button>
-          {canEdit && (
-            <Button size="small" variant="secondary" asChild>
-              <Link
-                to={`${base}/draft/${p.draft_order_id}${p.status === "draft" ? "" : "/items"}`}
-              >
-                {p.status === "requested" ? t("b2b.negotiations.copy.prepareOffer", "Prepare offer") : t("b2b.negotiations.copy.editOffer", "Edit offer")}
-              </Link>
-            </Button>
-          )}
-          {canConvert && (
-            <Button
-              size="small"
-              variant="secondary"
-              isLoading={busy}
-              onClick={() => act("convert-to-order", { draft_version: p.draft_order.version })}
-            >{t("b2b.negotiations.copy.convertToOrder", "Convert to order")}</Button>
-          )}
-          {p.order_id && (
-            <Button size="small" variant="secondary" asChild>
-              <Link to={`/b2b/orders/${p.order_id}`}>{t("b2b.negotiations.copy.viewOrder", "View order")}</Link>
-            </Button>
-          )}
-        </div>
-      </div>
-      {error && (
-        <Text role="alert" className="mt-4 text-ui-fg-error">
-          {error}
-        </Text>
-      )}
-      {notice && (
-        <Text role="status" className="mt-4">
-          {notice}
-        </Text>
-      )}
-    </Container>
-  );
   const nativeHeading = (
     <Container className="p-0">
       <div className="flex items-center justify-between px-6 py-4">
@@ -540,18 +483,18 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
           </div>
         </div>
         <ActionMenu groups={[{ actions: [
-          ...(canEdit ? [{ label: t("b2b.negotiations.copy.editOffer", "Edit offer"), icon: <PencilSquare />, to: `${base}/draft/${p.draft_order_id}${p.status === "draft" ? "" : "/items"}` }] : []),
+          ...(canEdit ? [{ label: p.status === "requested" ? t("b2b.negotiations.copy.prepareOffer", "Prepare offer") : t("b2b.negotiations.copy.editOffer", "Edit offer"), icon: <PencilSquare />, to: `${base}/draft/${p.draft_order_id}${p.status === "draft" ? "" : "/items"}` }] : []),
           ...(canUpdate && p.status === "draft" ? [{ label: t("b2b.negotiations.copy.makeAvailable", "Make available"), icon: <ArrowUpRightOnBox />, disabled: busy, onClick: () => setPublicationOpen(true) }] : []),
-          ...(canUpdate && p.status === "published" ? [{ label: t("b2b.negotiations.copy.requestEmailDelivery", "Request email delivery"), icon: <Envelope />, disabled: busy || !emailEnabled, onClick: () => void act("delivery-requests", { channel: "email" }) }] : []),
+          ...(canUpdate && p.status === "published" ? [{ label: t("b2b.negotiations.copy.requestEmailDelivery", "Request email delivery"), icon: <Envelope />, disabled: busy || !emailEnabled, onClick: () => act("delivery-requests", { channel: "email" }) }] : []),
           { label: t("b2b.negotiations.copy.printSavePDF", "Print / save PDF"), icon: <DocumentText />, onClick: () => { window.open(printHref, "_blank", "noopener,noreferrer"); } },
           ...(p.order_id ? [{ label: t("b2b.negotiations.copy.viewOrder", "View order"), icon: <ArrowUpRightOnBox />, to: `/b2b/orders/${p.order_id}` }] : []),
-        ] }, ...(canUpdate && !closed ? [{ actions: [{ label: t("b2b.negotiations.copy.withdraw", "Withdraw"), icon: <XCircle />, disabled: busy, onClick: () => void act("withdraw") }] }] : [])]} />
+        ] }, ...(canUpdate && !closed ? [{ actions: [{ label: kind === "quote-requests" ? t("b2b.negotiations.copy.cancelRequest", "Cancel request") : t("b2b.negotiations.copy.withdraw", "Withdraw"), icon: <XCircle />, disabled: busy, onClick: () => act(kind === "quote-requests" ? "cancel" : "withdraw") }] }] : [])]} />
       </div>
       {error && <Text role="alert" size="small" className="px-6 pb-4 text-ui-fg-error">{error}</Text>}
       {notice && <Text role="status" size="small" className="px-6 pb-4">{notice}</Text>}
     </Container>
   );
-  const heading = kind === "sales-proposals" ? nativeHeading : legacyHeading;
+  const heading = nativeHeading;
   const nativePublication = (
     <Container className="p-0">
       <div className="flex items-center justify-between px-6 py-4"><Heading level="h2">{t("b2b.negotiations.copy.publication", "Publication")}</Heading>
@@ -575,7 +518,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
       </Drawer.Content></Drawer>
     </Container>
   );
-  const summaryAfter = canConvert ? <div className="px-6 py-4 flex items-center justify-end gap-x-2 bg-ui-bg-component"><Button variant="secondary" size="small" isLoading={busy} onClick={() => void act("convert-to-order", { draft_version: p.draft_order.version })}>{t("b2b.negotiations.copy.convertToOrder", "Convert to order")}</Button></div> : null;
+  const summaryAfter = canConvert ? <div className="px-6 py-4 flex items-center justify-end gap-x-2 bg-ui-bg-component"><Button variant="secondary" size="small" isLoading={busy} onClick={() => act("convert-to-order", { draft_version: p.draft_order.version })}>{t("b2b.negotiations.copy.convertToOrder", "Convert to order")}</Button></div> : null;
   const mainAfter = (
     <>
       {typeof p.change_request === "string" &&
@@ -584,83 +527,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
             <Text size="small" className="whitespace-pre-wrap">{p.change_request}</Text>
           </Card>
         )}
-      {kind === "sales-proposals" ? nativePublication : <Card title={t("b2b.negotiations.copy.publication", "Publication")}>
-        <Text size="small" className="mb-4">{t("b2b.negotiations.copy.publishingMakesThisRevisionAvailableDeliveryByEmailIsASeparateRequest", "Publishing makes this revision available. Delivery by email is a separate request.")}</Text>
-        <dl className="mb-4 grid grid-cols-2 gap-3">
-          <dt>{t("b2b.negotiations.copy.currentRevision", "Current revision")}</dt>
-          <dd>{p.revision}</dd>
-          <dt>{t("b2b.negotiations.copy.expiry", "Expiry")}</dt>
-          <dd>{date(p.expires_at)}</dd>
-          <dt>{t("b2b.negotiations.copy.origin", "Origin")}</dt>
-          <dd>
-            {p.origin === "customer"
-              ? t("b2b.negotiations.copy.customerRequest", "Customer request")
-              : t("b2b.negotiations.copy.merchantProposal", "Merchant proposal")}
-          </dd>
-        </dl>
-        <div className="flex flex-wrap items-end gap-3">
-          {canUpdate && !closed && (
-            <>
-              <div>
-                <Label htmlFor="publication-expiry">{t("b2b.negotiations.copy.expiryOptional", "Expiry (optional)")}</Label>
-                <Input
-                  id="publication-expiry"
-                  type="datetime-local"
-                  value={expiryInput}
-                  onChange={(e) =>
-                    setExpiry({ scope: expiryScope, value: e.target.value })
-                  }
-                />
-                <Text size="small" className="text-ui-fg-subtle">{t("b2b.negotiations.copy.clearTheDateToRemoveTheExpiry", "Clear the date to remove the expiry.")}</Text>
-              </div>
-              <Button
-                size="small"
-                disabled={p.status !== "draft"}
-                isLoading={busy}
-                onClick={() =>
-                  act("publish", {
-                    expires_at:
-                      editedExpiry === null
-                        ? (p.expires_at ?? null)
-                        : editedExpiry
-                          ? new Date(editedExpiry).toISOString()
-                          : null,
-                  })
-                }
-              >{t("b2b.negotiations.copy.makeAvailable", "Make available")}</Button>
-              <Button
-                size="small"
-                variant="secondary"
-                isLoading={busy}
-                onClick={() =>
-                  act(kind === "quote-requests" ? "cancel" : "withdraw")
-                }
-              >
-                {kind === "quote-requests" ? t("b2b.negotiations.copy.cancelRequest", "Cancel request") : t("b2b.negotiations.copy.withdraw", "Withdraw")}
-              </Button>
-            </>
-          )}
-          {canUpdate && p.status === "published" && (
-            <>
-              <Button
-                size="small"
-                variant="secondary"
-                disabled={!emailEnabled}
-                onClick={() =>
-                  act("delivery-requests", { channel: "email" })
-                }
-                isLoading={busy}
-              >{t("b2b.negotiations.copy.requestEmailDelivery", "Request email delivery")}</Button>
-            </>
-          )}
-          <Button size="small" variant="secondary" asChild>
-            <Link to={`${base}/print`} target="_blank" rel="noreferrer">{t("b2b.negotiations.copy.printSavePDF", "Print / save PDF")}</Link>
-          </Button>
-        </div>
-        {!emailEnabled && (
-          <Text size="small" className="mt-4 text-ui-fg-subtle">{t("b2b.negotiations.copy.emailDeliveryIsNotConfiguredPublishedRevisionsRemainAvailableForManualSharingAndPrinting", "Email delivery is not configured. Published revisions remain available for manual sharing and printing.")}</Text>
-        )}
-      </Card>}
+      {nativePublication}
       <OfferDocuments
         path={scoped}
         published={
@@ -699,7 +566,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
   );
   const sidebarAfter = (
     <>
-      {kind === "sales-proposals" && <RevisionHistory history={p.history || []} />}
+      {(kind === "sales-proposals" || p.history?.some((entry: Row) => entry.action === "published")) && <RevisionHistory history={p.history || []} />}
 
       <PermissionGuard permission="order:update"><Followup
         companyId={p.company_id}
@@ -718,41 +585,16 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
   );
   return (
     <>
-      {kind === "sales-proposals" ? (
-        <ProposalDocument
-          key={`${p.id}-${p.revision}-${refreshVersion}`}
-          negotiationId={p.id}
-          draftId={p.draft_order_id}
-          base={base}
-          heading={heading}
-          mainAfter={mainAfter}
-          sidebarAfter={sidebarAfter}
-          summaryAfter={summaryAfter}
-        />
-      ) : (
-        <div className="flex flex-col gap-4">
-          {heading}
-          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
-            <div className="flex flex-col gap-4 xl:col-span-2">
-              <CommercialSnapshot snapshot={p.draft_order || {}} />
-              {mainAfter}
-            </div>
-            <div className="flex flex-col gap-4">
-              <Card title={t("b2b.negotiations.copy.company", "Company")}>
-                {hasPermission("b2b_company:read") ? <Link className="text-ui-fg-interactive" to={`/b2b/companies/${encodeURIComponent(p.company_id)}`}>{p.company?.name || "—"}</Link> : <Text size="small">{p.company?.name || "—"}</Text>}
-                <PermissionGuard permission="customer:read"><Text size="small" className="mt-2">{negotiationIdentity(p).contact}</Text>{negotiationIdentity(p).email && <Text size="small" className="text-ui-fg-subtle">{negotiationIdentity(p).email}</Text>}</PermissionGuard>
-                <Text size="small" className="mt-2 text-ui-fg-subtle">
-                  {p.order_id ? t("b2b.negotiations.copy.order", "Order") : t("b2b.negotiations.copy.draftOrder", "Draft order")}
-                  {p.draft_order?.display_id
-                    ? ` #${p.draft_order.display_id}`
-                    : t("b2b.negotiations.copy.linkedToThisNegotiation", " linked to this negotiation")}
-                </Text>
-              </Card>
-              {sidebarAfter}
-            </div>
-          </div>
-        </div>
-      )}
+      <ProposalDocument
+        key={`${p.id}-${p.revision}-${refreshVersion}`}
+        negotiationId={p.id}
+        draftId={p.draft_order_id}
+        base={base}
+        heading={heading}
+        mainAfter={mainAfter}
+        sidebarAfter={sidebarAfter}
+        summaryAfter={summaryAfter}
+      />
       <Outlet />
     </>
   );

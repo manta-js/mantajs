@@ -56,7 +56,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
     helper.accessor("status", {
       header: t("b2b.negotiations.statusLabel", "Status"),
       cell: ({ getValue }) => (
-        <StatusBadge color={kind === "sales-proposals" ? negotiationStatusColor(String(getValue())) : getValue() === "confirmed" ? "green" : "grey"}>
+        <StatusBadge color={negotiationStatusColor(String(getValue()))}>
           {t(`b2b.negotiations.statuses.${getValue()}`, label(getValue()))}
         </StatusBadge>
       ),
@@ -98,7 +98,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
     helper.accessor("follow_up_action", {
       header: t("b2b.negotiations.nextAction", "Next action"),
       cell: ({ row }) =>
-        label(row.original.followup?.action || row.original.follow_up_action),
+        t(`b2b.negotiations.values.${row.original.followup?.action || row.original.follow_up_action}`, label(row.original.followup?.action || row.original.follow_up_action)),
     }),
     helper.accessor("follow_up_due_at", {
       header: t("b2b.negotiations.due", "Due"),
@@ -108,7 +108,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
     helper.accessor("created_at", {
       header: t("b2b.negotiations.created", "Created"),
       enableSorting: true,
-      cell: ({ getValue }) => date(getValue()),
+      cell: ({ getValue }) => <span className="whitespace-nowrap">{date(getValue())}</span>,
     }),
   ];
   const title =

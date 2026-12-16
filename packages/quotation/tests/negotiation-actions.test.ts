@@ -9,8 +9,9 @@ import locales from "../src/admin/i18n";
 
 // Exercise the real component's event handlers and HTTP helper. A small hook
 // host supplies server observations; integrated browser coverage remains E2E.
-function mount(initial: Record<string, any>, kind = "quote-requests") {
+function mount(initial: Record<string, any>, kind = "quote-requests", permissions = ["*"]) {
   let p = initial;
+  const opened: string[] = [];
   const state: any[] = [];
   let cursor = 0;
   const file = new URL(
@@ -27,6 +28,7 @@ function mount(initial: Record<string, any>, kind = "quote-requests") {
     },
   );
   const react = {
+    useEffect() {},
     useState(value: any) {
       const slot = cursor++;
       if (!(slot in state))
@@ -49,10 +51,11 @@ function mount(initial: Record<string, any>, kind = "quote-requests") {
     exports,
     console,
     Date,
+    window: { open: (path: string) => opened.push(path) },
     setTimeout,
     require(name: string) {
       if (name === "@medusajs/dashboard/hooks")
-        return { PermissionGuard: "PermissionGuard", usePermissions: () => ({ hasPermission: () => true }) };
+        return { PermissionGuard: "PermissionGuard", usePermissions: () => ({ hasPermission: (permission: string) => permissions.includes("*") || permissions.includes(permission) }) };
       if (name === "react-i18next") return { useTranslation: () => ({ t: (key: string, fallback?: string) => {
         const value = key.split(".").reduce((row: any, part) => row?.[part], locales.en.translation);
         return typeof value === "string" ? value : fallback || key;
@@ -60,11 +63,13 @@ function mount(initial: Record<string, any>, kind = "quote-requests") {
       if (name === "react") return react;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
       if (name === "@medusajs/ui") return components;
+      if (name === "@medusajs/dashboard/components" || name === "@medusajs/icons") return new Proxy({}, { get: (_, property) => String(property) });
       if (name === "react-router-dom")
         return {
           Link: "Link",
           Outlet: "Outlet",
           useParams: () => ({ negotiation_id: p.id }),
+          useHref: (to: string) => `/app${to}`,
         };
       if (name === "@mantajs/core/admin-sales")
         return { representativeName: () => "Owner" };
@@ -112,16 +117,27 @@ function mount(initial: Record<string, any>, kind = "quote-requests") {
           : "";
   return {
     render,
+    opened,
+    openPublication() { nodes().filter(n => n.type === "ActionMenu").flatMap(n => n.props.groups).flatMap(group => group.actions).find(a => a.label === "Make available").onClick(); },
+    async publish() { this.openPublication(); await nodes().find(n => n.type === "form").props.onSubmit({ preventDefault() {} }); },
     nodes,
     text,
     observe(next: any) {
       p = next;
     },
     button(name: string) {
-      return nodes().find((n) => n.type === "Button" && text(n) === name);
+      const rendered = nodes();
+      const button = rendered.find((n) => n.type === "Button" && text(n) === name && typeof n.props.onClick === "function");
+      if (button) return button;
+      // Native ActionMenu stores its real guarded actions in groups; expose the
+      // same handlers, disabled flags and navigation targets to these tests.
+      const action = rendered.filter(n => n.type === "ActionMenu")
+        .flatMap(n => n.props.groups).flatMap(group => group.actions)
+        .find(action => action.label === name);
+      return action ? { type: "MenuItem", props: action } : undefined;
     },
     expiry() {
-      return nodes().find((n) => n.props?.id === "publication-expiry");
+      return nodes().find((n) => ["publication-expiry", "proposal-expiry"].includes(n.props?.id));
     },
   };
 }
@@ -151,20 +167,22 @@ function capture(t: any) {
 test("untouched publication preserves exact expiry seconds and milliseconds", async (t) => {
   const calls = capture(t);
   const ui = mount(proposal());
+  ui.openPublication();
   assert.ok(ui.expiry().props.value, "Existing expiry is visible");
-  await ui.button("Make available").props.onClick();
+  await ui.publish();
   assert.equal(calls[0].body.expires_at, "2099-12-10T12:34:56.789Z");
 });
 test("clearing expiry is explicit and scoped to the observed dossier/revision", async (t) => {
   const calls = capture(t);
   const ui = mount(proposal());
+  ui.openPublication();
   ui.expiry().props.onChange({ target: { value: "" } });
-  await ui.button("Make available").props.onClick();
+  await ui.publish();
   assert.equal(calls[0].body.expires_at, null);
   ui.observe(
     proposal("draft", { revision: 4, expires_at: "2099-12-11T00:00:00.123Z" }),
   );
-  await ui.button("Make available").props.onClick();
+  await ui.publish();
   assert.equal(calls[1].body.expires_at, "2099-12-11T00:00:00.123Z");
   ui.observe(
     proposal("draft", {
@@ -172,7 +190,7 @@ test("clearing expiry is explicit and scoped to the observed dossier/revision", 
       expires_at: "2099-12-12T00:00:00.456Z",
     }),
   );
-  await ui.button("Make available").props.onClick();
+  await ui.publish();
   assert.equal(calls[2].body.expires_at, "2099-12-12T00:00:00.456Z");
 });
 test("email retry after an ambiguous response reuses its key, including remount", async (t) => {
@@ -237,18 +255,12 @@ test("RFQ cancellation closes private, requested, shared and expired requests th
     assert.equal(mount(proposal(status)).button("Cancel request"), undefined);
   const closed = mount(proposal("cancelled"));
   assert.equal(closed.button("Make available"), undefined);
-  assert.ok(
-    !closed
-      .nodes()
-      .some((n) => n.type === "Link" && closed.text(n) === "Edit offer"),
-  );
+  assert.equal(closed.button("Edit offer"), undefined);
 });
 test("backend-permitted rejected revisions remain editable and confirmed messages remain writable", () => {
   for (const status of ["customer_rejected", "merchant_rejected"]) {
     const ui = mount(proposal(status));
-    assert.ok(
-      ui.nodes().some((n) => n.type === "Link" && ui.text(n) === "Edit offer"),
-    );
+    assert.ok(ui.button("Edit offer")?.props.to.includes("/draft/"));
   }
   const ui = mount(proposal("confirmed"));
   const messages = ui.nodes().find((n) => n.props?.path?.endsWith("/messages"));
@@ -258,11 +270,8 @@ test("existing print route remains available during a private revision", () => {
   const revision = mount(
     proposal("draft", { history: [{ action: "published" }] }),
   );
-  assert.ok(
-    revision
-      .nodes()
-      .some((n) => n.type === "Link" && n.props.to.endsWith("/print")),
-  );
+  revision.button("Print / save PDF").props.onClick();
+  assert.equal(revision.opened[0], "/app/b2b/quote-requests/proposal_a/print");
 });
 
 test("merchant can read the customer's requested changes before editing either offer facade", () => {
@@ -274,7 +283,7 @@ test("merchant can read the customer's requested changes before editing either o
       kind,
     );
     assert.ok(
-      ui.text(ui.render()).includes(message),
+      ui.nodes().some(node => node.type === "Text" && ui.text(node).includes(message)),
       "Customer feedback must be visible before opening the native editor",
     );
     assert.ok(
@@ -288,4 +297,85 @@ test("merchant can read the customer's requested changes before editing either o
     assert.ok(feedback, "Feedback is a plain React text child");
     assert.equal(feedback.props.dangerouslySetInnerHTML, undefined);
   }
+});
+
+
+test("sales proposal document uses the native draft host and keeps proposal exchanges in its slots", () => {
+  const ui = mount(proposal("published", { draft_order_id: "order_native", company: { name: "Rivage" } }), "sales-proposals");
+  const document = ui.nodes().find((node) => node.type === "ProposalDocument");
+  assert.ok(document, "The linked native draft renders the proposal document");
+  assert.equal(document.props.draftId, "order_native");
+  assert.equal(document.props.negotiationId, "proposal_a");
+  assert.equal(document.props.base, "/b2b/sales-proposals/proposal_a");
+  assert.ok(document.props.heading);
+  assert.ok(document.props.mainAfter);
+  assert.ok(document.props.sidebarAfter);
+  assert.ok(!ui.nodes().some((node) => node.type === "CommercialSnapshot"));
+  assert.ok(ui.nodes().some((node) => node.props?.path?.endsWith("/messages")));
+  assert.ok(ui.nodes().some((node) => node.props?.path?.endsWith("/notes")));
+  assert.ok(ui.button("Withdraw"));
+});
+
+test("quotation uses its own native draft runtime and preserves request actions", () => {
+  const ui = mount(proposal("published", { draft_order_id: "quote_draft" }), "quote-requests");
+  assert.ok(!ui.nodes().some((node) => node.type === "CommercialSnapshot"));
+  const document = ui.nodes().find((node) => node.type === "ProposalDocument");
+  assert.ok(document);
+  assert.equal(document.props.base, "/b2b/quote-requests/proposal_a");
+  assert.equal(document.props.draftId, "quote_draft");
+  assert.ok(ui.button("Cancel request"));
+  assert.equal(ui.button("Withdraw"), undefined);
+  assert.equal(ui.button("Convert to order"), undefined);
+});
+
+test("merchant conversion sends the observed draft version through the proposal engine", async (t) => {
+  const calls = capture(t);
+  const ui = mount(proposal("published", { draft_order_id: "order_native", draft_order: { version: 7 } }), "sales-proposals");
+  const button = ui.button("Convert to order");
+  assert.ok(button && !button.props.disabled);
+  await button.props.onClick();
+  assert.equal(calls[0].path, "/admin/b2b/sales-proposals/proposal_a/convert-to-order");
+  assert.deepEqual(calls[0].body, { revision: 3, draft_version: 7 });
+});
+
+test("merchant conversion is absent for private, closed, unversioned or editing proposals and quotations", () => {
+  for (const [status, patch] of [
+    ["draft", { draft_order: { version: 7 } }],
+    ["confirmed", { draft_order: { version: 7 } }],
+    ["published", {}],
+    ["published", { draft_order: { version: 7 }, revision_in_progress: true }],
+  ] as const) {
+    assert.equal(mount(proposal(status, patch), "sales-proposals").button("Convert to order"), undefined);
+  }
+  assert.equal(mount(proposal("published", { draft_order: { version: 7 } }), "quote-requests").button("Convert to order"), undefined);
+});
+
+
+test("read-only merchants cannot convert a published proposal", () => {
+  const ui = mount(proposal("published", { draft_order: { version: 7 } }), "sales-proposals", ["order:read"]);
+  assert.equal(ui.button("Convert to order"), undefined);
+  assert.equal(ui.button("Withdraw"), undefined);
+});
+
+
+test("proposal publication drawer closes on successful publish and preserves errors", async (t) => {
+  const ui = mount(proposal(), "sales-proposals");
+  ui.button("Make available").props.onClick();
+  const drawer = () => ui.nodes().find(n => n.type === "Drawer");
+  assert.equal(drawer().props.open, true);
+  let fail = true;
+  t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(fail ? { message: "Observed revision changed" } : {}), { status: fail ? 409 : 200, headers: { "content-type": "application/json" } }));
+  const submit = () => ui.nodes().find(n => n.type === "form" && n.props.onSubmit);
+  await submit().props.onSubmit({ preventDefault() {} });
+  assert.equal(drawer().props.open, true, "Conflict keeps expiry edits visible");
+  assert.ok(ui.nodes().some(n => n.props?.role === "alert" && ui.text(n) === "Observed revision changed"));
+  fail = false;
+  await submit().props.onSubmit({ preventDefault() {} });
+  assert.equal(drawer().props.open, false, "Successful native publication closes the drawer");
+});
+
+test("requested quotation keeps Prepare offer and company-scoped native editor navigation", () => {
+  const ui = mount(proposal("requested", { draft_order_id: "quote_draft" }), "quote-requests");
+  assert.equal(ui.button("Prepare offer").props.to, "/b2b/quote-requests/proposal_a/draft/quote_draft/items");
+  assert.ok(ui.button("Cancel request"));
 });

@@ -1,9 +1,10 @@
-import { useTranslation } from "react-i18next";
+import { api, type Row } from "../../../../shared/lib/api";
+import { negotiationIdentity } from "../../../../shared/lib/negotiation-identity";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { NegotiationDetail } from "../../../../shared/public";
 const Page = () => {
   return <PermissionGuard permission="order:read"><NegotiationDetail kind="quote-requests" /></PermissionGuard>;
 };
 export default Page;
-const Breadcrumb = () => { const { t } = useTranslation(); return <>{t("b2b.negotiations.quotation", "Quotation")}</>; };
-export const handle = { permissions: ["order:read"], requireAll: true, breadcrumb: () => <Breadcrumb /> };
+export const loader = ({ params }: import("react-router-dom").LoaderFunctionArgs) => api(`/admin/b2b/quote-requests/${encodeURIComponent(params.negotiation_id!)}`);
+export const handle = { permissions: ["order:read"], requireAll: true, breadcrumb: (match: import("react-router-dom").UIMatch<{ proposition: Row }>) => match.loaderData?.proposition ? negotiationIdentity(match.loaderData.proposition).reference : "—" };

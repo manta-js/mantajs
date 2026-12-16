@@ -221,7 +221,7 @@ export function RemoteTable({
               </div>
             </DataTable.Toolbar>
           )}
-          <div className="overflow-x-auto">
+          <div className="min-w-0 overflow-x-auto [&_table]:min-w-max [&_th]:whitespace-nowrap">
             <DataTable.Table
               emptyState={{
                 empty: {
