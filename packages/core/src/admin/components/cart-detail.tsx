@@ -80,7 +80,7 @@ export function CartDetail({ cart, onRefresh, refreshing = false }: { cart: Row;
             {cart.buyer.email && <div className="grid grid-cols-[1fr_20px] items-start gap-x-2"><Text size="small" leading="compact" className="break-all text-ui-fg-subtle">{cart.buyer.email}</Text><Copy content={cart.buyer.email} className="text-ui-fg-muted" /></div>}
           </> : <Text size="small" className="text-ui-fg-subtle">{t("b2b.cartDetail.unknownBuyer")}</Text>}</div>
         </div></PermissionGuard>
-        {(cart.contact || cart.email) && (cart.contact || cart.email) !== cart.buyer?.email && <PermissionGuard permission="customer:read"><div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle"><Text size="small" leading="compact" weight="plus">{t("fields.email")}</Text><Text size="small" leading="compact" className="break-all">{cart.contact || cart.email}</Text></div></PermissionGuard>}
+        {(cart.contact || cart.email) && (cart.contact || cart.email) !== cart.buyer?.email && <PermissionGuard permission="customer:read"><div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle"><Text size="small" leading="compact" weight="plus">{t("b2b.cartDetail.contact")}</Text><Text size="small" leading="compact" className="break-all">{cart.contact || cart.email}</Text></div></PermissionGuard>}
         <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle"><Text size="small" leading="compact" weight="plus">{t("b2b.cartDetail.lastActivity")}</Text><Text size="small" leading="compact"><CartTimestamp value={cart.last_activity_at} /></Text></div>
       </Container>
       <CartActivity key={cartActivityKey(cart)} cart={cart} />

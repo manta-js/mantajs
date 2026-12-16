@@ -36,7 +36,7 @@ export const OrderCompanyIdentity = ({ order }: { order: CompanyOrder }) => {
       </div>
     </div>
     {identity.transactionEmail && identity.transactionEmail !== identity.email && <div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle">
-      <Text size="small" leading="compact" weight="plus">{t("fields.email")}</Text>
+      <Text size="small" leading="compact" weight="plus">{t("b2b.orders.orderEmail")}</Text>
       <div className="grid grid-cols-[1fr_20px] items-start gap-x-2">
         <Text size="small" leading="compact" className="text-pretty break-all">{identity.transactionEmail}</Text>
         <Copy content={identity.transactionEmail} className="text-ui-fg-muted" />
