@@ -148,13 +148,17 @@ test("the public native header slot works before and after the optional plugin r
   assert.equal(element.type, Action);
   assert.deepEqual(element.props.data, { id: "draft_A", version: 7 });
 });
-test("proposal composition uses the same host while Quotation keeps its existing editor", () => {
+test("both negotiations use the native host while Quotation preserves editable shipping", () => {
   const proposal = adaptCommercialDraftRuntime(source, "/sales-proposals/runtime.tsx", core, true);
   for (const readOnly of [false, true]) {
     const { tree } = detail({ draftId: "proposal_draft", readOnly }, proposal);
     assert.ok(!nodes(tree).some(node => node.type === "ShippingSection"), "Proposal viewing and its native revision editor both defer shipping to checkout");
   }
   const quotation = adaptCommercialDraftRuntime(source, "/quotation/runtime.tsx", core);
-  assert.ok(!quotation.includes("NativeDraftDetailFrame"));
-  assert.ok(quotation.includes('id: "ShippingSection"'));
+  assert.ok(quotation.includes("NativeDraftDetailFrame"));
+  for (const readOnly of [false, true]) {
+    const { tree } = detail({ draftId: "quotation_draft", readOnly }, quotation, { sales_proposals_enabled: true });
+    assert.equal(nodes(tree).some(node => node.type === "ShippingSection"), !readOnly);
+    assert.ok(nodes(tree).some(node => node.type === "SummarySection"));
+  }
 });
