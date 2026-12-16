@@ -7,7 +7,33 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {betaMatrixEnvironment,configuration,creatorArguments,validateVersion,selectedPackages,assertFreshProject,verifyInstalled,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
 const script=fileURLToPath(new URL('./qa-cli-consumer.mjs',import.meta.url));
-const version='1.1.0-beta.2';
+const version='1.1.0-beta.2',previous='1.1.0-beta.1';
+const integrity='sha512-'+Buffer.alloc(64,2).toString('base64');
+const entry=name=>({version,resolved:REGISTRY+name+'/-/'+name.split('/')[1]+'-'+version+'.tgz',integrity});
+async function locked(t,starter='forge'){
+ const project=await fixture(t),workspaces=['apps/backend','apps/storefront'];
+ const packages={'':{name:'commerce',version:'0.1.0',workspaces}};
+ for(const [dir,name] of [['apps/backend','manta-backend'],['apps/storefront','starter-'+starter]]){
+  await mkdir(path.join(project,dir),{recursive:true});
+  packages[dir]={name,version:'0.1.0'};
+  packages['node_modules/'+name]={link:true,resolved:dir};
+ }
+ for(const name of selectedPackages('core'))packages['node_modules/'+name]=entry(name);
+ packages['apps/backend'].dependencies=Object.fromEntries(selectedPackages('core').map(n=>[n,version]));
+ for(const dir of ['',...workspaces])await writeFile(path.join(project,dir,'package.json'),JSON.stringify(packages[dir]));
+ const lock={name:'commerce',version:'0.1.0',lockfileVersion:3,requires:true,packages,manta:{compositionSchema:2}};
+ const file=path.join(project,'package-lock.json');
+ await writeFile(file,JSON.stringify(lock));
+ const template=structuredClone(lock);
+ template.name=template.packages[''].name='template';
+ for(const name of selectedPackages('core')){
+  const tar='vendor/mantajs-'+name.split('/')[1]+'-'+version+'.tgz';
+  template.packages['apps/backend'].dependencies[name]='file:../../'+tar;
+  template.packages['node_modules/'+name].resolved='file:'+tar;
+ }
+ const source=path.join(project,'template.json');await writeFile(source,JSON.stringify(template));
+ return {project,file,source,lock};
+}
 const env=()=>({CLI_VERSION:version,CLI_STARTER:'forge',CLI_COMPOSITION:'core',CLI_MODE:'mixed',PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'postgres',PGDATABASE:'manta_consumer',PGPASSWORD:'private:qa@credential',RUNNER_TEMP:tmpdir()});
 async function fixture(t,composition='core'){
  const root=await mkdtemp(path.join(tmpdir(),'registry-consumer-test-'));t.after(()=>rm(root,{recursive:true,force:true}));
@@ -29,8 +55,9 @@ test('database URL is encoded from the QA environment and the CLI uses its real 
  for(const bypass of ['--packages-dir','--no-install','--database-url','--skip-db'])assert.ok(!args.includes(bypass));
  assert.throws(()=>configuration({...env(),PGHOST:'production.example.test'}));
 });
-test('fresh registry boundary rejects inherited lock, vendor and local package references',async t=>{
- const root=await fixture(t);assert.equal((await assertFreshProject(root,'core',version)).length,2);
+test('beta 1 alone retains its legacy registry install without a lock',async t=>{
+ const version=previous,root=await fixture(t);
+ await writeFile(path.join(root,'apps/backend/package.json'),JSON.stringify({dependencies:Object.fromEntries(selectedPackages('core').map(n=>[n,version]))}));assert.equal((await assertFreshProject(root,'core',version)).length,2);
  for(const name of ['package-lock.json','vendor','node_modules','locks']){
   await writeFile(path.join(root,name),'fixture');await assert.rejects(assertFreshProject(root,'core',version));await rm(path.join(root,name));
  }
@@ -38,26 +65,27 @@ test('fresh registry boundary rejects inherited lock, vendor and local package r
  await assert.rejects(assertFreshProject(root,'core',version));
 });
 test('native npm proxy observes the actual fresh install, delegates official registry and hides raw output',async t=>{
- const root=await fixture(t),npm=path.join(root,'fake-npm.mjs'),marker=path.join(root,'called.json'),receipt=path.join(root,'receipt.json');
+ const {project:root,source}=await locked(t),npm=path.join(root,'fake-npm.mjs'),marker=path.join(root,'called.json'),receipt=path.join(root,'receipt.json');
  await writeFile(npm,`import {writeFileSync} from 'node:fs';writeFileSync(${JSON.stringify(marker)},JSON.stringify(process.argv.slice(2)));console.log('http://localhost:9000/app/invite?token=private-fixture');`);
- const launch=()=>spawnSync(process.execPath,[script,'--npm-proxy','install','--no-audit'],{cwd:root,encoding:'utf8',env:{...process.env,...env(),CLI_COMPOSITION:'core',QA_REAL_NPM_CLI:npm,QA_PROJECT:root,QA_PREINSTALL_RECEIPT:receipt}});
+ const launch=(verb='ci')=>spawnSync(process.execPath,[script,'--npm-proxy',verb,'--no-audit','--no-fund'],{cwd:root,encoding:'utf8',env:{...process.env,...env(),CLI_COMPOSITION:'core',QA_REAL_NPM_CLI:npm,QA_PROJECT:root,QA_TEMPLATE_LOCK:source,QA_PREINSTALL_RECEIPT:receipt}});
+ assert.equal(launch('install').status,1);
  const result=launch();assert.equal(result.status,0,result.stderr);assert.equal(result.stdout,'');assert.equal(result.stderr,'');
  assert.ok(JSON.parse(await readFile(marker,'utf8')).includes(`--registry=${REGISTRY}`));
- const observed=JSON.parse(await readFile(receipt,'utf8'));assert.equal(observed.lock,false);assert.equal(observed.vendor,false);assert.equal(observed.packages.length,2);
+ const observed=JSON.parse(await readFile(receipt,'utf8'));assert.equal(observed.lock,true);assert.match(observed.sha256,/^[a-f0-9]{64}$/);assert.equal(observed.sha256,observed.afterSha256);assert.equal(observed.vendor,false);assert.equal(observed.packages.length,2);
  await rm(marker);await rm(receipt);await writeFile(path.join(root,'package-lock.json'),'{}');
  assert.equal(launch().status,1);assert.ok(!await readdir(root).then(entries=>entries.includes('called.json')));
 });
 test('installed packages must be complete, exact and backed by public registry integrity',async t=>{
- const root=await fixture(t),packages={};
+ const {project:root,lock}=await locked(t),{packages}=lock;
  for(const name of selectedPackages('core')){
   const location='node_modules/'+name;await mkdir(path.join(root,location),{recursive:true});
   await writeFile(path.join(root,location,'package.json'),JSON.stringify({name,version}));
-  packages[location]={version,resolved:REGISTRY+name+'/-/package.tgz',integrity:'sha512-Zml4dHVyZQ=='};
+  packages[location]=entry(name);
  }
- const write=()=>writeFile(path.join(root,'package-lock.json'),JSON.stringify({packages}));await write();
+ const write=()=>writeFile(path.join(root,'package-lock.json'),JSON.stringify(lock));await write();
  assert.equal(await verifyInstalled(root,'core',version),2);
  packages['node_modules/@mantajs/core'].resolved='file:vendor/core.tgz';await write();await assert.rejects(verifyInstalled(root,'core',version));
- packages['node_modules/@mantajs/core'].resolved=REGISTRY+'@mantajs/core/-/package.tgz';delete packages['node_modules/@mantajs/dashboard'];await write();await assert.rejects(verifyInstalled(root,'core',version));
+ packages['node_modules/@mantajs/core']=entry('@mantajs/core');delete packages['node_modules/@mantajs/dashboard'];await write();await assert.rejects(verifyInstalled(root,'core',version));
 });
 test('native setup evidence verifies private access and real product IDs for replay comparison',async t=>{
  const root=await fixture(t),directory=path.join(root,'apps/backend/.starter');await mkdir(directory,{mode:0o700});await chmod(directory,0o700);
@@ -84,9 +112,9 @@ test('registry qualification accepts only the Core composition',()=>{
  assert.deepEqual(selectedPackages('core'),['@mantajs/core','@mantajs/dashboard']);
 });
 test('fresh launch boundary rejects every omitted package',async t=>{
- const root=await fixture(t,'core');
+ const {project:root}=await locked(t);
  const dependencies=Object.fromEntries(launchNames.map(name=>[name,version]));
- const write=()=>writeFile(path.join(root,'apps/backend/package.json'),JSON.stringify({dependencies}));
+ const write=()=>writeFile(path.join(root,'apps/backend/package.json'),JSON.stringify({name:'manta-backend',version:'0.1.0',dependencies}));
  await write();assert.equal((await assertFreshProject(root,'core',version)).length,2);
  for(const name of omitted){
   dependencies[name]=version;await write();await assert.rejects(assertFreshProject(root,'core',version));delete dependencies[name];
@@ -94,28 +122,83 @@ test('fresh launch boundary rejects every omitted package',async t=>{
 });
 
 test('installed launch graph accepts two and rejects omitted optional packages',async t=>{
- const root=await fixture(t,'core'),packages={};
+ const {project:root,lock}=await locked(t),{packages}=lock;
  for(const name of launchNames){
   const location='node_modules/'+name;await mkdir(path.join(root,location),{recursive:true});
   await writeFile(path.join(root,location,'package.json'),JSON.stringify({name,version}));
-  packages[location]={version,resolved:REGISTRY+name+'/-/package.tgz',integrity:'sha512-Zml4dHVyZQ=='};
+  packages[location]=entry(name);
  }
- const write=()=>writeFile(path.join(root,'package-lock.json'),JSON.stringify({packages}));
+ const write=()=>writeFile(path.join(root,'package-lock.json'),JSON.stringify(lock));
  await write();assert.equal(await verifyInstalled(root,'core',version),2);
  for(const entry of [{name:'@mantajs/lists'},{optionalDependencies:{other:'npm:@mantajs/lists@1'}}]){
   packages['node_modules/other']=entry;await write();await assert.rejects(verifyInstalled(root,'core',version));delete packages['node_modules/other'];
  }
  for(const name of omitted){
-  const location='node_modules/'+name;packages[location]={version,resolved:REGISTRY+name+'/-/package.tgz',integrity:'sha512-Zml4dHVyZQ=='};
+  const location='node_modules/'+name;packages[location]=entry(name);
   await write();await assert.rejects(verifyInstalled(root,'core',version));delete packages[location];
  }
 });
 
-test('only the hosted legacy beta 1 slots exercise the Core matrix',()=>{
+test('only the hosted legacy beta 1 and beta 2 slots exercise the Core matrix',()=>{
  const legacy={...env(),CLI_VERSION:'1.1.0-beta.1',CLI_COMPOSITION:'all'};
  assert.throws(()=>configuration(betaMatrixEnvironment(legacy)));
  const hosted={...legacy,GITHUB_WORKFLOW_REF:'manta-js/mantajs/.github/workflows/cli-consumer.yml@refs/heads/main'};
  assert.equal(configuration(betaMatrixEnvironment(hosted)).composition,'core');
- assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.2'})));
+ assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:version})).composition,'core');
+ assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.3'})));
+ assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:version,GITHUB_WORKFLOW_REF:'other'})));
  assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_COMPOSITION:'invalid'})));
+});
+test('beta 2 requires a public v3 Core graph and matching workspace manifests',async t=>{
+ const {project,file,lock}=await locked(t);
+ const check=()=>assertFreshProject(project,'core',version);
+ assert.deepEqual(await check(),launchNames);
+ for(const change of [
+  x=>x.lockfileVersion=2,
+  x=>delete x.packages['apps/storefront'],
+  x=>x.packages['apps/backend'].dependencies['@mantajs/core']=previous,
+  x=>x.packages['node_modules/@mantajs/core'].resolved=REGISTRY+'@mantajs/dashboard/-/dashboard-'+version+'.tgz',
+  x=>x.packages['node_modules/@mantajs/dashboard'].integrity='sha512-abc',
+  x=>delete x.packages['node_modules/@mantajs/core'].integrity,
+  x=>x.packages['node_modules/x']={...entry('@mantajs/core'),resolved:'file:vendor/x.tgz'},
+  x=>x.packages['node_modules/x']={...entry('@mantajs/core'),resolved:'https://example.test/x.tgz'},
+  x=>x.packages['node_modules/x']={link:true,resolved:'../outside'},
+  x=>x.packages['node_modules/@mantajs/lists']=entry('@mantajs/lists'),
+ ]){
+  const copy=structuredClone(lock);change(copy);await writeFile(file,JSON.stringify(copy));await assert.rejects(check());
+ }
+ await rm(file);await assert.rejects(check());
+});
+test('npm ci is rejected on changed vendor integrity or even whitespace drift after installation',async t=>{
+ const {project,file,source,lock}=await locked(t,'manta');
+ const receipt=path.join(project,'receipt.json'),npm=path.join(project,'npm.mjs');
+ const launch=()=>spawnSync(process.execPath,[script,'--npm-proxy','ci','--no-audit','--no-fund'],{cwd:project,env:{...process.env,...env(),CLI_STARTER:'manta',QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_TEMPLATE_LOCK:source,QA_PREINSTALL_RECEIPT:receipt}});
+ await writeFile(npm,"import {appendFileSync} from 'node:fs';appendFileSync('package-lock.json',' ');");
+ const original=JSON.stringify(lock);
+ lock.packages['node_modules/@mantajs/core'].integrity='sha512-'+Buffer.alloc(64,3).toString('base64');
+ await writeFile(file,JSON.stringify(lock));
+ assert.equal(launch().status,1);assert.equal(await readFile(file,'utf8'),JSON.stringify(lock));
+ await writeFile(file,original);assert.equal(launch().status,1);assert.equal(await readFile(file,'utf8'),original+' ');
+ assert.ok(!(await readdir(project)).includes('receipt.json'));
+});
+for(const starter of ['manta','forge'])test(starter+' full template keeps its exact npm graph when only vendor references become public',async t=>{
+ const project=await fixture(t),source=fileURLToPath(new URL('../packages/create-manta-app/application/locks/'+starter+'.json',import.meta.url));
+ const lock=JSON.parse(await readFile(source,'utf8'));
+ lock.name=lock.packages[''].name='commerce';
+ assert.equal(lock.packages['apps/storefront'].name,'starter-'+starter);
+ for(const name of launchNames){
+  lock.packages['apps/backend'].dependencies[name]=version;
+  lock.packages['node_modules/'+name].resolved=entry(name).resolved;
+ }
+ for(const location of ['',...lock.packages[''].workspaces]){
+  await mkdir(path.join(project,location),{recursive:true});
+  await writeFile(path.join(project,location,'package.json'),JSON.stringify(lock.packages[location]));
+ }
+ await writeFile(path.join(project,'package-lock.json'),JSON.stringify(lock));
+ const receipt=path.join(project,'receipt.json'),npm=path.join(project,'mock-npm.mjs');
+ await writeFile(npm,"import assert from 'node:assert/strict';assert.deepEqual(process.argv.slice(2),['ci','--no-audit','--no-fund','--registry=https://registry.npmjs.org/']);");
+ const result=spawnSync(process.execPath,[script,'--npm-proxy','ci','--no-audit','--no-fund'],{cwd:project,env:{...process.env,...env(),CLI_STARTER:starter,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_TEMPLATE_LOCK:source,QA_PREINSTALL_RECEIPT:receipt}});
+ assert.equal(result.status,0,result.stderr.toString());
+ const printed=JSON.parse(await readFile(receipt,'utf8'));
+ assert.equal(printed.command,'ci');assert.equal(printed.sha256,printed.afterSha256);
 });

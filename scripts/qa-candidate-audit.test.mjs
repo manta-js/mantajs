@@ -34,3 +34,16 @@ test('requires only the Core and Dashboard archives and rejects extra packages a
  ]){const p=payload();change(p);assert.throws(()=>validateAuditPayload(p,version));}
  for(const name of ['@mantajs/approvals','@mantajs/purchase-rules']){const p=payload(),g=p.graphs.find(x=>x.name==='manta-core-backend');g.workspaces['apps/backend/package.json'].dependencies[name]=version;g.packageLock.packages['node_modules/'+name]={version,resolved:'https://registry.npmjs.org/'+name+'/-/package.tgz',integrity:'sha512-'+Buffer.alloc(64).toString('base64')};assert.throws(()=>validateAuditPayload(p,version));}
 });
+test('beta 2 candidate and consumer block moderate advisories while beta 1 keeps the previous threshold',async()=>{
+ const {auditLevel,assertProductionAudit}=await import('./qa-cli-consumer.mjs');
+ const {candidateAuditArguments}=await import('./qa-candidate-audit.mjs');
+ const summary={moderate:1,high:0,critical:0},next='1.1.0-beta.2';
+ assert.equal(auditLevel(next),'moderate');
+ assert.equal(auditLevel(version),'high');
+ assert.ok(candidateAuditArguments(next).includes('--audit-level=moderate'));
+ assert.ok(candidateAuditArguments(version).includes('--audit-level=high'));
+ assert.doesNotThrow(()=>assertProductionAudit(summary,version));
+ assert.throws(()=>assertProductionAudit(summary,next));
+ for(const key of ['high','critical'])assert.throws(()=>assertProductionAudit({...summary,moderate:0,[key]:1},next));
+ assert.doesNotThrow(()=>assertProductionAudit({...summary,moderate:0},next));
+});

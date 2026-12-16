@@ -1,6 +1,8 @@
+import {createHash} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {chmod,mkdir,mkdtemp,readFile,realpath,rm,stat,writeFile} from 'node:fs/promises';
+import {chmod,lstat,mkdir,mkdtemp,readFile,realpath,rm,stat,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -39,8 +41,74 @@ export function productionAuditSummary(raw){
  }));
  return summary;
 }
+function lockedRelease(version){
+ return /^1\.1\.0-beta\./.test(validateVersion(version))&&Number(version.split('.').at(-1))>=2;
+}
+export function auditLevel(version){return lockedRelease(version)?'moderate':'high';}
+export function assertProductionAudit(summary,version){
+ requireValue(summary.high===0&&summary.critical===0&&(auditLevel(version)!=='moderate'||summary.moderate===0),'Production dependency advisory exceeds release policy');
+}
+const lockPath=project=>path.join(project,'package-lock.json');
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+const publicUrl=(name,version)=>REGISTRY+name+'/-/'+name.split('/')[1]+'-'+version+'.tgz';
+const fields=['dependencies','devDependencies','optionalDependencies','peerDependencies'];
+async function lockBytes(project){
+ const file=lockPath(project);
+ requireValue((await lstat(file)).isFile(),'Expected a regular public package lock');
+ return readFile(file);
+}
+async function publicLock(project,version,bytes){
+ const lock=JSON.parse(bytes),packages=lock.packages;
+ requireValue(lock.lockfileVersion===3&&lock.requires===true&&lock.manta?.compositionSchema===2,'Expected a v3 Core composition lock');
+ requireValue(isDeepStrictEqual(packages?.['']?.workspaces,['apps/backend','apps/storefront']),'Unexpected workspace layout');
+ for(const location of ['',...packages[''].workspaces]){
+  const manifest=JSON.parse(await readFile(path.join(project,location,'package.json'),'utf8')),entry=packages[location];
+  requireValue(entry&&entry.name===manifest.name&&entry.version===manifest.version,'Workspace identity mismatch');
+  for(const field of fields)requireValue(isDeepStrictEqual(entry[field]??{},manifest[field]??{}),'Workspace differs from public lock');
+  if(location)requireValue(isDeepStrictEqual(packages['node_modules/'+manifest.name],{link:true,resolved:location}),'Workspace link mismatch');
+  else requireValue(lock.name===manifest.name&&lock.version===manifest.version&&isDeepStrictEqual(entry.workspaces,manifest.workspaces),'Project identity mismatch');
+ }
+ const expected=selectedPackages('core');
+ for(const [location,entry]of Object.entries(packages)){
+  for(const field of fields)for(const [key,spec]of Object.entries(entry[field]??{})){
+   requireValue(!/^(?:file:|link:|npm:@mantajs\/)/.test(spec)&&(!key.startsWith('@mantajs/')||expected.includes(key)),'Unexpected local dependency or Manta alias');
+  }
+  if(location===''||packages[''].workspaces.includes(location))continue;
+  const name=location.match(/(?:^|\/)node_modules\/(@mantajs\/[^/]+)$/)?.[1];
+  requireValue(!entry.name?.startsWith('@mantajs/')||entry.name===name,'Unexpected Manta alias');
+  if(name)requireValue(expected.includes(name)&&location==='node_modules/'+name&&entry.version===version&&entry.resolved===publicUrl(name,version),'Unexpected Manta lock entry');
+  if(entry.link){
+   requireValue(!name&&packages[''].workspaces.includes(entry.resolved)&&location==='node_modules/'+packages[entry.resolved].name,'External workspace link');
+   continue;
+  }
+  // npm represents bundled children inside their parent tarball without a second SRI.
+  if(entry.inBundle===true&&!name&&entry.resolved===undefined&&entry.integrity===undefined){
+   const parent=location.slice(0,location.lastIndexOf('/node_modules/'));
+   requireValue(location.includes('/node_modules/')&&packages[parent]?.resolved?.startsWith(REGISTRY),'Unbound bundled package');
+   continue;
+  }
+  requireValue(entry.resolved?.startsWith(REGISTRY)&&new URL(entry.resolved).origin===new URL(REGISTRY).origin&&/^sha512-[A-Za-z0-9+/]{86}==$/.test(entry.integrity),'Expected a public registry tarball with SHA-512');
+ }
+ for(const name of expected)requireValue(packages['node_modules/'+name]&&packages['apps/backend'].dependencies[name]===version,'Missing public Manta package');
+ return lock;
+}
+async function assertTemplateConversion(file,lock,version){
+ // Compare against the installed CLI artifact, never a lock from this checkout.
+ const expected=JSON.parse(await readFile(file,'utf8'));
+ expected.name=expected.packages[''].name=lock.name;
+ for(const name of selectedPackages('core')){
+  const entry=expected.packages['node_modules/'+name];
+  const archive='vendor/mantajs-'+name.split('/')[1]+'-'+version+'.tgz';
+  requireValue(entry.resolved==='file:'+archive&&expected.packages['apps/backend'].dependencies[name]==='file:../../'+archive,'Unexpected vendor template');
+  entry.resolved=publicUrl(name,version);
+  expected.packages['apps/backend'].dependencies[name]=version;
+ }
+ requireValue(isDeepStrictEqual(expected,lock),'Generated graph differs from the published template');
+}
 export async function assertFreshProject(project,composition,version){
- for(const name of ['vendor','locks','package-lock.json','node_modules'])requireValue(!existsSync(path.join(project,name)),`Pre-install project must not contain ${name}`);
+ for(const name of ['vendor','locks','node_modules','npm-shrinkwrap.json'])requireValue(!existsSync(path.join(project,name)),`Pre-install project must not contain ${name}`);
+ if(lockedRelease(version))await publicLock(project,version,await lockBytes(project));
+ else requireValue(!existsSync(lockPath(project)),'Legacy install must not contain a lock');
  const backend=JSON.parse(await readFile(path.join(project,'apps/backend/package.json'),'utf8'));
  const names=Object.keys(backend.dependencies??{}).filter(name=>name.startsWith('@mantajs/')).sort();
  requireValue(JSON.stringify(names)===JSON.stringify(selectedPackages(composition)),'Unexpected Manta composition before registry install');
@@ -76,18 +144,34 @@ async function command(stage,executable,args,{cwd,env,timeout=1200000,signal,exp
 // --no-install, --packages-dir or a lock prepared by this repository.
 export async function npmProxy({args=process.argv.slice(2),env=process.env,cwd=process.cwd()}={}){
  requireValue(path.isAbsolute(env.QA_REAL_NPM_CLI??''),'Missing native npm entrypoint');
+ let observed,before;
  if(cwd===env.QA_PROJECT&&['install','ci'].includes(args[0])){
-  requireValue(args[0]==='install','Fresh registry consumption must use npm install');
+  const locked=lockedRelease(env.CLI_VERSION);
+  requireValue(args[0]===(locked?'ci':'install'),'Unexpected registry installation command');
   const packages=await assertFreshProject(cwd,env.CLI_COMPOSITION,env.CLI_VERSION);
-  await writeFile(env.QA_PREINSTALL_RECEIPT,JSON.stringify({packages,version:env.CLI_VERSION,lock:false,vendor:false}),{mode:0o600,flag:'wx'});
+  if(locked){
+   requireValue(isDeepStrictEqual(args,['ci','--no-audit','--no-fund']),'Unexpected npm ci arguments');
+   before=await lockBytes(cwd);
+   await assertTemplateConversion(env.QA_TEMPLATE_LOCK,JSON.parse(before),env.CLI_VERSION);
+  }
+  observed={packages,version:env.CLI_VERSION,lock:locked,vendor:false,command:args[0]};
   args=[...args,`--registry=${REGISTRY}`];
  }
  // Keep the native npm child in the creator's stage group so Ctrl+C/timeout
  // still reaches it. Its output stays inside the creator's private pipes.
- return new Promise((resolve,reject)=>{
+ const code=await new Promise((resolve,reject)=>{
   const child=spawn(process.execPath,[env.QA_REAL_NPM_CLI,...args],{cwd,env,stdio:'ignore',shell:false});
   child.once('error',reject);child.once('close',code=>resolve(code??1));
  });
+ if(code===0&&observed){
+  if(before){
+   const after=await lockBytes(cwd);
+   requireValue(before.equals(after),'npm ci modified the public lock');
+   Object.assign(observed,{sha256:digest(before),afterSha256:digest(after)});
+  }
+  await writeFile(env.QA_PREINSTALL_RECEIPT,JSON.stringify(observed),{mode:0o600,flag:'wx'});
+ }
+ return code;
 }
 async function findNpm(env){
  for(const directory of env.PATH.split(path.delimiter)){
@@ -98,7 +182,8 @@ async function findNpm(env){
 }
 export async function verifyInstalled(project,composition,version){
  requireValue(!existsSync(path.join(project,'vendor')),'Registry project unexpectedly contains vendor archives');
- const lock=JSON.parse(await readFile(path.join(project,'package-lock.json'),'utf8'));
+ const bytes=await lockBytes(project);
+ const lock=lockedRelease(version)?await publicLock(project,version,bytes):JSON.parse(bytes);
  const found=new Set();
  for(const [location,entry]of Object.entries(lock.packages??{})){
   const name=location.match(/(?:^|\/)node_modules\/(@mantajs\/[^/]+)$/)?.[1];
@@ -131,12 +216,12 @@ export async function setupState(project){
  requireValue(typeof demo.region_id==='string'&&typeof demo.publishable_key==='string'&&Array.isArray(demo.products)&&demo.products.length>0&&demo.products.every(id=>typeof id==='string'&&id.startsWith('prod_')),'Setup did not create its product manifest');
  return {region:demo.region_id,products:[...demo.products].sort(),accessKind:access.kind,accessUrl:access.url};
 }
-// The hosted matrix still labels two jobs "all". Beta 1 has one composition.
+// The hosted matrix still labels two jobs "all". Beta 1 and 2 have one composition.
 // Report the actual coverage explicitly and keep local validation strict.
 export function betaMatrixEnvironment(env){
  if(env.GITHUB_WORKFLOW_REF!=='manta-js/mantajs/.github/workflows/cli-consumer.yml@refs/heads/main'||
-    env.CLI_VERSION!=='1.1.0-beta.1'||env.CLI_COMPOSITION!=='all')return env;
- console.log('::notice::Beta 1 tests Core only. This legacy all slot exercises the second Node/starter pairing. No extensions are tested.');
+    !['1.1.0-beta.1','1.1.0-beta.2'].includes(env.CLI_VERSION)||env.CLI_COMPOSITION!=='all')return env;
+ console.log('::notice::'+env.CLI_VERSION+' tests Core only. This legacy all slot exercises the second Node/starter pairing. No extensions are tested.');
  return {...env,CLI_COMPOSITION:'core'};
 }
 export async function main(env=process.env){
@@ -159,23 +244,29 @@ export async function main(env=process.env){
   await run('install exact public creator',[npm,'install','--prefix',tool,'--save-exact','--no-audit','--no-fund',`--registry=${REGISTRY}`,`create-manta-app@${config.version}`]);
   const cli=path.join(tool,'node_modules/create-manta-app');
   requireValue(JSON.parse(await readFile(path.join(cli,'package.json'),'utf8')).version===config.version,'Registry creator version differs from the requested release');
-  await run('creator production dependency audit',[npm,'audit','--omit=dev','--audit-level=high','--json',`--registry=${REGISTRY}`],tool,{timeout:120000,inspectStdout(raw){
+  await run('creator production dependency audit',[npm,'audit','--omit=dev','--audit-level='+auditLevel(config.version),'--json',`--registry=${REGISTRY}`],tool,{timeout:120000,inspectStdout(raw){
    const summary=productionAuditSummary(raw);console.log(JSON.stringify({stage:'creator production dependency audit',...summary}));
-   requireValue(summary.high===0&&summary.critical===0,'High or critical creator production dependency advisory');
+   assertProductionAudit(summary,config.version);
   }});
   await run('exact public creator version',[path.join(cli,'bin/create-manta-app.mjs'),'--version'],root,{expectedStdout:config.version});
   // npm installation is isolated from this checkout; its bundled template is the
   // public artifact under test, never a backend/template from the repository.
   await writeFile(path.join(proxy,'npm'),`#!${process.execPath}\nimport {npmProxy} from ${JSON.stringify(import.meta.url)};try{process.exitCode=await npmProxy();}catch{console.error('Fresh registry pre-install check failed');process.exitCode=1;}\n`,{mode:0o700});
-  Object.assign(childEnv,{PATH:proxy+path.delimiter+env.PATH,DATABASE_URL:config.databaseUrl,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_PREINSTALL_RECEIPT:receipt});
+  Object.assign(childEnv,{PATH:proxy+path.delimiter+env.PATH,DATABASE_URL:config.databaseUrl,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_PREINSTALL_RECEIPT:receipt,QA_TEMPLATE_LOCK:path.join(cli,'templates',config.starter==='forge'?'application-forge':'application','locks',config.starter+'.json')});
   await run('default registry CLI install and initial setup',[path.join(cli,'bin/create-manta-app.mjs'),...creatorArguments(config)],root);
   requireValue(existsSync(receipt),'The creator did not perform the observed fresh npm install');
+  const observed=JSON.parse(await readFile(receipt,'utf8'));
+  const checkLock=async()=>{
+   if(!lockedRelease(config.version))return;
+   requireValue(observed.command==='ci'&&observed.sha256===observed.afterSha256&&observed.sha256===digest(await lockBytes(project)),'Public lock changed after installation');
+  };
+  await checkLock();
   const metadata=JSON.parse(await readFile(path.join(project,'manta.project.json'),'utf8'));
   requireValue(metadata.composition==='core'&&metadata.storefront===true&&metadata.starter==='starter-'+config.starter&&metadata.mode===config.mode&&metadata.release===config.version,'Unexpected generated Core project');
   const installed=await verifyInstalled(project,config.composition,config.version);
-  await run('production dependency audit',[npm,'audit','--omit=dev','--audit-level=high','--json',`--registry=${REGISTRY}`],project,{timeout:120000,inspectStdout(raw){
+  await run('production dependency audit',[npm,'audit','--omit=dev','--audit-level='+auditLevel(config.version),'--json',`--registry=${REGISTRY}`],project,{timeout:120000,inspectStdout(raw){
    const summary=productionAuditSummary(raw);console.log(JSON.stringify({stage:'production dependency audit',...summary}));
-   requireValue(summary.high===0&&summary.critical===0,'High or critical production dependency advisory');
+   assertProductionAudit(summary,config.version);
   }});
   const first=await setupState(project);
   // Native Medusa build emits .medusa/types consumed by strict typecheck.
@@ -183,6 +274,8 @@ export async function main(env=process.env){
   await run('backend types',[npm,'run','typecheck','--workspace','apps/backend'],project);
   await run('setup replay',[npm,'run','setup'],project);
   const replay=await setupState(project);
+  await checkLock();
+  console.log(JSON.stringify({stage:'registry installation',...observed}));
   requireValue(JSON.stringify(first)===JSON.stringify(replay),'Setup replay changed product identities or valid merchant access');
   console.log(`PASS registry consumer ${config.version}: ${config.starter}/${config.composition}/${config.mode}, ${installed} exact packages, ${first.products.length} seeded products; initial setup, Admin build, types and replay`);
  }finally{

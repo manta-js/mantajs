@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {boundedRequest} from '../release/prepare-suite.mjs';
-import {productionAuditSummary,validateVersion,selectedPackages} from './qa-cli-consumer.mjs';
+import {auditLevel,assertProductionAudit,productionAuditSummary,validateVersion,selectedPackages} from './qa-cli-consumer.mjs';
 const REPO='manta-js/mantajs',REGISTRY='https://registry.npmjs.org/';
 const OWNED=selectedPackages('core');
 const NAMES=['manta','forge'].flatMap(s=>['backend','frontend'].map(a=>`${s}-core-${a}`));
@@ -45,6 +45,9 @@ export function validateAuditPayload(payload,version){
  }
  return payload.graphs;
 }
+export function candidateAuditArguments(version){
+ return ['audit','--package-lock-only','--omit=dev','--audit-level='+auditLevel(version),'--ignore-scripts','--json',`--registry=${REGISTRY}`];
+}
 async function main(){
  const {CANDIDATE_RELEASE_ID:releaseId,CANDIDATE_ASSET_ID:assetId,CANDIDATE_SHA256:digest,CANDIDATE_VERSION:version,GH_TOKEN:token,RUNNER_TEMP:temp}=process.env;
  assert(/^\d{1,15}$/.test(releaseId??'')&&/^\d{1,15}$/.test(assetId??'')&&/^[a-f0-9]{64}$/.test(digest??''));validateVersion(version);assert(token&&temp);
@@ -61,8 +64,8 @@ async function main(){
   for(const [name,value]of Object.entries(graph.workspaces)){await mkdir(path.dirname(path.join(cwd,name)),{recursive:true});await writeFile(path.join(cwd,name),json(value));}
   const home=path.join(cwd,'home');await mkdir(home);const config=path.join(cwd,'user.npmrc'),globalConfig=path.join(cwd,'global.npmrc');await writeFile(config,'');await writeFile(globalConfig,'');
   const env={PATH:process.env.PATH,HOME:home,CI:'true',LANG:'C.UTF-8',NPM_CONFIG_USERCONFIG:config,NPM_CONFIG_GLOBALCONFIG:globalConfig,NPM_CONFIG_CACHE:path.join(cwd,'cache'),NPM_CONFIG_LOGS_MAX:'0',NPM_CONFIG_IGNORE_SCRIPTS:'true',NPM_CONFIG_UPDATE_NOTIFIER:'false'};
-  let raw,error;try{raw=execFileSync(process.execPath,[npm,'audit','--package-lock-only','--omit=dev','--audit-level=high','--ignore-scripts','--json',`--registry=${REGISTRY}`],{cwd,env,timeout:120000,maxBuffer:16*1024**2,stdio:['ignore','pipe','pipe']});}catch(e){raw=e.stdout;error=e;}
-  assert(raw,'Native audit response missing');const summary=productionAuditSummary(raw.toString());const result={graph:graph.name,inputSha256:digest,lockSha256:sha(Buffer.from(json(graph.packageLock))),...summary};console.log(JSON.stringify(result));assert.equal(summary.high,0);assert.equal(summary.critical,0);assert(!error,'Native audit did not succeed');results.push(result);
+  let raw,error;try{raw=execFileSync(process.execPath,[npm,...candidateAuditArguments(version)],{cwd,env,timeout:120000,maxBuffer:16*1024**2,stdio:['ignore','pipe','pipe']});}catch(e){raw=e.stdout;error=e;}
+  assert(raw,'Native audit response missing');const summary=productionAuditSummary(raw.toString());const result={graph:graph.name,inputSha256:digest,lockSha256:sha(Buffer.from(json(graph.packageLock))),...summary};console.log(JSON.stringify(result));assertProductionAudit(summary,version);assert(!error,'Native audit did not succeed');results.push(result);
  }
  console.log(JSON.stringify({status:'passed',version,scope:'Native production advisory audit of four exact Core candidate lock graphs; actual installed graph equality is qualified separately by the cold consumer.',inputSha256:digest,graphs:results.length}));
 }
