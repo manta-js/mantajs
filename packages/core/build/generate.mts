@@ -169,6 +169,25 @@ const result = await build({
         contents: adaptNativeCartItem(source, adaptCoreOrders(source, await readFile(source, "utf8"), core)),
         loader: "tsx", resolveDir: path.dirname(source),
       }))
+      builder.onLoad({ filter: /\/data-table\/data-table\.tsx$/ }, async ({path: source}) => {
+        let contents = await readFile(source, "utf8")
+        const start = "      <MemoizedDataTableQuery\n"
+        const end = "        prefix={prefix}\n      />"
+        if (contents.split(start).length !== 2 || contents.split(end).length !== 2) throw new Error("Native table query boundary changed")
+        contents = contents.replace(start, "      {(search || !!orderBy?.length || !!filters?.length || afterFilter) && <MemoizedDataTableQuery\n")
+          .replace(end, "        prefix={prefix}\n      />}" )
+        return { contents, loader: "tsx", resolveDir: path.dirname(source) }
+      })
+      builder.onLoad({ filter: /\/campaign-detail\/campaign-detail\.tsx$/ }, async ({path: source}) => {
+        let contents = await readFile(source, "utf8")
+        const hint = '              {space === "b2b" && <Text size="small" className="text-ui-fg-subtle">Company eligibility is configured on each promotion in this campaign. The campaign controls the shared budget and dates.</Text>}\n'
+        if (contents.split(hint).length !== 2) throw new Error("Native campaign audience note boundary changed")
+        contents = contents.replace(hint, "")
+          .replace('import { Text } from "@medusajs/ui"\n', "")
+          .replace('import { useCommerceSpace } from "../../../providers/commerce-space-provider"\n', "")
+          .replace('  const { space } = useCommerceSpace()\n', "")
+        return { contents, loader: "tsx", resolveDir: path.dirname(source) }
+      })
       builder.onLoad({ filter: /\/lib\/client\/client\.ts$/ }, () => ({
         contents: `
           import Medusa from "@medusajs/js-sdk";

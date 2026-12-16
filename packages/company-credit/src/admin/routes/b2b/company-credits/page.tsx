@@ -6,7 +6,7 @@ import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { NativeTableFilterMenu } from "@mantajs/core/admin-filter-menu";
 import { Container, Heading, Text, Button, Input, Label, Alert, Drawer, DataTable, createDataTableColumnHelper, useDataTable, type DataTableFilteringState } from "@medusajs/ui";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { creditApi, errorMessage, money } from "../../../lib/client";
 import { useCompanyLabels } from "../../../lib/company-labels";
 
@@ -51,11 +51,10 @@ const Accounts = () => {
     } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   }
   const columns = [
-    helper.accessor("company_id", { header: creditLabel("Company"), cell: ({ row }) => <Link className="font-medium text-ui-fg-interactive" title={row.original.company_id} to={`/b2b/companies/${row.original.company_id}`}>{companyLabels[row.original.company_id] || creditLabel("Loading company…")}</Link> }),
+    helper.accessor("company_id", { header: creditLabel("Company"), cell: ({ row }) => <span className="truncate" title={companyLabels[row.original.company_id]}>{companyLabels[row.original.company_id] || creditLabel("Loading company…")}</span> }),
     helper.accessor("currency_code", { header: creditLabel("Currency"), cell: ({ getValue }) => getValue().toUpperCase() }),
     helper.accessor("balance", { header: creditLabel("Available"), align: "right", cell: ({ row }) => money(row.original.balance, row.original.currency_code) }),
-    helper.display({ id: "reserved", header: creditLabel("Reserved"), cell: ({ row }) => row.original.reserved === undefined ? "—" : money(row.original.reserved, row.original.currency_code) }),
-    helper.display({ id: "account", header: "", cell: ({ row }) => <Link className="text-ui-fg-interactive" to={`/b2b/company-credits/${row.original.id}`}>{creditLabel("View account")}</Link> }),
+    helper.display({ id: "reserved", header: creditLabel("Reserved"), align: "right", cell: ({ row }) => row.original.reserved === undefined ? "—" : money(row.original.reserved, row.original.currency_code) }),
   ];
   const filtering: DataTableFilteringState = creditFilterState(params);
   // UI4 resolves a custom filter's chip label through the same options metadata
@@ -74,7 +73,7 @@ const Accounts = () => {
       { id: "currency_code", type: "string", label: creditLabel("Currency") },
     ],
   });
-  return <Container className="min-w-0 p-0">
+  return <Container className="min-w-0 divide-y p-0">
     <div className="flex items-center justify-between gap-4 px-6 py-4"><div><Heading>{creditLabel("Company credit")}</Heading><Text size="small" className="text-ui-fg-subtle">{creditLabel("Company balances and movements by currency.")}</Text></div><Button size="small" variant="secondary" onClick={() => { setCompany(companyFilter); setCompanyReady(false); setCurrency(""); setBalance("0"); setError(""); setShowForm(true); }}>{creditLabel("Create account")}</Button></div>
     {error && !showForm && <div className="px-6 pb-4"><Alert variant="error">{error}</Alert><Button size="small" variant="secondary" onClick={() => setRevision(v => v + 1)}>{creditLabel("Retry")}</Button></div>}
     <DataTable instance={table}><DataTable.Toolbar translations={{ clearAll: creditLabel("Clear all") }} className="flex items-center justify-between px-6 py-3"><NativeTableFilterMenu instance={table} label={creditLabel("Add filter")} /></DataTable.Toolbar><DataTable.Table emptyState={{ empty: { heading: creditLabel("No credit accounts"), description: creditLabel("Create a company credit account to get started.") }, filtered: { heading: creditLabel("No matching credit accounts"), description: creditLabel("Change your filters.") } }} /><DataTable.Pagination translations={creditPagination()} /></DataTable>
@@ -89,3 +88,5 @@ const Accounts = () => {
 };
 export const config = defineRouteConfig({ label: "Company credit", translationNs: "manta-company-credit", icon: CurrencyDollar });
 export default Accounts;
+
+export const handle = { breadcrumb: () => creditLabel("Company credit"), seo: { title: "Company credit" } };

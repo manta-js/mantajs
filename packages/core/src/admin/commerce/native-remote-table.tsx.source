@@ -18,7 +18,7 @@ export const NativeRemoteTable = ({ rows, count, loading, columns, filters, orde
   };
   return <div onClick={click} className={onRowClick ? "[&_tbody_tr]:cursor-pointer" : undefined}>
     <_DataTable table={table} columns={nativeColumns} count={count} pageSize={20} pagination prefix={prefix} search={search}
-      filters={filters} afterFilter={afterFilter} orderBy={orderBy} queryObject={queryObject} isLoading={loading}
+      filters={filters?.length ? filters : undefined} afterFilter={afterFilter} orderBy={orderBy} queryObject={queryObject} isLoading={loading}
       navigateTo={navigateTo ? row => navigateTo(row.original) : undefined}
       noRecords={emptyState} />
   </div>;

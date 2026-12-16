@@ -121,6 +121,7 @@ test("private draft proposal action and ellipsis share the native trailing actio
     jsx, jsxs: jsx, Container: "Container", Heading: "Heading", ActionMenu: "ActionMenu", Copy: "Copy", Badge: "Badge", Link: "Link", Skeleton: "Skeleton", Text: "Text", Channels: "Channels", Trash: "Trash", NativeDraftHeaderActions: "NativeDraftHeaderActions",
     EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS: ["order:update"],
     useNavigate: () => () => {}, usePermissions: () => ({ hasPermission: () => true, hasAllPermissions: () => true }),
+    usePrompt: () => async () => true,
     useDeleteDraftOrder: () => ({ mutateAsync: () => {}, isPending: false }), useRegion: () => ({ region: null }), getFullDate: () => "Dec 15, 2026",
   });
   const trailing = tree.props.children.at(-1);

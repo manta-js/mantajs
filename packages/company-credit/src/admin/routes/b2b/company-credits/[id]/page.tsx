@@ -25,12 +25,18 @@ export const loader = async ({ params }: LoaderFunctionArgs) => {
   const detail = await creditApi<AccountDetailResponse>(`/admin/company-credits/${encodeURIComponent(params.id!)}`);
   const account = detail.company_credit_account ?? detail.account;
   if (!account || account.id !== params.id) throw new Error("Credit account response does not match the current account");
-  return { account };
+  let companyName: string | undefined;
+  try {
+    const company = await creditApi<{ company?: { name?: string } }>(`/admin/b2b/companies/${encodeURIComponent(account.company_id)}`);
+    companyName = company.company?.name?.trim() || undefined;
+  } catch { /* Company visibility follows the caller's existing permissions. */ }
+  return { account, companyName };
 };
 export const handle = {
-  breadcrumb: (match: UIMatch<{ account: Account }>) => {
+  breadcrumb: (match: UIMatch<{ account: Account; companyName?: string }>) => {
     const currency = match.loaderData?.account?.currency_code;
-    return currency ? `${label("Credit account")} · ${currency.toUpperCase()}` : label("Credit account");
+    const company = match.loaderData?.companyName || label("Credit account");
+    return currency ? `${company} · ${currency.toUpperCase()}` : company;
   },
 };
 const helper = createDataTableColumnHelper<Movement>();
@@ -111,7 +117,7 @@ const AccountDetail = () => {
         <LayoutComposer.Entry id="CompanyCreditGeneralSection">
           <Container className="min-w-0 p-0">
             <div className="flex items-center justify-between px-6 py-4">
-              <Heading>{label("Credit account")}</Heading>
+              <Heading>{account ? `${companyLabels[account.company_id] || label("Credit account")} · ${account.currency_code.toUpperCase()}` : label("Credit account")}</Heading>
               <ActionMenu groups={[{ actions: [{ label: label("Record movement"), icon: <CurrencyDollar />, disabled: !account || account.id !== id || loading || busy, onClick: openForm }] }]} />
             </div>
             {error && !editing && <div className="px-6 pb-4"><Alert role="alert" variant="error">{error}</Alert><Button variant="secondary" onClick={() => setRevision(v => v + 1)}>{label("Reload account")}</Button></div>}
@@ -130,7 +136,7 @@ const AccountDetail = () => {
       </>,
       side: <LayoutComposer.Entry id="CompanyCreditCompanySection">
         <Container className="min-w-0 p-0"><div className="px-6 py-4"><Heading level="h2">{label("Company")}</Heading></div>
-          {account && account.id === id && <SectionRow title={label("Company")} value={<Link to={`/b2b/companies/${account.company_id}`} className="text-ui-fg-interactive" title={account.company_id}>{companyLabels[account.company_id] || label("Loading company…")}</Link>} />}
+          {account && account.id === id && <SectionRow title={label("Company")} value={<Link to={`/b2b/companies/${account.company_id}`} className="text-ui-fg-base hover:underline" title={companyLabels[account.company_id]}>{companyLabels[account.company_id] || label("Loading company…")}</Link>} />}
         </Container>
       </LayoutComposer.Entry>,
     }} />
