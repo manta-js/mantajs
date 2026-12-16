@@ -14,8 +14,6 @@
   },
   "include": [
     "eslint.config.mts",
-    "packages/core/build/copy-migration-assets.mts",
-    "packages/quotation/build/*.mts",
-    "packages/sales-proposals/build/*.mts"
+    "packages/core/build/copy-migration-assets.mts"
   ]
 }

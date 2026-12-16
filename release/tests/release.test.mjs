@@ -168,12 +168,11 @@ test('shipped plans remain disabled and example claims stay unqualified for the 
  const {prepare}=await import('../prepare-suite.mjs');if(!plan.enabled)assert.equal((await prepare(new URL('../plan.json',import.meta.url),'unused-local-output')).disabled,true); // Activated plans are fully validated by the following real prepare job, never fetched by synthetic contracts.
 });
 
-test('deferred V2 addons remain pinned to their historical Core and cannot join the new distribution',async()=>{
+test('deferred V2 addons stay outside main and their historical peers cannot join the new distribution',async()=>{
  const core=JSON.parse(await readFile(new URL('../../packages/core/package.json',import.meta.url)));
  for(const workspace of ['lists','approvals','sales-representative','quotation','sales-proposals','company-credit','purchase-rules']){
-  const addon=JSON.parse(await readFile(new URL(`../../packages/${workspace}/package.json`,import.meta.url)));
-  assert.equal(addon.version,'1.1.0-alpha.2');
-  assert.equal(addon.peerDependencies['@mantajs/core'],addon.version);
+  await assert.rejects(readFile(new URL(`../../packages/${workspace}/package.json`,import.meta.url)),{code:'ENOENT'});
+  const addon={name:`@mantajs/${workspace}`,version:'1.1.0-alpha.2',peerDependencies:{'@mantajs/core':'1.1.0-alpha.2'}};
   const historic={...core,version:addon.version};
   assert(verifySuiteRelationships([historic,addon],[]).edges>=1);
   assert.throws(()=>verifySuiteRelationships([addon,historic],[]));

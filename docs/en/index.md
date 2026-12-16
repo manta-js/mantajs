@@ -1,28 +1,18 @@
----
-title: "Manta, B2B commerce on Medusa"
-lang: en
-status: candidate-preview
----
+# Buying for a company with Manta
 
-# Manta, B2B commerce on Medusa
+[Français](../fr/index.md) · [Install and place a test order](quickstart.md)
 
-Manta is a B2B commerce suite built on Medusa: a commerce backend, a merchant Admin and a customer storefront. Open a company purchasing portal or combine personal and company shopping in one application.
+Alice is an Admin at Northstar Sports. She invites Karim. When he accepts, he joins as a Member. Both can place orders. Alice can also invite colleagues, manage their roles and edit the company’s name and billing details.
 
-<a id="fits"></a>
-## A complete application
+Karim adds two pairs of Skyline Runner shoes at €60 each to the shared cart. Alice checks the €120 subtotal before tax and shipping and places the order. The merchant can see which company bought the shoes and who placed the order.
 
-Medusa is the Commerce Engine: catalogue, prices, inventory, payments and native orders. Manta adds company accounts and shared purchasing. The merchant manages customers and companies in the Admin; customers browse, build a cart and order in the storefront. Start with the [guided trial](quickstart.md).
+Alice is also a Member at Summit Outdoor. Switching companies changes the prices, cart and order history she sees. Karim has no access to Summit Outdoor.
 
-<a id="quickstart"></a>
-## Try the purchasing journey
+## Explore the beta
 
-This documentation previews the next Manta application. The CLI, Core 1.1.0 and Dashboard 1.0.5 are candidates, not npm releases. Ask the maintainer for a prepared candidate installation and its access details, then follow the quickstart. Current [source documentation](https://github.com/manta-js/mantajs/tree/main/docs) and published package references remain available.
+- [Follow the tutorial](https://mantajs.com/learn/) or [compare the two storefronts](https://mantajs.com/docs/starters/).
+- [Review applications](https://mantajs.com/docs/companies-access/) and [invite colleagues](https://mantajs.com/docs/invitations/).
+- [Set company prices](https://mantajs.com/docs/catalogue-pricing/), [share a cart](https://mantajs.com/docs/purchasing/) and [track orders](https://mantajs.com/docs/orders/).
+- Integrate with Medusa using the [Store API](https://mantajs.com/docs/reference/store-api/) and [Admin API](https://mantajs.com/docs/reference/admin-api/).
 
-1. Sign in and request a company account.
-2. Have the merchant review admission, then invite a colleague.
-3. Choose the company, browse its catalogue and place a test order.
-
-<a id="modules"></a>
-## Develop and extend Manta
-
-For a private wholesale portal, use B2B mode. For a retailer serving individuals and professionals, use mixed mode. A professional supplier can extend purchasing with Quotation and Sales Proposals; Documents generates files independently. Follow [the functional concepts](manta/concepts.md), then the [development guide](manta/development.md) when composing your application.
+[Developer tools](../agents/index.md) · [Release notes](../../CHANGELOG.md)

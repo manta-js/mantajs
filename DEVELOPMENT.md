@@ -1,16 +1,7 @@
-# Development integration
+# Development
 
-Use `dev` as the common integration branch for the pending Manta release. It combines Core and Dashboard Admin coherence, recipient-consented Company invitations, Quotation, Sales Proposals, Purchase Rules, Company Credit, and the application creator. `main` remains the published source baseline until the integrated candidate is approved for promotion.
+The three workspaces on `main` ship together in 1.1.0-beta.1. Use [the beta quickstart](README.md) to create a project.
 
-The following packages keep independent repositories. Their `dev` refs identify the matching development snapshots; they are not npm publication or production-deployment claims.
+[Development on dev](https://github.com/manta-js/mantajs/tree/dev/packages) includes experimental packages with their own version constraints. Keep these out of a beta install. The [historical alpha tree](https://github.com/manta-js/mantajs/tree/c7738fa072d18ed36e95f5aa06590174c586d0ef/packages) remains available for reproducing earlier builds.
 
-| Repository | Development snapshot |
-| --- | --- |
-| [Bank Transfer](https://github.com/manta-js/medusa-plugin-bank-transfer) | `224c61fab4cc72febbbd012fb7dd9b2c9d259301` |
-| [Manta starter](https://github.com/manta-js/starter-manta) | `788e183d60b973ee0854388181f0b981f27fd4af` |
-| [Forge starter](https://github.com/manta-js/starter-forge) | `b75822f47c70cb2291afeb56720db5c362f4717b` |
-| [Documents](https://github.com/manta-js/medusa-plugin-documents) | `c2c0e2f913af` (includes the fulfillment packing-slip example) |
-
-Private documentation development is tracked separately in the release workspace. Some sibling `dev` refs can exist locally before their repository's source-publication checks complete; verify remote availability before using these snapshots in automation.
-
-Keep further contributions on this integration line or merge them into it. Preserve an in-use worktree until its changes are incorporated. A conflict-free Git merge does not replace the package, application, migration, and publication checks required for the release.
+The [release plan](release/plan.json) records the source tree and archive digest for each workspace. The creator records its original build revision `e8482f11`. The corresponding [public source](https://github.com/manta-js/mantajs/tree/1981b364d4032439cff371161b18f4ff1f3d7529/packages) has the same three workspace trees.

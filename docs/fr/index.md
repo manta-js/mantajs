@@ -1,28 +1,18 @@
----
-title: "Manta, le commerce B2B sur Medusa"
-lang: fr
-status: candidate-preview
----
+# Acheter pour une entreprise avec Manta
 
-# Manta, le commerce B2B sur Medusa
+[English](../en/index.md) · [Installer et passer une commande de test](quickstart.md)
 
-Manta est une suite de commerce B2B construite sur Medusa : un backend de commerce, un Admin marchand et une boutique client. Ouvrez un portail d’achat entreprise ou réunissez achats personnels et entreprise dans une application.
+Alice est Admin de Northstar Sports. Elle invite Karim. Quand il accepte, il rejoint l’équipe comme Membre. Tous deux peuvent commander. Alice peut aussi inviter des collègues, gérer leurs rôles et modifier le nom et les coordonnées de facturation de l’entreprise.
 
-<a id="fits"></a>
-## Une application complète
+Karim ajoute au panier partagé deux paires de Skyline Runner à 60 € chacune. Alice vérifie le sous-total de 120 € hors taxes et livraison et passe la commande. Le marchand retrouve l’entreprise cliente et la personne qui a commandé.
 
-Medusa est le Commerce Engine : catalogue, prix, stock, paiements et commandes natives. Manta ajoute les comptes entreprise et les achats partagés. Le marchand gère clients et entreprises dans l’Admin ; les clients consultent le catalogue, composent leur panier et commandent dans la boutique. Commencez par [l’essai guidé](quickstart.md).
+Alice est également Membre de Summit Outdoor. Quand elle change d’entreprise, elle retrouve les tarifs, le panier et les commandes de celle-ci. Karim n’a aucun accès à Summit Outdoor.
 
-<a id="quickstart"></a>
-## Essayer le parcours d’achat
+## Explorer la bêta
 
-Cette documentation présente la prochaine application Manta. Le CLI, Core 1.1.0 et Dashboard 1.0.5 sont des candidats non publiés sur npm. Demandez au mainteneur une installation candidate préparée et ses accès, puis suivez le démarrage rapide. La [documentation source actuelle](https://github.com/manta-js/mantajs/tree/main/docs) et les références des packages publiés restent disponibles.
+- [Suivre le tutoriel](https://mantajs.com/fr/learn/) ou [comparer les deux boutiques](https://mantajs.com/fr/docs/starters/).
+- [Examiner les demandes](https://mantajs.com/fr/docs/companies-access/) et [inviter des collègues](https://mantajs.com/fr/docs/invitations/).
+- [Définir les tarifs entreprise](https://mantajs.com/fr/docs/catalogue-pricing/), [partager un panier](https://mantajs.com/fr/docs/purchasing/) et [suivre les commandes](https://mantajs.com/fr/docs/orders/).
+- Intégrer Manta à Medusa avec les API [Store](https://mantajs.com/fr/docs/reference/store-api/) et [Admin](https://mantajs.com/fr/docs/reference/admin-api/).
 
-1. Connectez-vous et demandez un compte entreprise.
-2. Faites examiner l’admission par le marchand, puis invitez un collègue.
-3. Choisissez l’entreprise, consultez son catalogue et passez une commande de test.
-
-<a id="modules"></a>
-## Développer et étendre Manta
-
-Pour un portail grossiste privé, utilisez le mode B2B. Pour une enseigne servant particuliers et professionnels, utilisez le mode mixte. Un fournisseur professionnel peut prolonger l’achat avec Quotation et Sales Proposals ; Documents génère des fichiers de façon indépendante. Suivez [les concepts fonctionnels](manta/concepts.md), puis le [guide de développement](manta/development.md) pour composer votre application.
+[Outils de développement](../agents/index.md) · [Notes de version](../../CHANGELOG.md)

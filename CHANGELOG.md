@@ -1,17 +1,23 @@
-# Changelog
+# Manta · Changelog
 
-## Unreleased — Company Bank payment preparation
+## 1.1.0-beta.1
 
-Company checkout now prepares trusted provider data inside its authorized workflow, before native payment effects. The optional Manta Bank adapter signs the persisted receiving-instructions snapshot for the verified cart and collection, including shared Company carts. Server data overrides conflicting client data. Personal Bank checkout and existing order settlement keep their native paths. This source change does not publish an npm release.
+`create-manta-app`, `@mantajs/core` and `@mantajs/dashboard` share version `1.1.0-beta.1` for Medusa 2.23.1.
 
-## TypeScript source-only checkout
+- Create a company-only or mixed store with Manta or Forge, or install the backend and Dashboard without a storefront.
+- Review company applications, invite buyers and manage Admin and Member access per company.
+- Assign company prices, share a cart, place a test order and check its attribution in the merchant Dashboard.
 
-Hand-written Dashboard tooling, configuration, tests and remaining source tooling use strict TypeScript. Generated Admin snapshots, runtime CLI/configuration JavaScript and compiler declarations are reconstructed during the build and are not tracked in Git. Documentation is available as Markdown. Documents is maintained separately as medusa-plugin-documents. Existing published npm versions are unchanged; no npm publication or website deployment accompanies this commit.
+[Quickstart](docs/en/quickstart.md) · [Release notes](https://mantajs.com/docs/changelog/)
 
-## Source distribution cleanup
+### Français
 
-Public source is limited to Core, Dashboard, Quotation, Sales Proposals and Documents. Applications, examples, internal generators and qualification tooling are maintained privately. Product runtime versions are unchanged; no npm release accompanies this cleanup. Public builds compile checked-in sources without internal generation steps.
+Le créateur d’application, Core et Dashboard partagent la version `1.1.0-beta.1` pour Medusa 2.23.1.
 
-## Published versions
+- Créez une boutique B2B ou mixte avec Manta ou Forge, ou installez le backend et le Dashboard sans boutique.
+- Examinez les demandes des entreprises, invitez les acheteurs et gérez les rôles Admin et Membre dans chaque entreprise.
+- Attribuez des tarifs entreprise, partagez un panier, passez une commande de test et vérifiez son attribution dans le Dashboard du marchand.
 
-Core1.0.5 and Dashboard1.0.4 reconcile the commercial negotiation engine and audited fixes. Quotation1.0.0 and SalesProposals1.0.0 remain compatible. Documents is not published.
+[Démarrage](docs/fr/quickstart.md) · [Notes de version](https://mantajs.com/fr/docs/changelog/)
+
+[Previous changelog · Historique antérieur](https://github.com/manta-js/mantajs/blob/c7738fa072d18ed36e95f5aa06590174c586d0ef/CHANGELOG.md)

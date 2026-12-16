@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {configuration,creatorArguments,validateVersion,selectedPackages,assertFreshProject,verifyInstalled,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
+import {betaMatrixEnvironment,configuration,creatorArguments,validateVersion,selectedPackages,assertFreshProject,verifyInstalled,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
 const script=fileURLToPath(new URL('./qa-cli-consumer.mjs',import.meta.url));
 const version='1.1.0-beta.2';
 const env=()=>({CLI_VERSION:version,CLI_STARTER:'forge',CLI_COMPOSITION:'core',CLI_MODE:'mixed',PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'postgres',PGDATABASE:'manta_consumer',PGPASSWORD:'private:qa@credential',RUNNER_TEMP:tmpdir()});
@@ -109,4 +109,13 @@ test('installed launch graph accepts two and rejects omitted optional packages',
   const location='node_modules/'+name;packages[location]={version,resolved:REGISTRY+name+'/-/package.tgz',integrity:'sha512-Zml4dHVyZQ=='};
   await write();await assert.rejects(verifyInstalled(root,'core',version));delete packages[location];
  }
+});
+
+test('only the hosted legacy beta 1 slots exercise the Core matrix',()=>{
+ const legacy={...env(),CLI_VERSION:'1.1.0-beta.1',CLI_COMPOSITION:'all'};
+ assert.throws(()=>configuration(betaMatrixEnvironment(legacy)));
+ const hosted={...legacy,GITHUB_WORKFLOW_REF:'manta-js/mantajs/.github/workflows/cli-consumer.yml@refs/heads/main'};
+ assert.equal(configuration(betaMatrixEnvironment(hosted)).composition,'core');
+ assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.2'})));
+ assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_COMPOSITION:'invalid'})));
 });

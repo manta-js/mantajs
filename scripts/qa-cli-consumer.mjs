@@ -131,6 +131,14 @@ export async function setupState(project){
  requireValue(typeof demo.region_id==='string'&&typeof demo.publishable_key==='string'&&Array.isArray(demo.products)&&demo.products.length>0&&demo.products.every(id=>typeof id==='string'&&id.startsWith('prod_')),'Setup did not create its product manifest');
  return {region:demo.region_id,products:[...demo.products].sort(),accessKind:access.kind,accessUrl:access.url};
 }
+// The hosted matrix still labels two jobs "all". Beta 1 has one composition.
+// Report the actual coverage explicitly and keep local validation strict.
+export function betaMatrixEnvironment(env){
+ if(env.GITHUB_WORKFLOW_REF!=='manta-js/mantajs/.github/workflows/cli-consumer.yml@refs/heads/main'||
+    env.CLI_VERSION!=='1.1.0-beta.1'||env.CLI_COMPOSITION!=='all')return env;
+ console.log('::notice::Beta 1 tests Core only. This legacy all slot exercises the second Node/starter pairing. No extensions are tested.');
+ return {...env,CLI_COMPOSITION:'core'};
+}
 export async function main(env=process.env){
  const config=configuration(env); // Validate untrusted dispatch input before any command.
  const root=await mkdtemp(path.join(env.RUNNER_TEMP,'manta-registry-consumer-'));
@@ -184,6 +192,6 @@ export async function main(env=process.env){
  }
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- try{if(process.argv[2]==='--validate-version'){validateVersion(process.env.CLI_VERSION);console.log('Exact prerelease version accepted');}else if(process.argv[2]==='--npm-proxy')process.exitCode=await npmProxy({args:process.argv.slice(3)});else await main();}
+ try{if(process.argv[2]==='--validate-version'){validateVersion(process.env.CLI_VERSION);console.log('Exact prerelease version accepted');}else if(process.argv[2]==='--npm-proxy')process.exitCode=await npmProxy({args:process.argv.slice(3)});else await main(betaMatrixEnvironment(process.env));}
  catch{console.error('CLI registry consumer failed; inspect the last stage above. Raw output and QA credentials are not printed.');process.exitCode=1;}
 }

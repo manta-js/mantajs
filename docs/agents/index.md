@@ -1,23 +1,15 @@
----
-title: "Manta documentation"
-lang: "en"
-publicURL: "https://mantajs.com/llms.txt"
-sourceRevision: "633cdd3444384a2425907e6d635c57c5abead8ed"
----
+# Manta + Medusa · MCP
 
-# Manta documentation
+From the generated project, connect your coding assistant to both documentation servers. Use Manta for company permissions and purchasing, and Medusa for native commerce APIs. These connections provide documentation only.
 
-> Manta adds company purchasing to Medusa. Use these guides, API references and examples while developing your integration.
+Dans le projet généré, connectez votre assistant aux deux serveurs documentaires. Consultez Manta pour les droits et achats entreprise et Medusa pour les API natives du commerce. Ces connexions donnent uniquement accès à la documentation.
 
-## Connect your development assistant
-- [Manta MCP](https://mantajs.com/mcp) (HTTP)
+```sh
+npm run docs:connect -- --client codex
+```
 
-## Additional reading tools
-- [Navigation skill](https://mantajs.com/SKILL.md)
-- [Passage retrieval](https://mantajs.com/agents/search?q=company)
-- [English documentation](https://mantajs.com/docs/llms.txt)
-- [Documentation française](https://mantajs.com/fr/docs/llms.txt)
-- [Versioned npm package contracts](https://mantajs.com/releases/llms.txt)
-- [Official Medusa documentation](https://docs.medusajs.com/SKILL.md)
+For Claude Code or Cursor, replace `codex` with `claude` or `cursor`. Reopen the project, review trust settings and ask for one source from each server.
 
-Use .md, /index.html.md or Accept: text/markdown for every current documentation page. Full English content: /llms-full.txt ; French: /fr/docs/llms-full.txt. Search supports GET q or POST query, limit1–15 and optional locale en/fr. Retrieval returns source passages, with their source links.
+Pour Claude Code ou Cursor, remplacez `codex` par `claude` ou `cursor`. Rouvrez le projet, vérifiez les autorisations et demandez une source à chaque serveur.
+
+[Setup guide](https://mantajs.com/docs/start/#agents) · [Guide de connexion](https://mantajs.com/fr/docs/start/#agents) · [Documentation](../README.md)
