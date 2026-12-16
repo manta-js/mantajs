@@ -1,1 +1,63 @@
-{"schemaVersion":1,"enabled":false}
+{
+  "composition": "core",
+  "documentation": {
+    "baseCommit": "2b0ff36ad70388ed42a8557c18516abddf1e59c4",
+    "branch": "docs/core-beta-2-r18-20261216",
+    "coverageSha256": "632fc4f964a6b86e47cf5f85eb08ee7279291e7d0234113591b6e096e76e55cc",
+    "diffSha256": "a8f8b40215975e7e112198cc7d97556e071726c34c13b81f029102db32f47ebe",
+    "owner": "MEDUSA-BETA-CORE",
+    "preparedAt": "2026-12-16T19:51:14+00:00"
+  },
+  "enabled": true,
+  "external": [],
+  "packages": [
+    {
+      "assetId": 892168361,
+      "bytes": 2925766,
+      "filename": "mantajs-core-1.1.0-beta.2.tgz",
+      "integrity": "sha512-ZjQzgrMFdIpKGYq5iJLWQc/FdNKaXGR4zn7PjBcs2hViVwt3QYacGS2fUeB+m2ldH2ema0avCC2wa0roVeG5Iw==",
+      "name": "@mantajs/core",
+      "sha256": "cf2d4779918a18de428122850ef6302b4db2eefe3f35035429002b04bb296c36",
+      "sourceCommit": "bcb4e5e543b88020b0e830e2198848599bbf5c12",
+      "sourceTree": "6c93192756f26417d3fd65e275124eebbcde848d",
+      "tag": "beta",
+      "version": "1.1.0-beta.2",
+      "workspace": "packages/core"
+    },
+    {
+      "assetId": 892168360,
+      "bytes": 8128265,
+      "filename": "mantajs-dashboard-1.1.0-beta.2.tgz",
+      "integrity": "sha512-f3Sooj85VekNbz+gf164DINp20noHkiizHQspUwhmGiUAnZgwORWdq4d/cTx+zEqtgZ0yud6LBTQ7xhOxgCcPw==",
+      "name": "@mantajs/dashboard",
+      "sha256": "dcd913afc1acc0e3f446d28046c9c8c3cb8368af814e5264ee2b49088d24a201",
+      "sourceCommit": "bcb4e5e543b88020b0e830e2198848599bbf5c12",
+      "sourceTree": "8b5a84ef953e063287b867b905be3db46f80c1c9",
+      "tag": "beta",
+      "version": "1.1.0-beta.2",
+      "workspace": "packages/dashboard"
+    },
+    {
+      "assetId": 892168365,
+      "bytes": 25956618,
+      "filename": "create-manta-app-1.1.0-beta.2.tgz",
+      "integrity": "sha512-CWCEvpYnnDUqMU1pY1PavyWlHuLshLyNjFBma7RNG9N6JL5114/G2Ic/mXcJC6CnBOMVUsnERl3Fdv4Ds6lrmg==",
+      "name": "create-manta-app",
+      "sha256": "729a333f1b6ae15f09beab97e2721dc63c0d343e473e72ac0ebae4881d76a50c",
+      "sourceCommit": "bcb4e5e543b88020b0e830e2198848599bbf5c12",
+      "sourceTree": "c6f19b2d80279311e4cc4d7326f74e89c2278e68",
+      "tag": "latest",
+      "version": "1.1.0-beta.2",
+      "workspace": "packages/create-manta-app"
+    }
+  ],
+  "qualification": {
+    "assetId": 892171191,
+    "sha256": "15808b1869501b9cd5decbfd329203e67c560fd0a736d48a78c715fd040edad1"
+  },
+  "releaseId": 485374815,
+  "releaseTag": "suite-1.1.0-beta.2-core",
+  "repository": "manta-js/mantajs",
+  "schemaVersion": 1,
+  "sourceCommit": "bcb4e5e543b88020b0e830e2198848599bbf5c12"
+}
