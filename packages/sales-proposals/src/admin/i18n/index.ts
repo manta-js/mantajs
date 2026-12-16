@@ -29,7 +29,13 @@ export default {
           "clearAll": "Clear all",
           "tableFilters": "Table filters",
           "tableControls": "Table controls",
-          "pagination": { "of": "of", "results": "results", "pages": "pages", "previous": "Previous", "next": "Next" },
+          "pagination": {
+            "of": "of",
+            "results": "results",
+            "pages": "pages",
+            "previous": "Previous",
+            "next": "Next"
+          },
           "sort": "Sort",
           "columns": "Columns",
           "search": "Search {{title}}",
@@ -236,7 +242,8 @@ export default {
           "workspaceUnavailable": "The negotiation workspace is unavailable.",
           "draftQuotationTitle": "Quotation",
           "existingQuotation": "Manage this draft from its existing quotation.",
-          "openQuotation": "Open quotation"
+          "openQuotation": "Open quotation",
+          "buyer": "Buyer"
         }
       }
     }
@@ -271,7 +278,13 @@ export default {
           "clearAll": "Tout effacer",
           "tableFilters": "Filtres du tableau",
           "tableControls": "Outils du tableau",
-          "pagination": { "of": "sur", "results": "résultats", "pages": "pages", "previous": "Précédent", "next": "Suivant" },
+          "pagination": {
+            "of": "sur",
+            "results": "résultats",
+            "pages": "pages",
+            "previous": "Précédent",
+            "next": "Suivant"
+          },
           "sort": "Trier",
           "columns": "Colonnes",
           "search": "Rechercher dans {{title}}",
@@ -478,7 +491,8 @@ export default {
           "workspaceUnavailable": "L’espace de négociation est indisponible.",
           "draftQuotationTitle": "Devis",
           "existingQuotation": "Gérez ce brouillon depuis son devis existant.",
-          "openQuotation": "Ouvrir le devis"
+          "openQuotation": "Ouvrir le devis",
+          "buyer": "Acheteur"
         }
       }
     }

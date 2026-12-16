@@ -241,7 +241,8 @@ export default {
           "workspaceUnavailable": "The negotiation workspace is unavailable.",
           "draftQuotationTitle": "Quotation",
           "existingQuotation": "Manage this draft from its existing quotation.",
-          "openQuotation": "Open quotation"
+          "openQuotation": "Open quotation",
+          "buyer": "Buyer"
         }
       }
     }
@@ -488,7 +489,8 @@ export default {
           "workspaceUnavailable": "L’espace de négociation est indisponible.",
           "draftQuotationTitle": "Devis",
           "existingQuotation": "Gérez ce brouillon depuis son devis existant.",
-          "openQuotation": "Ouvrir le devis"
+          "openQuotation": "Ouvrir le devis",
+          "buyer": "Acheteur"
         }
       }
     }

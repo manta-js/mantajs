@@ -54,7 +54,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
     }),
     ...(canReadContact ? [
     helper.accessor("contact", {
-      header: t("b2b.negotiations.contact", "Contact"),
+      header: t("b2b.negotiations.buyer", "Buyer"),
       cell: ({ row }) => {
         const identity = negotiationIdentity(row.original);
         return <div className="flex max-w-36 flex-col"><span className="truncate" title={identity.contact}>{identity.contact}</span>{identity.email && <span className="truncate text-ui-fg-subtle" title={identity.email}>{identity.email}</span>}</div>;

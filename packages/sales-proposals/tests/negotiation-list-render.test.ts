@@ -101,7 +101,7 @@ test("a pending native filter is displayed without sending an empty status to th
 test("commercial default columns fit the native list while optional follow-up columns stay available", () => {
   const { html } = render({...fixture, created_at:"2026-12-15T12:34:56Z"});
   const headers = [...html.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map(match=>match[1].replace(/<[^>]*>/g,""));
-  for(const name of ["Reference","Company","Status","Contact","Total","Created"]) assert.ok(headers.includes(name), name);
+  for(const name of ["Reference","Company","Status","Buyer","Total","Created"]) assert.ok(headers.includes(name), name);
   for(const name of ["Revision","Follow up owner","Next action","Due"]) assert.ok(!headers.includes(name), name);
   const query="?"+new URLSearchParams({"table:sales_proposals":JSON.stringify({columns:{revision:true,follow_up_action:true}})});
   const selected=render(fixture,undefined,query).html;
