@@ -2,7 +2,6 @@
 // startServices from create-medusa-app v2.23.1 (MIT, Copyright Medusa).
 // Changes: fixed Manta composition, pinned bundled template, local/external/
 // Docker DB, private onboarding, Manta seed and product-specific app variables.
-import {existsSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {openExternalUrl} from './open-browser.mjs';
@@ -33,9 +32,9 @@ export class MantaProjectCreator {
   async setupProject(){
     const o=this.options;
     const logDir=path.join(this.dest,'.starter','cli-logs');
-    if(!o.install){console.log(`Next: cd ${o.name}\nReview apps/backend/.env and README.md.\nInstall: npm ${existsSync(path.join(this.dest,'package-lock.json'))?'ci':'install'}\n${o.database==='docker'?'Start PostgreSQL + Redis: docker compose up -d --wait\n':'Prepare a dedicated PostgreSQL database before setup.\n'}Initialize Manta: npm run setup\nStart: npm run dev`);return;}
+    if(!o.install){console.log(`Next: cd ${o.name}\nReview apps/backend/.env and README.md.\nInstall: npm ci\n${o.database==='docker'?'Start PostgreSQL + Redis: docker compose up -d --wait\n':'Prepare a dedicated PostgreSQL database before setup.\n'}Initialize Manta: npm run setup\nStart: npm run dev`);return;}
     console.log(`Installing Manta Core, Dashboard${o.storefront===false?'':' and storefront'}…`);
-    await run('npm',[existsSync(path.join(this.dest,'package-lock.json'))?'ci':'install','--no-audit','--no-fund'],this.dest,'Dependency installation',{env:this.environment,logDir});
+    await run('npm',['ci','--no-audit','--no-fund'],this.dest,'Dependency installation',{env:this.environment,logDir});
     if(o.skipDb){console.log(`Dependencies installed. Next: cd ${o.name}, configure apps/backend/.env, then npm run setup && npm run dev.`);return;}
     if(o.database==='docker'){
       console.log('Starting dedicated PostgreSQL + Redis containers…');

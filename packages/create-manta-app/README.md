@@ -2,15 +2,23 @@
 
 Create a Manta B2B commerce application with Core, the merchant Dashboard and an optional Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**.
 
-This is the 1.1.0-beta.1 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
+This is the 1.1.0-beta.2 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
 
 ## Start a project
 
 Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed native workflows and locks. Docker mode supplies dedicated PostgreSQL and Redis; for local/external PostgreSQL, also configure a dedicated Redis with `--redis-url` or `REDIS_URL` before following the cart journey. Starting without Redis is limited to discovery and cannot qualify the first Company cart action. No global install is needed:
 
 ```sh
-npx --yes --package=/absolute/path/create-manta-app-1.1.0-beta.1.tgz create-manta-app
+npx --yes --package=/absolute/path/create-manta-app-1.1.0-beta.2.tgz create-manta-app
 ```
+
+To test this candidate before registry availability, supply `--packages-dir /absolute/path/to/archives` after the command above. The directory must contain the matching Core and Dashboard archives. The CLI archive alone selects registry mode by default.
+
+### Reinstall or update an existing project
+
+For a generated beta 2 application, run `npm ci` from its root with Node.js 24 and npm 11.21.3. Keep the generated lockfile in Git. For a beta 1 application, keep the project and database. Add `"semver": "7.8.6"` alongside the existing `ajv` entry in the root `package.json` under `overrides["@rushstack/node-core-library"]`. Run `npm install --package-lock-only`, review the diff, then run `npm ci`, `npm explain semver@7.8.6` and `npm run build`. Confirm that Rush Stack uses the pinned version and commit both files. This change keeps the installed Manta version.
+
+### Interactive choices
 
 The interactive creator asks:
 
@@ -102,7 +110,7 @@ This source candidate is not an available public npm command or hosted release. 
 
 Maintain the fork by reviewing upstream changes against the recorded commit, preserving the Manta-specific difference set and replaying the two-profile, database, seed, interruption and onboarding recipes. Download time, compilation and infrastructure readiness affect startup; no thirty-second or production qualification is claimed by this prototype.
 
-Generated applications are initialized as clean Git repositories with a first commit. Secrets and runtime output remain ignored. By default, the creator uses exact pinned npm registry versions, even when its own archive includes preview packages. Registry generation removes root vendor archives and defers lock creation to npm install; installation first checks every selected version on npm before creating the project or database. `--no-install` and `--dry-run` perform no registry requests. Explicit `--packages-dir /path/to/archives` selects local preview archives and their matching composition-specific locks; unused lock sources are removed.
+Generated applications are initialized as clean Git repositories with a first commit. Secrets and runtime output remain ignored. By default, the creator uses exact pinned npm registry versions, even when its own archive includes preview packages. Registry generation writes a root `package-lock.json` for the selected storefront or backend-only application. It uses public npm registry URLs and integrity digests for Core and Dashboard. The creator removes local vendor archives and uses `npm ci` for installation. A missing or invalid lock stops creation. `--no-install` and `--dry-run` perform no registry requests. Explicit `--packages-dir /path/to/archives` selects local preview archives and their matching composition-specific locks; unused lock sources are removed.
 
 For Medusa Cloud, see the generated starter README: Node 24.x, backend path `apps/backend`, optional separate storefront `apps/storefront`, package-local builds, and runtime assets inside the backend. The default registry composition does not use root vendor tarballs. Explicit `--packages-dir` previews retain root vendor tarballs, whose Cloud pruning/distribution remains unqualified. No Cloud deployment has been run.
 

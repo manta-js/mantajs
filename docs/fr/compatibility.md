@@ -6,11 +6,41 @@ Vérifiez les versions et les services de votre projet.
 
 ## Versions
 
-Manta 1.1.0-beta.1 associe `@mantajs/core` et `@mantajs/dashboard` en version 1.1.0-beta.1 à Medusa 2.23.1. Utilisez Node.js 24.x avec npm.
+Manta 1.1.0-beta.2 associe `@mantajs/core` et `@mantajs/dashboard` en version 1.1.0-beta.2 à Medusa 2.23.1. Utilisez Node.js 24.x avec npm.
 
 ```bash
 npm ls @mantajs/core @mantajs/dashboard @medusajs/medusa
 ```
+
+## Réinstaller un projet bêta 2
+
+Le créateur de la version candidate écrit un fichier `package-lock.json` à la racine du projet selon les options choisies. En mode registre, il référence les paquets publics npm et leurs empreintes d’intégrité. Conservez-le dans Git avec `package.json`. Pour réinstaller les dépendances, lancez `npm ci` à la racine de l’application avec Node.js 24 et npm 11.21.3. Cette commande remplace `node_modules` et conserve le fichier de verrouillage.
+
+<a id="beta-1"></a>
+## Appliquer le correctif à un projet bêta 1 existant
+
+Conservez le projet et sa base de données. Sur une branche distincte, ouvrez le fichier `package.json` à la racine de l’application. Intégrez cet extrait en conservant les autres entrées de `overrides`. Il fixe la version de `semver` utilisée par `@rushstack/node-core-library`.
+
+```json
+{
+  "overrides": {
+    "@rushstack/node-core-library": {
+      "ajv": "8.20.0",
+      "semver": "7.8.6"
+    }
+  }
+}
+```
+
+Lancez `npm install --package-lock-only`. Examinez les changements de `package-lock.json` et vérifiez que Core et Dashboard restent en version 1.1.0-beta.1. Si le projet ne possède aucun fichier de verrouillage, npm résout toutes les dépendances. Vérifiez le résultat avant de poursuivre.
+
+```sh
+npm ci
+npm explain semver@7.8.6
+npm run build
+```
+
+Vérifiez que `npm explain` cite `@rushstack/node-core-library` pour la version 7.8.6. Testez une commande entreprise et enregistrez les deux fichiers dans Git. Ce correctif seul ne nécessite aucune migration de la base de données.
 
 ## Avant de commencer
 

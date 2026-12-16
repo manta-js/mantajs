@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0-beta.2 — candidate
+
+- The [generated application](beta-2.md) uses a public registry lockfile and pins the Rush Stack dependency on semver. Core behavior is unchanged.
+
 ## 1.1.0-beta.1 — private candidate
 
 - Company Admins manage members and invitations. Invited colleagues join as Members. Both roles can place orders.

@@ -359,3 +359,16 @@ test('Core rejects optional dependencies on omitted Manta extensions',()=>{
  packages[0].optionalDependencies={'@mantajs/quotation':'1.1.0-alpha.4'};
  assert.throws(()=>verifySuiteRelationships(packages,[]),/Unqualified external Manta dependency/);
 });
+
+test('Core beta 2 requires a zero moderate count for each published archive',()=>{
+ for (const name of coreNames) {
+  const f=coreFixture('1.1.0-beta.2');
+  for(const p of f.attestation.packages)p.audit.moderate=0;
+  validatePlan(f.plan,f.attestation,f.context);
+  const pkg=f.attestation.packages.find(p=>p.name===name);
+  pkg.audit.moderate=1;
+  assert.throws(()=>validatePlan(f.plan,f.attestation,f.context),/moderate/i);
+  delete pkg.audit.moderate;
+  assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));
+ }
+});

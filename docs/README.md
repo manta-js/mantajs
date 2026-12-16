@@ -1,4 +1,4 @@
-# Manta · 1.1.0-beta.1
+# Manta · 1.1.0-beta.2 · candidate
 
 | English | Français |
 | --- | --- |

@@ -1,3 +1,4 @@
+import {installationFixture} from './installation-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,readFile,rm,cp} from 'node:fs/promises';
@@ -14,7 +15,8 @@ for(const composition of [undefined,'core'])for(const mode of ['b2b','mixed'])te
   await mkdir(path.join(template,'apps/storefront'),{recursive:true});
   await writeFile(path.join(template,'apps/storefront/package.json'),'{}');
   await writeFile(path.join(template,'apps/storefront/next.config.ts'),'export default withManta({ /* BEGIN MANTA CONFIG */ /* END MANTA CONFIG */ })');
-  const dest=await scaffold({cwd,template,name:'shop',mode,composition,database:'external',dbPort:5432,adminEmail:'admin@example.test',install:false});
+  const packagesDir=await installationFixture(template,path.join(cwd,'archives'));
+  const dest=await scaffold({cwd,template,packagesDir,name:'shop',mode,composition,database:'external',dbPort:5432,adminEmail:'admin@example.test',install:false});
   const backend=path.join(dest,'apps/backend');
   const config=await readFile(path.join(backend,'medusa-config.ts'),'utf8');
   assert.match(config,new RegExp(`commerce: \{ mode: "${mode==='b2b'?'b2b_only':'mixed'}" as const \}`));

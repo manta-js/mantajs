@@ -6,7 +6,7 @@ import path from 'node:path';
 import { renderBackendConfig, renderApplicationMiddlewares, renderStorefrontConfig } from './static-configuration.mjs';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
 // Candidate versions only. Registry availability is checked before any project/DB write.
-export const versions = {"core":"1.1.0-beta.1","dashboard":"1.1.0-beta.1"};
+export const versions = {"core":"1.1.0-beta.2","dashboard":"1.1.0-beta.2"};
 export function selectedVersions({composition='core'}={}) {
   if(composition!=='core')throw new Error('Only --composition core is supported.');
   return {...versions};
@@ -114,6 +114,58 @@ export function validateCompositionLock(lock, options) {
   }
  }
 }
+// A single qualified graph serves registry and local installs. Convert only
+// the two distribution references after checking the exact source archives.
+async function installationLock(options,backend) {
+ const filename=lockName(options);
+ let lock;
+ try {
+  lock=JSON.parse(await readFile(path.join(options.template,'locks',filename),'utf8'));
+ } catch(error) {
+  if(error.code==='ENOENT')throw new Error(`Missing qualified starter lock ${filename}. Restore the matching starter before creating a project.`);
+  throw error;
+ }
+ const selected=Object.entries(selectedVersions(options));
+ const dependencies=lock.packages?.['apps/backend']?.dependencies;
+ const expected={...backend.dependencies};
+ for(const [name,version] of selected)expected['@mantajs/'+name]=`file:../../vendor/mantajs-${name}-${version}.tgz`;
+ if(!isDeepStrictEqual(dependencies,expected))throw new Error('Starter lock does not match the selected backend dependencies.');
+ validateCompositionLock(lock,options);
+ const storefront=options.storefront!==false;
+ const workspaces=storefront?['apps/backend','apps/storefront']:['apps/backend'];
+ if(lock.lockfileVersion!==3||!isDeepStrictEqual(lock.packages['']?.workspaces,workspaces)||
+    (storefront?lock.packages['apps/storefront']?.name!=='starter-'+(options.starter??'manta'):Object.hasOwn(lock.packages,'apps/storefront')))
+  throw new Error(`Starter lock ${filename} does not match the selected workspaces.`);
+ if(storefront)validateFrontendReactGraph(lock,JSON.parse(await readFile(path.join(getStorefrontDirectory(options.template),'package.json'),'utf8')));
+ const locations=new Set(selected.map(([name])=>'node_modules/@mantajs/'+name));
+ for(const [location,entry] of Object.entries(lock.packages)) {
+  if(locations.has(location))continue;
+  const duplicate=location.match(/(?:^|\/)node_modules\/(@mantajs\/[^/]+)$/)?.[1]??entry.name;
+  if(duplicate?.startsWith('@mantajs/'))throw new Error(`Cannot verify ${duplicate} integrity at unexpected lock location ${location}.`);
+  if(entry.resolved?.startsWith('file:'))throw new Error(`Unexpected local archive in starter lock at ${location}.`);
+ }
+ for(const [name,version] of selected) {
+  const pkg='@mantajs/'+name,archive=`mantajs-${name}-${version}.tgz`;
+  const entry=lock.packages['node_modules/'+pkg];
+  if(entry?.version!==version||entry.resolved!=='file:vendor/'+archive||entry.link||(entry.name&&entry.name!==pkg))
+   throw new Error(`Starter lock ${filename} must reference exactly ${pkg}@${version} from vendor/${archive}.`);
+  const file=options.packagesDir?path.join(options.packagesDir,archive):new URL('../vendor/'+archive,import.meta.url);
+  try {
+   if(!(await lstat(file)).isFile())throw new Error(`Expected a regular ${pkg} archive.`);
+  } catch(error) {
+   if(error.code==='ENOENT')throw new Error(`Missing ${pkg}@${version} archive required by starter lock ${filename}.`);
+   throw error;
+  }
+  const integrity='sha512-'+createHash('sha512').update(await readFile(file)).digest('base64');
+  if(entry.integrity!==integrity)throw new Error(`${pkg}@${version} archive integrity does not match ${filename}. Regenerate and qualify the lock against these exact archives before creating the project.`);
+  if(!options.packagesDir) {
+   dependencies[pkg]=version;
+   entry.resolved=`https://registry.npmjs.org/${pkg}/-/${name}-${version}.tgz`;
+  }
+  backend.dependencies[pkg]=dependencies[pkg];
+ }
+ return lock;
+}
 export async function planProject(options) {
  const backendConfig=renderBackendConfig(await readFile(path.join(getBackendDirectory(options.template),'medusa-config.ts'),'utf8'),options);
  let frontendConfig;
@@ -128,25 +180,7 @@ export async function planProject(options) {
  }
  const backend=JSON.parse(await readFile(path.join(getBackendDirectory(options.template),'package.json'),'utf8'));
  coreBackendManifest(backend);
- for(const [name,version]of Object.entries(selectedVersions(options)))backend.dependencies[`@mantajs/${name}`]=options.packagesDir?`file:../../vendor/mantajs-${name}-${version}.tgz`:version;
- let releaseLock;
- if(options.packagesDir){try{releaseLock=JSON.parse(await readFile(path.join(options.template,'locks',lockName(options)),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}}
- if(releaseLock&&!isDeepStrictEqual(releaseLock.packages?.['apps/backend']?.dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
- if(releaseLock){
-  validateCompositionLock(releaseLock,options);
-  if(options.storefront!==false)validateFrontendReactGraph(releaseLock,JSON.parse(await readFile(path.join(getStorefrontDirectory(options.template),'package.json'),'utf8')));
-  // Matching names/versions are insufficient: rebuilt local candidates can have
-  // different bytes. Refuse stale/missing lock integrity before creating a DB.
-  for(const [name,version]of Object.entries(selectedVersions(options))){
-   const pkg=`@mantajs/${name}`,suffix=`node_modules/${pkg}`;
-   const entries=Object.entries(releaseLock.packages??{}).filter(([location])=>location===suffix||location.endsWith('/'+suffix));
-   const archive=await readFile(path.join(options.packagesDir,`mantajs-${name}-${version}.tgz`));
-   const integrity='sha512-'+createHash('sha512').update(archive).digest('base64');
-   if(!entries.length||entries.some(([,entry])=>typeof entry.integrity!=='string'||!entry.integrity.trim().split(/\s+/).includes(integrity)))
-    throw new Error(`Local ${pkg}@${version} archive integrity does not match ${lockName(options)}. Regenerate and qualify the lock against these exact archives before creating the project.`);
-  }
- }
-
+ const releaseLock=await installationLock(options,backend);
  return{backend,releaseLock,backendConfig,frontendConfig};
 }
 async function restoreGitignores(dir) {
@@ -186,15 +220,12 @@ export async function scaffold(options) {
     await writeFile(path.join(dest,'package.json'),json(root));
     const backendPath=path.join(getBackendDirectory(dest),'package.json');
     const backend=plan.backend;
-    coreBackendManifest(backend);
-    for(const [name,version] of Object.entries(selectedVersions(options))) {
-      const key=`@mantajs/${name}`;
-      if(options.packagesDir) {
+    if(options.packagesDir) {
+      await mkdir(path.join(dest,'vendor'),{recursive:true});
+      for(const [name,version] of Object.entries(selectedVersions(options))) {
         const filename=`mantajs-${name}-${version}.tgz`;
-        await mkdir(path.join(dest,'vendor'),{recursive:true});
         await cp(path.join(options.packagesDir,filename),path.join(dest,'vendor',filename));
-        backend.dependencies[key]=`file:../../vendor/${filename}`;
-      } else backend.dependencies[key]=version;
+      }
     }
     await writeFile(backendPath,json(backend));
     const backendDirectory=getBackendDirectory(dest);
@@ -203,15 +234,11 @@ export async function scaffold(options) {
     await mkdir(path.join(backendDirectory,'src/lib'),{recursive:true});
     await writeFile(path.join(backendDirectory,'src/lib/application-middlewares.ts'),renderApplicationMiddlewares());
     if(options.storefront!==false)await writeFile(path.join(getStorefrontDirectory(dest),'next.config.ts'),plan.frontendConfig);
-    // Use only an exact qualified lock for this starter/composition. Missing
-    // candidate locks deliberately require npm install and remain a release gate.
     const releaseLock=plan.releaseLock;
-    if(releaseLock) {
-      if(!isDeepStrictEqual(releaseLock.packages?.['apps/backend']?.dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
-      releaseLock.name=options.name;releaseLock.packages[''].name=options.name;
-      releaseLock.packages[''].workspaces=root.workspaces;
-      await writeFile(path.join(dest,'package-lock.json'),json(releaseLock));
-    } else await rm(path.join(dest,'package-lock.json'),{force:true});
+    if(!isDeepStrictEqual(releaseLock.packages['apps/backend'].dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
+    releaseLock.name=options.name;releaseLock.packages[''].name=options.name;
+    releaseLock.packages[''].workspaces=root.workspaces;
+    await writeFile(path.join(dest,'package-lock.json'),json(releaseLock));
     await rm(path.join(dest,'locks'),{recursive:true,force:true});
     const secret=()=>randomBytes(32).toString('hex');
     const postgresPassword=secret();
@@ -222,7 +249,7 @@ export async function scaffold(options) {
     if(options.redisUrl)env.REDIS_URL=options.redisUrl;
     else if(options.database==='docker')env.REDIS_URL=`redis://127.0.0.1:${options.redisPort||6379}`;
     await writeFile(path.join(getBackendDirectory(dest),'.env'),Object.entries(env).map(([k,v])=>`${k}=${JSON.stringify(v)}`).join('\n')+'\n',{mode:0o600});
-    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:'core',storefront:options.storefront!==false,release:'1.1.0-beta.1',databaseName:options.dbName||null}));
+    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:'core',storefront:options.storefront!==false,release:'1.1.0-beta.2',databaseName:options.dbName||null}));
     if(options.database==='docker') {
       await writeFile(path.join(dest,'.env'),`MANTA_PROJECT_ID=manta-${options.name}-${randomBytes(4).toString('hex')}\nPOSTGRES_PASSWORD=${postgresPassword}\nPOSTGRES_PORT=${options.dbPort}\nREDIS_PORT=${options.redisPort||6379}\n`,{mode:0o600});
     } else await rm(path.join(dest,'compose.yaml'),{force:true});
@@ -244,6 +271,8 @@ export function versionProject(dest) {
   try {
     execFileSync('git',['init','--quiet','--initial-branch=main'],{cwd:dest,stdio:'pipe'});
     execFileSync('git',['add','.'],{cwd:dest,stdio:'pipe'});
+    // Global ignore rules must not drop the qualified graph from the first commit.
+    execFileSync('git',['add','--force','--','package-lock.json'],{cwd:dest,stdio:'pipe'});
     execFileSync('git',['-c','commit.gpgsign=false','-c','user.name=Manta Creator','-c','user.email=creator@example.test','commit','--quiet','-m','Create Manta application'],{cwd:dest,stdio:'pipe'});
   } catch {
     throw new Error('Git initialization failed. Your database and project, including private apps/backend/.env, are preserved. In the generated project run: git init && git add . && git commit -m "Create Manta application". Then resume npm ci and npm run setup; do not recreate the database.');

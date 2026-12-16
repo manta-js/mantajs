@@ -1,3 +1,4 @@
+import {installationFixture} from './installation-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,readFile,rm,cp} from 'node:fs/promises';
@@ -22,7 +23,8 @@ async function fixture(t, source=nextSource) {
   await mkdir(path.join(template,'apps/storefront'),{recursive:true});
   await writeFile(path.join(template,'apps/storefront/package.json'),'{}');
   await writeFile(path.join(template,'apps/storefront/next.config.ts'),source);
-  return {cwd,template,name:'shop',mode:'mixed',composition:'core',database:'external',dbPort:5432,adminEmail:'admin@example.test',install:false};
+  const packagesDir=await installationFixture(template,path.join(cwd,'archives'));
+  return {cwd,template,packagesDir,name:'shop',mode:'mixed',composition:'core',database:'external',dbPort:5432,adminEmail:'admin@example.test',install:false};
 }
 function evaluate(source) {
   const body=stripTypeScriptTypes(source.replace(/^import .*\n/gm,'')).replace('export default','return');

@@ -10,6 +10,8 @@ Choose a new project directory. With Medusa 2.23.1, avoid lowercase `dist` anywh
 npx create-manta-app
 ```
 
+The command uses the default version on npm. For a local beta 2 candidate, follow the [CLI archive instructions](../../packages/create-manta-app/README.md).
+
 1. Choose **B2B only** for a private portal or **B2B + B2C** for mixed commerce. Select **Manta** or **Forge**, enter the merchant email and choose the database.
 2. Open the merchant Dashboard at the address printed in the terminal. Use a separate browser profile for the storefront.
 3. Privately open `apps/backend/.starter/demo-credentials.json` in the generated project. Choose a demo buyer with active company access. Sign in, select the company and add an in-stock variant.

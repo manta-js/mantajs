@@ -1,6 +1,6 @@
-# Integrate the local Dashboard 1.1.0-beta.1 candidate
+# Integrate the local Dashboard 1.1.0-beta.2 candidate
 
-This checkout contains the unpublished `@mantajs/dashboard@1.1.0-beta.1` candidate with B2B settings grouping, company navigation and native stylesheet selection. Published 1.0.4 archives and documentation manifests remain historical references. Do not infer publication or qualification of 1.1.0-beta.1 from those references. The CLI installs Core and Dashboard together.
+This checkout contains the unpublished `@mantajs/dashboard@1.1.0-beta.2` candidate with B2B settings grouping, company navigation and native stylesheet selection. Published 1.0.4 archives and documentation manifests remain historical references. Do not infer publication or qualification of 1.1.0-beta.2 from those references. The CLI installs Core and Dashboard together.
 
 1. Read [the reference](docs/index.md), [installation](docs/installation.md) and [compatibility](docs/compatibility.md).
 2. Compare the installed candidate to its exact source and local archive digest. This candidate’s [documentation manifest](docs/release-manifest.json) identifies its own source and offline edition; it does not prove registry availability.

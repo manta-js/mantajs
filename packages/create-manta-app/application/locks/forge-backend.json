@@ -19,8 +19,8 @@
       "version": "0.0.1",
       "license": "MIT",
       "dependencies": {
-        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-beta.1.tgz",
-        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-beta.1.tgz",
+        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-beta.2.tgz",
+        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-beta.2.tgz",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/admin-shared": "2.23.1",
         "@medusajs/caching": "2.23.1",
@@ -3537,8 +3537,8 @@
       }
     },
     "node_modules/@mantajs/core": {
-      "version": "1.1.0-beta.1",
-      "resolved": "file:vendor/mantajs-core-1.1.0-beta.1.tgz",
+      "version": "1.1.0-beta.2",
+      "resolved": "file:vendor/mantajs-core-1.1.0-beta.2.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -3590,7 +3590,7 @@
           "optional": true
         }
       },
-      "integrity": "sha512-fIqIUTL7jgb7b8jYjBzfLsvbV5+ifPkSjc8oK17Sjb9wKuYcBr3Yn5C8fWLaY7idTjSFfDMBNCUG09z18vDEUQ=="
+      "integrity": "sha512-S+RvOiXKjPouUV9fI840SAX58aDbY/OaYO9RxoXDimSCykYhdCYMs2c0gftSEwBy1FBtEgiKRjtdCE8Lvl3OBQ=="
     },
     "node_modules/@mantajs/core/node_modules/i18next": {
       "version": "27.1.1",
@@ -3624,8 +3624,8 @@
       }
     },
     "node_modules/@mantajs/dashboard": {
-      "version": "1.1.0-beta.1",
-      "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.1.tgz",
+      "version": "1.1.0-beta.2",
+      "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.2.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -3681,7 +3681,7 @@
         "@medusajs/admin-bundler": "2.23.1",
         "@medusajs/framework": "2.23.1"
       },
-      "integrity": "sha512-9xWDXi1GFs2z3UUNx8CnP2vSyMvXWsIC0uxcBi0F7cDmh5EJSaO/BKdbmyvFQP6pThvhRkL/85XjbSHaJBwK2g=="
+      "integrity": "sha512-JLdbFnamL1DA3mL8fFFtXtINQwpVI4uGKz+7uI12z67lJqlvJUtBbLdc2XbqHip4NdDR94LSoUMt6f6+dHJhKw=="
     },
     "node_modules/@mantajs/dashboard/node_modules/i18next": {
       "version": "27.1.1",
@@ -8521,21 +8521,6 @@
       "license": "ISC",
       "dependencies": {
         "yallist": "^4.0.0"
-      },
-      "engines": {
-        "node": ">=10"
-      }
-    },
-    "node_modules/@rushstack/node-core-library/node_modules/semver": {
-      "version": "7.5.4",
-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.5.4.tgz",
-      "integrity": "sha512-1bCSESV6Pv+i21Hvpxp3Dx+pSD8lIPt8uVjRrxAUt/nbswYc+tK6Y2btiULjd4+fnq15PX+nqQDC7Oft7WkwcA==",
-      "license": "ISC",
-      "dependencies": {
-        "lru-cache": "^6.0.0"
-      },
-      "bin": {
-        "semver": "bin/semver.js"
       },
       "engines": {
         "node": ">=10"
