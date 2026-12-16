@@ -54,7 +54,7 @@ const Accounts = () => {
     helper.accessor("company_id", { header: creditLabel("Company"), cell: ({ row }) => <span className="truncate" title={companyLabels[row.original.company_id]}>{companyLabels[row.original.company_id] || creditLabel("Loading company…")}</span> }),
     helper.accessor("currency_code", { header: creditLabel("Currency"), cell: ({ getValue }) => getValue().toUpperCase() }),
     helper.accessor("balance", { header: creditLabel("Available"), align: "right", cell: ({ row }) => money(row.original.balance, row.original.currency_code) }),
-    helper.display({ id: "reserved", header: creditLabel("Reserved"), align: "right", cell: ({ row }) => row.original.reserved === undefined ? "—" : money(row.original.reserved, row.original.currency_code) }),
+    helper.accessor("reserved", { header: creditLabel("Reserved"), align: "right", cell: ({ row }) => row.original.reserved === undefined ? "—" : money(row.original.reserved, row.original.currency_code) }),
   ];
   const filtering: DataTableFilteringState = creditFilterState(params);
   // UI4 resolves a custom filter's chip label through the same options metadata
