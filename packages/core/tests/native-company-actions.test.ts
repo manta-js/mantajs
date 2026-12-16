@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { resolve } from "node:path";
 import ts from "typescript";
 
 function mount(file: string, initial: any = {}) {
@@ -11,7 +12,7 @@ function mount(file: string, initial: any = {}) {
   const jsx = (type: any, props: any) => ({ type, props });
   const ui = new Proxy({}, { get: (_, name) => name === "toast" ? { success() {}, error() {} } : name === "usePrompt" ? () => async () => { prompts++; return control.confirmed; } : String(name) });
   const exports: any = {};
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
+  vm.runInNewContext(ts.transpileModule(readFileSync(resolve(__dirname, file), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
     exports, Error,
     require(name: string) {
       if (name === "react") return { useId: () => "role", useState(value: any) { const i = cursor++; if (!(i in state)) state[i] = value; return [state[i], (next: any) => { state[i] = typeof next === "function" ? next(state[i]) : next; }]; } };
