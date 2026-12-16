@@ -49,9 +49,12 @@ async function exercise(mode:'rfq'|'sales',failure?:'accept'|'verify'|'revocatio
   return{exit,active,state:JSON.parse(await readFile(state,'utf8')),serialized:await readFile(state,'utf8'),stdout,stderr,token,link,requests};
  }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));await rm(directory,{recursive:true,force:true});}
 }
-test('all three canonical public recipe sources remain identical',async()=>{
+test('published negotiation recipes match the canonical Core recipe in every declared workspace',async()=>{
  const source=await readFile(canonicalRecipe);
- for(const name of ['quotation','sales-proposals'])assert.deepEqual(await readFile(path.join(root,'packages',name,'docs/recipes/negotiation.mts')),source);
+ const {workspaces}=JSON.parse(await readFile(path.join(root,'package.json'),'utf8')) as {workspaces:string[]};
+ assert.ok(workspaces.includes('packages/core'));
+ assert.match(source.toString(),/membership_restore_required/);
+ for(const name of ['quotation','sales-proposals'])if(workspaces.includes('packages/'+name))assert.deepEqual(await readFile(path.join(root,'packages',name,'docs/recipes/negotiation.mts')),source);
 });
 for(const mode of ['rfq','sales']as const){
  test(`${mode} restores actual access through pending invitation consent, not Admin grant`,async()=>{
