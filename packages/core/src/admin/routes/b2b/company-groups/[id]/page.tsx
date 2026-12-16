@@ -82,14 +82,7 @@ const CompanyGroupDetail = () => {
   const columns = [
     helper.accessor("name", {
       header: () => coreLabel("Company"),
-      cell: ({ row }) => canReadCompanies ? (
-        <Link
-          className="font-medium hover:underline"
-          to={`/b2b/companies/${row.original.id}`}
-        >
-          {row.original.name}
-        </Link>
-      ) : <span>{row.original.name}</span>,
+      cell: ({ row }) => <span className="truncate" title={row.original.name}>{row.original.name}</span>,
     }),
     helper.accessor("currency_code", {
       header: () => coreLabel("Currency"),
@@ -104,13 +97,7 @@ const CompanyGroupDetail = () => {
       header: "",
       cell: ({ row }) =>
         restricted || !canUpdate ? null : (
-          <Button
-            size="small"
-            variant="transparent"
-            onClick={() => remove(row.original)}
-          >
-            {coreLabel("Remove")}
-          </Button>
+          <ActionMenu groups={[{ actions: [{ label: coreLabel("Remove"), icon: <Trash />, onClick: () => void remove(row.original) }] }]} />
         ),
     }),
   ];
@@ -152,6 +139,7 @@ const CompanyGroupDetail = () => {
         columns={columns}
         refreshKey={revision}
         enableSearch={false}
+        navigateTo={canReadCompanies ? row => `/b2b/companies/${row.id}` : undefined}
         actions={
           restricted || !canUpdate || !canReadCompanies ? undefined : (
             <Button

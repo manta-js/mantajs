@@ -8,7 +8,7 @@ import { GET } from "../src/api/store/b2b/companies/[company_id]/search/route";
 function fixture() {
   const calls: any[] = [];
   const company = { id: "co_A", status: "active", currency_code: "eur" };
-  let buyers = [{ company_id: "co_A", customer_id: "alice", active: true }];
+  let buyers = [{ company_id: "co_A", customer_id: "alice", active: true, role: "member" }];
   const index = { entity: "product", fields: { status: { filterable: true }, sales_channel_ids: { filterable: true } } };
   const search = { getIndex: () => index, listRetrievableFields: () => ["id"] };
   const query = { search: async (input: any) => {

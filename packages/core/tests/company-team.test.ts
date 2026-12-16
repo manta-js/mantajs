@@ -8,9 +8,9 @@ import { POST as revoke } from "../src/api/store/b2b/companies/[company_id]/invi
 
 function fixture() {
   const calls: any[] = [];
-  const buyer = { id: "buyer", company_id: "A", customer_id: "actor", active: true, metadata: { private: true } };
+  const buyer = { id: "buyer", company_id: "A", customer_id: "actor", role: "admin", active: true, metadata: { private: true } };
   const company = { id: "A", status: "active" };
-  const invitation = { id: "invite", company_id: "A", email: "guest@example.test", status: "pending", expires_at: new Date(Date.now() + 3600000), token_hash: "secret-hash", metadata: { private: true }, created_by: "merchant" };
+  const invitation = { id: "invite", company_id: "A", role: "member", email: "guest@example.test", status: "pending", expires_at: new Date(Date.now() + 3600000), token_hash: "secret-hash", metadata: { private: true }, created_by: "merchant" };
   const svc: any = {
     retrieveCompany: async () => company,
     listBuyers: async () => [buyer],
@@ -67,7 +67,7 @@ test("invitations list is paginated, scoped and excludes tokens and internal fie
   for (const field of ["token_hash", "metadata", "created_by", "created_by_type", "last_issued_by", "last_issued_by_type", "revoked_by", "revoked_by_type", "revoked_at", "expires_in_hours", "token", "invitation_url"]) assert.equal(field in f.res.data.invitations[0], false);
 });
 
-test("any active Buyer issues and retries through the existing lifecycle and delivery", async () => {
+test("an active Company Admin issues and retries through the existing lifecycle and delivery", async () => {
   const f = fixture();
   f.req.method = "POST";
   f.req.body = { email: "Guest@Example.test" };
@@ -135,4 +135,52 @@ test("a missing native Customer remains a null profile and empty pages do not lo
   customerSvc.listCustomers = async () => { throw new Error("must not load an empty page"); };
   await members(f.req, f.res);
   assert.deepEqual(f.res.data.members, []);
+});
+
+test("Members retain team visibility but cannot read or act on invitations", async () => {
+  for (const handler of [invitations, issue, retry, revoke]) {
+    const f = fixture();
+    Object.assign(f.buyer, { role: "member" });
+    if (handler !== invitations) f.req.method = "POST";
+    if (handler === issue) f.req.body = { email: "guest@example.test" };
+    await assert.rejects(handler(f.req, f.res), (error: any) => error.type === "forbidden");
+    assert.deepEqual(f.calls, []);
+    assert.equal(f.res.data, undefined);
+    await members(f.req, f.res);
+    assert.equal(f.res.data.members[0].role, "member");
+  }
+});
+
+test("unknown or absent persisted roles cannot unlock team invitation details", async () => {
+  for (const role of [undefined, null, "unknown"]) {
+    const f = fixture();
+    Object.assign(f.buyer, { role });
+    await assert.rejects(invitations(f.req, f.res), (error: any) => error.type === "forbidden");
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test("the Store cannot issue or renew Company Admin links", async () => {
+  const create = fixture();
+  create.req.method = "POST";
+  create.req.body = { email: "promote@example.test", role: "admin" };
+  await assert.rejects(issue(create.req, create.res));
+  assert.deepEqual(create.calls, []);
+  const renewal = fixture();
+  renewal.invitation.role = "admin";
+  await assert.rejects(retry(renewal.req, renewal.res), (error: any) => error.type === "forbidden");
+  assert.deepEqual(renewal.calls.map(call => call[0]), ["lookup"]);
+});
+
+test("the Store accepts member, returns member and rejects the old role spelling before issuing", async () => {
+  const f = fixture();
+  f.req.method = "POST";
+  f.req.body = { email: "guest@example.test", role: "employee" };
+  await assert.rejects(issue(f.req, f.res));
+  assert.equal(f.calls.some(c => c[0] === "issue"), false);
+  f.req.body = { email: "guest@example.test", role: "member" };
+  await issue(f.req, f.res);
+  assert.equal(f.res.code, 201);
+  assert.equal(f.res.data.invitation.role, "member");
+  assert.deepEqual(f.calls.find(c => c[0] === "issue")?.[5], { buyer_role: "member" });
 });

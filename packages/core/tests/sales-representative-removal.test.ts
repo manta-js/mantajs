@@ -17,7 +17,7 @@ test("Core no longer exposes Sales Representative models or CRUD while retaining
       models.CompanyAddress &&
       models.OrderContext,
   );
-  const service = new B2BCoreService({});
+  const service = new B2BCoreService({}, { commerce: { mode: "mixed" } });
   assert.equal("listSalesRepresentatives" in service, false);
   assert.equal("createSalesRepresentatives" in service, false);
   assert.equal("salesRepresentatives" in admin, false);

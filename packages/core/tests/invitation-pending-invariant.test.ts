@@ -7,7 +7,7 @@ import { issueInvitation, changeInvitation } from "../src/modules/b2b-core/admis
 // is modelled explicitly to test command ordering; this is not a PG receipt.
 const email = "member@example.test";
 const actor = { id: "merchant", type: "user" as const };
-const expired = (id = "old"): any => ({ id, company_id: "company", email, status: "expired", expires_at: new Date(0), token_issued_at: new Date(0), expires_in_hours: 24, created_by: "initial-member", created_by_type: "customer", last_issued_by: "initial-member", last_issued_by_type: "customer", token_hash: `old-hash-${id}` });
+const expired = (id = "old"): any => ({ id, company_id: "company", email, role: "member", status: "expired", expires_at: new Date(0), token_issued_at: new Date(0), expires_in_hours: 24, created_by: "initial-member", created_by_type: "customer", last_issued_by: "initial-member", last_issued_by_type: "customer", token_hash: `old-hash-${id}` });
 const live = (id = "replacement"): any => ({ ...expired(id), status: "pending", expires_at: new Date(Date.now() + 3600000), token_issued_at: new Date() });
 function deferred() { let resolve!: () => void; const promise = new Promise<void>(yes => { resolve = yes; }); return { promise, resolve }; }
 function fixture(seed: any[], pauseFirstLock = false, settings: any = { registration_mode: "review", invitations_enabled: true, accept_url: "https://example.test/accept" }) {
@@ -38,7 +38,7 @@ function fixture(seed: any[], pauseFirstLock = false, settings: any = { registra
     const owner: any = { baseRepository_: { serialize: async (row: any) => structuredClone(row) }, __container__: {
       b2bCompanyService: { list: async () => { assertLocked(); return [{ id: "company", status: "active" }]; } },
       b2bAdmissionSettingService: { list: async () => [settings] },
-      b2bBuyerService: { list: async () => { assertLocked(); return [{ company_id: "company", customer_id: "member", active: true }]; } },
+      b2bBuyerService: { list: async () => { assertLocked(); return [{ company_id: "company", customer_id: "member", role: "admin", active: true }]; } },
       b2bCompanyInvitationService: {
         list: async (filters: any, config: any) => { assertLocked(); events.push(`${label}:invitation-read`); const found = [...rows.values()].filter(row => matches(row, filters)); return config.take == null ? found : found.slice(0, config.take); },
         create: async (inputs: any[]) => { assertLocked(); return inputs.map(input => { const row = { id: `new-${++sequence}`, ...input }; rows.set(row.id, row); writes.push(structuredClone(row)); return row; }); },
@@ -127,4 +127,40 @@ test("real module issue and retry resolve ENV independently of null legacy URL w
  const f=fixture([],false,settings);const issued=await f.transaction("create",create);assert.ok(issued.invitation.id);assert.ok(issued.token);assert.equal(settings.accept_url,null);
  const renewal=fixture([expired()],false,settings);const retried=await renewal.transaction("renew",renew());assert.ok(retried.token);assert.equal(settings.accept_url,null);
  const paused=fixture([],false,{...settings,invitations_enabled:false});await assert.rejects(paused.transaction("create",create),/paused/);assert.deepEqual(paused.writes,[]);
+});
+
+const merchantInvite = (recipient: string, role?: "admin" | "member") => (owner: any, context: any) => {
+  owner.__container__.b2bBuyerService.list = async () => { assert(context.locked); return []; };
+  return issueInvitation(owner, "company", recipient, actor.id, 72, { ...context, buyer_role: role });
+};
+test("parallel merchant invitations for an empty company reserve a single initial administrator", async () => {
+  const f = fixture([], true);
+  const first = f.transaction("first", merchantInvite("first@example.test"));
+  await f.firstAcquired.promise;
+  const second = f.transaction("second", merchantInvite("second@example.test"));
+  await f.secondAttempted.promise;
+  f.releaseFirst.resolve();
+  const roles = (await Promise.all([first, second])).map(result => result.invitation.role);
+  assert.deepEqual(roles, ["admin", "member"]);
+});
+test("expired and revoked links release the initial reservation without changing their role", async () => {
+  for (const previous of [expired(), { ...live(), status: "revoked" }, { ...live(), expires_at: new Date(0) }]) {
+    const f = fixture([{ ...previous, role: "admin" }]);
+    const replacement = await f.transaction("next", merchantInvite("another@example.test"));
+    assert.equal(replacement.invitation.role, "admin");
+    assert.equal(f.rows.get(previous.id).role, "admin");
+  }
+});
+test("existing companies and team invitations default to Member and preserve explicit grants",async()=>{
+  const f=fixture([]);
+  assert.equal((await f.transaction("merchant",create)).invitation.role,"member");
+  const team=(role?:string)=>(owner:any,context:any)=>issueInvitation(owner,"company",(role??"other")+"@example.test","member",72,{...context,buyer_role:role},"member");
+  assert.equal((await f.transaction("team",team())).invitation.role,"member");
+  await assert.rejects(f.transaction("explicit", team("admin")), (error: any) => error.type === "forbidden");
+  assert.equal((await f.transaction("merchant-admin", merchantInvite("admin@example.test","admin"))).invitation.role,"admin");
+  assert.equal((await f.transaction("empty-explicit",merchantInvite("invited@example.test","member"))).invitation.role,"member");
+  await assert.rejects(f.transaction("escalation",(owner,context)=>{
+    owner.__container__.b2bBuyerService.list=async()=>[{company_id:"company",customer_id:"member",role:"member",active:true}];
+    return team("admin")(owner,context);
+  }), (error: any) => error.type === "forbidden");
 });

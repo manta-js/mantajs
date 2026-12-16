@@ -18,7 +18,7 @@ function scope() {
     retrieveCompany: async () => company,
     listBuyers: async ({ customer_id }: any) =>
       customer_id === "bob"
-        ? [{ company_id: "A", customer_id: "bob", active: true }]
+        ? [{ company_id: "A", customer_id: "bob", active: true, role: "member" }]
         : [],
     listCartContexts: async () => [
       { company_id: "A", cart_id: "cartA", customer_id: "alice" },

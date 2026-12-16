@@ -1,3 +1,4 @@
+import { deliveryDeferred, assertCheckoutDelivery } from "./deferred-delivery";
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { requireCompany } from "../../lib/context";
@@ -33,9 +34,10 @@ export async function readDraftOffer(scope: MedusaContainer, companyId: string, 
  if (!binding || binding.order_id !== p.draft_order_id || binding.company_id !== companyId || native.is_draft_order !== true) conflict("The actual native Company Draft is required");
  if (native.metadata?.b2b_context?.company_id && native.metadata.b2b_context.company_id !== companyId) conflict("Native Draft Company attribution changed");
  const company = await b2b(scope).retrieveCompany(companyId); if (company.currency_code && company.currency_code !== native.currency_code) conflict("Company currency and Draft differ");
+ if (deliveryDeferred(p)) assertCheckoutDelivery(p, native, customerId);
  const snapshot = negotiatedDraftSnapshot(native, companyId, p.id, p.revision);
  const [accepted] = await service(scope).listPropositionAcceptances({ proposition_id: p.id, company_id: companyId, revision: p.revision }, { take: 1 });
- if (!p.published_snapshot || (accepted ? accepted.snapshot_hash !== draftSnapshotHash(snapshot) : commercialSignature(native) !== commercialSignature(p.published_snapshot))) conflict("Native Draft changed after publication or acceptance; ask for a new offer revision");
+ if (!p.published_snapshot || (accepted ? accepted.snapshot_hash !== draftSnapshotHash(snapshot) : !deliveryDeferred(p) && commercialSignature(native) !== commercialSignature(p.published_snapshot))) conflict("Native Draft changed after publication or acceptance; ask for a new offer revision");
  return { p, buyer, order: native, snapshot, snapshot_hash: draftSnapshotHash(snapshot) };
 }
 /** Advisory committed-state view of a real Draft. It neither reserves authority nor

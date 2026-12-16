@@ -20,7 +20,7 @@ export default async function({ container }: any) {
  const sales = container.hasRegistration("sales_representative") ? container.resolve("sales_representative") : undefined;
  const representative = sales ? await container.resolve(Modules.USER).createUsers({ email: `sales-${key}@example.test`, first_name: "Native", last_name: "Representative" }) : undefined;
  if (sales) await sales.setCompanyRepresentative(company.id, representative.id, representative.id);
- const buyer = await core.createBuyers({ company_id: company.id, customer_id: customer.id, active: true, role: "employee" });
+ const buyer = await core.createBuyers({ company_id: company.id, customer_id: customer.id, active: true, role: "member" });
  const address = { first_name: "Native", last_name: "Buyer", address_1: "1 Factory", city: "Paris", postal_code: "75001", country_code: "fr", phone: "0102030405" };
  await core.createCompanyAddresses({ company_id: company.id, kind: "billing", label: "Billing", ...address });
  const region = await container.resolve(Modules.REGION).createRegions({ name: `Draft ${key}`, currency_code: "eur", countries: ["fr"] });
@@ -41,7 +41,7 @@ export default async function({ container }: any) {
   await accept(req, res); assert(response.acceptance.id); assert.equal(response.order, null); assert.equal((await nativeOrder.retrieveOrder(draft.id)).is_draft_order, true);
   return { draft, p, req, res, response: () => response };
  };
- const f = await fresh("0.12345678901234567891"); record("native_public_Employee_acceptance_without_Order_or_PSP");
+ const f = await fresh("0.12345678901234567891"); record("native_public_Member_acceptance_without_Order_or_PSP");
  const actualDraft = await nativeNegotiatedDraft(container, f.draft.id);
  await assert.rejects(() => container.resolve(Modules.INVENTORY).createReservationItems({ line_item_id: actualDraft.items[0].id, inventory_item_id: "never-used", location_id: "never-used", quantity: 1 }), /placement gateway/); record("native_Inventory_refused_before_any_reservation_or_stock_lookup");
  const { result: collections } = await createOrUpdateOrderPaymentCollectionWorkflow(container).run({ input: { order_id: f.draft.id } });
@@ -52,11 +52,11 @@ export default async function({ container }: any) {
  const exactAcceptance = await engine.retrievePropositionAcceptance(accepted.acceptance_id); assert.equal(exactAcceptance.financial_snapshot.amount, "0.12345678901234567891"); record("native_readonly_helper_real_Draft_and_immutable_acceptance");
  await assert.rejects(db.raw("update b2b_proposition_acceptance set revision=2 where id=?", [accepted.acceptance_id]), /immutable/); record("native_acceptance_immutable_at_database_boundary");
  await assert.rejects(() => convertDraftOrderWorkflow(container).run({ input: { id: f.draft.id } })); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, true); record("native_SDK_conversion_refused_before_Order_placement");
- await assert.rejects(() => confirm(f.req, f.res), /Employee|Approval|approval/); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, true); record("Employee_without_authorizing_receipt_cannot_place");
+ await assert.rejects(() => confirm(f.req, f.res), /Member|Approval|approval/); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, true); record("Member_without_authorizing_receipt_cannot_place");
  let prepares = 0, completes = 0, compensates = 0; let rejectNewAuthorization = false;
  core.extensions.register({ id: "qa.native-draft", validateDraftPlacement: async () => { if (rejectNewAuthorization) throw new Error("policy changed after native conversion"); }, prepareDraftPlacement: async (input: any) => { prepares++; assert.equal(input.cart_id, null); assert.equal(input.resource_reference.type, "draft_order"); return { reservation: "original-native-receipt" }; }, completeDraftPlacement: async (input: any) => { completes++; assert.equal(input.receipt.reservation, "original-native-receipt"); assert.equal((await nativeOrder.retrieveOrder(input.order_id)).is_draft_order, false); }, compensateDraftPlacement: async () => { compensates++; } });
  if (sales) assert.equal(await sales.getFactByKey(`order.placed:${f.draft.id}`), null, "Commercial acceptance cannot invent an Order placement fact");
- await confirm(f.req, f.res); assert(f.response().order.id); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, false); assert.equal(prepares, 1); assert.equal(completes, 1); assert.equal(compensates, 0); record("native_Employee_placement_commits_initial_receipt_and_same_real_Order");
+ await confirm(f.req, f.res); assert(f.response().order.id); assert.equal((await nativeOrder.retrieveOrder(f.draft.id)).is_draft_order, false); assert.equal(prepares, 1); assert.equal(completes, 1); assert.equal(compensates, 0); record("native_Member_placement_commits_initial_receipt_and_same_real_Order");
  await confirm(f.req, f.res); assert.equal(prepares, 1); assert.equal(completes, 1); record("native_committed_replay_never_prepares_or_converts_again");
  if (sales) {
   const fact = await sales.getFactByKey(`order.placed:${f.draft.id}`); assert.equal(fact.state, "committed"); assert.equal(fact.subject_id, f.draft.id); assert.equal(fact.responsible_user_id, representative.id); assert.equal(fact.actor_id, customer.id); assert.equal(fact.actor_type, "customer"); assert.equal(fact.source_id, f.p.id); assert.equal(fact.amount, "0.12345678901234567891");
@@ -90,8 +90,8 @@ export default async function({ container }: any) {
   const lot = { rule_key: "native_variant_lot", name: "Native variant lot", kind: "quantity", product_id: product.id, variant_id: variant.id, currency_code: null, audience: "all_b2b", audience_ids: [], value: "2", expected_version: 0, reason: "Native Draft qualification", request_key: `lot-${key}` };
   await writeRule(lot);
   const reservationsFor = async (draftId: string) => { const value = await nativeNegotiatedDraft(container, draftId); return inventory.listReservationItems({ line_item_id: value.items.map((item: any) => item.id) }); };
-  const odd = await fresh("20", variant.id, 3); await assert.rejects(() => confirm(odd.req, odd.res), /multiple of 2/); assert.equal((await nativeOrder.retrieveOrder(odd.draft.id)).is_draft_order, true); assert.equal((await reservationsFor(odd.draft.id)).length, 0); record("native_PR_variant_lot_refuses_odd_Employee_Draft_before_inventory_and_conversion");
-  await core.updateBuyers({ id: buyer.id, role: "admin" }); const adminOdd = await fresh("20", variant.id, 3); await assert.rejects(() => confirm(adminOdd.req, adminOdd.res), /multiple of 2/); assert.equal((await reservationsFor(adminOdd.draft.id)).length, 0); await core.updateBuyers({ id: buyer.id, role: "employee" }); record("native_Company_Buyer_Admin_respects_Store_Draft_purchase_rules");
+  const odd = await fresh("20", variant.id, 3); await assert.rejects(() => confirm(odd.req, odd.res), /multiple of 2/); assert.equal((await nativeOrder.retrieveOrder(odd.draft.id)).is_draft_order, true); assert.equal((await reservationsFor(odd.draft.id)).length, 0); record("native_PR_variant_lot_refuses_odd_Member_Draft_before_inventory_and_conversion");
+  await core.updateBuyers({ id: buyer.id, role: "admin" }); const adminOdd = await fresh("20", variant.id, 3); await assert.rejects(() => confirm(adminOdd.req, adminOdd.res), /multiple of 2/); assert.equal((await reservationsFor(adminOdd.draft.id)).length, 0); await core.updateBuyers({ id: buyer.id, role: "member" }); record("native_Company_Buyer_Admin_respects_Store_Draft_purchase_rules");
   const even = await fresh("20", variant.id, 4); await confirm(even.req, even.res); assert.equal((await nativeOrder.retrieveOrder(even.draft.id)).is_draft_order, false); const reserved = await reservationsFor(even.draft.id); assert.equal(reserved.length, 1); assert.equal(Number(reserved[0].quantity), 4); record("native_PR_valid_lot_authorizes_before_real_managed_inventory_reservation_and_same_Order_conversion");
   const { setPurchaseMinimumWorkflow } = require("@mantajs/purchase-rules/workflows");
   await setPurchaseMinimumWorkflow(container).run({ input: { scope: "shop", scope_id: "default", currency_code: "eur", amount: "100", expected_version: 0, reason: "Native minimum", request_key: `min-${key}`, actor_id: representative.id } });
@@ -118,7 +118,7 @@ export default async function({ container }: any) {
  await confirm(interrupted.req, interrupted.res); assert.equal(interrupted.response().order.id, interrupted.draft.id); assert.equal(prepares, beforeFinalization); assert.equal(compensates, compensatedCount); record("native_crash_after_conversion_finalizes_original_receipts_after_expiry_role_policy_change");
  if (sales) { const finalSalesFact = await sales.getFactByKey(`order.placed:${interrupted.draft.id}`); assert.equal(finalSalesFact.id, originalSalesFact.id); assert.equal(finalSalesFact.responsible_user_id, representative.id); assert.deepEqual(finalSalesFact.representatives, originalSalesFact.representatives); assert.equal(new Date(finalSalesFact.committed_at).toISOString(), new Date(originalSalesFact.committed_at).toISOString()); record("native_Sales_finalization_preserves_original_committed_responsibility_after_reassignment"); }
 
- const order = await nativeNegotiatedDraft(container, f.draft.id); assert.equal(order.is_draft_order, false); assert.equal(buyer.role, "employee");
+ const order = await nativeNegotiatedDraft(container, f.draft.id); assert.equal(order.is_draft_order, false); assert.equal(buyer.role, "member");
  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; }); let started = 0; let allInside!: () => void; const ready = new Promise<void>(resolve => { allInside = resolve; });
  const concurrent = Array.from({ length: 4 }, (_, index) => withPropositionLease(container, `native-capacity:${index}`, async () => {
   await withPropositionLease(container, `native-nested:${index}`, async () => { await db.raw("select pg_sleep(0.01)"); if (++started === 4) allInside(); await gate; });

@@ -1,3 +1,12 @@
+import { deliveryDeferred, assertCheckoutDelivery, assertDeferredMerchandise } from "./deferred-delivery";
+import { nativeNegotiatedDraft } from "./draft-purchase";
+import { assertGlobalAdminContext } from "../../lib/authorize-admin";
+import { merchantPlacementKey, type MerchantPlacement } from "./merchant-placement";
+import { confirmMerchantProposition } from "../workflows/confirm";
+import { assertCommercialDraftMutable } from "./commercial-draft-guard";
+import { assertNoPendingNativeEdit } from "./pending-edit";
+import { assertRevision, commercialSignature } from "./policy";
+import { assertQuoteOpen } from "./quote-policy";
 import { draftProposalObservation } from "./draft-proposal-observation";
 import { enrichSalesContext, withSalesFilter } from "../../sales-scope";
 import { assertNegotiationOrigin } from "./features";
@@ -188,9 +197,13 @@ export function excludeNegotiatingDrafts(
     (alias) =>
       `not exists (select 1 from b2b_proposition p where p.draft_order_id = ${alias}.id and p.deleted_at is null and p.stage <> 'preparation') and not exists (select 1 from b2b_cart_transfer t where t.draft_order_id = ${alias}.id and t.deleted_at is null and t.state <> 'failed' and (t.state <> 'committed' or t.hold_committed_at is null))`,
   );
-  req.filterableFields = scopedOrderFilters(req.filterableFields ?? {}, {
-    [predicate.toString()]: [],
-  });
+  // companyDraftListInput consumes company_id for the attribution predicate.
+  // Nesting it under $and would send it to the native Order query.
+  const { company_id, ...filters } = req.filterableFields ?? {};
+  req.filterableFields = {
+    ...scopedOrderFilters(filters, { [predicate.toString()]: [] }),
+    ...(company_id !== undefined ? { company_id } : {}),
+  };
   next();
 }
 /** Adopt a native Company draft. Never creates/deletes/replaces the native Order. */
@@ -314,4 +327,41 @@ export async function companyDraftProposal(
     { take: 1 },
   );
   return res.json(draftProposalObservation(draft, p));
+}
+
+/** Merchant placement requires the exact published native document the user saw. */
+export async function convertSalesProposal(req: MedusaRequest, res: MedusaResponse) {
+  assertGlobalAdminContext(req);
+  const input = parse(z.object({ revision: z.number().int().min(1), draft_version: z.number().int().min(1) }).strict(), req.body);
+  const found = await globalProposition(req);
+  return withPropositionLease(req.scope, `draft:${found.draft_order_id}`, () =>
+    withPropositionLease(req.scope, found.id, async () => {
+      const p = await globalProposition(req);
+      assertRevision(p, input.revision);
+      const native = await order(req.scope, p.draft_order_id);
+      let intent = native.metadata?.[merchantPlacementKey] as MerchantPlacement | undefined;
+      if (intent) {
+        if (intent.actor_id !== actor(req) || intent.revision !== input.revision || intent.draft_version !== input.draft_version)
+          throw new MedusaError(MedusaError.Types.CONFLICT, "Resume the original merchant placement");
+      } else {
+        if (p.status !== "published" || p.origin !== "merchant" || !p.published_snapshot)
+          throw new MedusaError(MedusaError.Types.CONFLICT, "Only a published sales proposal can be converted");
+        if (native.version !== input.draft_version)
+          throw new MedusaError(MedusaError.Types.CONFLICT, "This native draft changed; reload before conversion", "commercial_revision_conflict");
+        await assertCommercialDraftMutable(req.scope, p);
+        await assertNoPendingNativeEdit(req.scope, p);
+        assertQuoteOpen(p);
+        if (deliveryDeferred(p)) assertDeferredMerchandise(p, await nativeNegotiatedDraft(req.scope, native.id));
+        if (deliveryDeferred(p) && commercialSignature(native) !== commercialSignature(p.published_snapshot))
+          assertCheckoutDelivery(p, await nativeNegotiatedDraft(req.scope, native.id), undefined, { requireReady: false });
+        else if (commercialSignature(native) !== commercialSignature(p.published_snapshot))
+          throw new MedusaError(MedusaError.Types.CONFLICT, "The published draft changed; publish a new revision");
+        // Metadata is guarded by Core provenance on every public write surface.
+        intent = { actor_id: actor(req), proposition_id: p.id, revision: p.revision, draft_version: input.draft_version, attempt: `merchant-proposal-${p.id}-${p.revision}`, signature: commercialSignature(native) };
+        await req.scope.resolve<any>(Modules.ORDER).updateOrders([{ id: native.id, metadata: { ...native.metadata, [merchantPlacementKey]: intent } }]);
+      }
+      const proposition = await confirmMerchantProposition(req.scope, intent);
+      return res.json({ proposition: await enrich(req, proposition), order: await order(req.scope, p.draft_order_id) });
+    }),
+  );
 }

@@ -22,7 +22,7 @@ export async function companyBuyerDirectory(scope: MedusaContainer, companyId: s
     invitation.delivery_status ${from} order by c.created_at asc, c.id asc limit ? offset ?`, [...bindings, limit, offset]);
   const notices = await buyerNoticeDeliveries(scope, rows.map((row: any) => row.buyer_id).filter(Boolean));
   return { buyers: rows.map((row: any) => ({
-    id: row.buyer_id ?? row.customer_id, buyer_id: row.buyer_id, customer_id: row.customer_id, company_id: companyId, active: row.active, role: row.role ?? "admin",
+    id: row.buyer_id ?? row.customer_id, buyer_id: row.buyer_id, customer_id: row.customer_id, company_id: companyId, active: row.active, role: row.role ?? "member",
     buyer_notice: notices.get(row.buyer_id) ?? null,
     invitation_id: row.invitation_id, invitation_status: row.invitation_status, delivery_status: row.delivery_status,
     customer: { id: row.customer_id, email: row.email, first_name: row.first_name, last_name: row.last_name, has_account: row.has_account, created_at: row.created_at },

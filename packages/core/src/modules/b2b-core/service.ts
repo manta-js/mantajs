@@ -1,4 +1,5 @@
-import { companyRole, assertCompanyAdministrator, assertNotLastAdministrator } from "../../lib/company-roles";
+import { newCompanyBilling, type CompanyDetailsInput } from "../../lib/company-details";
+import { companyRole, assertCompanyCapability, assertNotLastAdministrator } from "../../lib/company-roles";
 import { admissionSettingsWrite } from "../../lib/invitation-configuration";
 import { type AdmissionSettings } from "../../lib/admission-policy";
 import * as admission from "./admission";
@@ -51,7 +52,7 @@ import type {
  * The provenance travels in the historical @MedusaContext argument so the
  * positional signatures stay unchanged; the native keys (transactionManager,
  * manager, messageAggregator, eventGroupId...) keep their usual meaning. */
-export type B2BAuditedContext = Context & B2BAudit & { buyer_role?: "admin" | "employee" };
+export type B2BAuditedContext = Context & B2BAudit & { buyer_role?: "admin" | "member" };
 
 const ACTOR_TYPES: readonly B2BActorType[] = ["customer", "user", "system"];
 const ORIGINS: readonly B2BOrigin[] = [
@@ -359,6 +360,7 @@ export default class B2BCoreService extends MedusaService({
 
   /** Extensions of this module instance only (no global registry). */
   readonly extensions: B2BExtensionRegistry;
+  readonly commerce: Readonly<{ mode: "b2b_only" | "mixed" }>;
   private salesPortfolioAdapter?: SalesCoreAdapter;
   registerSalesPortfolioAdapter(adapter: SalesCoreAdapter): Promise<void> {
     if (this.salesPortfolioAdapter)
@@ -383,6 +385,9 @@ export default class B2BCoreService extends MedusaService({
     super(...args);
     this.extensions = new B2BExtensionRegistry();
     const options = args[1] as B2BCoreOptions | undefined;
+    if (!options?.commerce || !["b2b_only", "mixed"].includes(options.commerce.mode))
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Core commerce.mode must be b2b_only or mixed");
+    this.commerce = Object.freeze({ mode: options.commerce.mode });
     for (const extension of options?.extensions ?? [])
       this.extensions.register(extension);
   }
@@ -465,7 +470,7 @@ export default class B2BCoreService extends MedusaService({
       context,
     );
     const [buyer] = await this.__container__.b2bBuyerService.create(
-      [{ company_id: company.id, customer_id, active: true }],
+      [{ company_id: company.id, customer_id, active: true, role: "admin" }],
       context,
     );
     recordBusinessEvent(
@@ -520,6 +525,63 @@ export default class B2BCoreService extends MedusaService({
     return serialized;
   }
 
+  /** Resolve the current role under the same Company lock as demotions and revocations. */
+  private async assertStoreCompanyManager_(
+    company: { id: string; status: string },
+    context: B2BAuditedContext,
+  ) {
+    const actor = context.actor;
+    if (context.origin !== "store" || actor?.type !== "customer" || !actor.id || company.status !== "active")
+      throw new MedusaError(MedusaError.Types.FORBIDDEN, "Company Admin access required");
+    const [buyer] = await this.__container__.b2bBuyerService.list(
+      { company_id: company.id, customer_id: actor.id, active: true },
+      { take: 1 },
+      context,
+    );
+    if (!buyer) throw new MedusaError(MedusaError.Types.FORBIDDEN, "Company Admin access required");
+    assertCompanyCapability(buyer.role, "company.manage");
+  }
+
+  /** Identity and the single billing record share a transaction. No cart or order snapshots are rewritten. */
+  @InjectManager()
+  @EmitEvents()
+  @InjectTransactionManager()
+  async updateStoreCompanyDetails(
+    companyId: string,
+    data: CompanyDetailsInput,
+    @MedusaContext() context: B2BAuditedContext = {},
+  ) {
+    await (context.transactionManager as any).execute(
+      "select id from b2b_company where id = ? and deleted_at is null for update",
+      [companyId],
+    );
+    const service = this.__container__.b2bCompanyService;
+    const [before] = await service.list({ id: companyId }, { take: 1 }, context);
+    if (!before) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Company not found");
+    await this.assertStoreCompanyManager_(before, context);
+    const [existing] = await this.__container__.b2bCompanyAddressService.list(
+      { company_id: companyId, kind: "billing" },
+      { take: 1 },
+      context,
+    );
+    // A custom legal addressee must survive an unrelated display-name change.
+    const followName = data.name !== undefined && data.name !== before.name &&
+      existing?.company === before.name && data.billing_address?.company === undefined;
+    const patch = followName
+      ? { ...data.billing_address, company: data.name }
+      : data.billing_address;
+    const billing = patch && !existing ? newCompanyBilling(data.name ?? before.name, patch) : patch;
+    const [company] = data.name !== undefined && data.name !== before.name
+      ? await service.update([{ selector: { id: companyId }, data: { name: data.name } }], context)
+      : [before];
+    return {
+      company: await this.baseRepository_.serialize(company),
+      billing_address: billing
+        ? await this.writeBillingAddress_(companyId, billing, existing, context)
+        : existing ? await this.baseRepository_.serialize(existing) : null,
+    };
+  }
+
   @InjectManager()
   @EmitEvents()
   @InjectTransactionManager()
@@ -528,7 +590,6 @@ export default class B2BCoreService extends MedusaService({
     data: any,
     @MedusaContext() context: B2BAuditedContext = {},
   ) {
-    const audit = auditOf(context);
     // Serialise singleton upserts on the owning Company; the unique index also covers direct service writers.
     await (context.transactionManager as any).execute(
       "select id from b2b_company where id = ? and deleted_at is null for update",
@@ -539,6 +600,11 @@ export default class B2BCoreService extends MedusaService({
       { take: 1 },
       context,
     );
+    return this.writeBillingAddress_(companyId, data, existing, context);
+  }
+
+  private async writeBillingAddress_(companyId: string, data: any, existing: any, context: B2BAuditedContext) {
+    const audit = auditOf(context);
     const service = this.__container__.b2bCompanyAddressService;
     const [address] = existing
       ? await service.update(
@@ -651,6 +717,9 @@ export default class B2BCoreService extends MedusaService({
         MedusaError.Types.INVALID_DATA,
         "Address kind cannot be reassigned",
       );
+    // A partial edit by ID can omit kind. Resolve it from the locked address.
+    if ((existing?.kind ?? data.kind) === "billing")
+      await this.assertStoreCompanyManager_(company, context);
     if (data.is_default_shipping === true) {
       const defaults = await service.list(
         { company_id: companyId, is_default_shipping: true },
@@ -725,7 +794,7 @@ export default class B2BCoreService extends MedusaService({
   @InjectManager()
   @EmitEvents()
   @InjectTransactionManager()
-  async setCompanyBuyerRole(companyId: string, customerId: string, role: "admin" | "employee", @MedusaContext() context: B2BAuditedContext = {}) {
+  async setCompanyBuyerRole(companyId: string, customerId: string, role: "admin" | "member", @MedusaContext() context: B2BAuditedContext = {}) {
     const actor = context.actor;
     if (!actor?.id || !["user", "customer"].includes(actor.type))
       throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Authenticated role manager required");
@@ -735,12 +804,12 @@ export default class B2BCoreService extends MedusaService({
     if (actor.type === "customer") {
       const manager = members.find((row: any) => row.customer_id === actor.id);
       if (!manager) throw new MedusaError(MedusaError.Types.FORBIDDEN, "Company Admin access required");
-      assertCompanyAdministrator(companyRole(manager.role));
+      assertCompanyCapability(manager.role, "members.manage");
     }
     const target = members.find((row: any) => row.customer_id === customerId);
     if (!target) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Active Buyer not found in Company");
     const next = companyRole(role);
-    assertNotLastAdministrator(companyRole(target.role), next, members.filter((row: any) => companyRole(row.role) === "admin").length);
+    assertNotLastAdministrator(companyRole(target.role), next, members.filter((row: any) => row.role === "admin").length);
     const [updated] = await service.update([{ selector: { id: target.id }, data: { role: next } }], context);
     return await this.baseRepository_.serialize(updated);
   }
@@ -779,7 +848,10 @@ export default class B2BCoreService extends MedusaService({
     );
     if (existing?.active) return await this.baseRepository_.serialize(existing);
     const previousActive = existing ? !!existing.active : null;
-    const role = companyRole(context.buyer_role);
+    // Reactivation restores access, never elevated privileges. A deliberate
+    // promotion goes through setCompanyBuyerRole and its own checks.
+    const requestedRole = companyRole(context.buyer_role ?? "member");
+    const role = existing?.role === "member" ? "member" : requestedRole;
     const [buyer] = existing
       ? await service.update(
           [{ selector: { id: existing.id }, data: { active: true, role } }],
@@ -829,6 +901,17 @@ export default class B2BCoreService extends MedusaService({
       context,
     );
     const previouslyActive = rows.filter((row: any) => row.active);
+    if (previouslyActive.some((row: any) => companyRole(row.role) === "admin")) {
+      // The Company row remains locked through this update, as in setCompanyBuyerRole.
+      // An inactive membership or pending invitation cannot take responsibility.
+      const administrators = await service.list(
+        { company_id: companyId, active: true, role: "admin" },
+        { take: null },
+        context,
+      );
+      const successor = administrators.some((row: any) => row.role === "admin" && row.active && row.company_id === companyId && row.customer_id !== customerId);
+      if (!successor) throw new MedusaError(MedusaError.Types.CONFLICT, "Keep at least one active Company Admin");
+    }
     // A repeated DELETE must not move an established cutoff or cancel a fresh
     // invitation deliberately issued after that revocation.
     const transitions = rows.filter((row: any) => row.active || !row.revoked_at);

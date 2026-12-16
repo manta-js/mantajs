@@ -65,7 +65,7 @@ export const Buyer = model
       foreignKeyName: "company_id",
     }),
     customer_id: model.text().index(),
-    role: model.enum(["admin", "employee"]).default("admin"),
+    role: model.enum(["admin", "member"]).default("member"),
     active: model.boolean().default(true),
     revoked_at: model.dateTime().nullable(),
   })
@@ -202,7 +202,7 @@ export const CompanyInvitation = model.define("b2b_company_invitation", {
   id: model.id({ prefix: "binv" }).primaryKey(),
   company_id: model.text().index(),
   email: model.text(),
-  role: model.enum(["admin", "employee"]).default("admin"),
+  role: model.enum(["admin", "member"]).default("member"),
   token_hash: model.text().unique(),
   token_issued_at: model.dateTime(),
   status: model.enum(["pending", "accepted", "revoked", "expired"]).default("pending"),

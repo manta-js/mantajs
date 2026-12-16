@@ -119,9 +119,9 @@ Dans l’Admin natif par défaut sans Dashboard, la création de produit présen
 
 > Ces captures utilisent la navigation B2B de Dashboard. Sans Dashboard, ouvrez l’entrée Companies propre à Core dans l’Admin natif.
 
-![Liste Companies sans filtre montrant Company A et Company B, avec la colonne Employees et le bouton Create company.](https://mantajs.com/docs/images/core-companies-1.0.3-dashboard.png)
+![Liste Companies sans filtre montrant Company A et Company B, avec la colonne Members et le bouton Create company.](https://mantajs.com/docs/images/core-companies-1.0.3-dashboard.png)
 
-Annuaire Companies avec les données synthétiques Company A et Company B. Manta Core 1.0.3 et Dashboard 1.0.3 sur Medusa 2.23.1. La liste conserve sa colonne **Employees**.
+Annuaire Companies avec les données synthétiques Company A et Company B. Manta Core 1.0.3 et Dashboard 1.0.3 sur Medusa 2.23.1. La liste conserve sa colonne **Members**.
 
 1. Ouvrez l’entrée **Companies** de Core dans l’Admin, puis créez une entreprise avec son adresse de facturation et sa devise. Choisissez la devise d’une région existante. Avec Dashboard, entreprises figure dans la navigation B2B.
 2. Dans la fiche entreprise, ouvrez **Buyers**, puis **Add existing customers**. Recherchez et sélectionnez le client qui possède déjà un compte boutique. Cette action ajoute son rattachement d’acheteur à l’entreprise.

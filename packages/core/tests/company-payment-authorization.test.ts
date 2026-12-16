@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { asValue } from "@medusajs/framework/awilix";
 import { BigNumber, MathBN, ContainerRegistrationKeys, Modules, createMedusaContainer } from "@medusajs/framework/utils";
+import { createWorkflow, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
+import { createAuthorizedCompanyPaymentStep } from "../src/workflows/company-payment";
+import { PAYMENT_PROVIDER_DATA } from "../src/lib/payment-provider-data";
 import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
 import { guardCompanyCartMutation } from "../src/lib/cart-hold";
 import { createCompanyCartPaymentWorkflow } from "../src/workflows/company-cart-mutations";
@@ -14,19 +17,19 @@ import { validateNativeCheckoutPurchase } from "../src/lib/extension-runtime";
 import { readCompanyPaymentAuthorization, prepareCompanyPaymentAuthorization, initialPaymentHold, retainPaymentAttempt, commitPaymentAttempt, assertPaymentCartMutable, type PaymentAttempt } from "../src/lib/company-payment-authorization";
 import { bootstrapCompanyPaymentAuthorization } from "../src/workflows/hooks/payment-authorization";
 
-const checked={company_id:"company_a",cart_id:"cart_a",customer_id:"employee_a"};
+const checked={company_id:"company_a",cart_id:"cart_a",customer_id:"member_a"};
 function fixture(company=true) {
   const calls={held:0,psp:[] as unknown[],validate:[] as any[],prepare:0,complete:[] as unknown[],compensate:0,capture:0,authorize:0,updates:[] as unknown[]};
-  const state={role:"employee",allowed:false,active:true,failProvider:false,failCompensation:false,existingOrder:false};
+  const state={role:"member",allowed:false,active:true,failProvider:false,failCompensation:false,existingOrder:false};
   const cart={id:"cart_a",updated_at:"2026-12-13T00:00:00.000Z",customer_id:"historical_admin",currency_code:"eur",region_id:"reg_a",email:"buyer@example.test",shipping_address:{phone:"0102030405"},total:100,raw_total:{value:"100",precision:20},items:[] as any[],metadata:{b2b_placement:"placement_a"} as Record<string,unknown>,payment_collection:{id:"pc_a",amount:100,raw_amount:{value:"100",precision:20},currency_code:"eur",payment_sessions:[{id:"payses_a",provider_id:"pp_mock",status:"pending"}]}};
-  const registry=new B2BExtensionRegistry().register({id:"test.policy",authorizeEmployeePlacement:async()=>state.allowed,validatePurchase:async input=>{calls.validate.push(input);},prepareCheckout:async()=>{calls.prepare++;calls.held=1;return{reservation:"original"};},completeCheckout:async input=>{calls.complete.push(input);},compensateCheckout:async()=>{calls.compensate++;if(state.failCompensation)throw Error("ledger release failed");calls.held=0;}});
-  const serverAttempt:PaymentAttempt={id:"attempt_a",state:"session_bound",cart_id:cart.id,company_id:"company_a",actor_customer_id:"employee_a",buyer_id:"buyer_a",placement_id:"placement_a",preparation_token:"token_initial",order_id:null,provider_attempted_at:null,payment_collection_id:"pc_a",payment_session_id:"payses_a",provider_id:"pp_mock",idempotency_key:"manta-checkout:cart_a:placement_a",snapshot:paymentCandidate(cart),snapshot_fingerprint:paymentFingerprint(paymentCandidate(cart)),authority_fingerprint:paymentFingerprint({customer_id:"employee_a",buyer_id:"buyer_a",role:"employee",active:true,company_id:"company_a",status:"active",currency_code:"eur"}),receipts:{}};
+  const registry=new B2BExtensionRegistry().register({id:"test.policy",authorizeMemberPlacement:async()=>state.allowed,validatePurchase:async input=>{calls.validate.push(input);},prepareCheckout:async()=>{calls.prepare++;calls.held=1;return{reservation:"original"};},completeCheckout:async input=>{calls.complete.push(input);},compensateCheckout:async()=>{calls.compensate++;if(state.failCompensation)throw Error("ledger release failed");calls.held=0;}});
+  const serverAttempt:PaymentAttempt={id:"attempt_a",state:"session_bound",cart_id:cart.id,company_id:"company_a",actor_customer_id:"member_a",buyer_id:"buyer_a",placement_id:"placement_a",preparation_token:"token_initial",order_id:null,provider_attempted_at:null,payment_collection_id:"pc_a",payment_session_id:"payses_a",provider_id:"pp_mock",idempotency_key:"manta-checkout:cart_a:placement_a",snapshot:paymentCandidate(cart),snapshot_fingerprint:paymentFingerprint(paymentCandidate(cart)),authority_fingerprint:paymentFingerprint({customer_id:"member_a",buyer_id:"buyer_a",role:"member",active:true,company_id:"company_a",status:"active",currency_code:"eur"}),receipts:{}};
   const attempts:PaymentAttempt[]=[serverAttempt];
-  const core={getPurchaseState:async()=>({state:"open"}),extensions:registry,retrieveCompany:async()=>({id:"company_a",status:"active",currency_code:"eur"}),listBuyers:async()=>state.active?[{id:"buyer_a",company_id:"company_a",customer_id:"employee_a",active:true,role:state.role}]:[],listCartContexts:async()=>company?[{cart_id:"cart_a",company_id:"company_a",customer_id:"historical_admin"}]:[],
+  const core={getPurchaseState:async()=>({state:"open"}),extensions:registry,retrieveCompany:async()=>({id:"company_a",status:"active",currency_code:"eur"}),listBuyers:async()=>state.active?[{id:"buyer_a",company_id:"company_a",customer_id:"member_a",active:true,role:state.role}]:[],listCartContexts:async()=>company?[{cart_id:"cart_a",company_id:"company_a",customer_id:"historical_admin"}]:[],
     listCheckoutAttempts:async(filters:Record<string,unknown>)=>attempts.filter(row=>Object.entries(filters).every(([key,value])=>Array.isArray(value)?value.includes(row[key as keyof PaymentAttempt]):row[key as keyof PaymentAttempt]===value)),
     createCheckoutAttempts:async(input:Record<string,unknown>)=>{const value={id:"attempt_new",...input}as PaymentAttempt;attempts.push(value);return value;},
     updateCheckoutAttempts:async(input:Record<string,unknown>)=>{const value=attempts.find(row=>row.id===input.id)!;Object.assign(value,input);return value;},
-    listOrderContexts:async()=>state.existingOrder?[{company_id:"company_a",order_id:"order_a",placed_by_actor_type:"customer",placed_by_actor_id:"employee_a"}]:[],
+    listOrderContexts:async()=>state.existingOrder?[{company_id:"company_a",order_id:"order_a",placed_by_actor_type:"customer",placed_by_actor_id:"member_a"}]:[],
     markCheckoutAttemptReconciliation:async(id:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.state!=="committed")a.state="reconciliation_required";},
     bindCheckoutAttemptOrder:async(id:string,orderId:string)=>{const a=attempts.find(row=>row.id===id)!;if(a.order_id && a.order_id!==orderId)return false;a.order_id=orderId;a.state="completing";return true;},
     createOrderPlacements:async()=>({id:"placement_a"}),
@@ -39,13 +42,13 @@ function fixture(company=true) {
     markCheckoutAttemptAmbiguous:async(id:string)=>{attempts.find(row=>row.id===id)!.state="reconciliation_required";},
   };
   const payment={listPaymentProviders:async()=>[{id:"pp_mock",is_enabled:true}],marker:"native receiver",createAccountHolder:async()=>({id:"holder_a",provider_id:"pp_mock"}),async createPaymentSession(id:string,input:unknown){assert.equal(this.marker,"native receiver");calls.psp.push({id,input});if(state.failProvider)throw Error("transport interrupted");return{id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"};},retrievePaymentSession:async()=>({id:"payses_a",data:{client_secret:"synthetic_secret"},status:"pending"}),deletePaymentSession:async(_id?:string)=>{},authorizePaymentSession:async(_id?:string)=>{calls.authorize++;return{id:"pay_a"};},capturePayment:async(_data?:unknown)=>{calls.capture++;return{id:"pay_a"};},updatePaymentSession:async(input:unknown)=>{calls.updates.push(input);return{id:"payses_a"};}};
-  const container=createMedusaContainer();container.register({[Modules.LOCKING]:asValue({acquire:async()=>{},release:async()=>true}),b2b_core:asValue(core),[Modules.CUSTOMER]:asValue({retrieveCustomer:async(id:string)=>({id})}),[Modules.CART]:asValue({updateCarts:async(_id:string,input:{metadata:Record<string,unknown>})=>Object.assign(cart,input)}),[ContainerRegistrationKeys.QUERY]:asValue({graph:async({entity,filters}:any)=>({data:entity==="order_cart"?(filters.order_id||state.existingOrder?[{cart_id:"cart_a",order_id:"order_a"}]:[]):entity==="cart"?[cart]:entity==="payment_collection"?[{id:"pc_a",cart:{id:cart.id,region_id:"reg_a"}}]:entity==="payment_session"?[{id:"payses_a",provider_id:"pp_mock",payment_collection_id:"pc_a",context:{manta_checkout_attempt_id:attempts[0]?.id}}]:entity==="payment"?[{id:"pay_a",payment_session_id:"payses_a"}]:entity==="region"?[{id:"reg_a",payment_providers:[{id:"pp_mock"}]}]:[]})}),[ContainerRegistrationKeys.REMOTE_QUERY]:asValue(async({entryPoint}:any)=>entryPoint==="payment_collection"?[{id:"pc_a",amount:100,currency_code:"eur",payment_sessions:[]}]:entryPoint==="customer"?[{id:"employee_a",email:"buyer@example.test",addresses:[],account_holders:[{id:"holder_a",provider_id:"pp_mock"}]}]:[]),[Modules.PAYMENT]:asValue(payment),logger:asValue({info(){},warn(){},error(){},debug(){}})});
-  const native=()=>createPaymentSessionsWorkflow(container).run({input:{payment_collection_id:"pc_a",provider_id:"pp_mock",customer_id:"employee_a"}});
+  const container=createMedusaContainer();container.register({[Modules.LOCKING]:asValue({acquire:async()=>{},release:async()=>true}),b2b_core:asValue(core),[Modules.CUSTOMER]:asValue({retrieveCustomer:async(id:string)=>({id})}),[Modules.CART]:asValue({updateCarts:async(_id:string,input:{metadata:Record<string,unknown>})=>Object.assign(cart,input)}),[ContainerRegistrationKeys.QUERY]:asValue({graph:async({entity,filters}:any)=>({data:entity==="order_cart"?(filters.order_id||state.existingOrder?[{cart_id:"cart_a",order_id:"order_a"}]:[]):entity==="cart"?[cart]:entity==="payment_collection"?[{id:"pc_a",cart:{id:cart.id,region_id:"reg_a"}}]:entity==="payment_session"?[{id:"payses_a",provider_id:"pp_mock",payment_collection_id:"pc_a",context:{manta_checkout_attempt_id:attempts[0]?.id}}]:entity==="payment"?[{id:"pay_a",payment_session_id:"payses_a"}]:entity==="region"?[{id:"reg_a",payment_providers:[{id:"pp_mock"}]}]:[]})}),[ContainerRegistrationKeys.REMOTE_QUERY]:asValue(async({entryPoint}:any)=>entryPoint==="payment_collection"?[{id:"pc_a",amount:100,currency_code:"eur",payment_sessions:[]}]:entryPoint==="customer"?[{id:"member_a",email:"buyer@example.test",addresses:[],account_holders:[{id:"holder_a",provider_id:"pp_mock"}]}]:[]),[Modules.PAYMENT]:asValue(payment),logger:asValue({info(){},warn(){},error(){},debug(){}})});
+  const native=()=>createPaymentSessionsWorkflow(container).run({input:{payment_collection_id:"pc_a",provider_id:"pp_mock",customer_id:"member_a"}});
   const install=async()=>bootstrapCompanyPaymentAuthorization(container);
   return{container,cart,core,calls,serverAttempt,state,attempts,payment,native,install};
 }
 
-test("verified Employee cannot obtain a PSP session before placement authorization",async()=>{
+test("verified Member cannot obtain a PSP session before placement authorization",async()=>{
   const f=fixture();f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];
   await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,0);
 });
@@ -53,7 +56,7 @@ test("native personal session creation stays available through installed guard",
   const f=fixture(false);await f.install();const{result}=await f.native();assert.equal(f.calls.psp.length,1);assert.equal(result.id,"payses_a");
 });
 test("callback restores server attempt actor, never cart creator",async()=>{
-  const f=fixture();f.state.allowed=true;await validateNativeCheckoutPurchase(f.container,f.cart);assert.equal(f.calls.validate[0].actor.id,"employee_a");assert.equal(f.calls.validate[0].customer_id,"employee_a");assert.notEqual(f.calls.validate[0].actor.id,f.cart.customer_id);
+  const f=fixture();f.state.allowed=true;await validateNativeCheckoutPurchase(f.container,f.cart);assert.equal(f.calls.validate[0].actor.id,"member_a");assert.equal(f.calls.validate[0].customer_id,"member_a");assert.notEqual(f.calls.validate[0].actor.id,f.cart.customer_id);
 });
 test("callback without durable receipt rejects forged client metadata",async()=>{
   const f=fixture();f.attempts.length=0;Object.assign(f.cart.metadata,{checkout_actor:"historical_admin",b2b_context:{customer_id:"historical_admin"},checkout_attempt:{checked:{...checked,customer_id:"historical_admin"}}});await assert.rejects(()=>validateNativeCheckoutPurchase(f.container,f.cart),/authenticated.*Buyer/i);assert.equal(f.calls.validate.length,0);
@@ -71,7 +74,7 @@ test("prepare persists original receipt before provider; replay cannot create se
   const input=(f.calls.psp[0]as {input:{context:Record<string,string>}}).input;assert.equal(input.context.idempotency_key,attempt.idempotency_key);
   await assert.rejects(()=>withCheckoutActor(checked,f.container,f.native));assert.equal(f.calls.psp.length,1);assert.equal(f.calls.compensate,0);
 });
-test("unauthorized Employee prepare refuses before receipt and provider",async()=>{
+test("unauthorized Member prepare refuses before receipt and provider",async()=>{
   const f=fixture();f.attempts.length=0;await assert.rejects(()=>prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock"));assert.equal(f.calls.prepare,0);assert.equal(f.calls.psp.length,0);assert.equal(f.attempts.length,0);
 });
 test("amount mismatch refuses before provider even with prepared receipt",async()=>{
@@ -132,7 +135,7 @@ test("commit refuses an unrelated native order without losing its receipt",async
 
 test("readonly Cart status exposes binding eligibility without secrets, receipts or mutation",async()=>{
   const f=fixture();f.serverAttempt.receipts={"test.policy":{reservation:"private"}};
-  const before=JSON.stringify(f.serverAttempt);const status=await readCompanyPaymentAuthorization(f.container,checked);assert.equal(status.resume_available,true);assert.equal(JSON.stringify(f.serverAttempt),before);assert(!JSON.stringify(status).includes("private"));assert(!JSON.stringify(status).includes("employee_a"));
+  const before=JSON.stringify(f.serverAttempt);const status=await readCompanyPaymentAuthorization(f.container,checked);assert.equal(status.resume_available,true);assert.equal(JSON.stringify(f.serverAttempt),before);assert(!JSON.stringify(status).includes("private"));assert(!JSON.stringify(status).includes("member_a"));
   f.cart.items.push({id:"changed",variant_id:"variant_other",quantity:1});const mismatch=await readCompanyPaymentAuthorization(f.container,checked);assert.equal(mismatch.resume_available,false);assert.equal(f.serverAttempt.state,"session_bound");assert.equal(f.calls.compensate,0);
 });
 
@@ -192,9 +195,37 @@ test("cleanup evidence is the original server error identity, not serialized cli
   const error=await prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock").then(()=>undefined,error=>error);assert(isCompensatedCheckoutPreparation(error));assert.equal(isCompensatedCheckoutPreparation(JSON.parse(JSON.stringify(error))),false);assert.equal(isCompensatedCheckoutPreparation({cleanup_completed:true}),false);
 });
 
-test("another active Company colleague cannot take over the fundable actor envelope",async()=>{
-  const f=fixture();f.state.allowed=true;f.core.listBuyers=async(filters:Record<string,unknown>={})=>[{id:filters.customer_id==="employee_a"?"buyer_a":"buyer_other",company_id:"company_a",customer_id:String(filters.customer_id),active:true,role:"employee"}];
-  await assert.rejects(()=>withCheckoutActor({...checked,customer_id:"other_colleague"},f.container,()=>validateNativeCheckoutPurchase(f.container,f.cart)),/take over/i);assert.equal(f.serverAttempt.state,"reconciliation_required");assert.equal(f.calls.compensate,0);assert.equal(f.calls.psp.length,0);
+function sharedPaymentFixture(){
+  const f=fixture();
+  f.state.allowed=true;
+  f.core.listBuyers=async(filters:Record<string,unknown>={})=>[{id:filters.customer_id==="member_a"?"buyer_a":"buyer_other",company_id:"company_a",customer_id:String(filters.customer_id),active:true,role:"member"}];
+  return f;
+}
+
+test("another active Company colleague cannot take over or invalidate a valid native payment",async()=>{
+  const f=sharedPaymentFixture();
+  const before=structuredClone(f.serverAttempt);
+  await assert.rejects(()=>withCheckoutActor({...checked,customer_id:"other_colleague"},f.container,()=>validateNativeCheckoutPurchase(f.container,f.cart)),{type:"conflict",code:"payment_actor_conflict"});
+  assert.deepEqual(f.serverAttempt,before);
+  assert.equal((await readCompanyPaymentAuthorization(f.container,checked)).resume_available,true);
+  await withCheckoutActor(checked,f.container,()=>validateNativeCheckoutPurchase(f.container,f.cart));
+  assert.equal(f.calls.compensate,0);
+  assert.equal(f.calls.psp.length,0);
+});
+
+test("a conflicting Company payment request preserves the first payer's session and receipts",async()=>{
+  const f=sharedPaymentFixture();
+  const other={...checked,customer_id:"other_colleague"};
+  const before=structuredClone(f.serverAttempt);
+  await assert.rejects(()=>createCompanyCartPaymentWorkflow(f.container).run({input:{...other,provider_id:"pp_mock"}}),{type:"conflict",code:"payment_actor_conflict"});
+  await assert.rejects(()=>guardCompanyCartMutation(f.container,{...other,payment_session:{id:"payses_a"}}),{type:"conflict",code:"payment_actor_conflict"});
+  assert.deepEqual(f.serverAttempt,before);
+  assert.equal((await readCompanyPaymentAuthorization(f.container,other)).resume_available,false);
+  assert.equal((await readCompanyPaymentAuthorization(f.container,checked)).resume_available,true);
+  const resumed=await prepareCompanyPaymentAuthorization(f.container,checked,"pp_mock");
+  assert.equal(resumed.payment_session_id,"payses_a");
+  assert.equal(f.calls.psp.length,0);
+  assert.equal(f.calls.compensate,0);
 });
 
 test("scoped native proxies of one module share the installed guard marker",async()=>{
@@ -212,4 +243,61 @@ test("rounded native provider amount cannot exceed an exact raw financial author
 test("same actor frozen-session client data bypasses ordinary edit denial, other mutations stay frozen",async()=>{
   const f=fixture();f.state.allowed=true;f.core.extensions.register({id:"test.frozen",authorizeCompanyAction:async()=>{throw Error("approved candidate is frozen");}});
   await guardCompanyCartMutation(f.container,{...checked,payment_session:{id:"payses_a"}});await assert.rejects(()=>guardCompanyCartMutation(f.container,{...checked}));
+});
+
+
+const providerDataWorkflow=createWorkflow("test-company-provider-data",(input:{company_id:string;cart_id:string;customer_id:string;provider_id:string;data?:Record<string,unknown>})=>new WorkflowResponse(createAuthorizedCompanyPaymentStep(input)));
+function readyProviderDataFixture(){const f=fixture();f.state.allowed=true;f.attempts.length=0;f.cart.payment_collection.payment_sessions=[];return f;}
+test("request-scoped provider data is visible after root singleton installation and overrides forged buyer data",async()=>{
+ const f=readyProviderDataFixture();await f.install();const child=f.container.createScope();const seen:unknown[]=[];
+ child.register({[PAYMENT_PROVIDER_DATA]:asValue({prepareProviderData:async(input:unknown)=>{seen.push(input);assert.equal(f.calls.psp.length,0);assert.equal(f.attempts[0].state,"prepared");return {bank_context:{signature:"server-only"}};}})});
+ await providerDataWorkflow(child).run({input:{...checked,provider_id:"pp_mock",data:{bank_context:{signature:"forged"},buyer_note:"retained"}}});
+ assert.equal(seen.length,1);assert.deepEqual(seen[0],{...checked,provider_id:"pp_mock",payment_collection_id:"pc_a",amount:"100",currency_code:"eur"});
+ const native=(f.calls.psp[0]as {input:{data:unknown}}).input.data;assert.deepEqual(native,{bank_context:{signature:"server-only"},buyer_note:"retained"});
+ assert.equal(f.attempts[0].state,"session_bound");
+ await providerDataWorkflow(child).run({input:{...checked,provider_id:"pp_mock",data:{bank_context:{signature:"different"}}}});assert.equal(seen.length,1);assert.equal(f.calls.psp.length,1);
+});
+test("provider-data signature failure occurs before claim, retains prepared receipt and retries without a second hold",async()=>{
+ const f=readyProviderDataFixture();let fail=true;f.container.register({[PAYMENT_PROVIDER_DATA]:asValue({prepareProviderData:async()=>{if(fail)throw Error("Signing refused");return {signed:"ok"};}})});
+ await assert.rejects(()=>providerDataWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock"}}),(error:{message?:string})=>error.message==="Signing refused");
+ assert.equal(f.calls.psp.length,0);assert.equal(f.attempts[0].state,"prepared");assert.equal(f.attempts[0].provider_attempted_at??null,null);assert.equal(f.calls.prepare,1);assert.equal(f.calls.compensate,0);
+ fail=false;await providerDataWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock"}});assert.equal(f.calls.prepare,1);assert.equal(f.calls.psp.length,1);
+});
+test("revoked actor and wrong Company cannot invoke optional provider signing or provider",async()=>{
+ for(const changed of ["revoked","company"]){const f=readyProviderDataFixture();let signed=0;f.container.register({[PAYMENT_PROVIDER_DATA]:asValue({prepareProviderData:async()=>{signed++;return {};}})});if(changed==="revoked")f.state.active=false;
+ await assert.rejects(()=>providerDataWorkflow(f.container).run({input:{...checked,...(changed==="company"?{company_id:"company_foreign"}:{}),provider_id:"pp_mock"}}));assert.equal(signed,0);assert.equal(f.calls.psp.length,0);}
+});
+test("provider signing receives exact canonical raw money strings without Number conversion",async()=>{
+ for(const amount of ["0.12345678901234567891","123456789012345678.91"]){const f=readyProviderDataFixture();const raw={value:amount,precision:20};const projected=new BigNumber(amount).numeric;f.cart.raw_total=raw;f.cart.total=projected;Object.assign(f.cart.payment_collection,{amount:projected,raw_amount:raw});let signedAmount:string|undefined;
+ f.container.register({[PAYMENT_PROVIDER_DATA]:asValue({prepareProviderData:async(input:{amount:string})=>{signedAmount=input.amount;return {signed:"exact"};}})});
+ // The native workflow's remote-query projection is intentionally rounded as Medusa does.
+ const original=f.container.resolve<any>(ContainerRegistrationKeys.REMOTE_QUERY);f.container.register({[ContainerRegistrationKeys.REMOTE_QUERY]:asValue(async(input:any)=>{const rows=await original(input);if(input.entryPoint==="payment_collection")return rows.map((row:any)=>({...row,amount:projected}));return rows;})});
+ await providerDataWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock"}});assert.equal(signedAmount,amount);assert(MathBN.eq((f.calls.psp[0]as {input:{amount:number}}).input.amount,raw));}
+});
+test("missing optional provider-data integration leaves other provider payloads unchanged",async()=>{
+ const f=readyProviderDataFixture();const data={customer_note:"native"};await providerDataWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock",data}});assert.deepEqual((f.calls.psp[0]as {input:{data:unknown}}).input.data,data);
+});
+
+test("resuming a bound Company session leaves exactly one creation in cart history",async()=>{
+  const f=fixture();
+  f.state.allowed=true;
+  f.serverAttempt.state="prepared";
+  f.serverAttempt.payment_session_id=null;
+  f.cart.payment_collection.payment_sessions=[];
+  const activities:Array<{action:string;actor_id:string}>=[];
+  Object.assign(f.core,{
+    listCartActivities:async()=>[],
+    createCartActivities:async(row:{action:string;actor_id:string})=>{activities.push(row);},
+  });
+  await f.install();
+  const pay=()=>createCompanyCartPaymentWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock"}});
+  const first=await pay();
+  assert.equal(first.result.id,"payses_a");
+  assert.equal(activities.length,1);
+  assert.equal(activities[0].action,"payment_session_created");
+  assert.equal(activities[0].actor_id,checked.customer_id);
+  const resumed=await pay();
+  assert.equal(resumed.result.id,first.result.id);
+  assert.equal(f.calls.psp.length,1);
+  assert.equal(activities.length,1);
 });

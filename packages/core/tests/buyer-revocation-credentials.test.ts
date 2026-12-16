@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import B2BCoreService from "../src/modules/b2b-core/service";
 function fixture(options:{inactive?:boolean;legacy?:boolean;fail?:boolean}={}){
- const buyer:any={id:"buyer",company_id:"A",customer_id:"exact-customer",active:!options.inactive,revoked_at:options.inactive&&!options.legacy?new Date(1):null};
+ const buyer:any={id:"buyer",company_id:"A",role:"member",customer_id:"exact-customer",active:!options.inactive,revoked_at:options.inactive&&!options.legacy?new Date(1):null};
  const invitations:any[]=[{id:"old",company_id:"A",email:" Current@Example.test ",status:"pending"},{id:"accepted",company_id:"A",email:"current@example.test",status:"accepted"},{id:"other-company",company_id:"B",email:"current@example.test",status:"pending"},{id:"other-recipient",company_id:"A",email:"other@example.test",status:"pending"},{id:"expired",company_id:"A",email:"current@example.test",status:"expired"}];
  const updates:any[]=[],queries:any[]=[],events:any[]=[],sequence:string[]=[];
  const execute=async(sql:string,bindings:any[]=[])=>{queries.push({sql,bindings});if(!sql.startsWith("update b2b_company_invitation"))return[];
@@ -12,7 +12,7 @@ function fixture(options:{inactive?:boolean;legacy?:boolean;fail?:boolean}={}){
   if(options.fail)throw Error("credential update failed");
   for(const invite of invitations)if(invite.company_id==="A"&&invite.status==="pending"&&invite.email.trim().toLowerCase()==="current@example.test")Object.assign(invite,{status:"revoked",revoked_at:bindings[0],revoked_by:bindings[1],revoked_by_type:bindings[2]});return[];
  };
- const service=new B2BCoreService({baseRepository:{getFreshManager:()=>({}),serialize:async(v:any)=>v,transaction:async(work:any)=>{sequence.push("begin");const before=structuredClone({buyer,invitations});try{const result=await work({execute});sequence.push("commit");return result;}catch(error){Object.assign(buyer,before.buyer);invitations.splice(0,invitations.length,...before.invitations);sequence.push("rollback");throw error;}}},event_bus:{emit:async(messages:any[])=>{assert.equal(sequence.at(-1),"commit");events.push(...messages);}},b2bCompanyService:{list:async()=>[{id:"A"}]},b2bBuyerService:{list:async()=>[buyer],update:async(rows:any[])=>{updates.push(...rows);for(const row of rows)Object.assign(buyer,row.data);return[buyer];}}}as any);
+ const service=new B2BCoreService({baseRepository:{getFreshManager:()=>({}),serialize:async(v:any)=>v,transaction:async(work:any)=>{sequence.push("begin");const before=structuredClone({buyer,invitations});try{const result=await work({execute});sequence.push("commit");return result;}catch(error){Object.assign(buyer,before.buyer);invitations.splice(0,invitations.length,...before.invitations);sequence.push("rollback");throw error;}}},event_bus:{emit:async(messages:any[])=>{assert.equal(sequence.at(-1),"commit");events.push(...messages);}},b2bCompanyService:{list:async()=>[{id:"A"}]},b2bBuyerService:{list:async()=>[buyer],update:async(rows:any[])=>{updates.push(...rows);for(const row of rows)Object.assign(buyer,row.data);return[buyer];}}}as any, { commerce: { mode: "mixed" } });
  return{service,buyer,invitations,updates,queries,events,sequence};
 }
 const actor={actor:{type:"user"as const,id:"merchant"},origin:"admin"as const};

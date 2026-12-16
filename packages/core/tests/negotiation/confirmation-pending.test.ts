@@ -40,7 +40,7 @@ test("authoritative confirmation refuses a cancelled RFQ before financial prepar
   await assert.rejects(confirmProposition(scope as any,{proposition_id:"rfq",order_id:"draft",customer_id:"buyer",revision:1} as any),/Cannot confirm a cancelled/);
 });
 
-test("Employee cannot use authoritative offer confirmation to create an order before approval", async () => {
+test("inactive Member cannot use authoritative offer confirmation to create an order", async () => {
   const scope = { hasRegistration: () => false, resolve(key: string) {
     if ((key === "__pg_connection__" || key === "b2b_proposition_financial_connection")) return fakePg();
     if (key === "b2b_proposition_management") return {
@@ -49,12 +49,12 @@ test("Employee cannot use authoritative offer confirmation to create an order be
       retrieveProposition: async () => ({ id: "rfq", company_id: "company", origin: "customer", draft_order_id: "draft", status: "published", revision: 1 }),
     };
     if (key === "order") return { listOrderChanges: async () => [] };
-    if (key === "customer") return { retrieveCustomer: async () => ({ id: "employee" }) };
+    if (key === "customer") return { retrieveCustomer: async () => ({ id: "member" }) };
     if (key === "b2b_core") return {
       retrieveCompany: async () => ({ id: "company", status: "active" }),
-      listBuyers: async () => [{ id: "membership", company_id: "company", customer_id: "employee", active: true, role: "employee" }],
+      listBuyers: async () => [],
     };
     throw new Error(`Unexpected native effect before placement permission: ${key}`);
   }};
-  await assert.rejects(confirmProposition(scope as any, { proposition_id: "rfq", order_id: "draft", customer_id: "employee", revision: 1 } as any), /Employee|approval|Company Admin/i);
+  await assert.rejects(confirmProposition(scope as any, { proposition_id: "rfq", order_id: "draft", customer_id: "member", revision: 1 } as any), /access|Buyer|member/i);
 });

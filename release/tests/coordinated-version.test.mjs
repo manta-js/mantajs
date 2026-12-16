@@ -63,3 +63,15 @@ test('version setter stages CLI Beta default tag consistently without moving any
   }finally{await rm(root,{recursive:true,force:true});}
  }
 });
+
+test('Core rehearsal changes only the three selected workspaces and four Core locks',()=>{
+ const root=new URL('../../',import.meta.url);
+ const paths=prepareVersion(root.pathname,'1.1.0-alpha.99',{composition:'core'}).changes.map(row=>row.file);
+ assert.deepEqual(paths.filter(file=>file.includes('/locks/')).sort(),['forge-backend','forge','manta-backend','manta'].map(name=>'packages/create-manta-app/application/locks/'+name+'.json').sort());
+ assert(paths.includes('packages/core/package.json'));
+ assert(paths.includes('packages/dashboard/package.json'));
+ assert(paths.includes('packages/create-manta-app/package.json'));
+ assert(paths.every(file=>!file.startsWith('packages/')||/^packages\/(core|dashboard|create-manta-app)\//.test(file)));
+ assert.throws(()=>prepareVersion(root.pathname,'1.1.0-alpha.99'),/workspace set/);
+ assert.throws(()=>qualifiedArchives({packages:[{name:'@mantajs/core'},{name:'@mantajs/dashboard'},{name:'@mantajs/lists'}]},'1.1.0-alpha.4','core'),/Unexpected archives/);
+});

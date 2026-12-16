@@ -38,7 +38,7 @@ function request(active = true, customerId: string | undefined = "actor") {
     retrieveCompany: async () => ({ id: "company_A", status: "active" }),
     listBuyers: async ({ customer_id }: any) =>
       active && customer_id === "target"
-        ? [{ company_id: "company_A", customer_id, active: true }]
+        ? [{ company_id: "company_A", customer_id, active: true, role: "member" }]
         : [],
   };
   return {
@@ -169,7 +169,8 @@ function addressServiceFixture() {
       },
     },
     event_bus: { emit: async () => {} },
-    b2bCompanyService: { list: async () => [{ id: "company_A" }] },
+    b2bCompanyService: { list: async () => [{ id: "company_A", status: "active" }] },
+    b2bBuyerService: { list: async () => [{ role: "admin", active: true }] },
     b2bCompanyAddressService: {
       list: async (filters: any) =>
         rows.filter((row) =>
@@ -204,7 +205,7 @@ function addressServiceFixture() {
       },
     },
   };
-  return { service: new B2BCoreService(container), sequence, rows };
+  return { service: new B2BCoreService(container, { commerce: { mode: "mixed" } }), sequence, rows };
 }
 test("default shipping replacement clears the old default before creating within one Company-locked transaction", async () => {
   const { service, rows, sequence } = addressServiceFixture();
@@ -213,7 +214,7 @@ test("default shipping replacement clears the old default before creating within
     is_default_shipping: true,
     label: "Dual default",
     metadata: { door: "rear" },
-  });
+  }, undefined, { origin: "store", actor: { type: "customer", id: "admin" } });
   assert.deepEqual(sequence, [
     "begin",
     "address-lock",

@@ -1,13 +1,18 @@
 // Type-only names for optional Core menu resources; Core owns registration and policies.
 import type {} from "../../../types/company-rbac"
 import {
-  Buildings,
+  ArchiveBox,
+  DocumentText,
+  DocumentTextSolid,
+  CreditCard,
   CheckCircle,
   BuildingStorefront,
   CogSixTooth,
   CurrencyDollar,
   EllipsisHorizontal,
   MagnifyingGlass,
+  ListBullet,
+  Adjustments,
   OpenRectArrowOut,
   Receipt,
   ReceiptPercent,
@@ -36,11 +41,12 @@ import { useLogout } from "../../../hooks/api"
 import { useCommerceMenuState } from "../../../hooks/api/b2b"
 import {
   B2B_PATH,
-  b2bOnlyRedirect,
+  commercePageRedirect,
   buildCommerceMenu,
   MenuIcon,
   MenuLink,
   MenuSection,
+  isOwnedMenuPath,
 } from "../../../lib/commerce-space/space"
 import { queryClient } from "../../../lib/query-client"
 import { useExtension } from "../../../providers/extension-provider"
@@ -67,24 +73,17 @@ export const MainLayout = () => {
 }
 
 /**
- * In a B2B-only store, the B2C pages lead to their B2B counterparts. A B2C
- * page waits for the commerce mode (undefined) rather than flash; other
- * pages render at once.
+ * B2B-only stores select registered plugin adapters and native B2B pages.
+ * Mixed stores keep both generic and B2B plugin pages accessible.
+ * Standalone plugins retain their generic pages when Core is absent.
  */
 const useB2BOnlyRedirect = (): string | null | undefined => {
   const location = useLocation()
   const commerce = useCommerceMenuState()
-  const target = b2bOnlyRedirect(location.pathname)
+  const { getExtensionRoutePaths } = useExtension()
+  const target = commercePageRedirect(commerce, location.pathname, getExtensionRoutePaths())
+  if (!target) return target
 
-  if (!target) {
-    return null
-  }
-  if (!commerce.ready) {
-    return undefined
-  }
-  if (!commerce.b2b || commerce.mode !== "b2b_only") {
-    return null
-  }
   return `${target}${location.search}${location.hash}`
 }
 
@@ -226,24 +225,31 @@ const Header = () => {
 
 const NATIVE_MENU_PERMISSIONS: Record<string, Permission> = {
   "/approvals": "b2b_company:read", "/companies": "b2b_company:read", "/company-groups": "b2b_company_group:read", "/invitations": "b2b_company:read", "/admission-requests": "b2b_company:read", "/carts": "b2b_company:read", "/draft-orders": "order:read", "/sales-proposals": "order:read", "/quote-requests": "order:read",
+  "/payments": "payment:read", "/bank-transfers": "order:read", "/company-credits": "company_credit_account:read", "/company-wishlists": "store:read", "/product-lists": "store:read", "/settings/purchase-rules": "b2b_company:read",
   "/orders": "order:read", "/products": "product:read", "/collections": "product_collection:read", "/categories": "product_category:read", "/product-options": "product_option:read", "/inventory": "inventory_item:read", "/reservations": "reservation_item:read", "/customers": "customer:read", "/buyers": "customer:read", "/customer-groups": "customer_group:read", "/promotions": "promotion:read", "/campaigns": "campaign:read", "/price-lists": "price_list:read",
 }
 const menuPermissions = (to: string): Permission[] | undefined => {
-  const nativePath = to.replace(/^\/b2b(?=\/)/, "")
+  const nativePath = to.split("?")[0].replace(/^\/b2b(?=\/)/, "")
+  if (nativePath === "/payments") return ["payment:read", "order:read"]
   const permission = NATIVE_MENU_PERMISSIONS[nativePath]
   return permission ? [permission] : undefined
 }
 
 const MENU_ICONS: Record<MenuIcon, ReactNode> = {
   orders: <Receipt />,
+  salesProposals: <DocumentText />,
+  documents: <DocumentTextSolid />,
   approvals: <CheckCircle />,
   carts: <ShoppingCart />,
   products: <Tag />,
-  inventory: <Buildings />,
+  inventory: <ArchiveBox />,
   customers: <Users />,
   companies: <UserGroup />,
   promotions: <ReceiptPercent />,
   priceLists: <CurrencyDollar />,
+  payments: <CreditCard />,
+  lists: <ListBullet />,
+  rules: <Adjustments />,
 }
 
 type NavSection = {
@@ -332,7 +338,12 @@ const SidebarRoutes = () => {
   const sections = useCoreSections()
 
   const { getMenu } = useExtension()
-  const menuItems = usePermittedNavItems(getMenu("coreExtensions"))
+  const permittedMenuItems = usePermittedNavItems(getMenu("coreExtensions"))
+  // Without Core, standalone plugins retain their normal native entries.
+  const managed = new Set(["/company-credits", "/company-lists", "/product-lists", "/bank-transfers", "/documents", "/settings/purchase-rules"])
+  const menuItems = sections?.some(section => section.id === "b2b")
+    ? permittedMenuItems.filter(item => !managed.has(item.to.split("?")[0]) && !isOwnedMenuPath(item.to.split("?")[0]))
+    : permittedMenuItems
 
   if (!sections) {
     return (

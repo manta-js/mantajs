@@ -1,18 +1,15 @@
-# Company roles
+# Admin and Member
 
-Core 1.2 introduces two roles on each Buyer–Company membership. They do not change the person's native Customer account or the merchant's native Admin permissions. The same person can be Admin in one company and Employee in another.
+A Buyer links a customer to one company. The same person may be Admin at Atlas and Member at Northstar. Either can prepare a shared cart and place an order. Core alone imposes no approval or spending threshold. Prices, stock and payment checks still apply.
 
-| Role | Company access |
-| --- | --- |
-| Admin | Prepare purchases, manage the team and its roles, and place orders through the normal checkout controls. |
-| Employee | Prepare shared carts, read company resources and invite another Employee when invitations are enabled. Order placement requires an explicit authorization supplied by an installed extension. |
+In **Company details**, both roles can read the company name and billing address. An Admin can rename the company and edit billing details. A Member can still manage delivery addresses separately. A company name change leaves past orders and the original application intact.
 
-Existing memberships migrate to Admin. A company registration applicant becomes Admin when their application is approved. New invitations default to Admin; the issuer can explicitly choose Employee. An Employee cannot issue an Admin invitation or promote themselves. The recipient still signs in and accepts the invitation before becoming a member. No email match alone grants access.
+An Admin manages the team. Only an Admin can view, issue, renew or revoke team invitations. The invited colleague joins as a Member after signing in with the invited address and accepting. Promotion is a separate action. An invitation does not grant merchant access.
 
-In the Admin, choose the role in the invitation form or change it in the company's Buyers table. In a connected storefront, a Company Admin changes a member's role in Team. The server verifies current membership on every operation and preserves at least one active Company Admin when changing roles. This release has no custom role editor and no department visibility restrictions.
+The applicant who creates a new company becomes its first Admin. Admission to an existing company normally creates a Member. A merchant can establish the first Admin for a company created without buyers. Keep at least one active Admin when removing or demoting a buyer.
 
-For integrations, `GET /store/b2b/me/companies` includes `buyer_id` and `buyer_role`. The member and invitation projections include `role`. Set a role through `POST /store/b2b/companies/:company_id/buyers/:customer_id/role` with `{ "role": "admin" }` or `{ "role": "employee" }`. The target identifier is the native Customer ID. The merchant equivalent is `POST /admin/b2b/companies/:company_id/buyers/:customer_id/role`, subject to native Company update permissions.
+## API
 
-Without an affirmative order authorization extension, Employee checkout is refused. The optional Approvals plugin owns spending thresholds, request/decision records and notifications; these are not Core role fields. Core's merchant review of company registration remains distinct from approval of a purchase.
+The API and database use `admin` and `member`. The default role is `member`.
 
-This describes the unreleased 1.2 candidate. Historical npm distribution receipts do not qualify these changes. Negotiated-offer acceptance and native payment callbacks require their own connected qualification before release; a blocked Employee conversion is not evidence that the full approval journey works.
+Use the current company’s `buyer_capabilities` in the signed-in customer’s company list to show team actions. Check `company.manage` for identity and billing, `invitations.manage` for invitation controls and `members.manage` for role changes. Refresh on company changes. Hide actions when permissions are missing. The server verifies each operation independently. A merchant must renew Admin invitations.

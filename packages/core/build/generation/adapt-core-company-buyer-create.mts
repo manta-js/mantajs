@@ -12,12 +12,6 @@ export function adaptCoreCompanyBuyerCreate(file: string, source: string, core: 
   }
   if (!file.endsWith("/customers/customer-create/components/create-customer-form/create-customer-form.tsx")) return source;
   source = once(source, 'import { useCreateCustomer } from "../../../../../hooks/api/customers"', `import { useCreateCompanyBuyer } from ${JSON.stringify(path.join(core, "use-create-company-buyer.ts"))};\nimport { sdk } from "../../../../../lib/client";`);
-  source = 'import { CompanyRoleSelect } from ' + JSON.stringify(path.join(core, "../components/company-role-select.tsx")) + ';\n' + source;
-  source = once(source, '  email: zod.string().email(),', '  email: zod.string().email(),\n  role: zod.enum(["admin", "employee"]),');
-  source = once(source, '      email: "",', '      email: "",\n      role: "admin",');
-  source = once(source, '        email: data.email,', '        email: data.email,\n        role: data.role,');
-  source = once(source, '<div className="grid grid-cols-1 gap-4 md:grid-cols-2">', `<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Form.Field control={form.control} name="role" render={({ field }) => <Form.Item><Form.Control><CompanyRoleSelect value={field.value} onChange={field.onChange} disabled={isPending} /></Form.Control><Form.ErrorMessage /></Form.Item>} />`);
   source = once(source, 'useCreateCustomer()', 'useCreateCompanyBuyer(sdk.client)');
   source = 'import { useState } from "react";\n' +
     `import type { BuyerOnboardingReceipt } from ${JSON.stringify(path.join(core, "../lib/company-onboarding.ts"))};\n` +

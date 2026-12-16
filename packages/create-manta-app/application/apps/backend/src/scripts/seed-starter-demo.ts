@@ -10,9 +10,6 @@ import type {
 } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createCustomersWorkflow } from "@medusajs/medusa/core-flows"
-import { getCommerceMode } from "../lib/commerce-policy"
-import { STARTER_DEFAULT_MODE } from "../lib/commerce-mode"
-import { initializeStarterCommerceMode } from "../lib/initialize-commerce-mode"
 import { demoPeople, FIXTURE_OWNER, seedStarterData } from "../lib/starter-seed"
 import type {
   CompanyFixture,
@@ -63,13 +60,11 @@ export default async function seedStarterDemo({ container }: ExecArgs) {
     throw new Error("Starter demo fixtures must not be seeded in production")
   const { grantCompanyBuyerWorkflow } = require("@mantajs/core/workflows")
   const { registerCompanyWorkflow } = require("@mantajs/core/workflows/company-registration")
-  const { writeCommerceMode } = require("@mantajs/core/lib/commerce-settings")
-  const commerceMode = getCommerceMode(process.env.COMMERCE_MODE, STARTER_DEFAULT_MODE)
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const auth = container.resolve<IAuthModuleService>(Modules.AUTH)
   const customers = container.resolve<ICustomerModuleService>(Modules.CUSTOMER)
-  const b2b = container.resolve<CompanySeedService & import("../lib/initialize-commerce-mode").CommerceStore>("b2b_core")
+  const b2b = container.resolve<CompanySeedService>("b2b_core")
   const stateDir = path.resolve(process.cwd(), ".starter")
   await mkdir(stateDir, { recursive: true, mode: 0o700 })
   const credentialFile = path.join(stateDir, "demo-credentials.json")
@@ -241,11 +236,6 @@ export default async function seedStarterDemo({ container }: ExecArgs) {
   const demoPricing = await seedDemoPricesRuntime(container, manifest.companies)
   await writePrivateJson(path.join(stateDir, "demo-pricing-manifest.json"), demoPricing)
   await writePrivateJson(path.join(stateDir, "demo-commerce-manifest.json"), demoCommerce)
-  const presentation = await initializeStarterCommerceMode(b2b, commerceMode, writeCommerceMode)
-  if (presentation.diverged)
-    logger.warn(`Existing Admin commerce mode ${presentation.mode} was preserved; this starter uses ${presentation.requestedMode}. Review Settings → Commerce explicitly if a change is intended.`)
-  else if (presentation.initialized)
-    logger.info(`Admin commerce mode initialized to ${presentation.mode} for this new demo installation.`)
   await writePrivateJson(path.join(stateDir, "demo-manifest.json"), { ...manifest, demo_commerce: demoCommerce, demo_pricing: demoPricing })
   await writePrivateJson(credentialFile, {
     accounts: manifest.accounts.map((account) => ({

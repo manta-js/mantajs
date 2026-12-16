@@ -1,6 +1,6 @@
 import { Button, clx } from "@medusajs/ui"
 import { Popover as RadixPopover } from "radix-ui"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 
 import { useTranslation } from "react-i18next"
@@ -43,12 +43,14 @@ type DataTableFilterProps = {
   filters: Filter[]
   readonly?: boolean
   prefix?: string
+  afterFilter?: ReactNode
 }
 
 export const DataTableFilter = ({
   filters,
   readonly,
   prefix,
+  afterFilter,
 }: DataTableFilterProps) => {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
@@ -234,6 +236,7 @@ export const DataTableFilter = ({
             </RadixPopover.Portal>
           </RadixPopover.Root>
         )}
+        {afterFilter}
         {!readonly && activeFilters.length > 0 && (
           <ClearAllFilters filters={filters} prefix={prefix} />
         )}

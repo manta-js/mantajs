@@ -6,13 +6,13 @@ import { revokeInvitation, retryInvitation } from "../src/lib/admission-api";
 import { Migration20261211050000 } from "../src/modules/b2b-core/migrations/Migration20261211050000";
 
 function lifecycle() {
-  const row: any = { id: "invite", company_id: "company", email: "invited@example.test", created_by: "member", created_by_type: "customer", last_issued_by: "member", last_issued_by_type: "customer", status: "pending", expires_in_hours: 24, token_issued_at: new Date(1000), expires_at: new Date(86401000) };
+  const row: any = { id: "invite", company_id: "company", role: "member", email: "invited@example.test", created_by: "member", created_by_type: "customer", last_issued_by: "member", last_issued_by_type: "customer", status: "pending", expires_in_hours: 24, token_issued_at: new Date(1000), expires_at: new Date(86401000) };
   const writes: any[] = [];
   const owner: any = { baseRepository_: { serialize: async (value: any) => value }, __container__: {
     b2bCompanyService: { list: async () => [{ id: "company", status: "active" }] },
     b2bAdmissionSettingService: { list: async () => [{ registration_mode: "review", invitations_enabled: true, accept_url: "https://shop.example/accept" }] },
     b2bCompanyInvitationService: { list: async (filters: any) => typeof filters.id === "string" && filters.id === row.id ? [row] : [], update: async ([value]: any[]) => { writes.push(value); Object.assign(row, value); return [row]; }, create: async ([value]: any[]) => { writes.push(value); return [{ id: "new", ...value }]; } },
-    b2bBuyerService: { list: async () => [{ company_id: "company", customer_id: "member", active: true }] },
+    b2bBuyerService: { list: async () => [{ company_id: "company", customer_id: "member", role: "admin", active: true }] },
   } };
   const context: any = { transactionManager: { execute: async () => [{ id: "invite", company_id: "company" }] } };
   return { owner, row, writes, context };
@@ -45,6 +45,7 @@ test("issuance records both typed actors and chosen lifetime", async () => {
   for (const team of [undefined, "member"]) {
     const f = lifecycle(); f.owner.__container__.b2bCompanyInvitationService.list = async () => [];
     const result = await issueInvitation(f.owner, "company", "a@example.test", team || "merchant", 6, f.context, team);
+    assert.equal(result.invitation.role, "member");
     assert.equal(result.invitation.created_by_type, team ? "customer" : "user");
     assert.equal(result.invitation.last_issued_by, team || "merchant");
     assert.equal(result.invitation.last_issued_by_type, team ? "customer" : "user");
@@ -75,7 +76,7 @@ test("audit migration adds nullable unknown legacy actors and derives bounded li
 test("Admin retry and revoke supply the authenticated merchant actor without trusting body attribution", async () => {
   for (const [action, handler] of [["retry", retryInvitation], ["revoke", revokeInvitation]] as const) {
     const calls: unknown[][] = [];
-    const row = { id: "invite", company_id: "company", email: "a@example.test", status: "pending", token_hash: "private" };
+    const row = { id: "invite", company_id: "company", role: "member", email: "a@example.test", status: "pending", token_hash: "private" };
     const svc = {
       changeCompanyInvitation: async (...args: unknown[]) => { calls.push(args); return { invitation: row, token: "token-generation" }; },
       listAdmissionSettings: async () => [{ registration_mode: "review", invitations_enabled: true, enabled: false, accept_url: "https://shop.example/accept" }],
@@ -88,4 +89,30 @@ test("Admin retry and revoke supply the authenticated merchant actor without tru
     req.body = { last_issued_by: "forged" };
     await assert.rejects(handler(req, res)); assert.equal(calls.length, 1);
   }
+});
+
+test("invitation mutations recheck the issuer under the Company lock after demotion", async () => {
+  for (const action of ["issue", "retry", "revoke"] as const) {
+    const f = lifecycle();
+    f.owner.__container__.b2bBuyerService.list = async () => [
+      { company_id: "company", customer_id: "member", role: "member", active: true },
+    ];
+    const operation = action === "issue"
+      ? issueInvitation(f.owner, "company", "new@example.test", "member", 24, f.context, "member")
+      : changeInvitation(f.owner, "invite", action, f.context, { company_id: "company", customer_id: "member" });
+    await assert.rejects(operation, (error: any) => error.type === "forbidden");
+    assert.deepEqual(f.writes, []);
+  }
+});
+
+test("only merchant renewal can reissue a historic Admin invitation", async () => {
+  const f = lifecycle();
+  f.row.role = "admin";
+  const team = { company_id: "company", customer_id: "member" };
+  await assert.rejects(changeInvitation(f.owner, "invite", "retry", f.context, team), (error: any) => error.type === "forbidden");
+  assert.deepEqual(f.writes, []);
+  const renewed = await changeInvitation(f.owner, "invite", "retry", f.context, undefined, { id: "merchant", type: "user" });
+  assert.equal(renewed.invitation.role, "admin");
+  await changeInvitation(f.owner, "invite", "revoke", f.context, team);
+  assert.equal(f.row.status, "revoked");
 });

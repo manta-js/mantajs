@@ -7,7 +7,7 @@ import {
 } from "../src/lib/company-directory.ts";
 import { companyEventIds } from "../src/lib/company-search-events.ts";
 
-test("projection searches live employee and billing contact details but location remains billing", async () => {
+test("projection searches live member and billing contact details but location remains billing", async () => {
   const fixtureData = {
     b2b_company_address: [
       {

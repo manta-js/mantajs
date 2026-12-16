@@ -1,11 +1,11 @@
 import { useId, useState } from "react";
-import { Label, Select, Text, toast } from "@medusajs/ui";
+import { Button, Drawer, Label, Select, Text, toast } from "@medusajs/ui";
 import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { api } from "../lib/api";
 
-export type CompanyRole = "admin" | "employee";
+export type CompanyRole = "admin" | "member";
 export const companyRoleLabel = (role: CompanyRole) =>
-  coreLabel(role === "employee" ? "Employee" : "Company admin");
+  coreLabel(role === "member" ? "Member" : "Admin");
 
 export function CompanyRoleSelect({ value, onChange, disabled = false, hint = true }: {
   value: CompanyRole;
@@ -21,35 +21,45 @@ export function CompanyRoleSelect({ value, onChange, disabled = false, hint = tr
       <Select.Trigger id={id} aria-label={coreLabel("Role")}><Select.Value /></Select.Trigger>
       <Select.Content>
         <Select.Item value="admin">{companyRoleLabel("admin")}</Select.Item>
-        <Select.Item value="employee">{companyRoleLabel("employee")}</Select.Item>
+        <Select.Item value="member">{companyRoleLabel("member")}</Select.Item>
       </Select.Content>
     </Select>
     {hint && <Text size="small" className="text-ui-fg-subtle">{coreLabel(value === "admin"
-      ? "Company admins can manage members and place orders."
-      : "Employees can prepare purchases. Placing an order requires an allowance or approval.")}</Text>}
+      ? "Admins can invite colleagues, manage the team and place orders."
+      : "Members can place orders but cannot invite colleagues.")}</Text>}
   </div>;
 }
 
+/** Membership roles are read-only table data. Editing belongs to the row menu. */
+export function CompanyBuyerRoleCell({ role }: { role?: CompanyRole }) {
+  useCoreLocale();
+  return <>{companyRoleLabel(role ?? "member")}</>;
+}
+
 /** An accepted membership has its own role; changing it never changes the Customer identity. */
-export function CompanyBuyerRoleCell({ companyId, customerId, role, editable, onRefresh }: {
-  companyId: string; customerId: string; role?: CompanyRole; editable: boolean; onRefresh: () => void;
+export function CompanyBuyerRoleEditor({ companyId, customerId, role, editable, onRefresh, onClose }: {
+  companyId: string; customerId: string; role?: CompanyRole; editable: boolean; onRefresh: () => void; onClose: () => void;
 }) {
   useCoreLocale();
+  const current = role ?? "member";
+  const [selected, setSelected] = useState<CompanyRole>(current);
   const [busy, setBusy] = useState(false);
-  const current = role ?? "admin";
-  if (!editable) return <>{companyRoleLabel(current)}</>;
-  return <div className="min-w-36" onClick={event => event.stopPropagation()}>
-    <Select value={current} disabled={busy} onValueChange={async next => {
-      if (next === current || busy) return;
-      setBusy(true);
+  const [error, setError] = useState("");
+  if (!editable) return null;
+  return <Drawer open onOpenChange={open => { if (!open && !busy) onClose(); }}><Drawer.Content>
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={async event => {
+      event.preventDefault();
+      if (!editable || selected === current || busy) return;
+      setBusy(true); setError("");
       try {
-        await api(`/admin/b2b/companies/${encodeURIComponent(companyId)}/buyers/${encodeURIComponent(customerId)}/role`, "POST", { role: next });
-        onRefresh(); toast.success(coreLabel("Role updated"));
-      } catch (error) { toast.error(error instanceof Error ? error.message : coreLabel("Role could not be updated")); }
+        await api(`/admin/b2b/companies/${encodeURIComponent(companyId)}/buyers/${encodeURIComponent(customerId)}/role`, "POST", { role: selected });
+        onRefresh(); toast.success(coreLabel("Role updated")); onClose();
+      } catch (cause) { const message = cause instanceof Error ? cause.message : coreLabel("Role could not be updated"); setError(message); toast.error(message); }
       finally { setBusy(false); }
     }}>
-      <Select.Trigger aria-label={coreLabel("Role")}><Select.Value /></Select.Trigger>
-      <Select.Content><Select.Item value="admin">{companyRoleLabel("admin")}</Select.Item><Select.Item value="employee">{companyRoleLabel("employee")}</Select.Item></Select.Content>
-    </Select>
-  </div>;
+      <Drawer.Header><Drawer.Title>{coreLabel("Edit role")}</Drawer.Title></Drawer.Header>
+      <Drawer.Body className="min-h-0 flex-1 overflow-y-auto"><CompanyRoleSelect value={selected} onChange={setSelected} disabled={busy} />{error && <Text role="alert" size="small" className="mt-4 text-ui-fg-error">{error}</Text>}</Drawer.Body>
+      <Drawer.Footer><Button size="small" variant="secondary" type="button" disabled={busy} onClick={onClose}>{coreLabel("Cancel")}</Button><Button size="small" type="submit" disabled={busy || selected === current} isLoading={busy}>{coreLabel("Save")}</Button></Drawer.Footer>
+    </form>
+  </Drawer.Content></Drawer>;
 }

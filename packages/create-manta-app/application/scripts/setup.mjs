@@ -50,7 +50,6 @@ export function writeStorefrontEnv(project, manifest, { file, env = process.env 
     NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: manifest.publishable_key,
     MEDUSA_REGION_ID: manifest.region_id,
     MEDUSA_SALES_CHANNEL_ID: manifest.sales_channel_id,
-    MANTA_COMMERCE_MODE: project.mode,
     MANTA_COOKIE_SECRET: randomBytes(48).toString('base64url'),
     MANTA_COOKIE_SECURE: 'false',
   };
@@ -68,10 +67,11 @@ export function setup({ run = execFileSync, rootDir = root, environment = proces
   const fileEnv = existsSync(path.join(backend, '.env')) ? parseEnv(readFileSync(path.join(backend, '.env'), 'utf8')) : {};
   const inherited = Object.fromEntries(Object.entries(environment).filter(([key]) => !/^(?:DATABASE_URL|REDIS_URL|BANK_TRANSFER_.*|COMMERCE_MODE|MANTA_.*|STARTER_.*|JWT_SECRET|COOKIE_SECRET|PORT|FRONTEND_PORT|STORE_CORS|ADMIN_CORS|AUTH_CORS|MEDUSA_.*)$/.test(key)));
   const baseEnv = {...inherited, ...fileEnv};
+  // Legacy composition environment is never restored during setup/replay.
+  for (const key of Object.keys(baseEnv)) if (/^(?:COMMERCE_MODE|MANTA_(?:PROFILE|COMMERCE_MODE|COMPOSITION|DASHBOARD|QUOTATION|SALES_PROPOSALS|LISTS|APPROVALS|PURCHASE_RULES|COMPANY_CREDIT|BANK_TRANSFER|DOCUMENTS|SALES_REPRESENTATIVE))$/.test(key)) delete baseEnv[key];
   if (environment.NODE_ENV === 'production' || fileEnv.NODE_ENV === 'production') throw new Error('Demo setup is unavailable in production');
   if (!baseEnv.DATABASE_URL) throw new Error('Set apps/backend/.env DATABASE_URL to a dedicated PostgreSQL database');
-  const env = {...baseEnv, STARTER_DEMO_SEED:'1', MANTA_PROFILE:project.mode,
-    COMMERCE_MODE: project.mode === 'b2b' ? 'b2b_only' : 'mixed',
+  const env = {...baseEnv, STARTER_DEMO_SEED:'1',
     STARTER_BACKEND_URL:baseEnv.STARTER_BACKEND_URL || 'http://localhost:9000'};
   const origin = invitationOrigin(env.STARTER_BACKEND_URL);
   for (const args of plan) {

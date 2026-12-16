@@ -43,7 +43,7 @@ export async function authorizeCompanyCatalog(
   next: () => void,
 ) {
   const actor = (req as any).auth_context?.actor_id;
-  const company = await requireCompany(req.scope, req.params.company_id, actor);
+  const company = await requireCompany(req.scope, req.params.company_id, actor, "catalog.read");
   const allowed = (req as any).publishable_key_context?.sales_channel_ids as
     | string[]
     | undefined;

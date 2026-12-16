@@ -11,7 +11,7 @@ function fixture(origin: "customer" | "merchant") {
  const native: any = { id: "order_real_native_draft", status: "draft", is_draft_order: true, customer_id: "historical_creator", currency_code: "eur", total: 250, items: [{ id: "line", title: "Glove", quantity: 2, unit_price: 125 }], shipping_methods: [], payment_collections: [] };
  const proposition: any = { id: "offer", company_id: "company", draft_order_id: native.id, origin, status: "published", stage: "negotiation", revision: 3, expires_at: new Date(Date.now() + 3600000).toISOString(), published_snapshot: publicSnapshot(native), history: [] };
  const effects: string[] = []; const acceptances: any[] = [];
- const buyer = { id: "buyer_employee", company_id: "company", customer_id: "employee", role: "employee", active: true };
+ const buyer = { id: "buyer_member", company_id: "company", customer_id: "member", role: "member", active: true };
  const modules: Record<string, any> = {
   __pg_connection__: fakePg(), b2b_proposition_financial_connection: fakePg(), locking: { execute: async (_key: string, callback: () => Promise<unknown>) => callback() },
   customer: { retrieveCustomer: async (id: string) => ({ id }) },
@@ -21,14 +21,14 @@ function fixture(origin: "customer" | "merchant") {
   payment: { createPaymentSession: async () => { effects.push("PSP"); throw new Error("Commercial acceptance must not initiate PSP"); } },
   query: { graph: async ({ entity }: { entity: string }) => { assert.equal(entity, "order", "A native Draft must never be represented as Cart"); return { data: [native] }; } },
  };
- const req: any = { method: "POST", originalUrl: `/store/b2b/companies/company/${origin === "customer" ? "quotes" : "propositions"}/offer/accept`, params: { company_id: "company", ...(origin === "customer" ? { quote_id: "offer" } : { proposition_id: "offer" }) }, auth_context: { actor_id: "employee", actor_type: "customer" }, body: { revision: 3 }, scope: { hasRegistration: () => false, resolve: (key: string) => { assert.ok(modules[key], `Unexpected boundary ${key}`); return modules[key]; } } };
+ const req: any = { method: "POST", originalUrl: `/store/b2b/companies/company/${origin === "customer" ? "quotes" : "propositions"}/offer/accept`, params: { company_id: "company", ...(origin === "customer" ? { quote_id: "offer" } : { proposition_id: "offer" }) }, auth_context: { actor_id: "member", actor_type: "customer" }, body: { revision: 3 }, scope: { hasRegistration: () => false, resolve: (key: string) => { assert.ok(modules[key], `Unexpected boundary ${key}`); return modules[key]; } } };
  let response: any; const res: any = { json: (body: any) => { response = body; return res; } };
  return { req, res, native, proposition, buyer, acceptances, effects, response: () => response };
 }
-for (const [origin, handler] of [["merchant", salesAPI.accept], ["customer", quoteAPI.accept]] as const) test(`Employee can accept the ${origin} published offer commercially without Order placement`, async () => {
+for (const [origin, handler] of [["merchant", salesAPI.accept], ["customer", quoteAPI.accept]] as const) test(`Member can accept the ${origin} published offer commercially without Order placement`, async () => {
  const f = fixture(origin); assert.equal(typeof handler, "function", "The dedicated public Buyer acceptance handler must exist"); await handler(f.req, f.res); const response = f.response();
  assert.ok(response?.acceptance, "Public Buyer API must record and expose commercial acceptance before placement permission"); assert.equal(response.order, null); assert.equal(f.native.is_draft_order, true); assert.equal(f.proposition.order_id ?? null, null); assert.notEqual(f.proposition.status, "confirmed"); assert.deepEqual(f.effects, []);
- assert.equal(response.acceptance.company_id, "company"); assert.equal(response.acceptance.accepted_by_customer_id, "employee"); assert.equal(response.acceptance.revision, 3); assert.ok(response.acceptance.snapshot);
+ assert.equal(response.acceptance.company_id, "company"); assert.equal(response.acceptance.accepted_by_customer_id, "member"); assert.equal(response.acceptance.revision, 3); assert.ok(response.acceptance.snapshot);
 });
 
 for (const kind of ["revision", "expired", "revoked", "cross-company", "native-drift", "not-draft"]) test(`commercial acceptance refuses ${kind} without native financial effects`, async () => {
@@ -71,8 +71,8 @@ test("accepted financial snapshot retains the gross exact amount after native fi
  const f = fixture("merchant"); f.native.raw_total = { value: "250.12345678901234567890", precision: 20 }; f.native.total = 250.12345678901235; f.proposition.published_snapshot = publicSnapshot(f.native);
  await salesAPI.accept(f.req, f.res);
  f.native.raw_total = { value: "150.12345678901234567890", precision: 20 }; f.native.total = 150.12345678901235; f.native.raw_credit_line_total = { value: "100", precision: 20 }; f.native.credit_line_total = 100;
- const checked = await readNegotiatedDraftPurchase(f.req.scope, { company_id: "company", customer_id: "employee", draft_order_id: f.native.id });
+ const checked = await readNegotiatedDraftPurchase(f.req.scope, { company_id: "company", customer_id: "member", draft_order_id: f.native.id });
  assert.equal(checked.acceptance_id, f.acceptances[0].id); assert.equal(f.acceptances[0].financial_snapshot.amount, "250.1234567890123456789");
  f.native.raw_total = { value: "150.12345678901234567891", precision: 20 };
- await assert.rejects(readNegotiatedDraftPurchase(f.req.scope, { company_id: "company", customer_id: "employee", draft_order_id: f.native.id }), /changed/);
+ await assert.rejects(readNegotiatedDraftPurchase(f.req.scope, { company_id: "company", customer_id: "member", draft_order_id: f.native.id }), /changed/);
 });

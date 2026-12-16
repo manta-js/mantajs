@@ -16,6 +16,22 @@ export function draftPlacementExtensions(scope: MedusaContainer): readonly Draft
  }
  return providers;
 }
+/** The frozen, versioned approval obligation is separate from other providers' receipts. */
+export function requiredDraftApprovalProviders(attempt: any): readonly string[] | null {
+ const policy = attempt.approval_provider_ids;
+ if (policy !== null && policy !== undefined) {
+  if (policy.version !== 1 || !Array.isArray(policy.ids) || policy.ids.some((id: unknown) => typeof id !== "string" || !id) || new Set(policy.ids).size !== policy.ids.length) return null;
+  return policy.ids;
+ }
+ // An old Member operation has no trustworthy no-approval marker. Keep it closed
+ // unless its historical Approvals receipt identifies the original obligation.
+ if (Object.prototype.hasOwnProperty.call(attempt.receipts ?? {}, "mantajs.approvals")) return ["mantajs.approvals"];
+ return attempt.role === "member" ? null : [];
+}
+export function hasRequiredDraftApprovalReceipts(attempt: any): boolean {
+ const ids = requiredDraftApprovalProviders(attempt);
+ return ids !== null && ids.every(id => Object.prototype.hasOwnProperty.call(attempt.receipts ?? {}, id));
+}
 export const draftAuthorityHash = (companyId: string, customerId: string, buyer: any) => draftSnapshotHash({ company_id: companyId, customer_id: customerId, buyer_id: buyer.id, role: buyer.role, active: buyer.active });
 /** Advisory only: reads committed state without competing with financial operations.
  * Placement revalidates the resource and its authority under the exclusive lease;
@@ -32,7 +48,8 @@ export async function readDraftPlacementAuthorization(scope: MedusaContainer, in
   const [acceptance] = await service(scope).listPropositionAcceptances({ id: attempt.acceptance_id, proposition_id: fresh.id, company_id: input.company_id, revision: fresh.revision }, { take: 1 });
   const [binding] = await b2b(scope).listOrderContexts({ order_id: native.id, company_id: input.company_id }, { take: 1 });
   const providers = new Set(draftPlacementExtensions(scope).map(extension => extension.id)); const converted = native.is_draft_order === false;
-  const coherent = Boolean(binding && binding.order_id === native.id && binding.company_id === input.company_id && acceptance && attempt.customer_id === input.customer_id && attempt.revision === fresh.revision && (converted || attempt.authority_hash === draftAuthorityHash(input.company_id, input.customer_id, buyer)) && attempt.snapshot_hash === draftSnapshotHash(negotiatedDraftSnapshot(native, input.company_id, fresh.id, fresh.revision)) && Object.keys(attempt.receipts ?? {}).every(id => providers.has(id)));
+  const approvalIds = requiredDraftApprovalProviders(attempt);
+  const coherent = Boolean(binding && binding.order_id === native.id && binding.company_id === input.company_id && acceptance && attempt.customer_id === input.customer_id && attempt.revision === fresh.revision && (converted || attempt.authority_hash === draftAuthorityHash(input.company_id, input.customer_id, buyer)) && attempt.snapshot_hash === draftSnapshotHash(negotiatedDraftSnapshot(native, input.company_id, fresh.id, fresh.revision)) && approvalIds !== null && approvalIds.every(id => providers.has(id)) && (attempt.state === "preparing" || hasRequiredDraftApprovalReceipts(attempt)) && Object.keys(attempt.receipts ?? {}).every(id => providers.has(id)));
   const open = fresh.status === "published" && (!fresh.expires_at || new Date(fresh.expires_at).getTime() > Date.now());
   resume = coherent && (converted ? fresh.status === "published" && ["converting", "converted", "committed", "reconciliation_required"].includes(attempt.state) : open && ["preparing", "prepared", "session_bound"].includes(attempt.state));
   finalize = resume && converted;
@@ -66,6 +83,8 @@ export async function verifyDraftAttempt(scope: MedusaContainer, attempt: any, c
  const [binding] = await b2b(scope).listOrderContexts({ order_id: native.id, company_id: attempt.company_id }, { take: 1 });
  if (!binding || binding.order_id !== native.id || binding.company_id !== attempt.company_id || p.company_id !== attempt.company_id || p.draft_order_id !== native.id || p.revision !== attempt.revision || (customerId && attempt.customer_id !== customerId) || attempt.snapshot_hash !== draftSnapshotHash(negotiatedDraftSnapshot(native, attempt.company_id, p.id, p.revision))) return reconcileDraftAttempt(scope, attempt, "Draft placement resource, actor or accepted snapshot changed");
  const ids = new Set(draftPlacementExtensions(scope).map(extension => extension.id));
+ const approvalIds = requiredDraftApprovalProviders(attempt);
+ if (approvalIds === null || approvalIds.some(id => !ids.has(id))) return reconcileDraftAttempt(scope, attempt, "Initial Draft approval policy is missing or ambiguous");
  if (Object.keys(attempt.receipts ?? {}).some(id => !ids.has(id))) return reconcileDraftAttempt(scope, attempt, "An initial Draft receipt provider is missing");
  if (native.is_draft_order === true) {
   const buyer = await negotiationBuyer(scope, attempt.company_id, attempt.customer_id);
@@ -80,7 +99,6 @@ export async function verifyDraftAttempt(scope: MedusaContainer, attempt: any, c
 export async function prepareNegotiatedDraftPlacement(scope: MedusaContainer, input: { company_id: string; customer_id: string; draft_order_id: string }) {
  const { readNegotiatedDraftPurchase } = await import("./draft-purchase.js"); const { randomUUID } = await import("node:crypto");
  const checked = await readNegotiatedDraftPurchase(scope, input); const buyer = await negotiationBuyer(scope, input.company_id, input.customer_id); const providers = draftPlacementExtensions(scope);
- if (buyer.role === "employee" && !providers.length) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Employee Draft placement requires an Approval provider", "employee_draft_approval_required");
  let attempt = await liveDraftAttempt(scope, input.draft_order_id);
  if (attempt) {
   await verifyDraftAttempt(scope, attempt, input.customer_id);
@@ -95,7 +113,7 @@ export async function prepareNegotiatedDraftPlacement(scope: MedusaContainer, in
   }
  } else {
   const snapshot = negotiatedDraftSnapshot(checked.order, input.company_id, checked.proposition_id, checked.revision); const id = `bpplace_${randomUUID().replaceAll("-", "")}`;
-  attempt = await service(scope).createPropositionPlacementAttempts({ id, proposition_id: checked.proposition_id, company_id: input.company_id, draft_order_id: input.draft_order_id, revision: checked.revision, acceptance_id: checked.acceptance_id, customer_id: input.customer_id, buyer_id: buyer.id, role: buyer.role, authority_hash: draftAuthorityHash(input.company_id, input.customer_id, buyer), snapshot, snapshot_hash: draftSnapshotHash(snapshot), idempotency_key: `manta-draft-placement:${id}`, state: "preparing", receipts: {}, payment_sessions: [], confirmation_input: { receipt_states: {} }, version: 1 });
+  attempt = await service(scope).createPropositionPlacementAttempts({ id, proposition_id: checked.proposition_id, company_id: input.company_id, draft_order_id: input.draft_order_id, revision: checked.revision, acceptance_id: checked.acceptance_id, customer_id: input.customer_id, buyer_id: buyer.id, role: buyer.role, authority_hash: draftAuthorityHash(input.company_id, input.customer_id, buyer), snapshot, snapshot_hash: draftSnapshotHash(snapshot), idempotency_key: `manta-draft-placement:${id}`, state: "preparing", approval_provider_ids: { version: 1, ids: buyer.role === "member" ? providers.filter(provider => provider.placementApproval === true).map(provider => provider.id) : [] }, receipts: {}, payment_sessions: [], confirmation_input: { receipt_states: {} }, version: 1 });
  }
  const payload = draftPlacementInput(attempt);
  try {
@@ -106,7 +124,7 @@ export async function prepareNegotiatedDraftPlacement(scope: MedusaContainer, in
    const receipt = await provider.prepareDraftPlacement(payload, { container: scope });
    attempt = await advanceDraftAttempt(scope, attempt, { receipts: receipt === undefined ? attempt.receipts : { ...attempt.receipts, [provider.id]: receiptCopy(receipt) }, confirmation_input: { ...attempt.confirmation_input, preparing_provider: null } });
   }
-  if (buyer.role === "employee" && !Object.keys(attempt.receipts).length) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Employee Draft placement requires a returned reservation receipt");
+  if (!hasRequiredDraftApprovalReceipts(attempt)) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Draft placement requires its initial approval reservation receipts");
   return advanceDraftAttempt(scope, attempt, { state: "prepared" });
  } catch (error) {
   const fresh = await storedDraftAttempt(scope, attempt.id);
@@ -117,11 +135,24 @@ export async function prepareNegotiatedDraftPlacement(scope: MedusaContainer, in
 }
 /** Only pure pre-PSP preparation or a proven native rollback can release holds. */
 export async function compensateDraftPlacement(scope: MedusaContainer, attempt: any, nativeRollbackProven = false) {
+ const { assertPropositionLease } = await import("./lease.js");
+ const propositionId = attempt.proposition_id;
+ await assertPropositionLease(propositionId);
  attempt = await storedDraftAttempt(scope, attempt.id);
+ // The caller's snapshot cannot substitute its lease for another durable attempt.
+ if (attempt.proposition_id !== propositionId) await assertPropositionLease(attempt.proposition_id);
  if (["committed", "canceled"].includes(attempt.state)) return;
  const native = await nativeNegotiatedDraft(scope, attempt.draft_order_id);
  if (native.is_draft_order !== true || attempt.payment_sessions?.length || (!["preparing", "prepared"].includes(attempt.state) && !nativeRollbackProven)) return reconcileDraftAttempt(scope, attempt, "Draft authorization may have funded or converted; retain its receipts");
  const providers = draftPlacementExtensions(scope); const states = { ...(attempt.confirmation_input?.receipt_states ?? {}) };
+ // Check every initial obligation before releasing even one known hold. A native
+ // rollback proves the Draft reverted, not that a removed provider released it.
+ const ids = new Set(providers.map(provider => provider.id));
+ const approvalIds = requiredDraftApprovalProviders(attempt);
+ if (approvalIds === null || approvalIds.some(id => !ids.has(id)) || Object.keys(attempt.receipts ?? {}).some(id => !ids.has(id)))
+  return reconcileDraftAttempt(scope, attempt, "Initial Draft receipt provider or approval policy is missing or ambiguous; retain every hold");
+ if (attempt.confirmation_input?.preparing_provider)
+  return reconcileDraftAttempt(scope, attempt, "Draft provider preparation has an unknown outcome; retain every hold for reconciliation");
  for (const provider of [...providers].reverse()) {
   if (!Object.prototype.hasOwnProperty.call(attempt.receipts, provider.id) || states[provider.id] === "compensated") continue;
   await provider.compensateDraftPlacement({ receipt: attempt.receipts[provider.id], idempotency_key: attempt.idempotency_key }, { container: scope }); states[provider.id] = "compensated";

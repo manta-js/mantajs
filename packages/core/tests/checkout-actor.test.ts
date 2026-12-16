@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { B2BExtensionRegistry } from "../src/extensions/registry";
 import { asValue } from "@medusajs/framework/awilix";
 import { createMedusaContainer, Modules } from "@medusajs/framework/utils";
 import {
@@ -38,18 +39,20 @@ function fixture() {
       }),
       listBuyers: async ({ customer_id }: any) =>
         state.active && customer_id === "A"
-          ? [{ company_id: "company_a", customer_id: "A", active: true }]
+          ? [{ company_id: "company_a", customer_id: "A", active: true, role: "member" }]
           : [],
       listCartContexts: async () => [
         { company_id: "company_a", customer_id: "B" },
       ],
-      extensions: {
-        has: () => true,
-        validatePurchase: async (input: any) => {
+      extensions: new B2BExtensionRegistry().register({
+        id: "checkout-actor",
+        authorizeMemberPlacement: async input =>
+          input.company_id === "company_a" && input.customer_id === "A" && input.actor.type === "customer" && input.actor.id === "A",
+        validatePurchase: async input => {
           seen.push(input);
           if (state.refuse) throw new Error("policy changed");
         },
-      },
+      }),
     }),
     [Modules.CUSTOMER]: asValue({
       retrieveCustomer: async (id: string) => ({ id }),

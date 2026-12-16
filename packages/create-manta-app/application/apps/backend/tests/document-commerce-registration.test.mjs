@@ -1,0 +1,7 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { registerDocumentCommerceAccess } from "../src/lib/document-commerce-registration.ts";
+function fixture(keys) { const registered=new Map(keys.map(key=>[key,{}]));let calls=0;return {registered,scope:{hasRegistration:key=>registered.has(key),register:(key,value)=>registered.set(key,value)},deps:{create:scope=>{calls++;return {scope}},value:value=>value},calls:()=>calls}; }
+test("standalone Documents never loads the optional Core bridge",()=>{for(const keys of [[],["manta_documents"],["b2b_core"]]){const f=fixture(keys);registerDocumentCommerceAccess(f.scope,"GET","/admin/manta/documents",f.deps);assert.equal(f.calls(),0);assert.equal(f.registered.has("documentCommerceAccess"),false);}});
+test("both document scopes register once for list, detail and actions",()=>{for(const prefix of ["/admin/manta/documents","/admin/b2b/documents"])for(const method of ["GET","HEAD","POST","DELETE"]){const f=fixture(["b2b_core","manta_documents"]);registerDocumentCommerceAccess(f.scope,method,prefix+"/djob_1/retry?probe=1",f.deps);registerDocumentCommerceAccess(f.scope,method,prefix,f.deps);assert.equal(f.calls(),1);assert.ok(f.registered.has("documentCommerceAccess"));}});
+test("unrelated routes cannot load the document bridge",()=>{for(const path of ["/admin/manta/documents-foreign","/admin/manta/documents%2Fdjob_1","/store/manta/documents"]){const f=fixture(["b2b_core","manta_documents"]);registerDocumentCommerceAccess(f.scope,"GET",path,f.deps);assert.equal(f.calls(),0);}});

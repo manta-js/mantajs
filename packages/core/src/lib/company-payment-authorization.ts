@@ -3,7 +3,7 @@ import { isCompensatedCheckoutPreparation } from "../extensions/registry";
 import { cartHasOrder } from "./cart-hold";
 import * as runtime from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { Modules,ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { Modules,ContainerRegistrationKeys,MedusaError } from "@medusajs/framework/utils";
 import type { B2BCheckoutReceipts } from "../extensions/types";
 import { core, getCart, requireCart, requireCompany } from "./context";
 import { checkoutActor, type CheckoutActor, withCheckoutActor } from "./checkout-actor";
@@ -46,14 +46,20 @@ export async function reconcilePaymentAttempt(scope:MedusaContainer,attempt:Paym
   return paymentConflict(reason);
 }
 async function authority(scope:MedusaContainer,actor:CheckoutActor) {
-  const company=await requireCompany(scope,actor.company_id,actor.customer_id);
+  const company=await requireCompany(scope,actor.company_id,actor.customer_id,"orders.place");
   const [buyer]=await core(scope).listBuyers({company_id:actor.company_id,customer_id:actor.customer_id,active:true},{take:1});
   if(!buyer)paymentConflict("Company membership is no longer active");
   return {buyer_id:buyer.id,digest:paymentFingerprint({customer_id:actor.customer_id,buyer_id:buyer.id,role:buyer.role,active:buyer.active,company_id:company.id,status:company.status,currency_code:company.currency_code})};
 }
+/** A second Buyer cannot inherit a session. An otherwise valid authorization
+ * remains resumable by the original payer when another colleague tries it. */
+function assertOriginalPayer(attempt:PaymentAttempt,actor:CheckoutActor) {
+  if(actor.customer_id!==attempt.actor_customer_id)
+    throw new MedusaError(MedusaError.Types.CONFLICT,"Another Customer cannot take over an active payment authorization","payment_actor_conflict");
+}
 export async function verifyPaymentAttempt(scope:MedusaContainer,attempt:PaymentAttempt,cart:Record<string,unknown>,actor?:CheckoutActor) {
-  if(attempt.cart_id!==cart.id || record(cart.metadata).b2b_placement!==attempt.placement_id || (actor && (actor.customer_id!==attempt.actor_customer_id || actor.company_id!==attempt.company_id)))
-    return reconcilePaymentAttempt(scope,attempt,"Payment attempt actor or Company does not match");
+  if(attempt.cart_id!==cart.id || record(cart.metadata).b2b_placement!==attempt.placement_id || (actor && actor.company_id!==attempt.company_id))
+    return reconcilePaymentAttempt(scope,attempt,"Payment attempt Cart or Company does not match");
   let verified:Awaited<ReturnType<typeof authority>>;
   try { verified=await authority(scope,{cart_id:attempt.cart_id,company_id:attempt.company_id,customer_id:attempt.actor_customer_id}); }
   catch { return reconcilePaymentAttempt(scope,attempt,"Payment actor membership is no longer available; retain the original authorization"); }
@@ -62,6 +68,7 @@ export async function verifyPaymentAttempt(scope:MedusaContainer,attempt:Payment
   if(verified.digest!==attempt.authority_fingerprint || paymentFingerprint(paymentCandidate(cart))!==attempt.snapshot_fingerprint)
     return reconcilePaymentAttempt(scope,attempt,"Payment candidate or membership changed; reconcile the original authorization");
   if(attempt.state==="reconciliation_required" || attempt.state==="canceled")paymentConflict("Payment attempt requires reconciliation");
+  if(actor)assertOriginalPayer(attempt,actor);
   return attempt;
 }
 /** Native tuple/Region/provider checks precede every extension hold. */
@@ -159,8 +166,9 @@ export async function paymentAttemptForCart(scope:MedusaContainer,cart:Record<st
 export async function verifiedPaymentActor(scope:MedusaContainer,cart:Record<string,unknown>,companyId:string):Promise<CheckoutActor|undefined> {
   const live=checkoutActor(String(cart.id),companyId);
   const attempt=await paymentAttemptForCart(scope,cart);
-  if(live && attempt && (live.customer_id!==attempt.actor_customer_id || live.company_id!==attempt.company_id))
-    return reconcilePaymentAttempt(scope,attempt,"Another Customer cannot take over an active payment authorization");
+  if(live && attempt && live.company_id!==attempt.company_id)
+    return reconcilePaymentAttempt(scope,attempt,"Payment attempt Company does not match");
+  if(live && attempt)assertOriginalPayer(attempt,live);
   if(live)return live;
   return attempt && attempt.company_id===companyId?{cart_id:attempt.cart_id,company_id:attempt.company_id,customer_id:attempt.actor_customer_id}:undefined;
 }

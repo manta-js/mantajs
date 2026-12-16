@@ -1,5 +1,5 @@
 import { redirect } from "react-router-dom"
 
-/** Compatibility URL only. The settings page and its writes belong to Core. */
-export const loader = () => redirect("/settings/company-commerce")
+/** Compatibility URL only. Composition belongs to code; Company access remains a business setting. */
+export const loader = () => redirect("/settings/company-access")
 export const Component = () => null

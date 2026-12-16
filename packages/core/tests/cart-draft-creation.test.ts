@@ -54,7 +54,7 @@ function creationScope(emailOnly: boolean) {
       create: async (rows: any[]) => rows.map(row => { const stored = { id: `context_${contexts.length}`, ...structuredClone(row) }; contexts.push(stored); return stored; }),
       update: async (rows: any[]) => rows.map(row => Object.assign(contexts.find(item => item.id === row.selector.id), structuredClone(row.data))),
     },
-  } as any);
+  } as any, { commerce: { mode: "mixed" } });
   const service = {
       listCheckoutAttempts: async () => [],
     retrieveCompany: async () => company,

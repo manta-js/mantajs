@@ -16,6 +16,18 @@ bundle patch, global waiver or audit-threshold reduction is applied. These
 findings are separate from exact distributed Manta runtime/application-peer/
 bundled audits, whose existing zero-high/zero-critical gate remains mandatory.
 
+## Release selection
+
+Set the top-level field `"composition": "core"` in **both** the plan and the
+qualification attestation for a Core release. Each document lists exactly
+`@mantajs/core`, `@mantajs/dashboard` and `create-manta-app`, with `external: []`.
+The CLI embeds exactly the two qualified library archives under
+`package/vendor/mantajs-{core,dashboard}-<version>.tgz`. This root declares exactly these three workspaces. The catalogue still records the historical package names.
+It does not activate the workflow or alter the required qualification profile.
+
+The historical full catalogue requires its own matching workspace root and omits the composition field from both documents. No subset is inferred from filenames, package counts or version tags.
+Approval, source, tag, documentation and integrity checks apply to both profiles.
+
 ## Operator contract
 
 1. Qualify the exact TARs in Factory, including a fresh consumer, runtime,
@@ -34,10 +46,10 @@ bundled audits, whose existing zero-high/zero-critical gate remains mandatory.
 4. Replace the disabled plan with a reviewed plan. Pin the draft release ID/tag,
    asset IDs, file names, byte counts, SHA256, SHA512 SRI and per-package Git tree.
    Source commits may differ only when Git proves identical complete package
-   subtrees at both the qualified commit and the workflow HEAD. All ten actual
-   workspaces are required. The npm root stays private. Bank and Documents are exact qualified
-   external reference from its own repository/publisher, never a fake workspace.
-5. Configure npm trusted publishing **for every one of the ten package names**:
+   subtrees at both the qualified commit and the workflow HEAD. The npm root stays private.
+   The full catalogue also requires qualified Bank and Documents archives from
+   their respective repositories and publishers.
+5. Configure npm trusted publishing **for each selected workspace package**:
    GitHub owner `manta-js`, repository `mantajs`, workflow `suite-release.yml`,
    environment `npm-release`. The publisher must permit publication of that name.
    Configure that GitHub environment and review its access. Only then deliberately
@@ -53,15 +65,16 @@ one boolean and reuse the placeholder claims.
 A main push changing `release/plan.json`, or a dispatch on main, validates the
 plan. An absent/disabled plan is a successful no-op. Prepare pins the native npm toolchain (including its shipped semver7.8.6); no project dependency installation occurs. Prepare uses read-only GitHub
 API calls, downloads bounded qualified assets, inspects native TARs, and compares
-all eleven CLI vendor TARs against the nine workspace plugin archives plus external Bank and Documents.
+the selected CLI vendor TARs against their exact qualified archives. For the full
+catalogue, compare the nine launch CLI vendor TARs against their exact qualified archives from the full eleven-library catalogue. Approvals and Purchase Rules remain mandatory catalogue artifacts but are omitted from the launch vendor set.
 The closed workspace set is Core, Dashboard, Quotation, Sales Proposals, Purchase
 Rules, Company Credit, Lists, Approvals, Sales Representative and create-manta-app.
-Every member is mandatory in both plan and attestation; Bank and Documents remain external.
+For that full catalogue every member is mandatory in both documents. Bank and Documents remain external.
 It checks the declared documentation timestamp and equality with the operator attestation, all required qualification fields and dependency
 audits younger than 24h. No project dependency installation or product lifecycle runs. Internal dependency and peer ranges are checked using that exact native npm semver tooling. The hashed TAR buffer is interpreted via stdin; only regular files/directories are admitted, without filesystem extraction.
 
 Publish independently repeats prepare with the exact same plan digest. It checks
-Bank and Documents' already-public exact archives first, then Core before dependent workspaces,
+the selected external archives first (none for Core), then Core before dependent workspaces,
 CLI last. Existing npm version + identical SRI, SHA256, bytes and dist-tag is a
 verified skip; any mismatch stops. It never retags an existing version or overwrites versions. New publication advances its requested tag only after an exact native SemVer guard refuses equal/newer current tags before the intention and immediately before native publish. This is not a registry CAS: a separate manual publisher can race; release ownership must remain exclusive.
 

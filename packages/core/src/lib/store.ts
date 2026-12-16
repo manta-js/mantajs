@@ -1,4 +1,5 @@
-import { companyRole } from "./company-roles";
+import { companyDetailsInput, storeCompanyIdentity, storeBillingDetails } from "./company-details";
+import { companyCapabilities, companyRole } from "./company-roles";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import {
   ContainerRegistrationKeys,
@@ -82,13 +83,27 @@ export async function myCompanies(req: MedusaRequest, res: MedusaResponse) {
     : [[], 0];
   const membershipByCompany=new Map(buyers.map(buyer=>[buyer.company_id,buyer]));
   return res.json({ companies:companies.map(company=>({
-    ...company,buyer_id:membershipByCompany.get(company.id)?.id,
+    ...storeCompanyIdentity(company),buyer_id:membershipByCompany.get(company.id)?.id,
     buyer_role:companyRole(membershipByCompany.get(company.id)?.role),
+    buyer_capabilities:companyCapabilities(membershipByCompany.get(company.id)?.role),
   })), count, limit, offset });
 }
 export async function companyDetail(req: MedusaRequest, res: MedusaResponse) {
   return res.json({
-    company: await requireCompany(req.scope, req.params.company_id, actor(req)),
+    company: storeCompanyIdentity(await requireCompany(req.scope, req.params.company_id, actor(req), "company.read")),
+  });
+}
+export async function updateCompanyDetails(req: MedusaRequest, res: MedusaResponse) {
+  const customerId = actor(req);
+  const company = await requireCompany(req.scope, req.params.company_id, customerId, "company.manage");
+  const input = body(companyDetailsInput, req);
+  const result = await core(req.scope).updateStoreCompanyDetails(company.id, input, {
+    actor: { type: "customer", id: customerId! },
+    origin: "store",
+  });
+  return res.json({
+    company: storeCompanyIdentity(result.company),
+    billing_address: storeBillingDetails(result.billing_address),
   });
 }
 export { listCompanyProducts as products } from "./company-catalog";
@@ -97,6 +112,7 @@ export async function createCart(req: MedusaRequest, res: MedusaResponse) {
     req.scope,
     req.params.company_id,
     actor(req),
+    "carts.prepare",
   );
   const input = body(
     z
@@ -334,7 +350,7 @@ export async function complete(req: MedusaRequest, res: MedusaResponse) {
   });
 }
 export async function orders(req: MedusaRequest, res: MedusaResponse) {
-  await requireCompany(req.scope, req.params.company_id, actor(req));
+  await requireCompany(req.scope, req.params.company_id, actor(req), "orders.read");
   return res.json(
     await selectCompanyOrders(
       req.scope,
@@ -345,7 +361,7 @@ export async function orders(req: MedusaRequest, res: MedusaResponse) {
   );
 }
 export async function order(req: MedusaRequest, res: MedusaResponse) {
-  await requireCompany(req.scope, req.params.company_id, actor(req));
+  await requireCompany(req.scope, req.params.company_id, actor(req), "orders.read");
   return res.json({
     order: await readCompanyOrder(
       req.scope,
@@ -357,7 +373,7 @@ export async function order(req: MedusaRequest, res: MedusaResponse) {
   });
 }
 export async function carts(req: MedusaRequest, res: MedusaResponse) {
-  await requireCompany(req.scope, req.params.company_id, actor(req));
+  await requireCompany(req.scope, req.params.company_id, actor(req), "carts.prepare");
   return res.json(
     await selectCompanyCarts(req.scope, req.params.company_id, req.query),
   );

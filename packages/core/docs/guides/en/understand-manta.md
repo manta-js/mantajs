@@ -2,7 +2,7 @@
 
 [Documentation](../../index.md) · [Try the journey](try-manta.md) · [Admission](company-access.md)
 
-A person signs in; a company owns purchasing resources. Core connects them without turning the company into a shared login. Employees can collaborate and leave without taking its history with them.
+Each buyer signs in with a personal account. Buyers can share the company’s carts and order history. When someone leaves the team, that history stays with the company.
 
 ## Four identities to keep distinct
 
@@ -44,7 +44,7 @@ In default review, a pending application has no Company or Buyer. Approval creat
 
 ## Equal company access in Core
 
-Active Buyers access shared company purchasing resources. Core 1.2 adds [Admin and Employee roles](company-roles.md), with existing memberships and new applicants defaulting to Admin. Employee preparation access does not itself permit placing orders. Custom roles, department visibility and financial approval policies are separate concerns.
+Active Buyers access shared company purchasing resources. Only an [Admin](company-roles.md) can invite colleagues. An invited colleague joins as a Member.
 
 The merchant controls admission, suspension and Buyer membership in Admin. Approving a company application is distinct from approving a purchase. Design a separate extension if purchases need a manager's sign-off.
 
@@ -59,7 +59,7 @@ Suspending a Company blocks all its Buyers. Restoring a company and granting a p
 | Part | Its job |
 | --- | --- |
 | Medusa + Manta Core backend | Persist policies, memberships and attribution; authorize requests; run native commerce with the correct commercial context. |
-| Storefront (Carbon here) | Personal/business registration, invitation acceptance, account selection and company purchasing screens. |
+| Storefront | Personal/business registration, invitation acceptance, account selection and company purchasing screens. |
 | Admin | Merchant application review, company/member management, invitations, commercial settings and company orders. |
 
 The backend is authoritative; hiding a menu item is presentation. Exact relationships and extension points: [data](../../data.md), [security](../../security.md), [integration map](../../integration-recipes.md).

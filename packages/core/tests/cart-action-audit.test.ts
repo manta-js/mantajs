@@ -16,7 +16,7 @@ function fixture(failProvider = false) {
   const svc = {
       listCheckoutAttempts: async () => [],
     retrieveCompany: async () => ({ id: "company", status: "active" }),
-    listBuyers: async () => [{ company_id: "company", customer_id: "active-colleague", active: true }],
+    listBuyers: async () => [{ company_id: "company", customer_id: "active-colleague", active: true, role: "member" }],
     listCartContexts: async () => [{ cart_id: "cart", company_id: "company", customer_id: "original-buyer" }],
     getPurchaseState: async () => ({ state: "open" }),
     listCartActivities: async ({ id }: any) => events.filter(row => row.id === id),

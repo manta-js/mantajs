@@ -118,6 +118,13 @@ This non-expiring guarantee applies to Company checkout. Cart-to-Draft preparati
 uses its separately documented finite acquisition lease and hold protocol; it
 must not be treated as the same persistent-lock recovery mechanism.
 
+The workflow checkpoints the owner before the first lock acquisition. After
+an interruption, look up the retained execution by its transaction ID. Match
+the owner to the selected cart, then verify the original buyer, payment session
+and amount against the checkout attempt. If an order exists, verify its cart
+link and company attribution. Escalate any missing or inconsistent evidence.
+Do not start a second payment or assume restarting the process cleared a lock.
+
 A killed worker leaves persistent locks. Confirm that every worker executing that
 attempt has stopped before resuming the **same persisted transaction and owner**.
 If replay is unsuitable, first reconcile Cart, Order, payment, attribution and

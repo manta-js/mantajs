@@ -9,7 +9,7 @@ import { B2BExtensionRegistry } from "../src/extensions/registry";
 function fixture(mode: string | null = "b2b_only", extensions?: B2BExtensionRegistry) {
   let current = mode;
   let calls = 0;
-  const service = { extensions, listCommerceSettings: async () => { calls++; return current ? [{ id: "mode", mode: current }] : []; } };
+  const service = { extensions, get commerce() { return { mode: current }; }, listCommerceSettings: async () => { calls++; return current ? [{ id: "mode", mode: current }] : []; } };
   return {
     setMode(value: string) { current = value; },
     calls: () => calls,
@@ -139,19 +139,19 @@ test("a stored row with a missing or null mode is invalid rather than the mixed 
     };
     await assert.rejects(guardStoreCommerceMode(req as any, { setHeader() {} } as any, () => {
       throw Error("must not continue");
-    }), /invalid.*mode/i);
+    }), /commerce.mode/i);
   }
 });
 
-test("mixed keeps native commerce and mode changes apply on the next request without restart", async () => {
+test("native commerce follows the Core instance options without legacy database reads", async () => {
   const store = fixture("mixed");
   assert.equal(await store.request("POST", "/store/carts"), true);
   store.setMode("b2b_only");
   await assert.rejects(store.request("POST", "/store/carts"), /company-scoped/i);
   store.setMode("mixed");
   assert.equal(await store.request("POST", "/store/carts"), true);
-  assert.equal(store.calls(), 3);
-  assert.equal(await fixture(null).request("GET", "/store/products"), true);
+  assert.equal(store.calls(), 0);
+  await assert.rejects(fixture(null).request("GET", "/store/products"), /commerce.mode/);
 });
 
 test("settings storage failures and invalid stored modes never open a B2B-only store", async () => {

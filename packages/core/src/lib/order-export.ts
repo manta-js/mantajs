@@ -20,38 +20,52 @@ export type ScopedOrderExportInput = {
   batch_size?: number;
 };
 
-/** Same CSV contract as Medusa's Order export; the file and notifications remain native. */
-export function normalizeOrderForExport(order: Record<string, any>) {
+function orderExportFields(order: Record<string, any>) {
   const customer = order.customer || {};
   const address = order.shipping_address || {};
-  return JSON.parse(
-    JSON.stringify({
-      Order_ID: order.id,
-      Display_ID: order.display_id,
-      "Order status": order.status,
-      Date: order.created_at,
-      "Customer First name": customer.first_name || "",
-      "Customer Last name": customer.last_name || "",
-      "Customer Email": customer.email || "",
-      "Customer ID": customer.id || "",
-      "Shipping Address 1": address.address_1 || "",
-      "Shipping Address 2": address.address_2 || "",
-      "Shipping Country Code": address.country_code || "",
-      "Shipping City": address.city || "",
-      "Shipping Postal Code": address.postal_code || "",
-      "Shipping Region ID": order.region_id,
-      "Fulfillment Status": order.fulfillment_status,
-      "Payment Status": order.payment_status,
-      Subtotal: order.subtotal,
-      "Shipping Total": order.shipping_total,
-      "Discount Total": order.discount_total,
-      "Gift Card Total": order.gift_card_total,
-      "Refunded Total": order.refunded_total,
-      "Tax Total": order.tax_total,
-      Total: order.total,
-      "Currency Code": order.currency_code,
-    }),
-  );
+  return {
+    Order_ID: order.id,
+    Display_ID: order.display_id,
+    "Order status": order.status,
+    Date: order.created_at,
+    "Customer First name": customer.first_name || "",
+    "Customer Last name": customer.last_name || "",
+    "Customer Email": customer.email || "",
+    "Customer ID": customer.id || "",
+    "Shipping Address 1": address.address_1 || "",
+    "Shipping Address 2": address.address_2 || "",
+    "Shipping Country Code": address.country_code || "",
+    "Shipping City": address.city || "",
+    "Shipping Postal Code": address.postal_code || "",
+    "Shipping Region ID": order.region_id,
+    "Fulfillment Status": order.fulfillment_status,
+    "Payment Status": order.payment_status,
+    Subtotal: order.subtotal,
+    "Shipping Total": order.shipping_total,
+    "Discount Total": order.discount_total,
+    "Gift Card Total": order.gift_card_total,
+    "Refunded Total": order.refunded_total,
+    "Tax Total": order.tax_total,
+    Total: order.total,
+    "Currency Code": order.currency_code,
+  };
+}
+
+// Read the field names before JSON serialization drops undefined values.
+const orderCsvColumns = Object.keys(orderExportFields({}));
+export const emptyOrderCsv = orderCsvColumns.join(",") + "\n";
+
+export function normalizeOrderForExport(order: Record<string, any>) {
+  return JSON.parse(JSON.stringify(orderExportFields(order)));
+}
+
+export function orderCsvPage(orders: Record<string, any>[], first: boolean) {
+  return json2csv(orders.map(normalizeOrderForExport), {
+    keys: orderCsvColumns,
+    prependHeader: first,
+    preventCsvInjection: true,
+    emptyFieldValue: "",
+  });
 }
 
 export async function writeScopedOrderExport(
@@ -123,15 +137,7 @@ export async function writeScopedOrderExport(
       if (uploadError) throw uploadError;
       const orders = Array.isArray(result) ? result : result.rows;
       if (!orders.length) break;
-      const csv = json2csv(orders.map(normalizeOrderForExport), {
-        prependHeader: !hasHeader,
-        arrayIndexesAsKeys: true,
-        expandNestedObjects: true,
-        expandArrayObjects: true,
-        unwindArrays: false,
-        preventCsvInjection: true,
-        emptyFieldValue: "",
-      });
+      const csv = orderCsvPage(orders, !hasHeader);
       if (!writeStream.write((hasHeader ? "\n" : "") + csv)) {
         try {
           await once(writeStream, "drain", { signal: cancellation.signal });
@@ -143,6 +149,7 @@ export async function writeScopedOrderExport(
       if (orders.length < pageSize) break;
       cursor = orders[orders.length - 1].id;
     }
+    if (!hasHeader) writeStream.write(emptyOrderCsv);
     writeStream.end();
     await Promise.all([streamFinished, promise]);
   } catch (error) {

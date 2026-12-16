@@ -1,9 +1,11 @@
+import { registerDocumentCommerceBridge } from "./middlewares/document-commerce-access"
 import {
   configureStoreSearch,
   defineMiddlewares,
   authenticate,
 } from "@medusajs/framework/http"
 import { applicationMiddlewareRoutes } from "../lib/application-middlewares"
+import { registerBankTransferBridge } from "./middlewares/bank-transfer-access"
 import { enforceCommercePolicy } from "./middlewares/commerce-policy"
 import { guardCartLineItemIntentRunner } from "./middlewares/cart-line-item-intents"
 
@@ -12,6 +14,22 @@ import { guardCartLineItemIntentRunner } from "./middlewares/cart-line-item-inte
 export default defineMiddlewares({
   routes: [
     ...applicationMiddlewareRoutes(),
+    // Global prefixes must use router.use; method-bound matchers stop at the collection.
+    // Each bridge helper still restricts methods, paths and installed modules.
+    ...["/admin/manta/documents", "/admin/b2b/documents"].map(matcher => ({
+      matcher,
+      middlewares: [registerDocumentCommerceBridge],
+    })),
+    {
+      // String-prefix middleware runs before the plugin's terminal Admin route.
+      // Register only the bridge, never the customer Store commerce policy.
+      matcher: "/admin/bank-transfers",
+      middlewares: [registerBankTransferBridge],
+    },
+    {
+      matcher: "/admin/b2b/bank-transfers",
+      middlewares: [registerBankTransferBridge],
+    },
     {
       matcher: /^\/admin\/workflows-executions\/[^/]+\/(?:run|steps\/(?:success|failure))\/?$/i,
       method: ["POST"],

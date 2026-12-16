@@ -35,7 +35,7 @@ export const NativeRemoteTable: ComponentType<{
   rows: Record<string, any>[]; count: number; loading: boolean; columns: any[];
   filters?: any[]; orderBy?: { key: string; label: string }[]; prefix?: string; search?: boolean;
   queryObject: Record<string, unknown>; onRowClick?: (row: any) => void; navigateTo?: (row: any) => string;
-  emptyState?: { title?: string; message?: string };
+  emptyState?: { title?: string; message?: string }; afterFilter?: ReactNode;
 }>;
 
 export const CartItemsSection: ComponentType<{ cart: Record<string, any> }>;

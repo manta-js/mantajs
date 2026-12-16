@@ -6,8 +6,7 @@ import { AdminGetB2BOrdersParams, companyOrderPageBounds } from "../../../../../
 import { scopedOrderFilters } from "../../../../../lib/order-segmentation";
 import { selectCompanyOrders } from "../../../../../steps/company-resources";
 import { currentSalesScope, salesCapability } from "../../../../../sales-scope";
-import { normalizeOrderForExport } from "../../../../../lib/order-export";
-import { json2csv } from "json-2-csv";
+import { emptyOrderCsv, orderCsvPage } from "../../../../../lib/order-export";
 import { MedusaError } from "@medusajs/framework/utils";
 import { once } from "node:events";
 // Native table URLs encode date operators as JSON and multi-selects as CSV.
@@ -76,17 +75,13 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       );
       if (!orders.length) break;
       await refresh();
-      const csv = json2csv(orders.map(normalizeOrderForExport), {
-        prependHeader: first,
-        preventCsvInjection: true,
-        emptyFieldValue: "",
-      });
+      const csv = orderCsvPage(orders, first);
       if (!res.write(`${first ? "" : "\n"}${csv}`)) await once(res, "drain");
       first = false;
       cursor = orders.at(-1).id;
       if (orders.length < 100) break;
     }
-    if (first) res.write("Order_ID,Display_ID,Total,Currency Code\n");
+    if (first) res.write(emptyOrderCsv);
     return res.end();
   } catch (error) {
     if (res.headersSent) {

@@ -2,7 +2,7 @@
 
 [Documentation](../../index.md) · [Admission](company-access.md) · [Purchasing](commerce-and-orders.md)
 
-Each colleague uses their own Customer login to join a shared Company. Every active Buyer of an active Company can invite under their [Company role](company-roles.md): Admin assigns either role; Employee invites only Employee. New and historical memberships default to Admin unless explicitly assigned otherwise.
+Each colleague uses their own Customer login to join a shared Company. Only an [Admin](company-roles.md) can invite colleagues. An invited colleague joins as a Member. Invitations require an active buyer and company.
 
 ## Invite a colleague from the storefront
 
@@ -14,7 +14,7 @@ Each colleague uses their own Customer login to join a shared Company. Every act
 
 The merchant can issue invitations from **B2B → Invitations** or the Company’s **Invite** action after choosing the Company. All recipients, including registered Customers and Buyers of another Company, must explicitly accept. Admin supplies only email; the recipient sets their own name/profile. This also brings the first member into a merchant-created Company.
 
-![An active member creates a colleague invitation from Team. The private link is masked; the invitation remains pending until acceptance.](../../images/06-company-team-invitation.png)
+![An Admin creates a colleague invitation from Team. The private link is masked; the invitation remains pending until acceptance.](../../images/06-company-team-invitation.png)
 
 ## Existing login, new login, or a previous guest purchase?
 
@@ -36,7 +36,7 @@ An invitation lasts 72 hours by default; the API supports 1–168 hours. **Renew
 
 | Outcome | Recovery |
 | --- | --- |
-| Expired, revoked or replaced link | Request a fresh link from an authorized member or merchant. |
+| Expired, revoked or replaced link | Request a fresh link from an Admin or the merchant. |
 | Wrong authenticated email | Sign in as the invited recipient. |
 | Company suspended | Ask the merchant to review its status; a different link cannot bypass suspension. |
 | Acceptance response lost | Refresh memberships first. Acceptance may have committed; reopening a consumed link is not a second grant. |
@@ -47,10 +47,10 @@ An invitation lasts 72 hours by default; the API supports 1–168 hours. **Renew
 
 To remove access, the merchant removes/revokes the person's **Buyer membership**. Revoking an accepted link does not remove its Buyer. Their Customer and other memberships remain separate; the company's purchase history stays with the Company.
 
-Links issued before that Buyer's revocation cannot silently regrant access. To intentionally bring the person back, issue/renew an invitation after revocation and let the recipient accept it. Suspending the Company blocks all members instead of removing one person.
+Links issued before that Buyer's revocation cannot silently regrant access. To intentionally bring the person back, create a new invitation after revocation and let the recipient accept it. Suspending the Company blocks all members instead of removing one person.
 
 ## Keep acceptance links private
 
 Share only with the intended recipient. Do not put links in screenshots, public support tickets or analytics. Copy at issuance/renewal; list views deliberately hide the secret. Acceptance pages should exclude tokens from referrers/analytics and clear the visible URL after handling. Forwarding a link does not replace the authenticated-email match.
 
-Pagination, status codes and identity-recovery limits: [admission and invitations](../../admission.md). Merchant User authentication is separate from Customer/Buyer membership; Core has no company-admin role to assign.
+Pagination, status codes and identity-recovery limits: [admission and invitations](../../admission.md). Merchant User authentication is separate from Customer/Buyer membership. A Company Admin manages membership for one company. This role grants no merchant access.

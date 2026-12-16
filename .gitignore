@@ -32,3 +32,5 @@ packages/create-manta-app/templates/
 packages/create-manta-app/starter-source.json
 packages/create-manta-app/vendor/
 *.tgz
+
+packages/core/src/admin/commerce/product-select-native.js

@@ -31,7 +31,7 @@ function fixture(options: { customer?: "registered" | "guest"; disabled?: boolea
       issueCompanyInvitation: async (company_id: string, email: string, actor: string, _expires: number, context?: { buyer_role?: string }) => {
         assertInvitationIssuance(settings);
         if (invitations.some(row => row.email === email && row.status === "pending")) throw new MedusaError(MedusaError.Types.CONFLICT, PENDING_INVITATION_CONFLICT_MESSAGE);
-        const token = invitationToken();const row = { id: "invitation", company_id, email, role: context?.buyer_role ?? "admin", status: "pending", token_hash: token.hash, expires_at: new Date(Date.now()+3600000), created_by: actor, delivery_status: "not_sent" };invitations.push(row);return { invitation: row, token: token.token };
+        const token = invitationToken();const row = { id: "invitation", company_id, email, role: context?.buyer_role ?? "member", status: "pending", token_hash: token.hash, expires_at: new Date(Date.now()+3600000), created_by: actor, delivery_status: "not_sent" };invitations.push(row);return { invitation: row, token: token.token };
       },
       recordInvitationDeliveryAtomic: async (id: string, hash: string, delivery: any) => { const row=invitations.find(row=>row.id===id);assert.equal(hash,row.token_hash);Object.assign(row,delivery);return {applied:true,invitation:row}; },
     }),
@@ -82,15 +82,15 @@ test("Company onboarding refuses a portfolio outside the current selection befor
   }
 });
 
- test("Company onboarding preserves explicit Employee role through both native entry points until consent", async () => {
+ test("Company onboarding preserves explicit Member role through both native entry points until consent", async () => {
   for (const handler of [admin.buyers, admin.createBuyer]) {
-    const f = fixture(); f.req.body = { email: "employee@example.test", role: "employee" };
+    const f = fixture(); f.req.body = { email: "member@example.test", role: "member" };
     await handler(f.req, f.res);
-    assert.equal(f.status(), 201); assert.equal(f.invitations[0].role, "employee");
+    assert.equal(f.status(), 201); assert.equal(f.invitations[0].role, "member");
     assert.deepEqual(f.buyers, []); assert.equal(f.customerCreates(), 0);
   }
 });
-test("Company onboarding defaults Admin and refuses unknown roles without issuance", async () => {
- const f = fixture(); await admin.createBuyer(f.req,f.res); assert.equal(f.invitations[0].role,"admin");
+test("Company onboarding defers the default to the locked invitation service and refuses unknown roles without issuance", async () => {
+ const f = fixture(); await admin.createBuyer(f.req,f.res); assert.equal(f.invitations[0].role,"member");
  for (const handler of [admin.buyers,admin.createBuyer]) { const bad=fixture(); bad.req.body={email:"buyer@example.test",role:"owner"}; await assert.rejects(handler(bad.req,bad.res)); assert.equal(bad.invitations.length,0); }
 });

@@ -4069,6 +4069,13 @@
   },
   "b2b": {
     "menu": {
+      "companyCredit": "Company credit",
+      "companyLists": "Company wishlists",
+      "payments": "Payments",
+      "documents": "Documents",
+      "bankTransfer": "Bank transfer",
+      "productLists": "Product lists",
+      "purchaseRules": "Purchase rules",
       "b2cHeading": "B2C",
       "b2bHeading": "B2B",
       "drafts": "Drafts",

@@ -1,9 +1,9 @@
-import { companyRole, type CompanyRole } from "../lib/company-roles";
+import type { CompanyRole } from "../lib/company-roles";
 import { z } from "@medusajs/framework/zod";
 import { createHash } from "node:crypto";
 import { acquireLockStep } from "@medusajs/medusa/core-flows";
 import { createStep, createWorkflow, StepResponse, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
-import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, MedusaContextType, MedusaError, Modules } from "@medusajs/framework/utils";
 
 export type CreateCompanyBuyerInput = {
   company_id: string;
@@ -24,8 +24,8 @@ const prepareCompanyBuyerOnboarding = createStep("prepare-company-buyer-onboardi
   if (!email || !z.string().email().max(254).safeParse(email).success) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Add a valid email address to this customer before inviting them");
   return new StepResponse({ email });
 });
-const prepareCompanyBuyerInvitation = createStep("prepare-company-buyer-invitation", async (input: { company_id: string; email: string; actor_id: string; role?: CompanyRole }, { container }) =>
-  new StepResponse(await container.resolve<any>("b2b_core").issueCompanyInvitation(input.company_id, input.email, input.actor_id, 72, { buyer_role: companyRole(input.role) })),
+const prepareCompanyBuyerInvitation = createStep("prepare-company-buyer-invitation", async (input: { company_id: string; email: string; actor_id: string; role?: CompanyRole }, { container, context }) =>
+  new StepResponse(await container.resolve<any>("b2b_core").issueCompanyInvitation(input.company_id, input.email, input.actor_id, 72, { ...context, __type: MedusaContextType, buyer_role: input.role })),
 );
 const releaseBuyerEmailLock = createStep("release-buyer-email-lock", async ({ key }: { key: string; result: unknown }, { container }) => {
   try { await container.resolve(Modules.LOCKING).release(key); }

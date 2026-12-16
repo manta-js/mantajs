@@ -17,8 +17,8 @@ const built = await build({ entryPoints: [fileURLToPath(new URL("../src/admin/ro
   builder.onLoad({ filter: /.*/, namespace: "boundary" }, ({ path }) => ({ loader: "js", contents:
     path === "@medusajs/dashboard/hooks" ? `export const PermissionGuard=({children})=>children;`
     : path === "@medusajs/admin-sdk" ? `export const defineRouteConfig=value=>value;`
-    : path === "@medusajs/ui" ? `export const createDataTableColumnHelper=()=>({accessor:(key,config)=>({key,...config})});export const StatusBadge=()=>null;`
-    : path === "react-router-dom" ? `export const Link=()=>null;export const useNavigate=()=>()=>{};`
+    : path === "@medusajs/ui" ? `export const createDataTableColumnHelper=()=>({accessor:(key,config)=>({key,...config})});export const StatusBadge=()=>null;export const Skeleton=()=>null;export const clx=(...args)=>args.join(" ");`
+    : path === "react-router-dom" ? `export const Link=()=>null;export const useNavigate=()=>()=>{};export const useSearchParams=()=>[new URLSearchParams('status=pending'),()=>{}];`
     : path.endsWith("/api") ? `export const date=value=>String(value);`
     : `import React from 'react';export const RemoteTable=({columns})=>{const applicant=columns.find(column=>column.key==='payload.contact');return React.createElement('table',null,React.createElement('caption',null,typeof applicant.header==='function'?applicant.header():applicant.header),React.createElement('tbody',null,globalThis.__admissionApplicantRows.map(row=>React.createElement('tr',{key:row.id},React.createElement('td',null,applicant.cell({row:{original:row}}))))));};`,
   }));

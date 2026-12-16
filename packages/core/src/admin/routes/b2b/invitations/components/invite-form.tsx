@@ -1,4 +1,3 @@
-import { CompanyRoleSelect, type CompanyRole } from "../../../../components/company-role-select";
 import { z } from "zod";
 import { KeyboundForm } from "@medusajs/dashboard/components";
 import { useState } from "react";
@@ -21,7 +20,6 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
   const prompt = usePrompt();
   const [company, setCompany] = useState(initialCompany || params.get("company_id") || "");
   const [email, setEmail] = useState(initialEmail);
-  const [role, setRole] = useState<CompanyRole>("admin");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const [receipt, setReceipt] = useState<BuyerOnboardingReceipt | null>(null);
@@ -40,7 +38,7 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
         if (!z.string().trim().email().max(254).safeParse(email).success) { setFailure(coreLabel("Enter a valid email address.")); return; }
         setBusy(true); setFailure("");
         try {
-          const result = await api<BuyerOnboardingReceipt>(`/admin/b2b/companies/${encodeURIComponent(company)}/buyers`, "POST", { email: email.trim(), role });
+          const result = await api<BuyerOnboardingReceipt>(`/admin/b2b/companies/${encodeURIComponent(company)}/buyers`, "POST", { email: email.trim() });
           setReceipt(result); setEmail(""); context.refresh(); context.settings.refresh();
         } catch (error) { setFailure(invitationErrorMessage(error)); context.refresh(); context.settings.refresh(); }
         finally { setBusy(false); }
@@ -50,7 +48,6 @@ export const InviteForm = ({ context: suppliedContext, onClose, initialEmail = "
           {receipt ? <BuyerOnboardingReceiptView receipt={receipt} /> : <>
             <div className="flex flex-col gap-y-2"><Label htmlFor="invite-company">{coreLabel("Company")}</Label><AdmissionCompanyPicker id="invite-company" value={company} onChange={setCompany} disabled={busy || fixedCompany} /></div>
             <div className="flex flex-col gap-y-2"><Label htmlFor="invite-email">{coreLabel("Email")}</Label><Input id="invite-email" type="text" inputMode="email" autoComplete="email" aria-invalid={Boolean(failure)} maxLength={254} placeholder="name@example.com" value={email} onChange={event => setEmail(event.target.value)} disabled={busy} /></div>
-            <CompanyRoleSelect value={role} onChange={setRole} disabled={busy} />
             <InvitationAvailability settings={context.settings} />
           </>}
           {failure && <Text size="small" role="alert" className="text-ui-fg-error">{failure}</Text>}

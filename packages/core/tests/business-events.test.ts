@@ -99,7 +99,7 @@ function fixture(opts: { failBuyer?: boolean; callerManaged?: boolean } = {}) {
     b2bCompanyGroupService: repo("CompanyGroup"),
     b2bCompanyGroupMembershipService: repo("CompanyGroupMembership"),
   };
-  service = new B2BCoreService(container);
+  service = new B2BCoreService(container, { commerce: { mode: "mixed" } });
   const business = () =>
     delivered.filter((e) => e.name.startsWith("b2b.")).map((e) => e);
   return { service, sequence, delivered, business, tables, contexts };
@@ -137,13 +137,14 @@ test("Company creation emits CRUD events and b2b.company.created after commit, w
 });
 
 test("self registration commits Company and Buyer together before any event (EXT-05)", async () => {
-  const { service, sequence, business } = fixture();
+  const { service, sequence, business, tables } = fixture();
   const company = await service.registerCompanyForCustomer({
     customer_id: "alice",
     name: "Registered",
     currency_code: "eur",
     billing_address: { city: "Nantes" },
   });
+  assert.equal(tables.Buyer[0].role, "admin");
   assert.deepEqual(sequence.slice(0, 2), ["begin", "commit"]);
   assert.equal(sequence.filter((s) => s === "commit").length, 1);
   const events = business();

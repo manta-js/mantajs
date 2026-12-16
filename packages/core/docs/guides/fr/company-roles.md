@@ -1,18 +1,15 @@
-# Rôles dans une entreprise
+# Admin et Membre
 
-Core 1.2 introduit deux rôles sur chaque rattachement Buyer–Company. Ils ne modifient ni le compte Customer natif de la personne ni les permissions Admin du marchand. Une personne peut être Admin dans une entreprise et Employee dans une autre.
+Un Buyer rattache un client à une entreprise. La même personne peut être Admin chez Atlas et Membre chez Northstar. Les deux peuvent préparer un panier partagé et passer commande. Core seul n’impose ni plafond ni approbation. Les contrôles de prix, de stock et de paiement restent applicables.
 
-| Rôle | Accès à l’entreprise |
-| --- | --- |
-| Admin | Préparer les achats, gérer l’équipe et ses rôles, passer commande avec les contrôles habituels du checkout. |
-| Employee | Préparer les paniers partagés, consulter les ressources de l’entreprise et inviter un autre Employee si les invitations sont actives. Passer commande nécessite une autorisation explicite apportée par une extension installée. |
+Dans **Company details**, les deux profils consultent le nom de l’entreprise et ses coordonnées de facturation. Seul l’Admin peut les modifier. Si le nom de facturation était identique à l’ancien nom de l’entreprise, il suit le changement, sauf saisie explicite d’un autre nom. Un nom de facturation personnalisé reste intact. Les commandes passées et la demande d’inscription restent inchangées. Le Membre peut toujours gérer les adresses de livraison dans la rubrique dédiée.
 
-Les rattachements existants migrent vers Admin. Le demandeur d’une inscription d’entreprise devient Admin quand sa demande est approuvée. Une nouvelle invitation propose Admin par défaut ; son émetteur peut choisir Employee. Un Employee ne peut ni inviter un Admin ni se promouvoir. Le destinataire doit toujours se connecter et accepter l’invitation avant de devenir membre. Une adresse email identique ne suffit jamais à accorder l’accès.
+L’Admin gère l’équipe. Lui seul peut consulter les invitations de l’entreprise, inviter, renouveler un lien ou le révoquer. Le collègue invité rejoint l’équipe comme Membre après connexion avec son adresse et acceptation. La promotion se fait séparément. L’invitation ne donne aucun accès à l’administration du marchand.
 
-Dans l’Admin, choisissez le rôle dans le formulaire d’invitation ou dans le tableau Buyers de l’entreprise. Dans un storefront connecté, l’Admin de l’entreprise modifie le rôle depuis Team. Le serveur vérifie le rattachement courant à chaque opération et conserve au moins un Admin actif lors d’un changement de rôle. Cette version ne propose ni éditeur de rôles personnalisés ni visibilité par département.
+La personne qui crée une nouvelle entreprise en devient le premier Admin. Le rattachement à une entreprise existante donne normalement le profil Membre. Le marchand peut établir le premier Admin d’une entreprise créée sans acheteur. Conservez au moins un Admin actif lors d’un retrait ou d’une rétrogradation.
 
-Pour les intégrations, `GET /store/b2b/me/companies` expose `buyer_id` et `buyer_role`. Les membres et invitations exposent `role`. Utilisez `POST /store/b2b/companies/:company_id/buyers/:customer_id/role` avec `{ "role": "admin" }` ou `{ "role": "employee" }`. L’identifiant cible est celui du Customer natif. L’équivalent marchand est `POST /admin/b2b/companies/:company_id/buyers/:customer_id/role`, soumis aux permissions natives de modification d’entreprise.
+## API
 
-Sans extension accordant explicitement le droit de commander, le checkout Employee est refusé. Le plugin optionnel Approvals porte les seuils de dépenses, demandes, décisions et notifications ; ces données ne sont pas des champs du rôle Core. La revue d’une inscription d’entreprise par le marchand reste distincte de l’approbation d’un achat.
+Les valeurs de rôle sont `admin` et `member` dans l’API et en base. Le rôle par défaut est `member`.
 
-Ce guide décrit le candidat 1.2 non publié. Les reçus des anciennes distributions npm ne qualifient pas ces changements. L’acceptation d’une offre négociée et les callbacks de paiement natifs nécessitent leur propre qualification connectée avant livraison ; bloquer une conversion Employee ne prouve pas le fonctionnement complet du parcours d’approbation.
+Dans la liste des entreprises du client connecté, lire `buyer_capabilities` pour l’entreprise sélectionnée. Afficher la modification de l’identité et de la facturation avec `company.manage`, les actions d’invitation avec `invitations.manage` et les changements de rôle avec `members.manage`. Actualiser les droits au changement d’entreprise. Masquer les actions si les droits manquent. Le serveur vérifie chaque opération. Seul le marchand peut renouveler un lien Admin.

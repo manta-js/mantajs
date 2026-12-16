@@ -6,10 +6,10 @@ import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {boundedRequest} from '../release/prepare-suite.mjs';
-import {productionAuditSummary,validateVersion} from './qa-cli-consumer.mjs';
+import {productionAuditSummary,validateVersion,selectedPackages} from './qa-cli-consumer.mjs';
 const REPO='manta-js/mantajs',REGISTRY='https://registry.npmjs.org/';
-const OWNED=['core','dashboard','quotation','sales-proposals','purchase-rules','company-credit','lists','approvals','sales-representative','bank-transfer','documents'].map(x=>'@mantajs/'+x);
-const NAMES=['manta','forge'].flatMap(s=>['core','all'].flatMap(c=>['backend','frontend'].map(a=>`${s}-${c}-${a}`)));
+const OWNED=selectedPackages('core');
+const NAMES=['manta','forge'].flatMap(s=>['backend','frontend'].map(a=>`${s}-core-${a}`));
 const sha=raw=>createHash('sha256').update(raw).digest('hex');
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const artifactFile=(name,version)=>`${name.replace('@','').replace('/','-')}-${version}.tgz`;
@@ -17,7 +17,7 @@ const ordered=x=>JSON.stringify(Object.entries(x??{}).sort(([a],[b])=>a.localeCo
 export function validateAuditPayload(payload,version){
  validateVersion(version);assert(record(payload)&&payload.schemaVersion===1&&payload.version===version);
  assert(Array.isArray(payload.artifacts));assert.deepEqual(payload.artifacts.map(a=>a.name).sort(),[...OWNED].sort());
- const artifacts=new Map(payload.artifacts.map(a=>{assert.equal(a.version,version);assert(/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(a.integrity));return[a.name,a];}));
+ const artifacts=new Map(payload.artifacts.map(a=>{assert.equal(a.version,version);assert(/^sha512-[A-Za-z0-9+/]{86}==$/.test(a.integrity));return[a.name,a];}));
  assert(Array.isArray(payload.graphs));assert.deepEqual(payload.graphs.map(g=>g.name).sort(),[...NAMES].sort());
  for(const g of payload.graphs){
   assert(record(g.packageJson)&&record(g.workspaces)&&record(g.packageLock));
@@ -25,16 +25,23 @@ export function validateAuditPayload(payload,version){
   const lock=g.packageLock;assert.equal(lock.lockfileVersion,3);assert(record(lock.packages)&&record(lock.packages['']));
   const manifests=[['',g.packageJson],...Object.entries(g.workspaces).map(([name,p])=>[name.slice(0,-'/package.json'.length),p])];
   for(const [location,manifest]of manifests){assert(record(manifest)&&record(lock.packages[location]));for(const key of ['dependencies','devDependencies','optionalDependencies'])assert.equal(ordered(manifest[key]),ordered(lock.packages[location][key]),'Manifest differs from the native lock');}
-  const wanted=g.name.includes('-all-')?OWNED:OWNED.slice(0,2),found=[];
+  const wanted=OWNED,found=[];
   for(const [location,entry]of Object.entries(lock.packages)){
    assert(record(entry));
-   if(entry.link){assert(['apps/backend','apps/storefront'].includes(entry.resolved));assert(full||entry.resolved==='apps/backend');continue;}
    const name=location.match(/(?:^|\/)node_modules\/(@mantajs\/[^/]+)$/)?.[1];
+   assert(!entry.name?.startsWith('@mantajs/')||entry.name===name,'Package alias is outside the release');
+   for(const field of ['dependencies','devDependencies','optionalDependencies','peerDependencies']){
+    for(const [key,spec]of Object.entries(entry[field]??{})){
+     assert(!key.startsWith('@mantajs/')||wanted.includes(key),'Unexpected Manta dependency');
+     assert(!String(spec).startsWith('npm:@mantajs/'),'Manta dependency aliases are not allowed');
+    }
+   }
+   if(entry.link){assert(!name);assert(['apps/backend','apps/storefront'].includes(entry.resolved));assert(full||entry.resolved==='apps/backend');continue;}
    if(name){assert(wanted.includes(name));assert.equal(entry.version,version);assert.equal(entry.integrity,artifacts.get(name).integrity);found.push(name);}
    if(entry.resolved?.startsWith('file:')){assert(name&&wanted.includes(name));assert.equal(entry.resolved,`file:vendor/${artifactFile(name,version)}`);}
    else if(entry.resolved!==undefined){const url=new URL(entry.resolved);assert.equal(url.origin,'https://registry.npmjs.org');assert(!url.username&&!url.password&&!url.hash);}
   }
-  assert.deepEqual([...new Set(found)].sort(),[...wanted].sort(),'Native composition is incomplete');
+  assert.deepEqual(found.sort(),[...wanted].sort(),'Native composition is incomplete');
  }
  return payload.graphs;
 }
@@ -57,6 +64,6 @@ async function main(){
   let raw,error;try{raw=execFileSync(process.execPath,[npm,'audit','--package-lock-only','--omit=dev','--audit-level=high','--ignore-scripts','--json',`--registry=${REGISTRY}`],{cwd,env,timeout:120000,maxBuffer:16*1024**2,stdio:['ignore','pipe','pipe']});}catch(e){raw=e.stdout;error=e;}
   assert(raw,'Native audit response missing');const summary=productionAuditSummary(raw.toString());const result={graph:graph.name,inputSha256:digest,lockSha256:sha(Buffer.from(json(graph.packageLock))),...summary};console.log(JSON.stringify(result));assert.equal(summary.high,0);assert.equal(summary.critical,0);assert(!error,'Native audit did not succeed');results.push(result);
  }
- console.log(JSON.stringify({status:'passed',version,scope:'Native production advisory audit of eight exact candidate lock graphs; actual installed graph equality is qualified separately by the cold consumer.',inputSha256:digest,graphs:results.length}));
+ console.log(JSON.stringify({status:'passed',version,scope:'Native production advisory audit of four exact Core candidate lock graphs; actual installed graph equality is qualified separately by the cold consumer.',inputSha256:digest,graphs:results.length}));
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.error('Candidate dependency audit failed:',e.message);process.exitCode=1;});

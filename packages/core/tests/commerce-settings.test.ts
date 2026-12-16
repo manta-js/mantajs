@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import B2BCoreService from "../src/modules/b2b-core/service";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -34,24 +35,12 @@ function store(rows: any[] = []) {
   };
 }
 
-test("Commerce mode defaults to mixed without a stored row", async () => {
-  const { svc } = store();
-  assert.deepEqual(await readCommerceSettings(svc as any), { mode: "mixed" });
-});
-
-test("Commerce mode is one store-wide row, created then updated", async () => {
-  const s = store();
-  assert.deepEqual(await writeCommerceMode(s.svc as any, "b2b_only"), {
-    previous: undefined,
-    settings: { mode: "b2b_only" },
-  });
-  assert.deepEqual(await writeCommerceMode(s.svc as any, "mixed"), {
-    previous: { id: "bcset_1", mode: "b2b_only" },
-    settings: { mode: "mixed" },
-  });
-  assert.deepEqual(s.calls, ["create:b2b_only", "update:mixed"]);
-  assert.equal(s.rows.length, 1);
-  assert.deepEqual(await readCommerceSettings(s.svc as any), { mode: "mixed" });
+test("Commerce mode is required in code and ignores legacy rows", async () => {
+  const legacy = store([{ id: "old", mode: "mixed" }]);
+  await assert.rejects(readCommerceSettings(legacy.svc as any), /commerce.mode/);
+  assert.deepEqual(await readCommerceSettings({ ...legacy.svc, commerce: { mode: "b2b_only" } } as any), { mode: "b2b_only" });
+  await assert.rejects(writeCommerceMode(legacy.svc as any, "mixed"), (error: any) => error.type === "conflict" && error.message === "configuration_managed_in_code");
+  assert.deepEqual(legacy.calls, []);
 });
 
 test("Commerce settings body only accepts a known mode", () => {
@@ -105,4 +94,13 @@ test("the generic workflow HTTP runner cannot run or continue the commerce setti
     );
     assert.equal(nextCalled, false);
   }
+});
+
+test("Core requires explicit instance commerce options and freezes its own copy", async () => {
+ for (const options of [undefined,{}, {commerce:{mode:"invalid"}}])
+  assert.throws(()=>new B2BCoreService({},options),/commerce.mode/);
+ const options:any={commerce:{mode:"b2b_only"}}; const service=new B2BCoreService({},options);
+ options.commerce.mode="mixed";
+ assert.deepEqual(await readCommerceSettings(service),{mode:"b2b_only"});
+ assert.equal(Object.isFrozen(service.commerce),true);
 });

@@ -23,6 +23,7 @@ test("missing Company, malformed response and server refusal never fall back to 
 test("Company adaptation keeps native email validation/form controls and renders a receipt instead of redirecting to a nonexistent Guest",async()=>{
  const form=new URL("../../dashboard/src/routes/customers/customer-create/components/create-customer-form/create-customer-form.tsx",import.meta.url),original=await readFile(form,"utf8"),adapted=adaptCoreCompanyBuyerCreate(form.pathname,original,"/core");
  for(const token of ['zodResolver(CreateCustomerSchema)','email: zod.string().email()','name="email"','<Form.ErrorMessage />','toast.error(invitationErrorMessage(error))','isLoading={isPending}','<RouteFocusModal.Footer>','<RouteFocusModal.Close asChild>','useCreateCompanyBuyer(sdk.client)','BuyerOnboardingReceiptView receipt={receipt}','setReceipt(result); reset();'])assert.ok(adapted.includes(token),token);
+ assert.doesNotMatch(adapted,/CompanyRoleSelect|name="role"|data\.role|role:/);
  assert.doesNotMatch(adapted,/name="(?:company_name|first_name|last_name|phone)"|useCreateCustomer\(\)|handleSuccess\(`\/b2b\/buyers/);
  const page=new URL("../../dashboard/src/routes/customers/customer-create/customer-create.tsx",import.meta.url);const modal=adaptCoreCompanyBuyerCreate(page.pathname,await readFile(page,"utf8"),"/core");assert.ok(modal.includes('<RouteFocusModal prev={`/b2b/companies/${encodeURIComponent(id || "")}`}>'));
  assert.equal(adaptCoreCompanyBuyerCreate("/b2c/unrelated.tsx",original,"/core"),original);
@@ -32,8 +33,8 @@ test("Company name derives only from the loaded native route match",()=>{
  assert.equal(companyBuyerName([{data:{company:{id:"company",name:"Atelier"}}}] as any,"company"),"Atelier");assert.equal(companyBuyerName([{data:{company:{id:"foreign",name:"Not this Company"}}}] as any,"company"),undefined);
 });
 
-test("Company invite client sends the selected membership role without identity edits", async()=>{
+test("Company invite client only sends email even with stale role input", async()=>{
  let body:unknown; const client={fetch:async<T>(_path:string,options:{body:unknown})=>{body=options.body; return {mode:"invited",invitation:{id:"invitation"}} as T;}};
- await createNativeCompanyBuyer(client,"company",{email:"buyer@example.test",role:"employee"} as any);
- assert.deepEqual(body,{email:"buyer@example.test",role:"employee"});
+ await createNativeCompanyBuyer(client,"company",{email:"buyer@example.test",role:"member"} as any);
+ assert.deepEqual(body,{email:"buyer@example.test"});
 });

@@ -1,0 +1,11 @@
+# Core 1.1.0-beta.1
+
+The private Manta distribution includes Core and Dashboard for Medusa 2.23.1. The first applicant becomes Admin when a new company is created. Invited colleagues join as Members. Both roles can order for the active company. Only its Admins can manage invitations and membership. A shared cart records its creator separately from the buyer who places the order. The order belongs to the company.
+
+Use a fresh application and a dedicated database. Rehearse migrations separately before considering an upgrade. This candidate does not include negotiation, approval limits or deferred payment providers.
+
+## Documentation and agent access
+
+The package includes offline Markdown. The developer connection uses both Manta documentation MCP (`https://mantajs.com/docs/mcp`) and native Medusa documentation MCP (`https://docs.medusajs.com/mcp`). These are documentation services, not an operational B2B control API. Public site deployment and npm publication are separate release steps.
+
+Company admins can change the company name and billing address in Company details. Members can read them. Both roles can manage delivery addresses separately.

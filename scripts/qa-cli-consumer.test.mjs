@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {configuration,creatorArguments,validateVersion,selectedPackages,assertFreshProject,verifyInstalled,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
 const script=fileURLToPath(new URL('./qa-cli-consumer.mjs',import.meta.url));
 const version='1.1.0-beta.2';
-const env=()=>({CLI_VERSION:version,CLI_STARTER:'forge',CLI_COMPOSITION:'all',CLI_MODE:'mixed',PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'postgres',PGDATABASE:'manta_consumer',PGPASSWORD:'private:qa@credential',RUNNER_TEMP:tmpdir()});
+const env=()=>({CLI_VERSION:version,CLI_STARTER:'forge',CLI_COMPOSITION:'core',CLI_MODE:'mixed',PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'postgres',PGDATABASE:'manta_consumer',PGPASSWORD:'private:qa@credential',RUNNER_TEMP:tmpdir()});
 async function fixture(t,composition='core'){
  const root=await mkdtemp(path.join(tmpdir(),'registry-consumer-test-'));t.after(()=>rm(root,{recursive:true,force:true}));
  await mkdir(path.join(root,'apps/backend'),{recursive:true});
@@ -25,7 +25,7 @@ test('only exact coordinated prereleases are accepted before any child or tempor
 test('database URL is encoded from the QA environment and the CLI uses its real install/setup path',()=>{
  const options=configuration(env()),url=new URL(options.databaseUrl);
  assert.equal(decodeURIComponent(url.password),env().PGPASSWORD);assert.equal(url.hostname,'127.0.0.1');
- const args=creatorArguments(options);assert.ok(args.includes('--yes'));assert.ok(args.includes('--no-storefront'));assert.equal(args[args.indexOf('--database')+1],'external');
+ const args=creatorArguments(options);assert.ok(args.includes('--yes'));assert.ok(!args.includes('--no-storefront'));assert.ok(!args.includes('--composition'));assert.equal(args[args.indexOf('--database')+1],'external');
  for(const bypass of ['--packages-dir','--no-install','--database-url','--skip-db'])assert.ok(!args.includes(bypass));
  assert.throws(()=>configuration({...env(),PGHOST:'production.example.test'}));
 });
@@ -74,4 +74,39 @@ test('production audit keeps only native numeric counts and rejects unavailable 
  assert.equal(JSON.stringify(productionAuditSummary(JSON.stringify(report))).includes('private'),false);
  for(const value of [{error:{code:'EAI_AGAIN'}},{...report,auditReportVersion:1},{...report,metadata:{vulnerabilities:{...report.metadata.vulnerabilities,high:'0'}}},{...report,metadata:{vulnerabilities:{...report.metadata.vulnerabilities,critical:-1}}}])assert.throws(()=>productionAuditSummary(JSON.stringify(value)));
  assert.throws(()=>productionAuditSummary('not-json'));
+});
+
+const omitted=['quotation','sales-proposals','company-credit','bank-transfer','documents','lists','sales-representative','approvals','purchase-rules'].map(name=>'@mantajs/'+name).sort();
+const launchNames=['@mantajs/core','@mantajs/dashboard'];
+test('registry qualification accepts only the Core composition',()=>{
+ assert.throws(()=>selectedPackages('all'));
+ assert.throws(()=>configuration({...env(),CLI_COMPOSITION:'all'}));
+ assert.deepEqual(selectedPackages('core'),['@mantajs/core','@mantajs/dashboard']);
+});
+test('fresh launch boundary rejects every omitted package',async t=>{
+ const root=await fixture(t,'core');
+ const dependencies=Object.fromEntries(launchNames.map(name=>[name,version]));
+ const write=()=>writeFile(path.join(root,'apps/backend/package.json'),JSON.stringify({dependencies}));
+ await write();assert.equal((await assertFreshProject(root,'core',version)).length,2);
+ for(const name of omitted){
+  dependencies[name]=version;await write();await assert.rejects(assertFreshProject(root,'core',version));delete dependencies[name];
+ }
+});
+
+test('installed launch graph accepts two and rejects omitted optional packages',async t=>{
+ const root=await fixture(t,'core'),packages={};
+ for(const name of launchNames){
+  const location='node_modules/'+name;await mkdir(path.join(root,location),{recursive:true});
+  await writeFile(path.join(root,location,'package.json'),JSON.stringify({name,version}));
+  packages[location]={version,resolved:REGISTRY+name+'/-/package.tgz',integrity:'sha512-Zml4dHVyZQ=='};
+ }
+ const write=()=>writeFile(path.join(root,'package-lock.json'),JSON.stringify({packages}));
+ await write();assert.equal(await verifyInstalled(root,'core',version),2);
+ for(const entry of [{name:'@mantajs/lists'},{optionalDependencies:{other:'npm:@mantajs/lists@1'}}]){
+  packages['node_modules/other']=entry;await write();await assert.rejects(verifyInstalled(root,'core',version));delete packages['node_modules/other'];
+ }
+ for(const name of omitted){
+  const location='node_modules/'+name;packages[location]={version,resolved:REGISTRY+name+'/-/package.tgz',integrity:'sha512-Zml4dHVyZQ=='};
+  await write();await assert.rejects(verifyInstalled(root,'core',version));delete packages[location];
+ }
 });

@@ -1,8 +1,10 @@
-# Manta Dashboard 1.0.6 — candidate reference
+# Manta Dashboard 1.1.0-beta.1 — candidate reference
+
+[Beta scope and migration limits](beta-1.md)
 
 Target Medusa **2.23.1**, UI **4.3.1** and React **19.3.1**. The Dashboard arranges shared catalog, B2C and B2B navigation. Core supplies Company APIs and registered pages; the native Medusa Admin can also use those pages.
 
-This documentation identifies a local candidate. Matching archive reseal, dependency graph, native/browser acceptance and public registry availability remain unverified. Historical1.0.4 receipts do not qualify1.0.6.
+This documentation identifies a local candidate. Matching archive reseal, dependency graph, native/browser acceptance and public registry availability remain unverified. Historical 1.0.4 receipts do not qualify 1.1.0-beta.1.
 
 - Read [overview](overview.md), [compatibility](compatibility.md) and [candidate installation](installation.md).
 - Review [B2B settings navigation](settings-navigation.md) and [synthetic use cases](use-cases.md).
@@ -20,4 +22,4 @@ This documentation identifies a local candidate. Matching archive reseal, depend
 
 ## Earlier published edition
 
-[Published runtime identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json). This identifies the historical 1.0.4 runtime and does not qualify this 1.0.6 candidate. [The original npm documentation](https://mantajs.com/releases/dashboard/1.0.4/r1/docs/index.md) remains unchanged.
+[Dashboard administration](https://mantajs.com/docs/administration/) · [Package manifest](release-manifest.json)

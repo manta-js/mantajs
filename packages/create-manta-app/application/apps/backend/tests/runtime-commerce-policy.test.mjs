@@ -18,7 +18,7 @@ async function middleware(readCommerceSettings) {
   const body = stripTypeScriptTypes(source.replace(/^import[\s\S]*?from "[^"]+"\n/gm,"")).replace(/^export /gm,"")
   return new Function("require","storeAccess","identityCustomer","registerBankTransferAccess","process",`${body};return enforceCommercePolicy`)(() => ({readCommerceSettings}),storeAccess,identityCustomer,registerBankTransferAccess,{env:{}})
 }
-test("stored mode overrides template environment on each request",async () => {
+test("Core instance mode controls each request",async () => {
   let mode="mixed",next=0
   const service={}
   const gate=await middleware(async value => {assert.equal(value,service);return {mode}})
@@ -30,9 +30,9 @@ test("stored mode overrides template environment on each request",async () => {
   await gate(request,response,()=>next++)
   assert.equal(next,1);assert.equal(response.code,403)
 })
-test("unavailable stored policy never opens native commerce",async () => {
-  const gate=await middleware(async () => {throw new Error("DB unavailable")})
-  await assert.rejects(gate({scope:coreScope(),method:"GET",originalUrl:"/store/products",query:{}},{},()=>{throw new Error("must not continue")}),/DB unavailable/)
+test("unavailable Core policy never opens native commerce",async () => {
+  const gate=await middleware(async () => {throw new Error("Core configuration unavailable")})
+  await assert.rejects(gate({scope:coreScope(),method:"GET",originalUrl:"/store/products",query:{}},{},()=>{throw new Error("must not continue")}),/Core configuration unavailable/)
 })
 
 
@@ -71,4 +71,11 @@ test("anonymous Lists capability discovery reaches the native key-protected cont
     assert.equal(response.code,allowed ? undefined : 403);
     assert.equal(request.auth_context,undefined,"Discovery requires no manufactured customer or company context");
   }
+});
+
+test("native backend without Core bypasses Company policy without resolving an optional package",async()=>{
+ let next=0;
+ const gate=await middleware(()=>{throw new Error("Core is not installed")});
+ await gate({scope:{hasRegistration:()=>false}}, {},()=>next++);
+ assert.equal(next,1);
 });

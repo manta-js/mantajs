@@ -38,7 +38,7 @@ const result = await build({
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
       args.path === "permissions" ? "export const PermissionGuard = ({permission,children}) => { if(permission!=='b2b_company_group:read')throw Error('wrong permission'); return globalThis.__companyGroups.allow ? children : null; };"
       : args.path === "locale" ? "export const getI18n=()=>globalThis.__companyGroups.i18n;export const useTranslation=()=>({t:globalThis.__companyGroups.i18n.t.bind(globalThis.__companyGroups.i18n),i18n:globalThis.__companyGroups.i18n});"
-      : args.path === "sales" ? "export const hasPortfolioList=()=>false; export const useSalesPortfolio=()=>({loading:false}); export const SalesPortfolioFilter=()=>null; export const salesPortfolioColumns=()=>[];"
+      : args.path === "sales" ? "export const accountManagerFilter=()=>[];export const hasPortfolioList=()=>false; export const useSalesPortfolio=()=>({loading:false}); export const SalesPortfolioFilter=()=>null; export const salesPortfolioColumns=()=>[];"
       : "export const date = value => String(value); export const query = value => new URLSearchParams(Object.entries(value).filter(([,v])=>v!==undefined)).toString(); export const useResource = path => {globalThis.__companyGroups.calls.push(path);return {refresh(){},...globalThis.__companyGroups.resource};};",
     }));
   } }],

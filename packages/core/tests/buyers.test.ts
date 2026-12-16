@@ -22,6 +22,25 @@ test("Buyer prefix mirrors native customer validation without delete or groups",
   assert.ok(routes.every(([m]) => String(m).startsWith("/admin/b2b/buyers")));
 });
 
+test("Buyer profile projects roles per membership without assuming a missing role", async () => {
+  const scope = {
+    resolve: () => ({
+      listBuyers: async () => [
+        { id: "buyer_a", customer_id: "one", company_id: "a", active: true, role: "admin" },
+        { id: "buyer_b", customer_id: "one", company_id: "b", active: true, role: "member" },
+        { id: "buyer_c", customer_id: "one", company_id: "c", active: true },
+      ],
+      listCompanies: async () => ["a", "b", "c"].map((id) => ({ id, name: id, status: "active" })),
+      raw: async () => ({ rows: [] }),
+    }),
+  } as any;
+  const [buyer] = await withBuyerCompanies(scope, [{ id: "one" }]);
+  assert.deepEqual(
+    Object.fromEntries(buyer.b2b_companies.map((row) => [row.company_id, row.role])),
+    { a: "admin", b: "member", c: undefined },
+  );
+});
+
 test("Buyer rows list every Company link with its state", async () => {
   const scope = {
     resolve: () => ({

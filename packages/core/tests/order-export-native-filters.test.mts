@@ -92,3 +92,46 @@ test("GET JSON and cursor CSV Buyer exports require Customer read and retain bou
     if (format) assert.notEqual(predicates[0], predicates[1], "each CSV DB page rebuilds its transient predicate");
   }
 });
+
+const orderHeader = [
+  "Order_ID", "Display_ID", "Order status", "Date", "Customer First name",
+  "Customer Last name", "Customer Email", "Customer ID", "Shipping Address 1",
+  "Shipping Address 2", "Shipping Country Code", "Shipping City", "Shipping Postal Code",
+  "Shipping Region ID", "Fulfillment Status", "Payment Status", "Subtotal",
+  "Shipping Total", "Discount Total", "Gift Card Total", "Refunded Total",
+  "Tax Total", "Total", "Currency Code",
+];
+
+test("direct CSV has the full header even without orders and keeps sparse pages aligned", async () => {
+  const empty = fixture({ format: "csv" });
+  await GET(empty.req, empty.res);
+  assert.equal(empty.res.chunks.join(""), orderHeader.join(",") + "\n");
+  const rows = Array.from({length: 100}, (_, i) => ({id: "order_" + i}));
+  const full = fixture({ format: "csv" }, [rows, [{id: "last", total: 0, currency_code: "eur"}]]);
+  await GET(full.req, full.res);
+  const lines = full.res.chunks.join("").split("\n");
+  assert.equal(lines.length, 102);
+  assert.equal(lines[0], orderHeader.join(","));
+  assert.equal(lines[1].split(",").length, orderHeader.length);
+  assert.deepEqual(lines[101].split(",").slice(22), ["0", "eur"]);
+});
+
+test("an empty asynchronous CSV contains exactly the same order header", async () => {
+  const { PassThrough } = await import("node:stream");
+  const writeStream = new PassThrough();
+  let csv = "";
+  writeStream.on("data", chunk => { csv += chunk; });
+  const file = { getUploadStream: async () => ({writeStream, promise: Promise.resolve(), fileKey: "empty"}) };
+  const writer = await build({
+    entryPoints: [path.join(root, "src/lib/order-export.ts")],
+    bundle: true, write: false, format: "cjs", platform: "node", packages: "external",
+  });
+  stop();
+  const target = {exports: {} as any};
+  const load = (name: string) => name === "@medusajs/medusa/core-flows"
+    ? {getOrdersListWorkflow: () => ({run: async () => ({result: []})})}
+    : require(name);
+  new Function("require", "module", "exports", writer.outputFiles[0].text)(load, target, target.exports);
+  await target.exports.writeScopedOrderExport({select: [], attribution: {type: "personal"}}, {container: {resolve: () => file}});
+  assert.equal(csv, orderHeader.join(",") + "\n");
+});

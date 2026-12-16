@@ -3,9 +3,10 @@ import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows";
 import { Modules } from "@medusajs/framework/utils";
 import { requirePurchasableCart, cartHasOrder } from "../lib/cart-hold";
 import { assertCheckoutContact } from "../lib/checkout-contact";
-import { activePaymentAttempt, prepareCompanyPaymentAuthorization, verifyPaymentAttempt, withCheckoutActor } from "../lib/company-payment-authorization";
-import { paymentConflict,capturePaymentReview,assertPaymentReview } from "../lib/company-payment-snapshot";
-import { getCart } from "../lib/context";
+import { activePaymentAttempt, prepareCompanyPaymentAuthorization, verifyPaymentAttempt, assertCompanyPaymentSelection, withCheckoutActor } from "../lib/company-payment-authorization";
+import { paymentConflict,capturePaymentReview,assertPaymentReview, record } from "../lib/company-payment-snapshot";
+import { canonicalPaymentAmount, canonicalPaymentAmountString, preparePaymentProviderData } from "../lib/payment-provider-data";
+import { getCart, requireCart } from "../lib/context";
 import type { CompanyCartInput } from "./company-cart-mutations";
 
 type PaymentInput=CompanyCartInput & {provider_id:string;data?:Record<string,unknown>;payment_collection_id?:string;expected_cart_updated_at?:string};
@@ -24,7 +25,13 @@ export const guardCompanyPaymentPreparationStep=createStep(
       await verifyPaymentAttempt(container,attempt,cart,input);
       if(attempt.provider_id!==input.provider_id)paymentConflict("Reconcile the existing provider before selecting another payment method");
     }
-    return new StepResponse({cart_id:cart.id,payment_collection_id:cart.payment_collection?.id??null,has_attempt:!!attempt,review_fingerprint});
+    return new StepResponse({
+      cart_id:cart.id,
+      payment_collection_id:cart.payment_collection?.id??null,
+      has_attempt:!!attempt,
+      bound_session_id:attempt?.payment_session_id??null,
+      review_fingerprint,
+    });
   },
 );
 export const assertCompanyPaymentReviewStep=createStep(
@@ -44,7 +51,20 @@ export const createAuthorizedCompanyPaymentStep=createStep(
       return new StepResponse(await container.resolve(Modules.PAYMENT).retrievePaymentSession(attempt.payment_session_id));
     }
     if(!attempt.payment_collection_id)paymentConflict("The native payment collection is not attached to the cart");
-    const {result}=await withCheckoutActor(input,container,()=>createPaymentSessionsWorkflow(container).run({input:{payment_collection_id:attempt.payment_collection_id!,provider_id:input.provider_id,data:input.data,customer_id:input.customer_id}}));
+    // Current request/workflow scope contains optional host adapters. A native
+    // payment singleton may have been guarded earlier from the root container.
+    const cart=await requireCart(container,input.company_id,input.cart_id,input.customer_id);
+    await verifyPaymentAttempt(container,attempt,cart,input);
+    await assertCompanyPaymentSelection(container,cart,input.provider_id);
+    const amount=canonicalPaymentAmount(cart,attempt.payment_collection_id,record(cart.payment_collection).amount);
+    const data=await preparePaymentProviderData(container,{
+      provider_id:input.provider_id,cart_id:cart.id,payment_collection_id:attempt.payment_collection_id,
+      customer_id:input.customer_id,company_id:input.company_id,
+      amount:canonicalPaymentAmountString(amount),currency_code:cart.currency_code,
+    },input.data);
+    // Any read/signature error above occurs before the native provider claim.
+    // The native guard still rechecks canonical amount/selection under its lock.
+    const {result}=await withCheckoutActor(input,container,()=>createPaymentSessionsWorkflow(container).run({input:{payment_collection_id:attempt.payment_collection_id!,provider_id:input.provider_id,data,customer_id:input.customer_id}}));
     return new StepResponse(result);
   },
 );

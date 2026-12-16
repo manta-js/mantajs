@@ -227,7 +227,9 @@ const b2bRecordCompanyPlacement = createStep(
 export const completeCompanyCartWorkflow = createWorkflow(
   { name: "b2b-complete-company-cart", store: true },
   (input: CompleteCompanyCartInput) => {
-    const lockOwner = b2bCheckoutLockOwner(input.cart_id);
+    // An interrupted acquire may leave a non-expiring lock. Persist its
+    // owner before the first side effect, even if neither acquire returns.
+    const lockOwner = b2bCheckoutLockOwner(input.cart_id).config({ store: true });
     const lockKey = transform(input, (data) => `b2b-checkout:${data.cart_id}`);
     acquireLockStep({
       key: lockKey,
@@ -235,7 +237,7 @@ export const completeCompanyCartWorkflow = createWorkflow(
       ttl: 0,
       executeOnSubWorkflow: true,
       ownerId: lockOwner,
-    });
+    }).config({ store: true });
     // Lock order: b2b-checkout:{cart}, then the raw cart_id shared with native mutators
     // and holds. The persisted native completion skips its own lock as a sub-workflow.
     const cartLockKey = transform(input, (data) => data.cart_id);
@@ -245,7 +247,7 @@ export const completeCompanyCartWorkflow = createWorkflow(
       ttl: 0,
       executeOnSubWorkflow: true,
       ownerId: lockOwner,
-    }).config({ name: "b2b-acquire-checkout-cart-lock" });
+    }).config({ name: "b2b-acquire-checkout-cart-lock", store: true });
     const prepared = b2bPrepareCompanyCheckout(input);
     const refreshed = when(
       "b2b-checkout-needs-refresh",

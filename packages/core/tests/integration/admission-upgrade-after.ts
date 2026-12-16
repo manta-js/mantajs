@@ -3,7 +3,7 @@ import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, MedusaContextType, Modules } from "@medusajs/framework/utils";
 
 /** Phase 2: the same database after installing the new archive and executing
  * native medusa db:migrate. This test never fabricates or replays migration SQL. */
@@ -73,13 +73,17 @@ export default async function ({ container }: any) {
   // preserved; only this new Company is aged via the native model update API.
   const invariantKey = randomUUID();
   const invariantCompany = await svc.createCompanyWithBilling({ name: `Invitation invariant ${invariantKey}`, slug: `invariant-${invariantKey}`, currency_code: "eur" });
-  await svc.grantBuyer(invariantCompany.id, activeCustomer.id, { actor: { type: "user", id: "invariant-merchant" }, origin: "admin" });
+  const manager = await svc.grantBuyer(invariantCompany.id, activeCustomer.id, {
+    __type: MedusaContextType, actor: { type: "user", id: "invariant-merchant" }, origin: "admin", buyer_role: "admin",
+  });
+  assert.equal(manager.role, "admin");
   const ageInvitation = async (id: string) => svc.updateCompanyInvitations({ id, expires_at: new Date(0) });
   const listLive = async (email: string) => (await svc.listCompanyInvitations({ company_id: invariantCompany.id, email }, { take: null }))
     .filter((row: any) => row.status === "pending" && +new Date(row.expires_at) > Date.now());
   const conflict = (error: any) => error.type === "conflict";
   const serialEmail = `replaced-${invariantKey}@example.test`;
   const original = await svc.issueCompanyInvitation(invariantCompany.id, serialEmail, "initial-merchant", 24);
+  assert.equal(original.invitation.role, "member");
   await ageInvitation(original.invitation.id);
   const replacement = await svc.issueCompanyInvitation(invariantCompany.id, serialEmail, "new-merchant", 6);
   const snapshot = (row: any) => ({ status: row.status, token_hash: row.token_hash, token_issued_at: +new Date(row.token_issued_at), expires_at: +new Date(row.expires_at), created_by: row.created_by, created_by_type: row.created_by_type, last_issued_by: row.last_issued_by, last_issued_by_type: row.last_issued_by_type, expires_in_hours: row.expires_in_hours });

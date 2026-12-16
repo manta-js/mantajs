@@ -4,6 +4,12 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils";
 type BankTransferAccess = {
+  paymentProviderData: ReturnType<typeof createBankPaymentProviderData>;
+  merchantSubmissionFilter?(): Record<string, unknown>;
+  merchantScope: {
+    submissionFilter(segment: "personal" | "company"): Record<string, unknown>;
+    assertOrderScope(input: { order_id: string; segment: "personal" | "company" }): Promise<void>;
+  };
   assertResourceAccess(input: {
     customer_id: string;
     resource_type: "cart" | "order";
@@ -11,7 +17,8 @@ type BankTransferAccess = {
     company_id?: string;
   }): Promise<void>;
 };
-import { core, fail, requireCompany } from "@mantajs/core/lib/context";
+import { companyBankSubmissionFilter, bankSubmissionScopeFilter, assertBankOrderScope } from "@mantajs/core/lib/company-payment-list";
+import { core, fail, requireCompany, requireCart } from "@mantajs/core/lib/context";
 
 /** Application adapter for the `bankTransferAccess` container contract.
  * Authority is the persisted Core attribution (CartContext / OrderContext),
@@ -22,6 +29,12 @@ export function createBankTransferAccess(
   scope: MedusaContainer,
 ): BankTransferAccess {
   return {
+    paymentProviderData: createBankPaymentProviderData(scope),
+    merchantSubmissionFilter: () => companyBankSubmissionFilter(scope),
+    merchantScope: {
+      submissionFilter: segment => bankSubmissionScopeFilter(scope, segment),
+      assertOrderScope: ({ order_id, segment }) => assertBankOrderScope(scope, order_id, segment),
+    },
     async assertResourceAccess(input) {
       const customerId = input?.customer_id;
       if (typeof customerId !== "string" || !customerId)
@@ -62,4 +75,36 @@ async function nativeResource(
     filters: { id },
   });
   return (data?.[0] as any) ?? null;
+}
+
+
+/** Optional Company provider-data adapter. Bank remains an optional application
+ * integration; Core has no import/dependency on the Bank package. */
+export function createBankPaymentProviderData(scope: MedusaContainer) {
+  return {
+    async prepareProviderData(input: {
+      provider_id: string; cart_id: string; payment_collection_id: string;
+      customer_id: string; company_id: string; amount: string; currency_code: string;
+    }): Promise<Record<string, unknown> | undefined> {
+      if (!input.provider_id.startsWith("pp_bank-transfer_")) return undefined;
+      const cart = await requireCart(scope, input.company_id, input.cart_id, input.customer_id);
+      if (cart.currency_code !== input.currency_code || cart.payment_collection?.id !== input.payment_collection_id)
+        throw new MedusaError(MedusaError.Types.CONFLICT, "Bank payment cart or collection changed");
+      const service = scope.resolve<any>("bank_transfer");
+      const intents = await service.listBankTransferIntents({cart_id: input.cart_id}, {take: 2});
+      const prepared = await service.listBankTransferCheckouts({cart_id: input.cart_id, status: "prepared"}, {take: 2});
+      if (intents.length !== 1 || prepared.length !== 1)
+        throw new MedusaError(MedusaError.Types.CONFLICT, "Bank checkout intent is not uniquely prepared");
+      const intent = intents[0], receipt = prepared[0];
+      if (intent.cart_id !== cart.id || intent.customer_id !== cart.customer_id || receipt.intent_id !== intent.id ||
+          receipt.cart_id !== cart.id || receipt.payment_selection?.provider_id !== input.provider_id ||
+          receipt.payment_selection?.payment_collection_id !== input.payment_collection_id)
+        throw new MedusaError(MedusaError.Types.CONFLICT, "Bank checkout intent does not match the authorized cart");
+      const {bankSnapshotSchema} = require("@mantajs/bank-transfer/lib/bank-transfer");
+      const {bankProviderData} = require("@mantajs/bank-transfer/lib/provider-data");
+      const settings = bankSnapshotSchema.parse(intent.settings);
+      return bankProviderData(scope, {resource_id: input.cart_id, amount: input.amount,
+        currency_code: input.currency_code, settings});
+    },
+  };
 }

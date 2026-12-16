@@ -47,12 +47,26 @@ for(const language of ["en","fr"] as const){
 
   assert.ok(!html.includes(language==="en"?"Inactive":"Inactif"),"Company suspension does not label the Buyer account or membership inactive");
  });
+ test(`${language}: Buyer profile renders each Company's role and leaves missing roles unassigned`,()=>{
+  const html=render("BuyerCompaniesSection",[
+   {...company("first"),role:"admin"},
+   {...company("second"),role:"member"},
+   company("missing"),
+   {...company("unknown"),role:"unrecognized"},
+  ],language);
+  assert.ok(html.includes(language==="en"?"Role":"Rôle"));
+  assert.match(cells(html,"Company first")[3],/>Admin<\/td>/);
+  assert.ok(cells(html,"Company second")[3].includes(language==="en"?"Member":"Membre"));
+  for(const name of ["Company missing","Company unknown"])
+   assert.match(cells(html,name)[3],/>—<\/td>/);
+  assert.ok(!html.includes("<select"),"Role is read-only on the Buyer profile");
+ });
  test(`${language}: profile separates suspended Company status from active or inactive Buyer access`,()=>{
   const html=render("BuyerCompaniesSection",[company("suspended","suspended"),company("historical","suspended",false)],language);
   assert.ok(html.includes(language==="en"?"Company status":"Statut de l’entreprise"));
   assert.ok(html.includes(language==="en"?"Buyer access":"Accès de l’acheteur"));
   const activeMembership=cells(html,"Company suspended"),inactiveMembership=cells(html,"Company historical");
-  assert.equal(activeMembership.length,3);assert.ok(activeMembership[1].includes(language==="en"?"Suspended":"Suspendue"));
+  assert.equal(activeMembership.length,4);assert.ok(activeMembership[1].includes(language==="en"?"Suspended":"Suspendue"));
   assert.ok(activeMembership[2].includes(language==="en"?"Active":"Actif"));
   assert.ok(inactiveMembership[1].includes(language==="en"?"Suspended":"Suspendue"));
   assert.ok(inactiveMembership[2].includes(language==="en"?"Revoked":"Révoqué"));

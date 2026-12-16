@@ -5,8 +5,10 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const REGISTRY='https://registry.npmjs.org/';
-const EXTENSIONS=['core','dashboard','quotation','sales-proposals','purchase-rules','company-credit','bank-transfer','documents','lists','approvals','sales-representative'];
-export const selectedPackages=composition=>(composition==='core'?EXTENSIONS.slice(0,2):EXTENSIONS).map(name=>`@mantajs/${name}`).sort();
+export function selectedPackages(composition){
+ requireValue(composition==='core','Invalid composition');
+ return ['@mantajs/core','@mantajs/dashboard'];
+}
 function requireValue(condition,message){if(!condition)throw new Error(message);}
 export function validateVersion(version){
  requireValue(typeof version==='string'&&/^1\.1\.0-(?:alpha|beta)\.(?:0|[1-9]\d*)$/.test(version)&&version.length<64,'Choose an exact 1.1.0 alpha.N or beta.N release');
@@ -16,7 +18,7 @@ export function configuration(env=process.env){
  const {CLI_VERSION:version,CLI_STARTER:starter,CLI_COMPOSITION:composition,CLI_MODE:mode}=env;
  validateVersion(version);
  requireValue(['manta','forge'].includes(starter),'Invalid starter');
- requireValue(['core','all'].includes(composition),'Invalid composition');
+ requireValue(composition==='core','Invalid composition');
  requireValue(['b2b','mixed'].includes(mode),'Invalid commerce mode');
  requireValue(['127.0.0.1','localhost'].includes(env.PGHOST),'QA PostgreSQL must be local');
  requireValue(/^\d+$/.test(env.PGPORT??'')&&Number(env.PGPORT)>=1024&&Number(env.PGPORT)<=65535,'Invalid QA PostgreSQL port');
@@ -27,7 +29,7 @@ export function configuration(env=process.env){
  return {version,starter,composition,mode,databaseUrl:database.href};
 }
 export function creatorArguments(config){
- return ['commerce','--yes','--database','external','--starter',config.starter,'--composition',config.composition,'--mode',config.mode,'--no-storefront','--no-start','--no-browser'];
+ return ['commerce','--yes','--database','external','--starter',config.starter,'--mode',config.mode,'--no-start','--no-browser'];
 }
 export function productionAuditSummary(raw){
  const value=JSON.parse(raw),counts=value?.metadata?.vulnerabilities;
@@ -100,7 +102,15 @@ export async function verifyInstalled(project,composition,version){
  const found=new Set();
  for(const [location,entry]of Object.entries(lock.packages??{})){
   const name=location.match(/(?:^|\/)node_modules\/(@mantajs\/[^/]+)$/)?.[1];
+  requireValue(!entry.name?.startsWith('@mantajs/')||entry.name===name,'Unexpected Manta package alias');
+  for(const field of ['dependencies','devDependencies','optionalDependencies','peerDependencies']){
+   for(const [key,spec]of Object.entries(entry[field]??{})){
+    requireValue(!String(spec).startsWith('npm:@mantajs/'),'Unexpected Manta dependency alias');
+    requireValue(!key.startsWith('@mantajs/')||selectedPackages(composition).includes(key),'Unexpected Manta dependency');
+   }
+  }
   if(!name)continue;
+  requireValue(!found.has(name),'Duplicate Manta dependency');
   requireValue(selectedPackages(composition).includes(name)&&entry.version===version,'Installed Manta graph has an unexpected package or version');
   requireValue(typeof entry.resolved==='string'&&entry.resolved.startsWith(REGISTRY)&&new URL(entry.resolved).origin===new URL(REGISTRY).origin,'Manta package did not resolve from the official registry');
   requireValue(typeof entry.integrity==='string'&&entry.integrity.startsWith('sha512-'),'Installed Manta package lacks registry integrity');
@@ -152,18 +162,21 @@ export async function main(env=process.env){
   Object.assign(childEnv,{PATH:proxy+path.delimiter+env.PATH,DATABASE_URL:config.databaseUrl,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_PREINSTALL_RECEIPT:receipt});
   await run('default registry CLI install and initial setup',[path.join(cli,'bin/create-manta-app.mjs'),...creatorArguments(config)],root);
   requireValue(existsSync(receipt),'The creator did not perform the observed fresh npm install');
+  const metadata=JSON.parse(await readFile(path.join(project,'manta.project.json'),'utf8'));
+  requireValue(metadata.composition==='core'&&metadata.storefront===true&&metadata.starter==='starter-'+config.starter&&metadata.mode===config.mode&&metadata.release===config.version,'Unexpected generated Core project');
   const installed=await verifyInstalled(project,config.composition,config.version);
   await run('production dependency audit',[npm,'audit','--omit=dev','--audit-level=high','--json',`--registry=${REGISTRY}`],project,{timeout:120000,inspectStdout(raw){
    const summary=productionAuditSummary(raw);console.log(JSON.stringify({stage:'production dependency audit',...summary}));
    requireValue(summary.high===0&&summary.critical===0,'High or critical production dependency advisory');
   }});
   const first=await setupState(project);
-  await run('backend types',[npm,'run','typecheck','--workspace','apps/backend'],project);
+  // Native Medusa build emits .medusa/types consumed by strict typecheck.
   await run('backend and Admin build',[npm,'run','build','--workspace','apps/backend'],project);
+  await run('backend types',[npm,'run','typecheck','--workspace','apps/backend'],project);
   await run('setup replay',[npm,'run','setup'],project);
   const replay=await setupState(project);
   requireValue(JSON.stringify(first)===JSON.stringify(replay),'Setup replay changed product identities or valid merchant access');
-  console.log(`PASS registry consumer ${config.version}: ${config.starter}/${config.composition}/${config.mode}, ${installed} exact packages, ${first.products.length} seeded products; initial setup, types, Admin build and replay`);
+  console.log(`PASS registry consumer ${config.version}: ${config.starter}/${config.composition}/${config.mode}, ${installed} exact packages, ${first.products.length} seeded products; initial setup, Admin build, types and replay`);
  }finally{
   controller.abort();process.off('SIGINT',stop);process.off('SIGTERM',stop);
   await rm(root,{recursive:true,force:true});

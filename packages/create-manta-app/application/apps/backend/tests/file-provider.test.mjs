@@ -56,12 +56,10 @@ function config(profile, environment) {
   const resolve = id => {
     if (id === "./src/lib/file-provider") return { fileProviderModule }
     if (id === "./src/lib/email-provider") return { emailProviderModules }
-    if (id === "@mantajs/dashboard/config" && environment.MANTA_PROFILE === "b2c") throw new Error("Native B2C must not load Manta")
     if (id === "@mantajs/dashboard/config") return { withB2BDashboard: value => value }
     if (id === "@medusajs/framework/utils") return { loadEnv() {}, defineConfig: value => value }
-    if (id === "./src/lib/commerce-policy") return { getCommerceMode: () => "mixed" }
-    if (id === "./src/lib/commerce-mode") return { STARTER_DEFAULT_MODE: "mixed" }
-    if (id === "./src/lib/manta-plugins") return { mantaPlugins: () => [], bankTransferModules:()=>[], enabledFlag:(_name,value)=>value==="true" }
+    if (id === "@mantajs/company-credit/workflows") return { companyCreditExtension: {id:"credit"} }
+    if (id === "@mantajs/bank-transfer/lib/extension") return { bankTransferExtension: {id:"bank"} }
     throw new Error(`Unexpected config dependency ${id}`)
   }
   const code = ts.transpileModule(fs.readFileSync(path.join(profile, "medusa-config.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021 } }).outputText
@@ -78,19 +76,22 @@ for (const profile of profiles) {
 test("company config preserves all Redis providers alongside File", () => {
   const redis = "redis://localhost:6391"
   const result = config(company, { REDIS_URL: redis, STARTER_BACKEND_URL: "https://backend.example.test" })
-  assert.deepEqual(result.modules.map(m => m.resolve), ["@medusajs/medusa/file", "@medusajs/medusa/locking", "@medusajs/medusa/event-bus-redis", "@medusajs/medusa/workflow-engine-redis", "@medusajs/medusa/cache-redis", "@medusajs/medusa/caching"])
-  assert.equal(result.modules[1].options.providers[0].options.redisUrl, redis)
-  assert.equal(result.modules[2].options.redisUrl, redis)
-  assert.equal(result.modules[3].options.redis.redisUrl, redis)
-  assert.equal(result.modules[4].options.redisUrl, redis)
-  assert.equal(result.modules[5].options.providers[0].options.redisUrl, redis)
-  assert.equal(result.modules[5].options.providers[0].is_default, true)
+  assert.deepEqual(result.modules.filter(m=>!m.resolve.includes("bank-transfer")&&m.resolve!=="@medusajs/medusa/payment").map(m => m.resolve), ["@medusajs/medusa/file", "@medusajs/medusa/locking", "@medusajs/medusa/event-bus-redis", "@medusajs/medusa/workflow-engine-redis", "@medusajs/medusa/cache-redis", "@medusajs/medusa/caching"])
+  const redisModules=result.modules.filter(m=>m.resolve.includes("redis")||["@medusajs/medusa/locking","@medusajs/medusa/caching"].includes(m.resolve))
+  assert.equal(redisModules[0].options.providers[0].options.redisUrl, redis)
+  assert.equal(redisModules[1].options.redisUrl, redis)
+  assert.equal(redisModules[2].options.redis.redisUrl, redis)
+  assert.equal(redisModules[3].options.redisUrl, redis)
+  assert.equal(redisModules[4].options.providers[0].options.redisUrl, redis)
+  assert.equal(redisModules[4].options.providers[0].is_default, true)
 })
-test("native B2C config loads no Manta dependency and registers no company plugin", () => {
-  const result = config(company, { MANTA_PROFILE: "b2c", STARTER_BACKEND_URL: "http://localhost:9000" })
-  assert.deepEqual(result.plugins, [])
-  assert.equal(result.modules[0].resolve, "@medusajs/medusa/file")
-})
+test("legacy runtime environment cannot change the static plugin composition", () => {
+  const baseline=config(company,{});
+  const result=config(company,{MANTA_PROFILE:"b2c",COMMERCE_MODE:"b2b_only",MANTA_DOCUMENTS:"false"});
+  assert.deepEqual(result.plugins,baseline.plugins);
+  assert.ok(["mixed","b2b_only"].includes(result.plugins[0].options.commerce.mode));
+  assert.equal(new Set(result.plugins[0].options.extensions.map(value=>value.id)).size,result.plugins[0].options.extensions.length);
+});
 
 test("backend config preserves Cloud default and includes explicitly configured Resend", () => {
   assert.equal(config(company, {}).modules.some(m=>m.resolve==="@medusajs/medusa/notification"),false)

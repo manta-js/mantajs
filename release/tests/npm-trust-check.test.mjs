@@ -25,9 +25,10 @@ test('native denial and malformed output never echo credentials, URLs, fingerpri
  const success=safeTrustObservation(TRUST_READ_NAMES[0],{status:0,stdout:JSON.stringify(publisher)});assert.doesNotMatch(JSON.stringify(success),/private-publisher-id|sha256|credentialMarker/);
  for(const stdout of ['', 'not-json '+secret,'null','"'+secret+'"']){const row=safeTrustObservation(TRUST_READ_NAMES[0],{status:0,stdout});assert.equal(row.configurationMatches,false);assert.doesNotMatch(JSON.stringify(row),/PRIVATE_TOKEN/);}
 });
-test('diagnostic command construction accepts only four fixed native GET trust reads',()=>{
+test('diagnostic command construction accepts only three fixed native GET trust reads',()=>{
+ assert.deepEqual(TRUST_READ_NAMES,['@mantajs/core','@mantajs/dashboard','create-manta-app']);
  for(const name of TRUST_READ_NAMES)assert.deepEqual(trustReadCommand(name).slice(0,3),['trust','list',name]);
- for(const name of ['@mantajs/core','--publish','../secret','create-manta-app; npm publish'])assert.throws(()=>trustReadCommand(name));
+ for(const name of ['@mantajs/lists','--publish','../secret','create-manta-app; npm publish'])assert.throws(()=>trustReadCommand(name));
 });
 test('the hosted diagnostic pipes raw output, uses private config, emits only safe observations and removes ephemeral files',()=>{
  const root=mkdtempSync(join(tmpdir(),'npm-read-contract-'));const token='PRIVATE_EXISTING_AUTOMATION_TOKEN';const calls=[],logs=[];let privateDirectory;
@@ -41,7 +42,7 @@ test('the hosted diagnostic pipes raw output, uses private config, emits only sa
    assert.equal(args[0],'trust');assert.equal(args[1],'list');assert(TRUST_READ_NAMES.includes(args[2]));
    return args[2]===TRUST_READ_NAMES[0]?{status:1,stdout:JSON.stringify({error:{code:'EOTP',detail:token}}),stderr:token}:{status:0,stdout:JSON.stringify(JSON.stringify(publisher)),stderr:token};
   }});
-  assert.equal(calls.length,5);assert.equal(result.length,4);assert.equal(result[0].code,'EOTP');assert.equal(logs.length,4);assert.doesNotMatch(JSON.stringify(logs),/PRIVATE_|private-publisher|https:|fingerprint|sha256/);assert.equal(existsSync(privateDirectory),false);
+  assert.equal(calls.length,4);assert.equal(result.length,3);assert.equal(result[0].code,'EOTP');assert.equal(logs.length,3);assert.doesNotMatch(JSON.stringify(logs),/PRIVATE_|private-publisher|https:|fingerprint|sha256/);assert.equal(existsSync(privateDirectory),false);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test('wrong hosted context and wrong npm version stop before registry inspection',()=>{

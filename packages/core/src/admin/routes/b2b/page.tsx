@@ -1,3 +1,4 @@
+import { DataTableStatusCell } from "../../components/native-table-status-cell";
 import { coreLabel, useCoreLocale } from "../../i18n/core-labels";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { defineRouteConfig } from "@medusajs/admin-sdk";
@@ -5,7 +6,6 @@ import { Buildings } from "@medusajs/icons";
 import { getFormattedCountry } from "@medusajs/dashboard/lib";
 import {
   Button,
-  StatusBadge,
   createDataTableColumnHelper,
   type DataTableFilter,
 } from "@medusajs/ui";
@@ -20,7 +20,8 @@ const createColumns = () => [
     cell: ({ row }) => (
       <Link
         to={`/b2b/companies/${row.original.id}`}
-        className="text-ui-fg-base font-medium hover:underline"
+        className="block max-w-48 truncate text-ui-fg-base font-medium hover:underline"
+        title={row.original.name}
       >
         {row.original.name}
       </Link>
@@ -30,9 +31,9 @@ const createColumns = () => [
     header: coreLabel("Status"),
     enableSorting: true,
     cell: ({ getValue }) => (
-      <StatusBadge color={getValue() === "active" ? "green" : "orange"}>
+      <DataTableStatusCell color={getValue() === "active" ? "green" : "orange"}>
         {coreLabel(getValue() === "active" ? "Active" : "Suspended")}
-      </StatusBadge>
+      </DataTableStatusCell>
     ),
   }),
   helper.accessor("country_code", {
@@ -50,7 +51,7 @@ const createColumns = () => [
     cell: ({ getValue }) => String(getValue()).toUpperCase(),
   }),
   helper.accessor("buyer_count", {
-    header: coreLabel("Employees"),
+    header: coreLabel("Members"),
     align: "right",
     cell: ({ getValue }) => getValue() ?? 0,
   }),
@@ -132,7 +133,7 @@ const CompaniesPage = () => {
         path="/admin/b2b/companies"
         collection="companies"
         title={coreLabel("Companies")}
-        description={coreLabel("Search by company, employee, email or city. Location filters use the billing address.")}
+        description={coreLabel("Search by company, member, email or city. Location filters use the billing address.")}
         columns={createColumns()}
         filters={filters}
         enableSorting

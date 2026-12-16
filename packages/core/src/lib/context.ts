@@ -1,3 +1,4 @@
+import { assertCompanyCapability, type CompanyCapability } from "./company-roles";
 import {
   ContainerRegistrationKeys,
   MedusaError,
@@ -43,6 +44,7 @@ export async function requireCompany(
   scope: MedusaContainer,
   companyId: string,
   customerId?: string,
+  capability?: CompanyCapability,
 ) {
   if (!customerId)
     throw new MedusaError(
@@ -64,6 +66,11 @@ export async function requireCompany(
   });
   if (!hasBuyerAccess(company, buyers, customerId))
     fail("Company access is not available");
+  if (capability) {
+    const member = buyers.find(b => b.active && b.company_id === company.id && b.customer_id === customerId);
+    if (!member) fail("Company access is not available");
+    assertCompanyCapability(member.role, capability);
+  }
   return company;
 }
 export const cartFields = [
@@ -120,7 +127,7 @@ export async function requireCart(
   cartId: string,
   customerId?: string,
 ) {
-  const company = await requireCompany(scope, companyId, customerId);
+  const company = await requireCompany(scope, companyId, customerId, "carts.prepare");
   const [binding] = await core(scope).listCartContexts({
     cart_id: cartId,
     company_id: companyId,

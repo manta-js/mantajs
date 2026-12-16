@@ -119,9 +119,9 @@ In the default native Admin without Dashboard, product creation has an [accessib
 
 > These screenshots use Dashboard’s B2B navigation. Without Dashboard, open Core’s own Companies entry in the native Admin.
 
-![Unfiltered Companies list showing Company A and Company B, with the Employees column and Create company button.](https://mantajs.com/docs/images/core-companies-1.0.3-dashboard.png)
+![Unfiltered Companies list showing Company A and Company B, with the Members column and Create company button.](https://mantajs.com/docs/images/core-companies-1.0.3-dashboard.png)
 
-Companies directory with synthetic Company A and Company B. Manta Core 1.0.3 and Dashboard 1.0.3 on Medusa 2.23.1. The list retains its **Employees** column.
+Companies directory with synthetic Company A and Company B. Manta Core 1.0.3 and Dashboard 1.0.3 on Medusa 2.23.1. The list retains its **Members** column.
 
 1. Open Core’s **Companies** entry in the Admin and create a company with its billing address and currency. Choose the currency of an existing region. With Dashboard, Companies appears in the B2B navigation.
 2. On the company page, open **Buyers** and choose **Add existing customers**. Search for and select the customer who already has a store account. This adds their buyer membership for the company.

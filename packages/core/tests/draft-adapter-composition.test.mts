@@ -30,7 +30,7 @@ test("the full production Core Draft composition passes every native item-save b
 for (const facade of ["quotation", "sales-proposals"]) {
   test(`the full ${facade} production composition preserves its guarded native item-save path`, () => {
     const runtime = fileURLToPath(new URL(`../../${facade}/src/admin/shared/commerce/runtime.tsx`, import.meta.url));
-    const output = adaptCommercialDraftRuntime(source, runtime, core);
+    const output = adaptCommercialDraftRuntime(source, runtime, core, facade === "sales-proposals");
     assert.ok(output.includes("CoreDraftCompanyIdentity"));
     assert.ok(output.includes("editors.save(preview.id"));
     assert.ok(output.includes(prefix));

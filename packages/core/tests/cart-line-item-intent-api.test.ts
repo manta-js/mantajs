@@ -14,7 +14,7 @@ function fixture(company: boolean, options: { revoked?: boolean; inactive?: bool
   const execution = { state: options.pending ? "invoking" : "done", context: { data: { payload: binding } } };
   const core = {
     retrieveCompany: async () => ({ id: "company", status: options.inactive ? "inactive" : "active", currency_code: "eur" }),
-    listBuyers: async () => { sequence.push("buyer"); buyerReads++; return options.revoked || (options.revokedBeforeResponse && buyerReads >= 3) ? [] : [{ id: "buyer", company_id: "company", customer_id: "customer", active: true, role: "employee" }]; },
+    listBuyers: async () => { sequence.push("buyer"); buyerReads++; return options.revoked || (options.revokedBeforeResponse && buyerReads >= 3) ? [] : [{ id: "buyer", company_id: "company", customer_id: "customer", active: true, role: "member" }]; },
     listCartContexts: async () => [{ cart_id: "cart", company_id: options.foreign ? "foreign" : "company" }],
     getPurchaseState: async () => ({ state: "open" }),
     listCheckoutAttempts: async () => options.payment ? [{ id: "attempt", state: "prepared" }] : [],
@@ -38,7 +38,7 @@ function fixture(company: boolean, options: { revoked?: boolean; inactive?: bool
   const res: any = { statusCode: 200, headers: {}, setHeader(name: string, value: string) { this.headers[name] = value; }, status(value: number) { this.statusCode = value; return this; }, json(value: any) { this.body = value; return this; } };
   return { req, res, sequence, cart };
 }
-test("Company cached intent checks the actual active Employee; Cart creator is not a private ACL", async () => {
+test("Company cached intent checks the actual active Member; Cart creator is not a private ACL", async () => {
   const f = fixture(true); await addCompanyCartLineItemIntent(f.req, f.res);
   assert.equal(f.res.statusCode, 200); assert.equal(f.res.body.intent_id, intent_id); assert.equal(f.res.body.status, "completed"); assert.equal(f.res.body.cart.id, "cart");
   assert(f.sequence.indexOf("buyer") < f.sequence.indexOf("receipt")); assert.equal(f.sequence.includes("run"), false);

@@ -33,6 +33,7 @@ export const _DataTable = <TData extends RowData>({
   search = false,
   orderBy,
   filters,
+  afterFilter,
   prefix,
   queryObject = {},
   pageSize,
@@ -80,6 +81,7 @@ export const _DataTable = <TData extends RowData>({
         search={search}
         orderBy={orderBy}
         filters={filters}
+        afterFilter={afterFilter}
         prefix={prefix}
       />
       <DataTableRoot

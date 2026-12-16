@@ -1,8 +1,10 @@
 # Manta Core
 
+[Beta scope and migration limits](docs/beta-1.md)
+
 `@mantajs/core` makes a company a purchasing account in Medusa. People keep their own logins, can buy for several businesses and share each company's carts, addresses and orders. The merchant controls business admission; colleagues can invite each other without sharing passwords. Medusa continues to run catalogue, pricing, payments, stock and order processing.
 
-> This source describes the **unreleased Core 1.2.0 candidate**. Admission, invitation identity linking and B2B-only enforcement belong to that candidate. Published 1.0.5 manifests remain historical; they do not identify or distribute this candidate.
+> Suite candidate `@mantajs/core@1.1.0-beta.1` for Medusa 2.23.1. This offline source does not announce npm publication or a general production qualification.
 
 ## Start with the experience
 
@@ -15,7 +17,7 @@ The functional guides assume a prepared Manta application: backend, a connected 
 5. [Invite colleagues and remove access](docs/guides/en/invite-colleagues.md).
 6. [Choose a commerce mode and place company orders](docs/guides/en/commerce-and-orders.md).
 
-Review is the default: application, merchant approval, then explicit invitation acceptance. Immediate access is an option for a **new** company; matching a name or VAT number never automatically joins an existing company. Core provides Admin and Employee roles per Company membership. Admin manages the team and places orders; Employee prepares purchases and needs an explicit order authorization extension. Both retain Company resource access within those controls. Core defines no founder role; the optional Approvals plugin manages purchase decisions and monthly allowances.
+Review is the default: application and merchant approval activate the signed-in applicant directly. Invited colleagues accept separately. Immediate access is an option for a **new** company; matching a name or VAT number never automatically joins an existing company. Admins invite colleagues and manage the team. Both Admins and Members can order. They never gain merchant Admin permissions. See [company access and compatibility](docs/guides/en/company-roles.md).
 
 ## Integrate or extend
 
@@ -28,3 +30,5 @@ The shared [negotiation engine](docs/negotiation/index.md) lives in Core. Option
 ## License
 
 [MIT](LICENSE). Native-derived Admin components retain the [Medusa license and source records](upstream/README.md).
+
+Company order Payments reuse the optional host `OrderPaymentsAdapter` presentation when available. With the unmodified Medusa Dashboard, Core keeps the native payment controls without an application virtual-module resolver. This changes presentation only; payment authorization, captures and permissions remain native.

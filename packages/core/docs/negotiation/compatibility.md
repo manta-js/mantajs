@@ -1,10 +1,10 @@
-# Compatibility — Core 1.2.0 negotiation candidate
+# Compatibility — Core 1.1.0-alpha.3 negotiation candidate
 
 [Reference](index.md) · [Installation](installation.md) · [Core compatibility](../compatibility.md)
 
 | Component | Candidate target |
 | --- | --- |
-| Backend engine | `@mantajs/core@1.2.0` |
+| Backend engine | `@mantajs/core@1.1.0-alpha.3` |
 | Business facades | Quotation 1.0.1 and/or Sales Proposals 1.0.1, Core dependency/peer `^1.1.0` |
 | Medusa/framework/Admin SDK and declared native packages | 2.23.1 |
 | UI | 4.3.1 |

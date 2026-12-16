@@ -166,6 +166,7 @@ for (const existing of [false, true]) {
     assert.equal(grant.context.transactionManager, f.context.transactionManager);
     assert.deepEqual(grant.context.actor, { type: "user", id: "merchant" });
     assert.equal(grant.context.origin, "admin");
+    assert.equal(grant.context.buyer_role, existing ? "member" : "admin");
     assert.equal(f.writes.some(row => row?.token_hash), false);
     await assert.rejects(reviewAdmission(f.owner, "pending", f.input, f.context), /already been reviewed/);
     assert.equal(f.writes.filter(row => row?.customer).length, 1);

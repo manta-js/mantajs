@@ -215,7 +215,13 @@ const b2bCreateCompanyCartPaymentWorkflow = createWorkflow(
     const session = createAuthorizedCompanyPaymentStep(transform({input,guard,created,reviewed},({input,guard,created})=>({
       ...input,payment_collection_id:guard.payment_collection_id??(created as {id:string}|undefined)?.id,
     })));
-    const activity = recordCartActionStep(transform({ input, session }, ({ input }) => ({ ...input, action: "payment_session_created" as const,  })));
+    // A retry can return the session already bound when this request took
+    // the cart lock. It must not add another creation to the activity log.
+    const activity = recordCartActionStep(transform({ input, guard, session }, ({ input, guard, session }) => ({
+      ...input,
+      action: "payment_session_created" as const,
+      skip: guard.bound_session_id === session.id,
+    })));
     releaseLockStep({
       key: transform({ activity, input, session }, ({ input }) => input.cart_id),
     });

@@ -38,17 +38,17 @@ const result=await build({entryPoints:[source],bundle:true,write:false,format:"e
 }}]});
 const loaded=await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);stop();
 function render(email:string,language:"en"|"fr"="en") {
-  globalThis.__companyBuyerForm={language,values:{email,role:"admin"},requests:[],destinations:[]};
+  globalThis.__companyBuyerForm={language,values:{email},requests:[],destinations:[]};
   return renderToStaticMarkup(React.createElement(TooltipProvider,null,React.createElement(MemoryRouter,null,React.createElement(loaded.CreateCustomerForm))));
 }
 test("native Company form uses email-only onboarding and stays on a typed result instead of inventing a Guest detail",async(t)=>{
   const messages: string[]=[];t.mock.method(require("@medusajs/ui").toast,"success",(message:string)=>{messages.push(message);});
   const html=render("buyer@example.test");
   for(const name of ["email"])assert.ok(html.includes(`name="${name}"`),name);
-  assert.doesNotMatch(html,/name="(?:company_name|first_name|last_name|phone)"|address_1|buyer-create/);
+  assert.doesNotMatch(html,/name="(?:role|company_name|first_name|last_name|phone)"|address_1|buyer-create/);
   assert.ok(html.includes("actions.cancel"));assert.ok(html.includes("Invite"));
   await globalThis.__companyBuyerForm.submit?.();
-  assert.deepEqual(globalThis.__companyBuyerForm.requests,[{email:"buyer@example.test",role:"admin"}]);
+  assert.deepEqual(globalThis.__companyBuyerForm.requests,[{email:"buyer@example.test"}]);
   assert.deepEqual(globalThis.__companyBuyerForm.destinations,[]);
   assert.deepEqual(messages,[]);
 });

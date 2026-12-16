@@ -40,6 +40,15 @@ const nativeCombobox = "// Adapted from the MIT Medusa 2.23.1 Dashboard combobox
 if (process.argv.includes("--write")) await writeFile(nativeComboboxPath, nativeCombobox)
 if (process.argv.includes("--check") && await readFile(nativeComboboxPath, "utf8") !== nativeCombobox)
   throw Error("Core native combobox is stale. Regenerate it with --write.")
+// Reuse the pinned native table indicator, distinct from header StatusBadge pills.
+const nativeStatusPath = path.join(core, "../components/native-table-status-cell.tsx")
+const nativeStatus = "// Generated from the MIT Medusa 2.23.1 Dashboard table status cell. Copyright (c) Medusa.\n" +
+  (await readFile(path.join(native, "components/data-table/components/data-table-status-cell/data-table-status-cell.tsx"), "utf8"))
+    .replace('import { PropsWithChildren } from "react"', 'import type { PropsWithChildren } from "react"')
+if (process.argv.includes("--write")) await writeFile(nativeStatusPath, nativeStatus)
+if (process.argv.includes("--check") && await readFile(nativeStatusPath, "utf8") !== nativeStatus)
+  throw Error("Core native table status cell is stale. Regenerate it with --write.")
+
 const entries = {
   customerList: "customers/customer-list",
   customerDetail: "customers/customer-detail",
@@ -148,6 +157,12 @@ const result = await build({
   plugins: [{
     name: "standalone-core-host",
     setup(builder) {
+      // Core also runs with the unmodified Medusa Dashboard. Resolve the optional
+      // host presentation through its existing components peer, never a virtual
+      // application module that only the optional Manta Dashboard config knows.
+      builder.onResolve({ filter: /^virtual:manta\/order-payments-adapter$/ }, () => ({
+        path: path.join(core, "optional-order-payments-adapter.tsx"),
+      }))
       builder.onLoad({ filter: /(?:buyer-companies\.tsx|customer-list-table\.tsx|customer-detail\.tsx|customers\/customer-detail\/loader\.ts|customer-order-section\.tsx|customer-general-section\.tsx|edit-customer-form\.tsx|customer-edit\.tsx|use-customer-table-filters\.tsx|use-customer-table-columns\.tsx|use-customer-table-query\.tsx|hooks\/api\/customers\.tsx)$/ }, async ({ path: source }) => ({
         contents: adaptCoreBuyers(source, await readFile(source, "utf8"), core),
         loader: source.endsWith(".tsx") ? "tsx" : "ts", resolveDir: path.dirname(source),
@@ -163,6 +178,25 @@ const result = await build({
         contents: adaptNativeCartItem(source, adaptCoreOrders(source, await readFile(source, "utf8"), core)),
         loader: "tsx", resolveDir: path.dirname(source),
       }))
+      builder.onLoad({ filter: /\/components\/table\/data-table\/data-table\.tsx$/ }, async ({path: source}) => {
+        let contents = await readFile(source, "utf8")
+        const start = "      <MemoizedDataTableQuery\n"
+        const end = "        prefix={prefix}\n      />"
+        if (contents.split(start).length !== 2 || contents.split(end).length !== 2) throw new Error("Native table query boundary changed")
+        contents = contents.replace(start, "      {(search || !!orderBy?.length || !!filters?.length || afterFilter) && <MemoizedDataTableQuery\n")
+          .replace(end, "        prefix={prefix}\n      />}" )
+        return { contents, loader: "tsx", resolveDir: path.dirname(source) }
+      })
+      builder.onLoad({ filter: /\/campaign-detail\/campaign-detail\.tsx$/ }, async ({path: source}) => {
+        let contents = await readFile(source, "utf8")
+        const hint = '              {space === "b2b" && <Text size="small" className="text-ui-fg-subtle">Company eligibility is configured on each promotion in this campaign. The campaign controls the shared budget and dates.</Text>}\n'
+        if (contents.split(hint).length !== 2) throw new Error("Native campaign audience note boundary changed")
+        contents = contents.replace(hint, "")
+          .replace('import { Text } from "@medusajs/ui"\n', "")
+          .replace('import { useCommerceSpace } from "../../../providers/commerce-space-provider"\n', "")
+          .replace('  const { space } = useCommerceSpace()\n', "")
+        return { contents, loader: "tsx", resolveDir: path.dirname(source) }
+      })
       builder.onLoad({ filter: /\/lib\/client\/client\.ts$/ }, () => ({
         contents: `
           import Medusa from "@medusajs/js-sdk";

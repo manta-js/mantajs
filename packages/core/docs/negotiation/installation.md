@@ -1,4 +1,4 @@
-# Install negotiation in Core 1.2.0
+# Install negotiation in Core 1.1.0-alpha.3
 
 [Reference](index.md) · [Core installation](../installation.md) · [Operations](operations.md)
 
@@ -14,14 +14,14 @@ The commands below target launch candidate versions. Verify registry availabilit
 ## Core alone
 
 ```sh
-npm install --strict-peer-deps @mantajs/core@1.2.0
+npm install --strict-peer-deps @mantajs/core@1.1.0-alpha.3
 ```
 
 Add only Core to the existing plugins array:
 
 ```ts
 plugins: [
-  { resolve: "@mantajs/core", options: {} },
+  { resolve: "@mantajs/core", options: { commerce: { mode: "mixed" } } },
 ]
 ```
 
@@ -30,20 +30,20 @@ The backend is present without negotiation UI or active initiation origins. Exis
 <a id="quotation-etou-sales-proposals"></a>
 ## Quotation and/or Sales Proposals
 
-Install candidate facade 1.0.1 with Core 1.2.0 (`^1.1.0` dependency/peer):
+Install exact candidate facade 1.1.0-alpha.3 with Core 1.1.0-alpha.3 (exact `1.1.0-alpha.3` dependency/peer):
 
 ```sh
-npm install --strict-peer-deps @mantajs/core@1.2.0 @mantajs/quotation@1.0.1
+npm install --strict-peer-deps @mantajs/core@1.1.0-alpha.3 @mantajs/quotation@1.1.0-alpha.3
 ```
 
 ```ts
 plugins: [
-  { resolve: "@mantajs/core", options: {} },
+  { resolve: "@mantajs/core", options: { commerce: { mode: "mixed" } } },
   { resolve: "@mantajs/quotation", options: {} },
 ]
 ```
 
-For Sales Proposals alone, install @mantajs/sales-proposals@1.0.1 and `@mantajs/sales-proposals` entry. For both, install all three npm packages together and declare each once after Core. There is no separate engine entry.
+For Sales Proposals alone, install @mantajs/sales-proposals@1.1.0-alpha.3 and `@mantajs/sales-proposals` entry. For both, install all three npm packages together and declare each once after Core. There is no separate engine entry.
 
 ```sh
 npx medusa db:migrate
@@ -51,7 +51,7 @@ npx medusa build
 npx medusa start
 ```
 
-Each facade supplies its menus/editors and enables its origin. Missing capabilities refuse their origins. Without persisted settings, installed origins permit initiation; an explicit false remains respected. Disabling initiation does not close existing records.
+Each facade supplies its menus/editors and enables its origin. Missing capabilities refuse their origins. Registered Quotation and Sales Proposals capabilities determine their respective initiation origins; historical database flags do not override this composition. Remove an origin from code and restart/rebuild to disable new initiation without closing existing records. Compatibility GET routes report the effective origins; POST `/admin/b2b/quote-settings` returns HTTP 409 with `configuration_managed_in_code`.
 
 <a id="intégrations-facultatives"></a>
 ## Optional integrations

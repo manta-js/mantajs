@@ -34,5 +34,5 @@ export default async function seedManta({ container }: ExecArgs) {
   await mkdir('.starter',{recursive:true,mode:0o700})
   const context={region_id:regions[0].id,sales_channel_id:channels[0].id,publishable_key:keys[0].token,products}
   await writeFile('.starter/catalog-manifest.json',JSON.stringify(context,null,2),{mode:0o600})
-  if (process.env.MANTA_PROFILE === 'b2c') await writeFile('.starter/demo-manifest.json',JSON.stringify({...context,accounts:[],companies:[]}),{mode:0o600})
+  if (!container.hasRegistration("b2b_core")) await writeFile('.starter/demo-manifest.json',JSON.stringify({...context,accounts:[],companies:[]}),{mode:0o600})
 }

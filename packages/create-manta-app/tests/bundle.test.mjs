@@ -1,5 +1,5 @@
 import {test} from 'node:test';
-import {versions} from '../src/project.mjs';
+import {versions,selectedVersions} from '../src/project.mjs';
 import assert from 'node:assert/strict';
 import {cp,mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -16,6 +16,13 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   for(const name of ['src','scripts','package.json'])await cp(path.join(source,name),path.join(cli,name),{recursive:true});
   await mkdir(path.join(application,'apps/backend'),{recursive:true});
   await writeFile(path.join(application,'package.json'),'{}');await writeFile(path.join(application,'apps/backend/package.json'),'{}');
+  await writeFile(path.join(application,'manta.project.json'),'{"composition":"all"}');
+  await cp(path.join(source,'application/apps/backend/medusa-config.ts'),path.join(application,'apps/backend/medusa-config.ts'));
+  await mkdir(path.join(application,'locks'));
+  await writeFile(path.join(application,'locks/manta-all.json'),'{}');
+  await mkdir(path.join(application,'apps/backend/src/lib'),{recursive:true});
+  await writeFile(path.join(application,'apps/backend/src/lib/bank-transfer-access.ts'),'obsolete');
+  await writeFile(path.join(application,'apps/backend/src/lib/demo-documents.ts'),'obsolete');
   await writeFile(path.join(application,'.gitignore'),'.env\nnode_modules/\n');
   await writeFile(path.join(frontend,'package.json'),'{}');await writeFile(path.join(frontend,'LICENSE'),'reserved fixture license');
   await writeFile(path.join(frontend,'.gitignore'),'node_modules/\n');
@@ -29,7 +36,11 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   const provenance=JSON.parse(await readFile(path.join(cli,'starter-source.json'),'utf8'));
   assert.equal(provenance.storefront.commit,revision);assert.equal(provenance.storefront.repository,'https://example.test/storefront.git');
   assert.equal(await readFile(path.join(cli,'templates/application/apps/storefront/LICENSE'),'utf8'),'reserved fixture license');
-  assert.equal(await readFile(path.join(cli,'templates/application/apps/backend/package.json'),'utf8'),'{}');
+  const expected={'@mantajs/core':versions.core,'@mantajs/dashboard':versions.dashboard};
+  assert.deepEqual(JSON.parse(await readFile(path.join(cli,'templates/application/apps/backend/package.json'))).dependencies,expected);
+  assert.equal(JSON.parse(await readFile(path.join(cli,'templates/application/manta.project.json'))).composition,'core');
+  assert.doesNotMatch(Object.keys(provenance.files).join(' '),/bank-transfer|demo-documents|manta-all/);
+  assert.doesNotMatch(await readFile(path.join(cli,'templates/application/apps/backend/medusa-config.ts'),'utf8'),/@mantajs\/(?!core|dashboard)/);
   // Check real Git identity/content, not a literal expected commit string.
   assert.equal(provenance.storefront.snapshotTree,git(frontend,['rev-parse',revision+'^{tree}']));
   for(const file of git(frontend,['ls-tree','-r','--name-only',revision]).split('\n')) {
@@ -44,13 +55,25 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   const forge=run('bundle-starter.mjs',[frontend,'-','forge']);assert.equal(forge.status,0,forge.stderr);
   assert.equal(run('verify-bundle.mjs',['forge']).status,0);
   const forgeSource=JSON.parse(await readFile(path.join(cli,'starter-forge-source.json'),'utf8'));assert.equal(forgeSource.storefront.repository,'https://example.test/forge.git');
-  assert.equal(await readFile(path.join(cli,'templates/application-forge/apps/backend/package.json'),'utf8'),'{}');
+  assert.deepEqual(JSON.parse(await readFile(path.join(cli,'templates/application-forge/apps/backend/package.json'))).dependencies,expected);
   const archives=path.join(root,'archives');await mkdir(archives);
   for(const [name,version]of Object.entries(versions))await writeFile(path.join(archives,`mantajs-${name}-${version}.tgz`),'fixture');
+  const locks=['manta','manta-backend','forge','forge-backend'];
+  const writeLock=name=>writeFile(path.join(application,'locks',name+'.json'),JSON.stringify({
+    manta:{compositionSchema:2},packages:{'apps/storefront':{}}
+  }));
+  for(const name of locks)await writeLock(name);
+  for(const name of locks){
+    await rm(path.join(application,'locks',name+'.json'));commit(cli);
+    const missing=run('bundle-starter.mjs',[frontend,archives,name.split('-')[0]]);
+    assert.notEqual(missing.status,0,'private archives require '+name);
+    assert.match(missing.stderr,/missing qualified lock/i);
+    await writeLock(name);commit(cli);
+  }
   assert.equal(run('bundle-starter.mjs',[frontend,archives]).status,0);
   const shared=run('bundle-starter.mjs',[frontend,'-','forge']);assert.equal(shared.status,0,shared.stderr);
   assert.equal(run('verify-bundle.mjs').status,0);assert.equal(run('verify-bundle.mjs',['forge']).status,0);
-  const sharedSource=JSON.parse(await readFile(path.join(cli,'starter-forge-source.json'),'utf8'));assert.equal(Object.keys(sharedSource.files).filter(file=>file.startsWith('../vendor/')).length,Object.keys(versions).length);
+  const sharedSource=JSON.parse(await readFile(path.join(cli,'starter-forge-source.json'),'utf8'));assert.equal(Object.keys(sharedSource.files).filter(file=>file.startsWith('../vendor/')).length,Object.keys(selectedVersions()).length);
   await writeFile(path.join(cli,'templates/application/extra.mjs'),'console.log(1)');
   assert.notEqual(run('verify-bundle.mjs').status,0,'unrecorded file refused');await rm(path.join(cli,'templates/application/extra.mjs'));
   await writeFile(path.join(cli,'templates/application/package.json'),'{"changed":true}');

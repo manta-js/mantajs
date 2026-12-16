@@ -4,7 +4,7 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {WORKSPACES,EXTERNAL_REPOSITORIES,npmSemver,publicationTag} from './prepare-suite.mjs';
+import {WORKSPACES,EXTERNAL_REPOSITORIES,npmSemver,publicationTag,releaseSelection} from './prepare-suite.mjs';
 
 const internalNames=new Set([...Object.keys(WORKSPACES),...Object.keys(EXTERNAL_REPOSITORIES)]);
 const fields=['dependencies','devDependencies','peerDependencies','optionalDependencies'];
@@ -53,11 +53,11 @@ export function versionLock(lock,version,archives,{pendingArchives=false}={}){
  return next;
 }
 
-export function qualifiedArchives(manifest,version){
- const required=[...internalNames].filter(name=>name!=='create-manta-app');
+export function qualifiedArchives(manifest,version,composition){
+ const required=composition===undefined?[...internalNames].filter(name=>name!=='create-manta-app'):[...releaseSelection(composition).vendors];
  const rows=manifest.packages;
  assert(Array.isArray(rows));
- assert.deepEqual(rows.map(row=>row.name).sort(),required.sort(),'Supply exactly nine suite plugins and external Bank/Documents');
+ assert.deepEqual(rows.map(row=>row.name).sort(),required.sort(),'Unexpected archives for selected distribution');
  const archives=new Map();
  for(const row of rows){
   assert.equal(row.version,version,'All archive versions must equal the coordinated suite version');
@@ -71,16 +71,19 @@ export function qualifiedArchives(manifest,version){
  return archives;
 }
 
-export function prepareVersion(repository,version,{archivesManifest,apply=false}={}){
+export function prepareVersion(repository,version,{archivesManifest,composition,apply=false}={}){
  coordinatedVersion(version);
  const root=resolve(repository),read=file=>readFileSync(resolve(root,file),'utf8');
  const rootManifest=JSON.parse(read('package.json'));
  assert.equal(rootManifest.private,true,'The npm root must remain private');
- assert.deepEqual([...rootManifest.workspaces].sort(),Object.values(WORKSPACES).sort(),'Unexpected workspace set');
- const archives=archivesManifest?qualifiedArchives(readJSON(archivesManifest),version):null;
+ const scope=releaseSelection(composition);
+ const workspaces=scope.packages.map(name=>WORKSPACES[name]);
+ const names=[...scope.packages,...scope.external];
+ assert.deepEqual([...rootManifest.workspaces].sort(),workspaces.sort(),'Unexpected workspace set');
+ const archives=archivesManifest?qualifiedArchives(readJSON(archivesManifest),version,composition):null;
  const changes=[];
  function stage(file,bytes){const before=read(file);if(before!==bytes)changes.push({file,before,after:bytes,beforeSha256:sha(before),afterSha256:sha(bytes)});}
- const packageFiles=['package.json',...Object.values(WORKSPACES).map(path=>path+'/package.json')];
+ const packageFiles=['package.json',...workspaces.map(path=>path+'/package.json')];
  for(const file of packageFiles){
   const manifest=versionReferences(JSON.parse(read(file)),version);
   manifest.version=version;
@@ -95,7 +98,7 @@ export function prepareVersion(repository,version,{archivesManifest,apply=false}
  let project=read(cli+'src/project.mjs');
  const versionExport=/export const versions = \{[^;]*\};/;
  assert(versionExport.test(project),'CLI version map changed shape; review concurrent changes');
- const pluginMap=Object.fromEntries([...internalNames].filter(name=>name!=='create-manta-app').map(name=>[name.slice('@mantajs/'.length),version]));
+ const pluginMap=Object.fromEntries(names.filter(name=>name!=='create-manta-app').map(name=>[name.slice('@mantajs/'.length),version]));
  project=project.replace(versionExport,`export const versions = ${JSON.stringify(pluginMap)};`);
  assert(/release:'[^']+'/.test(project),'CLI project release changed shape; review concurrent changes');
  project=project.replace(/release:'[^']+'/,`release:'${version}'`);
@@ -109,17 +112,17 @@ export function prepareVersion(repository,version,{archivesManifest,apply=false}
   stage(cli+file,json(versionReferences(JSON.parse(read(cli+file)),version)));
  }
  // Locks bind the actual new TARs. No previous archive integrity is relabelled.
- for(const starter of ['manta','forge'])for(const suffix of ['','-backend','-all','-all-backend']){
+ for(const starter of ['manta','forge'])for(const suffix of (composition==='core'?['','-backend']:['','-backend','-all','-all-backend'])){
   const file=cli+`application/locks/${starter}${suffix}.json`;
   stage(file,json(versionLock(JSON.parse(read(file)),version,archives,{pendingArchives:!archives})));
  }
  // Do not write after a concurrent editor changed any input used to calculate this patch.
  if(apply){for(const row of changes)assert.equal(read(row.file),row.before,`Concurrent edit: ${row.file}`);for(const row of changes)writeFileSync(resolve(root,row.file),row.after);}
- return {version,applied:apply,archivesBound:!!archives,locksPendingExactNewArchives:!archives,nativeCompositionQualificationRequired:true,changes:changes.map(({file,beforeSha256,afterSha256})=>({file,beforeSha256,afterSha256})),next:archives?'Review metadata/archive bindings; regenerate changed composition graphs with native npm, rebuild CLI bundles/vendor/provenance and repack CLI; qualify exact new locks and cold consumers.':'Repack nine workspace plugins and external Bank/Documents after their own metadata update, then rerun with --archives before building CLI. No new archive or publication is claimed.'};
+ return {version,applied:apply,archivesBound:!!archives,locksPendingExactNewArchives:!archives,nativeCompositionQualificationRequired:true,changes:changes.map(({file,beforeSha256,afterSha256})=>({file,beforeSha256,afterSha256})),next:archives?'Review metadata/archive bindings; regenerate changed composition graphs with native npm, rebuild CLI bundles/vendor/provenance and repack CLI; qualify exact new locks and cold consumers.':composition==='core'?'Repack Core and Dashboard before binding the four Core locks.':'Repack nine workspace plugins and external Bank/Documents after their own metadata update, then rerun with --archives before building CLI. No new archive or publication is claimed.'};
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const args=process.argv.slice(2),version=args.shift();let repository=process.cwd(),archivesManifest,apply=false;
- while(args.length){const option=args.shift();if(option==='--apply')apply=true;else if(option==='--repository')repository=args.shift();else if(option==='--archives')archivesManifest=resolve(args.shift());else throw Error('Unknown option: '+option);}
- console.log(JSON.stringify(prepareVersion(repository,version,{archivesManifest,apply}),null,2));
+ const args=process.argv.slice(2),version=args.shift();let repository=process.cwd(),archivesManifest,composition,apply=false;
+ while(args.length){const option=args.shift();if(option==='--composition')composition=args.shift()??'';else if(option==='--apply')apply=true;else if(option==='--repository')repository=args.shift();else if(option==='--archives')archivesManifest=resolve(args.shift());else throw Error('Unknown option: '+option);}
+ console.log(JSON.stringify(prepareVersion(repository,version,{archivesManifest,composition,apply}),null,2));
 }

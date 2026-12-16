@@ -7,7 +7,8 @@ export type NavBranch = { to: string; items?: NavBranch[]; permissions?: Permiss
 // nested-route highlighting (e.g. "/inventory/123") while avoiding false
 // positives for sibling routes that merely share a string prefix.
 export const isPathActive = (pathname: string, to: string) => {
-  return pathname === to || pathname.startsWith(to + "/")
+  const targetPath = to.split(/[?#]/, 1)[0]
+  return pathname === targetPath || pathname.startsWith(targetPath + "/")
 }
 
 export const getIsOpen = (

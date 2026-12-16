@@ -86,7 +86,7 @@ function fixture(
         sequence.push("buyer");
         return options.revoked
           ? []
-          : [{ company_id: "company", customer_id: "customer", active: true }];
+          : [{ company_id: "company", customer_id: "customer", active: true, role: "member" }];
       },
       listCartContexts: async () => [
         { company_id: "company", cart_id: "cart" },

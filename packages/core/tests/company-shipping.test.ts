@@ -102,7 +102,7 @@ function fixture(
       listBuyers: async () =>
         settings.revoked && locked
           ? []
-          : [{ company_id: "company", customer_id: "customer", active: true }],
+          : [{ company_id: "company", customer_id: "customer", active: true, role: "member" }],
       listCartContexts: async () => [{ company_id: "company" }],
       getCompanyGroupIds: async () => ["company-group"],
     }),

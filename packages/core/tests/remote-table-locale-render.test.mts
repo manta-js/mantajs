@@ -32,7 +32,7 @@ const result=await build({
   builder.onResolve({filter:/lib\/sales-portfolio$/},()=>({path:"sales",namespace:"boundary"}));
   builder.onLoad({filter:/.*/,namespace:"boundary"},args=>({loader:"js",contents:
    args.path==="i18n"?'export const getI18n=()=>globalThis.__remoteTableLocale.i18n;export const useTranslation=()=>({t:globalThis.__remoteTableLocale.i18n.t.bind(globalThis.__remoteTableLocale.i18n),i18n:globalThis.__remoteTableLocale.i18n});'
-   :args.path==="sales"?'export const hasPortfolioList=()=>false;export const useSalesPortfolio=()=>({loading:false});export const SalesPortfolioFilter=()=>null;export const salesPortfolioColumns=()=>[];'
+   :args.path==="sales"?'export const accountManagerFilter=()=>[];export const hasPortfolioList=()=>false;export const useSalesPortfolio=()=>({loading:false});export const SalesPortfolioFilter=()=>null;export const salesPortfolioColumns=()=>[];'
    :'export const query=values=>new URLSearchParams(Object.entries(values).filter(([,v])=>v!==undefined)).toString();export const useResource=()=>({loading:false,refresh(){},data:{companies:globalThis.__remoteTableLocale.empty?[]:[{id:"one",name:"Company One"}],count:globalThis.__remoteTableLocale.empty?0:30}});'
   }));
  }}],

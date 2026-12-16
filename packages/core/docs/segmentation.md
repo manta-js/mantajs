@@ -85,9 +85,9 @@ Payment plugin policies keep their scope: `/admin/orders/*` and `/admin/b2b/orde
 
 - `GET /admin/customers` and its detail, sub-resource and action routes serve B2C customers. Buyer-only customers answer 404.
 - A customer read with `orders` in `fields` expands personal orders on native routes and Company orders on `/admin/b2b/buyers`. `groups.customers` expands B2C members. These relations are read in separate queries, so the customer count, pagination, identity fields and metadata stay native.
-- `GET /admin/b2b/buyers` returns `{customers, count, offset, limit}`. Each customer carries `b2b_companies: [{buyer_id, company_id, name, status, active}]`, active links first.
+- `GET /admin/b2b/buyers` returns `{customers, count, offset, limit}`. Each customer carries `b2b_companies: [{buyer_id, company_id, name, status, active, role}]`, active links first.
 - An address detail, update or delete answers 404 under any customer other than its own, on both prefixes, before the native handler.
-- `GET /admin/b2b/buyers/:id` returns the native `{customer}`. Buyers are created through a Company and cannot be deleted from this prefix.
+- `GET /admin/b2b/buyers/:id` returns `{customer}` with the same `b2b_companies` links. The optional `role` belongs to each membership. A Buyer can be an `admin` in one Company and a `member` in another. If the role is missing or unknown, the API omits it and the Buyer profile displays a dash. Buyers are created through a Company and cannot be deleted from this prefix.
 - `GET /admin/b2b/companies/:company_id/buyer-candidates` feeds the picker that attaches a Buyer to a Company. It runs the native `GET /admin/customers` query validation and requires `customer` read. It returns `{customers, count, offset, limit}` with `b2b_companies`. B2C customers and Buyers of other Companies are included. Active Buyers of this Company are excluded before count and pagination. An unknown Company answers 404. Attach the selected customer with `POST /admin/b2b/companies/:company_id/buyers` and the strict body `{customer_id}`.
 - The Company order and draft pickers list the Company's Buyers with `GET /admin/b2b/companies/:company_id/buyers`.
 
@@ -159,7 +159,9 @@ Relations to Company links (`b2b_context`, `buyers`, `order_contexts`...) and `d
 
 ## Commerce mode
 
-`GET /admin/b2b/settings/commerce` requires `store` read. `POST` requires `store` update and takes the strict body `{mode: "mixed" | "b2b_only"}`. Both return `{commerce: {mode}}`. The mode is persisted store-wide in the database, so it survives a restart. The default is `mixed`. `mixed` keeps personal native Store commerce and Company commerce side by side. `b2b_only` closes native personal commerce, including products/variants, auxiliary catalog routes, carts, payments, orders, returns and future native commerce routes. This refusal applies to signed-in Customers with an active Buyer membership too: purchases must use the Company-scoped APIs. The Admin menus follow the same mode. Each request reads the database setting, so a saved change applies without restarting; no environment variable overrides it. An invalid stored mode or storage error never silently opens commerce.
+`GET /admin/b2b/settings/commerce` requires `store` read and returns the effective `{commerce: {mode}}` for compatibility. Configure the required `options.commerce.mode` as `mixed` or `b2b_only` in the Core declaration in `medusa-config.ts`; there is no default. The backend loads it in memory at startup. Database rows and environment flags do not override it. Apply changes through code and restart/rebuild the affected backend and storefront. The former POST and settings workflow refuse changes with HTTP 409 and `configuration_managed_in_code`; the Admin no longer offers a Commerce editor.
+
+`mixed` keeps personal native Store commerce and Company commerce side by side. `b2b_only` closes native personal commerce, including products/variants, auxiliary catalog routes, carts, payments, orders, returns and future native commerce routes. This refusal applies to signed-in Customers with an active Buyer membership too: purchases must use the Company-scoped APIs. The Admin menus follow the same mode. Invalid or missing code configuration fails startup rather than silently opening commerce.
 
 The B2B namespace retains its existing customer authentication, Company membership, status, resource ownership and sales-channel checks. Passing the commerce-mode gate grants no Company permission. Bootstrap exceptions are exact paths and methods:
 

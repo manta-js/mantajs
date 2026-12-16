@@ -98,7 +98,7 @@ const CreateCompany = () => {
             <fieldset disabled={busy} className="flex w-full max-w-[720px] flex-col gap-y-8">
               <div>
                 <Heading>{coreLabel("Create company")}</Heading>
-                <Text size="small" className="text-ui-fg-subtle">{coreLabel("Add the company details and its billing address. Employees and shipping addresses can be added afterwards.")}</Text>
+                <Text size="small" className="text-ui-fg-subtle">{coreLabel("Add the company details and its billing address. Members and shipping addresses can be added afterwards.")}</Text>
               </div>
               {portfolio.context?.profile?.active && (
                 <Text size="small" className="text-ui-fg-subtle">{coreLabel("This company will be added to your portfolio.")}</Text>

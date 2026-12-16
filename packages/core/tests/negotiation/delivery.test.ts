@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { RawQueryFragment } from "@medusajs/framework/mikro-orm/core";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import {
   requestOfferDelivery,
   processOfferDelivery,
+  processPendingOfferDeliveries,
 } from "../../src/negotiation/lib/delivery";
 
 function fixture(configured = true) {
@@ -294,4 +296,77 @@ test("delivery cannot expose an origin whose business facade is absent", async (
   );
   assert.equal(f.records.length, 0);
   assert.equal(f.sends(), 0);
+});
+
+test("Core alone leaves the legacy queue untouched across scheduled passes", async () => {
+  const f = fixture();
+  await requestOfferDelivery(f.scope, "c1", "p1", body, key);
+  f.features.clear();
+  f.disable();
+  const before = structuredClone(f.records);
+  for (let pass = 0; pass < 2; pass++) await processPendingOfferDeliveries(f.scope);
+  assert.deepEqual(f.records, before);
+  assert.equal(f.sends(), 0);
+});
+
+test("a missing origin freezes only its own pending delivery until it returns", async () => {
+  for (const [origin, owner, other] of [
+    ["merchant", "sales-proposals", "quotation"],
+    ["customer", "quotation", "sales-proposals"],
+  ] as const) {
+    const f = fixture();
+    f.p.origin = origin;
+    f.features.add(owner);
+    await requestOfferDelivery(f.scope, "c1", "p1", body, key);
+    f.features.delete(owner);
+    f.features.add(other);
+    const before = structuredClone(f.records);
+    await processOfferDelivery(f.scope, "d1");
+    assert.deepEqual(f.records, before);
+    assert.equal(f.sends(), 0);
+    f.features.add(owner);
+    await processOfferDelivery(f.scope, "d1");
+    await processOfferDelivery(f.scope, "d1");
+    assert.equal(f.records[0].state, "submitted");
+    assert.equal(f.sends(), 1);
+  }
+});
+
+test("a disabled origin defers receipt reconciliation without resending", async () => {
+  const f = fixture();
+  await requestOfferDelivery(f.scope, "c1", "p1", body, key);
+  f.mode("unknown");
+  await processOfferDelivery(f.scope, "d1");
+  assert.equal(f.records[0].state, "requires_review");
+  f.receipts.push({ id: "native1", status: "success" });
+  f.features.clear();
+  const before = structuredClone(f.records);
+  await processOfferDelivery(f.scope, "d1");
+  assert.deepEqual(f.records, before);
+  f.features.add("sales-proposals");
+  await processOfferDelivery(f.scope, "d1");
+  assert.equal(f.records[0].state, "submitted");
+  assert.equal(f.sends(), 1);
+});
+
+test("the scheduler filters inactive origins before taking a bounded batch", async () => {
+  const f = fixture();
+  await requestOfferDelivery(f.scope, "c1", "p1", body, key);
+  const service = f.scope.resolve("b2b_offer_delivery");
+  const calls: string[] = [];
+  service.listDeliveryRequests = async (filters: Record<string, string>, options: { take: number }) => {
+    calls.push(filters.state);
+    assert.equal(options.take, 1);
+    const predicate = Object.keys(filters).find(k => RawQueryFragment.isKnownFragment(k));
+    assert.ok(predicate, "inactive requests must not exhaust the batch");
+    const fragment = RawQueryFragment.getKnownFragment(predicate, false);
+    assert.ok(fragment);
+    assert.match(fragment.sql, /b2b_proposition .*proposition_id.*origin/);
+    assert.deepEqual(fragment.params, ["merchant"]);
+    RawQueryFragment.remove(predicate);
+    return filters.state === "pending" ? f.records : [];
+  };
+  await processPendingOfferDeliveries(f.scope, 1);
+  assert.deepEqual(calls, ["pending"]);
+  assert.equal(f.sends(), 1);
 });

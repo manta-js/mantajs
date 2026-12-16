@@ -1,13 +1,17 @@
 import { emailProviderModules } from "./src/lib/email-provider"
 import { fileProviderModule } from "./src/lib/file-provider"
 import { loadEnv, defineConfig } from "@medusajs/framework/utils"
-import { getCommerceMode } from "./src/lib/commerce-policy"
-import { STARTER_DEFAULT_MODE } from "./src/lib/commerce-mode"
-import { bankTransferModules, enabledFlag, mantaPlugins } from "./src/lib/manta-plugins"
+import { dashboardIntegrations } from "./admin-composition"
+// BEGIN MANTA IMPORTS
+import { companyCreditExtension } from "@mantajs/company-credit/workflows"
+import { bankTransferExtension } from "@mantajs/bank-transfer/lib/extension"
+// END MANTA IMPORTS
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
-const nativeB2C = process.env.MANTA_PROFILE === "b2c"
-const commerceMode = nativeB2C ? "mixed" : getCommerceMode(process.env.COMMERCE_MODE, STARTER_DEFAULT_MODE)
+// BEGIN MANTA OPTIONS
+const optionsCore = { commerce: { mode: "mixed" as const }, extensions: [companyCreditExtension, bankTransferExtension] }
+const commerceMode: string = optionsCore.commerce.mode
+// END MANTA OPTIONS
 const adminConfig = { disable: process.env.MEDUSA_ADMIN_DISABLE === "true", storefrontUrl: process.env.STARTER_STOREFRONT_URL }
 const adminCookieName = process.env.STARTER_ADMIN_COOKIE_NAME ||
   (commerceMode === "b2b_only" ? "manta_b2b_admin" : "manta_mixed_admin")
@@ -15,9 +19,25 @@ if (!/^[A-Za-z0-9_-]{1,64}$/.test(adminCookieName))
   throw new Error("STARTER_ADMIN_COOKIE_NAME must contain 1–64 letters, digits, underscores or hyphens")
 
 module.exports = defineConfig({
-  plugins: nativeB2C ? [] : mantaPlugins(process.env),
-  admin: nativeB2C || !enabledFlag("MANTA_DASHBOARD",process.env.MANTA_DASHBOARD??"true") ? adminConfig : require("@mantajs/dashboard/config").withB2BDashboard(adminConfig),
-  modules: [fileProviderModule(process.env), ...emailProviderModules(process.env), ...(nativeB2C ? [] : bankTransferModules(process.env)), ...(process.env.REDIS_URL ? [
+  // BEGIN MANTA PLUGINS
+  plugins: [
+    { resolve: "@mantajs/core", options: optionsCore },
+    { resolve: "@mantajs/quotation", options: {} },
+    { resolve: "@mantajs/sales-proposals", options: {} },
+    { resolve: "@mantajs/company-credit", options: {} },
+    { resolve: "@mantajs/lists", options: { personal_enabled: true, company_enabled: true, templates_enabled: true } },
+    { resolve: "@mantajs/sales-representative", options: {} },
+    { resolve: "@mantajs/bank-transfer", options: {} },
+    { resolve: "@mantajs/documents", options: { private_storage_verified: true, private_download_links: false } },
+  ],
+  // END MANTA PLUGINS
+  admin: require("@mantajs/dashboard/config").withB2BDashboard(adminConfig, dashboardIntegrations),
+  modules: [fileProviderModule(process.env), ...emailProviderModules(process.env), /* BEGIN MANTA MODULES */ {
+    resolve: "@mantajs/bank-transfer/modules/bank-transfer",
+  }, {
+    resolve: "@medusajs/medusa/payment",
+    options: { providers: [{ resolve: "@mantajs/bank-transfer/providers/bank-transfer", id: "bank", options: { instructions: process.env.BANK_TRANSFER_INSTRUCTIONS } }] },
+  }, /* END MANTA MODULES */ ...(process.env.REDIS_URL ? [
     {
       resolve: "@medusajs/medusa/locking",
       options: { providers: [{

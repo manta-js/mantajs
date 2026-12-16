@@ -7,7 +7,7 @@ import { companyOrderIdentity, type CompanyOrder } from "./order-identity";
 
 export const OrderCompanyCell = ({ order }: { order: CompanyOrder }) => {
   const identity = companyOrderIdentity(order);
-  return <span>{identity.company}</span>;
+  return <span className="block max-w-40 truncate" title={identity.company}>{identity.company}</span>;
 };
 /** Replaces the native Customer ID/contact/company rows inside its existing section. */
 export const OrderCompanyIdentity = ({ order }: { order: CompanyOrder }) => {
@@ -15,7 +15,7 @@ export const OrderCompanyIdentity = ({ order }: { order: CompanyOrder }) => {
   const { hasPermission } = usePermissions();
   const { t } = useTranslation();
   const canReadCompanies = hasPermission("b2b_company:read");
-  const phone = order.shipping_address?.phone || order.billing_address?.phone;
+  const phone = identity.phone;
   return <>
     <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle">
       <Text size="small" leading="compact" weight="plus">{t("fields.name")}</Text>
@@ -34,6 +34,14 @@ export const OrderCompanyIdentity = ({ order }: { order: CompanyOrder }) => {
           <Copy content={phone} className="text-ui-fg-muted" />
         </div>}
       </div>
-    </div></PermissionGuard>
+    </div>
+    {identity.transactionEmail && identity.transactionEmail !== identity.email && <div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle">
+      <Text size="small" leading="compact" weight="plus">{t("b2b.orders.orderEmail")}</Text>
+      <div className="grid grid-cols-[1fr_20px] items-start gap-x-2">
+        <Text size="small" leading="compact" className="text-pretty break-all">{identity.transactionEmail}</Text>
+        <Copy content={identity.transactionEmail} className="text-ui-fg-muted" />
+      </div>
+    </div>}
+    </PermissionGuard>
   </>;
 };

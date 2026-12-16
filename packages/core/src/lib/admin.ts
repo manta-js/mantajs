@@ -362,8 +362,8 @@ export async function buyers(req: MedusaRequest, res: MedusaResponse) {
   await assertSalesCompany(req.scope, company_id);
   res.setHeader?.("Cache-Control", "private, no-store");
   const target = body(z.union([
-    z.object({ customer_id: z.string().min(1), role: z.enum(["admin", "employee"]).optional() }).strict(),
-    z.object({ email: z.string().trim().email().max(254).transform(value => value.toLowerCase()), role: z.enum(["admin", "employee"]).optional() }).strict(),
+    z.object({ customer_id: z.string().min(1), role: z.enum(["admin", "member"]).optional() }).strict(),
+    z.object({ email: z.string().trim().email().max(254).transform(value => value.toLowerCase()), role: z.enum(["admin", "member"]).optional() }).strict(),
   ]), req);
   const selected = "customer_id" in target ? await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(target.customer_id) : null;
   const audit = adminAudit(req);
@@ -389,7 +389,7 @@ export async function createBuyer(req: MedusaRequest, res: MedusaResponse) {
           .email()
           .max(254)
           .transform((value) => value.toLowerCase()),
-        role: z.enum(["admin", "employee"]).optional(),
+        role: z.enum(["admin", "member"]).optional(),
       })
       .strict(),
     req,

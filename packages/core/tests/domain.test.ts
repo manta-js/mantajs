@@ -109,7 +109,7 @@ function fixture() {
     },
   };
   return {
-    service: new B2BCoreService(container),
+    service: new B2BCoreService(container, { commerce: { mode: "mixed" } }),
     memberships,
     contexts,
     groups,
@@ -227,4 +227,39 @@ test("Buyer grants lock the Company before the membership resource shared with i
   const companyLock = locks.findIndex(sql => sql.includes("b2b_company") && sql.includes("for update"));
   const membershipLock = locks.findIndex(sql => sql.includes("pg_advisory_xact_lock"));
   assert.ok(companyLock >= 0 && companyLock < membershipLock, "Company then Buyer is the shared transaction lock order");
+});
+
+test("explicit company admin rights stay scoped and never upgrade a returning member", async () => {
+  const { service } = fixture();
+  const a = await service.grantBuyer("A", "alice", { buyer_role: "admin" });
+  assert.equal(a.role, "admin");
+  const b = await service.grantBuyer("B", "alice", { buyer_role: "member" });
+  assert.equal(b.role, "member");
+  assert.equal((await service.grantBuyer("B", "alice")).role, "member");
+  await service.revokeBuyer("B", "alice");
+  const restored = await service.grantBuyer("B", "alice", { buyer_role: "admin" });
+  assert.equal(restored.id, b.id);
+  assert.equal(restored.role, "member");
+  assert.equal((await service.grantBuyer("A", "alice")).role, "admin");
+});
+
+test("grant defaults to Member, retains active rights and protects the final responsible buyer", async () => {
+  const { service } = fixture();
+  const actor = { actor: { type: "user" as const, id: "merchant" }, origin: "admin" as const };
+  const admin = await service.grantBuyer("A", "alice", { ...actor, buyer_role: "admin" });
+  const member = await service.grantBuyer("A", "bob", actor);
+  assert.equal(admin.role, "admin");
+  assert.equal(member.role, "member");
+  assert.equal((await service.grantBuyer("A", "alice", { ...actor, buyer_role: "member" })).role, "admin");
+  assert.equal((await service.grantBuyer("A", "bob", { ...actor, buyer_role: "admin" })).role, "member");
+  await service.grantBuyer("B", "bob", { ...actor, buyer_role: "admin" });
+  await assert.rejects(service.setCompanyBuyerRole("A", "alice", "member", actor), /at least one active Company Admin/);
+  await assert.rejects(service.setCompanyBuyerRole("A", "bob", "admin", { actor: { type: "customer", id: "bob" }, origin: "store" }), (error: any) => error.type === "forbidden");
+  await assert.rejects(service.revokeBuyer("A", "alice", actor), /at least one active Company Admin/);
+  assert.equal(admin.active, true);
+  await service.setCompanyBuyerRole("A", "bob", "admin", actor);
+  await service.revokeBuyer("A", "alice", actor);
+  assert.equal(admin.active, false);
+  await assert.rejects(service.revokeBuyer("A", "bob", actor), /at least one active Company Admin/);
+  assert.equal((await service.grantBuyer("A", "alice", actor)).role, "member");
 });

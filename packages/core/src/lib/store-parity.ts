@@ -1,3 +1,4 @@
+import { storeCompanyIdentity } from "./company-details";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
 import {
@@ -104,7 +105,7 @@ export async function updatePaymentSession(
 
 async function ownedOrder(req: MedusaRequest, orderId = req.params.order_id) {
   // Explicit auth is required: readCompanyOrder's optional actor also serves privileged backend callers.
-  await requireCompany(req.scope, req.params.company_id, actor(req));
+  await requireCompany(req.scope, req.params.company_id, actor(req), "orders.after_sales");
   return readCompanyOrder(
     req.scope,
     req.params.company_id,
@@ -221,6 +222,7 @@ const invalidAddress = (message: string): never => {
 export function projectCompanyAddress(company: any, address: any) {
   return {
     ...address,
+    owning_company: undefined,
     address_name: address.label,
     metadata: address.metadata ?? null,
     is_default_billing: address.kind === "billing",
@@ -232,6 +234,7 @@ async function addressOwner(req: MedusaRequest) {
     req.scope,
     req.params.company_id,
     actor(req),
+    req.method === "GET" ? "addresses.read" : "addresses.manage",
   );
   const [address] = await core(req.scope).listCompanyAddresses({
     company_id: company.id,
@@ -252,6 +255,7 @@ export async function createCompanyAddress(
     req.scope,
     req.params.company_id,
     actor(req),
+    "addresses.manage",
   );
   const input = body(companyAddressInput, req);
   const kind =
@@ -283,7 +287,7 @@ export async function createCompanyAddress(
   );
   return res
     .status(201)
-    .json({ address: projectCompanyAddress(company, address), company });
+    .json({ address: projectCompanyAddress(company, address), company: storeCompanyIdentity(company) });
 }
 export async function companyAddress(req: MedusaRequest, res: MedusaResponse) {
   const { company, address } = await addressOwner(req);
@@ -301,7 +305,7 @@ export async function companyAddress(req: MedusaRequest, res: MedusaResponse) {
       id: address.id,
       object: "address",
       deleted: true,
-      parent: company,
+      parent: storeCompanyIdentity(company),
     });
   }
   const input = body(companyAddressInput, req);
@@ -332,7 +336,7 @@ export async function companyAddress(req: MedusaRequest, res: MedusaResponse) {
   );
   return res.json({
     address: projectCompanyAddress(company, updatedAddress),
-    company,
+    company: storeCompanyIdentity(company),
   });
 }
 export async function listCompanyAddresses(
@@ -343,6 +347,7 @@ export async function listCompanyAddresses(
     req.scope,
     req.params.company_id,
     actor(req),
+    "addresses.read",
   );
   const { limit, offset } = pagination(req.query);
   const kind = req.query.kind;

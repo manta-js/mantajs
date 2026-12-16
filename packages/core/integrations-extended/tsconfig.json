@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.tests.json",
+  "include": ["./company-payment-bank.ts"]
+}

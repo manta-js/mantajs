@@ -9,13 +9,14 @@ import { normalizeInvitationEmail, publicInvitation } from "./admission-policy";
 import { deliverCompanyInvitation } from "./admission-api";
 
 /** Team identity is Company membership; Core roles govern privileged actions. */
-async function team(req: MedusaRequest, res: MedusaResponse) {
+async function team(req: MedusaRequest, res: MedusaResponse, capability: "members.read" | "invitations.manage") {
   res.setHeader("Cache-Control", "private, no-store");
   const actor = (req as any).auth_context;
   if (actor?.actor_type !== "customer" || !actor.actor_id)
     throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication required");
-  const company = await requireCompany(req.scope, req.params.company_id, actor.actor_id);
-  return { company, actorId: actor.actor_id as string, svc: core(req.scope) };
+  const company = await requireCompany(req.scope, req.params.company_id, actor.actor_id, capability);
+  const svc = core(req.scope);
+  return { company, actorId: actor.actor_id as string, svc };
 }
 
 /** Explicit Store projection: never spread persisted invitation data. */
@@ -37,7 +38,7 @@ function invitationDTO(row: any) {
 }
 
 export async function companyMembers(req: MedusaRequest, res: MedusaResponse) {
-  const { company, svc } = await team(req, res);
+  const { company, svc } = await team(req, res, "members.read");
   const { limit, offset } = pagination(req.query);
   const [rows, count] = await svc.listAndCountBuyers(
     { company_id: company.id },
@@ -53,7 +54,7 @@ export async function companyMembers(req: MedusaRequest, res: MedusaResponse) {
     const customer = byId.get(row.customer_id);
     return {
       id: row.id, company_id: row.company_id, customer_id: row.customer_id,
-      active: row.active, role: row.role ?? "admin", created_at: row.created_at, updated_at: row.updated_at,
+      active: row.active, role: row.role ?? "member", created_at: row.created_at, updated_at: row.updated_at,
       customer: customer ? { id: customer.id, email: customer.email, first_name: customer.first_name, last_name: customer.last_name } : null,
     };
   });
@@ -66,11 +67,11 @@ async function delivered(req: MedusaRequest, result: any) {
 }
 
 export async function companyTeamInvitations(req: MedusaRequest, res: MedusaResponse) {
-  const { company, svc, actorId } = await team(req, res);
+  const { company, svc, actorId } = await team(req, res, "invitations.manage");
   if (req.method === "POST") {
     const input = body(z.object({
       email: z.string().email().max(254).transform(normalizeInvitationEmail),
-      role: z.enum(["admin", "employee"]).optional(),
+      role: z.literal("member").optional(),
       expires_in_hours: z.number().int().min(1).max(168).default(72),
     }).strict(), req);
     try {
@@ -87,13 +88,15 @@ export async function companyTeamInvitations(req: MedusaRequest, res: MedusaResp
 }
 
 async function changeInvitation(req: MedusaRequest, res: MedusaResponse, action: "retry" | "revoke") {
-  const { company, svc, actorId } = await team(req, res);
+  const { company, svc, actorId } = await team(req, res, "invitations.manage");
   body(z.object({}).strict(), req);
   // IDs from a different Company have the same response as a missing ID.
   const [invitation] = await svc.listCompanyInvitations(
     { id: req.params.invitation_id, company_id: company.id }, { take: 1 },
   );
   if (!invitation) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invitation not found");
+  if (action === "retry" && invitation.role !== "member")
+    throw new MedusaError(MedusaError.Types.FORBIDDEN, "Only the merchant can renew this invitation");
   try {
     const result = await svc.changeCompanyTeamInvitation(company.id, invitation.id, action, actorId);
     return res.json(action === "retry" ? await delivered(req, result) : { invitation: invitationDTO(result.invitation) });

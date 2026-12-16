@@ -24,7 +24,7 @@ export function normalizeCompanySearch(value: string) {
 }
 
 // Query.graph defaults to a limited page. Explicit cursor pagination avoids silently
-// truncating employees, addresses or orders on larger wholesale accounts.
+// truncating members, addresses or orders on larger wholesale accounts.
 export async function directoryRows(
   query: Pick<DirectoryQuery, "graph">,
   entity: string,
@@ -87,7 +87,7 @@ export async function companyDocuments(rows: any[], context: any) {
   return rows.map((row) => {
     const owned = addresses.filter((address) => address.company_id === row.id);
     const billing = owned.find((address) => address.kind === "billing");
-    const employees = buyers
+    const members = buyers
       .filter((buyer) => buyer.company_id === row.id)
       .flatMap((buyer) =>
         contacts.get(buyer.customer_id)
@@ -104,7 +104,7 @@ export async function companyDocuments(rows: any[], context: any) {
       buyer_ids: buyers
         .filter((buyer) => buyer.company_id === row.id)
         .map((buyer) => buyer.id),
-      customer_ids: employees.map((customer) => customer.id),
+      customer_ids: members.map((customer) => customer.id),
       contact_text: normalizeCompanySearch(
         [
           billing?.company,
@@ -113,7 +113,7 @@ export async function companyDocuments(rows: any[], context: any) {
           billing?.last_name,
           billing?.phone,
           ...owned.map((address) => address.city),
-          ...employees.flatMap((customer) => [
+          ...members.flatMap((customer) => [
             customer.first_name,
             customer.last_name,
             customer.email,

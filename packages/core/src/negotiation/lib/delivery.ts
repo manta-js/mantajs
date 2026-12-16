@@ -6,7 +6,9 @@ import {
   Modules,
 } from "@medusajs/framework/utils";
 import { requireCompany } from "../../lib/context";
-import { assertNegotiationOrigin } from "./features";
+import { raw } from "@medusajs/framework/mikro-orm/core";
+import { assertNegotiationOrigin, negotiationFeatures } from "./features";
+import type PropositionService from "../../modules/b2b-proposition-management/service";
 import { withPropositionLease } from "./lease";
 import type OfferDeliveryService from "../../modules/b2b-offer-delivery/service";
 
@@ -214,6 +216,16 @@ export async function processOfferDelivery(scope: MedusaContainer, id: string) {
   return withPropositionLease(scope, initial.proposition_id, async () => {
     const row = await svc.retrieveDeliveryRequest(id);
     if (!["pending", "requires_review"].includes(row.state)) return row;
+    // A missing business origin pauses delivery. Keep its durable state and
+    // reconcile any native receipt when the origin is available again.
+    const enabled = negotiationFeatures(scope);
+    if (!enabled.customer && !enabled.merchant) return row;
+    if (!enabled.customer || !enabled.merchant) {
+      const owner = await scope
+        .resolve<PropositionService>("b2b_proposition_management")
+        .retrieveProposition(row.proposition_id, { select: ["origin"] });
+      if (owner.origin !== (enabled.customer ? "customer" : "merchant")) return row;
+    }
     let native: any;
     try {
       native = scope.resolve<any>(Modules.NOTIFICATION);
@@ -336,15 +348,28 @@ export async function processPendingOfferDeliveries(
   } catch {
     return;
   }
+  const enabled = negotiationFeatures(scope);
+  if (!enabled.customer && !enabled.merchant) return;
+  // Filter before LIMIT so paused requests cannot starve the active origin.
+  // The ORM consumes each raw predicate once, including on the review pass.
+  const activeOrigin = () => {
+    if (enabled.customer && enabled.merchant) return {};
+    const predicate = raw(
+      (alias) =>
+        `exists (select 1 from b2b_proposition p where p.id = ${alias}.proposition_id and p.deleted_at is null and p.origin = ?)`,
+      [enabled.customer ? "customer" : "merchant"],
+    );
+    return { [predicate.toString()]: [] };
+  };
   // Recovery is read-only with respect to providers; finite batches avoid unbounded claims.
   const rows = await svc.listDeliveryRequests(
-    { state: "pending" },
+    { state: "pending", ...activeOrigin() },
     { take: limit, order: { created_at: "ASC" } },
   );
   if (rows.length < limit)
     rows.push(
       ...(await svc.listDeliveryRequests(
-        { state: "requires_review" },
+        { state: "requires_review", ...activeOrigin() },
         { take: limit - rows.length, order: { updated_at: "ASC" } },
       )),
     );

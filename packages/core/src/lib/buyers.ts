@@ -7,6 +7,7 @@ import { core } from "./context";
 
 export type BuyerCompanyLink = {
   buyer_id: string | null;
+  role?: "admin" | "member";
   invitation_id?: string;
   invitation_status?: string | null;
   delivery_status?: string | null;
@@ -46,6 +47,7 @@ export async function buyerCompanyLinks(
   for (const buyer of buyers) {
     const company = byId.get(buyer.company_id);
     links.get(buyer.customer_id)?.push({ buyer_id: buyer.id, company_id: buyer.company_id,
+      ...(buyer.role === "admin" || buyer.role === "member" ? { role: buyer.role } : {}),
       name: company?.name ?? "Company unavailable", available: !!company,
       status: company?.status ?? "active", active: buyer.active });
   }

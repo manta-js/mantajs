@@ -1,10 +1,12 @@
-> Local candidate: `@mantajs/dashboard@1.0.6`, not published. This candidate groups B2B settings and optional Approvals navigation while preserving native permission guards and stylesheet selection. The [1.0.4 distribution identity](https://mantajs.com/releases/dashboard/1.0.4/r2/distribution.json) identifies the earlier published runtime. This candidate’s own release manifest identifies its separate source and documentation; public availability still requires verification. No npm availability or new release qualification is implied.
+> Suite candidate `@mantajs/dashboard@1.1.0-beta.1`. Package and documentation availability are verified separately; historical distribution receipts do not qualify this candidate.
 
-# Manta Dashboard 1.0.6 — local candidate
+[Beta scope and migration limits](docs/beta-1.md)
+
+# Manta Dashboard 1.1.0-beta.1 — local candidate
 
 Optional MIT community fork of the Medusa Admin navigation, with shared catalog pages and separate B2C/B2B spaces. **Core owns the company pages, APIs and business rules.** Core also runs in the native Medusa Admin without this Dashboard.
 
-Version **1.0.6**, an unpublished local candidate based on the official Medusa **2.23.1** Dashboard sources.
+Version **1.1.0-beta.1**, an unpublished local candidate based on the official Medusa **2.23.1** Dashboard sources.
 The prerequisite is a functioning, supported Medusa 2.23.1 application. Follow
 [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app)
 if you need to create one. Detailed native dependency versions and the qualified
@@ -17,7 +19,7 @@ The command below targets this candidate version and requires separate registry 
 Keep the existing Medusa application configuration. Install the exact npm package version and retain its integrity in the application lockfile. The package needs no backend plugin registration or migration; install Core separately for Company APIs/pages.
 
 ```sh
-npm install @mantajs/dashboard@1.0.6
+npm install @mantajs/dashboard@1.1.0-beta.1
 ```
 
 Wrap the existing `admin` options in `medusa-config.ts`:
@@ -35,6 +37,18 @@ npx medusa develop
 
 The helper composes the host Vite callback, selects the fork and deduplicates shared providers. Preserve `admin.storefrontUrl` for customer payment links. The optional CLI installer is documented in the [Dashboard guide](docs/dashboard-guide.md).
 
+## Optional payment presentation
+
+An application can add provider-specific content to the native Order Payments section at Admin build time:
+
+```ts
+admin: withB2BDashboard(adminConfig, {
+  orderPaymentsAdapter: "./integrations/admin/provider-payments.tsx",
+})
+```
+
+The module exports a React component accepting `OrderPaymentsAdapterProps` from `@mantajs/dashboard/lib`. It calls `children({ content, paymentLabels, handledPendingSessionIds, handledPaymentIds })`. Each field is optional. Labels and action handling use exact native payment/session IDs. Refund actions remain native. The default adapter preserves the complete native payment display and actions and requires no provider plugin or Core. Applications install the selected module only in compositions containing its optional dependencies.
+
 ## Behavior and limits
 
 - Dashboard’s Settings → B2B → Commerce type uses Core to store `mixed` or `b2b_only` on the server. Navigation visibility grants no permission.
@@ -46,3 +60,5 @@ The helper composes the host Vite callback, selects the fork and deduplicates sh
 Read [the reference](docs/index.md), [compatibility](docs/compatibility.md), [candidate release notes](docs/release.md) and [ejection/extension guide](docs/dashboard-guide.md). Preserve [LICENSE](LICENSE), [NOTICE](NOTICE.md) and provenance in redistributions.
 
 The candidate groups registered Company-specific settings under **B2B** while preserving native General settings and generic extension entries. Read [settings navigation](docs/settings-navigation.md); navigation grants no additional backend permissions.
+
+Core-generated Company order screens consume the optional `OrderPaymentsAdapter` capability exported from the host Dashboard components. The unmodified Medusa Dashboard supplies no such capability, so Core preserves its native payment presentation and actions. No Bank plugin is required by Dashboard.

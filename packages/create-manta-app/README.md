@@ -1,15 +1,15 @@
 # Create Manta App — source candidate
 
-Create a complete Manta B2B commerce application: Core, merchant Dashboard, nine optional commerce plugins and a Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**. There is no B2C-only creation mode.
+Create a Manta B2B commerce application with Core, the merchant Dashboard and an optional Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**.
 
-This is the 1.1.0-alpha.1 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
+This is the 1.1.0-beta.1 release candidate; npm availability must be confirmed before using the public command. It is an active, targeted source fork/port of Medusa's `create-medusa-app`2.23.1. `UPSTREAM.json` records its immutable origin, exact raw source hashes and active module mapping. It is not a wrapper around a separately executed `create-medusa-app`. The generated application still uses Medusa's native migrations, workflow execution and user invitation commands. No Mercur code is included.
 
 ## Start a project
 
-No global install is needed. With Node 24.x, npm and Git >=2.28:
+Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed native workflows and locks. Docker mode supplies dedicated PostgreSQL and Redis; for local/external PostgreSQL, also configure a dedicated Redis with `--redis-url` or `REDIS_URL` before following the cart journey. Starting without Redis is limited to discovery and cannot qualify the first Company cart action. No global install is needed:
 
 ```sh
-npx --yes --package=/absolute/path/create-manta-app-1.1.0-alpha.1.tgz create-manta-app
+npx --yes --package=/absolute/path/create-manta-app-1.1.0-beta.1.tgz create-manta-app
 ```
 
 The interactive creator asks:
@@ -20,13 +20,13 @@ The interactive creator asks:
 4. Merchant account email.
 5. PostgreSQL: local, external, or Docker.
 
-Use the arrow keys to select one option and Enter to confirm. The full suite is selected automatically; individual composition flags are for advanced use.
+Use the arrow keys to select one option and Enter to confirm. Core and Dashboard are selected automatically.
 
-Core, Dashboard and Quotation, Sales Proposals, Purchase Rules, Company Credit, Bank Transfer, Lists, Approvals Sales Representative and Documents are assembled automatically. Use `--composition core` to install Core/Dashboard alone. Choose `--starter manta` (default), `--starter forge`, or `--no-storefront` for backend/Admin only. Commerce modes remain `b2b` or `mixed`, without new business presets. Package versions are candidate references; availability is checked before any project/database write. Missing unpublished npm packages fail explicitly: use exact qualified archives with `--packages-dir`. No release availability is implied by these sources.
+The only supported composition is Core and Dashboard. You can omit `--composition core`. The creator rejects `--composition all` before setup. Choose `--starter manta` (default), `--starter forge` or `--no-storefront` for backend and Dashboard only.
 
-The generated backend registers extensions only when their explicit `MANTA_*` flags are true. Purchase Rules, Lists, Approvals and Sales Representative bootstrap themselves; Credit and Bank objects are passed to Core extensions. Modules come from native compiled plugin discovery; Bank's explicit module/provider configuration merges by native module key. Bank starts without receiving instructions, so its real capability remains unavailable until merchant/provider/region configuration is complete. A separate random `BANK_TRANSFER_CONTEXT_SECRET` is generated; JWT is never reused. No minimum amount or credit balance is seeded. Disabling a loaded feature preserves its readable history; removing its registration removes dependent UI.
+The creator writes the commerce mode in `apps/backend/medusa-config.ts` and the matching `manta` key in `apps/storefront/next.config.ts` when a storefront is selected. Keep both modes aligned and rebuild after editing. The setup workflow preserves these files. The demo uses company price lists and a test payment method that does not charge a card.
 
-Store capabilities are read from current module registration and persisted feature state, not npm presence. Registered-module resolution or settings failures propagate. Bank reports its native registered/enabled/configured/available flags; the region-specific native payment-provider endpoint remains authoritative for checkout.
+New storefronts use their explicit build configuration. Historical capability endpoints remain available for compatibility; they do not select the new storefront composition. Native payment-provider endpoints remain authoritative for region-specific checkout availability.
 
 ### PostgreSQL local
 
@@ -40,9 +40,9 @@ Set `DATABASE_URL` in the shell and pass `--database external`. Alternatively, t
 
 Pass `--database docker`. Docker Engine and Compose must already be installed. The generated Compose project starts dedicated PostgreSQL and Redis services with persistent volumes, loopback ports and health checks. The default host ports are5433 and6379; change them with `--db-port` and `--redis-port`. PostgreSQL has a random password. The Compose project scope is random and persisted in its private root `.env`.
 
-The backend and Carbon still run with Node. This prototype does not claim that the entire application has production Docker images. Ctrl+C stops the development servers; `docker compose stop` stops the data services while preserving their volumes.
+The backend and storefront still run with Node. This prototype does not claim that the entire application has production Docker images. Ctrl+C stops the development servers; `docker compose stop` stops the data services while preserving their volumes.
 
-Redis is optional for the single-process local/external discovery path. Set `REDIS_URL` or use `--redis-url` for an explicit existing instance. Docker mode uses its own Redis by default and ignores an unrelated inherited `REDIS_URL`. The starter registers the native Medusa Redis providers when configured; it does not implement its own cache or queue.
+Without Redis the local/external application is limited to discovery: durable Company cart operations fail closed until native Redis workflow and locking providers are configured. Set `REDIS_URL` or use `--redis-url` for an explicit existing instance. Docker mode uses its own Redis by default and ignores an unrelated inherited `REDIS_URL`. The starter registers the native Medusa Redis providers when configured; it does not implement its own cache or queue.
 
 ## Generated application
 
@@ -59,7 +59,7 @@ my-manta/
   compose.yaml     # Docker mode only
 ```
 
-The storefront is `http://localhost:8000`; the merchant Dashboard is `http://localhost:9000/app`. Setup writes the private merchant invitation to `apps/backend/.starter/admin-invitation.txt`. Open it to choose your merchant password. The CLI starts the selected servers, waits for real availability and attempts to open the invitation and storefront; `--no-browser` disables opening tabs. If the OS opener is unavailable, the URLs and private invitation file remain usable.
+The storefront is `http://localhost:8000`; the merchant Dashboard is `http://localhost:9000/app`. Setup records current merchant access in private `apps/backend/.starter/admin-access.json`: `kind: invite` contains the native invitation to choose your password; `kind: login` points an existing native account to login. The private invitation file remains available when an invitation applies. The CLI starts the selected servers, waits for real availability and attempts to open the current merchant access URL and storefront; `--no-browser` disables opening tabs. If the OS opener is unavailable, the URLs and private invitation file remain usable.
 
 The Manta seed prepares its branded catalog, native commerce context and company demo accounts appropriate to the profile. It is guarded and replayable. Follow the generated README's first B2B journey to explore the same data in your boutique and Dashboard. Real PSP/SMTP providers and production onboarding are separate configuration work.
 
@@ -112,24 +112,7 @@ Git is checked before database creation. If Git initialization or the first comm
 
 `storefront-source.json` and `storefront-forge-source.json` pin separate public baselines. Release maintainers must update them to the exact qualified/published frontend commits before packing. For isolated local qualification only, `MANTA_BUNDLE_COMMIT=<full40characterSHA>` explicitly overrides the selected pin; generated provenance records this local override and is not a publication receipt. The bundler exports tracked content only and rejects dirty sources, maintained frontend mirrors, tampering and missing exact archives. Prepack verifies both starter snapshots. No new frontend source is maintained under the application template.
 
-`--template-dir` is a supplied clean composed template and may contain either selected starter. `--no-storefront` needs only a backend template. Generated app metadata records the selected starter and composition. Locks are selected by starter and composition: `<starter>.json`, `<starter>-backend.json`, `<starter>-all.json`, `<starter>-all-backend.json`. All eight starter/composition/storefront combinations have native npm locks bound to the exact candidate archives. Native strict offline resolution and npm ci --dry-run have passed; cold application installation, migration and functional acceptance are separate release steps.
-
-Bank capability `enabled` preserves the native plugin setting; `extensionEnabled` reports the effective host feature gate, and `canInitiate` requires the host gate plus native availability. A true enabled setting with configured:false never makes the method payable.
-
-### Exact launch candidate preparation
-
-The Alpha source snapshots are Manta
-`cace015357feab3585a418cb8372296d586c21ef` and Forge
-`9a5018b8c3ee6b98542ef4839870283b418a0604`. Source qualification does not itself
-prove public Git or npm availability. Core, Dashboard and all nine optional
-plugins, including Bank Transfer and Documents, use `1.1.0-alpha.1`.
-Core-only installs Core/Dashboard and omits the nine optional packages.
-
-The eight locks were produced by native npm 11.21.3 with strict peers against
-all eleven exact local plugin archives. No registry URLs or archive integrities
-were invented. Archive integrity is checked before planning a local project.
-Cold installation, migrations, public registry readback and exhaustive functional
-acceptance retain their own evidence and status.
+`--template-dir` accepts a clean template. The bundle exports each pinned storefront with the Core backend. It removes optional backend integrations and keeps only `<starter>.json` and `<starter>-backend.json` for the selected starter. Preview archives are checked against the selected lock before database setup.
 
 ## Invitation email delivery
 
@@ -155,12 +138,8 @@ The configurator refuses the home directory, CODEX_HOME, and project targets tha
 
 Native Codex parsing/editing uses temporary directories with permissions0700 and config copies0600; normal success and error paths remove them in finally. Forced process termination can interrupt that cleanup, so temporary copies may remain accessible to the same user until cleaned. No claim is made that every interruption cleans temporary files.
 
-## V2 candidate composition
+## Candidate acceptance
 
-The 0.4 creator selects Core 1.2 (Company Admin/Employee roles), Purchase Rules 2.0 (per-variant quantity multiples), and the initial Lists, Approvals and Sales Representative plugins. The Purchase Rules major migration changes aggregated product minimums into independent variant multiples; review its migration guide before an existing-shop upgrade.
+Check the exact Core and Dashboard archives, migrations, test payment and both storefronts before promotion. Invitation acceptance requires a configured storefront URL. Configure an email provider separately.
 
-When a storefront is selected, setup writes `MANTA_APPROVALS_STOREFRONT_URL` as that storefront’s absolute `/business-approvals` landing page. Integrators can configure a different authenticated landing route; no Admin URL or incoming Host header supplies authority. Invitation acceptance has its own existing configured storefront URL. SMTP/provider configuration remains explicit.
-
-These version references and assembled source changes are candidates. Final archive installation, migration, native payment/Approval lifecycle and both connected storefront receipts are required before promotion. Source preparation alone does not qualify every scenario.
-
-Generated roots include npm 11.21.3's native `allowScripts` policy for the reviewed backend install hooks: `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6`, and `@medusajs/telemetry@2.23.1`. Both Core and all-extensions compositions receive these exact approvals. New dependencies or versions require manual review; storefront hooks otherwise retain npm's native default policy. See the generated README for installation guidance.
+Generated roots include npm 11.21.3's native `allowScripts` policy for the reviewed backend install hooks: `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6`, and `@medusajs/telemetry@2.23.1`. New dependencies or versions require manual review; storefront hooks otherwise retain npm's native default policy. See the generated README for installation guidance.

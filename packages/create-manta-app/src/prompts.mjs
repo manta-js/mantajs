@@ -34,7 +34,6 @@ export async function collect(options,supplied) {
       const choice=await ask.select('Storefront',choices,options.storefront?options.starter:'none');
       options.storefront=choice!=='none';options.starter=choice==='none'?'manta':choice;
     }
-    // The full suite is the normal composition. --composition core remains an advanced option.
     if(!supplied['admin-email'])options.adminEmail=(await ask('Merchant account email [admin@example.test]: '))||options.adminEmail;
     if(!supplied.database)options.database=await ask.select('PostgreSQL',[
       {value:'local',label:'Local PostgreSQL'},

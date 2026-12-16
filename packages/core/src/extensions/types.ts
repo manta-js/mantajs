@@ -191,9 +191,11 @@ export type B2BExtension = {
   readonly order?: number;
   /** Commercial attribute keys this extension owns. Required to return attributes. */
   readonly commercial_keys?: readonly string[];
-  /** Explicit optional permission for an Employee placement. Missing/false denies.
-   * Providers must revalidate during prepareCheckout under their quota locks. */
-  readonly authorizeEmployeePlacement?: (
+  /** Marks an approval policy with typed Draft lifecycle callbacks. */
+  readonly placementApproval?: true;
+  /** Optional Cart policy: every installed callback must explicitly authorize.
+   * Providers revalidate during prepareCheckout under their quota locks. */
+  readonly authorizeMemberPlacement?: (
     input: B2BPurchaseInput,
     context: B2BExtensionContext,
   ) => boolean | Promise<boolean>;
@@ -257,5 +259,6 @@ export type B2BExtension = {
 
 /** Plugin/module options accepted by `@mantajs/core`. */
 export type B2BCoreOptions = {
+  commerce: Readonly<{ mode: "b2b_only" | "mixed" }>;
   extensions?: readonly B2BExtension[];
 };

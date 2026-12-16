@@ -5,7 +5,7 @@
   "requiredChecks": {
     "coldInstall": "Fresh CLI and backend consumer installation from exact archives, empty caches and no manufacturing overrides",
     "coldMigration": "Migrations on disposable new/upgrade backends with data/link preservation, no human demo reset",
-    "contracts": "Public entry points, exact dependency/peer pins, ordered 10 workspaces plus two exact external identities, CLI 11 vendors",
+    "contracts": "Public entry points and exact dependency/peer pins for the selected composition. Core selects three workspaces, zero externals and two CLI vendors. The full catalogue selects ten workspaces, two exact external identities and nine CLI vendors.",
     "secrets": "Secret and privacy inspection of candidate sources and exact distributed files",
     "licenses": "Exact bundled/runtime dependency inventory and notices",
     "dependencyAudit": "Fresh runtime + supplied application peers + bundled audits, no high/critical; publisher toolchain findings retain a separately reviewed bounded disposition",

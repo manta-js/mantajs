@@ -1,3 +1,4 @@
+import type {} from "../../types/rbac";
 import { Button, DropdownMenu } from "@medusajs/ui";
 import type { DataTableFilter, DataTableRowData, UseDataTableReturn } from "@medusajs/ui";
 

@@ -1,11 +1,11 @@
 {
-  "name": "alpha-manta-core-backend",
+  "name": "static-manta-core-backend",
   "version": "0.1.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
-      "name": "alpha-manta-core-backend",
+      "name": "static-manta-core-backend",
       "version": "0.1.0",
       "workspaces": [
         "apps/backend"
@@ -19,8 +19,8 @@
       "version": "0.0.1",
       "license": "MIT",
       "dependencies": {
-        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-alpha.2.tgz",
-        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-alpha.2.tgz",
+        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-beta.1.tgz",
+        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-beta.1.tgz",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/admin-shared": "2.23.1",
         "@medusajs/caching": "2.23.1",
@@ -3537,9 +3537,8 @@
       }
     },
     "node_modules/@mantajs/core": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-core-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-ucGFpIyZUC6/hUjrLqQGD/bXhmKHOTGPaFZe8cBxN/0vyDTbyKFypxU+59HwRBAfZX0eWF/W10dOtLfcZu68Hw==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-core-1.1.0-beta.1.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -3590,7 +3589,8 @@
         "@b2b/company-payment-options": {
           "optional": true
         }
-      }
+      },
+      "integrity": "sha512-fIqIUTL7jgb7b8jYjBzfLsvbV5+ifPkSjc8oK17Sjb9wKuYcBr3Yn5C8fWLaY7idTjSFfDMBNCUG09z18vDEUQ=="
     },
     "node_modules/@mantajs/core/node_modules/i18next": {
       "version": "27.1.1",
@@ -3624,9 +3624,8 @@
       }
     },
     "node_modules/@mantajs/dashboard": {
-      "version": "1.1.0-alpha.2",
-      "resolved": "file:vendor/mantajs-dashboard-1.1.0-alpha.2.tgz",
-      "integrity": "sha512-A8E2qX5qadK9bR2sifNIrLhUAOul8Z9uI8iV1UUb9F918H+7wVxrzdxwCW0DNI5l7HHbrKKUerAOvaJZaVMtGQ==",
+      "version": "1.1.0-beta.1",
+      "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.1.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -3681,7 +3680,8 @@
       "peerDependencies": {
         "@medusajs/admin-bundler": "2.23.1",
         "@medusajs/framework": "2.23.1"
-      }
+      },
+      "integrity": "sha512-9xWDXi1GFs2z3UUNx8CnP2vSyMvXWsIC0uxcBi0F7cDmh5EJSaO/BKdbmyvFQP6pThvhRkL/85XjbSHaJBwK2g=="
     },
     "node_modules/@mantajs/dashboard/node_modules/i18next": {
       "version": "27.1.1",
@@ -10285,6 +10285,19 @@
         "node": ">= 8"
       }
     },
+    "node_modules/anymatch/node_modules/picomatch": {
+      "version": "2.3.2",
+      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-2.3.2.tgz",
+      "integrity": "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8.6"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/jonschlinkert"
+      }
+    },
     "node_modules/append-field": {
       "version": "1.0.0",
       "resolved": "https://registry.npmjs.org/append-field/-/append-field-1.0.0.tgz",
@@ -15337,6 +15350,19 @@
         "node": "^14.15.0 || ^16.10.0 || >=18.0.0"
       }
     },
+    "node_modules/jest-util/node_modules/picomatch": {
+      "version": "2.3.2",
+      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-2.3.2.tgz",
+      "integrity": "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=8.6"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/jonschlinkert"
+      }
+    },
     "node_modules/jest-util/node_modules/@jest/schemas": {
       "version": "29.6.3",
       "resolved": "https://registry.npmjs.org/@jest/schemas/-/schemas-29.6.3.tgz",
@@ -16532,6 +16558,18 @@
         "node": ">=8.6"
       }
     },
+    "node_modules/micromatch/node_modules/picomatch": {
+      "version": "2.3.2",
+      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-2.3.2.tgz",
+      "integrity": "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==",
+      "license": "MIT",
+      "engines": {
+        "node": ">=8.6"
+      },
+      "funding": {
+        "url": "https://github.com/sponsors/jonschlinkert"
+      }
+    },
     "node_modules/mikro-orm": {
       "version": "6.6.17",
       "resolved": "https://registry.npmjs.org/mikro-orm/-/mikro-orm-6.6.17.tgz",
@@ -17554,12 +17592,12 @@
       "license": "ISC"
     },
     "node_modules/picomatch": {
-      "version": "2.3.2",
-      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-2.3.2.tgz",
-      "integrity": "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==",
+      "version": "4.0.7",
+      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz",
+      "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
       "license": "MIT",
       "engines": {
-        "node": ">=8.6"
+        "node": ">=12"
       },
       "funding": {
         "url": "https://github.com/sponsors/jonschlinkert"
@@ -19632,18 +19670,6 @@
         "url": "https://github.com/sponsors/SuperchupuDev"
       }
     },
-    "node_modules/tinyglobby/node_modules/picomatch": {
-      "version": "4.0.7",
-      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz",
-      "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
-      "license": "MIT",
-      "engines": {
-        "node": ">=12"
-      },
-      "funding": {
-        "url": "https://github.com/sponsors/jonschlinkert"
-      }
-    },
     "node_modules/title-case": {
       "version": "3.0.3",
       "resolved": "https://registry.npmjs.org/title-case/-/title-case-3.0.3.tgz",
@@ -20127,18 +20153,6 @@
         }
       }
     },
-    "node_modules/vite/node_modules/picomatch": {
-      "version": "4.0.7",
-      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz",
-      "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
-      "license": "MIT",
-      "engines": {
-        "node": ">=12"
-      },
-      "funding": {
-        "url": "https://github.com/sponsors/jonschlinkert"
-      }
-    },
     "node_modules/walker": {
       "version": "1.0.8",
       "resolved": "https://registry.npmjs.org/walker/-/walker-1.0.8.tgz",
@@ -20477,5 +20491,8 @@
         "zod": "^3.25.0 || ^4.0.0"
       }
     }
+  },
+  "manta": {
+    "compositionSchema": 2
   }
 }

@@ -1,4 +1,5 @@
-import { installDraftPaymentGuard, withDraftPlacementInvocation, registerDraftPlacementResumer } from "../lib/draft-payment-guard";
+import { verifyMerchantPlacement, type MerchantPlacement } from "../lib/merchant-placement";
+import { installDraftPaymentGuard, withMerchantDraftPlacementInvocation, withDraftPlacementInvocation, registerDraftPlacementResumer } from "../lib/draft-payment-guard";
 import { acceptProposition } from "../lib/commercial-acceptance";
 import { prepareNegotiatedDraftPlacement, liveDraftAttempt, storedDraftAttempt, advanceDraftAttempt, verifyDraftAttempt, commitDraftPlacement, compensateDraftPlacement, reconcileDraftAttempt } from "../lib/draft-placement";
 import { nativeNegotiatedDraft } from "../lib/draft-purchase";
@@ -66,12 +67,13 @@ async function finishConfirmation(container: any, input: any) {
   const p = await service(container).retrieveProposition(input.proposition_id);
   assertNegotiationOrigin(container, p.origin);
   const placement = input.draft_placement_attempt_id ? await storedDraftAttempt(container, input.draft_placement_attempt_id) : null;
-  if (!placement || placement.state !== "committed") {
+  if (input.merchant_placement) await verifyMerchantPlacement(container, p, input.merchant_placement, { converted: true });
+  else if (!placement || placement.state !== "committed") {
     await requireCompany(container, p.company_id, input.customer_id);
     assertQuoteOpen(p);
   }
   const payments = paymentCapability(container);
-  const currentPolicy = payments && placement?.state !== "committed"
+  const currentPolicy = !input.merchant_placement && payments && placement?.state !== "committed"
     ? await payments.getPaymentPolicy(container, p.company_id, p.draft_order_id)
     : null;
   if (
@@ -93,8 +95,8 @@ async function finishConfirmation(container: any, input: any) {
   if (!binding) conflict("Business attribution is missing");
   await core.updateOrderContexts({
     id: binding.id,
-    placed_by_actor_type: "customer",
-    placed_by_actor_id: input.customer_id,
+    placed_by_actor_type: input.merchant_placement ? "user" : "customer",
+    placed_by_actor_id: input.merchant_placement?.actor_id ?? input.customer_id,
     snapshot: {
       ...binding.snapshot,
       contact_email: native.email,
@@ -121,9 +123,10 @@ async function finishConfirmation(container: any, input: any) {
       status: "confirmed",
       order_id: p.draft_order_id,
       payment_code: input.payment_code,
-      confirmed_by: input.customer_id,
+      confirmed_by: input.merchant_placement ? null : input.customer_id,
       confirmed_at: new Date(),
-      history: appendHistory(p, "confirmed", input.customer_id, {
+      history: appendHistory(p, "confirmed", input.merchant_placement?.actor_id ?? input.customer_id, {
+        ...(input.merchant_placement ? { actor_type: "user", merchant_conversion: true } : {}),
         payment_code: input.payment_code,
         attempt: input.attempt,
         sessions: input.payments.map((i: any) => i.session.id),
@@ -132,7 +135,7 @@ async function finishConfirmation(container: any, input: any) {
     },
     expect: { revision: input.revision, status: "published" },
     fact: "confirmed",
-    actor: { type: "customer", id: input.customer_id },
+    actor: input.merchant_placement ? { type: "user", id: input.merchant_placement.actor_id } : { type: "customer", id: input.customer_id },
     payment_due,
   });
   return proposition;
@@ -142,7 +145,7 @@ const b2bPrepareBankTransferCommitmentStep = createStep(
   async (input: any, { container }: any) => {
     try {
       const payments = paymentCapability(container);
-      if (!payments) return new StepResponse(input);
+      if (!payments || input.merchant_placement) return new StepResponse(input);
       const submission = await payments.prepareBankSubmission(container, {
         company_id: input.prepared.company_id,
         order_id: input.order_id,
@@ -174,6 +177,7 @@ const b2bPrepareBankTransferCommitmentStep = createStep(
 const b2bCompleteBankTransferCommitmentStep = createStep(
   "b2b-complete-bank-transfer-commitment",
   async (input: any, { container }: any) => {
+    if (input.merchant_placement) return new StepResponse(input);
     await paymentCapability(container)?.completeBankSubmission(
       container,
       input.order_id,
@@ -185,6 +189,11 @@ const b2bAuthorizePropositionInstallmentsStep = createStep(
   "b2b-authorize-proposition-installments",
   async (input: any, { container }: any) => {
     try {
+      if (input.merchant_placement) {
+        const p = await service(container).retrieveProposition(input.proposition_id);
+        await verifyMerchantPlacement(container, p, input.merchant_placement);
+        return new StepResponse(input);
+      }
       for (const item of input.payments) {
         const payment = await container
           .resolve(Modules.PAYMENT)
@@ -253,7 +262,10 @@ const b2bRequirePropositionLeaseStep = createStep(
 const b2bConvertPropositionDraftOrderStep = createStep(
   "b2b-convert-proposition-draft-order",
   async (input: any, stepContext: any) => {
-    const native = await withDraftPlacementInvocation(input.draft_placement_attempt_id, "conversion", () => runNative(convertDraftOrderWorkflow, { id: input.order_id }, stepContext));
+    const convert = () => runNative(convertDraftOrderWorkflow, { id: input.order_id }, stepContext);
+    const native = input.merchant_placement
+      ? await withMerchantDraftPlacementInvocation(input.merchant_placement, "conversion", convert)
+      : await withDraftPlacementInvocation(input.draft_placement_attempt_id, "conversion", convert);
     if (input.draft_placement_attempt_id) {
       const attempt = await storedDraftAttempt(stepContext.container, input.draft_placement_attempt_id);
       await advanceDraftAttempt(stepContext.container, attempt, { native_conversion: native.snapshot });
@@ -268,12 +280,15 @@ const b2bConvertPropositionDraftOrderStep = createStep(
       transaction_id: native.transaction_id,
       snapshot: native.snapshot,
       draft_placement_attempt_id: input.draft_placement_attempt_id,
+      merchant_placement: input.merchant_placement,
     });
   },
   async (data: any, stepContext: any) => {
     if (!data?.snapshot) return;
     await ifUncommitted(stepContext.container, data, () =>
-      withDraftPlacementInvocation(data.draft_placement_attempt_id, "rollback", () => cancelNative(convertDraftOrderWorkflow, data.snapshot, stepContext)),
+      data.merchant_placement
+        ? withMerchantDraftPlacementInvocation(data.merchant_placement, "rollback", () => cancelNative(convertDraftOrderWorkflow, data.snapshot, stepContext))
+        : withDraftPlacementInvocation(data.draft_placement_attempt_id, "rollback", () => cancelNative(convertDraftOrderWorkflow, data.snapshot, stepContext)),
     );
     if (data.draft_placement_attempt_id) {
       const attempt = await storedDraftAttempt(stepContext.container, data.draft_placement_attempt_id);
@@ -286,7 +301,7 @@ const b2bCommitPropositionPaymentScheduleStep = createStep(
   "b2b-commit-proposition-payment-schedule",
   async (input: any, { container }: any) => {
     const payments = paymentCapability(container);
-    if (!payments) return new StepResponse(input);
+    if (!payments || input.merchant_placement) return new StepResponse(input);
     await payments.commitOrderSchedule(container, {
       order_id: input.order_id,
       company_id: input.prepared.company_id,
@@ -395,3 +410,25 @@ export async function confirmProposition(
 
 // Native verified payment callbacks resume the original persisted input, never a new quota.
 registerDraftPlacementResumer(confirmProposition);
+
+/** Explicit merchant conversion uses the same durable native conversion and Sales
+ * commit as checkout, without manufacturing Buyer acceptance or payment funds. */
+export async function confirmMerchantProposition(scope: MedusaContainer, intent: MerchantPlacement) {
+  installDraftPaymentGuard(scope);
+  return withPropositionLease(scope, intent.proposition_id, async () => {
+    const p = await service(scope).retrieveProposition(intent.proposition_id);
+    assertNegotiationOrigin(scope, p.origin);
+    assertRevision(p, intent.revision);
+    if (p.status === "confirmed") {
+      const last = (p.history ?? []).filter((entry: any) => entry.action === "confirmed").at(-1);
+      if (!last?.merchant_conversion || last.actor_id !== intent.actor_id || last.attempt !== intent.attempt)
+        conflict("This proposal was converted by another actor or checkout");
+      return p;
+    }
+    const native = await verifyMerchantPlacement(scope, p, intent, { converted: true });
+    const input = { proposition_id: p.id, order_id: p.draft_order_id, revision: p.revision, attempt: intent.attempt, signature: intent.signature, payments: [], merchant_placement: intent };
+    await prepareSalesOrder(scope, native.id, p.company_id, { ...native, total: native.raw_total ?? native.total, proposition_id: p.id }, { type: "user", id: intent.actor_id }, { id: intent.attempt, replaceUncommitted: native.is_draft_order === true });
+    if (native.is_draft_order === false) return recoverConfirmation(scope, { ...key(input), attempt: intent.attempt }, () => finishConfirmation(scope, input));
+    return recoverConfirmation(scope, { ...key(input), attempt: intent.attempt }, async () => (await b2bConfirmPropositionWorkflow(scope).run({ input, context: { transactionId: intent.attempt } })).result);
+  });
+}

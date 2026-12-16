@@ -22,7 +22,7 @@ function fixture() {
       currency_code: "eur",
     }),
     listBuyers: async () => [
-      { company_id: "co_A", customer_id: "alice", active: true },
+      { company_id: "co_A", customer_id: "alice", active: true, role: "member" },
     ],
     getCompanyGroupIds: async () => ["group_A"],
   };
@@ -123,7 +123,7 @@ test("catalog denies revoked Buyers and ambiguous or untrusted channel selection
     /Company access/,
   );
   service.listBuyers = async () => [
-    { company_id: "co_A", customer_id: "alice", active: true },
+    { company_id: "co_A", customer_id: "alice", active: true, role: "member" },
   ];
   req.publishable_key_context.sales_channel_ids.push("sc_B");
   await assert.rejects(

@@ -8,23 +8,25 @@ declare global {
   var __salesRequests: { calls: string[]; responses: (() => Promise<unknown>)[] };
 }
 const result = await build({
-  stdin: { contents: `export {useSalesPortfolio,hasPortfolioList} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/lib/sales-portfolio.tsx", import.meta.url)))};`, loader: "ts", resolveDir: fileURLToPath(new URL("../src/admin/lib/", import.meta.url)) },
+  stdin: { contents: `export {useSalesPortfolio,hasPortfolioList,representativeName,accountManagerFilter} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/lib/sales-portfolio.tsx", import.meta.url)))};`, loader: "ts", resolveDir: fileURLToPath(new URL("../src/admin/lib/", import.meta.url)) },
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   plugins: [{ name: "session-and-http-boundaries", setup(builder) {
-    builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/ui)$/ }, args => ({ path: args.path, namespace: "boundary" }));
+    builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/(ui|dashboard\/components|icons))$/ }, args => ({ path: args.path, namespace: "boundary" }));
     builder.onResolve({ filter: /i18n\/core-labels$/ }, () => ({ path: "labels", namespace: "boundary" }));
     builder.onResolve({ filter: /^\.\/api$/ }, () => ({ path: "api", namespace: "boundary" }));
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
       args.path === "react" ? "export const useState=value=>globalThis.__salesHost.useState(value);export const useEffect=(run,deps)=>globalThis.__salesHost.useEffect(run,deps);"
+      : args.path === "@medusajs/dashboard/components" ? "export const ActionMenu=()=>null;"
+      : args.path === "@medusajs/icons" ? "export const PencilSquare=()=>null;"
       : args.path === "react/jsx-runtime" ? "export const jsx=()=>null;export const jsxs=jsx;"
       : args.path === "react-router-dom" ? "export const useSearchParams=()=>[new URLSearchParams(),()=>{}];export const useLocation=()=>({pathname:'/b2b/companies'});"
       : args.path === "labels" ? "export const coreLabel=value=>value;export const useCoreLocale=()=>{};"
-      : args.path === "@medusajs/ui" ? "export const Badge=()=>null;export const Button=()=>null;export const Container=()=>null;export const Heading=()=>null;export const Text=()=>null;export const Select={};export const createDataTableColumnHelper=()=>({});"
+      : args.path === "@medusajs/ui" ? "export const Badge=()=>null;export const Button=()=>null;export const Container=()=>null;export const Heading=()=>null;export const Text=()=>null;export const Drawer={};export const Label=()=>null;export const Select={};export const createDataTableColumnHelper=()=>({});"
       : "export const api=path=>{globalThis.__salesRequests.calls.push(path);const next=globalThis.__salesRequests.responses.shift();if(!next)throw Error('Unexpected request '+path);return next();};",
     }));
   } }],
 });
-const { useSalesPortfolio, hasPortfolioList } = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
+const { useSalesPortfolio, hasPortfolioList, representativeName, accountManagerFilter } = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 stop();
 type Effect = { deps: unknown[]; run: () => void | (() => void); cleanup?: () => void };
 class Host {
@@ -100,4 +102,12 @@ test("Sales tracking filters are limited to Company and Order lists supported by
   for (const resource of ["buyers", "draft-orders", "quote-requests", "sales-proposals", "carts"])
     assert.equal(hasPortfolioList(`/admin/b2b/${resource}`), false, `${resource} has no V1 tracking filter`);
   assert.equal(hasPortfolioList("/admin/b2b/companies/company_a"), false);
+});
+
+test("account manager labels use names only and native filter options keep opaque IDs as values", () => {
+ assert.equal(representativeName({first_name:" Ada ",last_name:"Lovelace",email:"hidden@example.test",name:"wrong"}),"Ada Lovelace");
+ assert.equal(representativeName({email:"hidden@example.test",id:"user_hidden"}),"Unnamed user");
+ const state={context:{restricted:false},representatives:[{user_id:"user_1",user:{first_name:"Ada",last_name:"Lovelace"}}]};
+ assert.deepEqual(accountManagerFilter(state),[{key:"sales_representative_id",type:"select",label:"Account manager",searchable:true,multiple:false,options:[{value:"user_1",label:"Ada Lovelace"}]}]);
+ assert.deepEqual(accountManagerFilter({...state,context:{restricted:true}}),[]);
 });

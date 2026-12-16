@@ -1,5 +1,3 @@
-> Candidate1.0.6: use the [local candidate installation](installation.md). Version1.0.4 installation examples below are historical and do not assert availability or acceptance of1.0.6.
-
 # @mantajs/dashboard
 
 A community fork of the Medusa 2.23.1 admin dashboard (`@medusajs/dashboard`)
@@ -18,7 +16,7 @@ A functioning, supported **Medusa 2.23.1 application**. If needed, create one us
 ## Install
 
 ```bash
-npm install @mantajs/dashboard@1.0.4
+npm install @mantajs/dashboard@1.1.0-beta.1
 npx b2b-dashboard install          # dry run: prints the dependency inventory and the planned edit
 npx b2b-dashboard install --write  # applies it, keeping medusa-config.ts.b2b-dashboard.bak
 ```

@@ -14,7 +14,7 @@ export async function enforceCommercePolicy(
   res: MedusaResponse,
   next: MedusaNextFunction
 ) {
-  if (process.env.MANTA_PROFILE === "b2c") return next()
+  if (!req.scope.hasRegistration("b2b_core")) return next()
   registerBankTransferAccess(req.scope, req.method, req.originalUrl || req.path, {
     create: (scope) => {
       const { createBankTransferAccess } = require("../../lib/bank-transfer-access")

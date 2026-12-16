@@ -7,9 +7,10 @@ import { adaptNativeActivityActorDisclosure } from "./native-activity-actor-disc
 import { adaptBoundNegotiationDraft } from "./negotiation-native-draft-adapter.mts";
 import { adaptNativeDraftEditInitiation } from "./native-draft-edit-initiation.mts";
 import path from "node:path";
+import { adaptNativeDraftHost } from "./native-draft-host.mts";
 /** One composition used by both facade builds and their regression test. Keep
  * native version/section checks in the same order as the production pipeline. */
-export function adaptCommercialDraftRuntime(source: string, runtimeModule: string, core: string) {
+export function adaptCommercialDraftRuntime(source: string, runtimeModule: string, core: string, proposalHost = false) {
   let contents = source.replace('from "@medusajs/dashboard/hooks";', `from ${JSON.stringify(runtimeModule)};`);
   contents = adaptBoundNegotiationDraft(contents);
   contents = adaptNativeDraftDeletion(contents);
@@ -18,5 +19,6 @@ export function adaptCommercialDraftRuntime(source: string, runtimeModule: strin
   contents = adaptNativeActivityActorDisclosure(contents);
   contents = adaptNativeDraftEditInitiation(contents);
   contents = adaptNativeDraftPromotions(contents);
-  return adaptNativeDraftItemsSave(contents, path.join(core, "draft-item-editor-context.tsx"));
+  const saved = adaptNativeDraftItemsSave(contents, path.join(core, "draft-item-editor-context.tsx"));
+  return adaptNativeDraftHost(saved, proposalHost, !proposalHost);
 }

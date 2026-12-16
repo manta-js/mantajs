@@ -1,6 +1,7 @@
+import { canonicalPaymentAmount } from "./payment-provider-data";
 import { validateNativeCheckoutPurchase } from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { ContainerRegistrationKeys, Modules, MathBN } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { checkoutActor } from "./checkout-actor";
 import { core, getCart } from "./context";
 import { activePaymentAttempt, assertCompanyPaymentSelection, paymentAttemptBySession, commitPaymentAttempt, PAYMENT_ATTEMPT_CONTEXT, reconcilePaymentAttempt, verifyPaymentAttempt, type PaymentAttempt } from "./company-payment-authorization";
@@ -13,20 +14,6 @@ const installed = new WeakSet<object>();
 const installedMarker=Symbol.for("@mantajs/core/company-payment-guard/v1");
 const providerClaim=Symbol("server-payment-provider-claim");
 type ClaimedInput={ [providerClaim]?:string };
-/** Medusa's session workflows pass amount's Number projection. It is only an
- * adapter hint: current native Cart/collection raw amounts remain authoritative. */
-function canonicalPaymentAmount(cart:Record<string,unknown>,collectionId:string,inputAmount:unknown){
-  const collection=record(cart.payment_collection);
-  const amount=cart.raw_total;
-  if(collection.id!==collectionId || collection.currency_code!==cart.currency_code ||
-      amount===undefined || collection.raw_amount===undefined ||
-      !MathBN.eq(collection.raw_amount as number,amount as number))
-    paymentConflict("Native collection amount or currency does not match the authorized cart");
-  const nativeProjection=typeof inputAmount==="number" && typeof collection.amount==="number" && Object.is(inputAmount,collection.amount);
-  if(!nativeProjection && !MathBN.eq(inputAmount as number,amount as number))
-    paymentConflict("Provider amount or currency does not match the authorized cart");
-  return amount;
-}
 async function collectionCart(scope:MedusaContainer,collectionId:string) {
   const {data}=await scope.resolve<Graph>(ContainerRegistrationKeys.QUERY).graph({entity:"payment_collection",fields:["id","cart.id"],filters:{id:collectionId}});
   const cartId=record(data[0]?.cart).id;

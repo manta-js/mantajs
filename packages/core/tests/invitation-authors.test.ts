@@ -8,7 +8,7 @@ import { companyTeamInvitations } from "../src/lib/team-api";
 function fixture() {
   const calls: any[] = [];
   const rows = ["customer-looking-merchant", "user-looking-member", "foreign", "deleted", "ambiguous", null, "user-looking-member"].map((created_by, index) => ({
-    id: `invitation-${index}`, company_id: "company", created_by, email: `invite-${index}@example.test`,
+    id: `invitation-${index}`, company_id: "company", created_by, role: "member", email: `invite-${index}@example.test`,
     status: index === 1 ? "accepted" : "pending", expires_at: new Date(Date.now() + 60000),
     accepted_at: index === 1 ? "2026-12-10T12:00:00Z" : null, delivery_status: "not_sent", token_hash: "secret-hash",
   }));
@@ -19,7 +19,7 @@ function fixture() {
     listAndCountCompanyInvitations: async (filters: any, config: any) => { calls.push(["invitations", filters, config]); return [rows, 77]; },
     listBuyers: async (filters: any, config: any) => {
       calls.push(["buyers", filters, config]);
-      return [{ company_id: "company", customer_id: "user-looking-member", active: true }, { company_id: "company", customer_id: "ambiguous", active: true }];
+      return [{ company_id: "company", customer_id: "user-looking-member", role: "admin", active: true }, { company_id: "company", customer_id: "ambiguous", active: true }];
     },
   };
   const modules: any = {
@@ -67,10 +67,20 @@ test("Customers cannot use merchant issuer monitoring and Store invitation DTO s
   // Even an enriched internal record must pass through the Store whitelist.
   Object.assign(f.rows[0], { issuer: { type: "merchant", name: "Private Merchant", email: "private@example.test" }, last_issuer: { name: "Private Latest", email: "latest@example.test" }, revoker: { name: "Private Revoker" }, last_issued_by: "private-latest", last_issued_by_type: "user", revoked_by: "private-revoker", revoked_by_type: "user", revoked_at: "2026-12-11T00:00:00Z", expires_in_hours: 24, created_by_type: "user" });
   await companyTeamInvitations(f.req, f.res);
+  assert.equal(f.res.data.invitations.length, f.rows.length);
+  for (const row of f.res.data.invitations) assert.equal(row.role, "member");
   for (const row of f.res.data.invitations) for (const key of ["issuer", "last_issuer", "revoker", "created_by", "created_by_type", "last_issued_by", "last_issued_by_type", "revoked_by", "revoked_by_type", "revoked_at", "expires_in_hours", "token_hash"]) assert.equal(key in row, false);
   assert.equal(f.calls.some(row => row[0] === "users" || row[0] === "customers"), false);
 });
 
+
+test("Store refuses an invitation without an explicit Company role", async () => {
+  const f = fixture();
+  f.req.auth_context = { actor_type: "customer", actor_id: "user-looking-member" };
+  Reflect.deleteProperty(f.rows[0], "role");
+  await assert.rejects(companyTeamInvitations(f.req, f.res), /Unknown Company role/);
+  assert.equal(f.res.data, undefined);
+});
 
 test("merchant resolves initial, latest issuer and revoker with a single bounded page lookup", async () => {
   const f = fixture();

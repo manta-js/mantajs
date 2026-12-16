@@ -33,7 +33,7 @@ test("pending invitation identity survives actual route HTTP and the installed S
  const locale=i18next.createInstance();await locale.init({lng:"fr",resources,fallbackLng:false});globalThis.__httpInvitationI18n=locale;
  const app=express();app.use(express.json());let domainError:Error=new MedusaError(MedusaError.Types.CONFLICT,message);
  const fail=async()=>{throw domainError;};
- const service={retrieveCompany:async()=>({id:"company",status:"active"}),listBuyers:async()=>[{company_id:"company",customer_id:"buyer",active:true}],listCompanyInvitations:async()=>[{id:"expired",company_id:"company"}],changeCompanyInvitation:fail,issueCompanyInvitation:fail,changeCompanyTeamInvitation:fail,issueCompanyTeamInvitation:fail};
+ const service={retrieveCompany:async()=>({id:"company",status:"active"}),listBuyers:async()=>[{company_id:"company",customer_id:"buyer",role:"admin",active:true}],listCompanyInvitations:async()=>[{id:"expired",company_id:"company",role:"member"}],changeCompanyInvitation:fail,issueCompanyInvitation:fail,changeCompanyTeamInvitation:fail,issueCompanyTeamInvitation:fail};
  app.use((req:any,_res,next)=>{req.auth_context={actor_type:req.path.startsWith("/store/")?"customer":"user",actor_id:req.path.startsWith("/store/")?"buyer":"merchant"};req.scope={resolve:(key:string)=>key==="b2b_core"?service:key===Modules.CUSTOMER?{retrieveCustomer:async()=>({id:"buyer",email:"buyer@example.test"})}:{info(){},warn(){},error(){},debug(){}}};next();});
  const bind=(path:string,handler:(req:any,res:any)=>Promise<unknown>)=>app.post(path,(req,res,next)=>Promise.resolve(handler(req,res)).catch(next));
  bind("/admin/b2b/invitations/:id/retry",retry);bind("/admin/b2b/companies/:company_id/invitations",create);

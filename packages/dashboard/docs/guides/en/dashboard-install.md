@@ -1,17 +1,15 @@
-> Candidate1.0.6: use the [local candidate installation](../../installation.md). Version1.0.4 installation examples below are historical and do not assert availability or acceptance of1.0.6.
-
 # Install and extend the Dashboard
 
 Install the exact npm version, preserve the application configuration and run the normal Medusa Admin build.
 
-@mantajs/dashboard 1.0.4 · Medusa 2.23.1
+@mantajs/dashboard 1.1.0-beta.1 · Medusa 2.23.1
 
 ## Install the package
 
 Start from a functioning [Medusa 2.23.1 application](https://docs.medusajs.com/resources/create-medusa-app). Install the package and wrap the existing `admin` options in `medusa-config.ts` with the helper. Build the Admin and check Settings → Commerce and a Company page with Core enabled.
 
 ```sh
-npm install @mantajs/dashboard@1.0.4
+npm install @mantajs/dashboard@1.1.0-beta.1
 ```
 
 ```ts

@@ -1,9 +1,10 @@
+import {renderBackendConfig} from '../src/static-configuration.mjs';
 import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile, mkdtemp } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkTemplate,versions } from '../src/project.mjs';
+import { checkTemplate,selectedVersions,validateCompositionLock,coreBackendManifest,pruneApplicationIntegrations } from '../src/project.mjs';
 const storefront=process.argv[2];
 const starter=process.argv[4]||'manta';
 if(!['manta','forge'].includes(starter))throw new Error('Starter must be manta or forge');
@@ -16,9 +17,10 @@ const absolute=path.resolve(storefront);
 const git=(cwd,args,encoding='utf8')=>execFileSync('git',['-C',cwd,...args],{encoding,maxBuffer:64*1024*1024});
 const value=(cwd,args)=>git(cwd,args).trim();
 const pin=JSON.parse(await readFile(path.join(root,pinFile),'utf8'));
-if(process.env.MANTA_BUNDLE_COMMIT){if(!/^[a-f0-9]{40}$/.test(process.env.MANTA_BUNDLE_COMMIT))throw new Error('MANTA_BUNDLE_COMMIT must be an exact SHA');pin.commit=process.env.MANTA_BUNDLE_COMMIT;pin.distribution='Explicit local qualification override; not a publication receipt';}
+if(process.env.MANTA_BUNDLE_COMMIT){if(!/^[a-f0-9]{40}$/.test(process.env.MANTA_BUNDLE_COMMIT))throw new Error('MANTA_BUNDLE_COMMIT must be an exact SHA');pin.commit=process.env.MANTA_BUNDLE_COMMIT;pin.tree=value(absolute,['rev-parse','HEAD^{tree}']);pin.distribution='Explicit local qualification override; not a publication receipt';}
 if(!/^[a-f0-9]{40}$/.test(pin.commit)||!pin.repository)throw new Error('Missing pinned storefront provenance.');
 if(value(absolute,['rev-parse','HEAD'])!==pin.commit)throw new Error('Storefront HEAD differs from storefront-source.json. Check out the pinned commit.');
+if(pin.tree&&value(absolute,['rev-parse','HEAD^{tree}'])!==pin.tree)throw new Error('Storefront tree differs from the selected pin.');
 if(value(absolute,['status','--porcelain','--untracked-files=all']))throw new Error('Commit or remove storefront changes before bundling.');
 const prefix=value(root,['rev-parse','--show-prefix']);
 const sourceCommit=value(root,['rev-parse','HEAD']);
@@ -39,6 +41,17 @@ try {
  try {await lstat(path.join(dest,'apps/storefront'));throw new Error('Backend source must not maintain a storefront mirror.');}catch(e){if(e.code!=='ENOENT')throw e;}
  await exportTree(absolute,pin.commit,path.join(dest,'apps/storefront'));
  await checkTemplate(dest);
+ // Prune the exported copy before hashing. Never mutate the source template.
+ await pruneApplicationIntegrations(dest,{composition:'core'});
+ const backend=path.join(dest,'apps/backend');
+ const manifestPath=path.join(backend,'package.json');
+ const manifest=coreBackendManifest(JSON.parse(await readFile(manifestPath,'utf8')));
+ await writeFile(manifestPath,JSON.stringify(manifest,null,2)+'\n');
+ const config=path.join(backend,'medusa-config.ts');
+ await writeFile(config,renderBackendConfig(await readFile(config,'utf8'),{mode:'b2b'}));
+ const metadata=path.join(dest,'manta.project.json');
+ const project=JSON.parse(await readFile(metadata,'utf8'));
+ await writeFile(metadata,JSON.stringify({...project,composition:'core'},null,2)+'\n');
  try {
   const target=path.join(dest,'SOURCE.json');
   const origin=JSON.parse(await readFile(target,'utf8'));
@@ -49,10 +62,13 @@ try {
  // The standalone storefront's package metadata differs from the original
  // workspace extraction. Preserve it and update the composed lock metadata.
  const frontend=JSON.parse(await readFile(path.join(dest,'apps/storefront/package.json'),'utf8'));
- for(const name of [`${starter}.json`,`${starter}-backend.json`,`${starter}-all.json`,`${starter}-all-backend.json`]) {
+ const archives=process.argv[3]==='-'?null:process.argv[3];
+ const lockNames=[`${starter}.json`,`${starter}-backend.json`];
+ for(const name of lockNames) {
   const target=path.join(dest,'locks',name);
   try {
    const lock=JSON.parse(await readFile(target,'utf8'));
+   validateCompositionLock(lock,{});
    if(!name.includes('-backend')) {
     const entry=lock.packages?.['apps/storefront'];
     if(!entry)throw new Error('Composition lock is missing the storefront workspace.');
@@ -67,11 +83,14 @@ try {
     lock.packages[`node_modules/${frontend.name}`]={resolved:'apps/storefront',link:true};
    }
    await writeFile(target,JSON.stringify(lock,null,2)+'\n');
-  }catch(error){if(error.code!=='ENOENT')throw error;}
+  }catch(error){
+   if(error.code!=='ENOENT')throw error;
+   if(archives)throw new Error('Missing qualified lock for private archives: '+name);
+  }
  }
  // Never carry another starter's qualified lock into this snapshot.
  const lockDirectory=path.join(dest,'locks');
- try{for(const entry of await readdir(lockDirectory))if(entry.endsWith('.json')&&!entry.startsWith(`${starter}.`)&&!entry.startsWith(`${starter}-`))await rm(path.join(lockDirectory,entry));}catch(error){if(error.code!=='ENOENT')throw error;}
+ try{for(const entry of await readdir(lockDirectory))if(entry.endsWith('.json')&&!lockNames.includes(entry))await rm(path.join(lockDirectory,entry));}catch(error){if(error.code!=='ENOENT')throw error;}
  const transforms=[];
  async function prepareIgnores(dir,prefix=''){
   for(const entry of await readdir(dir,{withFileTypes:true})){
@@ -93,10 +112,10 @@ try {
   }
  }
  await hash(dest);
- const archives=process.argv[3]==='-'?null:process.argv[3],vendor=path.join(work,'vendor');
+ const vendor=path.join(work,'vendor');
  if(archives){
   await mkdir(vendor);
-  for(const name of Object.entries(versions).map(([name,version])=>`mantajs-${name}-${version}.tgz`)){
+  for(const name of Object.entries(selectedVersions()).map(([name,version])=>`mantajs-${name}-${version}.tgz`)){
    const source=path.join(path.resolve(archives),name);
    if(!(await lstat(source)).isFile())throw new Error('Candidate package must be a regular archive file.');
    await cp(source,path.join(vendor,name));files[`../vendor/${name}`]=createHash('sha256').update(await readFile(path.join(vendor,name))).digest('hex');
@@ -104,7 +123,7 @@ try {
  }
  if(!archives){
   const shared=path.join(root,'vendor');
-  try{await lstat(shared);for(const [name,version]of Object.entries(versions)){const filename=`mantajs-${name}-${version}.tgz`;files[`../vendor/${filename}`]=createHash('sha256').update(await readFile(path.join(shared,filename))).digest('hex');}}catch(error){if(error.code!=='ENOENT'||error.path!==shared)throw error;}
+  try{await lstat(shared);for(const [name,version]of Object.entries(selectedVersions())){const filename=`mantajs-${name}-${version}.tgz`;files[`../vendor/${filename}`]=createHash('sha256').update(await readFile(path.join(shared,filename))).digest('hex');}}catch(error){if(error.code!=='ENOENT'||error.path!==shared)throw error;}
  }
  // Replace the previous generated snapshot only after validating both sources.
  await rm(path.join(root,'templates',templateName),{recursive:true,force:true});await mkdir(path.join(root,'templates'),{recursive:true});

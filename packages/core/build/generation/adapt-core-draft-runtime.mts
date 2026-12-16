@@ -9,6 +9,7 @@ import { adaptReportedDraftMutationErrors } from "./adapt-reported-mutation-erro
 import { adaptNativeDraftEditInitiation } from "./native-draft-edit-initiation.mts";
 import { rewriteCoreDraftHooks } from "./adapt-core-draft-order.mts";
 import { adaptNativeDraftItemsSave } from "./native-draft-items-save.mts";
+import { adaptNativeDraftHost } from "./native-draft-host.mts";
 
 /** Compose the public Core fixes with the guarded commercial finalization.
  * Promotion section hashes must inspect the untouched native sections first.
@@ -28,5 +29,5 @@ export function adaptCoreDraftRuntime(source: string, native: string, core: stri
     adapted,
     path.join(core, "draft-item-editor-context.tsx"),
   );
-  return adaptCoreDraftManagement(adapted);
+  return adaptNativeDraftHost(adaptCoreDraftManagement(adapted));
 }

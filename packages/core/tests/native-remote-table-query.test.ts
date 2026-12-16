@@ -32,3 +32,25 @@ test("single-value filters retain commas while multiple selections retain their 
     limit:20,offset:0,city:"Washington, D.C.","status[0]":"pending","status[1]":"approved",
   });
 });
+
+test("an initial Access requests visit seeds the visible Pending filter and starts on its first page", () => {
+  const params = new URLSearchParams({ q: "Acme", offset: "40", other_status: "approved" });
+  const initial = migrateRemoteTableQuery(params, "admission_requests", undefined, ["status"], ["created_at", "status"], { status: "pending" });
+  assert.equal(initial?.get("status"), "pending");
+  assert.equal(initial?.get("q"), "Acme");
+  assert.equal(initial?.has("offset"), false);
+  assert.equal(initial?.get("other_status"), "approved");
+  assert.equal(params.has("status"), false);
+});
+test("Access request history links retain explicit native or legacy status filters", () => {
+  for (const status of ["approved", "rejected", ""]) {
+    const params = new URLSearchParams({ status });
+    const next = migrateRemoteTableQuery(params, "admission_requests", undefined, ["status"], [], { status: "pending" });
+    assert.equal((next ?? params).get("status"), status);
+  }
+  const legacy = new URLSearchParams({ "table:admission_requests": JSON.stringify({ filtering: { status: ["rejected"] } }) });
+  assert.equal(migrateRemoteTableQuery(legacy, "admission_requests", undefined, ["status"], [], { status: "pending" })?.get("status"), "rejected");
+});
+test("without initial defaults native Clear all keeps all statuses available", () => {
+  assert.equal(migrateRemoteTableQuery(new URLSearchParams(), "admission_requests", undefined, ["status"], []), null);
+});

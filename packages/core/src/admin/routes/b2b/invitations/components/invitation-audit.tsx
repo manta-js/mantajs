@@ -12,7 +12,7 @@ export function InvitationAudit({ invitation }: { invitation: Row }) {
     <section><Heading level="h2" className="txt-compact-small-plus">{coreLabel("Invitation")}</Heading><div className="divide-y">
       <AuditRow label="Email"><div className="flex items-center justify-between gap-x-2"><Text size="small" className="break-all">{invitation.email}</Text><Copy content={invitation.email} aria-label={coreLabel("Copy email")} /></div></AuditRow>
       <AuditRow label="Company"><Link className="text-ui-fg-subtle transition-fg hover:text-ui-fg-base" to={`/b2b/companies/${encodeURIComponent(invitation.company_id)}`}>{invitation.company?.name || coreLabel("Unavailable company")}</Link></AuditRow>
-      <AuditRow label="Status"><InvitationStatusCell status={invitation.status} /></AuditRow>
+      <AuditRow label="Status"><InvitationStatusCell status={invitation.status} badge /></AuditRow>
       <AuditRow label="Created"><InvitationTimestamp value={invitation.created_at} /></AuditRow>
       <AuditRow label="Expires"><InvitationTimestamp value={invitation.expires_at} /></AuditRow>
       <AuditRow label="Link lifetime">{invitation.expires_in_hours != null ? coreLabel("{{count}} hours", { count: invitation.expires_in_hours }) : "—"}</AuditRow>

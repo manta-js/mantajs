@@ -13,8 +13,8 @@ test("B2B settings group leaves native General and unrelated extensions intact",
   const general = [{ to: "/settings/store", label: "Store" }]
   const result = placeCommerceSettings(general, extensions)
   assert.deepEqual(result.general, general)
-  assert.deepEqual(result.b2b.map(e => e.to), ["/settings/company-commerce", "/settings/company-access", "/settings/b2b/purchasing"])
-  assert.equal(result.b2b[0], extensions[1])
+  assert.deepEqual(result.b2b.map(e => e.to), ["/settings/company-access", "/settings/company-commerce", "/settings/b2b/purchasing"])
+  assert.equal(result.b2b[0], extensions[0])
   assert.deepEqual(result.extensions.map(e => e.to), ["/settings/announcements", "/settings/custom-company-commerce"])
   assert.deepEqual(placeCommerceSettings(general, []), { general, b2b: [], extensions: [] })
   assert.equal(extensions.length, 5)

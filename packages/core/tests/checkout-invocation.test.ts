@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { B2BExtensionRegistry } from "../src/extensions/registry";
 import {
   invokeCompanyCheckout,
   checkoutCartFingerprint,
@@ -9,7 +10,7 @@ const checked = {
   cart_id: "cart_a",
   customer_id: "A",
 };
-function fixture() {
+function fixture(allowPlacement = true) {
   const cart: any = {
     id: "cart_a",
     currency_code: "eur",
@@ -26,18 +27,20 @@ function fixture() {
       status: "active",
     }),
     listBuyers: async () => [
-      { company_id: "company_a", customer_id: "A", active: true },
+      { company_id: "company_a", customer_id: "A", active: true, role: "member" },
     ],
     listCartContexts: async () => [
       { company_id: "company_a", customer_id: "B" },
     ],
-    extensions: {
-      has: () => true,
-      validatePurchase: async (input: any) => {
+    extensions: new B2BExtensionRegistry().register({
+      id: "checkout-invocation",
+      authorizeMemberPlacement: async input =>
+        allowPlacement && input.company_id === "company_a" && input.customer_id === "A" && input.actor.type === "customer" && input.actor.id === "A",
+      validatePurchase: async input => {
         seen.push(input);
         if (refuse) throw new Error("policy changed");
       },
-    },
+    }),
   };
   const scope: any = {
     resolve: (key: string) => {
@@ -70,6 +73,17 @@ function fixture() {
     },
   };
 }
+
+test("Member placement refusal stops validation and the native child", async () => {
+  const f = fixture(false);
+  let native = false;
+  await assert.rejects(
+    () => invokeCompanyCheckout(f.envelope, f.scope, async () => { native = true; }),
+    /Member purchase requires approval/,
+  );
+  assert.equal(native, false);
+  assert.deepEqual(f.seen, []);
+});
 
 test("a current policy refusal stops even an already-checkpointed native child", async () => {
   const f = fixture();

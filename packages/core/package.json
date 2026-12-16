@@ -1,7 +1,7 @@
 {
   "name": "@mantajs/core",
-  "version": "1.1.0-alpha.2",
-  "description": "Company commerce and backend negotiation for Medusa 2.23.1",
+  "version": "1.1.0-beta.1",
+  "description": "Company accounts, shared carts and business orders for Medusa 2.23.1",
   "files": [
     ".medusa/server",
     "README.md",
@@ -16,7 +16,12 @@
     "src/admin/lib/api.ts",
     "src/admin/i18n/core-labels.ts",
     "src/admin/lib/sales-capability.ts",
-    "src/admin/lib/table-filter-menu.tsx"
+    "src/admin/lib/table-filter-menu.tsx",
+    "src/admin/commerce/native-draft-host.tsx",
+    "src/types/rbac.ts",
+    "src/admin/commerce/product-select.tsx",
+    "src/admin/commerce/product-select-native.js",
+    "src/admin/commerce/product-select-native.d.ts"
   ],
   "exports": {
     "./package.json": "./package.json",
@@ -34,6 +39,7 @@
     "./docs/*": "./docs/*",
     "./llms.txt": "./llms.txt",
     "./admin-sales": "./src/admin/lib/sales-portfolio.tsx",
+    "./admin-draft-host": "./src/admin/commerce/native-draft-host.tsx",
     "./negotiation": {
       "types": "./.medusa/server/src/negotiation/index.d.ts",
       "default": "./.medusa/server/src/negotiation/index.js"
@@ -49,10 +55,14 @@
     "./admin-filter-menu": {
       "types": "./src/admin/lib/table-filter-menu.tsx",
       "default": "./src/admin/lib/table-filter-menu.tsx"
+    },
+    "./admin-product-select": {
+      "types": "./src/admin/commerce/product-select.tsx",
+      "default": "./src/admin/commerce/product-select.tsx"
     }
   },
   "scripts": {
-    "build": "node build/generate.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts && node build/emit-recipes.mts --package core",
+    "build": "node build/generate.mts --write && node build/generation/build-product-select.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts && node build/emit-recipes.mts --package core",
     "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mts tests/negotiation/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tests.json && tsc --noEmit -p build/tsconfig.generation.json && tsc --noEmit -p tsconfig.render-tests.json && tsc --noEmit -p build/tsconfig.recipe.json"
   },
@@ -138,6 +148,6 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/",
-    "tag": "alpha"
+    "tag": "beta"
   }
 }

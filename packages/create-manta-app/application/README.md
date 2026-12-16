@@ -15,17 +15,17 @@ The creator normally runs these steps for you. Setup uses the private configurat
 
 - Storefront: <http://localhost:8000>
 - Merchant Admin: <http://localhost:9000/app>
-- Invitation URL: `apps/backend/.starter/admin-invitation.txt`
+- Current merchant access (invitation or login): `apps/backend/.starter/admin-access.json`
 
-Your selected mode is `b2b` (company purchasing only) or `mixed` (B2B + B2C), recorded in `manta.project.json` and backend configuration. Core and Dashboard are included in both modes. The creator asks whether to install the Manta storefront; Carbon remains its design and code provenance. With `--no-storefront`, only `apps/backend` is generated and setup/dev/build operate without a frontend. Profile changes require a deliberately configured installation; no browser switch changes server permissions. This creator does not offer a B2C-only mode.
+Your selected mode is `b2b` (company purchasing only) or `mixed` (B2B + B2C), recorded in `manta.project.json` and backend configuration. Core and Dashboard are included in both modes. Select Manta or Forge when including a storefront. With `--no-storefront`, only `apps/backend` is generated and setup/dev/build operate without a frontend. Profile changes require a deliberately configured installation; no browser switch changes server permissions. This creator does not offer a B2C-only mode.
 
 ## Application structure
 
-`apps/backend` provides the API and merchant Admin. `apps/storefront` provides the selected Manta or Forge storefront. Root `scripts` orchestrates setup and local development. The optional `compose.yaml` starts PostgreSQL and Redis for development; the applications themselves run with Node. The Manta creator supplies the exact local candidate packages and matching dependency lock.
+`apps/backend` provides the API and merchant Admin. `apps/storefront` provides the selected Manta or Forge storefront. Root `scripts` orchestrates setup and local development. The optional `compose.yaml` starts PostgreSQL and Redis for development; the applications themselves run with Node. Local archive previews use a matching dependency lock when supplied.
 
 Ctrl+C stops the applications. To stop Docker infrastructure and keep its data, run `docker compose stop`. Existing infrastructure and databases must be dedicated to this project before applying a demonstration seed.
 
-The selected composition can include Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer. Core-only generation omits these extensions. Generic roles and financial approvals are outside this launch composition. Media/payment/email production providers and deployment recipes are separate configuration steps.
+Follow [Your first company order](GETTING_STARTED.md) for a local test with an active demo buyer. Production payment, email and deployment require separate configuration.
 
 ## Medusa Cloud preparation
 
@@ -45,11 +45,9 @@ In **B2B → Invitations**, configure the public storefront acceptance URL and e
 
 See [Medusa Cloud email prerequisites](https://docs.medusajs.com/cloud/emails) and [Resend account and sender prerequisites](https://docs.medusajs.com/resources/integrations/guides/resend).
 
-## Commerce extensions
+## Commerce mode
 
-Generated all-composition applications include Quotation, Sales Proposals, Purchase Rules, Company Credit and Bank Transfer. Core-only generation is available with `--composition core`; commerce mode remains B2B or mixed. Explicit backend `MANTA_PURCHASE_RULES`, `MANTA_COMPANY_CREDIT` and `MANTA_BANK_TRANSFER` flags control registration. Purchase auto-registers its validator; Bank/Credit lifecycle objects are registered once in Core options.
-
-Configure Bank receiving instructions in native Admin and enable its provider for the target region before offering it. No fictitious instructions or balances are supplied. Keep the generated dedicated BANK_TRANSFER_CONTEXT_SECRET private and separate from JWT. Provider setup and actual loaded capabilities govern availability; historical records remain readable after feature deactivation. Run the normal Medusa db:migrate setup after adding/removing modules on owned disposable data first.
+The backend declares Core in `apps/backend/medusa-config.ts`. If you change `commerce.mode` between `b2b_only` and `mixed`, match it in the storefront’s `manta` key in `apps/storefront/next.config.ts` and rebuild both applications. Keep the storefront plugin array empty.
 
 ## Native dependency security policies
 
@@ -83,10 +81,10 @@ Codex uses its native TOML editor, which can normalize formatting and comments; 
 
 ## Dependency install scripts
 
-The generated root `package.json` declares npm 11.21.3's native `allowScripts` policy for both Core and all-extensions compositions. It approves only the reviewed backend identities `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6` and `@medusajs/telemetry@2.23.1`. Run `npm ci` from this application root to apply that policy.
+The generated root `package.json` declares npm 11.21.3's native `allowScripts` policy for the Core application. It approves only the reviewed backend identities `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6` and `@medusajs/telemetry@2.23.1`. Run `npm ci` from this application root to apply that policy.
 
 Other versions and newly added dependencies require manual script review before adding an exact identity to `allowScripts`. Storefront dependencies remain subject to npm's native default policy unless explicitly reviewed; these four approvals do not qualify every storefront install hook. Keep this policy with the application and review it when updating its dependency lock.
 
 ## Professional commerce examples
 
-See [Try professional commerce](DEMO_COMMERCE.md) for the synthetic Company prices, purchase rules, credit, Bank proof/receipt workflow and private document examples included with the full application.
+See [Try professional commerce](DEMO_COMMERCE.md) to compare company price lists and place a test order.

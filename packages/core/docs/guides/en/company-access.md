@@ -12,9 +12,9 @@ In **Settings → Company access**, select **Company registration**. The technic
 | --- | --- | --- |
 | Review requests (`review`, default) | A pending request; no Company and no Buyer yet. | Immediately after merchant approval. |
 | Immediate access (`immediate`) | A new Company, billing address, active Buyer for the signed-in Customer and approved admission trace. | Immediately after successful registration; no invitation for this first member. |
-| By invitation only (`invitation_only`) | Self-service company intake is refused. | An authorized merchant/member invites to an existing Company and the recipient accepts. |
+| By invitation only (`invitation_only`) | Self-service company intake is refused. | A merchant or a Company Admin invites a colleague to an existing Company and the recipient accepts. |
 
-The current Admin dropdown labels `invitation_only` **Merchant invitations only**. This label refers to closing self-service company intake: active company Buyers can still invite colleagues when invitation issuance is enabled.
+The current Admin dropdown labels `invitation_only` **Merchant invitations only**. This label refers to closing self-service company intake: active Company Admins can still invite colleagues when invitation issuance is enabled.
 
 These policies control new intake. Switching to review does not revoke existing Buyers. Switching to immediate does not approve older pending requests; those retain their merchant-review journey. A company name, email domain or VAT number never automatically attaches someone to an existing Company.
 

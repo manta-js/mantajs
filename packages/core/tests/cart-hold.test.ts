@@ -93,7 +93,7 @@ function holdServiceFixture() {
         ),
     },
   };
-  return { service: new B2BCoreService(container), holds, locks };
+  return { service: new B2BCoreService(container, { commerce: { mode: "mixed" } }), holds, locks };
 }
 
 test("a Cart without hold is open and exposes no holder", async () => {
@@ -312,7 +312,7 @@ function storeRequest(
       currency_code: "eur",
     }),
     listBuyers: async ({ customer_id }: any) =>
-      member ? [{ company_id: "company_A", customer_id, active: true }] : [],
+      member ? [{ company_id: "company_A", customer_id, active: true, role: "member" }] : [],
     listCartContexts: async ({ cart_id }: any) =>
       cart_id === "cart_A" ? [{ cart_id, company_id: "company_A" }] : [],
     getPurchaseState: async (cart_id: string) => {

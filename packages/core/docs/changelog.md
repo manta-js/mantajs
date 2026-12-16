@@ -1,9 +1,15 @@
 # Changelog
 
-## 1.2.0 — unpublished candidate
+## 1.1.0-beta.1 — private candidate
+
+- Company Admins manage members and invitations. Invited colleagues join as Members. Both roles can place orders.
+- Shared carts preserve their creator and record the buyer who places the company order.
+- The CLI pairs Core with Dashboard in Manta and Forge, in B2B and mixed modes.
+
+## 1.1.0-alpha.3 — unpublished candidate
 
 - Draft approval advice remains readable while another operation holds the financial lease. Read advice is informational; confirmation still rechecks authorization and financial writes retain their exclusive lease.
-- Company memberships provide Admin and Employee roles; existing memberships default to Admin.
+- Company memberships provide Admin and Member roles; new memberships default to Member.
 - Cart line additions can use actor-bound intents and the native durable workflow engine. See the [Cart intent contract](cart-line-item-intents.md) for its configuration and replay behavior.
 - With Sales Representative installed, native Orders filters and CSV export share the selected portfolio.
 - Admin extensions can reuse the [shared native table filter menu](admin-filter-menu.md), retaining their existing Medusa UI4 table state and asynchronous editors.

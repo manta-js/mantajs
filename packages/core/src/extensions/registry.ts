@@ -127,6 +127,8 @@ export class B2BExtensionRegistry {
       (typeof extension.order !== "number" || !Number.isFinite(extension.order))
     )
       invalid(`B2B extension "${id}" order must be a finite number`);
+    if (extension.placementApproval !== undefined && extension.placementApproval !== true)
+      invalid(`B2B extension "${id}" placementApproval must be true when declared`);
     const keys = [...(extension.commercial_keys ?? [])];
     for (const key of keys) {
       if (typeof key !== "string" || !KEY.test(key))
@@ -184,7 +186,7 @@ export class B2BExtensionRegistry {
 
   has(
     hook:
-      | "authorizeEmployeePlacement"
+      | "authorizeMemberPlacement"
       | "authorizeCompanyAction"
       | "validatePurchase"
       | "validateRegistration"
@@ -195,11 +197,11 @@ export class B2BExtensionRegistry {
     return this.#extensions.some((e) => typeof e[hook] === "function");
   }
 
-  async authorizeEmployeePlacement(input: B2BPurchaseInput, context: B2BExtensionContext): Promise<boolean> {
-    const providers = this.#extensions.filter(e => typeof e.authorizeEmployeePlacement === "function");
-    if (!providers.length) return false;
+  async authorizeMemberPlacement(input: B2BPurchaseInput, context: B2BExtensionContext): Promise<boolean> {
+    const providers = this.#extensions.filter(e => typeof e.authorizeMemberPlacement === "function");
+    if (!providers.length) return true;
     for (const extension of providers) {
-      if (await extension.authorizeEmployeePlacement!(protectedCopy(input), context) !== true) return false;
+      if (await extension.authorizeMemberPlacement!(protectedCopy(input), context) !== true) return false;
     }
     return true;
   }

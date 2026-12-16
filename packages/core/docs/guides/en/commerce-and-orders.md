@@ -12,7 +12,7 @@ Manta separates **what kind of shopping the application offers** from **which co
 | B2C + B2B (mixed) | Browses public products/prices and can order as guest. Professional registration follows admission policy. | Chooses personal context or any active company membership. A pending request does not unlock company access. |
 | B2B only | Arrives at login/professional access, not an anonymous shopping catalogue. | Chooses among active company memberships. Without one, follows admission/invitation or sees waiting/access state. |
 
-Core persists `mixed` or `b2b_only`. In Admin use **Settings → Commerce**, in either native Medusa Admin or Manta Dashboard. Carbon's B2C profile is a personal-commerce composition; it is not a third Core `registration_mode`. The deployment's storefront profile and backend commerce setting must agree.
+Declare Core's required `options.commerce.mode` as `mixed` or `b2b_only` in `medusa-config.ts`, then restart/rebuild the affected backend and storefront. Admin has no editable Commerce setting. Database values and environment flags do not override this code configuration. The compatibility GET reports the effective mode; the old POST returns HTTP 409 with `configuration_managed_in_code`. A native B2C storefront has no `manta` key in `next.config.ts`; company storefronts use `manta.commerce.mode` with the same `mixed` or `b2b_only` convention. The backend and storefront compositions must agree.
 
 In B2B-only mode, Core enforces a server-side policy on native public shopping paths, beyond hiding storefront links. Authentication, admission and invitation entry points remain available so new people can join. Company routes still require active membership and an active company. Do not interpret B2B-only as removing every `/store` endpoint: onboarding and identity recovery need their own routes. See [native route policy](../../native-api.md) and [security](../../security.md).
 
@@ -48,7 +48,7 @@ The merchant can also prepare a company Draft Order and place an order on its be
 
 Core supplies company accounts, admission/invitations, shared resources, attribution, commercial targeting context and the shared negotiation backend. Quotation and Sales Proposals activate their respective quotation journeys and UI; Core alone does not add their screens. Documents, credit, special payment terms and other extensions have their own contracts.
 
-Core 1.2 provides [Admin and Employee roles](company-roles.md). Custom roles, department-only visibility, budgets, manager purchase approval and holding permission inheritance need an additional policy/extension. Merchant admission review is not purchase approval.
+See [company access](company-roles.md) for the scope of buyer permissions. The standard flow does not assign individual budgets or require managerial purchase approval.
 
 For filtering, attribution and interrupted checkout recovery, see [segmentation](../../segmentation.md), [native API](../../native-api.md) and [operations](../../operations.md). After a lost checkout response, inspect existing order/state before trying to pay again.
 

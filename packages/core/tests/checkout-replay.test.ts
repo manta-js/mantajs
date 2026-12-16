@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { B2BExtensionRegistry } from "../src/extensions/registry";
 import { asValue } from "@medusajs/framework/awilix";
 import { createMedusaContainer, Modules } from "@medusajs/framework/utils";
 import { withCheckoutActor } from "../src/lib/checkout-actor";
@@ -43,14 +44,18 @@ test("real native and Company workflows replay the same Order without commercial
         currency_code: "eur",
       }),
       listBuyers: async () => [
-        { company_id: "company_a", customer_id: "A", active: true },
+        { company_id: "company_a", customer_id: "A", active: true, role: "member" },
       ],
       listCartContexts: async () => [binding],
       attachOrderContext: async () => ({
         context: { placed_by_actor_type: "system", placed_by_actor_id: null },
         created: false,
       }),
-      extensions: { has: () => true, validatePurchase: unexpected },
+      extensions: new B2BExtensionRegistry().register({
+        id: "checkout-replay-guard",
+        authorizeMemberPlacement: unexpected,
+        validatePurchase: unexpected,
+      }),
     }),
     b2b_company_payment_options: asValue({ assertCartAllowed: unexpected }),
     [Modules.CUSTOMER]: asValue({
@@ -122,20 +127,22 @@ test("real native completion validates current A with historical B revoked befor
       }),
       listBuyers: async ({ customer_id }: any) =>
         customer_id === "A"
-          ? [{ company_id: "company_a", customer_id: "A", active: true }]
+          ? [{ company_id: "company_a", customer_id: "A", active: true, role: "member" }]
           : [],
       listCartContexts: async () => [
         { company_id: "company_a", customer_id: "B" },
       ],
       getPurchaseState: async () => ({ state: "open" }),
       getCompanyGroupIds: async () => [],
-      extensions: {
-        has: () => true,
-        validatePurchase: async (input: any) => {
+      extensions: new B2BExtensionRegistry().register({
+        id: "checkout-replay",
+        authorizeMemberPlacement: async input =>
+          input.company_id === "company_a" && input.customer_id === "A" && input.actor.type === "customer" && input.actor.id === "A",
+        validatePurchase: async input => {
           seen.push(input);
           throw new Error("native policy refused A");
         },
-      },
+      }),
     }),
     [Modules.CUSTOMER]: asValue({
       retrieveCustomer: async (id: string) => ({ id }),
