@@ -1,7 +1,7 @@
 import { listCollectionPath, listDetailPath } from "../../../lib/routes";
 import { label, useListsLocale, paginationTranslations } from "../../../i18n";
 import { PermissionGuard, useStorePermissions } from "@medusajs/dashboard/hooks";
-import { ActionMenu, LayoutComposer, Thumbnail } from "@medusajs/dashboard/components";
+import { ActionMenu, LayoutComposer, Thumbnail, SectionRow } from "@medusajs/dashboard/components";
 import { Button, Container, DataTable, Heading, StatusBadge, Text, createDataTableColumnHelper, useDataTable, usePrompt, toast } from "@medusajs/ui";
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useRevalidator, type LoaderFunctionArgs, type UIMatch } from "react-router-dom";
@@ -72,7 +72,7 @@ function ListDetail() {
                   { label: label("Delete"), icon: <Trash />, disabled: busy, onClick: () => { void remove(); } },
                 ] }]} />}
               </div>
-              {list.scope === "template" && <div className="border-t px-6 py-4"><Text size="small" className="mb-2 text-ui-fg-subtle">{label("Publication")}</Text><StatusBadge color={list.published ? "green" : "grey"}>{list.published ? label("Published") : label("Draft")}</StatusBadge></div>}
+              {list.scope === "template" && <SectionRow title={label("Publication")} value={<StatusBadge color={list.published ? "green" : "grey"}>{list.published ? label("Published") : label("Draft")}</StatusBadge>} />}
               <ErrorState error={error || resource.error} retry={resource.refresh} />
             </Container>
           </LayoutComposer.Entry>
@@ -89,7 +89,7 @@ function ListDetail() {
         side: <LayoutComposer.Entry id="ListOwnerSection">
           <Container className="p-0">
             <div className="px-6 py-4"><Heading level="h2">{label(list.scope === "company" ? "Company" : list.scope === "personal" ? "Customer" : "Owner")}</Heading></div>
-            <div className="border-t px-6 py-4"><Text>{list.owner_label || label(list.scope === "template" ? "Merchant" : list.scope === "company" ? "Unnamed company" : "Unnamed customer")}</Text></div>
+            <SectionRow title={label("Name")} value={list.owner_label || label(list.scope === "template" ? "Merchant" : list.scope === "company" ? "Unnamed company" : "Unnamed customer")} />
           </Container>
         </LayoutComposer.Entry>,
       }}

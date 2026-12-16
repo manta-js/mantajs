@@ -13,7 +13,7 @@ const fr: Record<string, string> = {
   "of": "sur", "results": "résultats", "pages": "pages", "Previous": "Précédent", "Next": "Suivant",
   "Lists": "Listes", "Create list": "Créer une liste", "Edit list": "Modifier la liste",
   "Personal lists, shared Company wishlists and merchant templates.": "Listes personnelles, listes partagées d’entreprise et modèles marchands.",
-  "Title": "Titre", "Type": "Type", "Owner": "Propriétaire", "Publication": "Publication", "Created": "Création",
+  "Name": "Nom", "Title": "Titre", "Type": "Type", "Owner": "Propriétaire", "Publication": "Publication", "Created": "Création",
   "Personal": "Personnel", "Company": "Entreprise", "Merchant template": "Liste de produits", "Merchant": "Marchand",
   "Unnamed company": "Entreprise sans nom", "Unnamed customer": "Client sans nom", "Published": "Publié", "Draft": "Brouillon",
   "Published templates": "Modèles publiés", "Unpublished lists": "Listes non publiées", "Search title or list ID": "Rechercher une liste",
