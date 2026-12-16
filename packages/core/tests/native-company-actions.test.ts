@@ -12,7 +12,7 @@ function mount(file: string, initial: any = {}) {
   const ui = new Proxy({}, { get: (_, name) => name === "toast" ? { success() {}, error() {} } : name === "usePrompt" ? () => async () => { prompts++; return control.confirmed; } : String(name) });
   const exports: any = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
-    exports,
+    exports, Error,
     require(name: string) {
       if (name === "react") return { useId: () => "role", useState(value: any) { const i = cursor++; if (!(i in state)) state[i] = value; return [state[i], (next: any) => { state[i] = typeof next === "function" ? next(state[i]) : next; }]; } };
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
