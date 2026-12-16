@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { usePermissions, useDate } from "@medusajs/dashboard/hooks";
 import { negotiationIdentity } from "../lib/negotiation-identity";
 import { RemoteTable } from "./table";
+import { NegotiationBuyer, NegotiationBuyers } from "./negotiation-buyers";
 import { date, label, money, useResource, type Row } from "../lib/api";
 
 function AssigneeName({ id }: { id?: string | null }) {
@@ -55,10 +56,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
     ...(canReadContact ? [
     helper.accessor("contact", {
       header: t("b2b.negotiations.buyer", "Buyer"),
-      cell: ({ row }) => {
-        const identity = negotiationIdentity(row.original);
-        return <div className="flex max-w-36 flex-col"><span className="truncate" title={identity.contact}>{identity.contact}</span>{identity.email && <span className="truncate text-ui-fg-subtle" title={identity.email}>{identity.email}</span>}</div>;
-      },
+      cell: ({ row }) => <NegotiationBuyer row={row.original} />,
     })
     ] : []),
     helper.accessor("total", {
@@ -112,6 +110,7 @@ export function NegotiationList({ kind }: { kind: NegotiationKind }) {
         collection={kind.replaceAll("-", "_")}
         columns={columns}
         pageSize={20}
+        wrapRows={(rows, table) => <NegotiationBuyers rows={rows}>{table}</NegotiationBuyers>}
         enableSorting
         enableColumnVisibility
         defaultColumnVisibility={{ revision: false, assignee_user_id: false, follow_up_action: false, follow_up_due_at: false }}

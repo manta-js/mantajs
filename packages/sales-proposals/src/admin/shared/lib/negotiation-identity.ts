@@ -1,31 +1,39 @@
-type Person = { first_name?: string | null; last_name?: string | null; email?: string | null };
-type Negotiation = {
+export type BuyerProfile = { id?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null };
+export type Negotiation = {
   display_id?: number | string | null;
   company_id?: string | null;
   company?: { id?: string | null; name?: string | null } | null;
   company_name?: string | null;
+  customer_id?: string | null;
   contact?: string | null;
   email?: string | null;
-  customer?: Person | null;
-  draft_order?: { display_id?: number | string | null; email?: string | null; shipping_address?: Person | null; customer?: Person | null } | null;
+  customer?: BuyerProfile | null;
+  draft_order?: { display_id?: number | string | null; customer_id?: string | null; email?: string | null; shipping_address?: BuyerProfile | null; customer?: BuyerProfile | null } | null;
   id?: string;
 };
 const text = (value?: string | null) => value?.trim() || undefined;
-const name = (person?: Person | null) => [text(person?.first_name), text(person?.last_name)].filter(Boolean).join(" ") || undefined;
+export const buyerName = (person?: BuyerProfile | null) => [text(person?.first_name), text(person?.last_name)].filter(Boolean).join(" ") || undefined;
+export const buyerCustomerId = (row: Negotiation) => text(row.draft_order?.customer_id) || text(row.customer_id);
+export function inlineBuyerProfile(row: Negotiation) {
+  const id = buyerCustomerId(row);
+  return id ? [row.draft_order?.customer, row.customer].find(customer => customer?.id === id) : undefined;
+}
 
-/** Keep native draft numbering and transaction contact identity; IDs are only link targets. */
-export function negotiationIdentity(row: Negotiation) {
-  const draft = row.draft_order;
-  const email = text(draft?.email) || text(row.contact) || text(row.email) || text(row.customer?.email);
-  const customer = draft?.customer || row.customer;
-  const contactName = (email && email.toLowerCase() === text(customer?.email)?.toLowerCase() ? name(customer) : undefined) || name(draft?.shipping_address);
+/** Buyer is the customer relation, never the delivery recipient or an email match. */
+export function negotiationIdentity(row: Negotiation, profile?: BuyerProfile | null) {
+  const inline = inlineBuyerProfile(row);
+  const id = buyerCustomerId(row);
+  const fetched = id && profile?.id === id ? profile : undefined;
+  const customer = buyerName(inline) ? inline : fetched || inline;
+  const fullName = buyerName(customer);
+  const email = text(customer?.email);
   const companyId = row.company?.id || row.company_id;
-  const number = row.display_id ?? draft?.display_id;
+  const number = row.display_id ?? row.draft_order?.display_id;
   return {
     reference: number !== null && number !== undefined && String(number).trim() ? `#${number}` : "—",
     company: text(row.company?.name) || text(row.company_name) || "—",
     companyLink: companyId ? `/b2b/companies/${encodeURIComponent(companyId)}` : undefined,
-    contact: contactName || email || "—",
-    email: contactName ? email : undefined,
+    contact: fullName || email || "—",
+    email: fullName ? email : undefined,
   };
 }

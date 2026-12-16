@@ -10,12 +10,10 @@ test("negotiation identity shows its native number and company without raw-ID fa
   assert.equal(missing.reference, "—");
   assert.equal(missing.company, "—");
 });
-test("negotiation contact uses the transaction contact, with one email fallback", () => {
-  const dto = { id: "p", draft_order: { email: "checkout@example.test", shipping_address: { first_name: " Alex ", last_name: "Martin" } }, customer: { first_name: "Stale", email: "old@example.test" } };
+test("negotiation Buyer uses an ID-coherent customer relation, never transaction or delivery identity", () => {
+  const dto = { id: "p", draft_order: { customer_id: "cus_actual", email: "checkout@example.test", shipping_address: { first_name: "Service", last_name: "Achats" } }, customer: { id: "cus_actual", first_name: "Alex", last_name: "Martin", email: "actual@example.test" } };
   assert.equal(negotiationIdentity(dto).contact, "Alex Martin");
-  assert.equal(negotiationIdentity(dto).email, "checkout@example.test");
-  const emailOnly = negotiationIdentity({ id: "p", contact: "checkout@example.test" });
-  assert.equal(emailOnly.contact, "checkout@example.test");
-  assert.equal(emailOnly.email, undefined);
-  assert.equal(negotiationIdentity({ id: "p", customer: { first_name: "Alex", last_name: "Martin", email: "a@example.test" }, email: "a@example.test" }).contact, "Alex Martin");
+  assert.equal(negotiationIdentity(dto).email, "actual@example.test");
+  assert.equal(negotiationIdentity({ id: "p", contact: "checkout@example.test" }).contact, "—");
+  assert.equal(negotiationIdentity({ customer_id: "cus_actual", customer: { id: "cus_other", first_name: "Wrong", email: "checkout@example.test" }, email: "checkout@example.test" }).contact, "—");
 });

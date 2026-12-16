@@ -11,7 +11,7 @@ import * as actualApi from "../src/admin/shared/lib/api";
 
 // Real Medusa DataTable SSR, with server data and current permissions supplied
 // at their public boundaries. This does not substitute for the browser recipe.
-function render(row: Record<string, any>, permissions = ["b2b_company:read", "customer:read", "user:read", "order:create"], query = "") {
+function render(row: Record<string, any>, permissions = ["b2b_company:read", "customer:read", "user:read", "order:create"], query = "", buyerQuery?: Record<string, any>) {
   const calls: string[] = [];
   const directory = new URL("../src/admin/shared/components/", import.meta.url);
   function load(name: string) {
@@ -33,6 +33,13 @@ function render(row: Record<string, any>, permissions = ["b2b_company:read", "cu
         return { data: path?.includes("/admin/users/") ? { user: { first_name: "Robin", last_name: "Marchand" } } : { sales_proposals: [row], count: 100 }, loading: false, refresh() {} };
       } };
       if (id === "./table") return load("table");
+      if (id === "./negotiation-buyers") return load("negotiation-buyers");
+      if (id === "@tanstack/react-query") {
+        const native = nativeRequire(id);
+        return { ...native, useQuery: (options: any) => options.queryKey[1] === "negotiation-buyer-actor"
+          ? { data: {user:{id:"native_admin"}}, isError:false, isFetching:false }
+          : buyerQuery || native.useQuery(options) };
+      }
       return nativeRequire(id);
     } });
     vm.runInContext(ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, context);
@@ -40,10 +47,13 @@ function render(row: Record<string, any>, permissions = ["b2b_company:read", "cu
   }
   const { TooltipProvider } = createRequire(import.meta.url)("@medusajs/ui");
   const component = createElement(load("negotiation-list").NegotiationList, { kind: "sales-proposals" });
-  const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/b2b/sales-proposals" + query] }, createElement(TooltipProvider, { children: component })));
+  const { QueryClient, QueryClientProvider } = createRequire(import.meta.url)("@tanstack/react-query");
+  const queryClient = new QueryClient({defaultOptions:{queries:{retry:false}}});
+  const html = renderToStaticMarkup(createElement(QueryClientProvider, {client:queryClient}, createElement(MemoryRouter, { initialEntries: ["/b2b/sales-proposals" + query] }, createElement(TooltipProvider, { children: component }))));
+  queryClient.clear();
   return { html, visible: html.replace(/<[^>]*>/g, ""), calls };
 }
-const fixture = { id: "private_proposition", company_id: "company_1", company: { name: "Atelier Rivage" }, display_id: 42, status: "published", revision: 1, assignee_user_id: "user_1", draft_order: { email: "alex@example.test", shipping_address: { first_name: "Alex", last_name: "Martin" }, currency_code: "eur", total: 10 } };
+const fixture = { id: "private_proposition", company_id: "company_1", company: { name: "Atelier Rivage" }, display_id: 42, status: "published", revision: 1, assignee_user_id: "user_1", draft_order: { customer_id: "cus_actual", customer: {id:"cus_actual",first_name:"Alex",last_name:"Martin",email:"alex@example.test"}, email: "delivery@example.test", shipping_address: { first_name: "Service", last_name: "Achats" }, currency_code: "eur", total: 10 } };
 test("negotiation tables show native numbering, neutral company text and named contact with secondary email", () => {
   const { html, visible } = render(fixture);
   assert.match(visible, /#42/);
@@ -67,7 +77,7 @@ test("restricted roles retain row navigation but receive no company link or crea
 });
 test("email-only and missing negotiation identities never expose identifiers as names", () => {
   const { visible } = render({ ...fixture, company: undefined, display_id: undefined, draft_order: undefined, contact: "email-only@example.test" });
-  assert.equal(visible.split("email-only@example.test").length - 1, 1);
+  assert.ok(!visible.includes("email-only@example.test"));
   assert.ok(!visible.includes("private_proposition"));
   assert.ok(!visible.includes("company_1"));
 });
@@ -106,4 +116,14 @@ test("commercial default columns fit the native list while optional follow-up co
   const query="?"+new URLSearchParams({"table:sales_proposals":JSON.stringify({columns:{revision:true,follow_up_action:true}})});
   const selected=render(fixture,undefined,query).html;
   assert.match(selected, />Revision</);assert.match(selected, />Next action</);
+});
+
+test("a denied Buyer read hides previously cached identity without using transaction or delivery fallbacks", () => {
+  const { visible } = render(fixture, undefined, "", {data:[{id:"cus_actual",first_name:"Cached",email:"cached@example.test"}],isError:true,isFetching:false});
+  assert.ok(!visible.includes("Cached"));
+  assert.ok(!visible.includes("Alex Martin"));
+  assert.ok(!visible.includes("Service Achats"));
+  assert.ok(!visible.includes("delivery@example.test"));
+  assert.ok(!visible.includes("cached@example.test"));
+  assert.ok(visible.includes("Buyer"));
 });

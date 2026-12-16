@@ -60,6 +60,7 @@ export function RemoteTable({
   enableColumnVisibility = false,
   defaultColumnVisibility = {},
   pageSize = 10,
+  wrapRows,
 }: {
   path: string;
   collection: string;
@@ -75,6 +76,7 @@ export function RemoteTable({
   enableColumnVisibility?: boolean;
   defaultColumnVisibility?: Record<string, boolean>;
   pageSize?: number;
+  wrapRows?: (rows: Row[], table: ReactNode) => ReactNode;
 }) {
   const portfolioEnabled = hasPortfolioList(path);
   const portfolio = useSalesPortfolio(portfolioEnabled);
@@ -174,7 +176,7 @@ export function RemoteTable({
         }
       : {}),
   });
-  return (
+  const table = (
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between gap-4 px-6 py-4">
         <div>
@@ -248,4 +250,5 @@ export function RemoteTable({
       )}
     </Container>
   );
+  return wrapRows ? wrapRows(rows, table) : table;
 }
