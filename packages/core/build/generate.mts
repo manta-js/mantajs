@@ -169,7 +169,7 @@ const result = await build({
         contents: adaptNativeCartItem(source, adaptCoreOrders(source, await readFile(source, "utf8"), core)),
         loader: "tsx", resolveDir: path.dirname(source),
       }))
-      builder.onLoad({ filter: /\/data-table\/data-table\.tsx$/ }, async ({path: source}) => {
+      builder.onLoad({ filter: /\/components\/table\/data-table\/data-table\.tsx$/ }, async ({path: source}) => {
         let contents = await readFile(source, "utf8")
         const start = "      <MemoizedDataTableQuery\n"
         const end = "        prefix={prefix}\n      />"
