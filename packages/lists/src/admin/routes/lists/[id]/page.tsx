@@ -14,6 +14,7 @@ import { ErrorState } from "../../../components/error-state";
 export const loader = ({ params }: LoaderFunctionArgs) => api<{ list: SavedList }>(`/admin/lists/${encodeURIComponent(params.id!)}`);
 export const handle = {
   breadcrumb: (match: UIMatch<{ list: SavedList }>) => match.loaderData?.list?.title ?? label("Lists"),
+  seo: (match?: UIMatch<{ list: SavedList }>) => ({ title: match?.loaderData?.list?.title ?? label("Lists") }),
 };
 const helper = createDataTableColumnHelper<ListItem>();
 function ListDetail() {

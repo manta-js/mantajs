@@ -14,7 +14,7 @@ import { OwnerFilter, type OwnerOption } from "../../components/owner-filter";
 
 const createFilters = () => [
   { id: "scope", type: "radio" as const, label: label("Type"), options: [{ value: "personal", label: label("Personal") }, { value: "company", label: label("Company") }, { value: "template", label: label("Merchant template") }] },
-  { id: "published", type: "radio" as const, label: label("Publication"), options: [{ value: "true", label: label("Published templates") }, { value: "false", label: label("Unpublished lists") }] },
+  { id: "published", type: "radio" as const, label: label("Publication"), options: [{ value: "true", label: label("Published") }, { value: "false", label: label("Draft") }] },
 ];
 function ListsPage({ fixedScope }: { fixedScope?: SavedList["scope"] }) {
   useListsLocale();
@@ -76,7 +76,7 @@ function ListsPage({ fixedScope }: { fixedScope?: SavedList["scope"] }) {
     sorting: { state: { id: order.replace(/^-/, ""), desc: order.startsWith("-") }, onSortingChange: state => change({ order: `${state.desc ? "-" : ""}${state.id}` }) },
   });
   if (!fixedScope && ["company", "template"].includes(params.get("scope") || "")) return <Navigate replace to={`${listCollectionPath(params.get("scope") as SavedList["scope"])}${location.search}${location.hash}`} />;
-  return <Container className="p-0"><div className="flex items-center justify-between px-6 py-4"><div><Heading>{label(title)}</Heading><Text size="small" className="text-ui-fg-subtle">{label(fixedScope === "template" ? "Ready-to-use product selections published for business customers." : fixedScope === "company" ? "Shared purchase lists owned by each company." : "Personal lists, shared Company wishlists and merchant templates.")}</Text></div>{fixedScope === "template" && <PermissionGuard permission="store:update"><Button size="small" variant="secondary" onClick={() => setCreating(true)}>{label(fixedScope === "template" ? "Create product list" : "Create list")}</Button></PermissionGuard>}</div>
+  return <Container className="divide-y p-0"><div className="flex items-center justify-between px-6 py-4"><div><Heading>{label(title)}</Heading><Text size="small" className="text-ui-fg-subtle">{label(fixedScope === "template" ? "Ready-to-use product selections published for business customers." : fixedScope === "company" ? "Shared purchase lists owned by each company." : "Personal lists, shared Company wishlists and merchant templates.")}</Text></div>{fixedScope === "template" && <PermissionGuard permission="store:update"><Button size="small" variant="secondary" onClick={() => setCreating(true)}>{label(fixedScope === "template" ? "Create product list" : "Create list")}</Button></PermissionGuard>}</div>
     <ErrorState error={actionError || resource.error} retry={resource.refresh} />
     <DataTable instance={table}><DataTable.Toolbar translations={{ clearAll: label("Clear all") }} className="flex items-center justify-between px-6 py-3"><div role="group" aria-label={label("Add filter")}><NativeTableFilterMenu instance={table} label={label("Add filter")} disabledFilterIds={customerFilterAvailable ? [] : ["customer_id"]} /></div><div className="flex items-center gap-x-2"><DataTable.Search placeholder={label("Search title or list ID")} /><DataTable.SortingMenu /></div></DataTable.Toolbar><DataTable.Table emptyState={{ empty: { heading: label("No lists yet"), description: label("Create a list or merchant template to get started.") }, filtered: { heading: label("No matching lists"), description: label("Change your search or filters.") } }} /><DataTable.Pagination translations={paginationTranslations()} /></DataTable>
     {canUpdate && fixedScope === "template" && editing && <ListForm list={editing} open={!!editing} onOpenChange={open=>{if(!open)setEditing(undefined);}} onSaved={()=>{setEditing(undefined);resource.refresh();toast.success(label("List saved"));}} />}
@@ -85,3 +85,5 @@ function ListsPage({ fixedScope }: { fixedScope?: SavedList["scope"] }) {
 }
 export function ListCollection({ scope }: { scope?: SavedList["scope"] }) { return <PermissionGuard permission="store:read"><ListsPage fixedScope={scope} /></PermissionGuard>; }
 export default function Lists() { return <ListCollection />; }
+
+export const handle = { breadcrumb: () => label("Lists"), seo: () => ({ title: label("Lists") }) };

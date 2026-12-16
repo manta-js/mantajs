@@ -1,7 +1,7 @@
 import { negotiationStatusColor } from "../lib/status-color";
 import { useTranslation } from "react-i18next";
 import { negotiationIdentity } from "../lib/negotiation-identity";
-import { PermissionGuard, usePermissions } from "@medusajs/dashboard/hooks";
+import { PermissionGuard, usePermissions, useDate } from "@medusajs/dashboard/hooks";
 import { representativeName } from "@mantajs/core/admin-sales";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -9,9 +9,9 @@ import {
   Button,
   Container,
   Copy,
+  DatePicker,
   Drawer,
   Heading,
-  Input,
   Label,
   Select,
   Skeleton,
@@ -24,7 +24,6 @@ import { PencilSquare, XCircle, ArrowUpRightOnBox, DocumentText, Envelope } from
 import { Outlet, useParams, useHref } from "react-router-dom";
 import {
   api,
-  date,
   label,
   loadAssignees,
   useResource,
@@ -35,6 +34,14 @@ import { OfferDocuments } from "./offer-documents";
 import { ProposalDocument } from "./proposal-document";
 import { PaymentStatus } from "./payment-status";
 import type { NegotiationKind } from "./negotiation-list";
+
+function NativeDate({ value }: { value: unknown }) {
+  const { getFullDate } = useDate();
+  return <>{value ? getFullDate({ date: String(value), includeTime: true }) : "—"}</>;
+}
+function localDateInput(value: Date | null) {
+  return value ? new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+}
 
 function Card({
   title,
@@ -48,7 +55,7 @@ function Card({
   rows?: boolean;
 }) {
   return (
-    <Container className="p-0">
+    <Container className={rows ? "divide-y p-0" : "p-0"}>
       <div className="flex items-center justify-between px-6 py-4">
         <Heading level="h2">{title}</Heading>
         {action}
@@ -93,7 +100,7 @@ function Activity({
           {rows.map((row) => (
             <li key={row.id}>
               <Text size="small" className="text-ui-fg-subtle">
-                {translatedLabel(row.author_type || t("b2b.negotiations.copy.merchant", "Merchant"))} · {date(row.created_at)}
+                {translatedLabel(row.author_type || t("b2b.negotiations.copy.merchant", "Merchant"))} · {<NativeDate value={row.created_at} />}
               </Text>
               <Text size="small" className="whitespace-pre-wrap">{row.text}</Text>
             </li>
@@ -241,7 +248,7 @@ function Followup({
           <SectionRow title={t("b2b.negotiations.copy.owner", "Owner")} value={candidates.find((u: Row) => u.id === followup?.assignee_user_id) ? representativeName(candidates.find((u: Row) => u.id === followup?.assignee_user_id)!) : followup?.assignee_user_id ? t("b2b.negotiations.copy.previousAssignee", "Previous assignee") : t("b2b.negotiations.copy.unassigned", "Unassigned")} />
           <SectionRow title={t("b2b.negotiations.copy.nextActor", "Next actor")} value={translatedLabel(followup?.expected_actor)} />
           <SectionRow title={t("b2b.negotiations.copy.nextAction", "Next action")} value={translatedLabel(followup?.action)} />
-          <SectionRow title={t("b2b.negotiations.copy.due", "Due")} value={date(followup?.due_at)} />
+          <SectionRow title={t("b2b.negotiations.copy.due", "Due")} value={<NativeDate value={followup?.due_at} />} />
           <SectionRow title={t("b2b.negotiations.copy.state", "State")} value={translatedLabel(followup?.state)} />
         </>
       )}
@@ -303,12 +310,7 @@ function Followup({
               </div>
               <div>
                 <Label htmlFor="due">{t("b2b.negotiations.copy.dueDate", "Due date")}</Label>
-                <Input
-                  id="due"
-                  type="datetime-local"
-                  value={due}
-                  onChange={(e) => setDue(e.target.value)}
-                />
+                <DatePicker id="due" aria-label={t("b2b.negotiations.copy.dueDate", "Due date")} granularity="minute" value={due ? new Date(due) : null} onChange={value => setDue(localDateInput(value))} />
               </div>
               {followup?.allowed_actions?.length > 0 && (
                 <div>
@@ -474,7 +476,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex flex-col gap-y-1">
           <div className="flex items-center gap-x-2"><Heading>{negotiationIdentity(p).reference}</Heading><Copy content={negotiationIdentity(p).reference} /></div>
-          {p.created_at && <Text size="small" className="text-ui-fg-subtle">{date(p.created_at)}{p.draft_order?.sales_channel?.name ? ` · ${p.draft_order.sales_channel.name}` : ""}</Text>}
+          {p.created_at && <Text size="small" className="text-ui-fg-subtle">{<NativeDate value={p.created_at} />}{p.draft_order?.sales_channel?.name ? ` · ${p.draft_order.sales_channel.name}` : ""}</Text>}
           <div className="flex items-center gap-x-2">
             <StatusBadge color={negotiationStatusColor(p.status)}>{t(`b2b.negotiations.statuses.${p.status}`, label(p.status))}</StatusBadge>
             <Text size="small" className="text-ui-fg-subtle">{t("b2b.negotiations.revision", "Revision")} {p.revision}</Text>
@@ -496,12 +498,12 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
   );
   const heading = nativeHeading;
   const nativePublication = (
-    <Container className="p-0">
+    <Container className="divide-y p-0">
       <div className="flex items-center justify-between px-6 py-4"><Heading level="h2">{t("b2b.negotiations.copy.publication", "Publication")}</Heading>
         {canUpdate && p.status === "draft" && <ActionMenu groups={[{ actions: [{ label: t("b2b.negotiations.copy.makeAvailable", "Make available"), icon: <ArrowUpRightOnBox />, onClick: () => setPublicationOpen(true) }] }]} />}
       </div>
       <SectionRow title={t("b2b.negotiations.copy.currentRevision", "Current revision")} value={String(p.revision)} />
-      <SectionRow title={t("b2b.negotiations.copy.expiry", "Expiry")} value={date(p.expires_at)} />
+      <SectionRow title={t("b2b.negotiations.copy.expiry", "Expiry")} value={<NativeDate value={p.expires_at} />} />
       <SectionRow title={t("b2b.negotiations.copy.origin", "Origin")} value={p.origin === "customer" ? t("b2b.negotiations.copy.customerRequest", "Customer request") : t("b2b.negotiations.copy.merchantProposal", "Merchant proposal")} />
       <Drawer open={publicationOpen} onOpenChange={setPublicationOpen}><Drawer.Content>
         <form className="flex h-full flex-col" onSubmit={async e => { e.preventDefault(); await act("publish", { expires_at: editedExpiry === null ? p.expires_at ?? null : editedExpiry ? new Date(editedExpiry).toISOString() : null }); }}>
@@ -509,7 +511,7 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
           <Drawer.Body className="flex flex-col gap-y-4">
             <Text size="small">{t("b2b.negotiations.copy.publishingMakesThisRevisionAvailableDeliveryByEmailIsASeparateRequest", "Publishing makes this revision available. Delivery by email is a separate request.")}</Text>
             <Label htmlFor="proposal-expiry">{t("b2b.negotiations.copy.expiryOptional", "Expiry (optional)")}</Label>
-            <Input id="proposal-expiry" type="datetime-local" value={expiryInput} onChange={e => setExpiry({ scope: expiryScope, value: e.target.value })} />
+            <DatePicker id="proposal-expiry" aria-label={t("b2b.negotiations.copy.expiryOptional", "Expiry (optional)")} granularity="minute" value={expiryInput ? new Date(expiryInput) : null} onChange={value => setExpiry({ scope: expiryScope, value: localDateInput(value) })} />
             <Text size="small" className="text-ui-fg-subtle">{t("b2b.negotiations.copy.clearTheDateToRemoveTheExpiry", "Clear the date to remove the expiry.")}</Text>
             {error && <Text role="alert" size="small" className="text-ui-fg-error">{error}</Text>}
           </Drawer.Body>
@@ -612,7 +614,7 @@ function RevisionHistory({ history }: { history: Row[] }) {
               <Text size="small" weight="plus">
                 {t("b2b.negotiations.revision", "Revision")} {entry.revision}
               </Text>
-              <Text size="small" className="text-ui-fg-subtle">{date(entry.created_at)}</Text>
+              <Text size="small" className="text-ui-fg-subtle">{<NativeDate value={entry.created_at} />}</Text>
             </li>
           ))}
         </ul>
@@ -648,7 +650,7 @@ function DeliveryRequests({
                 {translatedLabel(row.status || row.state)}
               </Text>
               <Text size="small" className="text-ui-fg-subtle">
-                {date(row.created_at)}
+                {<NativeDate value={row.created_at} />}
               </Text>
               {row.last_error && <Text size="small">{row.last_error}</Text>}
             </li>
@@ -685,7 +687,7 @@ function Journal({ path }: { path: string }) {
               <li key={entry.id}>
                 <Text size="small">{translatedLabel(entry.fact || entry.kind)}</Text>
                 <Text size="small" className="text-ui-fg-subtle">
-                  {date(entry.created_at)} · {translatedLabel(entry.actor_type)} ·
+                  {<NativeDate value={entry.created_at} />} · {translatedLabel(entry.actor_type)} ·
                   {t("b2b.negotiations.revision", "Revision")} {entry.revision}
                 </Text>
               </li>

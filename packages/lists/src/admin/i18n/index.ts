@@ -4,6 +4,7 @@ import type { i18n } from "i18next";
 const fr: Record<string, string> = {
   "Selected variants": "Variantes sélectionnées",
   "Create product list": "Créer une liste de produits",
+  "Publish product list": "Publier la liste de produits",
   "Lists do not fix prices or reserve stock. Publishing makes a product list available to business customers.": "Les listes ne figent pas les prix et ne réservent pas de stock. La publication rend la liste de produits accessible aux clients professionnels.",
   "Product lists": "Listes de produits", "References": "Références", "Total quantity": "Quantité totale",
   "Ready-to-use product selections published for business customers.": "Sélections de produits prêtes à l’emploi publiées pour les clients professionnels.",
