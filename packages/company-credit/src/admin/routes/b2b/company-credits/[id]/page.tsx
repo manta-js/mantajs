@@ -115,7 +115,7 @@ const AccountDetail = () => {
     <LayoutComposer widgetsZonePrefix="company_credits.details" preferredLayoutId="core:two-column" data={account} sections={{
       main: <>
         <LayoutComposer.Entry id="CompanyCreditGeneralSection">
-          <Container className="min-w-0 p-0">
+          <Container className="min-w-0 divide-y p-0">
             <div className="flex items-center justify-between px-6 py-4">
               <Heading>{account ? `${companyLabels[account.company_id] || label("Credit account")} · ${account.currency_code.toUpperCase()}` : label("Credit account")}</Heading>
               <ActionMenu groups={[{ actions: [{ label: label("Record movement"), icon: <CurrencyDollar />, disabled: !account || account.id !== id || loading || busy, onClick: openForm }] }]} />
@@ -135,12 +135,12 @@ const AccountDetail = () => {
         </LayoutComposer.Entry>
       </>,
       side: <LayoutComposer.Entry id="CompanyCreditCompanySection">
-        <Container className="min-w-0 p-0"><div className="px-6 py-4"><Heading level="h2">{label("Company")}</Heading></div>
+        <Container className="min-w-0 divide-y p-0"><div className="px-6 py-4"><Heading level="h2">{label("Company")}</Heading></div>
           {account && account.id === id && <SectionRow title={label("Company")} value={<Link to={`/b2b/companies/${account.company_id}`} className="text-ui-fg-base hover:underline" title={companyLabels[account.company_id]}>{companyLabels[account.company_id] || label("Loading company…")}</Link>} />}
         </Container>
       </LayoutComposer.Entry>,
     }} />
-    <Drawer open={editing} onOpenChange={value => { if (!busy) setEditing(value); }}><Drawer.Content className="overflow-hidden"><Drawer.Header className="shrink-0"><Drawer.Title>{label("Record movement")}</Drawer.Title><Drawer.Description>{label("Record a credit or debit with a reason.")}</Drawer.Description></Drawer.Header><form noValidate onSubmit={record} className="flex min-h-0 flex-1 flex-col"><Drawer.Body className="min-h-0 flex-1 space-y-5 overflow-y-auto">
+    <Drawer open={editing} onOpenChange={value => { if (!busy) setEditing(value); }}><Drawer.Content className="overflow-hidden"><Drawer.Header className="shrink-0"><Drawer.Title>{label("Record movement")}</Drawer.Title><Drawer.Description>{label("Record a credit or debit with a reason.")}</Drawer.Description></Drawer.Header><form noValidate onSubmit={record} className="flex min-h-0 flex-1 flex-col"><Drawer.Body className="flex min-h-0 flex-1 flex-col gap-y-5 overflow-y-auto">
       {error && <Alert role="alert" variant="error">{error}</Alert>}
       {needsReload && <Button type="button" size="small" variant="secondary" disabled={busy} isLoading={session.phase === "reloading"} onClick={() => void reloadInDrawer()}>{label("Reload account")}</Button>}
       <Text size="small">{label("Available credit")}: {account ? money(account.balance, account.currency_code) : "—"}</Text>
@@ -148,7 +148,7 @@ const AccountDetail = () => {
       <div className="flex flex-col gap-y-2"><Label htmlFor="credit-amount">{label("Amount")} ({account?.currency_code.toUpperCase()})</Label><Input id="credit-amount" type="number" min="0.01" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} disabled={busy || uncertain} aria-invalid={Boolean(fieldErrors.amount)} />{fieldErrors.amount && <Text role="alert" size="small" className="text-ui-fg-error">{fieldErrors.amount}</Text>}</div>
       <div className="flex flex-col gap-y-2"><Label htmlFor="credit-reason">{label("Reason")}</Label><Input id="credit-reason" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} disabled={busy || uncertain} aria-invalid={Boolean(fieldErrors.reason)} />{fieldErrors.reason && <Text role="alert" size="small" className="text-ui-fg-error">{fieldErrors.reason}</Text>}</div>
       <Text size="small" className="text-ui-fg-subtle">{label("Your identity and the date are recorded. If the account changes, reload it here before confirming again.")}</Text>
-    </Drawer.Body><Drawer.Footer className="shrink-0"><Button variant="secondary" type="button" disabled={busy} onClick={() => setEditing(false)}>{label("Cancel")}</Button><Button type="submit" disabled={busy || needsReload} isLoading={session.phase === "submitting"}>{label(uncertain ? "Retry movement" : "Confirm movement")}</Button></Drawer.Footer></form></Drawer.Content></Drawer>
+    </Drawer.Body><Drawer.Footer className="shrink-0"><Button size="small" variant="secondary" type="button" disabled={busy} onClick={() => setEditing(false)}>{label("Cancel")}</Button><Button size="small" type="submit" disabled={busy || needsReload} isLoading={session.phase === "submitting"}>{label(uncertain ? "Retry movement" : "Confirm movement")}</Button></Drawer.Footer></form></Drawer.Content></Drawer>
   </>;
 };
 export default AccountDetail;
