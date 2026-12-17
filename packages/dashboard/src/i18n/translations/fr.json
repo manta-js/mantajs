@@ -4153,15 +4153,15 @@
       "approvals": "Approbations"
     },
     "offers": {
-      "title": "Disponibilité par entreprise",
-      "hint": "L’offre s’applique à une entreprise sélectionnée ou membre d’un des groupes sélectionnés. Les autres conditions de l’offre restent applicables. Les membres des groupes sont masqués dans la recherche d’entreprises ; les sélections existantes restent visibles jusqu’à leur retrait explicite.",
+      "title": "Ciblage",
+      "hint": "Laissez les deux sélections vides pour inclure toutes les entreprises. Sélectionnez des entreprises ou des groupes pour limiter l’offre. Les autres conditions restent applicables.",
       "companies": "Entreprises",
       "groups": "Groupes d’entreprises",
       "context": "Contexte d’achat",
       "business": "Achats professionnels uniquement",
       "personal": "Achats personnels uniquement",
       "both": "Achats personnels et professionnels",
-      "unrestricted": "Aucune restriction d’entreprise",
+      "unrestricted": "Toutes les entreprises",
       "loading": "Chargement de la disponibilité par entreprise…",
       "unavailable": "Cible indisponible",
       "readOnly": "Lecture seule. Vous n’avez pas accès à cet annuaire.",

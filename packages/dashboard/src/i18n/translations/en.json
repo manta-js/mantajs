@@ -4139,15 +4139,15 @@
       "saved": "Audience saved"
     },
     "offers": {
-      "title": "Company availability",
-      "hint": "The offer applies to a selected Company or a member of any selected Company group. Other offer conditions still apply. Group members are hidden from Company search; existing selections remain until you remove them.",
+      "title": "Targeting",
+      "hint": "Leave both selections empty to include all companies. Select companies or groups to restrict the offer. Other conditions still apply.",
       "companies": "Companies",
       "groups": "Company groups",
       "context": "Purchase context",
       "business": "Business purchases only",
       "personal": "Personal purchases only",
       "both": "Personal and business purchases",
-      "unrestricted": "No company restriction",
+      "unrestricted": "All companies",
       "loading": "Loading company availability…",
       "unavailable": "Unavailable target",
       "readOnly": "Read only. You do not have access to this directory.",

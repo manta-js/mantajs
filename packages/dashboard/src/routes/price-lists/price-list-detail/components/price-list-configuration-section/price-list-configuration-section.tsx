@@ -28,7 +28,6 @@ export const PriceListConfigurationSection = ({
       <div className="flex items-center justify-between">
         <div>
           <Heading level="h2">{t("priceLists.configuration.header")}</Heading>
-          {space === "b2b" && <OfferTargetingSummary kind="price-lists" id={priceList.id} />}
           <PermissionGuard permission="customer_group:read">
             {space === "b2c" && <CustomerGroupDisplay priceList={priceList} />}
           </PermissionGuard>
@@ -55,6 +54,12 @@ export const PriceListConfigurationSection = ({
         startsAt={priceList.starts_at}
         showTime
       />
+      {space === "b2b" && (
+        <div className="-mx-6 flex flex-col gap-y-3 border-t border-ui-border-base px-6 pt-4">
+          <Heading level="h2">{t("b2b.offers.title")}</Heading>
+          <OfferTargetingSummary kind="price-lists" id={priceList.id} />
+        </div>
+      )}
     </Container>
   )
 }
