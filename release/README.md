@@ -156,8 +156,7 @@ instead of a suite's `packages` and no workspace or external references.
 Standalone release tags start with `standalone-`.
 
 The standalone plan binds the qualified source commit's entire Git tree and
-requires unchanged product files at main. Only `release/`, `.github/` and the explicit
-`.harness/alpha-pipeline-policy.json` may change for the publication tooling and plan. Qualified archives are downloaded
+requires unchanged product files at main. Only `release/` and `.github/` may change for publication. Qualified archives are downloaded
 and checked, never rebuilt or repacked by Actions. Configure each package's
 trusted publisher against its own repository, `release.yml` and
 `npm-release`, then deliberately set `STANDALONE_NPM_RELEASE_ENABLED=true`.
@@ -178,9 +177,7 @@ does not mark npm's dependency advisories globally unaffected or waive audits.
 ## Bounded Alpha qualification
 
 The `alpha-artifact-pipeline-v1` profile in `alpha-pipeline-profile.json` is a
-separate candidate channel policy, paired with the common-harness-compatible
-`.harness/alpha-pipeline-policy.json`. The global quality policy remains intact.
-Its eight explicit attestation checks are required in addition to the existing
+The `alpha-artifact-pipeline-v1` profile defines a separate candidate channel.
 per-package/archive/audit guards. Old broad attestations cannot qualify Alpha.
 A private receipt must bind the clean exact candidate and evidence to this
 specific policy, with all five audit axes justified and independently reviewed.
