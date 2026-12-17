@@ -139,13 +139,14 @@ test('installed launch graph accepts two and rejects omitted optional packages',
  }
 });
 
-test('only the hosted legacy beta 1 and beta 2 slots exercise the Core matrix',()=>{
+test('only the hosted legacy beta 1 through beta 3 slots exercise the Core matrix',()=>{
  const legacy={...env(),CLI_VERSION:'1.1.0-beta.1',CLI_COMPOSITION:'all'};
  assert.throws(()=>configuration(betaMatrixEnvironment(legacy)));
  const hosted={...legacy,GITHUB_WORKFLOW_REF:'manta-js/mantajs/.github/workflows/cli-consumer.yml@refs/heads/main'};
  assert.equal(configuration(betaMatrixEnvironment(hosted)).composition,'core');
  assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:version})).composition,'core');
- assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.3'})));
+ assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.3'})).composition,'core');
+ assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.4'})));
  assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:version,GITHUB_WORKFLOW_REF:'other'})));
  assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_COMPOSITION:'invalid'})));
 });

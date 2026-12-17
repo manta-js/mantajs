@@ -220,7 +220,7 @@ export async function setupState(project){
 // Report the actual coverage explicitly and keep local validation strict.
 export function betaMatrixEnvironment(env){
  if(env.GITHUB_WORKFLOW_REF!=='manta-js/mantajs/.github/workflows/cli-consumer.yml@refs/heads/main'||
-    !['1.1.0-beta.1','1.1.0-beta.2'].includes(env.CLI_VERSION)||env.CLI_COMPOSITION!=='all')return env;
+    !['1.1.0-beta.1','1.1.0-beta.2','1.1.0-beta.3'].includes(env.CLI_VERSION)||env.CLI_COMPOSITION!=='all')return env;
  console.log('::notice::'+env.CLI_VERSION+' tests Core only. This legacy all slot exercises the second Node/starter pairing. No extensions are tested.');
  return {...env,CLI_COMPOSITION:'core'};
 }

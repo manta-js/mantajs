@@ -8348,6 +8348,11 @@
       "manta_sha256": "d8dd09c9ef546f88194abb2536947437b7ae86171f8a2f79c8fe82ccd51d2cb7"
     },
     {
+      "path": "components/common/thumbnail/thumbnail.tsx",
+      "upstream_sha256": "72237456907f3a04515e0da79add264fe7235f0115dfddfd9299920a443bb50f",
+      "manta_sha256": "05b7fce77d2a2a784ba81642a5da089b167ca1e867159aaa178552dec50baec0"
+    },
+    {
       "path": "components/common/user-link/user-link.tsx",
       "upstream_sha256": "a9f1a7404b69c78b8ec24caeb2d6ae26c90f432a35a08c1967fe7c23cd81959b",
       "manta_sha256": "49da2a72098bf09fa7b662ce3d7b5eda3f19022675d34671124f13ab4843bc36"
@@ -8829,8 +8834,7 @@
     {
       "path": "i18n/translations/en.json",
       "upstream_sha256": "b3d55e94358fd54728455cb97f6b765df4e7e28d4723e77b2e1aeeb1f762d8c6",
-      "manta_sha256": "d21d1983afebfd0b411a99f2489025c97f57a3e034eed0f8dceac90704845867",
-      "reason": "Translate Company credit/lists, Product lists, Payments, Bank transfer and Purchase rules commerce navigation labels."
+      "manta_sha256": "bf72721e44f8025d30e2dccc85cd6affdfc33e8f02b2fb743250ce0309e19aff"
     },
     {
       "path": "i18n/translations/enGB.json",
@@ -8841,8 +8845,7 @@
     {
       "path": "i18n/translations/fr.json",
       "upstream_sha256": "8d10379b301b189f28bafacf306b5e32376bd6efeeadb23b6bfe58cc4d540828",
-      "manta_sha256": "84c83b73a640469bbe8d223df003ce428cc20775b3688879ded70cb8e879c63a",
-      "reason": "Translate the corresponding French commerce navigation labels."
+      "manta_sha256": "409610fbc399dd5e27ac2b1538e61f41ee551266a7f4531d142b28999e6900f3"
     },
     {
       "path": "i18n/translations/index.ts",
@@ -9297,7 +9300,7 @@
     {
       "path": "routes/price-lists/price-list-detail/components/price-list-configuration-section/price-list-configuration-section.tsx",
       "upstream_sha256": "ec139e97cb276ec442268f4e597422c3131b1941a34297544ce5c07ae5cb961a",
-      "manta_sha256": "99857dbfa9aaf258493e25aa7f712dd9d4f4b90466b6dfc4f27a27e9dc339488"
+      "manta_sha256": "d8c5a21dac7c47ebb89072c6562218867d7d419cda5b8b8e1f32a5dcf7697fef"
     },
     {
       "path": "routes/price-lists/price-list-detail/loader.ts",
@@ -9330,6 +9333,26 @@
       "manta_sha256": "750ee852b8ff4a7dfb29289cf95df8fadefd8dfcab485e0e827d0834aaf19c39"
     },
     {
+      "path": "routes/product-variants/product-variant-detail/components/variant-media-section/variant-media-section.tsx",
+      "upstream_sha256": "7a72d39603e2bb66d9616779eb15678891671bcc94d09a1355302427b47ee9ea",
+      "manta_sha256": "0120e51937d138dcbb20e4231d0527a74907165b6bc0740dff0a126d51c770e1"
+    },
+    {
+      "path": "routes/product-variants/product-variant-media/components/edit-product-variant-media-form/edit-product-variant-media-form.tsx",
+      "upstream_sha256": "b67acbffdb04ced9afcb69484735cab24a0ee1d0c5a9af025030646c016883ac",
+      "manta_sha256": "fda11d2ea5b41d00d5056c58b16cff5ff9640eacefe096fc0d805cfd5dfa87ab"
+    },
+    {
+      "path": "routes/products/product-detail/components/product-media-section/product-media-section.tsx",
+      "upstream_sha256": "075ac544243218c03cb047d2e55b00a47526d3cb6d390c5616f494669d57dd2f",
+      "manta_sha256": "0152f5cc1098a65a7de03748e8a596783217a547a75d0096b956d0ca37cb6c93"
+    },
+    {
+      "path": "routes/products/product-image-variants-edit/product-image-variants-edit.tsx",
+      "upstream_sha256": "29885e6e3b4a0db8f862dd99d1e5f1c1b4e066e8eb9da961586c9370905ccd1d",
+      "manta_sha256": "f46d4f3f3d6ec75bf8f9611ad63866fa9ad42d19fa402d05723514722bfe91d6"
+    },
+    {
       "path": "routes/products/product-list/components/product-list-table/configurable-product-list-table.tsx",
       "upstream_sha256": "a5f8a531b5ed40699c44dc016a6caf6625053129fd1f8b685bee34574735c389",
       "manta_sha256": "d1b0b8082ff09709bed9983dca92785d33f6f3d91d2826daadb8806eeed7c5cd"
@@ -9338,6 +9361,16 @@
       "path": "routes/products/product-list/components/product-list-table/product-list-table.tsx",
       "upstream_sha256": "884f5fa092defacf3bec042b815698e4039d99cf9093ae997ad375b6c17bd50c",
       "manta_sha256": "f0bc33e33a889fae59ef26d6b9d682804d3e57010f89751a6f15012fdf27bd29"
+    },
+    {
+      "path": "routes/products/product-media/components/edit-product-media-form/edit-product-media-form.tsx",
+      "upstream_sha256": "2cd79052e4d63932c6467dd20ceb377e589026817478cbae5df9e06ab8306fad",
+      "manta_sha256": "1e47f8108769e704dd7ed542990740a4c30479e87b3e6080d1adde1a08a80f7d"
+    },
+    {
+      "path": "routes/products/product-media/components/product-media-gallery/product-media-gallery.tsx",
+      "upstream_sha256": "a07808002ed37bcd6b063c322746d08a7732e6a8a16c32e43a0c8f450088ac1b",
+      "manta_sha256": "b29ba5bb553013438c0170bb8c203201d0205c51bf0367903650c8110b929a3d"
     },
     {
       "path": "routes/promotions/common/edit-rules/components/edit-rules-form/edit-rules-form.tsx",
@@ -9387,7 +9420,7 @@
     {
       "path": "routes/promotions/promotion-detail/components/promotion-conditions-section/promotion-conditions-section.tsx",
       "upstream_sha256": "efc6fcc08d750b8bb66191bdff8c92bba7f6204dd8749dd991cbb8b1712c58ca",
-      "manta_sha256": "61c12b4330baf2d702f07c80d91ff236bf3bef273823dd8bcec307f3404baa16"
+      "manta_sha256": "0a89aa467db1e75cf06559a5640c92356d4107d3980b455b69733e581f67dd7a"
     },
     {
       "path": "routes/promotions/promotion-detail/components/promotion-general-section/promotion-general-section.tsx",
@@ -9398,6 +9431,11 @@
       "path": "routes/promotions/promotion-detail/loader.ts",
       "upstream_sha256": "0da1315f6ce3a8e3d3e004fa56621e8d350161f991a7034c2d3006c30295ca79",
       "manta_sha256": "3a36363f5cd5197c90615a32eaa9bf216a7c39ba7c181c6889d788bbdebbad36"
+    },
+    {
+      "path": "routes/promotions/promotion-detail/promotion-detail.tsx",
+      "upstream_sha256": "2fd7e6624ff2903db26cd8fb03ac784e47ab9dc627af3800bc8aa607d0bf6bee",
+      "manta_sha256": "270d66e41b1516e2b934f9499a48a4b16099c175a70d4f5531a8e763d58175d5"
     },
     {
       "path": "routes/promotions/promotion-list/components/promotion-list-table/configurable-promotion-list-table.tsx",
