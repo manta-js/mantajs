@@ -530,3 +530,15 @@ test("Price list edit roundtrips unchanged server criteria while rejecting injec
     ]) await assert.rejects(run(boundary, request(rules)), /audience API/);
   }
 });
+
+test("cleared company selectors keep a shared business price without a directory rule", async () => {
+  const additional_data = { b2b_audience: { company_ids: [], company_group_ids: [] } };
+  const request = {
+    params: {},
+    scope: commercialScope({}).scope,
+    body: { additional_data },
+    validatedBody: { additional_data, rules: {} },
+  };
+  assert.equal(await run(b2bPriceListRules, request), true);
+  assert.deepEqual(request.validatedBody.rules, { commerce_type: ["b2b"] });
+});
