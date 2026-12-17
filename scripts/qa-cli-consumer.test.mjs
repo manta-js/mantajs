@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {betaMatrixEnvironment,configuration,creatorArguments,validateVersion,selectedPackages,assertFreshProject,verifyInstalled,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
 const script=fileURLToPath(new URL('./qa-cli-consumer.mjs',import.meta.url));
-const version='1.1.0-beta.2',previous='1.1.0-beta.1';
+const version=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version,previous='1.1.0-beta.1';
 const integrity='sha512-'+Buffer.alloc(64,2).toString('base64');
 const entry=name=>({version,resolved:REGISTRY+name+'/-/'+name.split('/')[1]+'-'+version+'.tgz',integrity});
 async function locked(t,starter='forge'){
@@ -145,12 +145,12 @@ test('only the hosted legacy beta 1 through beta 3 slots exercise the Core matri
  const hosted={...legacy,GITHUB_WORKFLOW_REF:'manta-js/mantajs/.github/workflows/cli-consumer.yml@refs/heads/main'};
  assert.equal(configuration(betaMatrixEnvironment(hosted)).composition,'core');
  assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:version})).composition,'core');
- assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.3'})).composition,'core');
+ assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.2'})).composition,'core');
  assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.4'})));
  assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:version,GITHUB_WORKFLOW_REF:'other'})));
  assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_COMPOSITION:'invalid'})));
 });
-test('beta 2 requires a public v3 Core graph and matching workspace manifests',async t=>{
+test('the current beta requires a public v3 Core graph and matching workspace manifests',async t=>{
  const {project,file,lock}=await locked(t);
  const check=()=>assertFreshProject(project,'core',version);
  assert.deepEqual(await check(),launchNames);
