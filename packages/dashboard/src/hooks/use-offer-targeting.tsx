@@ -1,3 +1,4 @@
+import { OfferAudienceSummary } from "./offer-audience-summary"
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { queryClient } from "../lib/query-client"
@@ -108,7 +109,9 @@ export function useOfferTargeting(offer?: Offer) {
   const error = space === "b2b" ? loadError || (dirty && !withinOfferTargetLimit(companies, groups) ? new Error(t("b2b.offers.tooMany", { limit: MAX_OFFER_TARGETS })) : null) : null
   return {
     loading, error, dirty,
-    summary: space === "b2b" ? <Text size="small" className="text-ui-fg-subtle">{loading ? t("b2b.offers.loading") : error ? error.message : `${companies.length || groups.length ? `${t("b2b.offers.companyCount", { count: companies.length })} · ${t("b2b.offers.groupCount", { count: groups.length })}` : t("b2b.offers.unrestricted")} · ${t(commerce === "b2b" ? "b2b.offers.business" : commerce === "b2c" ? "b2b.offers.personal" : "b2b.offers.both")}`}</Text> : null,
+    summary: space !== "b2b" ? null : loading || error
+      ? <Text size="small" className="text-ui-fg-subtle">{loading ? t("b2b.offers.loading") : error?.message}</Text>
+      : <OfferAudienceSummary key={path} companies={companies} groups={groups} commerce={commerce} />,
     preflight: async () => {
       if (space !== "b2b") return
       if (loading || error) throw new Error(error?.message || t("b2b.offers.loading"))

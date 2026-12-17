@@ -1,3 +1,4 @@
+import { useCommerceSpace } from "../../../../../providers/commerce-space-provider"
 import { PencilSquare } from "@medusajs/icons"
 import { ApplicationMethodTargetTypeValues } from "@medusajs/types"
 import { OfferTargetingSummary } from "../../../../../hooks/use-offer-targeting"
@@ -59,6 +60,8 @@ export const PromotionConditionsSection = ({
 }: PromotionConditionsSectionProps) => {
   const { t } = useTranslation()
   const { id } = useParams()
+  const { space } = useCommerceSpace()
+  const showAudience = space === "b2b" && ruleType === "rules" && !!id
   const { canUpdate } = usePromotionPermissions()
 
   return (
@@ -92,8 +95,8 @@ export const PromotionConditionsSection = ({
       </div>
 
       <div className="flex flex-col gap-2 px-6 pb-4 pt-2 text-ui-fg-subtle">
-        {ruleType === "rules" && id && <OfferTargetingSummary kind="promotions" id={id} />}
-        {!rules.length && (
+        {showAudience && <OfferTargetingSummary kind="promotions" id={id} />}
+        {!rules.length && !showAudience && (
           <NoRecords
             className="h-[180px]"
             title={t("general.noRecordsTitle")}
