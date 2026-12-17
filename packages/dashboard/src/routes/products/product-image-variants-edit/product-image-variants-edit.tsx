@@ -1,3 +1,4 @@
+import { catalogImage } from "../../../lib/catalog-image"
 import { Heading } from "@medusajs/ui"
 import { useTranslation } from "react-i18next"
 import { useParams } from "react-router-dom"
@@ -49,7 +50,7 @@ export const ProductImageVariantsEdit = () => {
     <RouteDrawer>
       <RouteDrawer.Header>
         <div className="flex items-center gap-x-4">
-          <img src={image!.url} className="h-20" />
+          <img src={catalogImage(image!.url)} className="h-20" />
           <div>
             <RouteDrawer.Title asChild>
               <Heading>{t("products.variantMedia.manageVariants")}</Heading>

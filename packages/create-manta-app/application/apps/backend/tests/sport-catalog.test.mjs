@@ -14,3 +14,10 @@ test("sports presentation retains the four stable owned handles and uses an actu
   assert.equal(catalog.products.find((product) => product.id === "essential-tee").name, "Pace Training Tee Black")
   assert(catalog.products.every((product) => product.tradePrice > 0 && product.tradePrice < product.price))
 })
+
+test("starter image URLs resolve on the deployed host", () => {
+  const script = fs.readFileSync(new URL("../src/scripts/seed-manta.ts", import.meta.url), "utf8")
+  assert.equal(script.split("`/static/manta/${product.image}`").length - 1, 2)
+  assert(!script.includes("STARTER_BACKEND_URL}/static/manta/"))
+  for (const product of catalog.products) assert(fs.existsSync(new URL("../static/manta/" + product.image, import.meta.url)))
+})

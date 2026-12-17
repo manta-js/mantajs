@@ -1,3 +1,4 @@
+import { catalogImage } from "../../../../../lib/catalog-image"
 import { PencilSquare, ThumbnailBadge } from "@medusajs/icons"
 import {
   Button,
@@ -140,7 +141,7 @@ export const ProductMediaSection = ({ product }: ProductMedisaSectionProps) => {
                 )}
                 <Link to={`media`} state={{ curr: index }}>
                   <img
-                    src={i.url}
+                    src={catalogImage(i.url)}
                     alt={`${product.title} image`}
                     className="size-full object-cover"
                   />

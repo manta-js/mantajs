@@ -1,3 +1,4 @@
+import { catalogImage } from "../../../../../lib/catalog-image"
 import {
   ArrowDownTray,
   ThumbnailBadge,
@@ -213,7 +214,7 @@ const Canvas = ({ media, curr }: { media: Media[]; curr: number }) => {
             </div>
           )}
           <img
-            src={media[curr].url}
+            src={catalogImage(media[curr].url)}
             alt=""
             className="object-fit max-h-[calc(100vh-200px)] w-auto rounded-xl object-contain shadow-elevation-card-rest"
           />
@@ -288,7 +289,7 @@ const Preview = ({
               )}
               key={item.id}
             >
-              <img src={item.url} alt="" className="size-full object-cover" />
+              <img src={catalogImage(item.url)} alt="" className="size-full object-cover" />
             </button>
           )
         })}

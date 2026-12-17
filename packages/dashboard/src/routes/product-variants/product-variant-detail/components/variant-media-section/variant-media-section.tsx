@@ -1,3 +1,4 @@
+import { catalogImage } from "../../../../../lib/catalog-image"
 import { Container, Heading, Text, Tooltip } from "@medusajs/ui"
 import { useTranslation } from "react-i18next"
 import { HttpTypes } from "@medusajs/types"
@@ -62,7 +63,7 @@ export const VariantMediaSection = ({ variant }: VariantMediaSectionProps) => {
                     </Tooltip>
                   </div>
                 )}
-                <img src={i.url} className="size-full object-cover" />
+                <img src={catalogImage(i.url)} className="size-full object-cover" />
               </div>
             )
           })}

@@ -1,3 +1,4 @@
+import { catalogImage } from "../../../../../lib/catalog-image"
 import {
   defaultDropAnimationSideEffects,
   DndContext,
@@ -429,7 +430,7 @@ const MediaGridItem = ({
         />
       </div>
       <img
-        src={media.url}
+        src={catalogImage(media.url)}
         alt=""
         className="size-full object-cover object-center"
       />
@@ -459,7 +460,7 @@ export const MediaGridItemOverlay = ({
         <Checkbox checked={checked} />
       </div>
       <img
-        src={media.url}
+        src={catalogImage(media.url)}
         alt=""
         className="size-full object-cover object-center"
       />

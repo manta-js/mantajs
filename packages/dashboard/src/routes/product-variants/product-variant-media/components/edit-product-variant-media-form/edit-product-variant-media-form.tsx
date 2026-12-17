@@ -1,3 +1,4 @@
+import { catalogImage } from "../../../../../lib/catalog-image"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Plus, ThumbnailBadge } from "@medusajs/icons"
 import { Button, Checkbox, clx, CommandBar, toast, Tooltip } from "@medusajs/ui"
@@ -393,7 +394,7 @@ const MediaGridItem = ({
           onCheckedChange={handleToggle}
         />
       </div>
-      <img src={media.url} className="size-full object-cover object-center" />
+      <img src={catalogImage(media.url)} className="size-full object-cover object-center" />
     </div>
   )
 }
@@ -426,7 +427,7 @@ const UnassociatedImageItem = ({
           <Plus />
         </div>
       </div>
-      <img src={media.url} className="size-full object-cover object-center" />
+      <img src={catalogImage(media.url)} className="size-full object-cover object-center" />
     </div>
   )
 }
