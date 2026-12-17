@@ -1,10 +1,10 @@
 # Manta Core: company commerce with Medusa
 
-[Beta scope and migration limits](beta-3.md)
+[Beta scope and migration limits](beta-4.md)
 
 Let one person buy for themselves and several businesses, let colleagues share their company's purchases, and let the merchant control who joins. **Manta Core** supplies the company commerce engine; Medusa keeps its catalogue, pricing, payments, stock and order engines. In the complete Manta application, the **storefront** is the customer's website and the **Admin** is the merchant team's workspace.
 
-Core 1.1.0-beta.3 includes company admission and invitations. The guides assume a running application with a connected storefront and Dashboard. See the [release manifest](release-manifest.json) for the published archive identity.
+Core 1.1.0-beta.4 includes company admission and invitations. The guides assume a running application with a connected storefront and Dashboard. See the [release manifest](release-manifest.json) for the published archive identity.
 
 ## Discover: is this the right foundation?
 

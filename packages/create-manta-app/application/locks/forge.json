@@ -6128,7 +6128,8 @@
         "@b2b/company-payment-options": {
           "optional": true
         }
-      }
+      },
+      "integrity": "sha512-w34n8vB9001HIc3+NBcnITTC+B4dmIbsdfxYeX21FE5Jx6suXAR2/OBHQJO9DQL6VNqnzFSebCznNdfGBm7BSg=="
     },
     "node_modules/@mantajs/core/node_modules/i18next": {
       "version": "27.1.1",
@@ -6218,7 +6219,8 @@
       "peerDependencies": {
         "@medusajs/admin-bundler": "2.23.1",
         "@medusajs/framework": "2.23.1"
-      }
+      },
+      "integrity": "sha512-RiyU7jtdV+drkGdWgF50E2GYvK4EWI+4zbsmg7TzaJ0N46sQOQBnk2ogcW+RTyFA9qcqiWXu8kbRqdDyN1CTjg=="
     },
     "node_modules/@mantajs/dashboard/node_modules/i18next": {
       "version": "27.1.1",

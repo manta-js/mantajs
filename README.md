@@ -1,6 +1,6 @@
 # Manta · B2B commerce for Medusa
 
-[English guide](docs/en/index.md) · [Guide en français](docs/fr/index.md) · [1.1.0-beta.3](CHANGELOG.md)
+[English guide](docs/en/index.md) · [Guide en français](docs/fr/index.md) · [1.1.0-beta.4](CHANGELOG.md)
 
 Manta gives each customer company its own team, prices, shared cart and order history. Run a private B2B portal or let customers switch between personal and company shopping in one store.
 
@@ -20,15 +20,15 @@ Utilisez Node.js 24, npm et Git. Choisissez Docker pour PostgreSQL et Redis ou [
 npx create-manta-app
 ```
 
-To pin this release, run `npx create-manta-app@1.1.0-beta.3`. [CLI options](packages/create-manta-app/README.md).
+To pin this release, run `npx create-manta-app@1.1.0-beta.4`. [CLI options](packages/create-manta-app/README.md).
 
-Pour installer précisément cette version, utilisez `npx create-manta-app@1.1.0-beta.3`. [Guide de démarrage](docs/fr/start.md).
+Pour installer précisément cette version, utilisez `npx create-manta-app@1.1.0-beta.4`. [Guide de démarrage](docs/fr/start.md).
 
 Choose **Manta** or **Forge** to try a company order. Both storefronts use the same Medusa backend. You can also create a project without a storefront.
 
 Choisissez **Manta** ou **Forge** pour tester une commande entreprise. Les deux boutiques utilisent le même backend Medusa. Vous pouvez aussi créer un projet sans boutique.
 
-| Beta 3 | English | Français |
+| Beta 4 | English | Français |
 | --- | --- | --- |
 | [create-manta-app](packages/create-manta-app/) | [Place your first order](docs/en/quickstart.md) | [Passer la première commande](docs/fr/quickstart.md) |
 | [@mantajs/core](packages/core/) | [Manage company access](docs/en/companies-access.md) | [Gérer les accès entreprise](docs/fr/companies-access.md) |

@@ -6,13 +6,13 @@ Vérifiez les versions et les services de votre projet.
 
 ## Versions
 
-Manta 1.1.0-beta.3 associe `@mantajs/core` et `@mantajs/dashboard` en version 1.1.0-beta.3 à Medusa 2.23.1. Utilisez Node.js 24.x avec npm.
+Manta 1.1.0-beta.4 associe `@mantajs/core` et `@mantajs/dashboard` en version 1.1.0-beta.4 à Medusa 2.23.1. Utilisez Node.js 24.x avec npm.
 
 ```bash
 npm ls @mantajs/core @mantajs/dashboard @medusajs/medusa
 ```
 
-## Réinstaller un projet bêta 2 ou 3
+## Réinstaller un projet à partir de la bêta 2
 
 Depuis la bêta 2, le CLI écrit un fichier `package-lock.json` à la racine du projet selon les options choisies. En mode registre, il référence les paquets publics npm et leurs empreintes d’intégrité. Conservez-le dans Git avec `package.json`. Pour réinstaller les dépendances, lancez `npm ci` à la racine de l’application avec Node.js 24 et npm 11.21.3. Cette commande remplace `node_modules` et conserve le fichier de verrouillage.
 

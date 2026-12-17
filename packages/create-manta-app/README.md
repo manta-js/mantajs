@@ -2,21 +2,21 @@
 
 Create a Manta B2B commerce application with Core, the merchant Dashboard and an optional Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**.
 
-The [published CLI](https://www.npmjs.com/package/create-manta-app/v/1.1.0-beta.3) builds on Medusa’s `create-medusa-app` 2.23.1. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
+The [published CLI](https://www.npmjs.com/package/create-manta-app/v/1.1.0-beta.4) builds on Medusa’s `create-medusa-app` 2.23.1. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
 
 ## Start a project
 
 Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed native workflows and locks. Docker mode supplies dedicated PostgreSQL and Redis; for local/external PostgreSQL, also configure a dedicated Redis with `--redis-url` or `REDIS_URL` before following the cart journey. Starting without Redis is limited to discovery and cannot qualify the first Company cart action. No global install is needed:
 
 ```sh
-npx create-manta-app@1.1.0-beta.3
+npx create-manta-app@1.1.0-beta.4
 ```
 
 For local builds only, supply `--packages-dir /absolute/path/to/archives` with matching Core and Dashboard archives.
 
 ### Reinstall or update an existing project
 
-For an application generated with beta 2 or 3, run `npm ci` from its root with Node.js 24 and npm 11.21.3. Keep the generated lockfile in Git. For a beta 1 application, keep the project and database. Add `"semver": "7.8.6"` alongside the existing `ajv` entry in the root `package.json` under `overrides["@rushstack/node-core-library"]`. If the project has a v3 lockfile, remove only the stale RushStack semver 7.5.4 entry before asking npm to refresh it. npm 11 can retain that copy even after you add the override.
+For an application generated since beta 2, run `npm ci` from its root with Node.js 24 and npm 11.21.3. Keep the generated lockfile in Git. For a beta 1 application, keep the project and database. Add `"semver": "7.8.6"` alongside the existing `ajv` entry in the root `package.json` under `overrides["@rushstack/node-core-library"]`. If the project has a v3 lockfile, remove only the stale RushStack semver 7.5.4 entry before asking npm to refresh it. npm 11 can retain that copy even after you add the override.
 
 ```sh
 node -e "const fs=require('node:fs'),f='package-lock.json',l=JSON.parse(fs.readFileSync(f)),k='node_modules/@rushstack/node-core-library/node_modules/semver';if(l.packages[k]?.version==='7.5.4'){delete l.packages[k];fs.writeFileSync(f,JSON.stringify(l,null,2)+'\n')}"

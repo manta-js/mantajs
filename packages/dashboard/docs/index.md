@@ -1,10 +1,10 @@
-# Manta Dashboard 1.1.0-beta.3 — reference
+# Manta Dashboard 1.1.0-beta.4 — reference
 
-[Beta scope and migration limits](beta-3.md)
+[Beta scope and migration limits](beta-4.md)
 
 Target Medusa **2.23.1**, UI **4.3.1** and React **19.3.1**. The Dashboard arranges shared catalog, B2C and B2B navigation. Core supplies Company APIs and registered pages; the native Medusa Admin can also use those pages.
 
-Use Dashboard with Core 1.1.0-beta.3 on Medusa 2.23.1.
+Use Dashboard with Core 1.1.0-beta.4 on Medusa 2.23.1.
 
 - Read [overview](overview.md), [compatibility](compatibility.md) and [installation](installation.md).
 - Review [B2B settings navigation](settings-navigation.md) and [synthetic use cases](use-cases.md).

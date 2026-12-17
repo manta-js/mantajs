@@ -1,10 +1,10 @@
 # Manta Core
 
-[Beta scope and migration limits](docs/beta-3.md)
+[Beta scope and migration limits](docs/beta-4.md)
 
 `@mantajs/core` makes a company a purchasing account in Medusa. People keep their own logins, can buy for several businesses and share each company's carts, addresses and orders. The merchant controls business admission; company admins can invite members without sharing passwords. Medusa continues to run catalogue, pricing, payments, stock and order processing.
 
-> [@mantajs/core@1.1.0-beta.3](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.3) targets Medusa 2.23.1.
+> [@mantajs/core@1.1.0-beta.4](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.4) targets Medusa 2.23.1.
 
 ## Start with the experience
 

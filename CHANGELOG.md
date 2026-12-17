@@ -1,5 +1,11 @@
 # Manta · Changelog
 
+## 1.1.0-beta.4
+
+New Manta and Forge projects include a short storefront guide for the generated workspace. The starter templates now exclude internal quality policies. Existing projects keep their files and configuration.
+
+Les nouveaux projets Manta et Forge incluent un guide adapté à la boutique générée. Les modèles excluent les fichiers internes de contrôle qualité. Les projets existants conservent leurs fichiers et leur configuration.
+
 ## 1.1.0-beta.3
 
 Open a B2B price list and read **Targeting** below the dates. Leave both Companies and Company groups empty to make the price list available to all companies. Product, currency and date conditions still apply. For a promotion, check **Who can use this code?** below Campaign. Product conditions appear separately. For more than five named companies, expand the list or search by name.

@@ -2,7 +2,7 @@
 
 Set commercial conditions for individual companies or company groups.
 
-Core 1.1.0-beta.3 · Medusa 2.23.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
+Core 1.1.0-beta.4 · Medusa 2.23.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
 
 ## Choose who the offer applies to
 

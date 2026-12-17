@@ -1,4 +1,4 @@
-# Manta · 1.1.0-beta.3 · 2026-12-17
+# Manta · 1.1.0-beta.4 · 2026-12-17
 
 | English | Français |
 | --- | --- |

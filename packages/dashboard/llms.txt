@@ -1,6 +1,6 @@
-# Manta Dashboard 1.1.0-beta.3
+# Manta Dashboard 1.1.0-beta.4
 
-Reference for `@mantajs/dashboard` 1.1.0-beta.3, targeting Medusa 2.23.1 and UI 4.3.1.
+Reference for `@mantajs/dashboard` 1.1.0-beta.4, targeting Medusa 2.23.1 and UI 4.3.1.
 
 [Online documentation](https://mantajs.com/docs/administration/).
 
@@ -23,4 +23,4 @@ Reference for `@mantajs/dashboard` 1.1.0-beta.3, targeting Medusa 2.23.1 and UI 
 - [Configuration and ejection](docs/dashboard-guide.md)
 
 - [B2B settings navigation](docs/settings-navigation.md)
-- [Beta scope and migration limits](docs/beta-3.md): Current scope, upgrade limits and proof boundaries.
+- [Beta scope and migration limits](docs/beta-4.md): Current scope, upgrade limits and proof boundaries.
