@@ -2,14 +2,14 @@
 
 Create a Manta B2B commerce application with Core, the merchant Dashboard and an optional Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**.
 
-The [published CLI](https://www.npmjs.com/package/create-manta-app/v/1.1.0-beta.2) builds on Medusa’s `create-medusa-app` 2.23.1. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
+The [published CLI](https://www.npmjs.com/package/create-manta-app/v/1.1.0-beta.3) builds on Medusa’s `create-medusa-app` 2.23.1. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
 
 ## Start a project
 
 Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed native workflows and locks. Docker mode supplies dedicated PostgreSQL and Redis; for local/external PostgreSQL, also configure a dedicated Redis with `--redis-url` or `REDIS_URL` before following the cart journey. Starting without Redis is limited to discovery and cannot qualify the first Company cart action. No global install is needed:
 
 ```sh
-npx create-manta-app@1.1.0-beta.2
+npx create-manta-app@1.1.0-beta.3
 ```
 
 For local builds only, supply `--packages-dir /absolute/path/to/archives` with matching Core and Dashboard archives.

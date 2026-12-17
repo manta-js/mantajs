@@ -2,11 +2,15 @@
 
 Set commercial conditions for individual companies or company groups.
 
-Core 1.1.0-beta.2 · Medusa 2.23.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
+Core 1.1.0-beta.3 · Medusa 2.23.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
 
 ## Choose who the offer applies to
 
-With Manta Dashboard, open **Price Lists** or **Promotions** in the B2B section. With the default native Admin, use Core’s registered **Price Lists** or **Promotions** menu entries (`/app/b2b/price-lists` and `/app/b2b/promotions` with the default `/app` Admin path). Then select **Create**. Set **Companies**, **Company groups**, or both. When both are set, the Company must match both criteria. Complete the native Medusa steps and save. Core persists the selectors as pricing or promotion rules.
+With Manta Dashboard, open **Price Lists** or **Promotions** in the B2B section. With the default native Admin, use Core’s registered **Price Lists** or **Promotions** menu entries (`/app/b2b/price-lists` and `/app/b2b/promotions` with the default `/app` Admin path). Then select **Create**. Set **Companies**, **Company groups**, or both. Complete the native Medusa steps and save. Core persists the selectors as pricing or promotion rules.
+
+Open a B2B price list and read **Targeting** below the dates. Leave both Companies and Company groups empty to make the price list available to all companies. Product, currency and date conditions still apply. For a promotion, check **Who can use this code?** below Campaign. Product conditions appear separately. For more than five named companies, expand the list or search by name.
+
+Product thumbnails now work with local sample catalog paths. Newly seeded stores use relative image paths.
 
 ## Send the same targeting through the API
 

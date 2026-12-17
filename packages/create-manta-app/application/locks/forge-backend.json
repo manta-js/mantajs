@@ -19,8 +19,8 @@
       "version": "0.0.1",
       "license": "MIT",
       "dependencies": {
-        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-beta.2.tgz",
-        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-beta.2.tgz",
+        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-beta.3.tgz",
+        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-beta.3.tgz",
         "@medusajs/admin-sdk": "2.23.1",
         "@medusajs/admin-shared": "2.23.1",
         "@medusajs/caching": "2.23.1",
@@ -3537,8 +3537,8 @@
       }
     },
     "node_modules/@mantajs/core": {
-      "version": "1.1.0-beta.2",
-      "resolved": "file:vendor/mantajs-core-1.1.0-beta.2.tgz",
+      "version": "1.1.0-beta.3",
+      "resolved": "file:vendor/mantajs-core-1.1.0-beta.3.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -3590,7 +3590,7 @@
           "optional": true
         }
       },
-      "integrity": "sha512-ZjQzgrMFdIpKGYq5iJLWQc/FdNKaXGR4zn7PjBcs2hViVwt3QYacGS2fUeB+m2ldH2ema0avCC2wa0roVeG5Iw=="
+      "integrity": "sha512-xE6YFfLoApxGTxsp18By23lno4qZX9U7RHhYJvwSsPSJwe1l+ioY6uskaUFkpP2WvCRZbalkgMCiwG7kW6WkYA=="
     },
     "node_modules/@mantajs/core/node_modules/i18next": {
       "version": "27.1.1",
@@ -3624,8 +3624,8 @@
       }
     },
     "node_modules/@mantajs/dashboard": {
-      "version": "1.1.0-beta.2",
-      "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.2.tgz",
+      "version": "1.1.0-beta.3",
+      "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.3.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -3681,7 +3681,7 @@
         "@medusajs/admin-bundler": "2.23.1",
         "@medusajs/framework": "2.23.1"
       },
-      "integrity": "sha512-f3Sooj85VekNbz+gf164DINp20noHkiizHQspUwhmGiUAnZgwORWdq4d/cTx+zEqtgZ0yud6LBTQ7xhOxgCcPw=="
+      "integrity": "sha512-um+hiy9cZbER+8X94hymeZR1JVTx+9qSS7zEP1NjuPHXPEqWJ5MlEgJcZxGmDCmhmuOuSjUfDRR6DTMSHNy2dw=="
     },
     "node_modules/@mantajs/dashboard/node_modules/i18next": {
       "version": "27.1.1",

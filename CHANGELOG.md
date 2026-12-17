@@ -1,5 +1,15 @@
 # Manta · Changelog
 
+## 1.1.0-beta.3
+
+Open a B2B price list and read **Targeting** below the dates. Leave both Companies and Company groups empty to make the price list available to all companies. Product, currency and date conditions still apply. For a promotion, check **Who can use this code?** below Campaign. Product conditions appear separately. For more than five named companies, expand the list or search by name.
+
+Product thumbnails now work with local sample catalog paths. Newly seeded stores use relative image paths.
+
+Dans une liste de prix B2B, consultez le ciblage sous les dates. Laissez les entreprises et les groupes vides pour proposer le tarif à toutes les entreprises. Les conditions de produit, de devise et de date restent applicables. Dans une promotion, retrouvez les bénéficiaires sous la campagne et les conditions sur les produits dans la colonne principale. Au-delà de cinq entreprises, dépliez la liste ou cherchez un nom.
+
+Les vignettes du catalogue de démonstration utilisent désormais des chemins relatifs dans les nouvelles boutiques.
+
 ## 1.1.0-beta.2 · 2026-12-16
 
 The creator, Core and Dashboard target the same version for Medusa 2.23.1. New projects use a public npm registry lockfile and `npm ci`. The application pins `semver@7.8.6` for `@rushstack/node-core-library`. [Apply the fix to an existing beta 1 project](docs/en/compatibility.md#beta-1).

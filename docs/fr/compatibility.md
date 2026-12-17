@@ -6,7 +6,7 @@ Vérifiez les versions et les services de votre projet.
 
 ## Versions
 
-Manta 1.1.0-beta.2 associe `@mantajs/core` et `@mantajs/dashboard` en version 1.1.0-beta.2 à Medusa 2.23.1. Utilisez Node.js 24.x avec npm.
+Manta 1.1.0-beta.3 associe `@mantajs/core` et `@mantajs/dashboard` en version 1.1.0-beta.3 à Medusa 2.23.1. Utilisez Node.js 24.x avec npm.
 
 ```bash
 npm ls @mantajs/core @mantajs/dashboard @medusajs/medusa

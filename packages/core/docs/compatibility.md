@@ -17,9 +17,9 @@
 
 ## Qualification and compositions
 
-This source documents Core 1.1.0-beta.2, including [admission and team invitations](admission.md). Core 1.0.5 is the historical npm release; its distribution identity, release manifest, counts and screenshots remain tied to that version and do not describe this version.
+This source documents Core 1.1.0-beta.3, including [admission and team invitations](admission.md). Core 1.0.5 is the historical npm release; its distribution identity, release manifest, counts and screenshots remain tied to that version and do not describe this version.
 
-Core provides its pages, including Admission requests, Invitations and company commerce settings, in the native Medusa Admin. Dashboard is optional: use Dashboard 1.1.0-beta.2 with this edition. The `company-shop`, `reseller-portal`, `retail-reseller`, `professional-supplier` and `complete-commerce` scenarios describe test recipes, not enabled Core modes or implicit qualification of every business model. Each add-on/provider retains its own version and scenarios.
+Core provides its pages, including Admission requests, Invitations and company commerce settings, in the native Medusa Admin. Dashboard is optional: use Dashboard 1.1.0-beta.3 with this edition. The `company-shop`, `reseller-portal`, `retail-reseller`, `professional-supplier` and `complete-commerce` scenarios describe test recipes, not enabled Core modes or implicit qualification of every business model. Each add-on/provider retains its own version and scenarios.
 
 ## Limits to preserve
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0-beta.3
+
+Open a B2B price list and read **Targeting** below the dates. Leave both Companies and Company groups empty to make the price list available to all companies. Product, currency and date conditions still apply. For a promotion, check **Who can use this code?** below Campaign. Product conditions appear separately. For more than five named companies, expand the list or search by name.
+
+Product thumbnails now work with local sample catalog paths. Newly seeded stores use relative image paths.
+
 ## 1.1.0-beta.2 — candidate
 
 - The [generated application](beta-2.md) uses a public registry lockfile and pins the Rush Stack dependency on semver. Core behavior is unchanged.

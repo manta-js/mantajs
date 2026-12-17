@@ -1,4 +1,4 @@
-# Admin API · Manta Core 1.1.0-beta.2
+# Admin API · Manta Core 1.1.0-beta.3
 
 [English guide](../en/index.md) · [Guide français](../fr/index.md)
 

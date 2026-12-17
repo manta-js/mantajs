@@ -12,7 +12,7 @@ Choisissez Manta pour une boutique fashion ou Forge pour une boutique industriel
 npx create-manta-app
 ```
 
-Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.2`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
+Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.3`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
 
 Choisissez la boutique dans l’assistant interactif. Consultez les [questions d’installation](start.md#questions).
 

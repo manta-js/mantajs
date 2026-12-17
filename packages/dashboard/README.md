@@ -1,12 +1,12 @@
-> [@mantajs/dashboard@1.1.0-beta.2](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.2) targets Medusa 2.23.1.
+> [@mantajs/dashboard@1.1.0-beta.3](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.3) targets Medusa 2.23.1.
 
-[Beta scope and migration limits](docs/beta-2.md)
+[Beta scope and migration limits](docs/beta-3.md)
 
-# Manta Dashboard 1.1.0-beta.2
+# Manta Dashboard 1.1.0-beta.3
 
 Optional MIT community fork of the Medusa Admin navigation, with shared catalog pages and separate B2C/B2B spaces. **Core owns the company pages, APIs and business rules.** Core also runs in the native Medusa Admin without this Dashboard.
 
-Version **1.1.0-beta.2**, based on the official Medusa **2.23.1** Dashboard sources.
+Version **1.1.0-beta.3**, based on the official Medusa **2.23.1** Dashboard sources.
 The prerequisite is a functioning, supported Medusa 2.23.1 application. Follow
 [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app)
 if you need to create one. Detailed native dependency versions and the qualified
@@ -19,7 +19,7 @@ Use the same release of Core and Dashboard.
 Keep the existing Medusa application configuration. Install the exact npm package version and retain its integrity in the application lockfile. The package needs no backend plugin registration or migration; install Core separately for Company APIs/pages.
 
 ```sh
-npm install @mantajs/dashboard@1.1.0-beta.2
+npm install @mantajs/dashboard@1.1.0-beta.3
 ```
 
 Wrap the existing `admin` options in `medusa-config.ts`:

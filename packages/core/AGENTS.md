@@ -1,6 +1,6 @@
-# Integrate Manta Core 1.1.0-beta.2
+# Integrate Manta Core 1.1.0-beta.3
 
-Use [`@mantajs/core@1.1.0-beta.2`](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.2) with Medusa 2.23.1. The CLI installs Core and Dashboard together.
+Use [`@mantajs/core@1.1.0-beta.3`](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.3) with Medusa 2.23.1. The CLI installs Core and Dashboard together.
 
 1. Read [the reference](docs/index.md), [installation](docs/installation.md) and [compatibility](docs/compatibility.md).
 2. Check the installed version and integrity against the [release manifest](docs/release-manifest.json).

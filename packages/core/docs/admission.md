@@ -62,7 +62,7 @@ Each global row includes `company:{id,name}` and `issuer`, `last_issuer`, `revok
 
 ## Company team in the storefront
 
-Every active Buyer of an active Company can view its team. Core 1.1.0-beta.2 applies [Company roles](guides/en/company-roles.md) to invitations: only an Admin may invite a colleague, who joins as a Member. Native Customer session/bearer authentication and the normal publishable key apply. Inactive Buyers, suspended Companies and memberships in another Company cannot use these routes. Responses use `Cache-Control: private, no-store`.
+Every active Buyer of an active Company can view its team. Core 1.1.0-beta.3 applies [Company roles](guides/en/company-roles.md) to invitations: only an Admin may invite a colleague, who joins as a Member. Native Customer session/bearer authentication and the normal publishable key apply. Inactive Buyers, suspended Companies and memberships in another Company cannot use these routes. Responses use `Cache-Control: private, no-store`.
 
 | Method | Route suffix under `/store/b2b/companies/:company_id` | Result |
 | --- | --- | --- |
