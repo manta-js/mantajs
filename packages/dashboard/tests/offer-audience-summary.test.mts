@@ -2,7 +2,9 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { OfferAudienceSummary } from "../src/hooks/offer-audience-summary.tsx"
+import { tsImport } from "tsx/esm/api"
+
+const { OfferAudienceSummary } = await tsImport("../src/hooks/offer-audience-summary.tsx", import.meta.url)
 
 const targets = Array.from({ length: 8 }, (_, i) => ({ id: String(i), name: "Retailer " + i }))
 function render(count: number, withGroup = false) {

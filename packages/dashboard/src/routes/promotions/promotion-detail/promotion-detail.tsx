@@ -3,6 +3,7 @@ import { useLoaderData, useParams } from "react-router-dom"
 
 import { TwoColumnPageSkeleton } from "../../../components/common/skeleton"
 import { LayoutComposer, detailPageDefaultEntries } from "../../../components/layout-composer"
+import { useCommerceSpace } from "../../../providers/commerce-space-provider"
 import { usePromotion, usePromotionRules } from "../../../hooks/api/promotions"
 import { CampaignSection } from "./components/campaign-section"
 import { PromotionConditionsSection } from "./components/promotion-conditions-section"
@@ -26,6 +27,7 @@ export const PromotionDetail = () => {
     ReturnType<typeof promotionLoader>
   >
 
+  const { space } = useCommerceSpace()
   const { id } = useParams()
   const { promotion, isLoading } = usePromotion(id!, { initialData })
   const query: Record<string, string> = {}
@@ -54,6 +56,12 @@ export const PromotionDetail = () => {
     )
   }
 
+  const eligibility = (
+    <LayoutComposer.Entry id="PromotionConditionsSection:rules">
+      <PromotionConditionsSection rules={rules || []} ruleType="rules" />
+    </LayoutComposer.Entry>
+  )
+
   return (
     <LayoutComposer
       widgetsZonePrefix="promotion.details"
@@ -65,12 +73,7 @@ export const PromotionDetail = () => {
             <LayoutComposer.Entry id="PromotionGeneralSection">
               <PromotionGeneralSection promotion={promotion} />
             </LayoutComposer.Entry>
-            <LayoutComposer.Entry id="PromotionConditionsSection:rules">
-              <PromotionConditionsSection
-                rules={rules || []}
-                ruleType={"rules"}
-              />
-            </LayoutComposer.Entry>
+            {space !== "b2b" && eligibility}
             <LayoutComposer.Entry id="PromotionConditionsSection:target-rules">
               <PromotionConditionsSection
                 rules={targetRules || []}
@@ -99,6 +102,7 @@ export const PromotionDetail = () => {
                 <CampaignSection campaign={promotion.campaign!} />
               </PermissionGuard>
             </LayoutComposer.Entry>
+            {space === "b2b" && eligibility}
           </>
         ),
       }}
