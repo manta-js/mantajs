@@ -12,9 +12,9 @@ Manta 1.1.0-beta.3 pairs `@mantajs/core` and `@mantajs/dashboard` at 1.1.0-beta.
 npm ls @mantajs/core @mantajs/dashboard @medusajs/medusa
 ```
 
-## Reinstall a beta 2 project
+## Reinstall a beta 2 or 3 project
 
-The beta 2 CLI writes a root `package-lock.json` for your selected application. In registry mode the lock references public npm packages and records their integrity. Commit it with `package.json`. To reinstall, use Node.js 24 and npm 11.21.3 and run `npm ci` from the application root. This replaces `node_modules` and leaves the lockfile unchanged.
+The CLI from beta 2 onwards writes a root `package-lock.json` for your selected application. In registry mode the lock references public npm packages and records their integrity. Commit it with `package.json`. To reinstall, use Node.js 24 and npm 11.21.3 and run `npm ci` from the application root. This replaces `node_modules` and leaves the lockfile unchanged.
 
 <a id="beta-1"></a>
 ## Apply the fix to an existing beta 1 project

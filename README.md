@@ -6,9 +6,9 @@ Manta gives each customer company its own team, prices, shared cart and order hi
 
 Manta permet à chaque entreprise cliente de gérer son équipe et de retrouver ses tarifs, son panier partagé et ses commandes. Choisissez un portail B2B privé ou une boutique mixte pour les achats personnels et professionnels.
 
-Beta 2 gives new applications a public npm registry lockfile for reproducible installs with `npm ci`. [Apply the dependency fix to a beta 1 project](docs/en/compatibility.md#beta-1).
+Beta 3 shows eligible companies and groups on price lists and promotions. Like beta 2, it gives new applications a public npm registry lockfile for reproducible installs with `npm ci`. [Apply the dependency fix to a beta 1 project](docs/en/compatibility.md#beta-1).
 
-La bêta 2 fournit aux nouvelles applications un fichier de verrouillage pour le registre public npm. La commande `npm ci` réinstalle les versions enregistrées. [Appliquer le correctif à un projet bêta 1](docs/fr/compatibility.md#beta-1).
+La bêta 3 affiche les entreprises et groupes concernés par chaque tarif ou promotion. Comme la bêta 2, elle fournit aux nouvelles applications un fichier de verrouillage pour le registre public npm. La commande `npm ci` réinstalle les versions enregistrées. [Appliquer le correctif à un projet bêta 1](docs/fr/compatibility.md#beta-1).
 
 ## Start a project · Créer un projet
 

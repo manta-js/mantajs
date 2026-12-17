@@ -16,7 +16,7 @@ For local builds only, supply `--packages-dir /absolute/path/to/archives` with m
 
 ### Reinstall or update an existing project
 
-For a generated beta 2 application, run `npm ci` from its root with Node.js 24 and npm 11.21.3. Keep the generated lockfile in Git. For a beta 1 application, keep the project and database. Add `"semver": "7.8.6"` alongside the existing `ajv` entry in the root `package.json` under `overrides["@rushstack/node-core-library"]`. If the project has a v3 lockfile, remove only the stale RushStack semver 7.5.4 entry before asking npm to refresh it. npm 11 can retain that copy even after you add the override.
+For an application generated with beta 2 or 3, run `npm ci` from its root with Node.js 24 and npm 11.21.3. Keep the generated lockfile in Git. For a beta 1 application, keep the project and database. Add `"semver": "7.8.6"` alongside the existing `ajv` entry in the root `package.json` under `overrides["@rushstack/node-core-library"]`. If the project has a v3 lockfile, remove only the stale RushStack semver 7.5.4 entry before asking npm to refresh it. npm 11 can retain that copy even after you add the override.
 
 ```sh
 node -e "const fs=require('node:fs'),f='package-lock.json',l=JSON.parse(fs.readFileSync(f)),k='node_modules/@rushstack/node-core-library/node_modules/semver';if(l.packages[k]?.version==='7.5.4'){delete l.packages[k];fs.writeFileSync(f,JSON.stringify(l,null,2)+'\n')}"
