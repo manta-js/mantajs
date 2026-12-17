@@ -8742,6 +8742,11 @@
       "manta_sha256": "4e61f526f34607adc41c184dd59e86af70df7480f04a4f992597fb9fe7c78474"
     },
     {
+      "path": "hooks/offer-audience-summary.tsx",
+      "upstream_sha256": null,
+      "manta_sha256": "b268bf074f1eff7e633d8215992f5597c15922d9a35653c32091e5d37fe161b8"
+    },
+    {
       "path": "hooks/table/columns/use-collection-table-columns.tsx",
       "upstream_sha256": "0a83745180ea26efbc087088276df19c780ba1382ba6f54955a8538ba25df797",
       "manta_sha256": "5c58018a71428756b65e38bb143079b4af8d475b9aa26d69a1726cbc75262472"
@@ -8819,7 +8824,7 @@
     {
       "path": "hooks/use-offer-targeting.tsx",
       "upstream_sha256": null,
-      "manta_sha256": "62234e109f5084d7be1e768dbb050f1946923d21e329a83ba611489ed365f816"
+      "manta_sha256": "80840f9dbc178567f6318037e7125a3495bd992748a8379866718844b48348d4"
     },
     {
       "path": "hooks/use-order-change-intent.ts",
@@ -8857,6 +8862,11 @@
       "upstream_sha256": "e1d879f993064c6629817b414c7a4b8ef9ba53e56d7d2c87f9ff1de445248d43",
       "manta_sha256": "49b73bfb5e87e0992282ea605894c93f931db7b7d008e8307ecd6aba13660d5d",
       "reason": "Clarify that promotion status locale labels resolve through getters at assertion time."
+    },
+    {
+      "path": "lib/catalog-image.ts",
+      "upstream_sha256": null,
+      "manta_sha256": "7ea3c00bbcf74f6a57a6e0cb30aeee760315ced8c94a96f42cf817d8b0a4a3aa"
     },
     {
       "path": "lib/client/b2b-client.ts",

@@ -6220,7 +6220,7 @@
         "@medusajs/admin-bundler": "2.23.1",
         "@medusajs/framework": "2.23.1"
       },
-      "integrity": "sha512-um+hiy9cZbER+8X94hymeZR1JVTx+9qSS7zEP1NjuPHXPEqWJ5MlEgJcZxGmDCmhmuOuSjUfDRR6DTMSHNy2dw=="
+      "integrity": "sha512-oDFcEaoFYSTylYa1vn4lmus79Wwe7fzaDIcaT1aFs4D+V5y4NcTH0trFdBeXOApdI0CaDZEa1nT14sT/7uEAOA=="
     },
     "node_modules/@mantajs/dashboard/node_modules/i18next": {
       "version": "27.1.1",
