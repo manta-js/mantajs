@@ -6,7 +6,7 @@ import path from 'node:path';
 import { renderBackendConfig, renderApplicationMiddlewares, renderStorefrontConfig } from './static-configuration.mjs';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
 // Candidate versions only. Registry availability is checked before any project/DB write.
-export const versions = {"core":"1.1.0-beta.3","dashboard":"1.1.0-beta.3"};
+export const versions = {"core":"1.1.0-beta.4","dashboard":"1.1.0-beta.4"};
 export function selectedVersions({composition='core'}={}) {
   if(composition!=='core')throw new Error('Only --composition core is supported.');
   return {...versions};
@@ -63,6 +63,7 @@ async function checkTree(dir,root=dir) {
     const target=path.join(dir,entry.name);
     if(dir===root && entry.name==='.git' && entry.isDirectory())continue;
     if(entry.isSymbolicLink()) throw new Error('Starter must not contain symbolic links.');
+    if(['.harness','.quality-policy.json','quality-policy.json','.factory','.codex','.claude'].includes(entry.name.toLowerCase())) throw new Error('Internal tooling is not allowed in a starter template.');
     if(['.git','node_modules','.next','.medusa','.manta','.starter'].includes(entry.name) || (entry.name.startsWith('.env') && !['.env.example','.env.template'].includes(entry.name))) throw new Error('Starter contains runtime files; use a clean bundled starter.');
     if(entry.isDirectory()) await checkTree(target,root);
   }
@@ -249,7 +250,7 @@ export async function scaffold(options) {
     if(options.redisUrl)env.REDIS_URL=options.redisUrl;
     else if(options.database==='docker')env.REDIS_URL=`redis://127.0.0.1:${options.redisPort||6379}`;
     await writeFile(path.join(getBackendDirectory(dest),'.env'),Object.entries(env).map(([k,v])=>`${k}=${JSON.stringify(v)}`).join('\n')+'\n',{mode:0o600});
-    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:'core',storefront:options.storefront!==false,release:'1.1.0-beta.3',databaseName:options.dbName||null}));
+    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:'core',storefront:options.storefront!==false,release:'1.1.0-beta.4',databaseName:options.dbName||null}));
     if(options.database==='docker') {
       await writeFile(path.join(dest,'.env'),`MANTA_PROJECT_ID=manta-${options.name}-${randomBytes(4).toString('hex')}\nPOSTGRES_PASSWORD=${postgresPassword}\nPOSTGRES_PORT=${options.dbPort}\nREDIS_PORT=${options.redisPort||6379}\n`,{mode:0o600});
     } else await rm(path.join(dest,'compose.yaml'),{force:true});

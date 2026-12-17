@@ -26,6 +26,10 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   await writeFile(path.join(application,'.gitignore'),'.env\nnode_modules/\n');
   await writeFile(path.join(frontend,'package.json'),'{}');await writeFile(path.join(frontend,'LICENSE'),'reserved fixture license');
   await writeFile(path.join(frontend,'.gitignore'),'node_modules/\n');
+  await mkdir(path.join(frontend,'.harness'));
+  await writeFile(path.join(frontend,'.harness/quality-policy.json'),'{}');
+  await writeFile(path.join(frontend,'.quality-policy.json'),'{}');
+  await writeFile(path.join(frontend,'README.md'),'Standalone notes: optional commerce extensions');
   git(frontend,['init','-q']);const revision=commit(frontend);
   await writeFile(path.join(cli,'storefront-source.json'),JSON.stringify({repository:'https://example.test/storefront.git',commit:revision}));
   git(repository,['init','-q']);commit(cli);
@@ -44,6 +48,7 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   // Check real Git identity/content, not a literal expected commit string.
   assert.equal(provenance.storefront.snapshotTree,git(frontend,['rev-parse',revision+'^{tree}']));
   for(const file of git(frontend,['ls-tree','-r','--name-only',revision]).split('\n')) {
+    if(file.startsWith('.harness/')||file==='.quality-policy.json'||file==='README.md')continue;
     const sourcePath='apps/storefront/'+file;
     const bundledPath=provenance.transforms.find(item=>item.source===sourcePath)?.bundled??sourcePath;
     const expected=spawnSync('git',['-C',frontend,'show',revision+':'+file]);
@@ -56,6 +61,11 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   assert.equal(run('verify-bundle.mjs',['forge']).status,0);
   const forgeSource=JSON.parse(await readFile(path.join(cli,'starter-forge-source.json'),'utf8'));assert.equal(forgeSource.storefront.repository,'https://example.test/forge.git');
   assert.deepEqual(JSON.parse(await readFile(path.join(cli,'templates/application-forge/apps/backend/package.json'))).dependencies,expected);
+  for(const name of ['application','application-forge']){
+   const dir=path.join(cli,'templates',name,'apps/storefront');
+   for(const rel of ['.harness/quality-policy.json','.quality-policy.json'])await assert.rejects(readFile(path.join(dir,rel)),{code:'ENOENT'});
+   assert.equal(await readFile(path.join(dir,'README.md'),'utf8'),await readFile(path.join(cli,'scripts/storefront-readme.md'),'utf8'));
+  }
   const archives=path.join(root,'archives');await mkdir(archives);
   for(const [name,version]of Object.entries(versions))await writeFile(path.join(archives,`mantajs-${name}-${version}.tgz`),'fixture');
   const locks=['manta','manta-backend','forge','forge-backend'];

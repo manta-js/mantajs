@@ -31,7 +31,8 @@ const sourceTree=value(root,['rev-parse',`HEAD:${prefix}application`]);
 async function exportTree(cwd,revision,dest,subdirectory='') {
  await mkdir(dest,{recursive:true});
  const repository=value(cwd,['rev-parse','--show-toplevel']);
- const archive=git(repository,['archive','--format=tar',subdirectory?`${revision}:${subdirectory}`:revision],null);
+ const archive=git(repository,['archive','--format=tar',subdirectory?`${revision}:${subdirectory}`:revision,
+  '--','.',':(exclude,glob)**/.harness/**',':(exclude,glob)**/.quality-policy.json'],null);
  execFileSync('tar',['-xf','-','-C',dest],{input:archive});
 }
 const work=await mkdtemp(path.join(root,'.bundle-'));
@@ -40,6 +41,8 @@ try {
  await exportTree(root,sourceCommit,dest,`${prefix}application`);
  try {await lstat(path.join(dest,'apps/storefront'));throw new Error('Backend source must not maintain a storefront mirror.');}catch(e){if(e.code!=='ENOENT')throw e;}
  await exportTree(absolute,pin.commit,path.join(dest,'apps/storefront'));
+ // A generated workspace has different setup instructions from a standalone clone.
+ await cp(path.join(root,'scripts/storefront-readme.md'),path.join(dest,'apps/storefront/README.md'));
  await checkTemplate(dest);
  // Prune the exported copy before hashing. Never mutate the source template.
  await pruneApplicationIntegrations(dest,{composition:'core'});
@@ -91,7 +94,7 @@ try {
  // Never carry another starter's qualified lock into this snapshot.
  const lockDirectory=path.join(dest,'locks');
  try{for(const entry of await readdir(lockDirectory))if(entry.endsWith('.json')&&!lockNames.includes(entry))await rm(path.join(lockDirectory,entry));}catch(error){if(error.code!=='ENOENT')throw error;}
- const transforms=[];
+ const transforms=[{source:'scripts/storefront-readme.md',bundled:'apps/storefront/README.md'}];
  async function prepareIgnores(dir,prefix=''){
   for(const entry of await readdir(dir,{withFileTypes:true})){
    const relative=path.posix.join(prefix,entry.name),target=path.join(dir,entry.name);
