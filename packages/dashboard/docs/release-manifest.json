@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "package": "@mantajs/dashboard",
   "version": "1.1.0-beta.4",
-  "docsRevision": 1,
-  "runtimeSource": "ce31b04f58301a1e481a542baf774cbb61f24358",
+  "docsRevision": 2,
+  "runtimeSource": "52743cc7ae0533eff7b7a7cb83f791f4850ade71",
   "medusaVersion": "2.23.1",
   "docsUrl": "https://mantajs.com/docs/administration/",
   "canonicalDocsUrl": "https://mantajs.com/docs/",
-  "status": "candidate-not-published",
-  "distribution": "Core and Dashboard 1.1.0-beta.4. No optional plugins.",
-  "qualificationStatus": "pending-integrated-release",
-  "npmAvailability": "unverified",
+  "status": "published",
+  "distribution": "Core and Dashboard 1.1.0-beta.4 on npm. No optional plugins.",
+  "qualificationStatus": "registry-confirmed",
+  "npmAvailability": "published",
   "files": {
     "AGENTS.md": "392738b3b5ad51a6bb3fe211ebf2d1c88ed393f0dc91f84dc02c387170d6c9f4",
     "LICENSE": "cf67cc556c17e0b00dc0c74a3d71db8dec9aae98af747a2503803a640fba9bb5",
@@ -41,11 +41,14 @@
     "docs/operations.md": "8f7086808124748ff5eb5fdcfd5db117e30f890de8788f9402f6075c30b76a2b",
     "docs/overview.md": "04194bd5e894496e091827121ee78a0a6954a625c3a02e096acec48fdd96de90",
     "docs/recipe-verification.json": "bc291abdc94566c7a3172f0aca32e39bad09895280806bbad663b83579242041",
-    "docs/release.md": "119aec7b658fdee8bf59697a0da0a6a5349775750c6e6da054acfd8109683c67",
+    "docs/release.md": "657b0afd12b37e6ee6a07f1f6984f58cbe8adff5838e96bd2d741a052bf1aeea",
     "docs/security.md": "32ac344f74852e3c1572966e17198ad3997e82b18f0b01607c3a9aebe9ecc7c8",
     "docs/settings-navigation.md": "81da97213569ed9c444a901d2e9e8dc4de7ac6b341ac6ab28c6f86e5438670bb",
     "docs/use-cases.md": "2e741bb2e45106705ff6874f3c0462b19ac67e9ed583610282a6ed1835b99e07",
     "llms.txt": "85bc51a5aeea2e6e73a969007ad574bd87f3745b62dd0b40a5737cd39e3db208",
     "package.json": "58bfaf7ab0f2e83839c7a98cadf8584f4b6ae3771f0abd0e96b7da4b07c5565f"
-  }
+  },
+  "integrity": "sha512-RiyU7jtdV+drkGdWgF50E2GYvK4EWI+4zbsmg7TzaJ0N46sQOQBnk2ogcW+RTyFA9qcqiWXu8kbRqdDyN1CTjg==",
+  "sha256": "6a2e25c7756ea94f3bcff914b2ad46f9aff024c2109f1a9a38ce0e02d7a75489",
+  "npmUrl": "https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.4"
 }

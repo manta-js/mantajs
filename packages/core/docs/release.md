@@ -1,6 +1,6 @@
 # core 1.1.0-beta.4
 
-Release target [`@mantajs/core@1.1.0-beta.4`](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.4). See the [starter changes](beta-4.md).
+Published [`@mantajs/core@1.1.0-beta.4`](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.4). See the [starter changes](beta-4.md).
 
 Target Medusa 2.23.1 with the exact source identity in [release-manifest.json](release-manifest.json). Historical receipt and documentation for 1.0.5 remain in [history](history/release.1.0.5.md) and do not qualify this version. No Cloud deployment, external email delivery, real funds or production readiness is inferred.
 

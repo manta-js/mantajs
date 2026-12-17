@@ -1,6 +1,6 @@
 # dashboard 1.1.0-beta.4
 
-Release target [`@mantajs/dashboard@1.1.0-beta.4`](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.4). See the [starter changes](beta-4.md).
+Published [`@mantajs/dashboard@1.1.0-beta.4`](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.4). See the [starter changes](beta-4.md).
 
 Target Medusa 2.23.1 with the exact source identity in [release-manifest.json](release-manifest.json). Historical receipt and documentation for 1.0.4 remain in [history](history/release.1.0.4.md) and do not qualify this version. No Cloud deployment, external email delivery, real funds or production readiness is inferred.
 
