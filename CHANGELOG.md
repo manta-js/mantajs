@@ -2,29 +2,19 @@
 
 ## 1.1.0-beta.5
 
-**35 Admin languages and regional variants.** Choose your language in your profile. Core, Dashboard and Sales Desk follow that choice. Storefront content stays unchanged.
+### English
 
-**B2B navigation.** Expand **Sales** to find **Drafts**, **Carts** and, with Sales Desk installed, **Proposals**, **Quote requests** and **Assistance**. **Orders** opens the order list directly.
+- **Sales Proposal** lets buyers request a quote or ask for help with a cart. Your team can also send a proposal from a draft. Buyers can request changes, compare versions and check out at the agreed price.
+- **Sales** brings drafts and carts together. Install `@mantajs/sales-proposals` to add Proposals, Quote requests and Assistance. For a new store, use `npx create-manta-app@1.1.0-beta.5 --composition sales-proposals`.
+- **35 languages and regional variants** are available in the admin profile.
+- **Breaking Store API change.** Keep `GET /store/b2b/me/companies` for memberships. On company-scoped routes, remove `/companies/{company_id}` from the path and send `X-Manta-Company-Id` instead. Scope caches by customer and company.
 
-**New optional plugin.** Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.5 my-store --composition sales-desk`.
+### Français
 
-**From cart to order.** Convert a cart or draft to a proposal, include an optional note and expiry, and choose whether to notify the buyer by email. Manta and Forge flag offers ready for review. Buyers can compare past versions and check out at the agreed price. Order activity starts at checkout with the final total.
-
-**Breaking change · Store API**
-
-Read the customer’s memberships with `GET /store/b2b/me/companies`. For company operations, remove the company segment from Store paths and send the selected ID in `X-Manta-Company-Id`. Include the company ID in your client cache keys and refresh data when switching companies. Keep Admin resource URLs unchanged.
-
-**35 langues et variantes régionales.** Sélectionnez votre langue dans votre profil pour le Dashboard, Core et Sales Desk. Ce choix ne modifie pas la boutique.
-
-**Navigation B2B.** Dépliez **Ventes** pour retrouver **Brouillons**, **Paniers** et, avec Sales Desk, **Propositions**, **Demandes de devis** et **Assistance**. **Commandes** ouvre directement la liste des commandes.
-
-**Nouveau plugin facultatif.** Sales Desk regroupe les propositions du marchand, les demandes de devis et les demandes d’aide sur un panier. Chaque vue suit les réglages de la boutique. Par défaut, le CLI installe Core et Dashboard. Pour inclure Sales Desk, lancez `npx create-manta-app@1.1.0-beta.5 ma-boutique --composition sales-desk`.
-
-**Du panier à la commande.** Transformez un panier ou un brouillon en proposition. Ajoutez un message et une échéance si nécessaire, puis choisissez de notifier ou non l’acheteur par e-mail. Manta et Forge signalent les offres à examiner. L’acheteur retrouve les versions précédentes et passe commande au prix convenu. L’historique de la commande commence à sa validation avec le montant final.
-
-**Rupture de compatibilité · API Store**
-
-Listez les entreprises du client avec `GET /store/b2b/me/companies`. Pour les opérations en entreprise, retirez le segment entreprise des chemins Store et envoyez son identifiant dans `X-Manta-Company-Id`. Incluez cet identifiant dans les clés de cache et rechargez les données au changement d’entreprise. Les URL des ressources Admin restent inchangées.
+- **Sales Proposal** permet aux acheteurs de demander un devis ou de l’aide depuis leur panier. Votre équipe peut aussi envoyer une proposition depuis un brouillon. L’acheteur peut demander des changements, comparer les versions et commander au prix convenu.
+- **Ventes** regroupe les brouillons et les paniers. Installez `@mantajs/sales-proposals` pour ajouter Propositions, Demandes de devis et Assistance. Pour une nouvelle boutique, utilisez `npx create-manta-app@1.1.0-beta.5 --composition sales-proposals`.
+- **35 langues et variantes régionales** sont disponibles dans le profil administrateur.
+- **Changement incompatible de l’API Store.** Conservez `GET /store/b2b/me/companies` pour lister les entreprises du client. Sur les routes propres à une entreprise, retirez `/companies/{company_id}` du chemin et envoyez son identifiant dans `X-Manta-Company-Id`. Séparez les caches par client et par entreprise.
 
 ## 1.1.0-beta.4
 

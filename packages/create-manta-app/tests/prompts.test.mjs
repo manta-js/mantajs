@@ -28,3 +28,19 @@ test('private answers preserve password spaces without echoing the secret',()=>{
  const child=spawnSync(process.execPath,['--input-type=module','-e',program],{input:password+'\n',encoding:'utf8',timeout:3000});
  assert.equal(child.status,0,child.stderr);const [before,result]=child.stdout.split('__RESULT__');assert.ok(result);assert.equal(JSON.parse(result.trim()),password);assert.ok(!before.includes(password));
 });
+
+import {multiselect} from '../src/select.mjs';
+for (const [keys,expected] of [
+  [[],['sales-proposals']],
+  [['space'],[]],
+  [['space','space'],['sales-proposals']],
+  [['down','space'],['sales-proposals','other']],
+  [['down','space','up','space'],['other']],
+])test('Plugins selection via '+(keys.join(', ')||'default'),async()=>{
+  const t=terminal();
+  const result=multiselect('Plugins',[{label:'Sales Proposal',value:'sales-proposals',description:'Request quotes'},{label:'Other',value:'other'}],['sales-proposals'],t);
+  for(const name of [...keys,'return'])t.input.emit('keypress','',{name});
+  assert.deepEqual(await result,expected);
+  assert.equal(t.input.isRaw,false);
+  assert.equal(t.input.listenerCount('keypress'),0);
+});

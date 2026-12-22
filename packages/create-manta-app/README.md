@@ -12,7 +12,7 @@ Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed nat
 npx create-manta-app@1.1.0-beta.5
 ```
 
-For local builds only, supply `--packages-dir /absolute/path/to/archives` with matching Core and Dashboard archives. Include the Sales Proposals archive when using `--composition sales-desk`.
+For local builds only, supply `--packages-dir /absolute/path/to/archives` with matching Core and Dashboard archives. Include the Sales Proposal archive when using `--composition sales-proposals`.
 
 ### Reinstall or update an existing project
 
@@ -32,12 +32,13 @@ The interactive creator asks:
 1. Your project name.
 2. B2B only, or B2B + B2C.
 3. No storefront, Manta (fashion), or Forge (industrial).
-4. Merchant account email.
-5. PostgreSQL: local, external, or Docker.
+4. Plugins. **Sales Proposal** is checked by default. Keep it to send proposals, handle quote requests and help buyers with their carts. Press Space to toggle it, then Enter to continue.
+5. Merchant account email.
+6. PostgreSQL: local, external, or Docker.
 
 Use the arrow keys to select one option and Enter to confirm. Core and Dashboard are selected automatically.
 
-Core and Dashboard are the default. Add `--composition sales-desk` to install Sales Desk for merchant-prepared orders, quote requests and cart assistance. The generated backend loads `@mantajs/sales-proposals` and the storefront enables `sales-proposals`. The creator rejects `--composition all` before setup. Choose `--starter manta` (default), `--starter forge` or `--no-storefront` for backend and Dashboard only.
+For unattended setup, `--yes` installs Core and Dashboard. Add `--composition sales-proposals` to install Sales Proposal for merchant-prepared orders, quote requests and cart assistance. The generated backend loads `@mantajs/sales-proposals` and the storefront enables `sales-proposals`. The creator rejects `--composition all` before setup. Choose `--starter manta` (default), `--starter forge` or `--no-storefront` for backend and Dashboard only.
 
 The creator writes the commerce mode in `apps/backend/medusa-config.ts` and the matching `manta` key in `apps/storefront/next.config.ts` when a storefront is selected. Keep both modes aligned and rebuild after editing. The setup workflow preserves these files. The demo uses company price lists and a test payment method that does not charge a card.
 

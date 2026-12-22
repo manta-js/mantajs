@@ -424,11 +424,11 @@ test('generated lock is committed even if the user ignores package-lock.json glo
  assert.equal(file.stdout,await readFile(path.join(cwd,'shop/package-lock.json'),'utf8'));
 });
 
-test('Sales Desk is opt-in and generates matching workspace, storefront and backend-only configurations', async t => {
+test('Sales Proposal in unattended setup is opt-in and generates matching workspace, storefront and backend-only configurations', async t => {
   for(const starter of ['manta','forge'])for(const storefront of [true,false]){
     const {cwd, template}=await fixture();
     t.after(()=>rm(cwd,{recursive:true,force:true}));
-    const args=['shop','--composition','sales-desk','--starter',starter,'--mode','mixed','--template-dir',template,'--no-install','--yes',...(storefront?[]:['--no-storefront'])];
+    const args=['shop','--composition','sales-proposals','--starter',starter,'--mode','mixed','--template-dir',template,'--no-install','--yes',...(storefront?[]:['--no-storefront'])];
     const missing=cli(cwd,[...args]);
     assert.notEqual(missing.status,0);
     assert.match(missing.stderr,/Missing qualified starter lock/);
@@ -436,7 +436,7 @@ test('Sales Desk is opt-in and generates matching workspace, storefront and back
     const result=cli(cwd,args);
     assert.equal(result.status,0,result.stderr);
     const read=file=>readFile(path.join(cwd,'shop',file),'utf8');
-    assert.match(result.stdout,/Sales Desk/);
+    assert.match(result.stdout,/Sales Proposal/);
     assert.equal(JSON.parse(await read('manta.project.json')).composition,'sales-desk');
     const dependencies=JSON.parse(await read('apps/backend/package.json')).dependencies;
     assert.deepEqual(dependencies,{'@mantajs/core':versions.core,'@mantajs/dashboard':versions.dashboard,'@mantajs/sales-proposals':versions.core});
