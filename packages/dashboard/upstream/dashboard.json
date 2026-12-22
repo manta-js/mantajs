@@ -8428,12 +8428,12 @@
     {
       "path": "components/layout/shell/breadcrumb-context.ts",
       "upstream_sha256": null,
-      "manta_sha256": "52e71b180e5a26b42a2d3b9ece77b48ff70eae6c781d2a3f78d652f9f8ec7e9f"
+      "manta_sha256": "27a26a6d1c0ec9734a04c6823d79d138eba27ba10f0b8be50139673fdc3388f9"
     },
     {
       "path": "components/layout/shell/breadcrumbs.tsx",
       "upstream_sha256": null,
-      "manta_sha256": "80e0733c3ae066c8a6d9481b591a7cd257a8b229e95723003f9a820d6e86474e"
+      "manta_sha256": "a9c9f465fe466cbb6ca68a4a007f717c17061215edd5a0269e3d33b960bb5271"
     },
     {
       "path": "components/layout/shell/shell.tsx",
@@ -8965,7 +8965,7 @@
     {
       "path": "lib/commerce-space/space.ts",
       "upstream_sha256": null,
-      "manta_sha256": "c8922300717002aed38547bd6fca0c720be703c4d18ce61017afa3f090d6a56f",
+      "manta_sha256": "5bed142c7ec8c1bb6f34e2008228eb552e90eef945f651d9c3eb168bd829e8cd",
       "reason": "Compose installed B2B route families and settings in the merchant navigation while preserving native route registration and permission segmentation. Show enabled Sales Desk views separately from Orders and keep intent filters in the URL."
     },
     {

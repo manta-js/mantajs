@@ -3682,7 +3682,7 @@
         "@medusajs/admin-bundler": "2.23.1",
         "@medusajs/framework": "2.23.1"
       },
-      "integrity": "sha512-T6vlzg+06jjylFE4EMZpLTyDXmBrcqszI7102Xh2yH8X0P/3w+stOdkLd/e35XoexKEWjfFrcM+NGOACpf8CbA=="
+      "integrity": "sha512-f2gy9a6GPzMzq9QRTMd9ihWc1VI/4PJMsGpuh9rQMZFNC9CqL1kf3hxwA6s3Ez/K22w/S79jBHlHUT7vQNMepw=="
     },
     "node_modules/@mantajs/dashboard/node_modules/i18next": {
       "version": "27.1.1",
