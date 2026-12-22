@@ -4,7 +4,7 @@
 
 Install Node.js 24, npm and Git. For a local trial, Docker Engine and Compose can start PostgreSQL and Redis for you. If you supply your own PostgreSQL database, dedicate it to this project and set `REDIS_URL` privately before running the creator. Redis is required for the company cart.
 
-Choose a new project directory. With Medusa 2.23.1, avoid lowercase `dist` anywhere in its path, including parent directories.
+Choose a new project directory. With Medusa 2.25.1, avoid lowercase `dist` anywhere in its path, including parent directories.
 
 ```sh
 npx create-manta-app

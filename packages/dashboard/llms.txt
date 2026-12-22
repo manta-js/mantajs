@@ -1,6 +1,6 @@
 # Manta Dashboard 1.1.0-beta.5
 
-Reference for `@mantajs/dashboard` 1.1.0-beta.5, targeting Medusa 2.23.1 and UI 4.3.1.
+Reference for `@mantajs/dashboard` 1.1.0-beta.5, targeting Medusa 2.25.1 and UI 4.3.8.
 
 [Online documentation](https://mantajs.com/docs/administration/).
 

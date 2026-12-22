@@ -114,6 +114,7 @@
   },
   "json": {
     "header": "JSON",
+    "expand": "Expand {{title}}",
     "numberOfKeys_one": "{{count}} key",
     "numberOfKeys_other": "{{count}} keys",
     "drawer": {
@@ -310,6 +311,7 @@
         "title": "Navigation",
         "description": "Navigation menu for the dashboard."
       },
+      "toggleSidebar": "Toggle sidebar",
       "common": {
         "extensions": "Extensions"
       },
@@ -972,7 +974,8 @@
       }
     },
     "manage": {
-      "exclusiveOption": "Product exclusive option"
+      "exclusiveOption": "Product exclusive option",
+      "globalOption": "Global option: its values are shared with other products, so they're created and ordered from the option's page"
     },
     "edit": {
       "header": "Edit Product Option",
@@ -1310,6 +1313,7 @@
       "shippingSubtotal": "Shipping Subtotal",
       "discountSubtotal": "Discount Subtotal",
       "taxTotal": "Tax Total",
+      "originalTotal": "Original Total",
       "totalAfterDiscount": "Total After Discount"
     },
     "transfer": {
@@ -2424,6 +2428,10 @@
       "max_quantity": {
         "title": "Maximum Quantity",
         "description": "Maximum quantity of items this promotion applies to."
+      },
+      "line_item_min_quantity": {
+        "title": "Minimum Quantity",
+        "description": "Minimum quantity a single line item must have for this promotion to apply to it."
       },
       "type": {
         "standard": {
@@ -3653,6 +3661,7 @@
     "subtitle": "View registered search indexes and rebuild them from source data.",
     "fieldsLabel": "Indexed fields",
     "providerLabel": "Provider",
+    "lastSyncedAtLabel": "Last synced",
     "reindex": "Reindex",
     "reindexConfirmationTitle": "Reindex {{name}}?",
     "reindexConfirmation": "This rebuilds the \"{{name}}\" index from its source data. Search results for this index may be incomplete until the rebuild finishes.",
@@ -3764,6 +3773,8 @@
   },
   "errors": {
     "serverError": "Server error - Try again later.",
+    "passwordLoginBlocked": "Sign-in was blocked. If this password was exposed in a data breach, reset it or use another sign-in method.",
+    "passwordChangeBlocked": "This request was blocked. Try a unique password that you haven’t used before.",
     "invalidCredentials": "Wrong email or password"
   },
   "statuses": {
@@ -4016,7 +4027,8 @@
     },
     "noPermissions": {
       "title": "No permissions yet",
-      "description": "You don't have any permissions assigned yet. Reach out to your administrator to request access to the areas you need."
+      "description": "You don't have any permissions assigned yet. Reach out to your administrator to request access to the areas you need.",
+      "noRoleDescription": "You don't have a role assigned yet. Ask an administrator to assign a role to you."
     },
     "requiredPermissions": {
       "title": "Required permissions",

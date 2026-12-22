@@ -8,7 +8,7 @@ Check the versions and services used by your project.
 
 Store API migration — Read the customer’s memberships with `GET /store/b2b/me/companies`. For company operations, remove the company segment from Store paths and send the selected ID in `X-Manta-Company-Id`. Include the company ID in your client cache keys and refresh data when switching companies. Keep Admin resource URLs unchanged.
 
-Manta 1.1.0-beta.5 pairs `@mantajs/core` and `@mantajs/dashboard` at 1.1.0-beta.5 with Medusa 2.23.1. Use Node.js 24.x with npm.
+Manta 1.1.0-beta.5 pairs `@mantajs/core` and `@mantajs/dashboard` at 1.1.0-beta.5 with Medusa 2.25.1. Use Node.js 24.x with npm.
 
 ```bash
 npm ls @mantajs/core @mantajs/dashboard @medusajs/medusa
@@ -58,7 +58,7 @@ Install Node.js 24, npm and Git. Choose Docker to run PostgreSQL and Redis local
 <a id="shipping-profile"></a>
 ## Setup fails with a missing shipping_profile alias
 
-If setup reports `Service with alias "shipping_profile" was not found` during migration, check the absolute path to the project’s `node_modules` directory. Medusa 2.23.1 can stop at the first lowercase `dist` in the path and look for its models in the wrong folder.
+If setup reports `Service with alias "shipping_profile" was not found` during migration, check the absolute path to the project’s `node_modules` directory. Medusa 2.25.1 can stop at the first lowercase `dist` in the path and look for its models in the wrong folder.
 
 For a new installation, choose a different location or project name so the full path contains no `dist`. For example, replace `distribution/my-district` with `projects/shop` and check the parent folders too. Keep any existing project and database intact. Leave the dependencies’ own `dist` folders in place.
 

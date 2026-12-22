@@ -25,7 +25,7 @@ const SOURCE_RE = /\.(tsx?|jsx?|m[jt]s)$/
 const TEST_RE = /(__tests__\/|\.spec\.|\.test\.)/
 
 // Target host release, distinct from the vendored MIT source provenance.
-const TARGET_HOST_MEDUSA = "2.23.1"
+const TARGET_HOST_MEDUSA = "2.25.1"
 
 // These native host packages must all resolve to the target release.
 export const PINNED_MEDUSA = [

@@ -1,5 +1,5 @@
 /**
- * Every workflow ID registered by `createWorkflow` in the pinned Medusa 2.23.1
+ * Every workflow ID registered by `createWorkflow` in the pinned Medusa 2.25.1
  * runtime package graph (including Cloud and Medusa migration scripts), public
  * exports and private IDs alike. Generated from a static AST scan
  * of the installed packages and kept literal: a Medusa upgrade must refresh it

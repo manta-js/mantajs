@@ -35,7 +35,7 @@ const b2bPrepareInvitationClaim = createStep("b2b-prepare-invitation-claim", asy
 });
 /** Row ownership is checked under the native Auth repository's transaction.
  * Native metadata writers use the same row lock when they update this identity.
- * This adapter is qualified against Medusa 2.23.1's internal repository API. */
+ * This adapter is qualified against Medusa 2.25.1's internal repository API. */
 async function writeOwnedBinding(container: any, authId: string, customerId: string, remove: boolean) {
   const auth = container.resolve(Modules.AUTH);
   return auth.baseRepository_.transaction(async (manager: any) => {

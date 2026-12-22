@@ -10,7 +10,7 @@ Sales Desk regroupe les propositions du marchand, les demandes de devis et les d
 
 Installez Node.js 24, npm et Git. Choisissez Docker pour lancer PostgreSQL et Redis en local, ou préparez une base PostgreSQL et une instance Redis dédiées. Avec PostgreSQL local ou externe, définissez `REDIS_URL` dans le terminal en gardant sa valeur privée. Le panier utilise Redis pour coordonner les modifications. Vous pouvez donc réussir à ouvrir le catalogue sans pouvoir modifier le panier.
 
-Avec Medusa 2.23.1, évitez la suite de lettres minuscules `dist` dans le nom du projet et de ses dossiers parents. Par exemple, `distribution` et `my-district` peuvent faire échouer l’installation. [Résoudre l’erreur shipping_profile](compatibility.md#shipping-profile)
+Avec Medusa 2.25.1, évitez la suite de lettres minuscules `dist` dans le nom du projet et de ses dossiers parents. Par exemple, `distribution` et `my-district` peuvent faire échouer l’installation. [Résoudre l’erreur shipping_profile](compatibility.md#shipping-profile)
 
 ## Lancer l’assistant
 

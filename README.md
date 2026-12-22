@@ -12,9 +12,9 @@ Sales Desk regroupe les propositions du marchand, les demandes de devis et les d
 
 ## Start a project · Créer un projet
 
-Use Node.js 24, npm and Git. Choose Docker for PostgreSQL and Redis, or [prepare both services](docs/en/start.md). With Medusa 2.23.1, avoid `dist` anywhere in the project path.
+Use Node.js 24, npm and Git. Choose Docker for PostgreSQL and Redis, or [prepare both services](docs/en/start.md). With Medusa 2.25.1, avoid `dist` anywhere in the project path.
 
-Utilisez Node.js 24, npm et Git. Choisissez Docker pour PostgreSQL et Redis ou [préparez les deux services](docs/fr/start.md). Avec Medusa 2.23.1, évitez `dist` dans le chemin du projet.
+Utilisez Node.js 24, npm et Git. Choisissez Docker pour PostgreSQL et Redis ou [préparez les deux services](docs/fr/start.md). Avec Medusa 2.25.1, évitez `dist` dans le chemin du projet.
 
 ```sh
 npx create-manta-app

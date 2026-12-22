@@ -1,6 +1,6 @@
 # Manta Core
 
-Core 1.1.0-beta.5 for Medusa 2.23.1. Start with [the beta scope](docs/beta-5.md). Use [Manta documentation](https://mantajs.com/docs/) alongside the Medusa reference.
+Core 1.1.0-beta.5 for Medusa 2.25.1. Start with [the beta scope](docs/beta-5.md). Use [Manta documentation](https://mantajs.com/docs/) alongside the Medusa reference.
 
 - [Start here: scope and reading paths](docs/index.md)
 - [Try company access in five minutes](docs/guides/en/try-manta.md)

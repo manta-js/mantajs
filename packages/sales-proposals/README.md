@@ -16,7 +16,7 @@ Clear the **Purpose** filter to see all records. Disabling an entry point remove
 
 ## Development setup
 
-Build the matching Core, Dashboard and Sales Desk workspaces together. Use Medusa 2.23.1. Register Core first and add this entry to the backend plugins array. Run Medusa migrations and rebuild the dashboard after installation.
+Build the matching Core, Dashboard and Sales Desk workspaces together. Use Medusa 2.25.1. Register Core first and add this entry to the backend plugins array. Run Medusa migrations and rebuild the dashboard after installation.
 
 ```ts
 {

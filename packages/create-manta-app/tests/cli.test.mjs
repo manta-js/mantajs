@@ -307,7 +307,7 @@ for(const composition of ['core',undefined]) test(`scaffolding preserves native 
   '@swc/core@1.16.30':true,
   'msgpackr-extract@3.0.7':true,
   'protobufjs@7.6.6':true,
-  '@medusajs/telemetry@2.23.1':true,
+  '@medusajs/telemetry@2.25.1':true,
  });
  const source=JSON.parse(await readFile(path.join(template,'package.json')));
  await writeFile(path.join(template,'package.json'),JSON.stringify({...source,overrides:shipped.overrides,packageManager:shipped.packageManager,allowScripts:shipped.allowScripts}));

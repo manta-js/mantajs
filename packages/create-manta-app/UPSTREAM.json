@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "repository": "https://github.com/medusajs/medusa",
   "package": "packages/cli/create-medusa-app",
-  "version": "2.23.1",
-  "tag": "v2.23.1",
-  "commit": "c2e715d7ee2aafae72bf7d4866b8795536e968c5",
+  "version": "2.25.1",
+  "tag": "v2.25.1",
+  "commit": "f01a8c8a54cfe9d6b62cd90c90987487af69575d",
   "license": "MIT; see retained upstream LICENSE",
   "activeFork": {
     "src/medusa/create-db.mjs": [
@@ -44,8 +44,8 @@
     },
     "src/utils/project-creator/medusa-project-creator.ts.txt": {
       "source": "src/utils/project-creator/medusa-project-creator.ts",
-      "gitBlobSha": "092474fc58ea4aaab0cb366ea91956cbc3e6829b",
-      "sha256": "a232696c017105d7b2933fb890b61dede1d6ddc8c502aa2b0b90a14271ad95af"
+      "gitBlobSha": "168030f67a88408bad29e29a7380e0499327d92d",
+      "sha256": "6f60a80d5c43515931e649b05efcdf67da40381e3935886aa876f240b56a6781"
     },
     "src/utils/process-manager.ts.txt": {
       "source": "src/utils/process-manager.ts",

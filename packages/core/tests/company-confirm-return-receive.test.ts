@@ -269,13 +269,13 @@ function fixture({ failStatus = false, failPreview = false, pauseActionRead = fa
   return { container, state, before, calls, pending, released, releaseStates, locks, acquisitions, releases, locking, actionRead, resumeActionRead, editQueued };
 }
 
-test("native 2.23.1 baseline writes the second delta as ReturnItem quantity", async () => {
+test("native 2.25.1 accumulates the second receipt on ReturnItem", async () => {
   const f = fixture();
   await confirmReturnReceiveWorkflow(f.container).run({ input: { return_id: "ret" } });
   assert.equal(f.state.received, 2);
   assert.equal(f.state.stocked, 12);
-  assert.equal(Number(f.state.ret.items[0].received_quantity), 1);
-  assert.equal(f.state.ret.status, "partially_received");
+  assert.equal(Number(f.state.ret.items[0].received_quantity), 2);
+  assert.equal(f.state.ret.status, "received");
 });
 
 test("public composition completes the second receipt before business events release", async () => {
@@ -286,6 +286,7 @@ test("public composition completes the second receipt before business events rel
   assert.equal(Number(f.state.ret.items[0].received_quantity), 2);
   assert.equal(f.state.ret.status, "received");
   assert.ok(f.state.ret.received_at);
+  assert.deepEqual(f.calls.filter(call => call.startsWith("update-items:")), ["update-items:2"]);
   assert.ok(f.released.some((event) => event.name === "order.return_received"));
   assert.ok(f.releaseStates.every((state) => state.ret.status === "received" && Number(state.ret.items[0].received_quantity) === 2));
   assert.equal(f.pending.size, 0);
@@ -293,7 +294,7 @@ test("public composition completes the second receipt before business events rel
 });
 
 for (const fault of ["failStatus", "failPreview"] as const) {
-  test(`${fault} compensates native and correction effects without releasing business events`, async () => {
+  test(`${fault} compensates native effects without releasing business events`, async () => {
     const f = fixture({ [fault]: true });
     await assert.rejects(b2bConfirmReturnReceiveWorkflow(f.container).run({ input: { return_id: "ret" } }), (error: unknown) => {
       assert.ok(error && typeof error === "object" && "message" in error);

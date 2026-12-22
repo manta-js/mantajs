@@ -31,19 +31,19 @@
   },
   "peerDependencies": {
     "@mantajs/core": "1.1.0-beta.5",
-    "@medusajs/framework": "2.23.1",
-    "@medusajs/medusa": "2.23.1",
-    "@medusajs/admin-sdk": "2.23.1",
-    "@medusajs/ui": "4.3.1",
-    "@medusajs/dashboard": "2.23.1",
+    "@medusajs/framework": "2.25.1",
+    "@medusajs/medusa": "2.25.1",
+    "@medusajs/admin-sdk": "2.25.1",
+    "@medusajs/ui": "4.3.8",
+    "@medusajs/dashboard": "2.25.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "7.18.5",
-    "@medusajs/icons": "2.23.1",
-    "@medusajs/js-sdk": "2.23.1"
+    "@medusajs/icons": "2.25.1",
+    "@medusajs/js-sdk": "2.25.1"
   },
   "devDependencies": {
-    "@medusajs/cli": "2.23.1"
+    "@medusajs/cli": "2.25.1"
   },
   "engines": {
     "node": ">=22.22.0"

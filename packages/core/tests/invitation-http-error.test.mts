@@ -49,7 +49,7 @@ test("pending invitation identity survives actual route HTTP and the installed S
  const sdk=new Client({baseUrl,auth:{type:"session"}});
  await assert.rejects(sdk.fetch("/admin/b2b/invitations/expired/retry",{method:"POST",body:{}}),(error:unknown)=>{
   assert.ok(error instanceof FetchError);assert.equal(error.status,409);assert.equal(error.message,message);
-  assert.equal(Reflect.get(error,"code"),undefined,"SDK2.23.1 discards extra JSON fields; exact message is the compatibility path");
+  assert.equal(error.code,"b2b_pending_invitation_exists");assert.equal(error.type,"conflict");
   assert.equal(invitationErrorMessage(error),"Une invitation en attente est encore valide pour cette entreprise et cet e-mail. Renouvelez ou révoquez l’invitation en attente.");return true;
  });
  domainError=new MedusaError(MedusaError.Types.CONFLICT,"A different conflict");

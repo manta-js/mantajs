@@ -4,7 +4,7 @@
 
 Installez Node.js 24, npm et Git. Pour un essai local, Docker Engine et Compose peuvent démarrer PostgreSQL et Redis. Si vous fournissez votre propre base PostgreSQL, réservez-la à ce projet et définissez `REDIS_URL` en privé avant de lancer le créateur. Le panier entreprise nécessite Redis.
 
-Choisissez un nouveau dossier de projet. Avec Medusa 2.23.1, évitez la suite de lettres minuscules `dist` dans son chemin, y compris dans les dossiers parents.
+Choisissez un nouveau dossier de projet. Avec Medusa 2.25.1, évitez la suite de lettres minuscules `dist` dans son chemin, y compris dans les dossiers parents.
 
 ```sh
 npx create-manta-app

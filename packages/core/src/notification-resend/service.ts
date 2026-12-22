@@ -2,7 +2,7 @@ import { AbstractNotificationProviderService, MedusaError } from "@medusajs/fram
 import type { ProviderSendNotificationDTO, ProviderSendNotificationResultsDTO } from "@medusajs/framework/types";
 
 export type ResendOptions = { api_key: string; from: string; timeout_ms?: number };
-/** Optional provider. Native Notification 2.23.1 passes its persisted row ID to send. */
+/** Optional provider. Native Notification 2.25.1 passes its persisted row ID to send. */
 export class ResendNotificationProvider extends AbstractNotificationProviderService {
   static identifier = "manta-resend";
   private readonly options: Required<ResendOptions>;

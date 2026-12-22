@@ -12,9 +12,9 @@ const native = path.dirname(require.resolve("@medusajs/dashboard/package.json"))
 const hash = (file: string) => createHash("sha256").update(fs.readFileSync(file)).digest("hex")
 const rawManifest = record(json(fs.readFileSync(path.join(root, "upstream/dashboard.json"), "utf8")))
 const manifest = { upstream: record(rawManifest.upstream), excluded_paths: rawManifest.excluded_paths, copied: array(rawManifest.copied).map(value => { const entry = record(value); return { path: string(entry.path), sha256: string(entry.sha256) } }), manta_delta: array(rawManifest.manta_delta).map(value => { const entry = record(value); return { path: string(entry.path), manta_sha256: string(entry.manta_sha256) } }) }
-test("Dashboard is rebased on all 2071 official 2.23.1 source files with an explicit Manta delta", () => {
-  assert.equal(manifest.upstream.version, "2.23.1")
-  assert.equal(manifest.copied.length, 2071)
+test("Dashboard is rebased on all 2106 official 2.25.1 source files with an explicit Manta delta", () => {
+  assert.equal(manifest.upstream.version, "2.25.1")
+  assert.equal(manifest.copied.length, 2106)
   const delta = new Set(manifest.manta_delta.map(entry => entry.path))
   for (const entry of manifest.copied) {
     assert.equal(hash(path.join(native, "src", entry.path)), entry.sha256, `official source ${entry.path}`)
@@ -34,5 +34,5 @@ test("table and CSS toolchains match the upstream release rather than only its v
   assert.equal(pkg.version, suite.version)
   for (const dep of ["@tanstack/react-table", "radix-ui", "@radix-ui/react-dialog", "@radix-ui/react-dismissable-layer", "react-hook-form", "zod"]) assert.equal(record(pkg.dependencies)[dep], record(upstream.dependencies)[dep], dep)
   assert.match(fs.readFileSync(path.join(root, "src/index.css"), "utf8"), /@import "@medusajs\/ui-preset\/theme.css"/)
-  assert.equal(record(pkg.devDependencies)["@medusajs/ui-preset"], "2.23.1")
+  assert.equal(record(pkg.devDependencies)["@medusajs/ui-preset"], "2.25.1")
 })

@@ -57,7 +57,7 @@ test("the native public permission hook requires its real provider", () => {
   assert.match(exported, /usePermissions,[\s\S]*from "\.\.\/providers\/permissions-provider"/)
   assert.ok(!exported.includes("useCommunityPluginAccess"))
 })
-test("2.23.1 scanner permits MIT Admin permission integrations and rejects restricted backend imports", t => {
+test("2.25.1 scanner permits MIT Admin permission integrations and rejects restricted backend imports", t => {
   const folder = tmpDir(t)
   write(folder, "src/hooks/use-resource-permissions.tsx", 'export { usePermissions } from "../providers/permissions-provider"\n')
   assert.deepEqual(scanTree(folder, { srcRoot: path.join(folder, "src") }), [])

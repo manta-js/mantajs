@@ -114,5 +114,5 @@ test("Pinned native Search persists BUILDING before the first graph seed read", 
   const source = readFileSync(path.join(path.dirname(require.resolve("@medusajs/search")), "utils/seeding.js"), "utf8");
   const building = source.indexOf("data: { status: index_1.SearchIndexState.BUILDING }");
   const graphRead = source.indexOf("await streamSeed(context", building);
-  assert.ok(building >= 0 && graphRead > building, "Review the Search 2.23.1 lifecycle compatibility contract before changing this ordering");
+  assert.ok(building >= 0 && graphRead > building, "Review the Search 2.25.1 lifecycle compatibility contract before changing this ordering");
 });

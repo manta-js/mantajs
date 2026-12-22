@@ -21,7 +21,7 @@ export async function seedDemoPricesRuntime(container: MedusaContainer, companie
       .map((variant) => variant?.id).filter((id): id is string => typeof id === "string"))
     // Resolve the native links used by validateVariantPriceLinksStep. The public
     // pricing module accepts price_set_id and explicitly declares type=override;
-    // the 2.23.1 workflow input declaration omits type.
+    // the 2.25.1 workflow input declaration omits type.
     const links = await container.resolve(ContainerRegistrationKeys.REMOTE_QUERY)({
       entryPoint: "product_variant_price_set", fields: ["variant_id", "price_set_id"],
       variables: { variant_id: variantIds },

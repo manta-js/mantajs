@@ -21,11 +21,11 @@ for (const provider of ["medusa", "framework"] as const) {
       const providerRoot = path.join(fixture, "store", provider, "node_modules/@medusajs", provider)
       const bundlerRoot = path.join(fixture, "store/bundler/node_modules/@medusajs/admin-bundler")
       const vendorRoot = path.join(fixture, "store/vendor/node_modules/@medusajs/dashboard")
-      write(providerRoot, "package.json", JSON.stringify({ name: `@medusajs/${provider}`, version: "2.23.1", main: "index.js" }))
+      write(providerRoot, "package.json", JSON.stringify({ name: `@medusajs/${provider}`, version: "2.25.1", main: "index.js" }))
       write(providerRoot, "index.js", "module.exports = {}\n")
-      write(bundlerRoot, "package.json", JSON.stringify({ name: "@medusajs/admin-bundler", version: "2.23.1", main: "index.js" }))
+      write(bundlerRoot, "package.json", JSON.stringify({ name: "@medusajs/admin-bundler", version: "2.25.1", main: "index.js" }))
       write(bundlerRoot, "index.js", "module.exports = {}\n")
-      write(vendorRoot, "package.json", JSON.stringify({ name: "@medusajs/dashboard", version: "2.23.1", exports: { "./css": "./dist/app.css" } }))
+      write(vendorRoot, "package.json", JSON.stringify({ name: "@medusajs/dashboard", version: "2.25.1", exports: { "./css": "./dist/app.css" } }))
       const consumerCss = write(vendorRoot, "dist/app.css", `.consumer-${provider}-style-witness { display: grid }\n`)
       const link = (target: string, destination: string) => { fs.mkdirSync(path.dirname(destination), { recursive: true }); fs.symlinkSync(target, destination, "dir") }
       link(providerRoot, path.join(app, "node_modules/@medusajs", provider))
@@ -102,7 +102,7 @@ for (const mode of ["dist", "source"] as const) {
     write(root, path.relative(root, selectedCss), ".manta-dashboard-style-witness { display: grid; color: rgb(17, 29, 41) }\n")
     write(root, "index.html", '<!doctype html><script type="module" src="./entry.js"></script>')
     write(root, "entry.js", 'import "./index.css"; document.body.className = "manta-dashboard-style-witness";')
-    // Medusa2.23.1 writeCSSFile resolves the native asset before Vite sees it;
+    // Medusa2.25.1 writeCSSFile resolves the native asset before Vite sees it;
     // the symbolic @medusajs/dashboard/css alias alone cannot select this import.
     const generatedImport = path.relative(root, nativeCss).split(path.sep).join("/")
     write(root, "index.css", `@import ${JSON.stringify(generatedImport)};\n`)

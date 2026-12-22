@@ -209,3 +209,7 @@ on each of the four Node, starter and mode combinations. Run
 `CLI_VERSION=1.1.0-beta.5 node scripts/qa-cli-consumer.mjs --matrix` to
 inspect the jobs without accessing npm. Earlier releases keep the four
 Core checks. A successful dependency audit does not replace these fresh installs.
+
+## Medusa baseline
+
+Run `node release/check-medusa.mjs` before starting work on the suite. This checks npm's stable Medusa release, the dashboard and draft sources, manifests, and all eight generated dependency graphs. When upgrading, run with `--before-locks` during the library build. Regenerate the locks and run the complete check before qualification. The publication workflow repeats the live check before preparation and publication.

@@ -4,7 +4,7 @@ import { query } from "./context";
 import { orderPromotionHook } from "@mantajs/core/lib/commercial-hooks";
 
 /** Refresh shipping adjustments after confirmed calculated-shipping repricing.
- * The native draft workflow already stages shipping adjustments in Medusa2.23.1;
+ * The native draft workflow already stages shipping adjustments in Medusa2.25.1;
  * this final pass must use the same authoritative audience and extension context,
  * rather than replacing those adjustments with a context-free calculation. */
 export async function refreshShippingPromotions(

@@ -1,4 +1,4 @@
-// Generated from the MIT Medusa 2.23.1 Dashboard table status cell. Copyright (c) Medusa.
+// Generated from the MIT Medusa 2.25.1 Dashboard table status cell. Copyright (c) Medusa.
 import { clx } from "@medusajs/ui"
 import type { PropsWithChildren } from "react"
 

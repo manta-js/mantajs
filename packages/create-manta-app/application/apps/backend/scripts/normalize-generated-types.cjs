@@ -1,4 +1,4 @@
-// Medusa 2.23.1 emits three known query settings properties twice.
+// Medusa 2.25.1 emits three known query settings properties twice.
 // Normalize only their exact identical adjacent pairs; other declarations stay intact.
 const fs = require("node:fs")
 const path = require("node:path")
@@ -16,12 +16,12 @@ while (true) {
   if (parent === directory) throw new Error("Medusa manifest not found")
   directory = parent
 }
-if (version !== "2.23.1") throw new Error("Review generated-type compatibility for Medusa " + version)
+if (version !== "2.25.1") throw new Error("Review generated-type compatibility for Medusa " + version)
 const nativeTypes = path.resolve(__dirname, "../vendor/medusa-cloud-types")
 const provenance = JSON.parse(fs.readFileSync(path.join(nativeTypes, "PROVENANCE.json"), "utf8"))
 const cloudRoot = path.dirname(require.resolve("@medusajs/cloud/package.json"))
 const cloudPackage = JSON.parse(fs.readFileSync(path.join(cloudRoot, "package.json"), "utf8"))
-if (cloudPackage.version !== "2.23.1" || provenance.version !== "2.23.1") throw new Error("Review native Cloud declaration version")
+if (cloudPackage.version !== "2.25.1" || provenance.version !== "2.25.1") throw new Error("Review native Cloud declaration version")
 const fingerprint = value => crypto.createHash("sha256").update(value).digest("hex")
 for (const item of provenance.runtime) {
   if (fingerprint(fs.readFileSync(path.join(cloudRoot, item.installed))) !== item.installed_sha256) throw new Error("Native Cloud runtime differs from typed source: " + item.installed)

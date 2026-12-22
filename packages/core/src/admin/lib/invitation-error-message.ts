@@ -1,8 +1,7 @@
 import { coreLabel } from "../i18n/core-labels";
 import { INVITATION_ISSUANCE_PAUSED_MESSAGE, PENDING_INVITATION_CONFLICT_CODE, PENDING_INVITATION_CONFLICT_MESSAGE } from "../../lib/invitation-error-contract";
 
-/** Prefer the stable HTTP code. SDK 2.23.1 exposes only message/status, so retain
- * the exact domain-message fallback; never classify a generic HTTP 409. */
+/** Prefer the SDK conflict code. Legacy clients may pass just the exact message. */
 export const invitationErrorMessage = (error: unknown): string => {
   const detail = error && typeof error === "object" ? error as { code?: unknown; message?: unknown } : undefined;
   const message = typeof error === "string" ? error : typeof detail?.message === "string" ? detail.message : String(error);

@@ -6,6 +6,7 @@
 
 - **Sales Proposal** lets buyers request a quote or ask for help with a cart. Your team can also send a proposal from a draft. Buyers can request changes, compare versions and check out at the agreed price.
 - **Sales** brings drafts and carts together. Install `@mantajs/sales-proposals` to add Proposals, Quote requests and Assistance. For a new store, use `npx create-manta-app@1.1.0-beta.5 --composition sales-proposals`.
+- **Medusa 2.25.1** and **Medusa UI 4.3.8** are required for this release. Update the backend and admin together before running migrations.
 - **35 languages and regional variants** are available in the admin profile.
 - **Breaking Store API change.** Keep `GET /store/b2b/me/companies` for memberships. On company-scoped routes, remove `/companies/{company_id}` from the path and send `X-Manta-Company-Id` instead. Scope caches by customer and company.
 
@@ -13,6 +14,7 @@
 
 - **Sales Proposal** permet aux acheteurs de demander un devis ou de l’aide depuis leur panier. Votre équipe peut aussi envoyer une proposition depuis un brouillon. L’acheteur peut demander des changements, comparer les versions et commander au prix convenu.
 - **Ventes** regroupe les brouillons et les paniers. Installez `@mantajs/sales-proposals` pour ajouter Propositions, Demandes de devis et Assistance. Pour une nouvelle boutique, utilisez `npx create-manta-app@1.1.0-beta.5 --composition sales-proposals`.
+- **Medusa 2.25.1** et **Medusa UI 4.3.8** sont requis. Mettez à jour le backend et l’administration ensemble avant les migrations.
 - **35 langues et variantes régionales** sont disponibles dans le profil administrateur.
 - **Changement incompatible de l’API Store.** Conservez `GET /store/b2b/me/companies` pour lister les entreprises du client. Sur les routes propres à une entreprise, retirez `/companies/{company_id}` du chemin et envoyez son identifiant dans `X-Manta-Company-Id`. Séparez les caches par client et par entreprise.
 

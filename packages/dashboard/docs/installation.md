@@ -4,7 +4,7 @@
 
 Dashboard is optional. Core already provides its Company pages in the native Medusa Admin. Add Dashboard to organise navigation for B2B or mixed B2B/B2C commerce.
 
-The prerequisite is a functioning, supported **Medusa 2.23.1 application**. If needed, create one with [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app). Keep its existing configuration. Install and register Core separately for Company pages and APIs, then run its normal migrations. Dashboard has no backend plugin registration or database migration of its own.
+The prerequisite is a functioning, supported **Medusa 2.25.1 application**. If needed, create one with [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app). Keep its existing configuration. Install and register Core separately for Company pages and APIs, then run its normal migrations. Dashboard has no backend plugin registration or database migration of its own.
 
 ## Install and configure
 
@@ -40,7 +40,7 @@ Sign in with a merchant User. With Core installed, open **Companies**, create a 
 
 - Keep `admin.storefrontUrl` for customer payment links and verify the destination storefront route exists.
 - Read [the walkthrough](dashboard-guide.md) for extensions, source ejection and the optional configuration CLI. The helper above is sufficient for installation.
-- Read [compatibility](compatibility.md) for detailed dependency versions, the official Medusa 2.23.1 source provenance and license scope. Native feature and permission gates remain effective.
+- Read [compatibility](compatibility.md) for detailed dependency versions, the official Medusa 2.25.1 source provenance and license scope. Native feature and permission gates remain effective.
 - Read [operations](operations.md) before upgrading or removing an installation, especially if you maintain an ejected copy.
 
 This version changes Dashboard runtime as well as documentation: permitted B2B/B2C navigation, grouping of Core-owned Company settings, and Company/Company-group offer targeting. Qualify the exact rebuilt Admin assets with the matching Core and consumer dependency graph; historical runtime receipts do not qualify these changes.

@@ -1,6 +1,6 @@
 # Dashboard 1.1.0-beta.2
 
-The Manta beta includes Dashboard and Core for Medusa 2.23.1. Merchants review company applications, manage buyer access and find company orders. The active commerce mode determines whether the personal shopping space is also available. Registered routes and native permissions determine which pages are visible.
+The Manta beta includes Dashboard and Core for Medusa 2.25.1. Merchants review company applications, manage buyer access and find company orders. The active commerce mode determines whether the personal shopping space is also available. Registered routes and native permissions determine which pages are visible.
 
 Use a fresh application and a dedicated database. Navigation does not grant API permission. This distribution excludes negotiation, approval limits and deferred payment providers.
 

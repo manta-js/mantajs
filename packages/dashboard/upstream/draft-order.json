@@ -1,14 +1,14 @@
 {
   "upstream": {
     "name": "@medusajs/draft-order",
-    "version": "2.23.1",
+    "version": "2.25.1",
     "license": "MIT",
     "entry": ".medusa/server/src/admin/index.mjs",
-    "sha256": "433e03f88a5c1dade45d904f5317e073e8c2498bf8f8f5042d843964853e2001"
+    "sha256": "fd15c384e87c6e568e43c668048ec74670af40d10ee935e3f2fe9515267fadd9"
   },
   "output": {
     "path": "src/extensions/draft-order/admin.mjs",
-    "sha256": "7a1d5a66a23d753cbb021043052e9185f261ebf8472c834b4b83eb478d1c8d5a"
+    "sha256": "b6d77418fb8b111e53187fff380dc243c811a3071066bfcd91ea227024e16b85"
   },
   "tool": "scripts/adapt-draft-order.mjs",
   "rules": {

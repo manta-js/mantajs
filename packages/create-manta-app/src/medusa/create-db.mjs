@@ -1,4 +1,4 @@
-// Fork of Medusa create-medusa-app v2.23.1 src/utils/create-db.ts,
+// Fork of Medusa create-medusa-app v2.25.1 src/utils/create-db.ts,
 // postgres-client.ts and format-connection-string.ts (MIT, Copyright Medusa).
 // Changes: direct pg client, injectable prompts/client, bounded connections,
 // explicit errors, no raw credential output, close every client on failure.

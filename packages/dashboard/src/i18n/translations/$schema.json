@@ -311,6 +311,9 @@
         "header": {
           "type": "string"
         },
+        "expand": {
+          "type": "string"
+        },
         "numberOfKeys_zero": {
           "type": "string"
         },
@@ -360,10 +363,7 @@
           "additionalProperties": false
         }
       },
-      "required": [
-        "header",
-        "drawer"
-      ],
+      "required": ["header", "expand", "drawer"],
       "additionalProperties": false
     },
     "metadata": {
@@ -1137,6 +1137,9 @@
               ],
               "additionalProperties": false
             },
+            "toggleSidebar": {
+              "type": "string"
+            },
             "common": {
               "type": "object",
               "properties": {
@@ -1192,6 +1195,7 @@
           },
           "required": [
             "accessibility",
+            "toggleSidebar",
             "common",
             "main",
             "settings"
@@ -4017,11 +4021,12 @@
           "properties": {
             "exclusiveOption": {
               "type": "string"
+            },
+            "globalOption": {
+              "type": "string"
             }
           },
-          "required": [
-            "exclusiveOption"
-          ],
+          "required": ["exclusiveOption", "globalOption"],
           "additionalProperties": false
         },
         "edit": {
@@ -5440,6 +5445,9 @@
             "taxTotal": {
               "type": "string"
             },
+            "originalTotal": {
+              "type": "string"
+            },
             "totalAfterDiscount": {
               "type": "string"
             }
@@ -5458,6 +5466,7 @@
             "shippingSubtotal",
             "discountSubtotal",
             "taxTotal",
+            "originalTotal",
             "totalAfterDiscount"
           ],
           "additionalProperties": false
@@ -10218,6 +10227,19 @@
               ],
               "additionalProperties": false
             },
+            "line_item_min_quantity": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "description"],
+              "additionalProperties": false
+            },
             "type": {
               "type": "object",
               "properties": {
@@ -10461,6 +10483,7 @@
             "status",
             "method",
             "max_quantity",
+            "line_item_min_quantity",
             "type",
             "allocation",
             "target_selection_strategy",
@@ -15549,6 +15572,9 @@
         "providerLabel": {
           "type": "string"
         },
+        "lastSyncedAtLabel": {
+          "type": "string"
+        },
         "reindex": {
           "type": "string"
         },
@@ -15627,6 +15653,7 @@
         "subtitle",
         "fieldsLabel",
         "providerLabel",
+        "lastSyncedAtLabel",
         "reindex",
         "reindexConfirmationTitle",
         "reindexConfirmation",
@@ -16013,12 +16040,20 @@
         "serverError": {
           "type": "string"
         },
+        "passwordLoginBlocked": {
+          "type": "string"
+        },
+        "passwordChangeBlocked": {
+          "type": "string"
+        },
         "invalidCredentials": {
           "type": "string"
         }
       },
       "required": [
         "serverError",
+        "passwordLoginBlocked",
+        "passwordChangeBlocked",
         "invalidCredentials"
       ],
       "additionalProperties": false
@@ -17095,12 +17130,12 @@
             },
             "description": {
               "type": "string"
+            },
+            "noRoleDescription": {
+              "type": "string"
             }
           },
-          "required": [
-            "title",
-            "description"
-          ],
+          "required": ["title", "description", "noRoleDescription"],
           "additionalProperties": false
         },
         "requiredPermissions": {

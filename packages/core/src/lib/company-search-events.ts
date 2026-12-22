@@ -70,7 +70,7 @@ export async function companyEventIds(
   return [...owners];
 }
 
-// Public entity events are guarded before native ingestion. Search 2.23.1 starts
+// Public entity events are guarded before native ingestion. Search 2.25.1 starts
 // its initial seed in the background, so "pending" alone cannot justify an ack.
 export const companySearchRefreshEvent = "b2b_core.company-search.refresh";
 export async function ingestCompanySearchEvent(
@@ -83,7 +83,7 @@ export async function ingestCompanySearchEvent(
   if (!index) return;
   if (index.status === "pending") {
     // Native listIndexes collapses an unstarted version and a running first seed
-    // to pending. Read-only coupling to Search 2.23.1 bookkeeping distinguishes
+    // to pending. Read-only coupling to Search 2.25.1 bookkeeping distinguishes
     // them; all actual indexing stays through public Search.ingest.
     const database = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION);
     const state = async () => {

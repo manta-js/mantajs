@@ -55,7 +55,7 @@ export interface DraftOrderPlugin {
 const PACKAGE_ROOT = path.resolve(configDirectory, "..")
 const PLUGIN_NAME = "b2b-dashboard:selection"
 
-// Public entries of @medusajs/dashboard 2.23.1 and their files in this package.
+// Public entries of @medusajs/dashboard 2.25.1 and their files in this package.
 const ENTRIES: Record<string, { dist: string; source: string }> = {
   "": { dist: "dist/app.mjs", source: "src/app.tsx" },
   "/components": { dist: "dist/components.mjs", source: "src/exports/components.tsx" },
@@ -149,7 +149,7 @@ function consumerAdminBundlerRequire(): ReturnType<typeof createRequire> {
   return createRequire(require.resolve("@medusajs/admin-bundler"))
 }
 
-/** Medusa2.23.1 resolves the upstream CSS in Node before Vite sees the import.
+/** Medusa2.25.1 resolves the upstream CSS in Node before Vite sees the import.
  * Select both the resolved file and the exact relative specifier written into
  * the consumer's generated index.css; a package-name alias alone misses them. */
 function nativeStylesheetSelection(target: DashboardTarget, root: string | undefined): { aliases: Alias[]; imports: string[] } {
@@ -220,7 +220,7 @@ function b2bDashboardVitePlugin(target: DashboardTarget, aliases: Alias[], style
     async transform(code, id) {
       if (!sourceCss || id.split("?")[0] !== sourceCss) return null
       const req = consumerAdminBundlerRequire()
-      // Medusa 2.23.1 already installs its native Tailwind 4 Vite plugin.
+      // Medusa 2.25.1 already installs its native Tailwind 4 Vite plugin.
       // Resolve the package sources here and let that plugin compile them once.
       const uiRoot = path.resolve(path.dirname(require.resolve("@medusajs/ui")), "../..")
       const input = code

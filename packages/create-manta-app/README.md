@@ -2,7 +2,7 @@
 
 Create a Manta B2B commerce application with Core, the merchant Dashboard and an optional Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**.
 
-The [CLI](https://www.npmjs.com/package/create-manta-app) builds on Medusa’s `create-medusa-app` 2.23.1. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
+The [CLI](https://www.npmjs.com/package/create-manta-app) builds on Medusa’s `create-medusa-app` 2.25.1. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
 
 ## Start a project with beta 5
 
@@ -158,4 +158,4 @@ Native Codex parsing/editing uses temporary directories with permissions0700 and
 
 Check the exact Core and Dashboard archives, migrations, test payment and both storefronts before promotion. Invitation acceptance requires a configured storefront URL. Configure an email provider separately.
 
-Generated roots include npm 11.21.3's native `allowScripts` policy for the reviewed backend install hooks: `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6`, and `@medusajs/telemetry@2.23.1`. New dependencies or versions require manual review; storefront hooks otherwise retain npm's native default policy. See the generated README for installation guidance.
+Generated roots include npm 11.21.3's native `allowScripts` policy for the reviewed backend install hooks: `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6`, and `@medusajs/telemetry@2.25.1`. New dependencies or versions require manual review; storefront hooks otherwise retain npm's native default policy. See the generated README for installation guidance.

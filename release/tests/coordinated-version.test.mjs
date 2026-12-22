@@ -10,9 +10,9 @@ test('coordinated preparation accepts canonical stable/prerelease versions and r
 });
 
 test('all internal dependency kinds align while Medusa and private application version remain unchanged',()=>{
- const input={version:'0.1.0',dependencies:{'@mantajs/core':'^1.2.0','@medusajs/framework':'2.23.1'},peerDependencies:{'@mantajs/core':'^1.2.0'},devDependencies:{'@mantajs/dashboard':'1.0.6'},optionalDependencies:{'@mantajs/bank-transfer':'1.0.2','@mantajs/documents':'0.6.2'}};
+ const input={version:'0.1.0',dependencies:{'@mantajs/core':'^1.2.0','@medusajs/framework':'2.25.1'},peerDependencies:{'@mantajs/core':'^1.2.0'},devDependencies:{'@mantajs/dashboard':'1.0.6'},optionalDependencies:{'@mantajs/bank-transfer':'1.0.2','@mantajs/documents':'0.6.2'}};
  const output=versionReferences(input,'2.0.0');
- assert.equal(output.version,'0.1.0');assert.equal(output.dependencies['@medusajs/framework'],'2.23.1');
+ assert.equal(output.version,'0.1.0');assert.equal(output.dependencies['@medusajs/framework'],'2.25.1');
  for(const kind of ['dependencies','peerDependencies','devDependencies','optionalDependencies'])for(const [name,value]of Object.entries(output[kind]))if(name.startsWith('@mantajs/'))assert.equal(value,'2.0.0');
  assert.equal(input.dependencies['@mantajs/core'],'^1.2.0');
 });
@@ -45,17 +45,17 @@ test('version setter stages CLI Beta default tag consistently without moving any
   const put=async(file,value)=>{await mkdir(dirname(join(root,file)),{recursive:true});await writeFile(join(root,file),typeof value==='string'?value:JSON.stringify(value)+'\n');};
   try{
    await put('package.json',{name:'owned-fixture',private:true,version:'1.1.0-alpha.1',workspaces:Object.values(WORKSPACES)});
-   for(const [name,path]of Object.entries(WORKSPACES))await put(path+'/package.json',{name,version:'1.1.0-alpha.1',publishConfig:{access:'public',tag:'alpha'},peerDependencies:{'@medusajs/framework':'2.23.1'}});
+   for(const [name,path]of Object.entries(WORKSPACES))await put(path+'/package.json',{name,version:'1.1.0-alpha.1',publishConfig:{access:'public',tag:'alpha'},peerDependencies:{'@medusajs/framework':'2.25.1'}});
    for(const file of ['package-lock.json','packages/create-manta-app/package-lock.json'])await put(file,{lockfileVersion:3,packages:{}});
    const cli='packages/create-manta-app/';
    await put(cli+'src/project.mjs',"export const versions = {};\nexport const options={release:'1.1.0-alpha.1'};\n");
    await put(cli+'src/cli.mjs',"const version='1.1.0-alpha.1';\nconsole.log('Manta Core 1.1.0-alpha.1 / Dashboard 1.1.0-alpha.1');\n");
-   for(const file of ['application/package.json','application/apps/backend/package.json'])await put(cli+file,{name:'owned-private-app',private:true,version:'0.1.0',dependencies:{'@mantajs/core':'1.1.0-alpha.1','@medusajs/framework':'2.23.1'}});
+   for(const file of ['application/package.json','application/apps/backend/package.json'])await put(cli+file,{name:'owned-private-app',private:true,version:'0.1.0',dependencies:{'@mantajs/core':'1.1.0-alpha.1','@medusajs/framework':'2.25.1'}});
    for(const starter of ['manta','forge'])for(const suffix of ['','-backend','-all','-all-backend'])await put(cli+`application/locks/${starter}${suffix}.json`,{lockfileVersion:3,packages:{'node_modules/pg':{version:'8.16.3',integrity:'unchanged-native'}}});
    const prepared=prepareVersion(root,version,{apply:true});assert.equal(prepared.applied,true);assert.equal(prepared.nativeCompositionQualificationRequired,true);
    for(const [name,path]of Object.entries(WORKSPACES)){
     const manifest=JSON.parse(await readFile(join(root,path,'package.json')));
-    assert.equal(manifest.version,version);assert.equal(manifest.peerDependencies['@medusajs/framework'],'2.23.1');
+    assert.equal(manifest.version,version);assert.equal(manifest.peerDependencies['@medusajs/framework'],'2.25.1');
     const expected=name==='create-manta-app'&&['1.1.0-beta.1','1.1.0-beta.2'].includes(version)?'latest':releaseTag(version);assert.equal(manifest.publishConfig.tag,expected);
    }
    assert.equal(JSON.parse(await readFile(join(root,'package.json'))).private,true);

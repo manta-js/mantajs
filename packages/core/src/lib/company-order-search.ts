@@ -5,12 +5,12 @@ import { raw } from "@medusajs/framework/mikro-orm/core";
 const nativeOrderSearch = DALUtils.mikroOrmFreeTextSearchFilterOptionsFactory("Order");
 type NativeSearchManager = Parameters<typeof nativeOrderSearch.cond>[2];
 
-/** Pinned Medusa 2.23.1 adapter: read the Order module's discovered metadata,
+/** Pinned Medusa 2.25.1 adapter: read the Order module's discovered metadata,
  * without changing its manager, filters or B2C service. There is no global
  * HTTP-container manager with the Order module's model metadata. */
 function orderSearchManager(scope: MedusaContainer): NativeSearchManager {
-  if (require("@medusajs/medusa/package.json").version !== "2.23.1")
-    throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Company Order search adapter requires Medusa 2.23.1");
+  if (require("@medusajs/medusa/package.json").version !== "2.25.1")
+    throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Company Order search adapter requires Medusa 2.25.1");
   const service = scope.resolve<any>(Modules.ORDER);
   const manager = service?.baseRepository_?.getActiveManager?.();
   if (!manager?.getDriver)

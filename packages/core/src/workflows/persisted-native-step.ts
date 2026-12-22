@@ -1,3 +1,4 @@
+import { MedusaError } from "@medusajs/framework/utils";
 import {
   createStep,
   StepResponse,
@@ -112,7 +113,7 @@ function restore(
   );
 }
 
-/** Native orchestration with a serializable compensation snapshot for 2.22.5.
+/** Native orchestration with a serializable compensation snapshot for native Medusa transactions.
  * Parent step checkpoints own this state; no native registry or retention is changed.
  */
 export function persistedNativeStep<
@@ -151,10 +152,16 @@ export function persistedNativeStep<
       const { result, transaction } = adapter
         ? await adapter.invoke(input, stepContext.container, run)
         : await run();
+      // The public SDK also describes remote engines. Only a native transaction
+      // carries the full step definition needed to restore compensation.
+      if (!(transaction instanceof DistributedTransaction)) {
+        throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Native compensation requires a local Medusa transaction");
+      }
+      const native: DistributedTransactionType = transaction;
       const snapshot: NativeSnapshot = {
-        flow: transaction.getFlow(),
-        context: transaction.getContext(),
-        errors: transaction.getErrors(),
+        flow: native.getFlow(),
+        context: native.getContext(),
+        errors: native.getErrors(),
       };
       // JSON text preserves insertion order needed by native Link.dismiss;
       // PostgreSQL jsonb would otherwise reorder object keys in compensation data.
@@ -168,8 +175,12 @@ export function persistedNativeStep<
         stepContext.container,
         stepContext.context,
       );
-      await workflow(stepContext.container).cancel({
-        transaction,
+      const runner = workflow(stepContext.container);
+      // The SDK narrows invoke values to step envelopes. Keep the actual native
+      // instance, including its prototype and nested compensations, for cancel.
+      type CancelInput = NonNullable<Parameters<typeof runner.cancel>[0]>;
+      await runner.cancel({
+        transaction: transaction as DistributedTransactionType & CancelInput["transaction"],
         context: {
           ...stepContext.context,
           transactionId: transaction.transactionId,

@@ -1,6 +1,6 @@
 # Upstream sources and licenses
 
-Manta Dashboard derives its Admin source tree from the MIT-licensed Medusa Dashboard 2.23.1. See [NOTICE](../NOTICE.md) for the scope of the adaptations and the boundary with proprietary backend modules.
+Manta Dashboard derives its Admin source tree from the MIT-licensed Medusa Dashboard 2.25.1. See [NOTICE](../NOTICE.md) for the scope of the adaptations and the boundary with proprietary backend modules.
 
 - [Medusa MIT license](LICENSE).
 - [Medusa Enterprise license notice](ENTERPRISE-LICENSE.md), retained to document the excluded proprietary backend modules.

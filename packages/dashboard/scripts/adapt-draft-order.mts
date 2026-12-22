@@ -1,4 +1,4 @@
-// Adapts the MIT admin bundle of @medusajs/draft-order 2.23.1 to the community
+// Adapts the MIT admin bundle of @medusajs/draft-order 2.25.1 to the community
 // fork of the dashboard. The pages stay the upstream pages; only the points
 // where the bundle meets the dashboard change:
 //   - native permission hooks, guards and route metadata remain unchanged;
@@ -28,10 +28,10 @@ import path from "node:path"
 
 const UPSTREAM = {
   name: "@medusajs/draft-order",
-  version: "2.23.1",
+  version: "2.25.1",
   license: "MIT",
   entry: ".medusa/server/src/admin/index.mjs",
-  sha256: "433e03f88a5c1dade45d904f5317e073e8c2498bf8f8f5042d843964853e2001",
+  sha256: "fd15c384e87c6e568e43c668048ec74670af40d10ee935e3f2fe9515267fadd9",
 }
 const OUTPUT = "src/extensions/draft-order/admin.mjs"
 const SOURCE_MANIFEST = "upstream/draft-order.json"

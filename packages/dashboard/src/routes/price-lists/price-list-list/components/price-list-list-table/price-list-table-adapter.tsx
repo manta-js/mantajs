@@ -8,6 +8,7 @@ import {
   TableAdapter,
 } from "../../../../../lib/table/table-adapters"
 import { PriceListListTableActions } from "./price-list-list-table-actions"
+import { keepPreviousDataForFields } from "../../../../../lib/keep-previous-data-for-fields"
 import "./price-list-table-renderers"
 import { useSpacePath } from "../../../../../providers/commerce-space-provider"
 
@@ -39,14 +40,7 @@ export function createPriceListTableAdapter({
           ...params,
         },
         {
-          placeholderData: (previousData, previousQuery: any) => {
-            const prevFields =
-              previousQuery?.[previousQuery?.length - 1]?.query?.fields
-            if (prevFields && prevFields !== fields) {
-              return undefined
-            }
-            return previousData
-          },
+          placeholderData: keepPreviousDataForFields(fields),
         }
       )
       return { data: price_lists, count, isLoading, isError, error }

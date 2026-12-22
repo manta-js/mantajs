@@ -102,7 +102,7 @@ export declare const PACKAGE_ROOT: string
 export declare const PLUGIN_NAME: string
 ```
 
-`withB2BDashboard(admin?,{ejected?,cwd?})` preserves host Admin options, composes user Vite first, aliases app/components/hooks/lib/css and adds dedupe. `ejected` has no default selected tree, `cwd` defaults `process.cwd()`. `admin.disable:true` passes through. The helper rejects competing aliases. Low-level alias/Vite functions above are exported for composition; prefer the helper. No backend module/workflow/provider is exported. The complete fork source baseline is the official 2.23.1 release.
+`withB2BDashboard(admin?,{ejected?,cwd?})` preserves host Admin options, composes user Vite first, aliases app/components/hooks/lib/css and adds dedupe. `ejected` has no default selected tree, `cwd` defaults `process.cwd()`. `admin.disable:true` passes through. The helper rejects competing aliases. Low-level alias/Vite functions above are exported for composition; prefer the helper. No backend module/workflow/provider is exported. The complete fork source baseline is the official 2.25.1 release.
 
 ## components barrel
 
@@ -341,7 +341,7 @@ export {
 export { NoPermissions } from "../routes/no-permissions/no-permissions"
 ```
 
-`usePermissions()` is the native Medusa 2.23.1 hook from the shared `PermissionsProvider`. It evaluates the authenticated actor's native policy and preserves native behavior when the RBAC module is absent. Permission guards, role guards and route-loader metadata remain in the fork and in the Draft adapter. Server authorization remains mandatory. The proprietary backend modules require their own commercial license and are not qualified by this Dashboard release.
+`usePermissions()` is the native Medusa 2.25.1 hook from the shared `PermissionsProvider`. It evaluates the authenticated actor's native policy and preserves native behavior when the RBAC module is absent. Permission guards, role guards and route-loader metadata remain in the fork and in the Draft adapter. Server authorization remains mandatory. The proprietary backend modules require their own commercial license and are not qualified by this Dashboard release.
 
 ## lib barrel
 

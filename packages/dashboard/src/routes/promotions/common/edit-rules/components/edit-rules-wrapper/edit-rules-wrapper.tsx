@@ -4,6 +4,7 @@ import {
   CreatePromotionRuleDTO,
   PromotionRuleOperatorValues,
 } from "@medusajs/types"
+import { toast } from "@medusajs/ui"
 import { useRouteModal } from "../../../../../../components/modals"
 import {
   usePromotionAddRules,
@@ -92,43 +93,48 @@ export const EditRulesWrapper = ({
         (rule: { id: string; attribute?: string }) => typeof rule.id === "string" && !(space === "b2b" && rule.attribute === "customer.groups.id")
       )
 
-      if (Object.keys(applicationMethodData).length) {
-        await updatePromotion({
-          application_method: applicationMethodData,
-        } as any)
-      }
+      try {
+        if (Object.keys(applicationMethodData).length) {
+          await updatePromotion({
+            application_method: applicationMethodData,
+          } as any)
+        }
 
-      if (rulesToCreate.length) {
-        const result = await addPromotionRules({
-          rules: rulesToCreate.map((rule) => {
-            return {
-              attribute: rule.attribute,
-              operator: rule.operator,
-              values: rule.values,
-            } as any
-          }),
-        })
-        if (trackCommit) commit({ created: result.created })
-      }
+        if (rulesToCreate.length) {
+          const result = await addPromotionRules({
+            rules: rulesToCreate.map((rule) => {
+              return {
+                attribute: rule.attribute,
+                operator: rule.operator,
+                values: rule.values,
+              } as any
+            }),
+          })
+          if (trackCommit) commit({ created: result.created })
+        }
 
-      if (rulesToRemove?.length) {
-        await removePromotionRules({
-          rule_ids: rulesToRemove.map((r) => r.id).filter(Boolean),
-        })
-        commit({ removed: rulesToRemove.map(rule => rule.id).filter(Boolean) })
-      }
+        if (rulesToRemove?.length) {
+          await removePromotionRules({
+            rule_ids: rulesToRemove.map((r) => r.id).filter(Boolean),
+          })
+          commit({ removed: rulesToRemove.map(rule => rule.id).filter(Boolean) })
+        }
 
-      rulesToUpdate.length &&
-        (await updatePromotionRules({
-          rules: rulesToUpdate.map((rule: RuleWithFormAttributes) => {
-            return {
-              id: rule.id!,
-              attribute: rule.attribute,
-              operator: rule.operator as PromotionRuleOperatorValues,
-              values: rule.values as unknown as string | string[],
-            }
-          }),
-        }))
+        rulesToUpdate.length &&
+          (await updatePromotionRules({
+            rules: rulesToUpdate.map((rule: RuleWithFormAttributes) => {
+              return {
+                id: rule.id!,
+                attribute: rule.attribute,
+                operator: rule.operator as PromotionRuleOperatorValues,
+                values: rule.values as unknown as string | string[],
+              }
+            }),
+          }))
+      } catch (e) {
+        toast.error((e as Error).message)
+        return
+      }
 
       const destination = await targeting.save()
       handleSuccess(destination)

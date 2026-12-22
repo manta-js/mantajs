@@ -23,7 +23,7 @@ test("eject copies the sources, notices, preset and a manifest without tests", (
   assert.ok(!fs.existsSync(path.join(out, "src/lib/thing.test.ts")))
   const manifest = record(json(read(out, "EJECTED.json")))
   assert.equal(record(manifest.from).name, "@mantajs/dashboard")
-  assert.equal(record(manifest.upstream).upstreamVersion, "2.23.1")
+  assert.equal(record(manifest.upstream).upstreamVersion, "2.25.1")
   assert.equal(record(manifest.license_scan).findings, 0)
   assert.ok(array(manifest.files).some((value) => { const f = record(value); return f.path === "src/app.tsx" && /^[0-9a-f]{64}$/.test(string(f.sha256)) }))
   assert.ok(array(manifest.dependencies).some((value) => { const row = record(value); return row.name === "react" && row.status === "ok" }))

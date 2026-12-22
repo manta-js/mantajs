@@ -12,7 +12,7 @@ const nativeProductsRoute = storeProductRoutesMiddlewares.find(route =>
   route.matcher === "/store/products" && [route.method].flat().includes("GET"))
 assert.ok(nativeProductsRoute)
 // This is the actual validateAndTransformQuery(StoreGetProductsParams, ...)
-// exported as part of Medusa 2.23.1's public native product middleware chain.
+// exported as part of Medusa 2.25.1's public native product middleware chain.
 const nativeProductValidation = nativeProductsRoute.middlewares[1]
 assert.equal(typeof nativeProductValidation, "function")
 const pass = (_req, _res, next) => next()

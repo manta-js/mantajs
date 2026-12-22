@@ -51,7 +51,7 @@ The backend declares Core in `apps/backend/medusa-config.ts`. If you change `com
 
 ## Native dependency security policies
 
-Use the declared Node 24.14.1 and npm 11.21.3 toolchain when resolving this graph. The generated application root ships these npm overrides for the Medusa 2.23.1 dependency graph:
+Use the declared Node 24.14.1 and npm 11.21.3 toolchain when resolving this graph. The generated application root ships these npm overrides for the Medusa 2.25.1 dependency graph:
 
 ```json
 {
@@ -65,7 +65,7 @@ Use the declared Node 24.14.1 and npm 11.21.3 toolchain when resolving this grap
 
 Keep the generated package-lock.json in Git and run `npm ci` from the application root. The RushStack override selects [semver 7.8.6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6). Run `npm explain semver@7.8.6` to verify its use by RushStack.
 
-These policies belong to the application that installs Medusa. npm ignores overrides declared by a leaf plugin. For an existing Medusa 2.23.1 host, merge the same policies into its installation-root package.json, regenerate its lock with strict peer checks, and run production/full audits plus application tests. Preserve any other deliberate host policies. Installing a Manta plugin alone does not apply these host corrections.
+These policies belong to the application that installs Medusa. npm ignores overrides declared by a leaf plugin. For an existing Medusa 2.25.1 host, merge the same policies into its installation-root package.json, regenerate its lock with strict peer checks, and run production/full audits plus application tests. Preserve any other deliberate host policies. Installing a Manta plugin alone does not apply these host corrections.
 
 DOMPurify 3.4.17 is pinned by Medusa Cloud; its SAFE_FOR_TEMPLATES bypass requires sanitized output to be reparsed. Glob 14.0.2 is pinned by Medusa CLI/framework/admin-bundler; its advisories concern ignore-pattern expansion and brace-containing root/cwd paths. Rushstack pins AJV ~8.13.0; the AJV advisory requires the $data option. These dependency advisories do not by themselves establish that a specific application route exposes the prerequisite. See [DOMPurify](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j), [Glob](https://github.com/advisories/GHSA-qxr8-q827-836c), and [AJV](https://github.com/advisories/GHSA-2g4f-4pwh-qvx6).
 
@@ -83,7 +83,7 @@ Codex uses its native TOML editor, which can normalize formatting and comments; 
 
 ## Dependency install scripts
 
-The generated root `package.json` declares npm 11.21.3's native `allowScripts` policy for the Core application. It approves only the reviewed backend identities `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6` and `@medusajs/telemetry@2.23.1`. Run `npm ci` from this application root to apply that policy.
+The generated root `package.json` declares npm 11.21.3's native `allowScripts` policy for the Core application. It approves only the reviewed backend identities `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6` and `@medusajs/telemetry@2.25.1`. Run `npm ci` from this application root to apply that policy.
 
 Other versions and newly added dependencies require manual script review before adding an exact identity to `allowScripts`. Storefront dependencies remain subject to npm's native default policy unless explicitly reviewed; these four approvals do not qualify every storefront install hook. Keep this policy with the application and review it when updating its dependency lock.
 

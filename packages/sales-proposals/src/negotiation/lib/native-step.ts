@@ -129,15 +129,19 @@ export async function runNative<TInput, TOutput>(
       runId: stepContext.runId,
     },
   });
+  if (!(transaction instanceof DistributedTransaction)) {
+    throw new Error("Native compensation requires a local Medusa transaction");
+  }
+  const native: DistributedTransactionType = transaction;
   const snapshot: NativeSnapshot = {
-    flow: transaction.getFlow(),
-    context: transaction.getContext(),
-    errors: transaction.getErrors(),
+    flow: native.getFlow(),
+    context: native.getContext(),
+    errors: native.getErrors(),
   };
   return {
     result,
     errors,
-    transaction_state: transaction.getState(),
+    transaction_state: native.getState(),
     transaction_id: transactionId,
     snapshot: JSON.stringify(snapshot),
   };
@@ -155,8 +159,10 @@ export async function cancelNative(
     stepContext.container,
     stepContext.context,
   );
-  await workflow(stepContext.container).cancel({
-    transaction,
+  const runner = workflow(stepContext.container);
+  type CancelInput = NonNullable<Parameters<typeof runner.cancel>[0]>;
+  await runner.cancel({
+    transaction: transaction as DistributedTransactionType & CancelInput["transaction"],
     context: {
       ...stepContext.context,
       transactionId: transaction.transactionId,

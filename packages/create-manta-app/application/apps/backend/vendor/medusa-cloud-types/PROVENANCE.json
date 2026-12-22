@@ -1,6 +1,6 @@
 {
   "native_build_config": {
-    "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/tsconfig.json",
+    "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.25.1/packages/plugins/cloud/tsconfig.json",
     "sha256": "954f14c3e77fc906e0acfc9910b69fa5cfc8de7f9da9262015439ceffdaf8b36",
     "config": {
       "compilerOptions": {
@@ -44,44 +44,44 @@
       ]
     }
   },
-  "version": "2.23.1",
+  "version": "2.25.1",
   "source": {
-    "version": "2.23.1",
-    "retrieved_at": "2026-12-02T15:02:31.678404+00:00",
+    "version": "2.25.1",
+    "retrieved_at": "2026-12-22T02:41:16.694977+00:00",
     "files": [
       {
         "path": "src/modules/cloud/index.ts",
-        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/modules/cloud/index.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.25.1/packages/plugins/cloud/src/modules/cloud/index.ts",
         "sha256": "f50515eb0bf616e41ddd1b373449c97878e86dc38d6287c3944c60f906b42dbb",
         "bytes": 204
       },
       {
         "path": "src/modules/cloud/service.ts",
-        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/modules/cloud/service.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.25.1/packages/plugins/cloud/src/modules/cloud/service.ts",
         "sha256": "883751dd0d9a11e515a5438937109343c7c049aeb304a7314f53c9eee94c6934",
         "bytes": 7086
       },
       {
         "path": "src/modules/cloud/models/cloud-announcement-preference.ts",
-        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/modules/cloud/models/cloud-announcement-preference.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.25.1/packages/plugins/cloud/src/modules/cloud/models/cloud-announcement-preference.ts",
         "sha256": "8750491d54ab12c02a85f548599cfa9e2eb16848ab95663b66f494a6d8e7897d",
         "bytes": 354
       },
       {
         "path": "src/types/index.ts",
-        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/types/index.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.25.1/packages/plugins/cloud/src/types/index.ts",
         "sha256": "45744b38e3f600a52c5f5d1c7a0a13f5b91a80758276eb58ef0a43faf4f96c1f",
         "bytes": 2071
       },
       {
         "path": "LICENSE",
-        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/LICENSE",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.25.1/LICENSE",
         "sha256": "cf67cc556c17e0b00dc0c74a3d71db8dec9aae98af747a2503803a640fba9bb5",
         "bytes": 1402
       },
       {
         "path": "src/types/rbac.ts",
-        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.23.1/packages/plugins/cloud/src/types/rbac.ts",
+        "url": "https://raw.githubusercontent.com/medusajs/medusa/v2.25.1/packages/plugins/cloud/src/types/rbac.ts",
         "sha256": "502ee4dfa245da99dbe77270889c7215c4be5b918d87a05bd55cf7c204b60815",
         "bytes": 182
       }

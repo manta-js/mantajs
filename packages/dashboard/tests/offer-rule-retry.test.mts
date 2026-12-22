@@ -26,9 +26,10 @@ const result = await build({
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   plugins: [{ name: "native-writes", setup(builder) {
     builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?)$/ }, args => ({ path: pathToFileURL(require.resolve(args.path)).href, external: true }))
-    builder.onResolve({ filter: /components\/modals$|hooks\/api\/promotions$|hooks\/use-offer-targeting$|providers\/commerce-space-provider$|^\.\.\/edit-rules-form$/ }, args => ({ path: args.path, namespace: "boundary" }))
+    builder.onResolve({ filter: /^@medusajs\/ui$|components\/modals$|hooks\/api\/promotions$|hooks\/use-offer-targeting$|providers\/commerce-space-provider$|^\.\.\/edit-rules-form$/ }, args => ({ path: args.path, namespace: "boundary" }))
     builder.onLoad({ filter: /.*/, namespace: "boundary" }, args => ({ loader: "js", contents:
-      args.path.endsWith("modals") ? "export const useRouteModal=()=>({handleSuccess(){}});"
+      args.path === "@medusajs/ui" ? "export const toast={error:message=>{throw new Error(message)}};"
+      : args.path.endsWith("modals") ? "export const useRouteModal=()=>({handleSuccess(){}});"
       : args.path.endsWith("use-offer-targeting") ? "export const useOfferTargeting=()=>({preflight:()=>globalThis.__offerRetry.preflight(),save:()=>globalThis.__offerRetry.save()});"
       : args.path.endsWith("commerce-space-provider") ? "export const useCommerceSpace=()=>({space:globalThis.__offerRetry.space||'b2b'});"
       : args.path.endsWith("edit-rules-form") ? "export const EditRulesForm=props=>{globalThis.__offerRetry.props=props;return null;};"

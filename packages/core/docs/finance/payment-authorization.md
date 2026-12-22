@@ -2,7 +2,7 @@
 
 A Company payment session authorizes a placement before the payment provider can create a client secret. The authenticated Customer is the active Buyer performing that action; the Cart creator remains historical provenance.
 
-Native plugin workflow discovery installs a guard on the public Payment module methods used by Medusa 2.23.1 payment workflows and callbacks. Personal carts and payments attached only to an order retain their native path. Company payment creation requires a server-side prepared checkout attempt, the same native collection/provider, the authorized amount/currency, and the verified current Buyer. A database compare-and-set claims the provider call once.
+Native plugin workflow discovery installs a guard on the public Payment module methods used by Medusa 2.25.1 payment workflows and callbacks. Personal carts and payments attached only to an order retain their native path. Company payment creation requires a server-side prepared checkout attempt, the same native collection/provider, the authorized amount/currency, and the verified current Buyer. A database compare-and-set claims the provider call once.
 
 The server-only checkout attempt stores the Company, actual Customer and Buyer, stable placement key, financial candidate digest, native collection/session and the original extension receipts. Client Cart metadata and provider payloads never supply the actor. A webhook restores identity only through the durable attempt and its native session binding, then rechecks membership, candidate and current placement policy. Native provider context contains an opaque attempt reference and server idempotency key, not an actor supplied by a client.
 

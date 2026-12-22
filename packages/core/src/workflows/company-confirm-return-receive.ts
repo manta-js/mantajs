@@ -12,8 +12,6 @@ import {
   confirmReturnReceiveWorkflow,
   previewOrderChangeStep,
   releaseLockStep,
-  updateReturnItemsStep,
-  updateReturnsStep,
 } from "@medusajs/medusa/core-flows";
 import {
   companyReturnLockKey,
@@ -54,9 +52,8 @@ const invalid = (message: string): never => {
   throw new MedusaError(MedusaError.Types.INVALID_DATA, message);
 };
 
-/** Native 2.23.1 confirmation applies the current receipt to Order and stock,
- * but writes its delta into ReturnItem. Keep this decision separate from those
- * native effects: received_quantity includes both restocked and damaged units. */
+/** Validate quantities under the company lock. Medusa 2.25.1 accumulates
+ * received and damaged units and owns both writes and their compensation. */
 export function planCumulativeReturnReceipt(orderReturn: ReceiptReturn, change: ReceiptChange) {
   if (
     orderReturn.canceled_at ||
@@ -151,14 +148,7 @@ export const b2bConfirmReturnReceiveWorkflow = createWorkflow(
     const confirmed = confirmReturnReceiveWorkflow.runAsStep({
       input: transform({ input, snapshot }, ({ input }) => input),
     });
-    const items = updateReturnItemsStep(transform({ snapshot, confirmed }, ({ snapshot }) => snapshot.items))
-      .config({ name: "b2b-cumulative-return-items" });
-    const updated = updateReturnsStep(transform({ snapshot, items }, ({ snapshot }) => [{
-      id: snapshot.return_id,
-      status: snapshot.status,
-      ...(snapshot.status === "received" ? { received_at: new Date() } : {}),
-    }])).config({ name: "b2b-cumulative-return-status" });
-    const preview = previewOrderChangeStep(transform({ snapshot, updated }, ({ snapshot }) => snapshot.order_id))
+    const preview = previewOrderChangeStep(transform({ snapshot, confirmed }, ({ snapshot }) => snapshot.order_id))
       .config({ name: "b2b-cumulative-return-preview" });
     const released = releaseLockStep(transform({ key, preview }, ({ key }) => ({
       key, executeOnSubWorkflow: true,

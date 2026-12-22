@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-// Reviewed against the Core snapshot of @medusajs/draft-order 2.23.1. A bound
+// Reviewed against the Core snapshot of @medusajs/draft-order 2.25.1. A bound
 // negotiation owns its lifetime and sales channel; native deletion/conversion
 // must not bypass the negotiation's confirmation workflow.
 const reviewed = [
@@ -38,7 +38,7 @@ const reviewed = [
   },
 ];
 export function adaptBoundNegotiationDraft(source: string) {
-  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.23.1 (MIT),"))
+  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.1 (MIT),"))
     throw Error(
       "Native negotiation draft version changed; review its scoped adapters",
     );

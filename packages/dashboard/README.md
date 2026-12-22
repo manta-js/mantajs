@@ -1,4 +1,4 @@
-> [@mantajs/dashboard@1.1.0-beta.5](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.5) targets Medusa 2.23.1.
+> [@mantajs/dashboard@1.1.0-beta.5](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.5) targets Medusa 2.25.1.
 
 [Beta scope and migration limits](docs/beta-5.md)
 
@@ -6,8 +6,8 @@
 
 Optional MIT community fork of the Medusa Admin navigation, with shared catalog pages and separate B2C/B2B spaces. **Core owns the company pages, APIs and business rules.** Core also runs in the native Medusa Admin without this Dashboard.
 
-Version **1.1.0-beta.5**, based on the official Medusa **2.23.1** Dashboard sources.
-The prerequisite is a functioning, supported Medusa 2.23.1 application. Follow
+Version **1.1.0-beta.5**, based on the official Medusa **2.25.1** Dashboard sources.
+The prerequisite is a functioning, supported Medusa 2.25.1 application. Follow
 [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app)
 if you need to create one. Detailed native dependency versions and the qualified
 scope belong to the [compatibility reference](docs/compatibility.md).

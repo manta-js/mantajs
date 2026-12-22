@@ -26,13 +26,16 @@
       "ajv": "8.20.0",
       "semver": "7.8.6"
     },
-    "glob@14.0.2": "14.0.6"
+    "glob@14.0.2": "14.0.6",
+    "@mapbox/node-pre-gyp@2.0.3": {
+      "tar": "8.1.12"
+    }
   },
   "packageManager": "npm@11.21.3",
   "allowScripts": {
     "@swc/core@1.16.30": true,
     "msgpackr-extract@3.0.7": true,
     "protobufjs@7.6.6": true,
-    "@medusajs/telemetry@2.23.1": true
+    "@medusajs/telemetry@2.25.1": true
   }
 }

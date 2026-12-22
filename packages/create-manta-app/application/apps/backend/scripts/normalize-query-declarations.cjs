@@ -1,4 +1,4 @@
-// Only the five exact adjacent pairs reproduced in Medusa 2.23.1 output.
+// Only the five exact adjacent pairs reproduced in Medusa 2.25.1 output.
 // Unknown shapes remain for the strict declaration gate to diagnose.
 const knownLines = [
   ["translation_settings", "    translation_settings: TranslationSettings"],
@@ -9,7 +9,7 @@ const knownLines = [
 ]
 
 function normalizeQueryDeclarations(text, medusaVersion) {
-  if (medusaVersion !== "2.23.1")
+  if (medusaVersion !== "2.25.1")
     throw new Error("Review generated-type compatibility for Medusa " + medusaVersion)
   const lines = text.split("\n")
   const properties = []

@@ -80,7 +80,7 @@ export const genericRunnerNativeWorkflows: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Native workflows refused on the generic runner: every registered 2.23.1 ID
+ * Native workflows refused on the generic runner: every registered 2.25.1 ID
  * outside the reviewed allow-list. They take no segment policy, including the
  * link (`create-link`, `dismiss-link`…) and reservation primitives.
  */

@@ -74,6 +74,7 @@ jobs:
           GITHUB_EVENT_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
         shell: bash
         run: |
+          node release/check-medusa.mjs
           node release/prepare-suite.mjs release/plan.json "$RUNNER_TEMP/suite-prepare"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
@@ -104,4 +105,6 @@ jobs:
           GITHUB_EVENT_REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
           SUITE_NPM_RELEASE_ENABLED: ${{ vars.SUITE_NPM_RELEASE_ENABLED }}
           EXPECTED_PLAN_SHA256: ${{ needs.prepare.outputs.digest }}
-        run: node release/publish-suite.mjs release/plan.json "$RUNNER_TEMP/suite-publish"
+        run: |
+          node release/check-medusa.mjs
+          node release/publish-suite.mjs release/plan.json "$RUNNER_TEMP/suite-publish"
