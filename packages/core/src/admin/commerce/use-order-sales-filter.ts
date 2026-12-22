@@ -1,3 +1,4 @@
+import { usePortfolioAvailability } from "../lib/use-portfolio-availability";
 import { useEffect, useState } from "react";
 import { coreLabel, useCoreLocale } from "../i18n/core-labels";
 import { probeSalesCapability } from "../lib/sales-capability";
@@ -9,6 +10,8 @@ export type OrderSalesContext = { installed: boolean; user_id: string };
 /** Auth-only optional capability: no Company or representative directory read.
  * Only route absence is shared by the probe; actor context stays local. */
 export function useOrderSalesContext(client: Client, enabled = true) {
+  const availability = usePortfolioAvailability(enabled);
+  enabled = availability.probe;
   const [state, setState] = useState<{ context: OrderSalesContext | null; loading: boolean; error: string }>({ context: null, loading: enabled, error: "" });
   useEffect(() => {
     if (!enabled) return;
@@ -21,7 +24,7 @@ export function useOrderSalesContext(client: Client, enabled = true) {
       .catch(cause => { if (live) setState({ context: null, loading: false, error: cause.message || coreLabel("The portfolio could not be loaded.") }); });
     return () => { live = false; };
   }, [client, enabled]);
-  return enabled ? state : { context: null, loading: false, error: "" };
+  return enabled ? state : { context: null, loading: availability.loading, error: "" };
 }
 
 export function orderSalesFilter(available: boolean, fixedCompanyId?: string) {

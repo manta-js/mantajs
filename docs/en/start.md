@@ -4,6 +4,8 @@
 
 Run one command, then let the interactive assistant prepare your application.
 
+Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.5 my-store --composition sales-desk`.
+
 ## Before you start
 
 Install Node.js 24, npm and Git. Choose Docker to run PostgreSQL and Redis locally, or prepare a dedicated PostgreSQL database and Redis instance. For local or external PostgreSQL, set `REDIS_URL` privately in the terminal before starting. The cart uses Redis to coordinate writes. A working catalogue alone does not confirm that the cart can be updated.
@@ -16,7 +18,7 @@ With Medusa 2.23.1, avoid the lowercase sequence `dist` in the project name and 
 npx create-manta-app
 ```
 
-To pin this release, run `npx create-manta-app@1.1.0-beta.4`. See [CLI options](../../packages/create-manta-app/README.md).
+To pin this release, run `npx create-manta-app@1.1.0-beta.5`. See [CLI options](../../packages/create-manta-app/README.md).
 
 The assistant asks for your project name, commerce mode and storefront, then the merchant account and database. Use ↑/↓ and Enter for each menu.
 

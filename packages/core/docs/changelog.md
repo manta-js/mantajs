@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0-beta.5
+
+**35 Admin languages and regional variants.** Choose your language in your profile. Core, Dashboard and Sales Desk follow that choice. Storefront content stays unchanged.
+
+**B2B navigation.** Expand **Sales** to find **Drafts**, **Carts** and, with Sales Desk installed, **Proposals**, **Quote requests** and **Assistance**. **Orders** opens the order list directly.
+
+**New optional plugin.** Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.5 my-store --composition sales-desk`.
+
+**Breaking change · Store API**
+
+Read the customer’s memberships with `GET /store/b2b/me/companies`. For company operations, remove the company segment from Store paths and send the selected ID in `X-Manta-Company-Id`. Include the company ID in your client cache keys and refresh data when switching companies. Keep Admin resource URLs unchanged.
+
 ## 1.1.0-beta.4
 
 New Manta and Forge projects include a short storefront guide for the generated workspace. The starter templates now exclude internal quality policies. Existing projects keep their files and configuration.

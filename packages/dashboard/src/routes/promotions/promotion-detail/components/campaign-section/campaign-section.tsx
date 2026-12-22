@@ -89,13 +89,13 @@ export const CampaignSection = ({
       ) : (
         <NoRecords
           className="h-[180px] pt-4 text-center"
-          title="Not part of a campaign"
-          message="Add this promotion to an existing campaign"
+          title={t("mantaAdmin.outsideCampaign")}
+          message={t("mantaAdmin.addCampaign")}
           action={
             canManagePromotionCampaign
               ? {
                   to: spacePath(`/promotions/${id}/add-to-campaign`),
-                  label: "Add to Campaign",
+                  label: t("mantaAdmin.attach"),
                 }
               : undefined
           }

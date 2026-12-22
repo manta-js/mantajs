@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { build, stop } from "esbuild";
@@ -11,6 +12,10 @@ const result = await build({
   stdin: { contents: `export {useSalesPortfolio,hasPortfolioList,representativeName,accountManagerFilter} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/lib/sales-portfolio.tsx", import.meta.url)))};`, loader: "ts", resolveDir: fileURLToPath(new URL("../src/admin/lib/", import.meta.url)) },
   bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic",
   plugins: [{ name: "session-and-http-boundaries", setup(builder) {
+  builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:"hooks",namespace:"permissions"}));
+  builder.onLoad({filter:/.*/,namespace:"permissions"},()=>({loader:"js",contents:`export const usePermissions=()=>({hasPermission:p=>p==="store:read"&&globalThis.__mayReadStore!==false});`}));
+  builder.onResolve({filter:/^@tanstack\/react-query$/},()=>({path:"query",namespace:"settings"}));
+  builder.onLoad({filter:/.*/,namespace:"settings"},()=>({loader:"js",contents:`export const useQuery=({queryKey,enabled})=>({enabled:globalThis.__settingsQueryEnabled=enabled,isPending:globalThis.__loadingCommerce===true,data:queryKey.join("/") === "b2b-commerce-settings/detail" ? globalThis.__commerceSettings : undefined});`}));
     builder.onResolve({ filter: /^(react(?:\/jsx-runtime)?|react-router-dom|@medusajs\/(ui|dashboard\/components|icons))$/ }, args => ({ path: args.path, namespace: "boundary" }));
     builder.onResolve({ filter: /i18n\/core-labels$/ }, () => ({ path: "labels", namespace: "boundary" }));
     builder.onResolve({ filter: /^\.\/api$/ }, () => ({ path: "api", namespace: "boundary" }));
@@ -110,4 +115,10 @@ test("account manager labels use names only and native filter options keep opaqu
  const state={context:{restricted:false},representatives:[{user_id:"user_1",user:{first_name:"Ada",last_name:"Lovelace"}}]};
  assert.deepEqual(accountManagerFilter(state),[{key:"sales_representative_id",type:"select",label:"Account manager",searchable:true,multiple:false,options:[{value:"user_1",label:"Ada Lovelace"}]}]);
  assert.deepEqual(accountManagerFilter({...state,context:{restricted:true}}),[]);
+});
+
+test("the public sales portfolio entry ships its commerce settings hook", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.ok(pkg.files.includes("src/admin/lib/sales-portfolio.tsx"));
+  assert.ok(pkg.files.includes("src/admin/lib/use-portfolio-availability.ts"));
 });

@@ -13,7 +13,7 @@ export function registerBankTransferAccess(
   const merchantBankRoute = ["GET", "HEAD", "POST"].includes(method) &&
     /^\/admin\/(?:b2b\/)?bank-transfers(?:\/|$)/.test(path)
   const companyPayment = method === "POST" &&
-    /^\/store\/b2b\/companies\/[a-zA-Z0-9_-]+\/carts\/[a-zA-Z0-9_-]+\/(?:complete|payment-sessions)\/?$/.test(path)
+    /^\/store\/b2b\/carts\/[a-zA-Z0-9_-]+\/(?:complete|payment-sessions)\/?$/.test(path)
   if ((!bankRoute && !companyPayment && !merchantBankRoute) ||
     !scope.hasRegistration("b2b_core") ||
     !scope.hasRegistration("bank_transfer")) return

@@ -60,3 +60,17 @@ test("a parent container has no denied resource link while its child stays navig
  assert.doesNotMatch(html, /href="\/b2b\/buyers"/)
  assert.match(html, /href="\/b2b\/invitations"/)
 })
+
+test("SD-01 Sales has flat links with a single active intent", () => {
+  globalThis.__navigationLayout = { editMode: false, hidden: [], reverse: false }
+  const to = "/b2b/sales-proposals"
+  const desk = {label:"Sales Desk",to,items:["quote","assistance"].map(intent => ({label:intent,to:to+"?intent="+intent}))}
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, {initialEntries:[to+"?offset=10&intent=quote"]}, React.createElement(loaded.NavItem, { label: "Sales", to: "/b2b/sales", containerOnly: true, items: desk.items })))
+  assert.ok(!html.includes('href="/b2b/sales"'))
+  assert.ok(!html.includes('href="/b2b/sales-proposals"'))
+  assert.equal(html.split("<ul").length, 2)
+  assert.ok(!html.includes("offset=10"))
+  const active = (html.match(/<a [^>]+>/g) ?? []).filter(tag=>tag.includes('aria-current="page"'))
+  assert.equal(active.length,1)
+  assert.ok(active[0]?.includes("?intent=quote"))
+})

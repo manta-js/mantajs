@@ -138,7 +138,7 @@ export const ErrorBoundary = () => {
                 <Text size="small" weight="plus" className="text-ui-fg-base">
                   Error Details (Development Mode)
                 </Text>
-                <Tooltip content="Copy error details">
+                <Tooltip content={t("mantaAdmin.copyError")}>
                   <IconButton onClick={handleCopyError} variant="transparent">
                     <SquareTwoStack className="text-ui-fg-muted" />
                   </IconButton>

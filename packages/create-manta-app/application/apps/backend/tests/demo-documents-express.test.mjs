@@ -23,7 +23,7 @@ const dependencies = {
   "@mantajs/core/lib/authorize-admin": { authorizeAdmin: () => pass },
   "./demo-documents": { assertDemoDocumentsAvailable(req) { assert.equal(req.scope.hasRegistration("manta_documents"), true) } },
   "@mantajs/core/lib/company-catalog": { companyCatalogMiddlewares: [{
-    matcher: "/store/b2b/companies/:company_id/products", method: ["GET"], middlewares: [nativeProductValidation],
+    matcher: "/store/b2b/products", method: ["GET"], middlewares: [nativeProductValidation],
   }] },
 }
 const module = { exports: {} }
@@ -31,7 +31,7 @@ const source = fs.readFileSync(new URL("../src/lib/demo-documents-middleware.ts"
 const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
 new Function("require", "module", "exports", code)(id => dependencies[id] ?? require(id), module, module.exports)
 const lineSheet = module.exports.demoDocumentMiddlewares.find(route =>
-  route.matcher === "/store/b2b/companies/:company_id/documents/line-sheet")
+  route.matcher === "/store/b2b/documents/line-sheet")
 assert.ok(lineSheet)
 
 function request() {
@@ -39,9 +39,10 @@ function request() {
   app.set("query parser", "extended")
   const req = Object.create(express.request)
   req.app = app
-  req.url = "/store/b2b/companies/company_a/documents/line-sheet?region_id=reg_eur&sales_channel_id=sc_a"
+  req.url = "/store/b2b/documents/line-sheet?region_id=reg_eur&sales_channel_id=sc_a"
   req.method = "POST"
-  req.params = { company_id: "company_a" }
+  req.params = {}
+  req.headers = { "x-manta-company-id": "company_a" }
   req.auth_context = { actor_id: "buyer_a", actor_type: "customer" }
   req.scope = { hasRegistration: key => key === "manta_documents" }
   // ApiLoader.assignRestrictedFields installs these before route middleware.

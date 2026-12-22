@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkTemplate,coreBackendManifest,selectedVersions,validateCompositionLock } from '../src/project.mjs';
+import { checkTemplate,bundleLocks,coreBackendManifest,selectedVersions,validateCompositionLock } from '../src/project.mjs';
 const starter=process.argv[2]||'manta';
 if(!['manta','forge'].includes(starter))throw new Error('Unknown bundled starter');
 const templateName=starter==='forge'?'application-forge':'application';
@@ -38,17 +38,30 @@ async function inventory(dir,prefix=''){
 }
 await inventory(path.join(root,'templates',templateName));
 await inventory(path.join(root,'vendor'),'../vendor');
-const allowedVendor=new Set(Object.entries(selectedVersions()).map(([name,version])=>`../vendor/mantajs-${name}-${version}.tgz`));
+const composition=source.bundleComposition??'core';
+const profiles=new Map(bundleLocks(starter,composition).map(row=>['locks/'+row.filename,row]));
+const allowedVendor=new Set(Object.entries(selectedVersions({composition})).map(([name,version])=>`../vendor/mantajs-${name}-${version}.tgz`));
 if(actualFiles.some(file=>file.startsWith('../vendor/'))){
-  for(const file of [...allowedVendor,`locks/${starter}.json`,`locks/${starter}-backend.json`]){
+  for(const file of [...allowedVendor,...profiles.keys()]){
     if(!actualFiles.includes(file))throw new Error('Incomplete private bundle: missing '+file);
   }
 }
 for(const file of actualFiles){
   if(file.startsWith('../vendor/')&&!allowedVendor.has(file))throw new Error('Unexpected bundled Manta archive.');
   if(file.startsWith('locks/')&&file.endsWith('.json')){
-    if(![`locks/${starter}.json`,`locks/${starter}-backend.json`].includes(file))throw new Error('Unexpected bundled lock.');
-    validateCompositionLock(JSON.parse(await readFile(path.join(template,file),'utf8')),{});
+    if(!profiles.has(file))throw new Error('Unexpected bundled lock.');
+    const profile=profiles.get(file);
+    const lock=JSON.parse(await readFile(path.join(template,file),'utf8'));
+    validateCompositionLock(lock,profile);
+    for(const [name,version] of Object.entries(selectedVersions(profile))){
+      const pkg='@mantajs/'+name, archive=`mantajs-${name}-${version}.tgz`;
+      const entry=lock.packages?.['node_modules/'+pkg];
+      if(entry?.version!==version||entry.resolved!=='file:vendor/'+archive||lock.packages?.['apps/backend']?.dependencies?.[pkg]!=='file:../../vendor/'+archive)throw new Error('Invalid bundled lock selection: '+file);
+      if(actualFiles.some(path=>path.startsWith('../vendor/'))){
+        const integrity='sha512-'+createHash('sha512').update(await readFile(path.join(root,'vendor',archive))).digest('base64');
+        if(entry.integrity!==integrity)throw new Error('Bundled archive differs from '+file+': '+archive);
+      }
+    }
   }
   if(file.startsWith('apps/backend/')&&/bank-transfer|document-commerce|\/documents\/|packing-slip|order-documents|demo-documents/.test(file))throw new Error('Unexpected backend integration: '+file);
 }

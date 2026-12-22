@@ -1,10 +1,10 @@
 # Manta Core
 
-[Beta scope and migration limits](docs/beta-4.md)
+[Beta scope and migration limits](docs/beta-5.md)
 
 `@mantajs/core` makes a company a purchasing account in Medusa. People keep their own logins, can buy for several businesses and share each company's carts, addresses and orders. The merchant controls business admission; company admins can invite members without sharing passwords. Medusa continues to run catalogue, pricing, payments, stock and order processing.
 
-> [@mantajs/core@1.1.0-beta.4](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.4) targets Medusa 2.23.1.
+> [@mantajs/core@1.1.0-beta.5](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.5) targets Medusa 2.23.1.
 
 ## Start with the experience
 
@@ -25,7 +25,7 @@ Core targets Medusa **2.23.1** for this release. See [compatibility](docs/compat
 
 [Admission and authentication](docs/admission.md) · [API](docs/api.md) · [Data model](docs/data.md) · [Security](docs/security.md) · [Operations](docs/operations.md) · [Integration map](docs/integration-recipes.md) · [Agent instructions](docs/agents.md).
 
-The shared [negotiation engine](docs/negotiation/index.md) lives in Core. Optional Quotation and Sales Proposals activate their respective business journeys and screens. CompanyGroups are commercial audiences; Core does not define holding/subsidiary permission inheritance or purchasing budgets.
+Company drafts use Medusa orders. Install `@mantajs/sales-proposals` to share an offer or receive a quote request. Company groups define commercial audiences.
 
 ## License
 

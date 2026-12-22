@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useState } from "react"
 import { Button, Input, Label, Drawer, Heading, Text } from "@medusajs/ui"
 import { useForm } from "react-hook-form"
@@ -35,6 +36,7 @@ export const SaveViewDialog: React.FC<SaveViewDialogProps> = ({
   onClose,
   onSaved,
 }) => {
+  const { t } = useTranslation()
   const { createView } = useViewConfigurations(entity)
   const { updateView } = useViewConfiguration(entity, editingView?.id || "")
   const [isLoading, setIsLoading] = useState(false)
@@ -113,14 +115,14 @@ export const SaveViewDialog: React.FC<SaveViewDialogProps> = ({
         <Drawer.Header>
           <Drawer.Title asChild>
             <Heading>
-              {editingView ? "Edit View Name" : "Save as New View"}
+              {editingView ? t("mantaAdmin.editViewName") : t("mantaAdmin.newView")}
             </Heading>
           </Drawer.Title>
           <Drawer.Description asChild>
             <Text>
               {editingView
-                ? "Change the name of your saved view"
-                : "Save your current configuration as a new view"}
+                ? t("mantaAdmin.rename")
+                : t("mantaAdmin.saveConfig")}
             </Text>
           </Drawer.Description>
         </Drawer.Header>
@@ -132,16 +134,16 @@ export const SaveViewDialog: React.FC<SaveViewDialogProps> = ({
           <Drawer.Body className="flex-1">
             <div className="flex flex-col gap-y-2">
               <Label htmlFor="name" weight="plus">
-                View Name
+                {t("mantaAdmin.viewName")}
               </Label>
               <Input
                 {...register("name", {
-                  required: "Name is required",
+                  required: t("mantaAdmin.requiredName"),
                   validate: (value) =>
-                    value.trim().length > 0 || "Name cannot be empty",
+                    value.trim().length > 0 || t("mantaAdmin.emptyName"),
                 })}
                 type="text"
-                placeholder="Enter view name"
+                placeholder={t("mantaAdmin.nameHint")}
                 autoFocus
               />
               {errors.name && (
@@ -155,7 +157,7 @@ export const SaveViewDialog: React.FC<SaveViewDialogProps> = ({
           <Drawer.Footer>
             <Drawer.Close asChild>
               <Button variant="secondary" size="small" type="button">
-                Cancel
+                {t("actions.cancel")}
               </Button>
             </Drawer.Close>
             <Button
@@ -164,7 +166,7 @@ export const SaveViewDialog: React.FC<SaveViewDialogProps> = ({
               type="submit"
               isLoading={isLoading}
             >
-              {editingView ? "Update" : "Save"}
+              {editingView ? t("mantaAdmin.update") : t("actions.save")}
             </Button>
           </Drawer.Footer>
         </form>

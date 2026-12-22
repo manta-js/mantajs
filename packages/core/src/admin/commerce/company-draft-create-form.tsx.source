@@ -1,5 +1,5 @@
 import { usePermissions } from "@medusajs/dashboard/hooks"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { HttpTypes } from "@medusajs/types"
 import { Button, Divider, Heading, Input, toast } from "@medusajs/ui"
@@ -100,9 +100,10 @@ export const CompanyDraftCreateForm = () => {
   const { scope } = useCommerceSpace()
   const queryClient = useQueryClient()
 
+  const [params] = useSearchParams()
   const form = useForm<CompanyDraftFormValues>({
     defaultValues: {
-      company_id: "",
+      company_id: params.get("company_id") || "",
       customer_id: "",
       email: "",
       shipping_address_id: "",
@@ -185,8 +186,8 @@ export const CompanyDraftCreateForm = () => {
     const id = defaultCompanyAddressId(
       addresses.data.pages.flatMap((page) => page.addresses)
     )
-    if (id && !form.getValues("shipping_address_id")) {
-      form.setValue("shipping_address_id", id)
+    if (!form.getValues("shipping_address_id")) {
+      form.setValue("shipping_address_id", id ?? "__checkout__")
     }
   }, [addresses.data, addresses.isPlaceholderData, form])
 
@@ -314,7 +315,10 @@ export const CompanyDraftCreateForm = () => {
                 name="shipping_address_id"
                 label={t("b2b.drafts.create.address")}
                 hint={t("b2b.drafts.create.addressHint")}
-                options={fresh(addresses)}
+                options={[
+                  ...fresh(addresses),
+                  { label: t("b2b.drafts.create.atCheckout"), value: "__checkout__" },
+                ]}
                 data={addresses}
                 disabled={!companyId}
               />

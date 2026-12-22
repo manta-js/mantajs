@@ -221,6 +221,7 @@ const CompanyDetail = () => {
   useCoreLocale();
   const { hasPermission } = usePermissions();
   const canUpdate = hasPermission("b2b_company:update");
+  const canCreateDraft = (["order:read","order:create","region:read","sales_channel:read"] as const).every(permission => hasPermission(permission));
   const canReadBuyers = hasPermission("customer:read");
   const { id } = useParams();
   const location = useLocation();
@@ -416,6 +417,9 @@ const CompanyDetail = () => {
                 <Text size="small" className="text-ui-fg-subtle">{coreLabel("B2B company")}</Text>
               </div>
               <div className="flex items-center gap-2">
+                {company.status === "active" && canCreateDraft && <Button variant="secondary" size="small" asChild>
+                  <Link to={`/b2b/draft-orders/create?company_id=${encodeURIComponent(company.id)}`}>{coreLabel("Create draft order")}</Link>
+                </Button>}
                 <StatusBadge
                   color={company.status === "active" ? "green" : "orange"}
                 >

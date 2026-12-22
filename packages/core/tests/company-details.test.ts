@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as route from "../src/api/store/b2b/companies/[company_id]/route";
+import * as route from "../src/api/store/b2b/company/route";
 import { myCompanies } from "../src/lib/store";
 import { companyAddress, createCompanyAddress } from "../src/lib/store-parity";
 import B2BCoreService from "../src/modules/b2b-core/service";
@@ -55,7 +55,7 @@ function fixture(role = "admin") {
     updateStoreCompanyDetails: (...args:any[]) => (service as any).updateStoreCompanyDetails(...args),
     saveCompanyStoreAddress: (...args:any[]) => (service as any).saveCompanyStoreAddress(...args),
   };
-  const req:any = {method:"POST", params:{company_id:"A"}, auth_context:{actor_type:"customer",actor_id:"person"},
+  const req:any = {method:"POST", headers: { "x-manta-company-id": "A" }, params: { }, auth_context:{actor_type:"customer",actor_id:"person"},
     scope:{resolve:(key:string)=>key==="b2b_core"?api:{retrieveCustomer:async()=>({id:"person"})}}};
   const res:any = {json:(data:any)=>data, status:()=>res};
   return {req,res,api,buyer,rows,company,events,container,commits:()=>committed};
@@ -101,10 +101,10 @@ test("invalid inputs, incomplete first billing or lost rights leave identity unc
     await assert.rejects(save(f.req,f.res));
   }
   f.req.body={name:"Other"};
-  f.req.params.company_id="B";
+  f.req.headers["x-manta-company-id"]="B";
   f.api.retrieveCompany=async()=>({...f.company,id:"B"});
   await assert.rejects(save(f.req,f.res),/access/i);
-  f.req.params.company_id="A";
+  f.req.headers["x-manta-company-id"]="A";
   f.api.retrieveCompany=async()=>f.company;
   const snapshot = {...f.buyer};
   f.api.listBuyers=async()=>[snapshot];

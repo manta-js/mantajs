@@ -1,7 +1,7 @@
 /**
  * Draft orders of the B2B space. The Manta Core plugin creates a Company draft
  * from trusted Company data: the merchant names the Company, the transaction
- * contact, one of the Company's addresses, the region and the sales channel.
+ * contact, an optional delivery address, the region and the sales channel.
  * The billing address is the Company's own and is never sent.
  */
 
@@ -29,7 +29,7 @@ export type CompanyDraftCreateInput = {
   company_id: string
   region_id: string
   sales_channel_id: string
-  shipping_address_id: string
+  shipping_address_id: string | null
   email: string
   customer_id: string
 }
@@ -42,7 +42,7 @@ export const companyDraftCreateInput = (
     company_id: values.company_id,
     region_id: values.region_id,
     sales_channel_id: values.sales_channel_id,
-    shipping_address_id: values.shipping_address_id,
+    shipping_address_id: values.shipping_address_id === "__checkout__" ? null : values.shipping_address_id,
     email: values.email.trim(),
     customer_id: values.customer_id,
   }

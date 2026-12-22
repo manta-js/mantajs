@@ -1,3 +1,4 @@
+import { storeCompanyId } from "../extensions/store-company";
 import { authenticate } from "@medusajs/framework/http";
 import type {
   MedusaRequest,
@@ -43,7 +44,7 @@ export async function authorizeCompanyCatalog(
   next: () => void,
 ) {
   const actor = (req as any).auth_context?.actor_id;
-  const company = await requireCompany(req.scope, req.params.company_id, actor, "catalog.read");
+  const company = await requireCompany(req.scope, storeCompanyId(req), actor, "catalog.read");
   const allowed = (req as any).publishable_key_context?.sales_channel_ids as
     | string[]
     | undefined;
@@ -136,7 +137,7 @@ export const companyCatalogMiddlewares: MiddlewareRoute[] = [
   );
   return {
     ...route,
-    matcher: `/store/b2b/companies/:company_id/${product ? "products" : "product-variants"}${suffix.replace(":id", product ? ":product_id" : ":variant_id")}`,
+    matcher: `/store/b2b/${product ? "products" : "product-variants"}${suffix.replace(":id", product ? ":product_id" : ":variant_id")}`,
     middlewares: [
       authenticate("customer", ["session", "bearer"]),
       authorizeCompanyCatalog,

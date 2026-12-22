@@ -1,10 +1,10 @@
 # Manta Core: company commerce with Medusa
 
-[Beta scope and migration limits](beta-4.md)
+[Beta scope and migration limits](beta-5.md)
 
 Let one person buy for themselves and several businesses, let colleagues share their company's purchases, and let the merchant control who joins. **Manta Core** supplies the company commerce engine; Medusa keeps its catalogue, pricing, payments, stock and order engines. In the complete Manta application, the **storefront** is the customer's website and the **Admin** is the merchant team's workspace.
 
-Core 1.1.0-beta.4 includes company admission and invitations. The guides assume a running application with a connected storefront and Dashboard. See the [release manifest](release-manifest.json) for the published archive identity.
+Core 1.1.0-beta.5 includes company admission and invitations. The guides assume a running application with a connected storefront and Dashboard. See the [release manifest](release-manifest.json) for package and version information.
 
 ## Discover: is this the right foundation?
 
@@ -33,7 +33,7 @@ Read [what Core provides and when to adopt it](adoption.md), then [the domain an
 
 - **Access:** [admission and identity linking](admission.md), [security](security.md), [HTTP routes](api-route-inventory.md).
 - **Commerce:** [data model](data.md), [segmentation](segmentation.md), [native contracts](native-api.md), [API](api.md), [use cases](use-cases.md).
-- **Integration:** [entry-point map](integration-recipes.md), [extensions](extensions.md), [negotiation engine and its optional business plugins](negotiation/index.md).
+- **Integration** · [Entry points](integration-recipes.md) and [extensions](extensions.md).
 - **Admin extensions:** [shared native table filter menu](admin-filter-menu.md).
 - **Release notes:** [changelog](changelog.md).
 - **Existing applications:** [installation reference](installation.md), [compatibility](compatibility.md), [operations](operations.md), [historical release notes](release.md).

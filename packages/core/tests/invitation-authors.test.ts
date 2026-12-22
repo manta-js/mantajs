@@ -66,6 +66,8 @@ test("Customers cannot use merchant issuer monitoring and Store invitation DTO s
   await assert.rejects(companyInvitations(f.req, f.res)); assert.equal(f.calls.length, 0);
   // Even an enriched internal record must pass through the Store whitelist.
   Object.assign(f.rows[0], { issuer: { type: "merchant", name: "Private Merchant", email: "private@example.test" }, last_issuer: { name: "Private Latest", email: "latest@example.test" }, revoker: { name: "Private Revoker" }, last_issued_by: "private-latest", last_issued_by_type: "user", revoked_by: "private-revoker", revoked_by_type: "user", revoked_at: "2026-12-11T00:00:00Z", expires_in_hours: 24, created_by_type: "user" });
+  f.req.headers = { "x-manta-company-id": "company" };
+  f.req.params = {};
   await companyTeamInvitations(f.req, f.res);
   assert.equal(f.res.data.invitations.length, f.rows.length);
   for (const row of f.res.data.invitations) assert.equal(row.role, "member");
@@ -78,6 +80,8 @@ test("Store refuses an invitation without an explicit Company role", async () =>
   const f = fixture();
   f.req.auth_context = { actor_type: "customer", actor_id: "user-looking-member" };
   Reflect.deleteProperty(f.rows[0], "role");
+  f.req.headers = { "x-manta-company-id": "company" };
+  f.req.params = {};
   await assert.rejects(companyTeamInvitations(f.req, f.res), /Unknown Company role/);
   assert.equal(f.res.data, undefined);
 });

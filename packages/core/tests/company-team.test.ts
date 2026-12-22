@@ -1,10 +1,10 @@
 import "reflect-metadata";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GET as members } from "../src/api/store/b2b/companies/[company_id]/members/route";
-import { GET as invitations, POST as issue } from "../src/api/store/b2b/companies/[company_id]/invitations/route";
-import { POST as retry } from "../src/api/store/b2b/companies/[company_id]/invitations/[invitation_id]/retry/route";
-import { POST as revoke } from "../src/api/store/b2b/companies/[company_id]/invitations/[invitation_id]/revoke/route";
+import { GET as members } from "../src/api/store/b2b/members/route";
+import { GET as invitations, POST as issue } from "../src/api/store/b2b/invitations/route";
+import { POST as retry } from "../src/api/store/b2b/invitations/[invitation_id]/retry/route";
+import { POST as revoke } from "../src/api/store/b2b/invitations/[invitation_id]/revoke/route";
 
 function fixture() {
   const calls: any[] = [];
@@ -26,7 +26,7 @@ function fixture() {
     retrieveCustomer: async () => ({ id: "actor", email: "actor@example.test" }),
     listCustomers: async (filters: any, config: any) => { calls.push(["customers", filters, config]); return [{ id: "actor", email: "actor@example.test", first_name: "Alice", last_name: "Buyer", metadata: { private: true }, phone: "secret" }]; },
   };
-  const req: any = { method: "GET", query: { limit: "1", offset: "100" }, params: { company_id: "A", invitation_id: "invite" }, body: {}, auth_context: { actor_type: "customer", actor_id: "actor" }, scope: { resolve: (key: string) => key === "b2b_core" ? svc : customerSvc } };
+  const req: any = { method: "GET", query: { limit: "1", offset: "100" }, headers: { "x-manta-company-id": "A" }, params: { invitation_id: "invite" }, body: {}, auth_context: { actor_type: "customer", actor_id: "actor" }, scope: { resolve: (key: string) => key === "b2b_core" ? svc : customerSvc } };
   const res: any = { code: 200, headers: {} as any, data: undefined, setHeader(key: string, value: string) { this.headers[key] = value; }, status(code: number) { this.code = code; return this; }, json(data: any) { this.data = data; return this; } };
   return { req, res, calls, svc, buyer, company, invitation };
 }

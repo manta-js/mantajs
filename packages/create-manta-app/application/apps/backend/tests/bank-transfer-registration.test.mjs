@@ -11,7 +11,7 @@ function fixture(keys = ["b2b_core", "bank_transfer"]) {
   return { scope, dependencies, values, adapter, loads: () => loads }
 }
 test("Company Bank session and later checkout each receive their own adapter", () => {
-  for (const route of [path, "/store/b2b/companies/co_1/carts/cart_1/complete", "/store/b2b/companies/co_1/carts/cart_1/payment-sessions", "/store/b2b/companies/co_1/carts/cart_1/payment-sessions/?fields=id"]) {
+  for (const route of [path, "/store/b2b/carts/cart_1/complete", "/store/b2b/carts/cart_1/payment-sessions", "/store/b2b/carts/cart_1/payment-sessions/?fields=id"]) {
     const f = fixture(); registerBankTransferAccess(f.scope, "POST", route, f.dependencies)
     assert.equal(f.values.get("bankTransferAccess"), f.adapter); assert.equal(f.loads(), 1)
     registerBankTransferAccess(f.scope, "POST", route, f.dependencies); assert.equal(f.loads(), 1)
@@ -24,7 +24,7 @@ test("absent Core or Bank never loads the optional host helper", () => {
   }
 })
 test("unrelated namespaces, encoded aliases and methods cannot load the adapter", () => {
-  for (const [method, route] of [["POST", "/store/bank-transfers-foreign"], ["POST", "/store/bank-transfers%2fcarts/cart_1"], ["DELETE", path], ["GET", "/store/b2b/companies/co_1/carts/cart_1/complete"], ["POST", "/store/carts/cart_1/complete"], ["GET", "/store/b2b/companies/co_1/carts/cart_1/payment-sessions"], ["DELETE", "/store/b2b/companies/co_1/carts/cart_1/payment-sessions"], ["POST", "/store/b2b/companies/co_1/carts/cart_1/payment-sessions/extra"], ["POST", "/store/b2b/companies/co_1/carts/cart_1/payment-sessions%2f"], ["POST", "/store/b2b/companies/co_1/carts/cart_1/payment-sessions-foreign"]]) {
+  for (const [method, route] of [["POST", "/store/bank-transfers-foreign"], ["POST", "/store/bank-transfers%2fcarts/cart_1"], ["DELETE", path], ["GET", "/store/b2b/carts/cart_1/complete"], ["POST", "/store/carts/cart_1/complete"], ["GET", "/store/b2b/carts/cart_1/payment-sessions"], ["DELETE", "/store/b2b/carts/cart_1/payment-sessions"], ["POST", "/store/b2b/carts/cart_1/payment-sessions/extra"], ["POST", "/store/b2b/carts/cart_1/payment-sessions%2f"], ["POST", "/store/b2b/carts/cart_1/payment-sessions-foreign"]]) {
     const f = fixture(); registerBankTransferAccess(f.scope, method, route, f.dependencies); assert.equal(f.loads(), 0)
   }
 })
@@ -42,9 +42,9 @@ test("merchant tracking GET/HEAD registers the host adapter in the current reque
 })
 
 test("Company route registers provider-data in its current scope, including an existing access adapter",()=>{
- for(const existing of [false,true]){const f=fixture();if(existing)f.values.set("bankTransferAccess",{});registerBankTransferAccess(f.scope,"POST","/store/b2b/companies/co_1/carts/cart_1/payment-sessions",f.dependencies);assert.equal(f.values.get("b2bPaymentProviderData"),f.adapter.paymentProviderData);registerBankTransferAccess(f.scope,"POST","/store/b2b/companies/co_1/carts/cart_1/payment-sessions",f.dependencies);assert.equal(f.loads(),1);}
+ for(const existing of [false,true]){const f=fixture();if(existing)f.values.set("bankTransferAccess",{});registerBankTransferAccess(f.scope,"POST","/store/b2b/carts/cart_1/payment-sessions",f.dependencies);assert.equal(f.values.get("b2bPaymentProviderData"),f.adapter.paymentProviderData);registerBankTransferAccess(f.scope,"POST","/store/b2b/carts/cart_1/payment-sessions",f.dependencies);assert.equal(f.loads(),1);}
 });
 test("ordinary history and standalone absence never install the Company provider-data adapter",()=>{
- for(const keys of [[],["bank_transfer"],["b2b_core"]]){const f=fixture(keys);registerBankTransferAccess(f.scope,"POST","/store/b2b/companies/co_1/carts/cart_1/payment-sessions",f.dependencies);assert.equal(f.values.has("b2bPaymentProviderData"),false);}
+ for(const keys of [[],["bank_transfer"],["b2b_core"]]){const f=fixture(keys);registerBankTransferAccess(f.scope,"POST","/store/b2b/carts/cart_1/payment-sessions",f.dependencies);assert.equal(f.values.has("b2bPaymentProviderData"),false);}
  const f=fixture();registerBankTransferAccess(f.scope,"GET","/admin/bank-transfers",f.dependencies);assert.equal(f.values.has("b2bPaymentProviderData"),false);
 });

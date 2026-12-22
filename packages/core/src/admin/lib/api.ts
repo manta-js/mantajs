@@ -77,7 +77,7 @@ export function query(params: Record<string, unknown>) {
       values.set(key, String(value));
   return values.toString();
 }
-const formattingLocale = () => {
+export const formattingLocale = () => {
   try { return Intl.getCanonicalLocales(getI18n()?.language || "en")[0] || "en"; }
   catch { return "en"; }
 };

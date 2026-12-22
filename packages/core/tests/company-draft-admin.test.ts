@@ -93,3 +93,8 @@ test("buyer options carry the name, the email and the customer id", () => {
   assert.equal(companyBuyerOption({ customer_id: "cus_3", customer: { email: "c@acme.test" } }).label, "c@acme.test")
   assert.deepEqual(companyBuyerOption({ customer_id: "cus_4" }), { value: "cus_4", label: "cus_4", email: "" })
 })
+
+test("the buyer can choose delivery at checkout without sending a made-up address ID", () => {
+  const request = companyDraftCreateInput({ ...values, customer_id: "cus_1", shipping_address_id: "__checkout__" })
+  assert.equal(request.shipping_address_id, null)
+})

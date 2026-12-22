@@ -42,6 +42,7 @@ type ResolveOptions = NonNullable<Parameters<PluginContext["resolve"]>[2]>
 interface ResolvedImport { id: string; external?: boolean | "absolute" | "relative" }
 export interface DraftOrderResolveContext { resolve(source: string, importer: string | undefined, options?: ResolveOptions): Promise<ResolvedImport | null> }
 export interface DraftOrderPlugin {
+ load(id: string): string | null
  name: string; enforce: "pre"
  config(config: UserConfig): void
  resolveId(this: DraftOrderResolveContext, source: string, importer: string | undefined, options: ResolveOptions): Promise<string | ResolvedImport | null>
@@ -267,6 +268,10 @@ function b2bDraftOrderVitePlugin(target: DashboardTarget, provenance: DraftOrder
 
   return {
     name: DRAFT_ORDER_PLUGIN_NAME,
+    load(id) {
+      if (id.split("?")[0] !== adapted) return null
+      return fs.readFileSync(path.join(target.dir, "dist/draft-i18n.mjs"), "utf8")
+    },
     enforce: "pre",
     config(config) {
       // The adaptation is not a prebuilt dependency: its imports go through

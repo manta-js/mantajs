@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useParams, useSearchParams } from "react-router-dom"
 import { RouteFocusModal } from "../../../components/modals"
 import { usePriceList } from "../../../hooks/api/price-lists"
@@ -6,6 +7,7 @@ import { usePriceListCurrencyData } from "../common/hooks/use-price-list-currenc
 import { PriceListPricesEditForm } from "./components/price-list-prices-edit-form"
 
 export const PriceListPricesEdit = () => {
+  const { t } = useTranslation()
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const ids = searchParams.get("ids[]")
@@ -50,7 +52,7 @@ export const PriceListPricesEdit = () => {
         <span className="sr-only">Edit Prices for {price_list?.title}</span>
       </RouteFocusModal.Title>
       <RouteFocusModal.Description className="sr-only">
-        Update prices for products in the price list
+        {t("mantaAdmin.priceHint")}
       </RouteFocusModal.Description>
       {ready && (
         <PriceListPricesEditForm

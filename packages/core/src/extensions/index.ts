@@ -8,3 +8,4 @@ export {
 } from "./registry";
 
 export * from "./checkout-credit-owner";
+export { storeCompanyId } from "./store-company";

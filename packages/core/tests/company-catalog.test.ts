@@ -27,11 +27,11 @@ function fixture() {
     getCompanyGroupIds: async () => ["group_A"],
   };
   const req = {
-    params: { company_id: "co_A", product_id: "prod_A" },
+    headers: { "x-manta-company-id": "co_A" }, params: { product_id: "prod_A" },
     query: { region_id: "reg_eur" } as any,
     auth_context: { actor_id: "alice" },
     publishable_key_context: { sales_channel_ids: ["sc_A"] },
-    originalUrl: "/store/b2b/companies/co_A/products/prod_A",
+    originalUrl: "/store/b2b/products/prod_A",
     scope: {
       resolve: (name: string) =>
         name === "b2b_core"
@@ -58,7 +58,7 @@ test("catalog lists preserve native controllers and all routes preserve ordered 
   companyCatalogMiddlewares.forEach((route, index) => {
     assert.match(
       String(route.matcher),
-      /^\/store\/b2b\/companies\/:company_id\//,
+      /^\/store\/b2b\/(products|product-variants)/,
     );
     assert.deepEqual(
       route.middlewares?.slice(2, -1),
@@ -76,7 +76,7 @@ test("detail adapters reapply the URL resource ID after Express replaces middlew
     const { req, res } = fixture();
     await authorizeCompanyCatalog(req, res, () => {});
     // A later Express router layer replaces req.params, removing the earlier alias.
-    req.params = { company_id: "co_A", [param]: "requested_resource" };
+    req.params = { [param]: "requested_resource" };
     req.filterableFields = { id: "client_query_id", status: "published" };
     req.queryConfig = { fields: ["id"] };
     req.pricingContext = undefined;
@@ -108,7 +108,7 @@ test("trusted context replaces only personal audiences and aliases IDs without U
   await setCompanyCatalogPricing(req, res, () => {});
   assert.equal(req.params.id, "prod_A");
   assert.equal(req.scope, scope);
-  assert.equal(req.originalUrl, "/store/b2b/companies/co_A/products/prod_A");
+  assert.equal(req.originalUrl, "/store/b2b/products/prod_A");
   assert.deepEqual(req.pricingContext.customer, { id: "alice", groups: [] });
   assert.equal(req.pricingContext.company_id, "co_A");
   assert.deepEqual(req.pricingContext.company_group_ids, ["group_A"]);

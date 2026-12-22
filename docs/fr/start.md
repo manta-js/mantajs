@@ -4,6 +4,8 @@
 
 Lancez une commande, puis laissez l’assistant interactif préparer votre application.
 
+Sales Desk regroupe les propositions du marchand, les demandes de devis et les demandes d’aide sur un panier. Chaque vue suit les réglages de la boutique. Par défaut, le CLI installe Core et Dashboard. Pour inclure Sales Desk, lancez `npx create-manta-app@1.1.0-beta.5 ma-boutique --composition sales-desk`.
+
 ## Avant de commencer
 
 Installez Node.js 24, npm et Git. Choisissez Docker pour lancer PostgreSQL et Redis en local, ou préparez une base PostgreSQL et une instance Redis dédiées. Avec PostgreSQL local ou externe, définissez `REDIS_URL` dans le terminal en gardant sa valeur privée. Le panier utilise Redis pour coordonner les modifications. Vous pouvez donc réussir à ouvrir le catalogue sans pouvoir modifier le panier.
@@ -16,7 +18,7 @@ Avec Medusa 2.23.1, évitez la suite de lettres minuscules `dist` dans le nom du
 npx create-manta-app
 ```
 
-Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.4`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
+Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.5`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
 
 L’assistant demande le nom du projet, le mode de commerce et la boutique, puis le compte marchand et la base. Utilisez ↑/↓ et Entrée dans les menus.
 

@@ -358,7 +358,7 @@ const ComboboxImpl = <T extends Value = string>(
                 <button
                   {...props}
                   disabled={inputProps.disabled}
-                  aria-label="Toggle options"
+                  aria-label={t("mantaAdmin.toggleOptions")}
                   type="button"
                   className="text-ui-fg-muted transition-fg hover:bg-ui-bg-field-hover absolute inset-e-0 top-0 flex h-8 w-8 items-center justify-center rounded-r outline-hidden"
                 >
@@ -451,7 +451,7 @@ const ComboboxImpl = <T extends Value = string>(
             <button
               type="button"
               disabled={inputProps.disabled}
-              aria-label="Clear selection"
+              aria-label={t("mantaAdmin.clearSelection")}
               onClick={(e) => {
                 e.preventDefault()
                 handleValueChange(undefined)
@@ -467,7 +467,7 @@ const ComboboxImpl = <T extends Value = string>(
                 <button
                   {...props}
                   disabled={inputProps.disabled}
-                  aria-label="Toggle options"
+                  aria-label={t("mantaAdmin.toggleOptions")}
                   type="button"
                   className="text-ui-fg-muted transition-fg hover:bg-ui-bg-field-hover absolute inset-e-0 flex size-8 items-center justify-center rounded-r outline-hidden"
                 >

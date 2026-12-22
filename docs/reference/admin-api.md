@@ -1,4 +1,4 @@
-# Admin API · Manta Core 1.1.0-beta.4
+# Admin API · Manta Core 1.1.0-beta.5 (candidate)
 
 [English guide](../en/index.md) · [Guide français](../fr/index.md)
 
@@ -177,3 +177,9 @@ Les routes marchandes pour gérer les entreprises et les opérations B2B. Chaque
 Use `GET /admin/b2b/settings/commerce` to read the settings. Change them in the backend configuration. The compatibility handler for `POST` on this path returns `409 configuration_managed_in_code` without changing any settings.
 
 Lisez les paramètres avec `GET /admin/b2b/settings/commerce` et modifiez-les dans la configuration du backend. Sur cette route, `POST` renvoie `409 configuration_managed_in_code` et ne modifie aucun paramètre.
+
+## Sales Desk
+
+With Sales Desk installed, `GET /admin/b2b/sales-proposals?status=confirmed` lists converted proposals. Use `?order_id={id}` to read the corresponding negotiation, including earlier revisions and messages. Payment status is separate.
+
+Avec Sales Desk, filtrez les propositions converties par `status=confirmed`. Le filtre `order_id` retrouve le dossier de la commande et son historique. Le règlement se consulte séparément.

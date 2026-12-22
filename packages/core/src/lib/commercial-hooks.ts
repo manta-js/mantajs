@@ -42,15 +42,7 @@ export const cartPricingHook = async (data: any, { container }: any) => {
   const context = await pricingContext(
     container,
     data.cart?.id ?? data.cart_id,
-    data.additional_data?.b2b ??
-      (data.additional_data?.b2b_proposition
-        ? {
-            company_id: data.additional_data.b2b_proposition.company_id,
-            origin: "admin",
-            sales_channel_id:
-              data.additional_data.b2b_proposition.sales_channel_id,
-          }
-        : undefined),
+    data.additional_data?.b2b,
     customer,
   );
   return new StepResponse({

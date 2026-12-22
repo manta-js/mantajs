@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useState } from "react"
 import { Button, Tooltip, DropdownMenu, usePrompt } from "@medusajs/ui"
 import {
@@ -30,6 +31,7 @@ export const ViewSelector: React.FC<ViewSelectorProps> = ({
   onViewChange,
   currentColumns,
 }) => {
+  const { t } = useTranslation()
   const { listViews, activeView, setActiveView } = useViewConfigurations(entity)
 
   const [saveDialogOpen, setSaveDialogOpen] = useState(false)
@@ -62,10 +64,10 @@ export const ViewSelector: React.FC<ViewSelectorProps> = ({
 
   const handleDeleteView = async (view: ViewConfiguration) => {
     const result = await prompt({
-      title: "Delete view",
-      description: `Are you sure you want to delete "${view.name}"? This action cannot be undone.`,
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      title: t("mantaAdmin.deleteView"),
+      description: t("mantaAdmin.confirmDelete", {name:view.name}),
+      confirmText: t("actions.delete"),
+      cancelText: t("actions.cancel"),
     })
 
     if (result) {
@@ -111,11 +113,11 @@ export const ViewSelector: React.FC<ViewSelectorProps> = ({
     systemDefaultView: ViewConfiguration
   ) => {
     const result = await prompt({
-      title: "Reset system default",
+      title: t("mantaAdmin.resetDefault"),
       description:
-        "This will delete the saved system default and revert to the original code-level defaults. All users will be affected. Are you sure?",
-      confirmText: "Reset",
-      cancelText: "Cancel",
+        t("mantaAdmin.resetWarning"),
+      confirmText: t("mantaAdmin.reset"),
+      cancelText: t("actions.cancel"),
     })
 
     if (result) {
@@ -137,27 +139,27 @@ export const ViewSelector: React.FC<ViewSelectorProps> = ({
           <DropdownMenu.Trigger asChild>
             <Button variant="secondary" size="small">
               <Eye className="h-4 w-4" />
-              {currentActiveView ? currentActiveView.name : "Default View"}
+              {currentActiveView ? currentActiveView.name : t("mantaAdmin.defaultView")}
             </Button>
           </DropdownMenu.Trigger>
           <DropdownMenu.Content className="w-[260px]">
             {systemDefaultView && (
               <>
-                <DropdownMenu.Label>System Default</DropdownMenu.Label>
+                <DropdownMenu.Label>{t("mantaAdmin.systemDefault")}</DropdownMenu.Label>
                 <DropdownMenu.Item
                   onClick={() => handleViewSelect(systemDefaultView.id)}
                   className="group justify-between"
                 >
                   <span className="flex items-center gap-2">
                     <Star className="h-4 w-4" />
-                    {systemDefaultView.name || "System Default"}
+                    {systemDefaultView.name || t("mantaAdmin.systemDefault")}
                   </span>
                   <div className="flex items-center gap-1">
                     {currentActiveView?.id === systemDefaultView.id && (
                       <CheckCircleSolid className="text-ui-fg-positive h-4 w-4" />
                     )}
                     <div className="opacity-0 group-hover:opacity-100">
-                      <Tooltip content="Reset to code defaults">
+                      <Tooltip content={t("mantaAdmin.resetView")}>
                         <Button
                           variant="transparent"
                           size="small"
@@ -178,7 +180,7 @@ export const ViewSelector: React.FC<ViewSelectorProps> = ({
 
             {personalViews.length > 0 && (
               <>
-                <DropdownMenu.Label>Personal Views</DropdownMenu.Label>
+                <DropdownMenu.Label>{t("mantaAdmin.personalViews")}</DropdownMenu.Label>
                 {personalViews.map((view: ViewConfiguration) => (
                   <DropdownMenu.Item
                     key={view.id}
@@ -191,7 +193,7 @@ export const ViewSelector: React.FC<ViewSelectorProps> = ({
                         <CheckCircleSolid className="text-ui-fg-positive h-4 w-4" />
                       )}
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
-                        <Tooltip content="Edit view">
+                        <Tooltip content={t("mantaAdmin.editView")}>
                           <Button
                             variant="transparent"
                             size="small"
@@ -203,7 +205,7 @@ export const ViewSelector: React.FC<ViewSelectorProps> = ({
                             <PencilSquare className="h-3 w-3" />
                           </Button>
                         </Tooltip>
-                        <Tooltip content="Delete view">
+                        <Tooltip content={t("mantaAdmin.deleteView")}>
                           <Button
                             variant="transparent"
                             size="small"
@@ -228,7 +230,7 @@ export const ViewSelector: React.FC<ViewSelectorProps> = ({
               className="text-ui-fg-interactive"
             >
               <Plus className="h-4 w-4" />
-              Save current view
+              {t("mantaAdmin.saveView")}
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu>

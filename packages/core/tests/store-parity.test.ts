@@ -42,8 +42,8 @@ function request(active = true, customerId: string | undefined = "actor") {
         : [],
   };
   return {
+    headers: { "x-manta-company-id": "company_A" },
     params: {
-      company_id: "company_A",
       order_id: "order_A",
       cart_id: "cart_A",
       session_id: "session_A",

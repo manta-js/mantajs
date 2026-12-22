@@ -43,7 +43,7 @@ export const companyOriginOrder = (order: string) => `(exists (
     ) or ${companyPlacementOrder(order)})`;
 
 /** Create at the database call boundary, never persist the ephemeral raw key in a workflow input. */
-export function orderAttributionFilter(attribution: OrderAttribution) {
+export function orderAttributionFilter(attribution: OrderAttribution, options: { privateDraft?: boolean } = {}) {
   if (attribution.type === "personal") {
     const predicate = raw((alias) => `not ${companyOriginOrder(alias)}`);
     return { [predicate.toString()]: [] };
@@ -54,6 +54,7 @@ export function orderAttributionFilter(attribution: OrderAttribution) {
       select 1 from b2b_order_context ctx
       where ctx.order_id = ${alias}.id and ctx.deleted_at is null
       ${companyId ? "and ctx.company_id = ?" : ""}
+      ${options.privateDraft ? "and not exists (select 1 from b2b_draft_delegation delegated where delegated.draft_order_id = ctx.order_id)" : ""}
     )`,
     companyId ? [companyId] : [],
   );

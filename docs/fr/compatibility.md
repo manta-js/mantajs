@@ -6,7 +6,9 @@ Vérifiez les versions et les services de votre projet.
 
 ## Versions
 
-Manta 1.1.0-beta.4 associe `@mantajs/core` et `@mantajs/dashboard` en version 1.1.0-beta.4 à Medusa 2.23.1. Utilisez Node.js 24.x avec npm.
+Migration de l’API Store — Listez les entreprises du client avec `GET /store/b2b/me/companies`. Pour les opérations en entreprise, retirez le segment entreprise des chemins Store et envoyez son identifiant dans `X-Manta-Company-Id`. Incluez cet identifiant dans les clés de cache et rechargez les données au changement d’entreprise. Les URL des ressources Admin restent inchangées.
+
+Manta 1.1.0-beta.5 associe `@mantajs/core` et `@mantajs/dashboard` en version 1.1.0-beta.5 à Medusa 2.23.1. Utilisez Node.js 24.x avec npm.
 
 ```bash
 npm ls @mantajs/core @mantajs/dashboard @medusajs/medusa

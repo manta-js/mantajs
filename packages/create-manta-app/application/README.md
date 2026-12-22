@@ -47,7 +47,7 @@ See [Medusa Cloud email prerequisites](https://docs.medusajs.com/cloud/emails) a
 
 ## Commerce mode
 
-The backend declares Core in `apps/backend/medusa-config.ts`. If you change `commerce.mode` between `b2b_only` and `mixed`, match it in the storefront’s `manta` key in `apps/storefront/next.config.ts` and rebuild both applications. Keep the storefront plugin array empty.
+The backend declares Core in `apps/backend/medusa-config.ts`. If you change `commerce.mode` between `b2b_only` and `mixed`, match it in the storefront’s `manta` key in `apps/storefront/next.config.ts` and rebuild both applications. The default Core storefront has an empty plugin array. If `manta.project.json` records `sales-desk`, the backend also loads `@mantajs/sales-proposals` and the storefront uses `plugins: ["sales-proposals"]`. In **Settings → Sales Desk**, select which kinds of requests to accept.
 
 ## Native dependency security policies
 

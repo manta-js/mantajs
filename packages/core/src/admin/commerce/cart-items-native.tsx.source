@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { Container, Heading, Text } from "@medusajs/ui";
 import { useTranslation } from "react-i18next";
 import { CartSummaryItem, CartSummaryCost } from "./routes/orders/order-detail/components/order-summary-section/order-summary-section";
 import { getLocaleAmount } from "./lib/money-amount-helpers";
 
 /** Actual Order item and amount components, with Order-only states disabled. */
-export const CartItemsSection = ({ cart }: { cart: Record<string, any> }) => {
+export const CartItemsSection = ({ cart, children }: { cart: Record<string, any>; children?: ReactNode }) => {
   const { t } = useTranslation();
   const amount = (value: unknown) => value === undefined || value === null ? "—" : getLocaleAmount(value as number, cart.currency_code);
   return <Container className="divide-y divide-dashed p-0">
@@ -22,5 +23,6 @@ export const CartItemsSection = ({ cart }: { cart: Record<string, any> }) => {
       <CartSummaryCost label={t("orders.summary.taxTotal")} value={amount(cart.tax_total)} />
     </div>
     <div className="px-6 py-4"><CartSummaryCost label={<Text size="small" weight="plus">{t("b2b.cartDetail.total")}</Text>} value={amount(cart.total)} /></div>
+    <div className="flex items-center justify-end gap-x-2 px-6 py-4 empty:hidden">{children}</div>
   </Container>;
 };

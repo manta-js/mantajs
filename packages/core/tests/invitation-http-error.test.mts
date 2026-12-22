@@ -11,8 +11,8 @@ import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { Client, FetchError } from "@medusajs/js-sdk";
 import { POST as retry } from "../src/api/admin/b2b/invitations/[id]/retry/route";
 import { POST as create } from "../src/api/admin/b2b/companies/[company_id]/invitations/route";
-import { POST as teamRetry } from "../src/api/store/b2b/companies/[company_id]/invitations/[invitation_id]/retry/route";
-import { POST as teamCreate } from "../src/api/store/b2b/companies/[company_id]/invitations/route";
+import { POST as teamRetry } from "../src/api/store/b2b/invitations/[invitation_id]/retry/route";
+import { POST as teamCreate } from "../src/api/store/b2b/invitations/route";
 import { invitationConflictResponse } from "../src/lib/invitation-error-response";
 import { PENDING_INVITATION_CONFLICT_CODE as code, PENDING_INVITATION_CONFLICT_MESSAGE as message } from "../src/lib/invitation-error-contract";
 import importedResources from "../src/admin/i18n/index.ts";
@@ -37,13 +37,13 @@ test("pending invitation identity survives actual route HTTP and the installed S
  app.use((req:any,_res,next)=>{req.auth_context={actor_type:req.path.startsWith("/store/")?"customer":"user",actor_id:req.path.startsWith("/store/")?"buyer":"merchant"};req.scope={resolve:(key:string)=>key==="b2b_core"?service:key===Modules.CUSTOMER?{retrieveCustomer:async()=>({id:"buyer",email:"buyer@example.test"})}:{info(){},warn(){},error(){},debug(){}}};next();});
  const bind=(path:string,handler:(req:any,res:any)=>Promise<unknown>)=>app.post(path,(req,res,next)=>Promise.resolve(handler(req,res)).catch(next));
  bind("/admin/b2b/invitations/:id/retry",retry);bind("/admin/b2b/companies/:company_id/invitations",create);
- bind("/store/b2b/companies/:company_id/invitations/:invitation_id/retry",teamRetry);bind("/store/b2b/companies/:company_id/invitations",teamCreate);
+ bind("/store/b2b/invitations/:invitation_id/retry",teamRetry);bind("/store/b2b/invitations",teamCreate);
  app.use(errorHandler());
  const server=createServer(app);await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
  t.after(()=>new Promise<void>((resolve,reject)=>{server.closeAllConnections();server.close(error=>error?reject(error):resolve());}));
  const address=server.address();assert.ok(address&&typeof address!=="string");const baseUrl=`http://127.0.0.1:${address.port}`;
- for(const path of ["/admin/b2b/invitations/expired/retry","/admin/b2b/companies/company/invitations","/store/b2b/companies/company/invitations/expired/retry","/store/b2b/companies/company/invitations"]){
-  const response=await fetch(baseUrl+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(path.endsWith("/retry")?{}:{email:"buyer@example.test"})});
+ for(const path of ["/admin/b2b/invitations/expired/retry","/admin/b2b/companies/company/invitations","/store/b2b/invitations/expired/retry","/store/b2b/invitations"]){
+  const response=await fetch(baseUrl+path,{method:"POST",headers:{...(path.startsWith("/store/")?{"X-Manta-Company-Id":"company"}:{}),"content-type":"application/json"},body:JSON.stringify(path.endsWith("/retry")?{}:{email:"buyer@example.test"})});
   assert.equal(response.status,409,path);assert.deepEqual(await response.json(),{type:"conflict",code:"b2b_pending_invitation_exists",message});assert.equal(response.headers.get("cache-control"),"private, no-store");
  }
  const sdk=new Client({baseUrl,auth:{type:"session"}});

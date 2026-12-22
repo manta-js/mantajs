@@ -4,6 +4,7 @@
 //
 // Usage: node scripts/build.mjs [--no-types | --types-only]
 
+import { localizeDraft } from "./localize-draft.mts"
 import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import { createRequire } from "node:module"
@@ -48,6 +49,9 @@ if (typesOnly) {
   execFileSync(process.execPath, [path.join(root, "scripts/build-assets.mjs")], {
     stdio: "inherit",
   })
+  // Keep the upstream adapter byte-identical for provenance and Core generation.
+  const source = fs.readFileSync(path.join(root, "src/extensions/draft-order/admin.mjs"), "utf8")
+  fs.writeFileSync(path.join(dist, "draft-i18n.mjs"), localizeDraft(source))
 }
 
 if (withTypes) {

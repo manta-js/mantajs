@@ -2,11 +2,11 @@
 
 Find the exact routes, authentication requirements and request and response contracts.
 
-Core 1.1.0-beta.4 · Medusa 2.23.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
+Core 1.1.0-beta.5 · Medusa 2.23.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
 
 ## Store API
 
-GET /store/b2b/me/companies lists the signed-in customer’s company memberships. Use /store/b2b/companies/:company_id to work with that company’s catalog, shared addresses, carts and orders. Company endpoints check the customer’s permissions for the specified company.
+GET /store/b2b/me/companies lists the signed-in customer’s company memberships. Send the selected ID as `X-Manta-Company-Id` on each company request to work with that company’s catalog, shared addresses, carts and orders. Company endpoints check the customer’s permissions for the specified company.
 
 ```bash
 curl --fail-with-body "$MEDUSA_BACKEND_URL/store/b2b/me/companies" \
@@ -18,9 +18,9 @@ Company applications use [review by default](../../admission.md): submitting a r
 
 ### Company details
 
-Read the selected company with `GET /store/b2b/companies/:company_id` and its single billing address with `GET /store/b2b/companies/:company_id/addresses?kind=billing`. An empty address list means billing has yet to be provided. Both roles can read these details.
+Read the selected company with `GET /store/b2b/company` and its single billing address with `GET /store/b2b/addresses?kind=billing`. An empty address list means billing has yet to be provided. Both roles can read these details.
 
-An active Admin with `company.manage` can send a partial update to `POST /store/b2b/companies/:company_id`. For example, to rename a company and create its first billing address, send
+An active Admin with `company.manage` can send a partial update to `POST /store/b2b/company`. For example, to rename a company and create its first billing address, send
 
 ```json
 {

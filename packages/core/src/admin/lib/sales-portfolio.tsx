@@ -1,3 +1,4 @@
+import { usePortfolioAvailability } from "./use-portfolio-availability";
 import { ActionMenu } from "@medusajs/dashboard/components";
 import { PencilSquare } from "@medusajs/icons";
 import { coreLabel, useCoreLocale } from "../i18n/core-labels";
@@ -24,6 +25,8 @@ export const hasPortfolioList = (path: string) =>
   );
 
 export function useSalesPortfolio(enabled = true) {
+  const availability = usePortfolioAvailability(enabled);
+  enabled = availability.probe;
   const [context, setContext] = useState<SalesContext | null>(null);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState("");
@@ -99,7 +102,7 @@ export function useSalesPortfolio(enabled = true) {
   const query = portfolioQuery(context, selected);
   return {
     context,
-    loading: enabled && loading,
+    loading: availability.loading || (enabled && loading),
     error: enabled ? error : "",
     representatives,
     selected,

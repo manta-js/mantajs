@@ -86,6 +86,7 @@ const Canvas = ({
 }: {
   execution: HttpTypes.AdminWorkflowExecutionResponse["workflow_execution"]
 }) => {
+  const { t } = useTranslation()
   const [zoom, setZoom] = useState<number>(1)
   const [isDragging, setIsDragging] = useState(false)
   const direction = useDocumentDirection()
@@ -212,7 +213,7 @@ const Canvas = ({
               onClick={zoomIn}
               type="button"
               disabled={!canZoomIn}
-              aria-label="Zoom in"
+              aria-label={t("mantaAdmin.zoomIn")}
               className="border-r p-1 outline-hidden transition-fg hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-pressed active:bg-ui-bg-base-pressed disabled:text-ui-fg-disabled"
             >
               <PlusMini />
@@ -245,7 +246,7 @@ const Canvas = ({
               onClick={zoomOut}
               type="button"
               disabled={!canZoomOut}
-              aria-label="Zoom out"
+              aria-label={t("mantaAdmin.zoomOut")}
               className="border-r p-1 outline-hidden transition-fg hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-pressed active:bg-ui-bg-base-pressed disabled:text-ui-fg-disabled"
             >
               <MinusMini />
@@ -254,7 +255,7 @@ const Canvas = ({
           <button
             onClick={resetCanvas}
             type="button"
-            aria-label="Reset canvas"
+            aria-label={t("mantaAdmin.resetCanvas")}
             className="p-1 outline-hidden transition-fg hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-pressed active:bg-ui-bg-base-pressed disabled:text-ui-fg-disabled"
           >
             <ArrowPathMini />

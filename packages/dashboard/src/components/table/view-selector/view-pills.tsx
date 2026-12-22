@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React, { useEffect, useState } from "react"
 import { Badge, usePrompt, toast, DropdownMenu } from "@medusajs/ui"
 import { Trash, PencilSquare, ArrowUturnLeft } from "@medusajs/icons"
@@ -27,6 +28,7 @@ export const ViewPills: React.FC<ViewPillsProps> = ({
   currentColumns,
   currentConfiguration,
 }) => {
+  const { t } = useTranslation()
   const { listViews, activeView, setActiveView, isDefaultViewActive } =
     useViewConfigurations(entity)
   const { canDelete: canResetSystemDefault } = useViewConfigurationPermissions()
@@ -64,10 +66,10 @@ export const ViewPills: React.FC<ViewPillsProps> = ({
 
   const handleDeleteView = async (view: ViewConfiguration) => {
     const result = await prompt({
-      title: "Delete view",
-      description: `Are you sure you want to delete "${view.name}"? This action cannot be undone.`,
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      title: t("mantaAdmin.deleteView"),
+      description: t("mantaAdmin.confirmDelete", {name:view.name}),
+      confirmText: t("actions.delete"),
+      cancelText: t("actions.cancel"),
     })
 
     if (result) {
@@ -100,11 +102,11 @@ export const ViewPills: React.FC<ViewPillsProps> = ({
     systemDefaultView: ViewConfiguration
   ) => {
     const result = await prompt({
-      title: "Reset system default",
+      title: t("mantaAdmin.resetDefault"),
       description:
-        "This will delete the saved system default and revert to the original code-level defaults. All users will be affected. Are you sure?",
-      confirmText: "Reset",
-      cancelText: "Cancel",
+        t("mantaAdmin.resetWarning"),
+      confirmText: t("mantaAdmin.reset"),
+      cancelText: t("actions.cancel"),
     })
 
     if (result) {
@@ -118,7 +120,7 @@ export const ViewPills: React.FC<ViewPillsProps> = ({
 
   // Determine if we're showing default
   const isDefaultActive = isDefaultViewActive
-  const defaultLabel = "Default"
+  const defaultLabel = t("mantaAdmin.default")
 
   return (
     <>
@@ -169,7 +171,7 @@ export const ViewPills: React.FC<ViewPillsProps> = ({
                   className="flex items-center gap-x-2"
                 >
                   <ArrowUturnLeft className="text-ui-fg-subtle" />
-                  <span>Reset to code defaults</span>
+                  <span>{t("mantaAdmin.resetView")}</span>
                 </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu>
@@ -224,7 +226,7 @@ export const ViewPills: React.FC<ViewPillsProps> = ({
                     className="flex items-center gap-x-2"
                   >
                     <PencilSquare className="text-ui-fg-subtle" />
-                    <span>Edit name</span>
+                    <span>{t("mantaAdmin.editName")}</span>
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onClick={() => {
@@ -234,7 +236,7 @@ export const ViewPills: React.FC<ViewPillsProps> = ({
                     className="flex items-center gap-x-2 text-ui-fg-error"
                   >
                     <Trash />
-                    <span>Delete</span>
+                    <span>{t("actions.delete")}</span>
                   </DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu>

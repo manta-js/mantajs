@@ -105,7 +105,6 @@ export const TaxRegionCard = ({
               >
                 <ReactCountryFlag
                   countryCode={country_code}
-                  svg
                   style={
                     type === "list"
                       ? { width: "12px", height: "9px" }

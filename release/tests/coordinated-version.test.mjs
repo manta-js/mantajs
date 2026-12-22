@@ -64,14 +64,43 @@ test('version setter stages CLI Beta default tag consistently without moving any
  }
 });
 
-test('Core rehearsal changes only the three selected workspaces and four Core locks',()=>{
- const root=new URL('../../',import.meta.url);
- const paths=prepareVersion(root.pathname,'1.1.0-alpha.99',{composition:'core'}).changes.map(row=>row.file);
+test('Core rehearsal changes only the three selected workspaces and four Core locks',async t=>{
+ const {mkdtemp,mkdir,writeFile,readFile,copyFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join,dirname}=await import('node:path');
+ const {WORKSPACES,releaseSelection}=await import('../prepare-suite.mjs');
+ const root=await mkdtemp(join(tmpdir(),'core-release-fixture-'));
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ const source=new URL('../../',import.meta.url);
+ const manifest=JSON.parse(await readFile(new URL('package.json',source)));
+ manifest.workspaces=releaseSelection('core').packages.map(name=>WORKSPACES[name]);
+ await writeFile(join(root,'package.json'),JSON.stringify(manifest));
+ const cli='packages/create-manta-app/';
+ for(const file of ['package-lock.json',...manifest.workspaces.map(dir=>dir+'/package.json'),
+  ...['package-lock.json','src/project.mjs','src/cli.mjs','application/package.json','application/apps/backend/package.json',
+   ...['manta','forge','manta-backend','forge-backend'].map(name=>'application/locks/'+name+'.json')].map(path=>cli+path)]){
+  await mkdir(dirname(join(root,file)),{recursive:true});
+  await copyFile(new URL(file,source),join(root,file));
+ }
+ const paths=prepareVersion(root,'1.1.0-alpha.99',{composition:'core'}).changes.map(row=>row.file);
  assert.deepEqual(paths.filter(file=>file.includes('/locks/')).sort(),['forge-backend','forge','manta-backend','manta'].map(name=>'packages/create-manta-app/application/locks/'+name+'.json').sort());
  assert(paths.includes('packages/core/package.json'));
  assert(paths.includes('packages/dashboard/package.json'));
  assert(paths.includes('packages/create-manta-app/package.json'));
  assert(paths.every(file=>!file.startsWith('packages/')||/^packages\/(core|dashboard|create-manta-app)\//.test(file)));
- assert.throws(()=>prepareVersion(root.pathname,'1.1.0-alpha.99'),/workspace set/);
+ assert.throws(()=>prepareVersion(root,'1.1.0-alpha.99'),/workspace set/);
  assert.throws(()=>qualifiedArchives({packages:[{name:'@mantajs/core'},{name:'@mantajs/dashboard'},{name:'@mantajs/lists'}]},'1.1.0-alpha.4','core'),/Unexpected archives/);
+});
+
+test('Sales Desk rehearsal stages the four workspaces and both lock variants without optional plugins',()=>{
+ const root=new URL('../../',import.meta.url).pathname;
+ const version='1.1.0-beta.99';
+ const files=prepareVersion(root,version,{composition:'sales-desk'}).changes.map(row=>row.file);
+ const expected=['manta','forge'].flatMap(starter=>['','-backend','-sales-desk','-sales-desk-backend'].map(suffix=>
+  'packages/create-manta-app/application/locks/'+starter+suffix+'.json'));
+ assert.deepEqual(files.filter(file=>file.includes('/locks/')).sort(),expected.sort());
+ for(const dir of ['core','dashboard','sales-proposals','create-manta-app'])assert.ok(files.includes('packages/'+dir+'/package.json'));
+ assert.throws(()=>prepareVersion(root,version,{composition:'core'}),/workspace set/);
+ assert.throws(()=>prepareVersion(root,version),/workspace set/);
+ assert.throws(()=>qualifiedArchives({packages:[{name:'@mantajs/core'},{name:'@mantajs/dashboard'},{name:'@mantajs/documents'}]},version,'sales-desk'),/Unexpected archives/);
 });

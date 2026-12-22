@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import {versions,selectedVersions} from '../src/project.mjs';
 import assert from 'node:assert/strict';
@@ -69,9 +70,17 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   const archives=path.join(root,'archives');await mkdir(archives);
   for(const [name,version]of Object.entries(versions))await writeFile(path.join(archives,`mantajs-${name}-${version}.tgz`),'fixture');
   const locks=['manta','manta-backend','forge','forge-backend'];
-  const writeLock=name=>writeFile(path.join(application,'locks',name+'.json'),JSON.stringify({
-    manta:{compositionSchema:2},packages:{'apps/storefront':{}}
-  }));
+  const writeLock=(name,body='fixture')=>{
+    const packages={'apps/storefront':{},'apps/backend':{dependencies:{}}};
+    const composition=name.includes('sales-desk')?'sales-desk':'core';
+    for(const [id,version] of Object.entries(selectedVersions({composition}))){
+      const filename=`mantajs-${id}-${version}.tgz`;
+      packages['apps/backend'].dependencies['@mantajs/'+id]='file:../../vendor/'+filename;
+      packages['node_modules/@mantajs/'+id]={version,resolved:'file:vendor/'+filename,
+        integrity:'sha512-'+createHash('sha512').update(body).digest('base64')};
+    }
+    return writeFile(path.join(application,'locks',name+'.json'),JSON.stringify({manta:{compositionSchema:2},packages}));
+  };
   for(const name of locks)await writeLock(name);
   for(const name of locks){
     await rm(path.join(application,'locks',name+'.json'));commit(cli);
@@ -99,6 +108,22 @@ test('assembles backend source and pinned independent storefront; rejects mismat
   git(frontend,['checkout','--detach',revision]);
   await writeFile(path.join(application,'dirty.txt'),'uncommitted backend');
   assert.notEqual(run('bundle-starter.mjs',[frontend]).status,0,'dirty backend refused');await rm(path.join(application,'dirty.txt'));
+  await writeFile(path.join(archives,`mantajs-sales-proposals-${versions.core}.tgz`),'fixture');
+  for(const name of ['manta','forge']){
+    await writeLock(name+'-sales-desk');
+    await writeLock(name+'-sales-desk-backend');
+  }
+  commit(cli);
+  for(const name of ['manta','forge']){
+    const desk=run('bundle-starter.mjs',[frontend,archives,name,'sales-desk']);
+    assert.equal(desk.status,0,desk.stderr);
+    const verified=run('verify-bundle.mjs',[name]);
+    assert.equal(verified.status,0,verified.stderr);
+  }
+  await writeLock('manta-sales-desk','different build');commit(cli);
+  const stale=run('bundle-starter.mjs',[frontend,archives,'manta','sales-desk']);
+  assert.equal(stale.status,0,stale.stderr);
+  assert.match(run('verify-bundle.mjs').stderr,/Bundled archive differs/);
   await mkdir(path.join(application,'apps/storefront'));await writeFile(path.join(application,'apps/storefront/package.json'),'{}');commit(cli);
   assert.notEqual(run('bundle-starter.mjs',[frontend]).status,0,'maintained frontend mirror refused');
  } finally {await rm(root,{recursive:true,force:true});}

@@ -12,7 +12,7 @@ Choose Manta for a fashion storefront or Forge for an industrial storefront. Bot
 npx create-manta-app
 ```
 
-To pin this release, run `npx create-manta-app@1.1.0-beta.4`. See [CLI options](../../packages/create-manta-app/README.md).
+To pin this release, run `npx create-manta-app@1.1.0-beta.5`. See [CLI options](../../packages/create-manta-app/README.md).
 
 Choose the storefront in the interactive assistant. See the [installation questions](start.md#questions).
 

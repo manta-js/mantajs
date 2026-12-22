@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { authorizeCompanyCatalog } from "../src/lib/company-catalog";
 import { companySearchMiddlewares, searchCompanyProducts } from "../src/lib/company-search";
-import { GET } from "../src/api/store/b2b/companies/[company_id]/search/route";
+import { GET } from "../src/api/store/b2b/search/route";
 
 function fixture() {
   const calls: any[] = [];
@@ -16,7 +16,7 @@ function fixture() {
     return { search_result: { hits: [{ id: "prod_ranked_first", document: { price_eur: 1, title: "private" } }, { id: "prod_second", document: {} }], metadata: { count: 8 } } };
   } };
   const req = {
-    params: { company_id: "co_A" }, query: { region_id: "reg_eur", q: "SKU-42", offset: "2", limit: "2" } as any,
+    headers: { "x-manta-company-id": "co_A" }, params: { }, query: { region_id: "reg_eur", q: "SKU-42", offset: "2", limit: "2" } as any,
     auth_context: { actor_id: "alice" }, publishable_key_context: { sales_channel_ids: ["sc_A"] },
     scope: { resolve: (name: string) => {
       if (name === "b2b_core") return { retrieveCompany: async (id: string) => ({ ...company, id }), listBuyers: async () => buyers };
@@ -34,7 +34,7 @@ function fixture() {
 
 test("Company search is authenticated and uses the existing catalogue boundary", () => {
   assert.equal(GET, searchCompanyProducts);
-  assert.equal(companySearchMiddlewares[0].matcher, "/store/b2b/companies/:company_id/search");
+  assert.equal(companySearchMiddlewares[0].matcher, "/store/b2b/search");
   assert.equal(companySearchMiddlewares[0].method, "GET");
   assert.equal(companySearchMiddlewares[0].middlewares?.[1], authorizeCompanyCatalog);
   assert.equal(companySearchMiddlewares[0].middlewares?.length, 2);
@@ -55,7 +55,7 @@ test("search rejects missing trusted context, revoked Buyers, inactive Companies
   await assert.rejects(searchCompanyProducts(absent.req, absent.res), /catalog context/);
   for (const mutate of [
     (f: ReturnType<typeof fixture>) => f.revoke(),
-    (f: ReturnType<typeof fixture>) => { f.req.params.company_id = "co_foreign"; },
+    (f: ReturnType<typeof fixture>) => { f.req.headers["x-manta-company-id"] = "co_foreign"; },
     (f: ReturnType<typeof fixture>) => { f.company.status = "inactive"; },
     (f: ReturnType<typeof fixture>) => { f.req.query.sales_channel_id = "sc_foreign"; },
     (f: ReturnType<typeof fixture>) => { delete f.req.query.region_id; },

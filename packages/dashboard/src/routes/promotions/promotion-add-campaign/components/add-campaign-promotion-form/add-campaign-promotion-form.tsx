@@ -84,8 +84,8 @@ export const AddCampaignPromotionFields = ({
 
   return (
     <div className="flex flex-col gap-y-8">
-      {unavailableCampaignId && <Text size="small" role="status">The current campaign is unavailable in this purchase context. Choose an available campaign or proceed without one.</Text>}
-      {blockedContext && <Text size="small">Set business-only company availability on this promotion before choosing a business campaign.</Text>}
+      {unavailableCampaignId && <Text size="small" role="status">{t("mantaAdmin.unavailable")}</Text>}
+      {blockedContext && <Text size="small">{t("mantaAdmin.targetFirst")}</Text>}
       <Form.Field
         control={form.control}
         name="campaign_choice"

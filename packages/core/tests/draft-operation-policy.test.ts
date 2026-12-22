@@ -6,6 +6,7 @@ import {
 } from "../src/lib/draft-operation-policy";
 function scope() {
   const values = new Map<string, any>();
+  values.set("__pg_connection__", {raw:async()=>({rows:[]})});
   return {
     hasRegistration: (key: string) => values.has(key),
     resolve: (key: string) => values.get(key),

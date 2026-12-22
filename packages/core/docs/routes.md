@@ -1,5 +1,7 @@
 # Shipped route inventory
 
+For company-scoped Store requests, send the selected company ID in `X-Manta-Company-Id`.
+
 [API reference](api.md) · [Native contracts](native-api.md)
 
 Inventory of methods exported by plugin routes. Middleware checks on native routes are documented separately in the API reference. This list identifies available entries without claiming to prove their execution. The `:id` segments are parameters to replace. B2B mirrors of order flows, Buyers, price lists, promotions, commerce settings and native Customers/customer-group routes served by the plugin are inventoried in [Admin segmentation](segmentation.md).
@@ -65,45 +67,61 @@ Inventory of methods exported by plugin routes. Middleware checks on native rout
 | POST | `/admin/b2b/price-lists/:id/audience` | [B2B API](api.md) |
 | GET | `/admin/b2b/promotions/:id/audience` | [B2B API](api.md) |
 | POST | `/admin/b2b/promotions/:id/audience` | [B2B API](api.md) |
-| DELETE | `/store/b2b/companies/:company_id/addresses/:address_id` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/addresses/:address_id` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/addresses/:address_id` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/addresses` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/addresses` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/complete` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/customer` | [B2B API](api.md) |
-| DELETE | `/store/b2b/companies/:company_id/carts/:cart_id/line-items/:line_id` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/line-items/:line_id` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/line-items` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-collections/:payment_collection_id/payment-sessions/:session_id` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-collections` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-sessions/:session_id` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-sessions` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/promotions` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/carts/:cart_id` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/shipping-methods` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/shipping-options/:option_id/calculate` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/carts/:cart_id/shipping-options` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/taxes` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/carts` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/carts` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/orders/:order_id` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/orders/:order_id/transfer/accept` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/orders/:order_id/transfer/cancel` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/orders/:order_id/transfer/decline` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/orders/:order_id/transfer/request` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/orders` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/payment-collections` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/product-variants/:variant_id` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/product-variants` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/products/:product_id` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id/products` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/returns` | [B2B API](api.md) |
-| GET | `/store/b2b/companies/:company_id` | [B2B API](api.md) |
-| POST | `/store/b2b/companies/:company_id/shipping-options/:option_id/calculate` | [B2B API](api.md) |
+| GET | `/store/b2b/addresses` | [B2B API](api.md) |
+| POST | `/store/b2b/addresses` | [B2B API](api.md) |
+| DELETE | `/store/b2b/addresses/:address_id` | [B2B API](api.md) |
+| GET | `/store/b2b/addresses/:address_id` | [B2B API](api.md) |
+| POST | `/store/b2b/addresses/:address_id` | [B2B API](api.md) |
+| GET | `/store/b2b/admission-requests` | [B2B API](api.md) |
+| POST | `/store/b2b/admission-requests` | [B2B API](api.md) |
+| GET | `/store/b2b/admission-requests/:id` | [B2B API](api.md) |
+| GET | `/store/b2b/admission-settings` | [B2B API](api.md) |
+| POST | `/store/b2b/buyers/:customer_id/role` | [B2B API](api.md) |
+| GET | `/store/b2b/carts` | [B2B API](api.md) |
+| POST | `/store/b2b/carts` | [B2B API](api.md) |
+| GET | `/store/b2b/carts/:cart_id` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/complete` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/customer` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/line-item-intents` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/line-items` | [B2B API](api.md) |
+| DELETE | `/store/b2b/carts/:cart_id/line-items/:line_id` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/line-items/:line_id` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/payment-collections` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/payment-collections/:payment_collection_id/payment-sessions/:session_id` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/payment-sessions` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/payment-sessions/:session_id` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/promotions` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/shipping-methods` | [B2B API](api.md) |
+| GET | `/store/b2b/carts/:cart_id/shipping-options` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/shipping-options/:option_id/calculate` | [B2B API](api.md) |
+| POST | `/store/b2b/carts/:cart_id/taxes` | [B2B API](api.md) |
+| GET | `/store/b2b/company` | [B2B API](api.md) |
+| POST | `/store/b2b/company` | [B2B API](api.md) |
+| GET | `/store/b2b/invitations` | [B2B API](api.md) |
+| POST | `/store/b2b/invitations` | [B2B API](api.md) |
+| POST | `/store/b2b/invitations/:invitation_id/retry` | [B2B API](api.md) |
+| POST | `/store/b2b/invitations/:invitation_id/revoke` | [B2B API](api.md) |
+| POST | `/store/b2b/invitations/accept` | [B2B API](api.md) |
+| POST | `/store/b2b/invitations/claim` | [B2B API](api.md) |
 | GET | `/store/b2b/me/companies` | [B2B API](api.md) |
 | POST | `/store/b2b/me/companies` | [B2B API](api.md) |
+| GET | `/store/b2b/members` | [B2B API](api.md) |
+| GET | `/store/b2b/orders` | [B2B API](api.md) |
+| GET | `/store/b2b/orders/:order_id` | [B2B API](api.md) |
+| POST | `/store/b2b/orders/:order_id/transfer/accept` | [B2B API](api.md) |
+| POST | `/store/b2b/orders/:order_id/transfer/cancel` | [B2B API](api.md) |
+| POST | `/store/b2b/orders/:order_id/transfer/decline` | [B2B API](api.md) |
+| POST | `/store/b2b/orders/:order_id/transfer/request` | [B2B API](api.md) |
+| POST | `/store/b2b/payment-collections` | [B2B API](api.md) |
+| GET | `/store/b2b/product-variants` | [B2B API](api.md) |
+| GET | `/store/b2b/product-variants/:variant_id` | [B2B API](api.md) |
+| GET | `/store/b2b/products` | [B2B API](api.md) |
+| GET | `/store/b2b/products/:product_id` | [B2B API](api.md) |
+| POST | `/store/b2b/returns` | [B2B API](api.md) |
+| GET | `/store/b2b/search` | [B2B API](api.md) |
+| POST | `/store/b2b/shipping-options/:option_id/calculate` | [B2B API](api.md) |
+| GET | `/store/b2b/starter-capabilities` | [B2B API](api.md) |
 | GET | `/store/product-variants/:id` | [Native B2C context](api.md) |
 | GET | `/store/product-variants` | [Native B2C context](api.md) |
 | GET | `/store/products/:id` | [Native B2C context](api.md) |

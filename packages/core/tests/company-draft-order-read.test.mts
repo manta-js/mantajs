@@ -13,13 +13,15 @@ async function read({ draft = true, linked = true, binding = true, optional = tr
   const requested = ["id", "email"];
   const context = { company_id: "company_A", snapshot: { company: { name: "Atelier Rivage" } } };
   const scope = {
-    hasRegistration: (key: string) => key === "b2b_proposition_management" && optional,
+    hasRegistration: (key: string) => key === "b2b_draft_owner" && optional,
     resolve(key: string) {
       if (key === "b2b_core") return { listOrderContexts: async () => binding ? [context] : [] };
-      if (key === "b2b_proposition_management") return {
-        negotiationFeatures: new Set(["sales-proposals"]),
-        listPropositions: async (filter: any, config: any) => { lookups.push({ filter, config }); return linked ? [{ id: "proposal_A", company_id: "company_A", origin: "merchant", stage: "preparation" }] : []; },
-      };
+      if (key === "__pg_connection__")return {raw:async()=>({rows:linked&&optional?[{owner:"owner",reference:"proposal_A"}]:[]})}
+      if (key === "b2b_draft_owner")return {id:"owner",management:async(_:unknown,draft:string,company:string)=>{
+        assert.equal(company,"company_A")
+        lookups.push(draft)
+        return linked ? {sharing_enabled:true,bound:true,locked:false,path:"/b2b/sales-proposals/proposal_A"} : {sharing_enabled:true}
+      }}
       throw Error("Unexpected read boundary " + key);
     },
   };
@@ -43,16 +45,16 @@ test("the Orders endpoint actually used by native Draft detail returns its autho
   const { response, inputs, lookups } = await read();
   assert.deepEqual(Array.from(inputs[0].fields), ["id", "email", "is_draft_order"]);
   assert.equal(response.order.is_draft_order, true);
-  assert.deepEqual(response.order.draft_management, { sales_proposals_enabled: true, bound: true, locked: false, path: "/b2b/sales-proposals/proposal_A" });
+  assert.deepEqual(response.order.draft_management, { sharing_enabled: true, bound: true, locked: false, path: "/b2b/sales-proposals/proposal_A" });
   assert.deepEqual(response.order.company, { id: "company_A", name: "Atelier Rivage" });
   assert.equal(lookups.length, 1);
-  assert.equal(lookups[0].filter.draft_order_id, "draft_A");
+  assert.equal(lookups[0], "draft_A");
 });
 test("native unbound Drafts and absent optional management preserve their normal actions", async () => {
   for (const options of [{ linked: false }, { optional: false }]) {
     const { response } = await read(options);
     assert.equal(response.order.is_draft_order, true);
-    assert.deepEqual(response.order.draft_management, options.optional === false ? undefined : { sales_proposals_enabled: true });
+    assert.deepEqual(response.order.draft_management, options.optional === false ? undefined : { sharing_enabled: true });
   }
 });
 test("final Company orders keep their existing identity without consulting Draft ownership", async () => {

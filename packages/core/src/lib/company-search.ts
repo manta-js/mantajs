@@ -45,7 +45,7 @@ export async function searchCompanyProducts(req: MedusaRequest, res: MedusaRespo
 }
 
 export const companySearchMiddlewares: MiddlewareRoute[] = [{
-  matcher: "/store/b2b/companies/:company_id/search",
+  matcher: "/store/b2b/search",
   method: "GET",
   middlewares: [authenticate("customer", ["session", "bearer"]), authorizeCompanyCatalog],
 }];

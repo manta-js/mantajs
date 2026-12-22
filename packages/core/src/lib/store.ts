@@ -1,3 +1,4 @@
+import { storeCompanyId } from "../extensions/store-company";
 import { companyDetailsInput, storeCompanyIdentity, storeBillingDetails } from "./company-details";
 import { companyCapabilities, companyRole } from "./company-roles";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
@@ -90,12 +91,12 @@ export async function myCompanies(req: MedusaRequest, res: MedusaResponse) {
 }
 export async function companyDetail(req: MedusaRequest, res: MedusaResponse) {
   return res.json({
-    company: storeCompanyIdentity(await requireCompany(req.scope, req.params.company_id, actor(req), "company.read")),
+    company: storeCompanyIdentity(await requireCompany(req.scope, storeCompanyId(req), actor(req), "company.read")),
   });
 }
 export async function updateCompanyDetails(req: MedusaRequest, res: MedusaResponse) {
   const customerId = actor(req);
-  const company = await requireCompany(req.scope, req.params.company_id, customerId, "company.manage");
+  const company = await requireCompany(req.scope, storeCompanyId(req), customerId, "company.manage");
   const input = body(companyDetailsInput, req);
   const result = await core(req.scope).updateStoreCompanyDetails(company.id, input, {
     actor: { type: "customer", id: customerId! },
@@ -110,7 +111,7 @@ export { listCompanyProducts as products } from "./company-catalog";
 export async function createCart(req: MedusaRequest, res: MedusaResponse) {
   const company = await requireCompany(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     actor(req),
     "carts.prepare",
   );
@@ -165,7 +166,7 @@ export async function createCart(req: MedusaRequest, res: MedusaResponse) {
 export async function cart(req: MedusaRequest, res: MedusaResponse) {
   let cart = await requireCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
@@ -173,14 +174,14 @@ export async function cart(req: MedusaRequest, res: MedusaResponse) {
     await assertCartPurchasable(req.scope, cart.id);
     const input = body(checkoutUpdateSchema, req);
     const addresses = input.address_id
-      ? await addressesFor(req, req.params.company_id, input.address_id)
+      ? await addressesFor(req, storeCompanyId(req), input.address_id)
       : undefined;
     // The workflow merges transaction changes with the persisted address under
     // the cart lock. Only an explicit Company address selection replaces fields.
     const shippingFields = addresses?.shipping_address ?? {};
     await updateCompanyCartWorkflow(req.scope).run({
       input: {
-        company_id: req.params.company_id,
+        company_id: storeCompanyId(req),
         customer_id: actor(req)!,
         cart_id: cart.id,
         update: {
@@ -206,7 +207,7 @@ export async function cart(req: MedusaRequest, res: MedusaResponse) {
 export async function addItem(req: MedusaRequest, res: MedusaResponse) {
   const cart = await requirePurchasableCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
@@ -214,7 +215,7 @@ export async function addItem(req: MedusaRequest, res: MedusaResponse) {
   allowedChannels(req, cart.sales_channel_id);
   await addCompanyCartLineItemsWorkflow(req.scope).run({
     input: {
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       customer_id: actor(req)!,
       cart_id: cart.id,
       items,
@@ -225,7 +226,7 @@ export async function addItem(req: MedusaRequest, res: MedusaResponse) {
 export async function item(req: MedusaRequest, res: MedusaResponse) {
   const cart = await requirePurchasableCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
@@ -235,7 +236,7 @@ export async function item(req: MedusaRequest, res: MedusaResponse) {
     // Re-checked under the cart_id lock by the workflow.
     await deleteCompanyCartItemsWorkflow(req.scope).run({
       input: {
-        company_id: req.params.company_id,
+        company_id: storeCompanyId(req),
         cart_id: cart.id,
         customer_id: actor(req)!,
         ids: [req.params.line_id],
@@ -248,7 +249,7 @@ export async function item(req: MedusaRequest, res: MedusaResponse) {
     );
     await updateCompanyCartLineItemWorkflow(req.scope).run({
       input: {
-        company_id: req.params.company_id,
+        company_id: storeCompanyId(req),
         customer_id: actor(req)!,
         cart_id: cart.id,
         item_id: req.params.line_id,
@@ -261,14 +262,14 @@ export async function item(req: MedusaRequest, res: MedusaResponse) {
 export async function shipping(req: MedusaRequest, res: MedusaResponse) {
   const cart = await requirePurchasableCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
   const { option_id } = body(z.object({ option_id: id }).strict(), req);
   await addCompanyShippingMethodWorkflow(req.scope).run({
     input: {
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       customer_id: actor(req)!,
       cart_id: cart.id,
       options: [{ id: option_id }],
@@ -279,7 +280,7 @@ export async function shipping(req: MedusaRequest, res: MedusaResponse) {
 export async function payment(req: MedusaRequest, res: MedusaResponse) {
   const cart = await requirePurchasableCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
@@ -297,7 +298,7 @@ export async function payment(req: MedusaRequest, res: MedusaResponse) {
   // Refresh, collection and session run under one cart_id lock and re-check it.
   await createCompanyCartPaymentWorkflow(req.scope).run({
     input: {
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       cart_id: cart.id,
       customer_id: actor(req)!,
       provider_id,
@@ -334,7 +335,7 @@ export async function complete(req: MedusaRequest, res: MedusaResponse) {
   body(z.object({}).strict(), req);
   const { result } = await completeCompanyCartWorkflow(req.scope).run({
     input: {
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       cart_id: req.params.cart_id,
       customer_id: actor(req)!,
     },
@@ -342,7 +343,7 @@ export async function complete(req: MedusaRequest, res: MedusaResponse) {
   return res.json({
     order: await readCompanyOrder(
       req.scope,
-      req.params.company_id,
+      storeCompanyId(req),
       result.id,
       actor(req),
       orderFields,
@@ -350,22 +351,22 @@ export async function complete(req: MedusaRequest, res: MedusaResponse) {
   });
 }
 export async function orders(req: MedusaRequest, res: MedusaResponse) {
-  await requireCompany(req.scope, req.params.company_id, actor(req), "orders.read");
+  await requireCompany(req.scope, storeCompanyId(req), actor(req), "orders.read");
   return res.json(
     await selectCompanyOrders(
       req.scope,
-      req.params.company_id,
+      storeCompanyId(req),
       req.query,
       orderFields,
     ),
   );
 }
 export async function order(req: MedusaRequest, res: MedusaResponse) {
-  await requireCompany(req.scope, req.params.company_id, actor(req), "orders.read");
+  await requireCompany(req.scope, storeCompanyId(req), actor(req), "orders.read");
   return res.json({
     order: await readCompanyOrder(
       req.scope,
-      req.params.company_id,
+      storeCompanyId(req),
       req.params.order_id,
       actor(req),
       orderFields,
@@ -373,15 +374,15 @@ export async function order(req: MedusaRequest, res: MedusaResponse) {
   });
 }
 export async function carts(req: MedusaRequest, res: MedusaResponse) {
-  await requireCompany(req.scope, req.params.company_id, actor(req), "carts.prepare");
+  await requireCompany(req.scope, storeCompanyId(req), actor(req), "carts.prepare");
   return res.json(
-    await selectCompanyCarts(req.scope, req.params.company_id, req.query),
+    await selectCompanyCarts(req.scope, storeCompanyId(req), req.query),
   );
 }
 export async function promotions(req: MedusaRequest, res: MedusaResponse) {
   const cart = await requirePurchasableCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
@@ -396,7 +397,7 @@ export async function promotions(req: MedusaRequest, res: MedusaResponse) {
   );
   const { result } = await updateCompanyCartPromotionsWorkflow(req.scope).run({
     input: {
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       customer_id: actor(req)!,
       cart_id: cart.id,
       ...input,
@@ -411,13 +412,13 @@ export async function promotions(req: MedusaRequest, res: MedusaResponse) {
 export async function shippingOptions(req: MedusaRequest, res: MedusaResponse) {
   const cart = await requireCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
   const { result } = await listCompanyShippingOptionsWorkflow(req.scope).run({
     input: {
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       customer_id: actor(req)!,
       cart_id: cart.id,
     },

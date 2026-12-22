@@ -43,6 +43,7 @@ export const Breadcrumbs = () => {
 
   const crumbs = contextualizeBreadcrumbs<string | ReactNode>(pathname, routeCrumbs, {
     catalog: t("b2b.menu.catalogHeading", { defaultValue: "Catalogue" }),
+    sales: t("b2b.menu.sales", { defaultValue: "Sales" }),
     b2b: t("b2b.menu.b2bHeading", { defaultValue: "B2B" }),
     b2c: t("b2b.menu.b2cHeading", { defaultValue: "B2C" }),
   })
@@ -59,7 +60,7 @@ export const Breadcrumbs = () => {
 
         return (
           <li key={index} className={clx("flex items-center")}>
-            {!isLast ? (
+            {!crumb.path ? <span>{crumb.label}</span> : !isLast ? (
               <Link
                 className="transition-fg hover:text-ui-fg-subtle"
                 to={withRememberedSearch(crumb.path)}

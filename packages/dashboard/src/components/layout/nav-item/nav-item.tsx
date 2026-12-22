@@ -29,6 +29,7 @@ import { NavLink, To, useLocation } from "react-router-dom"
 import { useLayoutEdit } from "../../../hooks/use-layout-edit"
 import { useGlobalShortcuts } from "../../../providers/keybind-provider/hooks"
 import { ConditionalTooltip } from "../../common/conditional-tooltip"
+import { B2B_PLUGIN_PAGES } from "../../../lib/commerce-space/space"
 import { getIsOpen, isPathActive } from "./nav-rules"
 import type { Permission } from "../../../lib/permissions"
 
@@ -56,6 +57,14 @@ const ACTIVE_NAV_LINK_CLASSES =
   "bg-ui-bg-base shadow-elevation-card-rest text-ui-fg-base hover:bg-ui-bg-base"
 const NESTED_NAV_LINK_CLASSES = "pl-[34px] pr-2 py-1 w-full text-ui-fg-muted"
 const SETTING_NAV_LINK_CLASSES = "pl-2 py-1"
+
+// React Router matches a NavLink by pathname alone. Within Sales Desk the
+// native intent filter identifies the active child, even with other filters.
+function matchesDeskView(target: string, search: string) {
+  const [path, query] = target.split("?")
+  return path !== B2B_PLUGIN_PAGES.salesProposals ||
+    new URLSearchParams(query).get("intent") === new URLSearchParams(search).get("intent")
+}
 
 /** A denied parent can group authorized children without linking its resource. */
 const NavDestination = ({ containerOnly, onContainerClick, ...props }: ComponentProps<typeof NavLink> & { containerOnly?: boolean; onContainerClick?: () => void }) => {
@@ -124,7 +133,7 @@ const SubItemLink = ({
   const { t } = useTranslation(item.translationNs as any)
   const itemLabel: string = item.translationNs ? t(item.label) : item.label
 
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { editMode } = useLayoutEdit()
   const [open, setOpen] = useState(getIsOpen(item.to, item.items, pathname))
   useEffect(() => {
@@ -133,6 +142,7 @@ const SubItemLink = ({
   const link = (
     <NavItemTooltip to={item.to}>
       <NavDestination
+        aria-current={matchesDeskView(item.to, search) ? "page" : false}
         containerOnly={item.containerOnly}
         onContainerClick={() => setOpen(value => !value)}
         to={getLinkTarget(item.to)}
@@ -336,7 +346,8 @@ export const NavItem = ({
 }: INavItem) => {
   const { t } = useTranslation(translationNs as any)
   const { pathname, search } = useLocation()
-  const [open, setOpen] = useState(getIsOpen(to, items, pathname))
+  const activeBranch = getIsOpen(to, items, pathname)
+  const [open, setOpen] = useState(activeBranch)
   // While the layout is being edited, force the nested list open so every
   // route's children are visible and reorderable, not just the active route's.
   const { editMode } = useLayoutEdit()
@@ -345,8 +356,8 @@ export const NavItem = ({
   const displayLabel: string = translationNs ? t(label) : label
 
   useEffect(() => {
-    setOpen(getIsOpen(to, items, pathname))
-  }, [pathname, to, items])
+    setOpen(activeBranch)
+  }, [pathname, activeBranch])
 
   const navLinkClassNames = useCallback(
     ({
@@ -361,7 +372,7 @@ export const NavItem = ({
       isSetting?: boolean
     }) => {
       if (["core", "setting"].includes(type)) {
-        isActive = isPathActive(pathname, to)
+        isActive = isPathActive(pathname, to) && matchesDeskView(to, search)
       }
 
       return clx(BASE_NAV_LINK_CLASSES, {
@@ -370,12 +381,12 @@ export const NavItem = ({
         [SETTING_NAV_LINK_CLASSES]: isSetting,
       })
     },
-    [type, pathname, editMode]
+    [type, pathname, search, editMode]
   )
 
   const getLinkTarget = useCallback(
     (target: string) => {
-      if (pathname === target && search) {
+      if (pathname === target && search && target !== B2B_PLUGIN_PAGES.salesProposals) {
         return { pathname: target, search }
       }
 
@@ -388,40 +399,42 @@ export const NavItem = ({
 
   return (
     <div>
-      <NavItemTooltip to={to}>
-        <NavDestination
-          containerOnly={containerOnly}
-          onContainerClick={() => setOpen(value => !value)}
-          to={getLinkTarget(to)}
-          end={items?.some((i) => i.to === pathname)}
-          state={
-            from
-              ? {
-                  from,
-                }
-              : undefined
-          }
-          className={({ isActive }) => {
-            return clx(navLinkClassNames({ isActive, isSetting, to }), {
-              "max-lg:hidden": !!items?.length,
-            })
-          }}
-        >
-          {type !== "setting" && (
-            <div className="flex size-6 items-center justify-center">
-              <Icon icon={icon} type={type} />
-            </div>
-          )}
-          <Text size="small" weight="plus" leading="compact">
-            {displayLabel}
-          </Text>
-        </NavDestination>
-      </NavItemTooltip>
+      {!containerOnly && (
+        <NavItemTooltip to={to}>
+          <NavDestination
+            aria-current={matchesDeskView(to, search) ? "page" : false}
+            to={getLinkTarget(to)}
+            end={items?.some((i) => i.to === pathname)}
+            state={
+              from
+                ? {
+                    from,
+                  }
+                : undefined
+            }
+            className={({ isActive }) => {
+              return clx(navLinkClassNames({ isActive, isSetting, to }), {
+                "max-lg:hidden": !!items?.length,
+              })
+            }}
+          >
+            {type !== "setting" && (
+              <div className="flex size-6 items-center justify-center">
+                <Icon icon={icon} type={type} />
+              </div>
+            )}
+            <Text size="small" weight="plus" leading="compact">
+              {displayLabel}
+            </Text>
+          </NavDestination>
+        </NavItemTooltip>
+      )}
       {items && items.length > 0 && (
         <RadixCollapsible.Root open={editMode || open} onOpenChange={setOpen}>
           <RadixCollapsible.Trigger
             className={clx(
-              "flex w-full items-center gap-x-2 rounded-md py-0.5 pl-0.5 pr-2 text-ui-fg-subtle outline-hidden transition-fg hover:bg-ui-bg-subtle-hover hover:text-ui-fg-base lg:hidden",
+              "flex w-full items-center gap-x-2 rounded-md py-0.5 pl-0.5 pr-2 text-ui-fg-subtle outline-hidden transition-fg hover:bg-ui-bg-subtle-hover hover:text-ui-fg-base",
+              { "lg:hidden": !containerOnly },
               { "pl-2": isSetting }
             )}
           >
@@ -431,6 +444,7 @@ export const NavItem = ({
             <Text size="small" weight="plus" leading="compact">
               {displayLabel}
             </Text>
+            {containerOnly && <span aria-hidden="true" className="ms-auto">{open || editMode ? "−" : "+"}</span>}
           </RadixCollapsible.Trigger>
           <RadixCollapsible.Content>
             <div className="flex flex-col gap-y-0.5 pb-2 pt-0.5">
@@ -438,6 +452,7 @@ export const NavItem = ({
                 {!containerOnly && <li className="flex w-full items-center gap-x-1 lg:hidden">
                   <NavItemTooltip to={to}>
                     <NavLink
+                      aria-current={matchesDeskView(to, search) ? "page" : false}
                       to={getLinkTarget(to)}
                       end
                       className={({ isActive }) => {

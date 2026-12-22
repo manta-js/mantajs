@@ -423,3 +423,27 @@ test('generated lock is committed even if the user ignores package-lock.json glo
  assert.equal(file.status,0,file.stderr);
  assert.equal(file.stdout,await readFile(path.join(cwd,'shop/package-lock.json'),'utf8'));
 });
+
+test('Sales Desk is opt-in and generates matching workspace, storefront and backend-only configurations', async t => {
+  for(const starter of ['manta','forge'])for(const storefront of [true,false]){
+    const {cwd, template}=await fixture();
+    t.after(()=>rm(cwd,{recursive:true,force:true}));
+    const args=['shop','--composition','sales-desk','--starter',starter,'--mode','mixed','--template-dir',template,'--no-install','--yes',...(storefront?[]:['--no-storefront'])];
+    const missing=cli(cwd,[...args]);
+    assert.notEqual(missing.status,0);
+    assert.match(missing.stderr,/Missing qualified starter lock/);
+    await installationFixture(template,path.join(cwd,'.creator/vendor'),'sales-desk');
+    const result=cli(cwd,args);
+    assert.equal(result.status,0,result.stderr);
+    const read=file=>readFile(path.join(cwd,'shop',file),'utf8');
+    assert.match(result.stdout,/Sales Desk/);
+    assert.equal(JSON.parse(await read('manta.project.json')).composition,'sales-desk');
+    const dependencies=JSON.parse(await read('apps/backend/package.json')).dependencies;
+    assert.deepEqual(dependencies,{'@mantajs/core':versions.core,'@mantajs/dashboard':versions.dashboard,'@mantajs/sales-proposals':versions.core});
+    const config=await read('apps/backend/medusa-config.ts');
+    assert.match(config,/@mantajs\/core[\s\S]*@mantajs\/sales-proposals/);
+    assert.doesNotMatch(config,/@mantajs\/(quotation|company-credit|bank-transfer|documents)/);
+    if(storefront)assert.match(await read('apps/storefront/next.config.ts'),/"plugins":\s*\[\s*"sales-proposals"\s*\]/);
+    else assert.equal(existsSync(path.join(cwd,'shop/apps/storefront')),false);
+  }
+});

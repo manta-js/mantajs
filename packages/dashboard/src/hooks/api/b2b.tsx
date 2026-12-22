@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { FetchError } from "@medusajs/js-sdk"
 import {
   MutationOptions,
@@ -10,6 +11,7 @@ import {
 import { sdk } from "../../lib/client"
 import {
   CommerceMode,
+  SalesDeskSettings,
   commerceMenuState,
 } from "../../lib/commerce-space/space"
 import { queryClient } from "../../lib/query-client"
@@ -17,6 +19,7 @@ import { queryKeysFactory } from "../../lib/query-key-factory"
 
 export type AdminCommerceSettingsResponse = {
   commerce: { mode: CommerceMode }
+  capabilities?: { sales_representative: boolean }
 }
 
 const COMMERCE_SETTINGS_PATH = "/admin/b2b/settings/commerce"
@@ -58,6 +61,27 @@ export const useCommerceMenuState = () => {
     mode: commerce?.mode,
     errorStatus: error?.status,
   })
+}
+
+// Only enabled intake shortcuts depend on settings. Existing proposals
+// remain reachable from the parent while settings load or if they fail.
+export const useSalesDeskMenu = (enabled: boolean) => {
+  const { data, refetch, isError } = useQuery({
+    queryKey: ["b2b-sales-desk", "settings"],
+    queryFn: ({ signal }) =>
+      sdk.client.fetch<{sales_proposals: SalesDeskSettings}>(
+        "/admin/b2b/settings/sales-proposals", { signal }
+      ),
+    enabled,
+    retry: false,
+  })
+  useEffect(() => {
+    if (!enabled) return
+    const refresh = () => { void refetch() }
+    window.addEventListener("manta:sales-desk-settings-changed", refresh)
+    return () => window.removeEventListener("manta:sales-desk-settings-changed", refresh)
+  }, [enabled, refetch])
+  return enabled && !isError ? data?.sales_proposals : undefined
 }
 
 export const useUpdateCommerceSettings = (

@@ -47,3 +47,27 @@ test('beta 2 candidate and consumer block moderate advisories while beta 1 keeps
  for(const key of ['high','critical'])assert.throws(()=>assertProductionAudit({...summary,moderate:0,[key]:1},next));
  assert.doesNotThrow(()=>assertProductionAudit({...summary,moderate:0},next));
 });
+
+test('beta 5 requires both complete sets of graphs with Sales Desk isolated',()=>{
+ const next='1.1.0-beta.5';
+ const p=JSON.parse(JSON.stringify(payload()).replaceAll(version,next));
+ assert.throws(()=>validateAuditPayload(p,next));
+ const plugin='@mantajs/sales-proposals';
+ const artifact={...p.artifacts[0],name:plugin};
+ p.artifacts.push(artifact);
+ const desk=structuredClone(p.graphs);
+ for(const graph of desk){
+  graph.name=graph.name.replace('-core-','-sales-desk-');
+  graph.workspaces['apps/backend/package.json'].dependencies[plugin]=next;
+  graph.packageLock.packages['apps/backend'].dependencies[plugin]=next;
+  graph.packageLock.packages['node_modules/'+plugin]={version:next,integrity:artifact.integrity,resolved:'file:vendor/mantajs-sales-proposals-'+next+'.tgz'};
+ }
+ p.graphs.push(...desk);
+ assert.equal(validateAuditPayload(p,next).length,8);
+ for(const mutate of [
+  x=>x.graphs.pop(),
+  x=>x.artifacts.pop(),
+  x=>delete x.graphs[4].packageLock.packages['node_modules/'+plugin],
+  x=>x.graphs[0].packageLock.packages['node_modules/'+plugin]=x.graphs[4].packageLock.packages['node_modules/'+plugin],
+ ]){const x=structuredClone(p);mutate(x);assert.throws(()=>validateAuditPayload(x,next));}
+});

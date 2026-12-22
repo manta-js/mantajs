@@ -1,3 +1,4 @@
+import { localizeDraft } from "../../../dashboard/scripts/localize-draft.mts"
 import { adaptCommercialDraftRuntime } from "./adapt-commercial-draft-runtime.mts";
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -11,10 +12,10 @@ import type { build as Esbuild } from "esbuild";
 const root = fileURLToPath(new URL("../../../..", import.meta.url));
 const selected = process.argv.indexOf("--package");
 const facades = selected === -1
-  ? ["quotation", "sales-proposals"]
+  ? ["sales-proposals"]
   : [process.argv[selected + 1] ?? ""];
-if (facades.some((name) => !["quotation", "sales-proposals"].includes(name)))
-  throw Error("--package must name quotation or sales-proposals");
+if (facades.some((name) => !["sales-proposals"].includes(name)))
+  throw Error("--package must name sales-proposals");
 
 for (const facade of facades) {
 const product = path.join(root, "packages", facade, "src/admin/shared/commerce");
@@ -41,6 +42,7 @@ const result = await build({
   absWorkingDir: root,
   stdin: {
     contents: `import extension from ${JSON.stringify(source)};
+    ${facade === "sales-proposals" ? `export { NativeProposalActivity } from ${JSON.stringify(source)};` : ""}
     const routes = extension.routeModule.routes.flatMap(route => [route, ...route.children ?? []]);
     export const screens = Object.fromEntries(Object.entries(${JSON.stringify(routes)}).map(([name,path]) => [name, routes.find(route => route.path === path)]));
     export { NegotiationRuntime } from ${JSON.stringify(path.join(product, "runtime.tsx"))};
@@ -62,7 +64,7 @@ const result = await build({
       setup(builder) {
         builder.onLoad({ filter: /\/draft-source\.mjs$/ }, () => {
           const contents = adaptCommercialDraftRuntime(native, path.join(product, "runtime.tsx"), path.join(root, "packages/core/src/admin/commerce"), facade === "sales-proposals");
-          return { contents, loader: "js", resolveDir: path.dirname(source) };
+          return { contents: localizeDraft(contents), loader: "js", resolveDir: path.dirname(source) };
         });
       },
     },

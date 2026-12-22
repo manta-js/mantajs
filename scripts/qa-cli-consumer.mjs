@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 export const REGISTRY='https://registry.npmjs.org/';
 export function selectedPackages(composition){
+ if(composition==='sales-desk')return ['@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals'];
  requireValue(composition==='core','Invalid composition');
  return ['@mantajs/core','@mantajs/dashboard'];
 }
@@ -16,11 +17,29 @@ export function validateVersion(version){
  requireValue(typeof version==='string'&&/^1\.1\.0-(?:alpha|beta)\.(?:0|[1-9]\d*)$/.test(version)&&version.length<64,'Choose an exact 1.1.0 alpha.N or beta.N release');
  return version;
 }
+export function supportsSalesDesk(version){
+ return /^1\.1\.0-beta\./.test(version)&&Number(version.split('.').at(-1))>=5;
+}
+function consumerMatrix(version){
+ validateVersion(version);
+ const core=[
+  {node:'22.23.4',starter:'manta',composition:'core',mode:'b2b'},
+  {node:'22.23.4',starter:'forge',composition:'core',mode:'mixed'},
+  {node:'24.14.1',starter:'manta',composition:'core',mode:'mixed'},
+  {node:'24.14.1',starter:'forge',composition:'core',mode:'b2b'}
+ ];
+ const desk=supportsSalesDesk(version)?core.map(row=>({...row,composition:'sales-desk'})):[];
+ return {include:[...core,...desk]};
+}
+function validateComposition(composition,version){
+ selectedPackages(composition);
+ if(composition==='sales-desk')requireValue(supportsSalesDesk(version),'Sales Desk requires beta 5 or later');
+}
 export function configuration(env=process.env){
  const {CLI_VERSION:version,CLI_STARTER:starter,CLI_COMPOSITION:composition,CLI_MODE:mode}=env;
  validateVersion(version);
  requireValue(['manta','forge'].includes(starter),'Invalid starter');
- requireValue(composition==='core','Invalid composition');
+ validateComposition(composition,version);
  requireValue(['b2b','mixed'].includes(mode),'Invalid commerce mode');
  requireValue(['127.0.0.1','localhost'].includes(env.PGHOST),'QA PostgreSQL must be local');
  requireValue(/^\d+$/.test(env.PGPORT??'')&&Number(env.PGPORT)>=1024&&Number(env.PGPORT)<=65535,'Invalid QA PostgreSQL port');
@@ -31,7 +50,8 @@ export function configuration(env=process.env){
  return {version,starter,composition,mode,databaseUrl:database.href};
 }
 export function creatorArguments(config){
- return ['commerce','--yes','--database','external','--starter',config.starter,'--mode',config.mode,'--no-start','--no-browser'];
+ selectedPackages(config.composition);
+ return ['commerce','--yes',...(config.composition==='sales-desk'?['--composition',config.composition]:[]),'--database','external','--starter',config.starter,'--mode',config.mode,'--no-start','--no-browser'];
 }
 export function productionAuditSummary(raw){
  const value=JSON.parse(raw),counts=value?.metadata?.vulnerabilities;
@@ -57,9 +77,9 @@ async function lockBytes(project){
  requireValue((await lstat(file)).isFile(),'Expected a regular public package lock');
  return readFile(file);
 }
-async function publicLock(project,version,bytes){
+export async function publicLock(project,version,bytes,composition){
  const lock=JSON.parse(bytes),packages=lock.packages;
- requireValue(lock.lockfileVersion===3&&lock.requires===true&&lock.manta?.compositionSchema===2,'Expected a v3 Core composition lock');
+ requireValue(lock.lockfileVersion===3&&lock.requires===true&&lock.manta?.compositionSchema===2,'Expected a v3 composition lock');
  requireValue(isDeepStrictEqual(packages?.['']?.workspaces,['apps/backend','apps/storefront']),'Unexpected workspace layout');
  for(const location of ['',...packages[''].workspaces]){
   const manifest=JSON.parse(await readFile(path.join(project,location,'package.json'),'utf8')),entry=packages[location];
@@ -68,7 +88,7 @@ async function publicLock(project,version,bytes){
   if(location)requireValue(isDeepStrictEqual(packages['node_modules/'+manifest.name],{link:true,resolved:location}),'Workspace link mismatch');
   else requireValue(lock.name===manifest.name&&lock.version===manifest.version&&isDeepStrictEqual(entry.workspaces,manifest.workspaces),'Project identity mismatch');
  }
- const expected=selectedPackages('core');
+ const expected=selectedPackages(composition);
  for(const [location,entry]of Object.entries(packages)){
   for(const field of fields)for(const [key,spec]of Object.entries(entry[field]??{})){
    requireValue(!/^(?:file:|link:|npm:@mantajs\/)/.test(spec)&&(!key.startsWith('@mantajs/')||expected.includes(key)),'Unexpected local dependency or Manta alias');
@@ -92,11 +112,11 @@ async function publicLock(project,version,bytes){
  for(const name of expected)requireValue(packages['node_modules/'+name]&&packages['apps/backend'].dependencies[name]===version,'Missing public Manta package');
  return lock;
 }
-async function assertTemplateConversion(file,lock,version){
+export async function assertTemplateConversion(file,lock,version,composition){
  // Compare against the installed CLI artifact, never a lock from this checkout.
  const expected=JSON.parse(await readFile(file,'utf8'));
  expected.name=expected.packages[''].name=lock.name;
- for(const name of selectedPackages('core')){
+ for(const name of selectedPackages(composition)){
   const entry=expected.packages['node_modules/'+name];
   const archive='vendor/mantajs-'+name.split('/')[1]+'-'+version+'.tgz';
   requireValue(entry.resolved==='file:'+archive&&expected.packages['apps/backend'].dependencies[name]==='file:../../'+archive,'Unexpected vendor template');
@@ -106,8 +126,9 @@ async function assertTemplateConversion(file,lock,version){
  requireValue(isDeepStrictEqual(expected,lock),'Generated graph differs from the published template');
 }
 export async function assertFreshProject(project,composition,version){
+ validateComposition(composition,version);
  for(const name of ['vendor','locks','node_modules','npm-shrinkwrap.json'])requireValue(!existsSync(path.join(project,name)),`Pre-install project must not contain ${name}`);
- if(lockedRelease(version))await publicLock(project,version,await lockBytes(project));
+ if(lockedRelease(version))await publicLock(project,version,await lockBytes(project),composition);
  else requireValue(!existsSync(lockPath(project)),'Legacy install must not contain a lock');
  const backend=JSON.parse(await readFile(path.join(project,'apps/backend/package.json'),'utf8'));
  const names=Object.keys(backend.dependencies??{}).filter(name=>name.startsWith('@mantajs/')).sort();
@@ -152,7 +173,7 @@ export async function npmProxy({args=process.argv.slice(2),env=process.env,cwd=p
   if(locked){
    requireValue(isDeepStrictEqual(args,['ci','--no-audit','--no-fund']),'Unexpected npm ci arguments');
    before=await lockBytes(cwd);
-   await assertTemplateConversion(env.QA_TEMPLATE_LOCK,JSON.parse(before),env.CLI_VERSION);
+   await assertTemplateConversion(env.QA_TEMPLATE_LOCK,JSON.parse(before),env.CLI_VERSION,env.CLI_COMPOSITION);
   }
   observed={packages,version:env.CLI_VERSION,lock:locked,vendor:false,command:args[0]};
   args=[...args,`--registry=${REGISTRY}`];
@@ -181,9 +202,10 @@ async function findNpm(env){
  throw new Error('Native npm entrypoint not found');
 }
 export async function verifyInstalled(project,composition,version){
+ validateComposition(composition,version);
  requireValue(!existsSync(path.join(project,'vendor')),'Registry project unexpectedly contains vendor archives');
  const bytes=await lockBytes(project);
- const lock=lockedRelease(version)?await publicLock(project,version,bytes):JSON.parse(bytes);
+ const lock=lockedRelease(version)?await publicLock(project,version,bytes,composition):JSON.parse(bytes);
  const found=new Set();
  for(const [location,entry]of Object.entries(lock.packages??{})){
   const name=location.match(/(?:^|\/)node_modules\/(@mantajs\/[^/]+)$/)?.[1];
@@ -252,7 +274,7 @@ export async function main(env=process.env){
   // npm installation is isolated from this checkout; its bundled template is the
   // public artifact under test, never a backend/template from the repository.
   await writeFile(path.join(proxy,'npm'),`#!${process.execPath}\nimport {npmProxy} from ${JSON.stringify(import.meta.url)};try{process.exitCode=await npmProxy();}catch{console.error('Fresh registry pre-install check failed');process.exitCode=1;}\n`,{mode:0o700});
-  Object.assign(childEnv,{PATH:proxy+path.delimiter+env.PATH,DATABASE_URL:config.databaseUrl,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_PREINSTALL_RECEIPT:receipt,QA_TEMPLATE_LOCK:path.join(cli,'templates',config.starter==='forge'?'application-forge':'application','locks',config.starter+'.json')});
+  Object.assign(childEnv,{PATH:proxy+path.delimiter+env.PATH,DATABASE_URL:config.databaseUrl,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_PREINSTALL_RECEIPT:receipt,QA_TEMPLATE_LOCK:path.join(cli,'templates',config.starter==='forge'?'application-forge':'application','locks',config.starter+(config.composition==='sales-desk'?'-sales-desk':'')+'.json')});
   await run('default registry CLI install and initial setup',[path.join(cli,'bin/create-manta-app.mjs'),...creatorArguments(config)],root);
   requireValue(existsSync(receipt),'The creator did not perform the observed fresh npm install');
   const observed=JSON.parse(await readFile(receipt,'utf8'));
@@ -261,8 +283,9 @@ export async function main(env=process.env){
    requireValue(observed.command==='ci'&&observed.sha256===observed.afterSha256&&observed.sha256===digest(await lockBytes(project)),'Public lock changed after installation');
   };
   await checkLock();
+  requireValue(observed.version===config.version&&isDeepStrictEqual(observed.packages,selectedPackages(config.composition)),'Pre-install composition or version mismatch');
   const metadata=JSON.parse(await readFile(path.join(project,'manta.project.json'),'utf8'));
-  requireValue(metadata.composition==='core'&&metadata.storefront===true&&metadata.starter==='starter-'+config.starter&&metadata.mode===config.mode&&metadata.release===config.version,'Unexpected generated Core project');
+  requireValue(metadata.composition===config.composition&&metadata.storefront===true&&metadata.starter==='starter-'+config.starter&&metadata.mode===config.mode&&metadata.release===config.version,'Unexpected generated Manta project');
   const installed=await verifyInstalled(project,config.composition,config.version);
   await run('production dependency audit',[npm,'audit','--omit=dev','--audit-level='+auditLevel(config.version),'--json',`--registry=${REGISTRY}`],project,{timeout:120000,inspectStdout(raw){
    const summary=productionAuditSummary(raw);console.log(JSON.stringify({stage:'production dependency audit',...summary}));
@@ -285,6 +308,6 @@ export async function main(env=process.env){
  }
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- try{if(process.argv[2]==='--validate-version'){validateVersion(process.env.CLI_VERSION);console.log('Exact prerelease version accepted');}else if(process.argv[2]==='--npm-proxy')process.exitCode=await npmProxy({args:process.argv.slice(3)});else await main(betaMatrixEnvironment(process.env));}
+ try{if(process.argv[2]==='--matrix')console.log(JSON.stringify(consumerMatrix(process.env.CLI_VERSION)));else if(process.argv[2]==='--validate-version'){validateVersion(process.env.CLI_VERSION);console.log('Exact prerelease version accepted');}else if(process.argv[2]==='--npm-proxy')process.exitCode=await npmProxy({args:process.argv.slice(3)});else await main(betaMatrixEnvironment(process.env));}
  catch{console.error('CLI registry consumer failed; inspect the last stage above. Raw output and QA credentials are not printed.');process.exitCode=1;}
 }

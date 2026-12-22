@@ -1,3 +1,5 @@
+import { CartStatusBadge } from "./cart-status-badge";
+import { CartDraftAction } from "@mantajs/core/admin-draft-host";
 import { ActionMenu } from "@medusajs/dashboard/components";
 import { ArrowPath } from "@medusajs/icons";
 import { useEffect, useState } from "react";
@@ -5,7 +7,7 @@ import { useResource } from "../lib/api";
 import { CartActivitySection } from "../commerce/cart-activity-section";
 import { getI18n, useTranslation } from "react-i18next";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
-import { Button, Container, Copy, Heading, Skeleton, StatusBadge, Text } from "@medusajs/ui";
+import { Button, Container, Copy, Heading, Skeleton, Text } from "@medusajs/ui";
 import { Link } from "react-router-dom";
 import type { Row } from "../lib/api";
 import { CartItemsSection } from "../commerce/cart-items-section";
@@ -62,9 +64,11 @@ export function CartDetail({ cart, onRefresh, refreshing = false }: { cart: Row;
     <div className="flex w-full min-w-0 flex-col gap-y-3">
       <Container className="flex items-center justify-between gap-4 px-6 py-4">
         <div className="flex min-w-0 flex-col gap-y-1"><Heading level="h1">{cart.company?.name || t("b2b.cartDetail.unavailableCompany")}</Heading><Text size="small" className="text-ui-fg-subtle">{t("b2b.cartDetail.created")} · <CartTimestamp value={cart.created_at} /></Text></div>
-        <div className="flex items-center gap-x-3"><StatusBadge color={state === "completed" ? "green" : state === "held" ? "orange" : "grey"}>{t(`b2b.cartDetail.${state}`)}</StatusBadge>{onRefresh && <ActionMenu groups={[{ actions: [{ label: t("b2b.cartDetail.refresh"), icon: <ArrowPath />, disabled: refreshing, onClick: onRefresh }] }]} />}</div>
+        <div className="flex flex-wrap items-center justify-end gap-3"><CartStatusBadge cart={cart} />{onRefresh && <ActionMenu groups={[{ actions: [{ label: t("b2b.cartDetail.refresh"), icon: <ArrowPath />, disabled: refreshing, onClick: onRefresh }] }]} />}</div>
       </Container>
-      <CartItemsSection cart={cart} />
+      <CartItemsSection cart={cart}>
+        {cart.company_id && (state === "open" || state === "held") && <CartDraftAction companyId={cart.company_id} cartId={cart.id} state={state} />}
+      </CartItemsSection>
     </div>
     <div className="flex w-full flex-col gap-y-3 xl:mt-0">
       <Container className="divide-y p-0">

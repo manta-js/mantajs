@@ -1,3 +1,4 @@
+import { draftOwner } from "./draft-owner";
 import { createHash } from "node:crypto";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
@@ -170,45 +171,8 @@ async function preparedDraftIsComplete(
     // confirmation linked by this exact context, never a converted order alone.
     if (verifyAppliedPromotions || context.placed_by_actor_type !== "customer" ||
       typeof context.placed_by_actor_id !== "string") return false;
-    const propositionId = context.snapshot?.proposition_id;
-    const revision = context.snapshot?.revision;
-    if (typeof propositionId !== "string" || !propositionId ||
-      typeof revision !== "number" || !Number.isInteger(revision) || revision < 1) return false;
-    let negotiation: any;
-    try { negotiation = scope.resolve("b2b_proposition_management"); }
-    catch { return false; }
-    if (typeof negotiation?.listPropositions !== "function") return false;
-    const [proposition] = await negotiation.listPropositions({
-      id: propositionId,
-      company_id: input.company_id,
-      draft_order_id: identity.draft_order_id,
-    }, { take: 1 });
-    // Confirmation writes the context just before its commercial commit. A
-    // concurrent reader must fail closed without demoting an already ready
-    // journal while that linked proposition is still awaiting its commit.
-    if (proposition?.id === propositionId &&
-      proposition.company_id === input.company_id &&
-      proposition.draft_order_id === identity.draft_order_id &&
-      proposition.revision === revision && proposition.status === "published" &&
-      !proposition.confirmed_by && !proposition.confirmed_at &&
-      (proposition.order_id == null || proposition.order_id === identity.draft_order_id))
-      throw new MedusaError(
-        MedusaError.Types.CONFLICT,
-        "The linked commercial confirmation is not committed; retry after it completes",
-        "cart_draft_confirmation_in_progress",
-      );
-    if (!proposition || proposition.id !== propositionId ||
-      proposition.company_id !== input.company_id ||
-      proposition.draft_order_id !== identity.draft_order_id ||
-      proposition.order_id !== identity.draft_order_id ||
-      !["confirmed", "cancelled"].includes(proposition.status) ||
-      proposition.confirmed_by !== context.placed_by_actor_id ||
-      !proposition.confirmed_at ||
-      proposition.revision !== revision ||
-      !Array.isArray(proposition.history) ||
-      !proposition.history.some((entry: any) => entry.action === "confirmed" &&
-        entry.actor_id === context.placed_by_actor_id && entry.revision === revision))
-      return false;
+    const owner=draftOwner(scope);
+    if(!owner || !await owner.verify(scope,input.company_id,identity.draft_order_id,context.placed_by_actor_id,context.snapshot)) return false;
   }
   if (!verifyAppliedPromotions) return true;
   const linkedPromotions = new Set(draft.promotions?.map(({ id }) => id));

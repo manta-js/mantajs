@@ -1,3 +1,4 @@
+import { storeCompanyId } from "../extensions/store-company";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { MedusaError } from "@medusajs/framework/utils";
 import { body } from "./admin";
@@ -10,7 +11,7 @@ export async function addCompanyCartLineItemIntent(req: MedusaRequest, res: Medu
   res.setHeader("Cache-Control", "private, no-store");
   const identity = (req as any).auth_context;
   if (identity?.actor_type !== "customer" || !identity.actor_id) throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication is required");
-  const customerId: string = identity.actor_id, companyId = req.params.company_id, cartId = req.params.cart_id;
+  const customerId: string = identity.actor_id, companyId = storeCompanyId(req), cartId = req.params.cart_id;
   const cart = await requireCart(req.scope, companyId, cartId, customerId);
   const channels: string[] | undefined = (req as any).publishable_key_context?.sales_channel_ids;
   if (!channels?.length || !channels.includes(cart.sales_channel_id)) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Sales channel not available");

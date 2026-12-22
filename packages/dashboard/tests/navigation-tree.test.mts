@@ -38,3 +38,15 @@ test("query-bearing Bank links keep their Payments parent expanded and their own
   assert.equal(isPathActive("/bank-transfers/order_1", bank.to), true);
   assert.equal(isPathActive("/bank-transfers-other", bank.to), false);
 });
+
+test("Sales groups only permitted resources and disappears without any", () => {
+  const tree: NavBranch[] = [{ to: "/b2b/sales", containerOnly: true, items: [
+    { to: "/b2b/draft-orders", permissions: ["order:read"] },
+    { to: "/b2b/carts", permissions: ["b2b_company:read"] },
+    { to: "/b2b/sales-proposals", permissions: ["order:read"] },
+  ] }]
+  const visible = (grant: string) => filterPermittedNavItems(tree, p => p.every(key => key === grant))
+  assert.deepEqual(visible("b2b_company:read")[0].items?.map(x => x.to), ["/b2b/carts"])
+  assert.deepEqual(visible("order:read")[0].items?.map(x => x.to), ["/b2b/draft-orders", "/b2b/sales-proposals"])
+  assert.deepEqual(visible(""), [])
+})

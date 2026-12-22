@@ -1,7 +1,6 @@
 # Suite releases from qualified archives
 
-This workflow is installed as source tooling only. `plan.json` is disabled and the
-repository variable `SUITE_NPM_RELEASE_ENABLED` is unset/false by default. A Git
+Inspect `plan.json` and the repository variable `SUITE_NPM_RELEASE_ENABLED` before selecting a candidate. A previous plan can still reference an earlier release. A Git
 push does **not** configure npm permissions, trusted publishers or this variable.
 No current package/version is republished to test the workflow.
 
@@ -22,11 +21,13 @@ Set the top-level field `"composition": "core"` in **both** the plan and the
 qualification attestation for a Core release. Each document lists exactly
 `@mantajs/core`, `@mantajs/dashboard` and `create-manta-app`, with `external: []`.
 The CLI embeds exactly the two qualified library archives under
-`package/vendor/mantajs-{core,dashboard}-<version>.tgz`. This root declares exactly these three workspaces. The catalogue still records the historical package names.
+`package/vendor/mantajs-{core,dashboard}-<version>.tgz`. This profile requires exactly those three workspaces in its source revision. The catalogue still records the historical package names.
 It does not activate the workflow or alter the required qualification profile.
 
+For Sales Desk, set `"composition": "sales-desk"` on the plan and the qualification. The four workspaces are Core, Dashboard, `@mantajs/sales-proposals` and `create-manta-app`. Keep `external` empty. Bind all three library archives to the new version before building both storefront bundles. Pass `sales-desk` after the starter name when running `scripts/bundle-starter.mjs`. Verify the four Core locks and the four Sales Desk locks. The CLI installs Core and Dashboard by default and adds the third library only with `--composition sales-desk`.
+
 The historical full catalogue requires its own matching workspace root and omits the composition field from both documents. No subset is inferred from filenames, package counts or version tags.
-Approval, source, tag, documentation and integrity checks apply to both profiles.
+Approval, source, tag, documentation and integrity checks apply to every profile.
 
 ## Operator contract
 
@@ -194,3 +195,17 @@ It inherits no npm configuration/auth fallback, proxy, NODE_OPTIONS or NODE_PATH
 The private normal-input profile uses the same environment constructor; offline,
 network denial, built-in V8 counters and a memory limit are profiling additions.
 Real hosted OIDC/publication rights remain a separate required observation.
+
+## Beta 5 candidate and registry checks
+
+Starting with 1.1.0-beta.5, the candidate audit requires three library
+archives and eight lock graphs. Use each combination of `manta` or `forge`,
+`core` or `sales-desk`, and `backend` or `frontend`, joined with hyphens.
+Frontend graphs include the backend. Core graphs must exclude Sales Desk.
+The validator compares every owned package integrity with the archive set.
+
+After publication, the public consumer workflow expands both compositions
+on each of the four Node, starter and mode combinations. Run
+`CLI_VERSION=1.1.0-beta.5 node scripts/qa-cli-consumer.mjs --matrix` to
+inspect the jobs without accessing npm. Earlier releases keep the four
+Core checks. A successful dependency audit does not replace these fresh installs.

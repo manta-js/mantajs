@@ -16,7 +16,7 @@ A functioning, supported **Medusa 2.23.1 application**. If needed, create one us
 ## Install
 
 ```bash
-npm install @mantajs/dashboard@1.1.0-beta.4
+npm install @mantajs/dashboard@1.1.0-beta.5
 npx b2b-dashboard install          # dry run: prints the dependency inventory and the planned edit
 npx b2b-dashboard install --write  # applies it, keeping medusa-config.ts.b2b-dashboard.bak
 ```

@@ -42,13 +42,16 @@ Admin `Address` requires `label` (1–100), `address_1` (1–200), nonempty `cit
 
 ## Store: account and catalog
 
-In the tables, `C = /store/b2b/companies/:company_id`.
+In the tables, `C = /store/b2b`. Select a company from `GET /store/b2b/me/companies` and send its ID in `X-Manta-Company-Id` on every company request. Missing or ambiguous headers return 400. Each endpoint verifies membership and permissions independently. Account, admission and invitation acceptance endpoints work before selection.
+
+Company responses are private and marked `no-store`. Include customer and company IDs in client query keys. Discard outstanding responses for the previous context when switching companies.
 
 | Method / path | Input | Response / effect |
 | --- | --- | --- |
 | GET `/store/b2b/me/companies` | Page | `{companies,count,limit,offset}`, active companies of the active Buyer. |
 | POST `/store/b2b/me/companies` | `{name,currency_code,billing_address}` below | 202 `{admission_request}` in review; 201 `{admission_request,company,buyer}` in immediate; 403 in invitation-only. |
-| GET `C` | — | `{company}`. |
+| GET `C/company` | — | `{company}`. |
+| POST `C/company` | [Partial update](guides/en/api.md#company-details) | Requires `company.manage`. |
 | GET `C/products` | Catalog context + native product parameters | `{products,count,limit,offset}` and native prices. |
 | GET `C/products/:product_id` | Catalog context + `fields?` | `{product}`. |
 | GET `C/product-variants` | Catalog context + native variant parameters | `{variants,count,limit,offset}`. |
@@ -176,7 +179,7 @@ Audience: `company_ids` and `company_group_ids` arrays ≤100 each, default `[]`
 
 ## Admin: commerce mode and global search
 
-`GET /admin/b2b/settings/commerce` requires native `store` read and returns the effective `{commerce:{mode}}` for compatibility. Core requires `options.commerce.mode:"mixed"|"b2b_only"` in `medusa-config.ts`, with no default. It is loaded in memory at startup; database rows and environment flags do not override it. The former POST requires native `store` update but refuses mutation with HTTP 409 and `configuration_managed_in_code`. Apply changes in code and restart/rebuild the affected backend and storefront. `b2b_only` also closes native personal Store commerce, including the public catalog and personal checkout, for anonymous and signed-in Customers. Buying uses Company routes and requires current Company/Buyer authorization. Identity, admission and reference-data bootstrap remain available under their own native authentication and publishable-key checks. See [the Store access policy](segmentation.md#commerce-mode).
+`GET /admin/b2b/settings/commerce` requires native `store` read and returns the effective `commerce.mode` and the boolean `capabilities.sales_representative`. When false, skip the optional sales representative lookup. This flag indicates module registration and grants no permissions. Core requires `options.commerce.mode:"mixed"|"b2b_only"` in `medusa-config.ts`, with no default. It is loaded in memory at startup; database rows and environment flags do not override it. The former POST requires native `store` update but refuses mutation with HTTP 409 and `configuration_managed_in_code`. Apply changes in code and restart/rebuild the affected backend and storefront. `b2b_only` also closes native personal Store commerce, including the public catalog and personal checkout, for anonymous and signed-in Customers. Buying uses Company routes and requires current Company/Buyer authorization. Identity, admission and reference-data bootstrap remain available under their own native authentication and publishable-key checks. See [the Store access policy](segmentation.md#commerce-mode).
 
 `GET /admin/b2b/search` reuses native Search query validation and authentication. It returns `{results:[{entity,data,count,offset,limit}]}` with private/no-store caching. Orders, buyers, price lists and promotions are filtered to B2B before count/pagination; unreadable entities are omitted. Companies are searched from the Companies list rather than a new global-search entity. Other configured entities retain native handling. See [segmentation](segmentation.md#global-search) for entity selection, indexed versus graph behavior and the native B2C `/admin/search` counterpart.
 
@@ -230,9 +233,11 @@ Strict public DraftCreate: `company_id`, `region_id`, `sales_channel_id`, requir
 
 Editing schemas, native response envelopes and a lifecycle example are in [native contracts](native-api.md). Do not send the Company creation body to the native Draft controller: the B2B adapter restricts attribution and address updates.
 
+At creation, send `shipping_address_id: null` to leave delivery open. Omit the field for the usual company default. Delivery phone and shipping methods require an address.
+
 The Company Draft address editor selects an address owned by that Company, or changes the delivery phone. It does not accept a free-form personal address; add or edit the Company address first. Its form requires an address selection or phone change before saving. `sales_channel_id?` is accepted by DraftUpdate only for a draft that is not linked to a proposition and when it identifies an existing active native sales channel. A linked draft keeps its channel from preparation onward: both the direct Company Draft API and the native negotiation API reject that field, including a no-op resubmission. A rejected channel field never starts a commercial revision or clears an existing Buyer change request. Create another proposition to use another channel. The Company attribution and original placement provenance remain unchanged.
 
-Native Draft detail reads its record through `GET /admin/b2b/orders/:id`. That response includes the authoritative `is_draft_order` discriminator and, for drafts, current `draft_management` beside the Company attribution. Explicit client field selections still retain this discriminator so native Draft controls receive the same ownership context as the dedicated Draft endpoint. Core, Quotation and Sales Proposals reuse one Company identity section in their native Draft detail: Company first, with the contact and addresses subject to their native read permissions. Native negotiation reads reuse the Company already authorized by the guard and never expand unrelated Company metadata.
+Native Draft detail reads its record through `GET /admin/b2b/orders/:id`. That response includes the authoritative `is_draft_order` discriminator and, for drafts, current `draft_management` beside the Company attribution. Explicit client field selections still retain this discriminator so native Draft controls receive the same ownership context as the dedicated Draft endpoint. Core and Sales Proposals reuse one Company identity section in their native Draft detail: Company first, with the contact and addresses subject to their native read permissions. Native negotiation reads reuse the Company already authorized by the guard and never expand unrelated Company metadata.
 
 The merchant-only `GET /admin/b2b/draft-orders/:id/proposal` observation includes the proposition origin, lifecycle stage and observed revision. A private preparation has no workspace link and remains unavailable to Buyers. Failed publication keeps that same preparation; an explicit retry uses the newly observed draft version and proposition revision after the merchant repairs validation errors. The observation exposes an installed workspace path only after the draft has left preparation.
 

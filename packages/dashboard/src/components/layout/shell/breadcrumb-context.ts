@@ -2,15 +2,17 @@
 export function contextualizeBreadcrumbs<T>(
   pathname: string,
   crumbs: { label: T; path: string }[],
-  labels: { catalog: T; b2c: T; b2b: T }
+  labels: { catalog: T; b2c: T; b2b: T; sales?: T }
 ): { label: T; path: string }[] {
   const family = pathname.split("/")[1]
   if (["products", "collections", "categories", "product-options", "inventory", "reservations"].includes(family)) {
     return [{ label: labels.catalog, path: "/products" }, ...crumbs]
   }
   if (family === "b2b") {
+    const sales = ["draft-orders", "carts", "sales-proposals"].includes(pathname.split("/")[2])
     return [
       { label: labels.b2b, path: "/b2b/orders" },
+      ...(sales && labels.sales ? [{ label: labels.sales, path: "" }] : []),
       ...crumbs.filter((crumb) => crumb.path.replace(/\/$/, "") !== "/b2b"),
     ]
   }

@@ -360,7 +360,6 @@ export const B2B_PLUGIN_PAGES = {
   invitations: `${B2B_PATH}/invitations`,
   admissionRequests: `${B2B_PATH}/admission-requests`,
   carts: `${B2B_PATH}/carts`,
-  quoteRequests: `${B2B_PATH}/quote-requests`,
   companies: `${B2B_PATH}/companies`,
   buyers: `${B2B_PATH}/buyers`,
   companyGroups: `${B2B_PATH}/company-groups`,
@@ -391,6 +390,7 @@ export type MenuLink = {
   label: string
   to: string
   icon?: MenuIcon
+  containerOnly?: boolean
   items?: MenuLink[]
 }
 
@@ -417,7 +417,15 @@ export type MenuSection = {
   links: MenuLink[]
 }
 
+export type SalesDeskSettings = {
+  merchant_initiated: boolean
+  merchant_cart?: boolean
+  customer_initiated: boolean
+  assistance: boolean
+}
+
 export type MenuAvailability = {
+  salesDesk?: SalesDeskSettings
   /** Whether the Manta Core plugin answered the commerce settings. */
   b2b: boolean
   /** Routes registered by extensions, used for the plugin pages. */
@@ -474,7 +482,10 @@ function b2cLinks(routes: readonly string[]): MenuLink[] {
   ]
 }
 
-function b2bLinks(routes: readonly string[]): MenuLink[] {
+export const hasSalesDesk = (routes: readonly string[]) =>
+  has(routes, B2B_PLUGIN_PAGES.salesProposals)
+
+function b2bLinks(routes: readonly string[], desk?: SalesDeskSettings): MenuLink[] {
   const link = (label: string, to: string): MenuLink => ({ label, to })
   // Promote registered children when a composition omits their usual parent.
   const group = (parent: MenuLink, children: MenuLink[]): MenuLink[] =>
@@ -482,11 +493,23 @@ function b2bLinks(routes: readonly string[]): MenuLink[] {
   const available = (label: string, to: string): MenuLink[] =>
     has(routes, to.split("?")[0]) ? [link(label, to)] : []
 
+  const sales: MenuLink[] = [
+    ...available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts),
+    ...available("b2b.menu.carts", B2B_PLUGIN_PAGES.carts),
+    ...(desk?.merchant_initiated || desk?.merchant_cart ? available("b2b.menu.salesProposals", B2B_PLUGIN_PAGES.salesProposals + "?intent=prepared_order") : []),
+    ...(desk?.customer_initiated ? available("b2b.menu.deskQuotes", B2B_PLUGIN_PAGES.salesProposals + "?intent=quote") : []),
+    ...(desk?.assistance ? available("b2b.menu.deskAssistance", B2B_PLUGIN_PAGES.salesProposals + "?intent=assistance") : []),
+  ]
+
   return [
-    ...group({ ...link("orders.domain", B2B_PLUGIN_PAGES.orders), icon: "orders" }, has(routes,B2B_PLUGIN_PAGES.salesProposals) ? [] : available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts)),
-    ...group({...link("b2b.menu.salesProposals", B2B_PLUGIN_PAGES.salesProposals), icon: "salesProposals"}, has(routes,B2B_PLUGIN_PAGES.salesProposals) ? available("b2b.menu.drafts", B2B_PLUGIN_PAGES.drafts) : []),
-    ...group({ ...link("b2b.menu.carts", B2B_PLUGIN_PAGES.carts), icon: "carts" },
-      available("b2b.menu.quotations", B2B_PLUGIN_PAGES.quoteRequests)),
+    // Stable layout key only. Sales expands in place, even without Sales Desk.
+    ...(sales.length ? [{
+      ...link("b2b.menu.sales", B2B_PATH + "/sales"),
+      containerOnly: true,
+      icon: "salesProposals" as const,
+      items: sales,
+    }] : []),
+    ...group({ ...link("orders.domain", B2B_PLUGIN_PAGES.orders), icon: "orders" }, []),
     ...group({ ...link("b2b.menu.companies", B2B_PLUGIN_PAGES.companies), icon: "companies" }, [
       ...available("b2b.menu.accessRequests", B2B_PLUGIN_PAGES.admissionRequests),
       ...available("b2b.menu.companyGroups", B2B_PLUGIN_PAGES.companyGroups),
@@ -543,7 +566,7 @@ export function buildCommerceMenu(
   }
 
   if (mode === "b2b_only") {
-    return [catalog, { id: "b2b", links: b2bLinks(routes) }]
+    return [catalog, { id: "b2b", links: b2bLinks(routes, availability.salesDesk) }]
   }
 
   return [
@@ -552,7 +575,7 @@ export function buildCommerceMenu(
     {
       id: "b2b",
       heading: "b2b.menu.b2bHeading",
-      links: b2bLinks(routes),
+      links: b2bLinks(routes, availability.salesDesk),
     },
   ]
 }

@@ -34,8 +34,9 @@ import type { B2BPurchaseInput } from "../extensions/types";
 
 export type CreateCompanyDraftOrderInput = Omit<
   CreateCompanyOrderInput,
-  "items"
+  "items" | "shipping_address_id"
 > & {
+  shipping_address_id?: string | null;
   items?: {
     variant_id?: string | null;
     title?: string | null;
@@ -63,8 +64,10 @@ export async function prepareCompanyDraftInput(
   container: MedusaContainer,
   input: CreateCompanyDraftOrderInput,
 ) {
+  const {shipping_address_id, ...orderInput} = input;
   const prepared = await prepareCompanyOrderInput(container, {
-    ...input,
+    ...orderInput,
+    shipping_address_id: shipping_address_id ?? undefined,
     items: input.items ?? [],
   } as CreateCompanyOrderInput);
   let source: any = null;
@@ -96,12 +99,14 @@ export async function prepareCompanyDraftInput(
   }
   return {
     ...prepared,
+    // An explicit null leaves delivery to checkout. The default still applies to ordinary drafts.
+    ...(shipping_address_id === null ? {shipping_address: undefined} : {}),
     ...(input.draft_order_id ? { id: input.draft_order_id } : {}),
     ...(source
       ? {
           shipping_address: source.shipping_address
             ? nativeAddress(source.shipping_address)
-            : prepared.shipping_address,
+            : undefined,
           billing_address: source.billing_address
             ? nativeAddress(source.billing_address)
             : prepared.billing_address,

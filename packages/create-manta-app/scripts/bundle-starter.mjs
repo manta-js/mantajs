@@ -4,14 +4,16 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkTemplate,selectedVersions,validateCompositionLock,coreBackendManifest,pruneApplicationIntegrations } from '../src/project.mjs';
+import { checkTemplate,bundleLocks,selectedVersions,validateCompositionLock,coreBackendManifest,pruneApplicationIntegrations } from '../src/project.mjs';
 const storefront=process.argv[2];
 const starter=process.argv[4]||'manta';
 if(!['manta','forge'].includes(starter))throw new Error('Starter must be manta or forge');
+const bundleComposition=process.argv[5]??'core';
+const variants=bundleLocks(starter,bundleComposition);
 const templateName=starter==='forge'?'application-forge':'application';
 const provenanceFile=starter==='forge'?'starter-forge-source.json':'starter-source.json';
 const pinFile=starter==='forge'?'storefront-forge-source.json':'storefront-source.json';
-if(!storefront)throw new Error('Usage: node scripts/bundle-starter.mjs /path/to/starter-manta [/path/to/qualified-package-archives]');
+if(!storefront)throw new Error('Usage: node scripts/bundle-starter.mjs /path/to/starter-manta [/path/to/qualified-package-archives] [manta|forge] [core|sales-desk]');
 const root=fileURLToPath(new URL('../',import.meta.url));
 const absolute=path.resolve(storefront);
 const git=(cwd,args,encoding='utf8')=>execFileSync('git',['-C',cwd,...args],{encoding,maxBuffer:64*1024*1024});
@@ -66,12 +68,12 @@ try {
  // workspace extraction. Preserve it and update the composed lock metadata.
  const frontend=JSON.parse(await readFile(path.join(dest,'apps/storefront/package.json'),'utf8'));
  const archives=process.argv[3]==='-'?null:process.argv[3];
- const lockNames=[`${starter}.json`,`${starter}-backend.json`];
- for(const name of lockNames) {
+ const lockNames=variants.map(row=>row.filename);
+ for(const {filename:name,composition} of variants) {
   const target=path.join(dest,'locks',name);
   try {
    const lock=JSON.parse(await readFile(target,'utf8'));
-   validateCompositionLock(lock,{});
+   validateCompositionLock(lock,{composition});
    if(!name.includes('-backend')) {
     const entry=lock.packages?.['apps/storefront'];
     if(!entry)throw new Error('Composition lock is missing the storefront workspace.');
@@ -118,7 +120,7 @@ try {
  const vendor=path.join(work,'vendor');
  if(archives){
   await mkdir(vendor);
-  for(const name of Object.entries(selectedVersions()).map(([name,version])=>`mantajs-${name}-${version}.tgz`)){
+  for(const name of Object.entries(selectedVersions({composition:bundleComposition})).map(([name,version])=>`mantajs-${name}-${version}.tgz`)){
    const source=path.join(path.resolve(archives),name);
    if(!(await lstat(source)).isFile())throw new Error('Candidate package must be a regular archive file.');
    await cp(source,path.join(vendor,name));files[`../vendor/${name}`]=createHash('sha256').update(await readFile(path.join(vendor,name))).digest('hex');
@@ -126,12 +128,12 @@ try {
  }
  if(!archives){
   const shared=path.join(root,'vendor');
-  try{await lstat(shared);for(const [name,version]of Object.entries(selectedVersions())){const filename=`mantajs-${name}-${version}.tgz`;files[`../vendor/${filename}`]=createHash('sha256').update(await readFile(path.join(shared,filename))).digest('hex');}}catch(error){if(error.code!=='ENOENT'||error.path!==shared)throw error;}
+  try{await lstat(shared);for(const [name,version]of Object.entries(selectedVersions({composition:bundleComposition}))){const filename=`mantajs-${name}-${version}.tgz`;files[`../vendor/${filename}`]=createHash('sha256').update(await readFile(path.join(shared,filename))).digest('hex');}}catch(error){if(error.code!=='ENOENT'||error.path!==shared)throw error;}
  }
  // Replace the previous generated snapshot only after validating both sources.
  await rm(path.join(root,'templates',templateName),{recursive:true,force:true});await mkdir(path.join(root,'templates'),{recursive:true});
  await rename(dest,path.join(root,'templates',templateName));
  if(archives){await rm(path.join(root,'vendor'),{recursive:true,force:true});await rename(vendor,path.join(root,'vendor'));}
- await writeFile(path.join(root,provenanceFile),JSON.stringify({repository:'https://github.com/manta-js/mantajs.git',commit:sourceCommit,applicationTemplate:{repository:'https://github.com/manta-js/mantajs.git',commit:sourceCommit,sourcePath:`${prefix}application`,tree:sourceTree},storefront:{...pin,snapshotTree:value(absolute,['rev-parse','HEAD^{tree}']),sourcePath:'.'},template:templateName,starter,transforms,files},null,2)+'\n');
+ await writeFile(path.join(root,provenanceFile),JSON.stringify({repository:'https://github.com/manta-js/mantajs.git',commit:sourceCommit,applicationTemplate:{repository:'https://github.com/manta-js/mantajs.git',commit:sourceCommit,sourcePath:`${prefix}application`,tree:sourceTree},storefront:{...pin,snapshotTree:value(absolute,['rev-parse','HEAD^{tree}']),sourcePath:'.'},template:templateName,starter,bundleComposition,transforms,files},null,2)+'\n');
  console.log(`Bundled backend ${sourceCommit} and storefront ${pin.commit}: ${Object.keys(files).length} files.`);
 }finally{await rm(work,{recursive:true,force:true});}

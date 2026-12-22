@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const app=new URL('../../packages/create-manta-app/application/',import.meta.url);
 const read=file=>JSON.parse(readFileSync(new URL(file,app)));
-for(const name of ['manta','forge','manta-backend','forge-backend']){
+for(const name of ['manta','forge','manta-backend','forge-backend','manta-sales-desk','forge-sales-desk','manta-sales-desk-backend','forge-sales-desk-backend']){
  test(name+' locks the corrected RushStack semver in the application',()=>{
   const lock=read('locks/'+name+'.json');
   const pin=read('package.json').overrides['@rushstack/node-core-library'].semver;

@@ -1,3 +1,4 @@
+import { delegation } from "./draft-owner";
 import { companyDraftManagement } from "./draft-management";
 import { withSalesFilter } from "../sales-scope";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
@@ -70,7 +71,7 @@ export const companyDraftCreateSchema = z
     customer_id: id,
     email: z.string().trim().email().optional(),
     shipping_phone: z.string().trim().min(1).max(100).optional(),
-    shipping_address_id: id.optional(),
+    shipping_address_id: id.nullish(),
     items: z
       .array(
         z
@@ -105,7 +106,8 @@ export const companyDraftCreateSchema = z
     locale: z.string().optional(),
     no_notification_order: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine(data => data.shipping_address_id !== null || (!data.shipping_methods?.length && !data.shipping_phone), "Delivery details require a shipping address");
 export const companyDraftUpdateSchema = z
   .object({
     sales_channel_id: id.optional(),
@@ -204,7 +206,7 @@ export function companyDraftListInput(req: MedusaRequest) {
         orderAttributionFilter({
           type: "company",
           company_id: typeof companyId === "string" ? companyId : undefined,
-        }),
+        }, { privateDraft: true }),
       ),
       skip: offset,
       take: limit,
@@ -251,22 +253,8 @@ export async function validateCompanyDraftSalesChannel(scope: MedusaContainer, s
   if (data.length !== 1 || data[0].id !== salesChannelId || data[0].is_disabled)
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Choose an active sales channel");
 }
-/** A proposal owns its draft channel from preparation onward. This is checked
- * inside the existing draft/proposition mutation lease on both public paths. */
-export async function assertCompanyDraftSalesChannelMutable(scope: MedusaContainer, draftId: string) {
-  if (!scope.hasRegistration("b2b_proposition_management")) return;
-  const engine = scope.resolve<{ listPropositions?: (filter: Record<string, unknown>, config: Record<string, unknown>) => Promise<{ id: string }[]> }>("b2b_proposition_management");
-  if (typeof engine?.listPropositions !== "function")
-    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Cannot verify draft negotiation ownership");
-  const linked = await engine.listPropositions({ draft_order_id: draftId }, { take: 1, select: ["id"] });
-  if (!Array.isArray(linked))
-    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Cannot verify draft negotiation ownership");
-  if (linked.length)
-    throw new MedusaError(
-      MedusaError.Types.INVALID_DATA,
-      "Changing a proposal sales channel is not supported; create another proposition",
-      "negotiation_sales_channel_immutable",
-    );
+export async function assertCompanyDraftSalesChannelMutable(scope:MedusaContainer,draftId:string){
+  if(await delegation(scope,draftId))throw new MedusaError(MedusaError.Types.INVALID_DATA,"Cannot change the sales channel of a delegated draft","draft_channel_immutable");
 }
 /** Only Company-owned addresses can replace draft addresses. Attribution/contact provenance stays immutable. */
 export async function updateCompanyDraft(

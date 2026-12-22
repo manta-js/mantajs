@@ -38,6 +38,6 @@ export const NativeRemoteTable: ComponentType<{
   emptyState?: { title?: string; message?: string }; afterFilter?: ReactNode;
 }>;
 
-export const CartItemsSection: ComponentType<{ cart: Record<string, any> }>;
+export const CartItemsSection: ComponentType<{ cart: Record<string, any>; children?: ReactNode }>;
 
 export const NativeCartActivity: ComponentType<{ activities: any[]; children?: ReactNode }>;

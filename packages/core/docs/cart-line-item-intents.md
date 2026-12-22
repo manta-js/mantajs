@@ -1,10 +1,12 @@
 # Confirm one Cart addition once
 
+For company-scoped Store requests, send the selected company ID in `X-Manta-Company-Id`.
+
 [API](api.md) · [French guide](guides/fr/cart-line-item-intents.md)
 
 A browser can resend an identical POST after losing its response, even when the customer clicked only once. Give each explicit add gesture a UUID before sending it, and keep that UUID on transport retries. A new intentional addition uses a new UUID. Establish the signed Cart reference before the first line write.
 
-Core supplies `POST /store/b2b/companies/:company_id/carts/:cart_id/line-item-intents`. The updated application backend supplies `POST /store/carts/:id/line-item-intents` for native personal/guest Carts, including when no Core module is enabled. The personal endpoint refuses Company Carts in mixed applications. Older backends lack these endpoints: do not fall back to an unprotected addition.
+Core supplies `POST /store/b2b/carts/:cart_id/line-item-intents`. The updated application backend supplies `POST /store/carts/:id/line-item-intents` for native personal/guest Carts, including when no Core module is enabled. The personal endpoint refuses Company Carts in mixed applications. Older backends lack these endpoints: do not fall back to an unprotected addition.
 
 Both accept this strict body, without prices, actor, role or Company overrides:
 

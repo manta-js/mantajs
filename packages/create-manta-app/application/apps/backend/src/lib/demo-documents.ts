@@ -1,3 +1,4 @@
+import { storeCompanyId } from "@mantajs/core/extensions"
 import { createHash } from "node:crypto"
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import type { IFileModuleService } from "@medusajs/framework/types"
@@ -72,7 +73,7 @@ function assertOrderDocument(job: DocumentJob, id: string) {
 async function companyDocument(req: Request, res: MedusaResponse) {
   await company(req, res)
   const job = await service(req).retrieveDocumentJob(req.params.document_id) as DocumentJob
-  const id = req.params.company_id
+  const id = storeCompanyId(req)
   assertCompanyDocument(job, id)
   return job
 }
@@ -80,7 +81,7 @@ async function companyDocument(req: Request, res: MedusaResponse) {
 export async function listCompanyDocuments(req: Request, res: MedusaResponse) {
   await company(req, res)
   const { limit, offset } = pagination(req)
-  const id = req.params.company_id
+  const id = storeCompanyId(req)
   const [rows, count] = await service(req).listAndCountDocumentJobs(
     { owner_scope: companyScope(id), source_ref: `company:${id}`, access: "private", metadata: { $contains: { kind: "company-line-sheet" } } },
     { take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" } },
@@ -104,7 +105,7 @@ export async function createLineSheet(req: Request, res: MedusaResponse) {
   if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["format", "idempotency_key"].includes(key))) invalid("Expected format and idempotency_key")
   if (body.format !== "pdf" && body.format !== "xlsx") invalid("Choose PDF or XLSX")
   if (typeof body.idempotency_key !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(body.idempotency_key)) invalid("A stable idempotency_key is required")
-  const companyId = req.params.company_id
+  const companyId = storeCompanyId(req)
   const regionId = req.query.region_id as string
   const template = body.format === "pdf" ? demoLineSheetPdf : demoLineSheetXlsx
   const key = identity([template.id, template.version, companyId, regionId, context.salesChannelId, body.idempotency_key])
@@ -253,9 +254,9 @@ async function buyerOrder(req: Request): Promise<BuyerOrderSource> {
     throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication required")
   // Match Core's actual Store Order boundary. Neither storage namespace nor
   // historical catalogue settings grant access to the persisted Company order.
-  await requireCompany(req.scope, req.params.company_id, actor)
+  await requireCompany(req.scope, storeCompanyId(req), actor)
   const source = await readCompanyOrder(
-    req.scope, req.params.company_id, req.params.order_id, actor,
+    req.scope, storeCompanyId(req), req.params.order_id, actor,
     ["id", "fulfillments.id", "fulfillments.canceled_at"],
   )
   if (!source || source.id !== req.params.order_id) missing()

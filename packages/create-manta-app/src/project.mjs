@@ -6,14 +6,21 @@ import path from 'node:path';
 import { renderBackendConfig, renderApplicationMiddlewares, renderStorefrontConfig } from './static-configuration.mjs';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
 // Candidate versions only. Registry availability is checked before any project/DB write.
-export const versions = {"core":"1.1.0-beta.4","dashboard":"1.1.0-beta.4"};
+export const versions = {"core":"1.1.0-beta.5-dev.0","dashboard":"1.1.0-beta.5-dev.0"};
 export function selectedVersions({composition='core'}={}) {
-  if(composition!=='core')throw new Error('Only --composition core is supported.');
+  if(composition==='sales-desk')return {...versions,'sales-proposals':versions.core};
+  if(composition!=='core')throw new Error('Use --composition core or sales-desk.');
   return {...versions};
+}
+export function bundleLocks(starter, composition='core') {
+  selectedVersions({composition});
+  const variants = composition==='sales-desk' ? ['core','sales-desk'] : ['core'];
+  return variants.flatMap(profile => [true,false].map(storefront =>
+    ({ filename: lockName({starter,storefront,composition:profile}), composition:profile, storefront })));
 }
 export function lockName(options) {
   selectedVersions(options);
-  return `${options.starter??'manta'}${options.storefront===false?'-backend':''}.json`;
+  return `${options.starter??'manta'}${options.composition==='sales-desk'?'-sales-desk':''}${options.storefront===false?'-backend':''}.json`;
 }
 const dependencyFields=['dependencies','devDependencies','optionalDependencies','peerDependencies'];
 export function assertNoExtensions(manifest) {
@@ -22,13 +29,13 @@ export function assertNoExtensions(manifest) {
     if(name.startsWith('@mantajs/')||aliased)throw new Error('Declare Manta packages only in the backend workspace.');
   }
 }
-export function coreBackendManifest(manifest) {
+export function coreBackendManifest(manifest,options) {
   for(const field of dependencyFields)for(const name of Object.keys(manifest[field]??{})){
     if(name.startsWith('@mantajs/'))delete manifest[field][name];
     else if(String(manifest[field][name]).startsWith('npm:@mantajs/'))throw new Error('Manta package aliases are unsupported.');
   }
   manifest.dependencies??={};
-  for(const [name,version]of Object.entries(versions))manifest.dependencies['@mantajs/'+name]=version;
+  for(const [name,version]of Object.entries(selectedVersions(options)))manifest.dependencies['@mantajs/'+name]=version;
   return manifest;
 }
 export { storefrontPlugins } from './static-configuration.mjs';
@@ -116,7 +123,7 @@ export function validateCompositionLock(lock, options) {
  }
 }
 // A single qualified graph serves registry and local installs. Convert only
-// the two distribution references after checking the exact source archives.
+// the selected distribution references after checking the exact source archives.
 async function installationLock(options,backend) {
  const filename=lockName(options);
  let lock;
@@ -180,7 +187,7 @@ export async function planProject(options) {
   frontendConfig=renderStorefrontConfig(source,options);
  }
  const backend=JSON.parse(await readFile(path.join(getBackendDirectory(options.template),'package.json'),'utf8'));
- coreBackendManifest(backend);
+ coreBackendManifest(backend,options);
  const releaseLock=await installationLock(options,backend);
  return{backend,releaseLock,backendConfig,frontendConfig};
 }
@@ -250,7 +257,7 @@ export async function scaffold(options) {
     if(options.redisUrl)env.REDIS_URL=options.redisUrl;
     else if(options.database==='docker')env.REDIS_URL=`redis://127.0.0.1:${options.redisPort||6379}`;
     await writeFile(path.join(getBackendDirectory(dest),'.env'),Object.entries(env).map(([k,v])=>`${k}=${JSON.stringify(v)}`).join('\n')+'\n',{mode:0o600});
-    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:'core',storefront:options.storefront!==false,release:'1.1.0-beta.4',databaseName:options.dbName||null}));
+    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:options.composition??'core',storefront:options.storefront!==false,release:'1.1.0-beta.5-dev.0',databaseName:options.dbName||null}));
     if(options.database==='docker') {
       await writeFile(path.join(dest,'.env'),`MANTA_PROJECT_ID=manta-${options.name}-${randomBytes(4).toString('hex')}\nPOSTGRES_PASSWORD=${postgresPassword}\nPOSTGRES_PORT=${options.dbPort}\nREDIS_PORT=${options.redisPort||6379}\n`,{mode:0o600});
     } else await rm(path.join(dest,'compose.yaml'),{force:true});
@@ -295,8 +302,8 @@ export async function pruneApplicationIntegrations(project, options) {
     'src/lib/demo-documents.ts', 'src/lib/demo-documents-middleware.ts', 'src/lib/admin-order-documents.ts',
     'src/admin/widgets/order-documents.tsx',
     'src/admin/components/order-documents-summary.tsx', 'src/admin/components/order-documents-table.tsx',
-    'src/api/store/b2b/companies/[company_id]/documents',
-    'src/api/store/b2b/companies/[company_id]/orders/[order_id]/documents',
+    'src/api/store/b2b/documents',
+    'src/api/store/b2b/orders/[order_id]/documents',
     'src/api/admin/orders/[order_id]/documents',
     'src/api/admin/b2b/orders/[order_id]/documents',
     'src/api/admin/b2b/orders/[order_id]/fulfillments/[fulfillment_id]/packing-slip',

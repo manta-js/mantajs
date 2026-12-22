@@ -161,7 +161,7 @@ test("every delegated native action checks B2B attribution before invoking Medus
   );
   assert.equal(calls, 0);
   await handler(
-    { scope: scope(), params: { id: "order-draft" }, query: {} } as any,
+    { scope: scope(), method:"GET", params: { id: "order-draft" }, query: {} } as any,
     {} as any,
   );
   assert.equal(calls, 1);
@@ -223,6 +223,9 @@ test("merchant draft prepares native DRAFT, no Customer and Company addresses wi
     origin: "admin" as const,
   };
   const prepared = await prepareCompanyDraftInput(scope(), input);
+  const deferred = await prepareCompanyDraftInput(scope(), {...input, shipping_address_id:null});
+  assert.equal(deferred.shipping_address, undefined);
+  assert.equal(deferred.billing_address.address_1, "1 Billing Road");
   assert.equal(prepared.status, "draft");
   assert.equal(prepared.is_draft_order, true);
   assert.deepEqual(prepared.items, []);

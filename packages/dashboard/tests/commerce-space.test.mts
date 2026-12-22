@@ -178,14 +178,21 @@ const CORE_ROUTES = ["/b2b", "/b2b/companies", "/b2b/company-groups", "/b2b/buye
 const flat = (links: MenuLink[]): string[] => links.flatMap((l) => [l.to, ...flat(l.items ?? [])])
 
 test("full B2B composition places commercial and access pages at their approved levels", () => {
-  const commercial = ["/b2b/sales-proposals", "/b2b/carts", "/b2b/quote-requests", "/b2b/invitations", "/b2b/admission-requests"]
+  const commercial = ["/b2b/sales-proposals", "/b2b/carts", "/b2b/invitations", "/b2b/admission-requests"]
   for (const mode of ["mixed", "b2b_only"] as const) {
     const menu = buildCommerceMenu(mode, { b2b: true, extensionRoutes: [...CORE_ROUTES, ...commercial] })
     const links = defined(menu.find((section) => section.id === "b2b")).links
     const at = (to: string) => defined(links.find(link => link.to === to))
-    assert.deepEqual(at("/b2b/orders").items, [])
-    assert.deepEqual(at("/b2b/sales-proposals").items, [{ label: "b2b.menu.drafts", to: "/b2b/draft-orders" }])
-    assert.deepEqual(at("/b2b/carts").items, [{ label: "b2b.menu.quotations", to: "/b2b/quote-requests" }])
+    const sales = at("/b2b/sales")
+    assert.equal(sales.label, "b2b.menu.sales")
+    assert.equal(sales.containerOnly, true)
+    assert.deepEqual(sales.items?.map(({to, label}) => ({to, label})), [
+      { label: "b2b.menu.drafts", to: "/b2b/draft-orders" },
+      { label: "b2b.menu.carts", to: "/b2b/carts" },
+    ])
+    assert.ok(sales.items?.every(item => !item.items))
+    assert.ok(!at("/b2b/orders").items?.length)
+    assert.ok(!at("/b2b/orders").containerOnly)
     assert.deepEqual(at("/b2b/buyers").items, [{ label: "b2b.menu.teamInvitations", to: "/b2b/invitations" }])
     assert.deepEqual(at("/b2b/companies").items, [{ label: "b2b.menu.accessRequests", to: "/b2b/admission-requests" }, { label: "b2b.menu.companyGroups", to: "/b2b/company-groups" }])
     assert.equal(links.some(link => link.to === "/b2b/draft-orders"), false)
@@ -195,9 +202,9 @@ test("full B2B composition places commercial and access pages at their approved 
 })
 
 test("registered children remain reachable when their normal parents are absent", () => {
-  const routes = ["/b2b/invitations", "/b2b/admission-requests", "/b2b/quote-requests", "/b2b/draft-orders"]
+  const routes = ["/b2b/invitations", "/b2b/admission-requests", "/b2b/draft-orders"]
   const menu = buildCommerceMenu("mixed", { b2b: true, extensionRoutes: routes })
-  assert.deepEqual(new Set(flat(menu[2].links)), new Set(routes))
+  assert.deepEqual(new Set(flat(menu[2].links)), new Set([...routes, "/b2b/sales"]))
 })
 
 test("without the Manta Core the menu is the native one", () => {
@@ -222,7 +229,7 @@ test("the mixed menu has the catalog, then a B2C and a B2B section", () => {
     "/orders", "/customers", "/customer-groups", "/price-lists", "/promotions", "/campaigns",
   ])
   assert.deepEqual(flat(menu[2].links), [
-    "/b2b/orders", "/b2b/draft-orders",
+    "/b2b/sales", "/b2b/draft-orders", "/b2b/orders",
     "/b2b/companies", "/b2b/company-groups", "/b2b/buyers",
     "/b2b/price-lists", "/b2b/promotions", "/b2b/campaigns",
   ])

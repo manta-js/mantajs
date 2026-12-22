@@ -1,0 +1,66 @@
+{
+  "name": "@mantajs/sales-proposals",
+  "version": "1.1.0-beta.5-dev.0",
+  "description": "Assisted B2B sales and quote requests for Manta",
+  "files": [
+    ".medusa/server",
+    "README.md",
+    "LICENSE",
+    "src/admin/shared/commerce/LICENSE",
+    "docs"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./admin": {
+      "import": "./.medusa/server/src/admin/index.mjs",
+      "require": "./.medusa/server/src/admin/index.js",
+      "default": "./.medusa/server/src/admin/index.js"
+    },
+    "./modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./*": "./.medusa/server/src/*.js",
+    "./docs/*": "./docs/*"
+  },
+  "scripts": {
+    "build": "node build/generate.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts && node build/emit-recipes.mts",
+    "test:unit": "tsx --tsconfig tsconfig.json --test --test-isolation=none tests/*.test.ts tests/*.test.mts tests/negotiation/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p build/tsconfig.recipe.json && tsc -p tsconfig.unit.json"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.107.1"
+  },
+  "peerDependencies": {
+    "@mantajs/core": "1.1.0-beta.5-dev.0",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/ui": "4.3.1",
+    "@medusajs/dashboard": "2.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "7.18.5",
+    "@medusajs/icons": "2.23.1",
+    "@medusajs/js-sdk": "2.23.1"
+  },
+  "devDependencies": {
+    "@medusajs/cli": "2.23.1"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/mantajs.git",
+    "directory": "packages/sales-proposals"
+  },
+  "homepage": "https://mantajs.com/docs/",
+  "bugs": {
+    "url": "https://github.com/manta-js/mantajs/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "tag": "alpha"
+  }
+}
