@@ -4,16 +4,55 @@ on:
     branches: [main]
     paths: [release/plan.json]
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Check npm trusted publishers without publishing
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
   group: mantajs-suite-npm-release
   cancel-in-progress: false
 jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_only && github.repository == 'manta-js/mantajs' && github.ref == 'refs/heads/main'
+    environment: npm-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+    steps:
+      - name: Check registry acceptance for each package without publishing
+        run: |
+          node --input-type=module <<'JS'
+          const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
+          url.searchParams.set("audience", "npm:registry.npmjs.org")
+          for (const name of ["@mantajs/sales-proposals", "@mantajs/core", "@mantajs/dashboard", "create-manta-app"]) {
+            const response = await fetch(url, {
+              headers: { authorization: "Bearer " + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN },
+              redirect: "error"
+            })
+            if (!response.ok) throw Error("GitHub identity unavailable")
+            const { value } = await response.json()
+            if (!value) throw Error("Missing GitHub identity")
+            const target = "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/" + name.replace("/", "%2f")
+            const check = await fetch(target, {
+              method: "POST", redirect: "error",
+              headers: { authorization: "Bearer " + value }
+            })
+            if (check.ok && (await check.json()).token) {
+              console.log(name, "OIDC accepted")
+            } else {
+              console.error(name, "OIDC rejected", check.status)
+              process.exitCode = 1
+            }
+          }
+          JS
   prepare:
     permissions:
       contents: write
-    if: github.repository == 'manta-js/mantajs' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    if: (github.event_name == 'push' || inputs.verify_only == false) && github.repository == 'manta-js/mantajs' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
