@@ -2,11 +2,15 @@
 
 ## 1.1.0-beta.6
 
+Company buyers can start payment without reacquiring the cart lock on Medusa 2.25.1. For a cart already blocked by a 409 response, see [payment session recovery](operations.md#resolve-payment-session-conflicts).
+
+## 1.1.0-beta.5
+
 **35 Admin languages and regional variants.** Choose your language in your profile. Core, Dashboard and Sales Desk follow that choice. Storefront content stays unchanged.
 
 **B2B navigation.** Expand **Sales** to find **Drafts**, **Carts** and, with Sales Desk installed, **Proposals**, **Quote requests** and **Assistance**. **Orders** opens the order list directly.
 
-**New optional plugin.** Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.6 my-store --composition sales-desk`.
+**New optional plugin.** Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.5 my-store --composition sales-desk`.
 
 **Breaking change · Store API**
 
