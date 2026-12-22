@@ -69,11 +69,11 @@ export function validatePlan(p,a,c){
   exactKeys(q.checks,candidateQualification(a.qualification)?'build archiveContent licenses privacy':'types quality tests build distribution licenses privacy');for(const value of Object.values(q.checks))assert.equal(value,'passed','Incomplete archive qualification');if(candidateQualification(a.qualification)){exactKeys(q.audit,'status scope');assert.equal(q.audit.status,'deferred-after-publication');assert.equal(q.audit.scope,'runtime-and-application-peers-and-bundled');}else{
    const requireModerate = p.composition!==undefined && npmSemver().gte(row.version,'1.1.0-beta.2');
    if (requireModerate && q.audit.moderate !== 0) {
-    // Beta 5 only. Count all affected packages in the largest generated graph.
+    // Only the two reviewed releases. Count all affected packages in the largest generated graph.
     // The nine reviewed npm reports contain one distinct moderate advisory.
-    const approved = JSON.parse(readFileSync(new URL('./beta5-audit.json', import.meta.url), 'utf8'));
+    const approved = JSON.parse(readFileSync(new URL(row.version === '1.1.0-beta.6' ? './beta6-audit.json' : './beta5-audit.json', import.meta.url), 'utf8'));
     assert.equal(p.composition, 'sales-desk', 'Unresolved moderate production advisory');
-    assert.equal(row.version, '1.1.0-beta.5', 'Unresolved moderate production advisory');
+    assert.equal(row.version, approved.version, 'Unresolved moderate production advisory');
     assert.equal(q.audit.moderate, 8, 'Unexpected moderate production advisory count');
     exactKeys(q.audit,'checkedAt expiresAt moderate high critical scope exception');
     assert.equal(p.sourceCommit, approved.source);
