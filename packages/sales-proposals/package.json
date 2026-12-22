@@ -27,7 +27,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p build/tsconfig.recipe.json && tsc -p tsconfig.unit.json"
   },
   "dependencies": {
-    "@tanstack/react-query": "5.107.1"
+    "@tanstack/react-query": "5.107.1",
+    "react-i18next": "18.0.1"
   },
   "peerDependencies": {
     "@mantajs/core": "1.1.0-beta.7",
