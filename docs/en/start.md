@@ -4,7 +4,7 @@
 
 Run one command, then let the interactive assistant prepare your application.
 
-Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.5 my-store --composition sales-desk`.
+Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.6 my-store --composition sales-desk`.
 
 ## Before you start
 
@@ -18,7 +18,7 @@ With Medusa 2.25.1, avoid the lowercase sequence `dist` in the project name and 
 npx create-manta-app
 ```
 
-To pin this release, run `npx create-manta-app@1.1.0-beta.5`. See [CLI options](../../packages/create-manta-app/README.md).
+To pin this release, run `npx create-manta-app@1.1.0-beta.6`. See [CLI options](../../packages/create-manta-app/README.md).
 
 The assistant asks for your project name, commerce mode and storefront, then the merchant account and database. Use ↑/↓ and Enter for each menu.
 

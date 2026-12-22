@@ -8,7 +8,7 @@ Check the versions and services used by your project.
 
 Store API migration — Read the customer’s memberships with `GET /store/b2b/me/companies`. For company operations, remove the company segment from Store paths and send the selected ID in `X-Manta-Company-Id`. Include the company ID in your client cache keys and refresh data when switching companies. Keep Admin resource URLs unchanged.
 
-Manta 1.1.0-beta.5 pairs `@mantajs/core` and `@mantajs/dashboard` at 1.1.0-beta.5 with Medusa 2.25.1. Use Node.js 24.x with npm.
+Manta 1.1.0-beta.6 pairs `@mantajs/core` and `@mantajs/dashboard` at 1.1.0-beta.6 with Medusa 2.25.1. Use Node.js 24.x with npm.
 
 ```bash
 npm ls @mantajs/core @mantajs/dashboard @medusajs/medusa

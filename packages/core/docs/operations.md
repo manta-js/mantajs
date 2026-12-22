@@ -106,7 +106,7 @@ Never delete a cart lock or create a second provider payment to bypass a conflic
 
 ### A cart blocked by the beta 5 lock conflict
 
-This procedure is restricted to Core 1.1.0-beta.5 on Medusa 2.25.1. Verify the
+This procedure is restricted to Core 1.1.0-beta.6 on Medusa 2.25.1. Verify the
 server logged a failed acquisition of this same cart key during payment session
 creation. A 409 alone is insufficient. Stop writers and workers, back up the
 database and confirm with the provider that no payment operation started.
@@ -122,7 +122,7 @@ ask the original buyer to reload the cart and review the total again.
 
 ```sql
 -- Operator-only, one known failed cart, with writes stopped and a verified backup.
--- Use only for the 1.1.0-beta.5 nested cart lock failure on Medusa 2.25.1.
+-- Use only for the 1.1.0-beta.6 nested cart lock failure on Medusa 2.25.1.
 -- Refuse anything with a provider claim, session, receipt, order or active collection.
 UPDATE b2b_checkout_attempt AS a
 SET state = 'canceled', updated_at = now(),

@@ -1,12 +1,12 @@
-# Sales Desk and company context · 1.1.0-beta.5
+# Sales Desk and company context · 1.1.0-beta.6
 
-Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.5 my-store --composition sales-desk`.
+Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.6 my-store --composition sales-desk`.
 
 **Breaking change · Store API**
 
 Read the customer’s memberships with `GET /store/b2b/me/companies`. For company operations, remove the company segment from Store paths and send the selected ID in `X-Manta-Company-Id`. Include the company ID in your client cache keys and refresh data when switching companies. Keep Admin resource URLs unchanged.
 
-Use matching 1.1.0-beta.5 packages on Medusa 2.25.1. Back up your database, run Medusa migrations and rebuild the dashboard and storefront before switching traffic. Test a company change with a customer who belongs to two companies.
+Use matching 1.1.0-beta.6 packages on Medusa 2.25.1. Back up your database, run Medusa migrations and rebuild the dashboard and storefront before switching traffic. Test a company change with a customer who belongs to two companies.
 
 ## Find a draft, cart or proposal
 

@@ -10,7 +10,7 @@ Choose a new project directory. With Medusa 2.25.1, avoid lowercase `dist` anywh
 npx create-manta-app
 ```
 
-To pin this release, run `npx create-manta-app@1.1.0-beta.5`. See [CLI options](../../packages/create-manta-app/README.md).
+To pin this release, run `npx create-manta-app@1.1.0-beta.6`. See [CLI options](../../packages/create-manta-app/README.md).
 
 1. Choose **B2B only** for a private portal or **B2B + B2C** for mixed commerce. Select **Manta** or **Forge**, enter the merchant email and choose the database.
 2. Open the merchant Dashboard at the address printed in the terminal. Use a separate browser profile for the storefront.

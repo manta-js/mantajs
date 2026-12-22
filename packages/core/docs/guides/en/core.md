@@ -2,7 +2,7 @@
 
 [Discover Manta Core](../../index.md), [try company access in five minutes](try-manta.md), then [understand people and companies](understand-manta.md).
 
-These guides describe the **Core 1.1.0-beta.5** for Medusa 2.25.1. Historical npm 1.0.5 installation instructions do not provide the new admission and invitation journeys.
+These guides describe the **Core 1.1.0-beta.6** for Medusa 2.25.1. Historical npm 1.0.5 installation instructions do not provide the new admission and invitation journeys.
 
 ## Company, Customer, Buyer
 

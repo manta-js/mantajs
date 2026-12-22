@@ -1,4 +1,4 @@
-# Compatibility — Dashboard 1.1.0-beta.5
+# Compatibility — Dashboard 1.1.0-beta.6
 
 [Reference](index.md) · [Installation](installation.md) · [Release](release.md)
 
@@ -10,7 +10,7 @@ The Dashboard supplies the interface. Install and register Core in the backend, 
 
 ## Qualification
 
-Use Dashboard and Core 1.1.0-beta.5 together. For Sales Desk, install `@mantajs/sales-proposals` at the same version. Changing native versions or an ejected tree requires a new check of the affected workflows.
+Use Dashboard and Core 1.1.0-beta.6 together. For Sales Desk, install `@mantajs/sales-proposals` at the same version. Changing native versions or an ejected tree requires a new check of the affected workflows.
 
 Only the compositions recorded against the final archive are qualified. No general promise covers arbitrary third-party plugins, Medusa 2.22/2.23.0, future versions, other platforms or live payment providers.
 
