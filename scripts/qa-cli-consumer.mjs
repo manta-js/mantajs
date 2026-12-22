@@ -61,7 +61,7 @@ export function productionAuditSummary(raw){
  }));
  return summary;
 }
-// Only the audited Medusa scheduler chain in generated beta 5 and 6 applications.
+// Only the audited Medusa scheduler chain in generated beta 5, 6 and 7 applications.
 export function verifySchedulerAudit(raw,lock){
  const counts=productionAuditSummary(raw);
  const issues=JSON.parse(raw).vulnerabilities;
@@ -75,7 +75,7 @@ export function verifySchedulerAudit(raw,lock){
   direct[0].url==='https://github.com/advisories/GHSA-r9w7-75q6-r884'&&
   isDeepStrictEqual(issues['cron-parser'].nodes,[node])&&lock[node].version==='4.9.0'&&
   lock['node_modules/node-schedule'].version==='2.1.2'&&lock['node_modules/@medusajs/medusa'].version==='2.25.1'&&
-  ['1.1.0-beta.5','1.1.0-beta.6'].includes(lock['node_modules/@mantajs/core'].version),'Unapproved dependency advisory');
+  ['1.1.0-beta.5','1.1.0-beta.6','1.1.0-beta.7'].includes(lock['node_modules/@mantajs/core'].version),'Unapproved dependency advisory');
 }
 function lockedRelease(version){
  return /^1\.1\.0-beta\./.test(validateVersion(version))&&Number(version.split('.').at(-1))>=2;
@@ -303,7 +303,7 @@ export async function main(env=process.env){
   const metadata=JSON.parse(await readFile(path.join(project,'manta.project.json'),'utf8'));
   requireValue(metadata.composition===config.composition&&metadata.storefront===true&&metadata.starter==='starter-'+config.starter&&metadata.mode===config.mode&&metadata.release===config.version,'Unexpected generated Manta project');
   const installed=await verifyInstalled(project,config.composition,config.version);
-  const schedulerException=['1.1.0-beta.5','1.1.0-beta.6'].includes(config.version);
+  const schedulerException=['1.1.0-beta.5','1.1.0-beta.6','1.1.0-beta.7'].includes(config.version);
   const lock=schedulerException?JSON.parse(await readFile(path.join(project,'package-lock.json'),'utf8')).packages:null;
   await run('production dependency audit',[npm,'audit','--omit=dev','--audit-level='+(schedulerException?'high':auditLevel(config.version)),'--json',`--registry=${REGISTRY}`],project,{timeout:120000,inspectStdout(raw){
    const summary=productionAuditSummary(raw);console.log(JSON.stringify({stage:'production dependency audit',...summary}));

@@ -1,0 +1,28 @@
+{
+  "version": "1.1.0-beta.7",
+  "source": "a7bd5b81289b6a919df8fce226045c1ccf4b1556",
+  "archives": {
+    "@mantajs/core": "e64c2bb56afc4836af1ee8259c92247464aa8cf306553530687bb718d015bb95",
+    "@mantajs/dashboard": "ac0ea6a86db3b204d63ba52322031e13ef9b79810563a807c52cd1503284766a",
+    "@mantajs/sales-proposals": "1ae9e2b500616f02d30ba695e63c8066548abb1af75fb124180263128b6fe08b",
+    "create-manta-app": "7069e0628903e37f14073f0356cdbc71446ea794cb6f5edea0544fb9fe9c9d0d"
+  },
+  "checkedAt": "2026-12-22T14:16:40.170150+00:00",
+  "exception": {
+    "advisory": "GHSA-r9w7-75q6-r884",
+    "dependency": "cron-parser@4.9.0",
+    "via": "node-schedule@2.1.2",
+    "medusa": "2.25.1",
+    "reports": [
+      "b974ec30f5ef43163b5ca264df4aed22290dabfdd52d6ee951d423fa646d58e6",
+      "919a84770b75dfd4ec5e9679ad50b2b0ec19ecbc787b5106a85683af3cd0c63d",
+      "bceb05467b2ac47fe10087860a2281ff92d8b47b8df7fbc82c944a8d5fabcf0b",
+      "6f6955a5a39cf854e5d03a48f7c25e250ed9f400ac75c4362df29ea35feaffa8",
+      "b974ec30f5ef43163b5ca264df4aed22290dabfdd52d6ee951d423fa646d58e6",
+      "919a84770b75dfd4ec5e9679ad50b2b0ec19ecbc787b5106a85683af3cd0c63d",
+      "bceb05467b2ac47fe10087860a2281ff92d8b47b8df7fbc82c944a8d5fabcf0b",
+      "6f6955a5a39cf854e5d03a48f7c25e250ed9f400ac75c4362df29ea35feaffa8",
+      "ed23214523225549805f6ea70d8fd0c3edc7737c563d9fd3ed63c97fa7607713"
+    ]
+  }
+}
