@@ -1,3 +1,4 @@
+import { draftPromotionPermissions } from "../commerce/promotion-permissions";
 import { useQuery } from "@tanstack/react-query";
 import { publishedVersions } from "../lib/proposal-history";
 import { negotiationStatusColor } from "../lib/status-color";
@@ -22,6 +23,7 @@ import {
 import { ActionMenu } from "@medusajs/dashboard/components";
 import {
   PencilSquare,
+  ReceiptPercent,
   XCircle,
   ArrowUpRightOnBox,
   Calendar,
@@ -385,7 +387,7 @@ function FollowupForm({
 }
 export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, hasAllPermissions } = usePermissions();
   const canUpdate = hasPermission("order:update");
   const prompt = usePrompt();
   const { negotiation_id } = useParams();
@@ -401,15 +403,15 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
   const settings = useResource("/admin/b2b/settings/sales-proposals");
   const [notice, setNotice] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
-  const editingItems = useLocation().pathname.endsWith("/items");
-  const wasEditing = useRef(editingItems);
+  const editingSummary = /\/(?:items|promotions)\/?$/.test(useLocation().pathname);
+  const wasEditing = useRef(editingSummary);
   useEffect(() => {
-    if (wasEditing.current && !editingItems) {
+    if (wasEditing.current && !editingSummary) {
       result.refresh();
       setRefreshVersion(v => v + 1);
     }
-    wasEditing.current = editingItems;
-  }, [editingItems, result.refresh]);
+    wasEditing.current = editingSummary;
+  }, [editingSummary, result.refresh]);
   if (result.error)
     return (
       <Container>
@@ -765,7 +767,13 @@ export function NegotiationDetail({ kind }: { kind: NegotiationKind }) {
               label: t("mantaDraft.editItems", "Edit items"),
               icon: <PencilSquare />,
               to: `${base}/items`,
-            }]}]} />
+            }]}, ...(hasAllPermissions(draftPromotionPermissions) ? [{
+              actions: [{
+                label: t("mantaDraft.editPromotions", "Edit promotions"),
+                icon: <ReceiptPercent />,
+                to: `${base}/promotions`,
+              }],
+            }] : [])]} />
           ) : null}
           summaryAfter={summaryAfter}
         />

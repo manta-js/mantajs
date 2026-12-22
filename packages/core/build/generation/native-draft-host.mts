@@ -77,14 +77,14 @@ const usePermissions = () => {
   out = out.slice(0, generalStart) + general + out.slice(generalEnd);
   if (proposalHost) {
     // Saving or dismissing the modal returns to the proposal that owns it.
-    out = once(out, "var Items = () => {", 'var Items = () => {\n  const proposalPath = useSpacePath()("/draft-orders");');
-    const itemsStart = out.indexOf("var Items = () => {");
-    const itemsEnd = out.indexOf("var NativeItemsForm", itemsStart);
-    const items = once(out.slice(itemsStart, itemsEnd), "const { id } = useParams();", "const { draftId: id } = useCommerceSpace();");
-    out = out.slice(0, itemsStart) + items + out.slice(itemsEnd);
+    for (const editor of ["Items", "Promotions"]) {
+      const start = out.indexOf(`var ${editor} = () => {`);
+      const end = out.indexOf("onClose: onCancel,", start) + "onClose: onCancel,".length;
+      const section = once(out.slice(start, end), "const { id } = useParams();",
+        'const { draftId: id } = useCommerceSpace();\n  const proposalPath = useSpacePath()("/draft-orders");');
+      out = out.slice(0, start) + once(section, "onClose: onCancel,", "prev: proposalPath, onClose: onCancel,") + out.slice(end);
+    }
     out = once(out, '"Edit the items in the draft order"', '"Edit the items in this proposal"');
-    out = once(out, "onClose: onCancel,\n\t\tchildren: !!preview && !isPreviewPending && !!draft_order",
-      "prev: proposalPath, onClose: onCancel,\n\t\tchildren: !!preview && !isPreviewPending && !!draft_order");
     // Keep Draft's own activity in its editor. Read-only proposals provide a
     // single commercial timeline using the very same list and disclosure.
     out = once(out, 'children: /* @__PURE__ */ jsx(ActivitySection, {',

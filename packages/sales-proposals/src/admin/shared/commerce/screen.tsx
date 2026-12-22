@@ -1,3 +1,4 @@
+import { draftPromotionPermissions } from "./promotion-permissions";
 import { PermissionGuard } from "@medusajs/dashboard/hooks";
 import { Skeleton } from "@medusajs/ui";
 import { lazy, Suspense } from "react";
@@ -7,6 +8,7 @@ export function negotiationScreen(
   name: string,
   kind: "sales-proposals",
 ) {
+  const summaryEditor = name === "draftItems" || name === "draftPromotions";
   const Screen = lazy(async () => {
     const { screens, NegotiationRuntime, CompanyShippingAddress } =
       await import("./screens.js");
@@ -22,13 +24,13 @@ export function negotiationScreen(
         negotiationId: string;
         draftId: string;
       }) =>
-        name === "draftDetail" || name === "draftItems" ? (
+        name === "draftDetail" || summaryEditor ? (
           <NegotiationRuntime
             negotiationId={negotiationId}
             draftId={draftId}
             base={`/b2b/${kind}/${negotiationId}`}
           >
-            {name === "draftItems" ? <Component /> : <Outlet />}
+            {summaryEditor ? <Component /> : <Outlet />}
           </NegotiationRuntime>
         ) : (
           <Component />
@@ -38,10 +40,12 @@ export function negotiationScreen(
   return function NegotiationScreen() {
     const { negotiation_id, id: routeId } = useParams();
     const proposal = useOutletContext<{draftId: string} | null>();
-    const id = name === "draftItems" ? proposal?.draftId : routeId;
+    const id = summaryEditor ? proposal?.draftId : routeId;
     if (!negotiation_id || !id) throw new Error("Missing negotiation or draft");
     return (
-      <PermissionGuard permission={name === "draftDetail" ? "order:read" : "order:update"}>
+      <PermissionGuard {...(name === "draftPromotions"
+        ? { permissions: draftPromotionPermissions, requireAll: true }
+        : { permission: name === "draftDetail" ? "order:read" : "order:update" })}>
         <Suspense fallback={<Skeleton className="h-40 w-full" />}>
           <Screen negotiationId={negotiation_id} draftId={id} />
         </Suspense>

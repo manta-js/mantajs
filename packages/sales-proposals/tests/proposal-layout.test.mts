@@ -1,3 +1,4 @@
+import { draftPromotionPermissions } from "../src/admin/shared/commerce/promotion-permissions.ts";
 import { publishedVersions } from "../src/admin/shared/lib/proposal-history.ts";
 import {changedTerms} from "../src/admin/shared/lib/changed-terms.ts";
 import { readFileSync } from "node:fs";
@@ -28,6 +29,7 @@ for (const origin of ["customer","merchant"]) for (const status of ["requested",
     const actions: any[] = [];
     const posts: any[] = [];
     let allowed = false;
+    let canReadPromotions = false;
     function render(type: unknown, props: any) {
       if (type === "ActionMenu") actions.push(...props.groups.flatMap((group: any) => group.actions));
 
@@ -35,9 +37,9 @@ for (const origin of ["customer","merchant"]) for (const status of ["requested",
       return { type, props };
     }
     const dependencies: Record<string, unknown> = {
-      publishedVersions, changedTerms, ActionMenu: "ActionMenu", Drawer: {}, jsx: render, jsxs: render, ProposalDocument: "ProposalDocument",
+      draftPromotionPermissions, publishedVersions, changedTerms, ActionMenu: "ActionMenu", Drawer: {}, jsx: render, jsxs: render, ProposalDocument: "ProposalDocument",
       useTranslation: () => ({t: (_: string, fallback: string) => fallback}),
-      usePermissions: () => ({hasPermission: () => allowed}),
+      usePermissions: () => ({hasPermission: () => allowed, hasAllPermissions: (permissions: string[]) => allowed && (canReadPromotions || !permissions.includes("promotion:read"))}),
       usePrompt: () => async () => true, api: async (...args: any[]) => posts.push(args), useParams: () => ({negotiation_id: "p"}),
       useResource: () => ({refresh: () => {}, data: {sales_proposal: proposal}}),
       useEffect: () => {}, useRef: () => ({current: false}), useLocation: () => ({pathname:"/p"}),
@@ -51,6 +53,7 @@ for (const origin of ["customer","merchant"]) for (const status of ["requested",
     assert.equal(calls.length, 1);
     assert.equal(actions.length, 0);
     allowed = true;
+    canReadPromotions = true;
     page({kind:"sales-proposals"});
     const active = ["draft","published","changes_requested"].includes(status);
     assert.equal(actions.some(action => /print|pdf/i.test(action.label)), false);
@@ -70,6 +73,9 @@ for (const origin of ["customer","merchant"]) for (const status of ["requested",
       const [edit] = doc.summaryActions.props.groups[0].actions;
       assert.equal(edit.label, "Edit items");
       assert.equal(edit.to, "/b2b/sales-proposals/p/items");
+      const [promotions] = doc.summaryActions.props.groups[1].actions;
+      assert.equal(promotions.label, "Edit promotions");
+      assert.equal(promotions.to, "/b2b/sales-proposals/p/promotions");
       assert.equal(actions.filter(a => a.to === edit.to).length, 1);
     }
     assert.equal(actions.some(a => a.label === "Decline request"), status === "requested");
@@ -81,5 +87,11 @@ for (const origin of ["customer","merchant"]) for (const status of ["requested",
       assert.equal(doc.archivedOrder.total, 68);
       assert.notEqual(doc.archivedOrder.items, snapshot.items);
     } else assert.equal(doc.archivedOrder, undefined);
+    canReadPromotions = false;
+    page({kind:"sales-proposals"});
+    if (doc.summaryActions) {
+      const entries = calls[2].summaryActions.props.groups.flatMap((group: any) => group.actions);
+      assert.deepEqual(Array.from(entries, (entry: any) => entry.label), ["Edit items"]);
+    }
   });
 }
