@@ -1,5 +1,15 @@
 # Manta · Changelog
 
+## 1.1.0-beta.7
+
+### English
+
+- **Sales Proposal** lets you add and remove B2B promotions from Summary → Edit promotions on proposals, quote requests and assistance requests. Saving a change prepares a draft revision. Publish it when the buyer should see the new total.
+
+### Français
+
+- **Sales Proposal** permet d’ajouter ou de retirer une promotion B2B depuis le menu du récapitulatif des propositions, devis et demandes d’assistance. Enregistrer prépare une révision. Publiez-la pour présenter le nouveau total à l’acheteur.
+
 ## 1.1.0-beta.6
 
 ### English

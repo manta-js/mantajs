@@ -20,8 +20,8 @@
       "version": "0.0.1",
       "license": "MIT",
       "dependencies": {
-        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-beta.6.tgz",
-        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-beta.6.tgz",
+        "@mantajs/core": "file:../../vendor/mantajs-core-1.1.0-beta.7.tgz",
+        "@mantajs/dashboard": "file:../../vendor/mantajs-dashboard-1.1.0-beta.7.tgz",
         "@medusajs/admin-sdk": "2.25.1",
         "@medusajs/admin-shared": "2.25.1",
         "@medusajs/caching": "2.25.1",
@@ -6492,9 +6492,8 @@
       }
     },
     "node_modules/@mantajs/core": {
-      "version": "1.1.0-beta.6",
-      "resolved": "file:vendor/mantajs-core-1.1.0-beta.6.tgz",
-      "integrity": "sha512-gTrc9r8oikj3s7a+20VB9n4VFjVzCofEJ7xAn1z/y38s29vOpwTWOlQO03uy02gvvCVololN3+Pqmlr9ACsErA==",
+      "version": "1.1.0-beta.7",
+      "resolved": "file:vendor/mantajs-core-1.1.0-beta.7.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -6545,12 +6544,12 @@
         "@b2b/company-payment-options": {
           "optional": true
         }
-      }
+      },
+      "integrity": "sha512-Hnm7HZALxj6d7jh7m0i3X286qnE57gLNURcE5ryP6gc7sBTM0pyrOX7KcDU/KW5HUaXpSkr7m9Q+PtT1w74Nrw=="
     },
     "node_modules/@mantajs/dashboard": {
-      "version": "1.1.0-beta.6",
-      "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.6.tgz",
-      "integrity": "sha512-WXMt7kxd2F5eC8y9e6RykwRL9r8Xf5sABX2xsJdGQZvvo28DWhbRx6GvoBMd3+k2qg4ZMIj8PoIKQbboKGPCug==",
+      "version": "1.1.0-beta.7",
+      "resolved": "file:vendor/mantajs-dashboard-1.1.0-beta.7.tgz",
       "license": "MIT",
       "dependencies": {
         "@ariakit/react": "^0.4.15",
@@ -6605,7 +6604,8 @@
       "peerDependencies": {
         "@medusajs/admin-bundler": "2.25.1",
         "@medusajs/framework": "2.25.1"
-      }
+      },
+      "integrity": "sha512-xHMxGN/n026E9P8F9ZTY7EszcqW/3ZsOnTV1rkT7dcfHBpvbFBf5jVpnknJa98wzBBo/mNTDyFGF0BAjOg+W0A=="
     },
     "node_modules/@mapbox/node-pre-gyp": {
       "version": "2.0.3",

@@ -1,4 +1,4 @@
-# Store API · Manta Core 1.1.0-beta.6 (candidate)
+# Store API · Manta Core 1.1.0-beta.7 (candidate)
 
 [English guide](../en/index.md) · [Guide français](../fr/index.md)
 

@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/core",
-  "version": "1.1.0-beta.6",
+  "version": "1.1.0-beta.7",
   "description": "Company accounts, shared carts and business orders for Medusa 2.25.1",
   "files": [
     ".medusa/server",

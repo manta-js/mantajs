@@ -1,4 +1,4 @@
-# B2B settings navigation — 1.1.0-beta.6
+# B2B settings navigation — 1.1.0-beta.7
 
 Dashboard groups the permitted settings entries already registered by Core and Company-specific plugins. It does not create backend settings, enable a module, or grant access to a page.
 

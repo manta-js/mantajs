@@ -1,4 +1,4 @@
-# Install Dashboard 1.1.0-beta.6
+# Install Dashboard 1.1.0-beta.7
 
 [Reference](index.md) · [Compatibility](compatibility.md)
 
@@ -11,7 +11,7 @@ The prerequisite is a functioning, supported **Medusa 2.25.1 application**. If n
 From the backend directory, install the matching published package. For a private build, substitute the path to its verified archive.
 
 ```sh
-npm install @mantajs/dashboard@1.1.0-beta.6
+npm install @mantajs/dashboard@1.1.0-beta.7
 ```
 
 Import the helper in `medusa-config.ts` and wrap the existing `admin` options inside `defineConfig`. Preserve their content, including any Vite callback, `backendUrl` and `storefrontUrl`. If there is no `admin` property yet, add `admin: withB2BDashboard({})`.

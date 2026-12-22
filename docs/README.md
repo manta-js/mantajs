@@ -1,4 +1,4 @@
-# Manta · 1.1.0-beta.6
+# Manta · 1.1.0-beta.7
 
 | English | Français |
 | --- | --- |

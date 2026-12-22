@@ -1,6 +1,12 @@
-# Sales Desk
+# Sales Proposal
 
 A merchant can prepare an order for a company. A buyer can ask for a price or request help with a cart. Sales Desk keeps the request, published versions and decisions together on a single proposal backed by a Medusa draft order.
+
+## Apply a promotion
+
+Open an editable proposal, quote request or assistance request. In **Summary**, open the **…** menu and choose **Edit promotions**. Select a promotion or remove an existing one. **Cancel** discards your changes. **Save** updates the draft total. Publish the revision to share the new total with the buyer.
+
+The editor requires the same permissions as a B2B draft order. Closed proposals cannot be edited.
 
 ## Find work in the dashboard
 

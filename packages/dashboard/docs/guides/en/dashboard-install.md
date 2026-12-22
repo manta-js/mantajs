@@ -2,14 +2,14 @@
 
 Install the exact npm version, preserve the application configuration and run the normal Medusa Admin build.
 
-@mantajs/dashboard 1.1.0-beta.6 · Medusa 2.25.1
+@mantajs/dashboard 1.1.0-beta.7 · Medusa 2.25.1
 
 ## Install the package
 
 Start from a functioning [Medusa 2.25.1 application](https://docs.medusajs.com/resources/create-medusa-app). Install the package and wrap the existing `admin` options in `medusa-config.ts` with the helper. Build the Admin and check Settings → Commerce and a Company page with Core enabled.
 
 ```sh
-npm install @mantajs/dashboard@1.1.0-beta.6
+npm install @mantajs/dashboard@1.1.0-beta.7
 ```
 
 ```ts

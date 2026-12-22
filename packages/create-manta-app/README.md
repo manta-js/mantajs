@@ -9,7 +9,7 @@ The [CLI](https://www.npmjs.com/package/create-manta-app) builds on Medusa’s `
 Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed native workflows and locks. Docker mode supplies dedicated PostgreSQL and Redis; for local/external PostgreSQL, also configure a dedicated Redis with `--redis-url` or `REDIS_URL` before following the cart journey. Starting without Redis is limited to discovery and cannot qualify the first Company cart action. No global install is needed:
 
 ```sh
-npx create-manta-app@1.1.0-beta.6
+npx create-manta-app@1.1.0-beta.7
 ```
 
 For local builds only, supply `--packages-dir /absolute/path/to/archives` with matching Core and Dashboard archives. Include the Sales Proposal archive when using `--composition sales-proposals`.

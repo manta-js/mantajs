@@ -1,4 +1,4 @@
-# Install Core 1.1.0-beta.6
+# Install Core 1.1.0-beta.7
 
 [Reference](index.md) · [Compatibility](compatibility.md) · [Operations](operations.md)
 
@@ -12,7 +12,7 @@ From the backend directory:
 After npm registry confirmation only:
 
 ```sh
-npm install @mantajs/core@1.1.0-beta.6
+npm install @mantajs/core@1.1.0-beta.7
 ```
 
 Add this entry to the `plugins` array in `defineConfig` in `medusa-config.ts`. Create the array if it does not exist. Preserve the application’s other plugins, modules, providers and options:
@@ -44,7 +44,7 @@ Open the Admin and sign in with a merchant User account. Core Company pages are 
 5. In **Buyers**, use **Invite buyer** to send an invitation to the customer’s email. The recipient signs in or registers and accepts before gaining access. See [Buyer contracts](api.md#buyer-contact-and-store-account).
 6. From the company detail page, create a draft order, add products and shipping, then enter the contact email and shipping phone before converting it to an order. To connect your storefront afterward, see the [Company journey](use-cases.md#first-company-registration-and-store-checkout) and [API contracts](api.md).
 
-**Use Dashboard 1.1.0-beta.6 for the Manta interface.** It organizes navigation for the same pages in B2B-only or mixed commerce. Follow its installation guide to wrap existing `admin` options with `withB2BDashboard`; it is not added to the `plugins` array and adds no migration.
+**Use Dashboard 1.1.0-beta.7 for the Manta interface.** It organizes navigation for the same pages in B2B-only or mixed commerce. Follow its installation guide to wrap existing `admin` options with `withB2BDashboard`; it is not added to the `plugins` array and adds no migration.
 
 ## Configuration and upgrades
 
