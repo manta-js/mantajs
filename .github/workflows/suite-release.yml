@@ -28,7 +28,7 @@ jobs:
           node --input-type=module <<'JS'
           const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
           url.searchParams.set("audience", "npm:registry.npmjs.org")
-          for (const name of ["@mantajs/sales-proposals", "@mantajs/core", "@mantajs/dashboard", "create-manta-app"]) {
+          for (const name of ["@mantajs/approvals", "@mantajs/sales-proposals", "@mantajs/core", "@mantajs/dashboard", "create-manta-app"]) {
             const response = await fetch(url, {
               headers: { authorization: "Bearer " + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN },
               redirect: "error"
