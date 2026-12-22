@@ -45,7 +45,7 @@ export const assertCompanyPaymentReviewStep=createStep(
  * Compensation deliberately never releases receipts or deletes a fundable session. */
 export const createAuthorizedCompanyPaymentStep=createStep(
   {name:"b2b-create-authorized-company-payment",store:true},
-  async(input:PaymentInput,{container})=>{
+  async(input:PaymentInput,{container,idempotencyKey})=>{
     const attempt=await prepareCompanyPaymentAuthorization(container,input,input.provider_id);
     if(attempt.state==="session_bound" && attempt.payment_session_id){
       return new StepResponse(await container.resolve(Modules.PAYMENT).retrievePaymentSession(attempt.payment_session_id));
@@ -62,9 +62,20 @@ export const createAuthorizedCompanyPaymentStep=createStep(
       customer_id:input.customer_id,company_id:input.company_id,
       amount:canonicalPaymentAmountString(amount),currency_code:cart.currency_code,
     },input.data);
-    // Any read/signature error above occurs before the native provider claim.
-    // The native guard still rechecks canonical amount/selection under its lock.
-    const {result}=await withCheckoutActor(input,container,()=>createPaymentSessionsWorkflow(container).run({input:{payment_collection_id:attempt.payment_collection_id!,provider_id:input.provider_id,data,customer_id:input.customer_id}}));
+    // The parent owns the cart lock through provider creation and activity recording.
+    // Run inside the verified actor scope and pass the real parent step key, as
+    // runAsStep does. Medusa must neither reacquire nor release our cart lock.
+    const { result } = await withCheckoutActor(input, container, () =>
+      createPaymentSessionsWorkflow(container).run({
+        context: { parentStepIdempotencyKey: idempotencyKey },
+        input: {
+          payment_collection_id: attempt.payment_collection_id!,
+          provider_id: input.provider_id,
+          data,
+          customer_id: input.customer_id,
+        },
+      }),
+    );
     return new StepResponse(result);
   },
 );

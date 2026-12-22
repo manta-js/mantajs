@@ -93,6 +93,59 @@ A nondurable local provider does not qualify a multi-instance deployment. The `o
 
 Do not add a second hook to Core-owned hooks. Company workflows and private adapters require requalification on every version upgrade, including promotions, quantity pricing and shipping. Native payment/return/refund operations remain real effects in an application connected to real providers.
 
+## Resolve payment session conflicts
+
+When a buyer starts a payment session, Core locks the cart through price refresh,
+payment collection creation, provider session creation and activity recording.
+Medusa runs session creation as a child of that step and shares the cart lock.
+The separate order completion workflow then takes its own locks.
+
+If payment preparation returns 409, reload the cart and check its current total,
+payment sessions and any existing order before retrying. Keep Redis enabled.
+Never delete a cart lock or create a second provider payment to bypass a conflict.
+
+### A cart blocked by the beta 5 lock conflict
+
+This procedure is restricted to Core 1.1.0-beta.5 on Medusa 2.25.1. Verify the
+server logged a failed acquisition of this same cart key during payment session
+creation. A 409 alone is insufficient. Stop writers and workers, back up the
+database and confirm with the provider that no payment operation started.
+Install the fixed Core before reopening checkout.
+
+If rollback removed the payment collection but left the original preparation,
+an operator can retire that single preparation using the following guarded
+statement in psql. Bind the verified `cart_id`, `company_id` and `attempt_id`
+with `-v`. Use a transaction and verify the returned ID before committing.
+If no row is returned, roll back and investigate. Do not relax the conditions.
+The statement preserves the original attempt for audit. After recovery,
+ask the original buyer to reload the cart and review the total again.
+
+```sql
+-- Operator-only, one known failed cart, with writes stopped and a verified backup.
+-- Use only for the 1.1.0-beta.5 nested cart lock failure on Medusa 2.25.1.
+-- Refuse anything with a provider claim, session, receipt, order or active collection.
+UPDATE b2b_checkout_attempt AS a
+SET state = 'canceled', updated_at = now(),
+    error = 'Retired unclaimed beta 5 preparation after cart lock conflict'
+WHERE a.cart_id = :'cart_id' AND a.company_id = :'company_id'
+  AND a.id = :'attempt_id'
+  AND a.deleted_at IS NULL
+  AND (a.state = 'prepared' OR (a.state = 'reconciliation_required'
+    AND a.error = 'Payment candidate or membership changed; reconcile the original authorization'))
+  AND a.provider_attempted_at IS NULL AND a.payment_session_id IS NULL
+  AND a.order_id IS NULL AND a.receipts::jsonb = '{}'::jsonb
+  AND a.provider_id IS NOT NULL AND a.payment_collection_id IS NOT NULL
+  AND EXISTS (SELECT 1 FROM cart c WHERE c.id = a.cart_id
+    AND c.completed_at IS NULL AND c.deleted_at IS NULL
+    AND c.metadata->>'b2b_placement' = a.placement_id)
+  AND NOT EXISTS (SELECT 1 FROM order_cart oc WHERE oc.cart_id = a.cart_id)
+  AND NOT EXISTS (SELECT 1 FROM cart_payment_collection cpc
+    WHERE cpc.cart_id = a.cart_id AND cpc.deleted_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM payment_session ps WHERE ps.payment_collection_id = a.payment_collection_id)
+  AND NOT EXISTS (SELECT 1 FROM payment p WHERE p.payment_collection_id = a.payment_collection_id)
+RETURNING a.id;
+```
+
 ## Recover a workflow after process termination
 
 Company checkout holds two owner-scoped locks without expiry: `b2b-checkout:<cart_id>`

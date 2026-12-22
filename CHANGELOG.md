@@ -1,5 +1,15 @@
 # Manta · Changelog
 
+## Unreleased
+
+### English
+
+- **Company checkout** fixes a cart lock conflict in Core that could prevent buyers from starting payment on Medusa 2.25.1. If a buyer already encountered this error, check the [recovery guidance](packages/core/docs/operations.md#resolve-payment-session-conflicts) before retrying.
+
+### Français
+
+- **Paiement d’un panier d’entreprise**. Core corrige un conflit de verrouillage qui pouvait bloquer la création d’une session de paiement avec Medusa 2.25.1. Pour un panier déjà bloqué, consulter la [procédure de reprise](packages/core/docs/operations.md#resolve-payment-session-conflicts) avant de réessayer.
+
 ## 1.1.0-beta.5
 
 ### English

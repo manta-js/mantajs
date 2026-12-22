@@ -278,12 +278,26 @@ test("missing optional provider-data integration leaves other provider payloads 
  const f=readyProviderDataFixture();const data={customer_note:"native"};await providerDataWorkflow(f.container).run({input:{...checked,provider_id:"pp_mock",data}});assert.deepEqual((f.calls.psp[0]as {input:{data:unknown}}).input.data,data);
 });
 
-test("resuming a bound Company session leaves exactly one creation in cart history",async()=>{
+test("Company payment owns the cart lock once per request and reuses a bound session",async()=>{
   const f=fixture();
   f.state.allowed=true;
   f.serverAttempt.state="prepared";
   f.serverAttempt.payment_session_id=null;
   f.cart.payment_collection.payment_sessions=[];
+  // Medusa 2.25 resolves this link before attempting to lock the same cart.
+  const query=f.container.resolve<any>(ContainerRegistrationKeys.QUERY);
+  const graph=query.graph.bind(query);
+  let lookups=0;
+  query.graph=async(input:any)=>{
+    if(input.entity!=="cart_payment_collection")return graph(input);
+    lookups++;
+    return {data:[{cart_id:checked.cart_id}]};
+  };
+  const locks:string[]=[];
+  f.container.register({[Modules.LOCKING]:asValue({
+    acquire:async(key:string)=>{locks.push("acquire:"+key);},
+    release:async(key:string)=>{locks.push("release:"+key);return true;},
+  })});
   const activities:Array<{action:string;actor_id:string}>=[];
   Object.assign(f.core,{
     listCartActivities:async()=>[],
@@ -296,7 +310,11 @@ test("resuming a bound Company session leaves exactly one creation in cart histo
   assert.equal(activities.length,1);
   assert.equal(activities[0].action,"payment_session_created");
   assert.equal(activities[0].actor_id,checked.customer_id);
+  const cycle=["acquire:"+checked.cart_id,"release:"+checked.cart_id];
+  assert.equal(lookups,1);
+  assert.deepEqual(locks,cycle);
   const resumed=await pay();
+  assert.deepEqual(locks,[...cycle,...cycle]);
   assert.equal(resumed.result.id,first.result.id);
   assert.equal(f.calls.psp.length,1);
   assert.equal(activities.length,1);
