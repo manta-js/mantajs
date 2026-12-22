@@ -68,8 +68,21 @@ export function validatePlan(p,a,c){
   const q=a.packages.find(x=>x.name===row.name);assert(q,'Qualification is missing');exactKeys(q,'name version sourceCommit sourceTree sha256 integrity checks audit');for(const k of ['name','version','sourceCommit','sourceTree','sha256','integrity'])assert.equal(q[k],row[k],`Qualification mismatch: ${k}`);
   exactKeys(q.checks,candidateQualification(a.qualification)?'build archiveContent licenses privacy':'types quality tests build distribution licenses privacy');for(const value of Object.values(q.checks))assert.equal(value,'passed','Incomplete archive qualification');if(candidateQualification(a.qualification)){exactKeys(q.audit,'status scope');assert.equal(q.audit.status,'deferred-after-publication');assert.equal(q.audit.scope,'runtime-and-application-peers-and-bundled');}else{
    const requireModerate = p.composition!==undefined && npmSemver().gte(row.version,'1.1.0-beta.2');
-   exactKeys(q.audit,requireModerate?'checkedAt expiresAt moderate high critical scope':'checkedAt expiresAt high critical scope');
-   if(requireModerate)assert.equal(q.audit.moderate,0,'Unresolved moderate production advisory');
+   if (requireModerate && q.audit.moderate !== 0) {
+    // Beta 5 only. Count all affected packages in the largest generated graph.
+    // The nine reviewed npm reports contain one distinct moderate advisory.
+    const approved = JSON.parse(readFileSync(new URL('./beta5-audit.json', import.meta.url), 'utf8'));
+    assert.equal(p.composition, 'sales-desk', 'Unresolved moderate production advisory');
+    assert.equal(row.version, '1.1.0-beta.5', 'Unresolved moderate production advisory');
+    assert.equal(q.audit.moderate, 8, 'Unexpected moderate production advisory count');
+    exactKeys(q.audit,'checkedAt expiresAt moderate high critical scope exception');
+    assert.equal(p.sourceCommit, approved.source);
+    assert.equal(row.sha256, approved.archives[row.name]);
+    assert.equal(q.audit.checkedAt, approved.checkedAt);
+    assert.deepEqual(q.audit.exception, approved.exception);
+   } else {
+    exactKeys(q.audit,requireModerate?'checkedAt expiresAt moderate high critical scope':'checkedAt expiresAt high critical scope');
+   }
    assert.equal(q.audit.high,0);assert.equal(q.audit.critical,0);assert.equal(q.audit.scope,'runtime-and-application-peers-and-bundled');const at=Date.parse(q.audit.checkedAt),expires=Date.parse(q.audit.expiresAt);assert(Number.isFinite(at)&&Number.isFinite(expires)&&at<=c.now&&expires>c.now&&expires-at<=86400000&&c.now-at<=86400000,'Dependency audit must be current within24h');}
  }
  assert.equal(new Set(p.packages.map(x=>x.filename)).size,selection.packages.length);assert.equal(new Set([p.qualification.assetId,...p.packages.map(x=>x.assetId)]).size,selection.packages.length+1);

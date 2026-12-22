@@ -61,6 +61,22 @@ export function productionAuditSummary(raw){
  }));
  return summary;
 }
+// Only the audited Medusa scheduler chain in generated beta 5 applications.
+export function verifyBeta5Audit(raw,lock){
+ const counts=productionAuditSummary(raw);
+ const issues=JSON.parse(raw).vulnerabilities;
+ const entries=Object.values(issues);
+ const direct=entries.flatMap(issue=>issue.via.filter(v=>typeof v!=='string'));
+ const node='node_modules/node-schedule/node_modules/cron-parser';
+ const allowed=new Set(['@mantajs/core','@mantajs/sales-proposals','@medusajs/cloud','@medusajs/draft-order','@medusajs/medusa','@medusajs/test-utils','cron-parser','node-schedule']);
+ requireValue(!counts.high&&!counts.critical&&counts.moderate===entries.length&&
+  entries.every(issue=>allowed.has(issue.name)&&issue.severity==='moderate')&&
+  direct.length===1&&direct[0].name==='cron-parser'&&direct[0].severity==='moderate'&&
+  direct[0].url==='https://github.com/advisories/GHSA-r9w7-75q6-r884'&&
+  isDeepStrictEqual(issues['cron-parser'].nodes,[node])&&lock[node].version==='4.9.0'&&
+  lock['node_modules/node-schedule'].version==='2.1.2'&&lock['node_modules/@medusajs/medusa'].version==='2.25.1'&&
+  lock['node_modules/@mantajs/core'].version==='1.1.0-beta.5','Unapproved dependency advisory');
+}
 function lockedRelease(version){
  return /^1\.1\.0-beta\./.test(validateVersion(version))&&Number(version.split('.').at(-1))>=2;
 }
@@ -287,9 +303,12 @@ export async function main(env=process.env){
   const metadata=JSON.parse(await readFile(path.join(project,'manta.project.json'),'utf8'));
   requireValue(metadata.composition===config.composition&&metadata.storefront===true&&metadata.starter==='starter-'+config.starter&&metadata.mode===config.mode&&metadata.release===config.version,'Unexpected generated Manta project');
   const installed=await verifyInstalled(project,config.composition,config.version);
-  await run('production dependency audit',[npm,'audit','--omit=dev','--audit-level='+auditLevel(config.version),'--json',`--registry=${REGISTRY}`],project,{timeout:120000,inspectStdout(raw){
+  const beta5=config.version==='1.1.0-beta.5';
+  const lock=beta5?JSON.parse(await readFile(path.join(project,'package-lock.json'),'utf8')).packages:null;
+  await run('production dependency audit',[npm,'audit','--omit=dev','--audit-level='+(beta5?'high':auditLevel(config.version)),'--json',`--registry=${REGISTRY}`],project,{timeout:120000,inspectStdout(raw){
    const summary=productionAuditSummary(raw);console.log(JSON.stringify({stage:'production dependency audit',...summary}));
-   assertProductionAudit(summary,config.version);
+   if(beta5&&summary.moderate) verifyBeta5Audit(raw,lock);
+   else assertProductionAudit(summary,config.version);
   }});
   const first=await setupState(project);
   // Native Medusa build emits .medusa/types consumed by strict typecheck.
