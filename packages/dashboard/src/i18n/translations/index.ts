@@ -1,3 +1,38 @@
+import extra_bs from "../manta/bs.json"
+import extra_bg from "../manta/bg.json"
+import extra_enGB from "../manta/enGB.json"
+import extra_es from "../manta/es.json"
+import extra_el from "../manta/el.json"
+import extra_de from "../manta/de.json"
+import extra_fi from "../manta/fi.json"
+import extra_he from "../manta/he.json"
+import extra_hr from "../manta/hr.json"
+import extra_hu from "../manta/hu.json"
+import extra_it from "../manta/it.json"
+import extra_ja from "../manta/ja.json"
+import extra_pl from "../manta/pl.json"
+import extra_ptBR from "../manta/ptBR.json"
+import extra_ptPT from "../manta/ptPT.json"
+import extra_tr from "../manta/tr.json"
+import extra_th from "../manta/th.json"
+import extra_uk from "../manta/uk.json"
+import extra_ro from "../manta/ro.json"
+import extra_mk from "../manta/mk.json"
+import extra_mn from "../manta/mn.json"
+import extra_ar from "../manta/ar.json"
+import extra_zhCN from "../manta/zhCN.json"
+import extra_fa from "../manta/fa.json"
+import extra_cs from "../manta/cs.json"
+import extra_ru from "../manta/ru.json"
+import extra_lt from "../manta/lt.json"
+import extra_vi from "../manta/vi.json"
+import extra_id from "../manta/id.json"
+import extra_ko from "../manta/ko.json"
+import extra_nl from "../manta/nl.json"
+import extra_zhTW from "../manta/zhTW.json"
+import extra_sv from "../manta/sv.json"
+import draftEn from "../draft-en.json"
+import draftFr from "../draft-fr.json"
 import type { I18nExtension } from "../../dashboard-app/types"
 import bg from "./bg.json"
 import de from "./de.json"
@@ -37,109 +72,109 @@ import sv from "./sv.json"
 
 const translations: I18nExtension = {
   bs: {
-    translation: bs,
+    translation: { ...bs, ...extra_bs },
   },
   bg: {
-    translation: bg,
+    translation: { ...bg, ...extra_bg },
   },
   de: {
-    translation: de,
+    translation: { ...de, ...extra_de },
   },
   el: {
-    translation: el,
+    translation: { ...el, ...extra_el },
   },
   en: {
-    translation: en,
+    translation: { ...en, mantaDraft: draftEn },
   },
   enGB: {
-    translation: enGB,
+    translation: { ...enGB, ...extra_enGB },
   },
   es: {
-    translation: es,
+    translation: { ...es, ...extra_es },
   },
   fr: {
-    translation: fr,
+    translation: { ...fr, mantaDraft: draftFr },
   },
   he: {
-    translation: he,
+    translation: { ...he, ...extra_he },
   },
   hr: {
-    translation: hr,
+    translation: { ...hr, ...extra_hr },
   },
   hu: {
-    translation: hu,
+    translation: { ...hu, ...extra_hu },
   },
   it: {
-    translation: it,
+    translation: { ...it, ...extra_it },
   },
   ja: {
-    translation: ja,
+    translation: { ...ja, ...extra_ja },
   },
   pl: {
-    translation: pl,
+    translation: { ...pl, ...extra_pl },
   },
   ptBR: {
-    translation: ptBR,
+    translation: { ...ptBR, ...extra_ptBR },
   },
   ptPT: {
-    translation: ptPT,
+    translation: { ...ptPT, ...extra_ptPT },
   },
   th: {
-    translation: th,
+    translation: { ...th, ...extra_th },
   },
   tr: {
-    translation: tr,
+    translation: { ...tr, ...extra_tr },
   },
   uk: {
-    translation: uk,
+    translation: { ...uk, ...extra_uk },
   },
   ro: {
-    translation: ro,
+    translation: { ...ro, ...extra_ro },
   },
   mk: {
-    translation: mk,
+    translation: { ...mk, ...extra_mk },
   },
   mn: {
-    translation: mn,
+    translation: { ...mn, ...extra_mn },
   },
   ar: {
-    translation: ar,
+    translation: { ...ar, ...extra_ar },
   },
   zhCN: {
-    translation: zhCN,
+    translation: { ...zhCN, ...extra_zhCN },
   },
   fa: {
-    translation: fa,
+    translation: { ...fa, ...extra_fa },
   },
   fi: {
-    translation: fi,
+    translation: { ...fi, ...extra_fi },
   },
   cs: {
-    translation: cs,
+    translation: { ...cs, ...extra_cs },
   },
   ru: {
-    translation: ru,
+    translation: { ...ru, ...extra_ru },
   },
   lt: {
-    translation: lt,
+    translation: { ...lt, ...extra_lt },
   },
   vi: {
-    translation: vi,
+    translation: { ...vi, ...extra_vi },
   },
   ko: {
-    translation: ko,
+    translation: { ...ko, ...extra_ko },
   },
   nl: {
-    translation: nl,
+    translation: { ...nl, ...extra_nl },
   },
   id: {
-    translation: id,
+    translation: { ...id, ...extra_id },
   },
   zhTW: {
-    translation: zhTW,
+    translation: { ...zhTW, ...extra_zhTW },
   },
   sv: {
-    translation: sv,
+    translation: { ...sv, ...extra_sv },
   },
 }
 

@@ -5,7 +5,7 @@ import path from 'node:path';
 import {assertNewDestination,validate} from './project.mjs';
 import {collect} from './prompts.mjs';
 import {MantaProjectCreator} from './manta-project-creator.mjs';
-const version='1.1.0-beta.4';
+const version='1.1.0-beta.5';
 const help=`create-manta-app ${version}
 
 Create your complete Manta B2B commerce application.
@@ -14,7 +14,7 @@ Usage: create-manta-app [project-name] [options]
 
   --mode b2b|mixed     B2B only (default) or B2B + B2C
   --starter manta|forge  Storefront source (default manta)
-  --composition core  Core and Dashboard (default and only composition)
+  --composition core|sales-proposals  Skip Plugins (unattended default: core)
   --storefront        Include the selected storefront (default)
   --no-storefront     Backend and merchant Admin only
   --admin-email EMAIL Merchant account email (default admin@example.test)
@@ -36,7 +36,7 @@ Usage: create-manta-app [project-name] [options]
   --help / --version
 
 Use DATABASE_URL with --database external; PGPASSWORD for local authentication.
-Manta Core 1.1.0-beta.4 / Dashboard 1.1.0-beta.4 are checked before project/database creation.
+Manta Core 1.1.0-beta.5 / Dashboard 1.1.0-beta.5 are checked before project/database creation.
 Use --packages-dir for exact local package archives.
 Every project requires a matching starter lock. Dependencies are installed with npm ci.
 The creator requires Node >=22.23.4, npm and Git >=2.28.
@@ -57,7 +57,8 @@ export async function main(args=process.argv.slice(2)){
   if(v.storefront&&v['no-storefront'])throw new Error('Choose --storefront or --no-storefront, not both.');
   const database=v.database||(process.env.DATABASE_URL?'external':'local');
   let o={name:positionals[0],mode:v.mode||'b2b',starter:v.starter||'manta',composition:v.composition??'core',storefront:!v['no-storefront'],database,adminEmail:v['admin-email']||'admin@example.test',dbHost:v['db-host']||'127.0.0.1',dbUser:v['db-user']||'postgres',dbName:v['db-name'],dbPort:Number(v['db-port']||(database==='docker'?5433:5432)),redisPort:Number(v['redis-port']||6379),databaseUrl:process.env.DATABASE_URL||'',redisUrl:v['redis-url']||process.env.REDIS_URL||'',cwd:process.cwd(),install:!v['no-install'],skipDb:Boolean(v['skip-db']),noStart:Boolean(v['no-start']),noBrowser:Boolean(v['no-browser']),interactive:!v.yes&&Boolean(process.stdin.isTTY),template:path.resolve(v['template-dir']||fileURLToPath(new URL(v.starter==='forge'?'../templates/application-forge':'../templates/application',import.meta.url))),packagesDir:v['packages-dir']?path.resolve(v['packages-dir']):null};
-  if(o.composition!=='core')throw new Error('Only --composition core is supported.');
+  if(o.composition==='sales-proposals')o.composition='sales-desk';
+  if(!['core','sales-desk'].includes(o.composition))throw new Error('Use --composition core or sales-proposals.');
   if(o.interactive&&!v['dry-run'])o=await collect(o,v);
   if(!v['template-dir'])o.template=fileURLToPath(new URL(o.starter==='forge'?'../templates/application-forge':'../templates/application',import.meta.url));
   if(!v['db-port'])o.dbPort=o.database==='docker'?5433:5432;
@@ -69,7 +70,7 @@ export async function main(args=process.argv.slice(2)){
   if(o.database==='external'&&o.databaseUrl)o.dbName=new URL(o.databaseUrl).pathname.slice(1);
   if(o.install&&!o.skipDb&&process.env.NODE_ENV==='production')throw new Error('Demo setup is unavailable in production.');
   await assertNewDestination(path.resolve(o.cwd,o.name));
-  console.log(`\nWelcome to Manta\nProject: ${o.name}\nCommerce: ${o.mode==='b2b'?'B2B only':'B2B + B2C'}\nStorefront: ${o.storefront?(o.starter==='forge'?'Forge':'Manta'):'not installed'}\nDashboard + Core: included\nPostgreSQL: ${o.database}\nMerchant: ${o.adminEmail}\nRelease: ${version}\n`);
+  console.log(`\nWelcome to Manta\nProject: ${o.name}\nCommerce: ${o.mode==='b2b'?'B2B only':'B2B + B2C'}\nStorefront: ${o.storefront?(o.starter==='forge'?'Forge':'Manta'):'not installed'}\nDashboard + Core: included${o.composition==='sales-desk'?' + Sales Proposal':''}\nPostgreSQL: ${o.database}\nMerchant: ${o.adminEmail}\nRelease: ${version}\n`);
   if(v['dry-run']){console.log('Dry run: no files written, processes started or network access.');return;}
   await new MantaProjectCreator(o).create();
 }

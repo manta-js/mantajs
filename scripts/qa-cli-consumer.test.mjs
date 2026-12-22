@@ -5,28 +5,29 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {betaMatrixEnvironment,configuration,creatorArguments,validateVersion,selectedPackages,assertFreshProject,verifyInstalled,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
+import {publicLock,assertTemplateConversion,betaMatrixEnvironment,configuration,creatorArguments,validateVersion,selectedPackages,assertFreshProject,verifyInstalled,setupState,productionAuditSummary,REGISTRY} from './qa-cli-consumer.mjs';
 const script=fileURLToPath(new URL('./qa-cli-consumer.mjs',import.meta.url));
-const version=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version,previous='1.1.0-beta.1';
+const sourceVersion=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
+const version='1.1.0-beta.5',previous='1.1.0-beta.1';
 const integrity='sha512-'+Buffer.alloc(64,2).toString('base64');
 const entry=name=>({version,resolved:REGISTRY+name+'/-/'+name.split('/')[1]+'-'+version+'.tgz',integrity});
-async function locked(t,starter='forge'){
- const project=await fixture(t),workspaces=['apps/backend','apps/storefront'];
+async function locked(t,starter='forge',composition='core'){
+ const project=await fixture(t,composition),workspaces=['apps/backend','apps/storefront'];
  const packages={'':{name:'commerce',version:'0.1.0',workspaces}};
  for(const [dir,name] of [['apps/backend','manta-backend'],['apps/storefront','starter-'+starter]]){
   await mkdir(path.join(project,dir),{recursive:true});
   packages[dir]={name,version:'0.1.0'};
   packages['node_modules/'+name]={link:true,resolved:dir};
  }
- for(const name of selectedPackages('core'))packages['node_modules/'+name]=entry(name);
- packages['apps/backend'].dependencies=Object.fromEntries(selectedPackages('core').map(n=>[n,version]));
+ for(const name of selectedPackages(composition))packages['node_modules/'+name]=entry(name);
+ packages['apps/backend'].dependencies=Object.fromEntries(selectedPackages(composition).map(n=>[n,version]));
  for(const dir of ['',...workspaces])await writeFile(path.join(project,dir,'package.json'),JSON.stringify(packages[dir]));
  const lock={name:'commerce',version:'0.1.0',lockfileVersion:3,requires:true,packages,manta:{compositionSchema:2}};
  const file=path.join(project,'package-lock.json');
  await writeFile(file,JSON.stringify(lock));
  const template=structuredClone(lock);
  template.name=template.packages[''].name='template';
- for(const name of selectedPackages('core')){
+ for(const name of selectedPackages(composition)){
   const tar='vendor/mantajs-'+name.split('/')[1]+'-'+version+'.tgz';
   template.packages['apps/backend'].dependencies[name]='file:../../'+tar;
   template.packages['node_modules/'+name].resolved='file:'+tar;
@@ -42,7 +43,7 @@ async function fixture(t,composition='core'){
  return root;
 }
 test('only exact coordinated prereleases are accepted before any child or temporary write',async t=>{
- for(const value of ['latest','stable','1.1.0','1.1.0-alpha.01','1.2.0-beta.1','1.1.0-beta.2\n','1.1.0-beta.2;echo unsafe'])assert.throws(()=>validateVersion(value));
+ for(const value of ['latest','stable','1.1.0-beta.5-dev.0','1.1.0','1.1.0-alpha.01','1.2.0-beta.1','1.1.0-beta.2\n','1.1.0-beta.2;echo unsafe'])assert.throws(()=>validateVersion(value));
  assert.equal(validateVersion('1.1.0-alpha.0'),'1.1.0-alpha.0');assert.equal(validateVersion(version),version);
  const cwd=await fixture(t);const before=await readdir(cwd);
  const run=spawnSync(process.execPath,[script],{cwd,encoding:'utf8',env:{...process.env,...env(),RUNNER_TEMP:cwd,CLI_VERSION:'latest'}});
@@ -106,7 +107,11 @@ test('production audit keeps only native numeric counts and rejects unavailable 
 
 const omitted=['quotation','sales-proposals','company-credit','bank-transfer','documents','lists','sales-representative','approvals','purchase-rules'].map(name=>'@mantajs/'+name).sort();
 const launchNames=['@mantajs/core','@mantajs/dashboard'];
-test('registry qualification accepts only the Core composition',()=>{
+test('registry qualification keeps Core implicit and opts into Sales Desk from beta 5',()=>{
+ const options=configuration({...env(),CLI_COMPOSITION:'sales-desk'});
+ const args=creatorArguments(options);assert.equal(args[args.indexOf('--composition')+1],'sales-desk');
+ assert.deepEqual(selectedPackages('sales-desk'),[...launchNames,'@mantajs/sales-proposals']);
+ for(const CLI_VERSION of ['1.1.0-beta.4','1.1.0-alpha.9'])assert.throws(()=>configuration({...env(),CLI_VERSION,CLI_COMPOSITION:'sales-desk'}));
  assert.throws(()=>selectedPackages('all'));
  assert.throws(()=>configuration({...env(),CLI_COMPOSITION:'all'}));
  assert.deepEqual(selectedPackages('core'),['@mantajs/core','@mantajs/dashboard']);
@@ -139,16 +144,48 @@ test('installed launch graph accepts two and rejects omitted optional packages',
  }
 });
 
+test('Sales Desk requires three exact registry packages and excludes every other extension',async t=>{
+ const composition='sales-desk',names=[...launchNames,'@mantajs/sales-proposals'];
+ const {project,file,lock}=await locked(t,'manta',composition);
+ const fresh=()=>assertFreshProject(project,composition,version);
+ const installed=()=>verifyInstalled(project,composition,version);
+ const write=value=>writeFile(file,JSON.stringify(value));
+ assert.deepEqual(await fresh(),names);
+ await assert.rejects(assertFreshProject(project,'core',version));
+ const key='node_modules/@mantajs/sales-proposals';
+ const rejected=[
+  x=>delete x[key],x=>x[key].version=previous,x=>delete x[key].integrity,
+  x=>x[key].resolved=entry('@mantajs/core').resolved,
+  ...omitted.filter(name=>!names.includes(name)).map(name=>x=>x['node_modules/'+name]=entry(name)),
+ ];
+ for(const change of rejected){
+  const copy=structuredClone(lock);change(copy.packages);await write(copy);await assert.rejects(fresh());
+ }
+ await write(lock);
+ for(const name of names){
+  const dir=path.join(project,'node_modules',name);await mkdir(dir,{recursive:true});
+  await writeFile(path.join(dir,'package.json'),JSON.stringify({name,version}));
+ }
+ assert.equal(await installed(),3);
+ await assert.rejects(verifyInstalled(project,'core',version));
+ for(const change of rejected){
+  const copy=structuredClone(lock);change(copy.packages);await write(copy);await assert.rejects(installed());
+ }
+ await write(lock);
+ await writeFile(path.join(project,key,'package.json'),JSON.stringify({name:names[2],version:previous}));
+ await assert.rejects(installed());
+});
+
 test('only the hosted legacy beta 1 through beta 4 slots exercise the Core matrix',()=>{
  const legacy={...env(),CLI_VERSION:'1.1.0-beta.1',CLI_COMPOSITION:'all'};
  assert.throws(()=>configuration(betaMatrixEnvironment(legacy)));
  const hosted={...legacy,GITHUB_WORKFLOW_REF:'manta-js/mantajs/.github/workflows/cli-consumer.yml@refs/heads/main'};
  assert.equal(configuration(betaMatrixEnvironment(hosted)).composition,'core');
- assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:version})).composition,'core');
+ assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.4'})).composition,'core');
  assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.2'})).composition,'core');
  assert.equal(configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.3'})).composition,'core');
  assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.5'})));
- assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:version,GITHUB_WORKFLOW_REF:'other'})));
+ assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_VERSION:'1.1.0-beta.4',GITHUB_WORKFLOW_REF:'other'})));
  assert.throws(()=>configuration(betaMatrixEnvironment({...hosted,CLI_COMPOSITION:'invalid'})));
 });
 test('the current beta requires a public v3 Core graph and matching workspace manifests',async t=>{
@@ -183,24 +220,61 @@ test('npm ci is rejected on changed vendor integrity or even whitespace drift af
  await writeFile(file,original);assert.equal(launch().status,1);assert.equal(await readFile(file,'utf8'),original+' ');
  assert.ok(!(await readdir(project)).includes('receipt.json'));
 });
-for(const starter of ['manta','forge'])test(starter+' full template keeps its exact npm graph when only vendor references become public',async t=>{
- const project=await fixture(t),source=fileURLToPath(new URL('../packages/create-manta-app/application/locks/'+starter+'.json',import.meta.url));
+for(const starter of ['manta','forge'])for(const composition of ['core','sales-desk']){
+test(starter+' '+composition+' full template keeps its exact npm graph when only vendor references become public',async t=>{
+ const suffix=composition==='sales-desk'?'-sales-desk':'';
+ const project=await fixture(t,composition),source=fileURLToPath(new URL('../packages/create-manta-app/application/locks/'+starter+suffix+'.json',import.meta.url));
  const lock=JSON.parse(await readFile(source,'utf8'));
  lock.name=lock.packages[''].name='commerce';
  assert.equal(lock.packages['apps/storefront'].name,'starter-'+starter);
- for(const name of launchNames){
-  lock.packages['apps/backend'].dependencies[name]=version;
-  lock.packages['node_modules/'+name].resolved=entry(name).resolved;
+ for(const name of selectedPackages(composition)){
+  const item=lock.packages['node_modules/'+name];
+  assert.equal(item.version,sourceVersion);
+  lock.packages['apps/backend'].dependencies[name]=sourceVersion;
+  item.resolved=REGISTRY+name+'/-/'+name.split('/')[1]+'-'+sourceVersion+'.tgz';
  }
  for(const location of ['',...lock.packages[''].workspaces]){
   await mkdir(path.join(project,location),{recursive:true});
   await writeFile(path.join(project,location,'package.json'),JSON.stringify(lock.packages[location]));
  }
- await writeFile(path.join(project,'package-lock.json'),JSON.stringify(lock));
+ // Keep development tarball identities intact. Registry qualification separately rejects dev versions.
+ await publicLock(project,sourceVersion,JSON.stringify(lock),composition);
+ await assertTemplateConversion(source,lock,sourceVersion,composition);
+ lock.packages['node_modules/'+selectedPackages(composition).at(-1)].integrity=integrity;
+ await assert.rejects(assertTemplateConversion(source,lock,sourceVersion,composition));
+});
+test(starter+' '+composition+' proxy checks template integrity before ci and preserves the exact graph',async t=>{
+ const {project,source,file,lock}=await locked(t,starter,composition);
  const receipt=path.join(project,'receipt.json'),npm=path.join(project,'mock-npm.mjs');
  await writeFile(npm,"import assert from 'node:assert/strict';assert.deepEqual(process.argv.slice(2),['ci','--no-audit','--no-fund','--registry=https://registry.npmjs.org/']);");
- const result=spawnSync(process.execPath,[script,'--npm-proxy','ci','--no-audit','--no-fund'],{cwd:project,env:{...process.env,...env(),CLI_STARTER:starter,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_TEMPLATE_LOCK:source,QA_PREINSTALL_RECEIPT:receipt}});
+ const run=()=>spawnSync(process.execPath,[script,'--npm-proxy','ci','--no-audit','--no-fund'],{cwd:project,env:{...process.env,...env(),CLI_STARTER:starter,CLI_COMPOSITION:composition,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_TEMPLATE_LOCK:source,QA_PREINSTALL_RECEIPT:receipt}});
+ const changed=structuredClone(lock);
+ changed.packages['node_modules/'+selectedPackages(composition).at(-1)].integrity='sha512-'+Buffer.alloc(64,3).toString('base64');
+ await writeFile(file,JSON.stringify(changed));assert.equal(run().status,1);
+ assert.ok(!(await readdir(project)).includes('receipt.json'));
+ await writeFile(file,JSON.stringify(lock));const result=run();
  assert.equal(result.status,0,result.stderr.toString());
  const printed=JSON.parse(await readFile(receipt,'utf8'));
+ assert.deepEqual(printed.packages,selectedPackages(composition));assert.equal(printed.version,version);
  assert.equal(printed.command,'ci');assert.equal(printed.sha256,printed.afterSha256);
+});
+}
+
+test('hosted CLI matrix covers both compositions starting with beta 5',()=>{
+ const rows=release=>{
+  const result=spawnSync(process.execPath,[script,'--matrix'],{env:{CLI_VERSION:release},encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  return JSON.parse(result.stdout).include;
+ };
+ const core=[
+  {node:'22.23.4',starter:'manta',composition:'core',mode:'b2b'},
+  {node:'22.23.4',starter:'forge',composition:'core',mode:'mixed'},
+  {node:'24.14.1',starter:'manta',composition:'core',mode:'mixed'},
+  {node:'24.14.1',starter:'forge',composition:'core',mode:'b2b'}
+ ];
+ for(const release of ['1.1.0-alpha.3','1.1.0-beta.4'])assert.deepEqual(rows(release),core);
+ for(const release of [version,'1.1.0-beta.10'])assert.deepEqual(rows(release),[...core,...core.map(row=>({...row,composition:'sales-desk'}))]);
+ const invalid=spawnSync(process.execPath,[script,'--matrix'],{env:{CLI_VERSION:'latest'},encoding:'utf8'});
+ assert.equal(invalid.status,1);
+ assert.equal(invalid.stdout,'');
 });

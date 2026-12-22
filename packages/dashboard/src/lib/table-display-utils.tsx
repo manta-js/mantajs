@@ -363,7 +363,6 @@ export const COMPUTED_COLUMN_FUNCTIONS = {
           <div className="flex size-4 items-center justify-center overflow-hidden rounded-xs">
             <ReactCountryFlag
               countryCode={countryCode.toUpperCase()}
-              svg
               style={{
                 width: "16px",
                 height: "16px",

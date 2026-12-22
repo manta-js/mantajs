@@ -1,15 +1,15 @@
 import {createHash} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
-import {coreBackendManifest,versions} from '../src/project.mjs';
+import {coreBackendManifest,selectedVersions,lockName} from '../src/project.mjs';
 
 // Stand-in bytes for installation tests. Never modify the source application locks.
-export async function installationFixture(template,packagesDir) {
+export async function installationFixture(template,packagesDir,composition='core') {
   await mkdir(packagesDir,{recursive:true});
   await mkdir(path.join(template,'locks'),{recursive:true});
-  const backend=coreBackendManifest(JSON.parse(await readFile(path.join(template,'apps/backend/package.json'),'utf8')));
+  const backend=coreBackendManifest(JSON.parse(await readFile(path.join(template,'apps/backend/package.json'),'utf8')),{composition});
   const packages={'apps/backend':backend};
-  for(const [name,version] of Object.entries(versions)) {
+  for(const [name,version] of Object.entries(selectedVersions({composition}))) {
     const file=`mantajs-${name}-${version}.tgz`,bytes=Buffer.from('fixture');
     await writeFile(path.join(packagesDir,file),bytes);
     backend.dependencies['@mantajs/'+name]='file:../../vendor/'+file;
@@ -26,7 +26,7 @@ export async function installationFixture(template,packagesDir) {
       entries['node_modules/starter-'+starter]={resolved:'apps/storefront',link:true};
     }
     const lock={manta:{compositionSchema:2},name:'original',lockfileVersion:3,packages:entries};
-    await writeFile(path.join(template,'locks',starter+(storefront?'':'-backend')+'.json'),JSON.stringify(lock));
+    await writeFile(path.join(template,'locks',lockName({starter,storefront,composition})),JSON.stringify(lock));
   }
   return packagesDir;
 }

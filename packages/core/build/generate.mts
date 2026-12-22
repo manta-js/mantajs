@@ -1,3 +1,4 @@
+import { localizeDraft } from "../../dashboard/scripts/localize-draft.mts"
 import { adaptNativeCartActivity } from "./generation/adapt-cart-activity.mts"
 import { adaptCoreBuyers } from "./generation/adapt-core-buyers.mts"
 import { adaptCoreCompanyBuyerCreate } from "./generation/adapt-core-company-buyer-create.mts"
@@ -241,7 +242,7 @@ const result = await build({
         resolveDir: path.join(native, "providers/commerce-space-provider"),
       }))
       builder.onLoad({ filter: /\/draft-source\.mjs$/ }, async ({path: source}) => ({
-        contents: adaptCoreDraftRuntime(await readFile(source, "utf8"), native, core),
+        contents: localizeDraft(adaptCoreDraftRuntime(await readFile(source, "utf8"), native, core)),
         loader: "js",
         resolveDir: path.dirname(source),
       }))

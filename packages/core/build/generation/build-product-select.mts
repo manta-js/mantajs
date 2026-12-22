@@ -1,3 +1,4 @@
+import { localizeDraft } from "../../../dashboard/scripts/localize-draft.mts"
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
@@ -28,7 +29,7 @@ const result = await build({
     builder.onResolve({ filter: /^native-draft-add-items$/ }, () => ({ path: "@medusajs/draft-order/admin", namespace: "draft-selection" }));
     builder.onLoad({ filter: /.*/, namespace: "draft-selection" }, () => ({
       // Drop the unrelated route/plugin registration tail before tree shaking.
-      contents: source.slice(0, source.indexOf("\nvar CustomItemForm =")) + '\nexport { DataTable$1 as DraftVariantTable, useColumns as useVariantColumns, useProductVariants, useQueryParams };\n',
+      contents: localizeDraft(source.slice(0, source.indexOf("\nvar CustomItemForm ="))) + '\nexport { DataTable$1 as DraftVariantTable, useColumns as useVariantColumns, useProductVariants, useQueryParams };\n',
       loader: "js", resolveDir: path.dirname(nativePath),
     }));
     builder.onLoad({ filter: /product-select-native\.tsx\.source$/ }, async args => ({ contents: await readFile(args.path, "utf8"), loader: "tsx" }));

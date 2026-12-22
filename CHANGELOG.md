@@ -1,5 +1,21 @@
 # Manta · Changelog
 
+## 1.1.0-beta.5
+
+### English
+
+- **Sales Proposal** lets buyers request a quote or ask for help with a cart. Your team can also send a proposal from a draft. Buyers can request changes, compare versions and check out at the agreed price.
+- **Sales** brings drafts and carts together. Install `@mantajs/sales-proposals` to add Proposals, Quote requests and Assistance. For a new store, use `npx create-manta-app@1.1.0-beta.5 --composition sales-proposals`.
+- **35 languages and regional variants** are available in the admin profile.
+- **Breaking Store API change.** Keep `GET /store/b2b/me/companies` for memberships. On company-scoped routes, remove `/companies/{company_id}` from the path and send `X-Manta-Company-Id` instead. Scope caches by customer and company.
+
+### Français
+
+- **Sales Proposal** permet aux acheteurs de demander un devis ou de l’aide depuis leur panier. Votre équipe peut aussi envoyer une proposition depuis un brouillon. L’acheteur peut demander des changements, comparer les versions et commander au prix convenu.
+- **Ventes** regroupe les brouillons et les paniers. Installez `@mantajs/sales-proposals` pour ajouter Propositions, Demandes de devis et Assistance. Pour une nouvelle boutique, utilisez `npx create-manta-app@1.1.0-beta.5 --composition sales-proposals`.
+- **35 langues et variantes régionales** sont disponibles dans le profil administrateur.
+- **Changement incompatible de l’API Store.** Conservez `GET /store/b2b/me/companies` pour lister les entreprises du client. Sur les routes propres à une entreprise, retirez `/companies/{company_id}` du chemin et envoyez son identifiant dans `X-Manta-Company-Id`. Séparez les caches par client et par entreprise.
+
 ## 1.1.0-beta.4
 
 New Manta and Forge projects include a short storefront guide for the generated workspace. The starter templates now exclude internal quality policies. Existing projects keep their files and configuration.

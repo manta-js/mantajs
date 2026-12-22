@@ -1,6 +1,6 @@
 import {createInterface} from 'node:readline/promises';
 import {Writable} from 'node:stream';
-import {select} from './select.mjs';
+import {select,multiselect} from './select.mjs';
 export async function withPrompts(callback) {
   const question=async(label,{private:secret=false}={})=>{
     let muted=false;
@@ -16,6 +16,7 @@ export async function withPrompts(callback) {
     finally{muted=false;if(secret)process.stdout.write('\n');rl.close();}
   };
   question.select=select;
+  question.multiselect=multiselect;
   return callback(question);
 }
 export async function collect(options,supplied) {
@@ -33,6 +34,12 @@ export async function collect(options,supplied) {
       ];
       const choice=await ask.select('Storefront',choices,options.storefront?options.starter:'none');
       options.storefront=choice!=='none';options.starter=choice==='none'?'manta':choice;
+    }
+    if(!supplied.composition){
+      const plugins=await ask.multiselect('Plugins',[
+        {value:'sales-proposals',label:'Sales Proposal',description:'Send proposals, quote prices and help buyers with their carts.'},
+      ],['sales-proposals']);
+      options.composition=plugins.includes('sales-proposals')?'sales-desk':'core';
     }
     if(!supplied['admin-email'])options.adminEmail=(await ask('Merchant account email [admin@example.test]: '))||options.adminEmail;
     if(!supplied.database)options.database=await ask.select('PostgreSQL',[

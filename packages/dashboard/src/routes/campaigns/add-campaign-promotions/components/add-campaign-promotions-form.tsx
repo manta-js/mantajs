@@ -226,7 +226,7 @@ const useColumns = () => {
           )
 
           if (wrongContext) {
-            return <Tooltip content="Set business-only company availability on this promotion before adding it to a business campaign.">{Component}</Tooltip>
+            return <Tooltip content={t("mantaAdmin.businessOnly")}>{Component}</Tooltip>
           }
           if (isAddedToADiffCampaign) {
             return (

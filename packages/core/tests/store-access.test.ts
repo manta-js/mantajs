@@ -67,7 +67,7 @@ test("B2B-only preserves identity, regions and explicitly scoped Company resourc
     ["GET", "/store/b2b/me/companies"], ["POST", "/store/b2b/admission-requests"],
     ["POST", "/store/b2b/invitations/accept"], ["GET", "/store/b2b/admission-settings"],
     ["GET", "/store/b2b/starter-capabilities"],
-    ["GET", "/store/b2b/companies/company_one/products"], ["POST", "/store/b2b/companies/company_one/carts"],
+    ["GET", "/store/b2b/products"], ["POST", "/store/b2b/carts"],
   ]) assert.equal(await store.request(method, url), true, `${method} ${url}`);
 });
 
@@ -95,7 +95,7 @@ test("only exact public B2B configuration GETs bypass customer authentication", 
     "/store/b2b/%61dmission-settings", "/store/b2b/admission-settings%2f",
     "/store/b2b/admission-settings/../invitations/accept", "/store/b2b/me/companies",
     "/store/b2b/invitations/accept", "/store/b2b/admission-requests",
-    "/store/b2b/companies/company_one/products",
+    "/store/b2b/products",
   ]) assert.equal(isPublicStoreBootstrap({ method: "GET", originalUrl }), false, originalUrl);
 });
 
@@ -123,7 +123,10 @@ test("Store middleware runs the mode gate before native segmentation and preserv
   const routes = middlewares.routes!;
   const native = routes.find((route) => route.matcher === "/store/*");
   assert.deepEqual(native?.middlewares, [guardStoreCommerceMode, nativeGuard]);
-  const auth = routes.find((route) => route.matcher === "/store/b2b/*")!.middlewares![0];
+  const [vary, auth] = routes.find((route) => route.matcher === "/store/b2b/*")!.middlewares!;
+  let varied = "";
+  await vary({} as any, { vary: (header: string) => { varied = header; } } as any, () => {});
+  assert.equal(varied, "X-Manta-Company-Id");
   for (const originalUrl of ["/store/b2b/admission-settings", "/store/b2b/starter-capabilities"]) {
     let continued = false;
     await auth({ method: "GET", originalUrl } as any, {} as any, () => { continued = true; });

@@ -118,10 +118,10 @@ test('TAR provenance repository metadata must match its known publisher',async()
 const REQUIRED_V2_NAMES=['@mantajs/core','@mantajs/dashboard','@mantajs/quotation','@mantajs/sales-proposals','@mantajs/purchase-rules','@mantajs/company-credit','@mantajs/lists','@mantajs/approvals','@mantajs/sales-representative','create-manta-app'];
 const REQUIRED_V2_VENDOR_NAMES=[...REQUIRED_V2_NAMES.filter(name=>name!=='create-manta-app'),'@mantajs/bank-transfer','@mantajs/documents'];
 const LAUNCH_VENDOR_NAMES=REQUIRED_V2_VENDOR_NAMES.filter(name=>!['@mantajs/approvals','@mantajs/purchase-rules'].includes(name));
-test('Core workspaces are the exact private distribution and preserve the historical catalogue',async()=>{
+test('Sales Desk workspaces are the exact private distribution and preserve the historical catalogue',async()=>{
  const root=JSON.parse(await readFile(new URL('../../package.json',import.meta.url)));assert.equal(root.private,true);
  const manifests=await Promise.all(root.workspaces.map(async workspace=>JSON.parse(await readFile(new URL(`../../${workspace}/package.json`,import.meta.url)))));
- const selected=['@mantajs/core','@mantajs/dashboard','create-manta-app'];
+ const selected=['@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals','create-manta-app'];
  assert.deepEqual(manifests.map(p=>p.name).sort(),selected);
  assert(manifests.every(p=>p.version===root.version));assert(manifests.every(p=>p.private!==true));
  assert.deepEqual(Object.keys(WORKSPACES),REQUIRED_V2_NAMES);assert.deepEqual(selected.map(name=>WORKSPACES[name]).sort(),[...root.workspaces].sort());assert(!Object.hasOwn(WORKSPACES,'@mantajs/bank-transfer'));
@@ -171,7 +171,14 @@ test('shipped plans remain disabled and example claims stay unqualified for the 
 test('deferred V2 addons stay outside main and their historical peers cannot join the new distribution',async()=>{
  const core=JSON.parse(await readFile(new URL('../../packages/core/package.json',import.meta.url)));
  for(const workspace of ['lists','approvals','sales-representative','quotation','sales-proposals','company-credit','purchase-rules']){
-  await assert.rejects(readFile(new URL(`../../packages/${workspace}/package.json`,import.meta.url)),{code:'ENOENT'});
+  const file=new URL(`../../packages/${workspace}/package.json`,import.meta.url);
+  if(workspace==='sales-proposals'){
+   const active=JSON.parse(await readFile(file));
+   assert.equal(active.name,'@mantajs/sales-proposals');
+   assert.equal(active.version,core.version);
+   assert.equal(active.peerDependencies['@mantajs/core'],core.version);
+   assert(verifySuiteRelationships([core,active],[]).edges>=1);
+  }else await assert.rejects(readFile(file),{code:'ENOENT'});
   const addon={name:`@mantajs/${workspace}`,version:'1.1.0-alpha.2',peerDependencies:{'@mantajs/core':'1.1.0-alpha.2'}};
   const historic={...core,version:addon.version};
   assert(verifySuiteRelationships([historic,addon],[]).edges>=1);
@@ -371,4 +378,73 @@ test('Core beta 2 requires a zero moderate count for each published archive',()=
   delete pkg.audit.moderate;
   assert.throws(()=>validatePlan(f.plan,f.attestation,f.context));
  }
+});
+
+const deskNames = ['@mantajs/core', '@mantajs/dashboard', '@mantajs/sales-proposals', 'create-manta-app'];
+function deskFixture() {
+ const f = cliBetaFixture('1.1.0-beta.5');
+ f.context.rootPackage.workspaces = deskNames.map(name => WORKSPACES[name]);
+ for (const document of [f.plan, f.attestation]) {
+  document.composition = 'sales-desk';
+  document.packages = document.packages.filter(row => deskNames.includes(row.name)).reverse();
+  document.external = [];
+ }
+ for (const row of f.attestation.packages) row.audit.moderate = 0;
+ return f;
+}
+test('Sales Desk requires an explicit, matching four-package plan with no external archives', () => {
+ const validate = f => validatePlan(f.plan, f.attestation, f.context);
+ const plan = validate(deskFixture());
+ assert.deepEqual(plan.packages.map(row => row.name), deskNames);
+ assert.deepEqual(plan.packages.map(row => row.tag), ['beta','beta','beta','latest']);
+ assert.deepEqual(plan.external, []);
+ assert.deepEqual(releasePolicy.releaseSelection('core').packages, coreNames);
+ assert.deepEqual(releasePolicy.releaseSelection().packages, Object.keys(WORKSPACES));
+ for (const mutate of [
+  f => delete f.plan.composition,
+  f => f.attestation.composition = 'core',
+  f => f.context.rootPackage.workspaces.push('packages/quotation'),
+  f => f.plan.packages.splice(1, 1),
+  f => f.attestation.packages.splice(1, 1),
+  f => f.plan.external = f.attestation.external = fixture().plan.external,
+  f => f.attestation.packages[1].checks.privacy = 'pending',
+  f => f.attestation.packages[1].integrity = 'sha512-'+Buffer.alloc(64,2).toString('base64'),
+ ]) {
+  const f = deskFixture();
+  mutate(f);
+  assert.throws(() => validate(f));
+ }
+ for (const row of deskFixture().attestation.packages) {
+  const f = deskFixture();
+  const audit = f.attestation.packages.find(pkg => pkg.name === row.name).audit;
+  audit.moderate = 1;
+  assert.throws(() => validate(f), /moderate/i);
+  delete audit.moderate;
+  assert.throws(() => validate(f));
+ }
+});
+test('Sales Desk CLI embeds only the three qualified TARs at their exact paths', async () => {
+ const root = await mkdtemp(join(tmpdir(),'suite-desk-'));
+ try {
+  const vendor = join(root,'package/vendor'), cli = join(root,'cli.tgz');
+  await mkdir(vendor,{recursive:true});
+  const records = deskNames.slice(0,-1).map(name => ({
+   name,version:'1.1.0-beta.5',sha256:hash(Buffer.from(name)),
+   integrity:'sha512-'+createHash('sha512').update(name).digest('base64'),
+  }));
+  const files = records.map(row => join(vendor,row.name.slice(1).replace('/','-')+'-'+row.version+'.tgz'));
+  for(const [i,file] of files.entries()) await writeFile(file,records[i].name);
+  function verify(rows=records) {
+   execFileSync('tar',['-czf',cli,'-C',root,'package']);
+   return verifyVendorSet(cli,rows,undefined,'sales-desk');
+  }
+  assert.deepEqual(verify().exactPackageNames,deskNames.slice(0,-1));
+  assert.throws(() => verify(records.slice(0,2)), /vendor records/);
+  await writeFile(files[2],records[1].name);
+  await writeFile(files[1],records[2].name);
+  assert.throws(() => verify(), /archive path/);
+  for(const [i,file] of files.entries()) await writeFile(file,records[i].name);
+  await writeFile(join(root,'package','extra.tgz'),'unqualified');
+  assert.throws(() => verify(), /Unexpected archive/);
+ } finally { await rm(root,{recursive:true,force:true}); }
 });

@@ -42,10 +42,10 @@ test("Core without Sales Proposals retains its native summary, company/address, 
   for (const section of ["GeneralSection", "SummarySection", "CustomerSection", "ActivitySection"]) assert.ok(types.includes(section));
   assert.ok(types.includes("ShippingSection"));
 });
-test("private Core proposal drafts suppress shipping only when the server enables Sales Proposals", () => {
+test("private drafts keep editable shipping with and without sharing", () => {
   for (const enabled of [false, true]) {
-    const { tree } = detail(undefined, output, { sales_proposals_enabled: enabled });
-    assert.equal(nodes(tree).some(node => node.type === "ShippingSection"), !enabled);
+    const { tree } = detail(undefined, output, { sharing_enabled: enabled });
+    assert.equal(nodes(tree).some(node => node.type === "ShippingSection"), true);
   }
 });
 test("proposal host reads its bound draft and inserts negotiation sections into the native two-column layout", () => {
@@ -79,58 +79,66 @@ test("only native draft controls lose mutation permissions in a read-only propos
     assert.equal(hook().hasAllPermissions(["order:update", "product:read"]), !readOnly);
   }
 });
-test("the native conversion footer follows the server proposal capability, independently of global plugin registration", () => {
+test("private drafts retain conversion even when sharing is enabled", () => {
   const start = output.indexOf("var SummarySection = ({ order }) => {");
   const section = output.slice(start, output.indexOf("var Item$1 =", start));
   const jsx = (type: unknown, props: unknown) => ({ type, props });
   for (const installed of [false, true]) {
    for (const enabled of [false, true]) {
-    const tree = vm.runInNewContext(section + `;SummarySection({order:{id:'draft',items:[],currency_code:'usd',draft_management:{sales_proposals_enabled:${enabled}}}})`, {
+    const tree = vm.runInNewContext(section + `;SummarySection({order:{id:'draft',items:[],currency_code:'usd',draft_management:{sharing_enabled:${enabled}}}})`, {
       jsx, jsxs: jsx, Container: "Container", Heading: "Heading", ActionMenu: "ActionMenu", Plus: "Plus", ReceiptPercent: "ReceiptPercent", Divider: "Divider", Total: "Total", Footer: "Footer", Fragment$1: "Fragment",
       EDIT_DRAFT_ORDER_PERMISSIONS: ["order:update"], EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS: ["order:update"],
       useNativeDraftHost: () => null,
-      useDraftHeaderActionRegistered: () => installed,
+      useDraftFooterActionRegistered: () => installed,
       usePermissions: () => ({ hasPermission: () => true, hasAllPermissions: () => true }),
     });
-    assert.equal(nodes(tree).some(node => node.type === "Footer"), !enabled);
+    assert.equal(nodes(tree).some(node => node.type === "Footer"), true);
    }
   }
 });
-test("proposal conversion occupies the native summary footer after totals and a dashed divider", () => {
-  const start = output.indexOf("var SummarySection = ({ order }) => {");
-  const section = output.slice(start, output.indexOf("var Item$1 =", start));
+test("proposal actions occupy the native summary footer after totals and a dashed divider", () => {
+  const proposal = adaptCommercialDraftRuntime(source, "/sales-proposals/runtime.tsx", core, true);
+  const start = proposal.indexOf("var SummarySection = ({ order }) => {");
+  const section = proposal.slice(start, proposal.indexOf("var Item$1 =", start));
   const jsx = (type: unknown, props: unknown) => ({ type, props });
-  const tree = vm.runInNewContext(section + ";SummarySection({order:{id:'draft',items:[],currency_code:'usd',draft_management:{sales_proposals_enabled:true}}})", {
+  const tree = vm.runInNewContext(section + ";SummarySection({order:{id:'draft',items:[],currency_code:'usd',draft_management:{sharing_enabled:true}}})", {
     jsx, jsxs: jsx, Container: "Container", Heading: "Heading", ActionMenu: "ActionMenu", Plus: "Plus", ReceiptPercent: "ReceiptPercent", Divider: "Divider", Total: "Total", Footer: "Footer", Fragment$1: "Fragment",
     EDIT_DRAFT_ORDER_PERMISSIONS: ["order:update"], EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS: ["order:update"],
-    useNativeDraftHost: () => ({ summaryAfter: { type: "ConvertProposal" } }),
+    useNativeDraftHost: () => ({ summaryActions: { type: "EditItems" }, summaryAfter: { type: "ProposalActions" } }),
     usePermissions: () => ({ hasPermission: () => false, hasAllPermissions: () => false }),
   });
   const rendered = nodes(tree);
-  assert.ok(rendered.findIndex(node => node.type === "ConvertProposal") > rendered.findIndex(node => node.type === "Total"));
-  const footer = rendered.find(node => node.type === "Fragment" && node.props.children?.some((child: any) => child?.type === "ConvertProposal"));
+  assert.equal(rendered.filter(node => node.type === "EditItems").length, 1);
+  assert.ok(rendered.findIndex(node => node.type === "EditItems") < rendered.findIndex(node => node.type === "Total"));
+  assert.match(proposal, /hasOutlet: false/);
+  assert.ok(rendered.findIndex(node => node.type === "ProposalActions") > rendered.findIndex(node => node.type === "Total"));
+  const footer = rendered.find(node => node.type === "Fragment" && node.props.children?.some((child: any) => child?.type === "Footer"));
   assert.equal(footer.props.children[0].type, "Divider");
   assert.equal(footer.props.children[0].props.variant, "dashed");
-  assert.ok(!rendered.some(node => node.type === "Footer"));
+  assert.equal(rendered.filter(node => node.type === "Footer").length, 1);
+  const shellStart = proposal.indexOf("const Footer = ({ children })");
+  const shell = proposal.slice(shellStart, proposal.indexOf("// src/admin/", shellStart));
+  const result = vm.runInNewContext(shell + ";Footer({children:'actions'})", {jsx});
+  assert.equal(result.props.children,"actions");
+  const draft = output.slice(output.indexOf("var Footer = ({ order })"));
+  assert.equal(result.props.className, draft.match(/className: "([^"]+)"/)?.[1]);
+  assert.ok(!shell.includes("useConvertDraftOrder"));
 });
-test("private draft proposal action and ellipsis share the native trailing action group", () => {
-  const start = output.indexOf("var GeneralSection = ({ order }) => {");
+test("sharing and direct conversion share the native summary footer with independent access", () => {
+  const start = output.indexOf("var Footer = ({ order }) => {");
   const section = output.slice(start, output.indexOf("// src/admin/", start));
   const jsx = (type: unknown, props: unknown) => ({ type, props });
-  const tree = vm.runInNewContext(section + ";GeneralSection({order:{id:'draft',display_id:49,created_at:'2026-12-15',sales_channel:{name:'Store'},draft_management:{sales_proposals_enabled:true}}})", {
-    jsx, jsxs: jsx, Container: "Container", Heading: "Heading", ActionMenu: "ActionMenu", Copy: "Copy", Badge: "Badge", Link: "Link", Skeleton: "Skeleton", Text: "Text", Channels: "Channels", Trash: "Trash", NativeDraftHeaderActions: "NativeDraftHeaderActions",
-    EDIT_DRAFT_ORDER_SALES_CHANNEL_PERMISSIONS: ["order:update"],
-    useNavigate: () => () => {}, usePermissions: () => ({ hasPermission: () => true, hasAllPermissions: () => true }),
-    usePrompt: () => async () => true,
-    useSpacePath: () => (path: string) => `/b2b${path}`,
-    useDeleteDraftOrder: () => ({ mutateAsync: () => {}, isPending: false }), useRegion: () => ({ region: null }), getFullDate: () => "Dec 15, 2026",
-  });
-  const trailing = tree.props.children.at(-1);
-  assert.equal(trailing.type, "div");
-  assert.equal(trailing.props.className, "flex items-center gap-x-2");
-  assert.deepEqual(Array.from(trailing.props.children, (child: any) => child.type), ["NativeDraftHeaderActions", "ActionMenu"]);
+  for (const bound of [false, true]) for (const enabled of [false, true]) for (const create of [false, true]) {
+    const tree = vm.runInNewContext(section + `;Footer({order:{id:'draft', draft_management:{bound:${bound},sharing_enabled:${enabled}}}})`, {
+      jsx, jsxs: jsx, NativeDraftFooterActions: "Share", Button: "Convert",
+      usePermissions: () => ({ hasPermission: () => create }),
+      useSpacePath: () => null, useNavigate: () => null, usePrompt: () => null, useConvertDraftOrder: () => ({}),
+    });
+    const children = Array.from(tree?.props.children ?? [], (child: any) => child?.type).filter(Boolean);
+    assert.deepEqual(children, [...(enabled ? ["Share"] : []), ...(create && !bound ? ["Convert"] : [])]);
+  }
 });
-test("the public native header slot works before and after the optional plugin registers, without mounting a widget", async () => {
+test("the public native footer slot works before and after the optional plugin registers, without mounting a widget", async () => {
   const file = new URL("../src/admin/commerce/native-draft-host.tsx", import.meta.url);
   const require = createRequire(file);
   const exports: Record<string, any> = {};
@@ -140,26 +148,53 @@ test("the public native header slot works before and after the optional plugin r
     if (name === "react") return { ...require(name), useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot() };
     return require(name);
   } });
-  assert.equal(exports.useDraftHeaderActionRegistered(), false);
-  assert.equal(exports.NativeDraftHeaderActions({ data: { id: "draft_A" } }), null);
+  assert.equal(exports.useDraftFooterActionRegistered(), false);
+  assert.equal(exports.NativeDraftFooterActions({ data: { id: "draft_A" } }), null);
   const Action = () => null;
-  exports.registerNativeDraftHeaderAction(Action);
-  assert.equal(exports.useDraftHeaderActionRegistered(), true);
-  const element = exports.NativeDraftHeaderActions({ data: { id: "draft_A", version: 7 } });
+  exports.registerNativeDraftFooterAction(Action);
+  assert.equal(exports.useDraftFooterActionRegistered(), true);
+  const element = exports.NativeDraftFooterActions({ data: { id: "draft_A", version: 7 } });
   assert.equal(element.type, Action);
   assert.deepEqual(element.props.data, { id: "draft_A", version: 7 });
 });
-test("both negotiations use the native host while Quotation preserves editable shipping", () => {
+test("the native host allows editing delivery until publication for both origins", () => {
   const proposal = adaptCommercialDraftRuntime(source, "/sales-proposals/runtime.tsx", core, true);
   for (const readOnly of [false, true]) {
     const { tree } = detail({ draftId: "proposal_draft", readOnly }, proposal);
-    assert.ok(!nodes(tree).some(node => node.type === "ShippingSection"), "Proposal viewing and its native revision editor both defer shipping to checkout");
+    assert.equal(nodes(tree).some(node => node.type === "ShippingSection"), !readOnly);
   }
   const quotation = adaptCommercialDraftRuntime(source, "/quotation/runtime.tsx", core);
   assert.ok(quotation.includes("NativeDraftDetailFrame"));
   for (const readOnly of [false, true]) {
-    const { tree } = detail({ draftId: "quotation_draft", readOnly }, quotation, { sales_proposals_enabled: true });
+    const { tree } = detail({ draftId: "quotation_draft", readOnly }, quotation, { sharing_enabled: true });
     assert.equal(nodes(tree).some(node => node.type === "ShippingSection"), !readOnly);
     assert.ok(nodes(tree).some(node => node.type === "SummarySection"));
   }
+});
+
+test("converted proposals render published terms through the live native layout without loading a draft", () => {
+  const proposal = adaptCommercialDraftRuntime(source, "/sales-proposals/runtime.tsx", core, true);
+  const host = { draftId: "order_1", readOnly: true, heading: {type:"ProposalActions"},
+    mainAfter: {type:"Messages"}, sidebarAfter: {type:"Versions"} };
+  const live = detail(host, proposal);
+  const start = proposal.indexOf("var ID = () => {");
+  assert.ok(start >= 0);
+  const section = proposal.slice(start, proposal.indexOf("// src/admin/", start));
+  const terms = { id: "order_1", total: 68, items: [{quantity: 4, unit_price: 17}] };
+  const jsx = (type: unknown, props: unknown) => ({type, props});
+  const tree = vm.runInNewContext(section + ";ID().props.children", {
+    jsx, jsxs: jsx, NativeDraftDetailFrame: "Frame", Fragment$1: "Fragment",
+    useCommerceSpace: () => ({ archivedOrder: terms }), useNativeDraftHost: () => host,
+    LayoutComposer: Object.assign("Layout", { Entry: "Entry" }),
+    GeneralSection: "GeneralSection", SummarySection: "SummarySection",
+    MetadataSection: "MetadataSection", JsonViewSection: "JsonViewSection",
+    ActivitySection: "ActivitySection", CustomerSection: "CustomerSection",
+  });
+  assert.equal(tree.props.preferredLayoutId, "core:two-column");
+  assert.equal(tree.props.data, terms);
+  const types = nodes(tree).map(n => n.type);
+  assert.deepEqual(types, nodes(live.tree).map(n => n.type));
+  for (const section of ["GeneralSection", "SummarySection", "CustomerSection", "Messages", "Versions"])
+    assert.ok(types.includes(section), section);
+  assert.equal(nodes(tree).find(n => n.type === "SummarySection").props.order, terms);
 });

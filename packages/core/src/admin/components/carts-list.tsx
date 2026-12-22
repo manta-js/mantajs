@@ -1,3 +1,4 @@
+import { CartStatusBadge } from "./cart-status-badge";
 import { usePermissions } from "@medusajs/dashboard/hooks";
 import { useTranslation } from "react-i18next";
 import { createDataTableColumnHelper } from "@medusajs/ui";
@@ -39,6 +40,11 @@ export function CartsList() {
             },
           })
           ] : []),
+          helper.display({
+            id: "status",
+            header: t("b2b.cartDetail.status"),
+            cell: ({ row }) => <CartStatusBadge cart={row.original} />,
+          }),
           helper.accessor("items", {
             header: t("b2b.orders.productReferences"),
             cell: ({ row }) => cartProductCounts(row.original.items).references,

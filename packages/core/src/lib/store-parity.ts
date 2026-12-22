@@ -1,3 +1,4 @@
+import { storeCompanyId } from "../extensions/store-company";
 import { storeCompanyIdentity } from "./company-details";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { z } from "@medusajs/framework/zod";
@@ -54,14 +55,14 @@ export async function taxes(req: MedusaRequest, res: MedusaResponse) {
   body(emptyBody, req);
   await requirePurchasableCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
   // Re-checked under the cart_id lock by the workflow.
   await updateCompanyCartTaxesWorkflow(req.scope).run({
     input: {
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       cart_id: req.params.cart_id,
       customer_id: actor(req)!,
     },
@@ -76,7 +77,7 @@ export async function updatePaymentSession(
   const input = body(StoreUpdatePaymentSession, req);
   const cart = await requirePurchasableCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
@@ -88,7 +89,7 @@ export async function updatePaymentSession(
   // Session ownership and purchase state are re-checked under the cart_id lock.
   await updateCompanyPaymentSessionWorkflow(req.scope).run({
     input: {
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       cart_id: cart.id,
       customer_id: actor(req)!,
       payment_session_id: req.params.session_id,
@@ -105,10 +106,10 @@ export async function updatePaymentSession(
 
 async function ownedOrder(req: MedusaRequest, orderId = req.params.order_id) {
   // Explicit auth is required: readCompanyOrder's optional actor also serves privileged backend callers.
-  await requireCompany(req.scope, req.params.company_id, actor(req), "orders.after_sales");
+  await requireCompany(req.scope, storeCompanyId(req), actor(req), "orders.after_sales");
   return readCompanyOrder(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     orderId,
     actor(req),
     orderFields,
@@ -160,7 +161,7 @@ export async function requireActiveTransferTarget(req: MedusaRequest) {
     (action: any) => action.action === ChangeActionType.TRANSFER_CUSTOMER,
   )?.reference_id;
   if (!targetId) fail("No active company order transfer");
-  await requireCompany(req.scope, req.params.company_id, targetId);
+  await requireCompany(req.scope, storeCompanyId(req), targetId);
 }
 
 export async function acceptTransfer(req: MedusaRequest, res: MedusaResponse) {
@@ -232,7 +233,7 @@ export function projectCompanyAddress(company: any, address: any) {
 async function addressOwner(req: MedusaRequest) {
   const company = await requireCompany(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     actor(req),
     req.method === "GET" ? "addresses.read" : "addresses.manage",
   );
@@ -253,7 +254,7 @@ export async function createCompanyAddress(
 ) {
   const company = await requireCompany(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     actor(req),
     "addresses.manage",
   );
@@ -345,7 +346,7 @@ export async function listCompanyAddresses(
 ) {
   const company = await requireCompany(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     actor(req),
     "addresses.read",
   );
@@ -386,14 +387,14 @@ export async function attachCartCustomer(
   // Re-checked under the cart_id lock by the workflow.
   const cart = await requirePurchasableCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id,
     actor(req),
   );
   await attachCompanyCartCustomerWorkflow(req.scope).run({
     input: {
       cart_id: cart.id,
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       customer_id: actor(req)!,
     },
   });
@@ -418,7 +419,7 @@ export async function createPaymentCollection(
   const cartId = req.params.cart_id ?? input.cart_id!;
   let cart = await requirePurchasableCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     cartId,
     actor(req),
   );
@@ -426,7 +427,7 @@ export async function createPaymentCollection(
     // Re-checked under the cart_id lock; an existing collection is returned, not recreated.
     await createCompanyPaymentCollectionWorkflow(req.scope).run({
       input: {
-        company_id: req.params.company_id,
+        company_id: storeCompanyId(req),
         cart_id: cart.id,
         customer_id: actor(req)!,
       },
@@ -453,7 +454,7 @@ export async function calculateShippingOption(
     fail("Cart ID does not match the company cart path");
   const cart = await requireCart(
     req.scope,
-    req.params.company_id,
+    storeCompanyId(req),
     req.params.cart_id ?? input.cart_id!,
     actor(req),
   );
@@ -461,7 +462,7 @@ export async function calculateShippingOption(
     req.scope,
   ).run({
     input: {
-      company_id: req.params.company_id,
+      company_id: storeCompanyId(req),
       customer_id: actor(req)!,
       cart_id: cart.id,
       option_id: req.params.option_id,

@@ -40,11 +40,11 @@ test("existing committed transfer request keeps its typed requester separate fro
   const { cartTransferRequestFact } = await import("../src/lib/admin-cart-activity.js");
   let committed = true;
   const req: any = { auth_context: { actor_type: "user", actor_id: "merchant" }, rbac_context: { role_ids: ["role"], permissions: ["b2b_company:read", "user:read"] }, scope: {
-    hasRegistration: (key: string) => key === "b2b_proposition_management",
-    resolve: (key: string) => key === "b2b_proposition_management" ? { listCartTransfers: async (filter: any, config: any) => {
-      assert.deepEqual(filter, { company_id: "company", source_cart_id: "cart", state: "committed" }); assert.equal(config.take, 1);
-      assert.ok(!config.select.includes("snapshot"));
-      return [{ id: "transfer", company_id: "company", source_cart_id: "cart", state: "committed", actor_type: "user", actor_id: "initiator", created_at: "2026-12-11T12:00:00Z", hold_committed_at: committed ? "2026-12-11T12:05:00Z" : null }];
+    hasRegistration: (key: string) => key === "b2b_draft_owner",
+    resolve: (key: string) => key === "b2b_draft_owner" ? { transfer: async (_scope:unknown, company:string, cart:string) => {
+      assert.equal(company,"company")
+      assert.equal(cart,"cart")
+      return committed ? {id:"transfer",actor_type:"user",actor_id:"initiator",created_at:"2026-12-11T12:00:00Z"} : null
     } } : { graph: async () => ({ data: [{ id: "initiator", first_name: "Requesting", last_name: "Merchant", email: "secret" }] }) },
   } };
   const fact = await cartTransferRequestFact(req, "company", "cart");

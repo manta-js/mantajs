@@ -1,8 +1,8 @@
-# dashboard 1.1.0-beta.4
+# dashboard 1.1.0-beta.5
 
-Published [`@mantajs/dashboard@1.1.0-beta.4`](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.4). See the [starter changes](beta-4.md).
+[`@mantajs/dashboard@1.1.0-beta.5`](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.5). See the [upgrade guide](beta-5.md).
 
-Target Medusa 2.23.1 with the exact source identity in [release-manifest.json](release-manifest.json). Historical receipt and documentation for 1.0.4 remain in [history](history/release.1.0.4.md) and do not qualify this version. No Cloud deployment, external email delivery, real funds or production readiness is inferred.
+Target Medusa 2.23.1 with the package versions in [release-manifest.json](release-manifest.json). Historical receipt and documentation for 1.0.4 remain in [history](history/release.1.0.4.md) and do not qualify this version. No Cloud deployment, external email delivery, real funds or production readiness is inferred.
 
 Dashboard includes runtime changes to permitted B2B/B2C navigation, the grouping of Core-owned Company settings and Company/Company-group offer targeting. Native feature and permission guards remain effective.
 

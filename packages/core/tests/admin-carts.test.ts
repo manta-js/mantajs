@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BigNumber } from "@medusajs/framework/utils";
+import { BigNumber, ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { RawQueryFragment } from "@medusajs/framework/mikro-orm/core";
 import { cartsCollection, cartDetail } from "../src/lib/admin-carts";
 
@@ -119,6 +119,18 @@ function harness(size: number, query: Record<string, unknown> = {}) {
     params: { id: "cart_0" },
     scope: {
       resolve(key: string) {
+        if (key === ContainerRegistrationKeys.PG_CONNECTION) return (table: string) => {
+          assert.equal(table, "b2b_cart_activity");
+          return {
+            whereIn(keys: string[], ids: string[][]) {
+              assert.deepEqual(keys, ["cart_id", "company_id"]);
+              assert.deepEqual(ids, contexts.map(ctx => [ctx.cart_id, ctx.company_id]));
+              return this;
+            },
+            whereNull() { return this; }, select() { return this; }, max() { return this; },
+            async groupBy() { return [{ cart_id: "cart_0", at: "2026-12-17T10:00:00Z" }]; },
+          };
+        };
         if (key === "b2b_core") return svc;
         if (key === "query") return graph;
         throw new Error(key);
@@ -172,6 +184,7 @@ for (const size of [1, 20, 100])
         ...cart,
         company: h.companies[i % 3],
         company_id: h.contexts[i].company_id,
+        last_activity_at: i === 0 ? "2026-12-17T10:00:00.000Z" : null,
         purchase_state: h.purchaseState(cart.id),
         contact: cart.email ?? cart.customer?.email ?? null,
       })),

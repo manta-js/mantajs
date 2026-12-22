@@ -38,11 +38,12 @@ import { Shell } from "../../layout/shell"
 
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
 import { useLogout } from "../../../hooks/api"
-import { useCommerceMenuState } from "../../../hooks/api/b2b"
+import { useCommerceMenuState, useSalesDeskMenu } from "../../../hooks/api/b2b"
 import {
   B2B_PATH,
   commercePageRedirect,
   buildCommerceMenu,
+  hasSalesDesk,
   MenuIcon,
   MenuLink,
   MenuSection,
@@ -224,7 +225,7 @@ const Header = () => {
 }
 
 const NATIVE_MENU_PERMISSIONS: Record<string, Permission> = {
-  "/approvals": "b2b_company:read", "/companies": "b2b_company:read", "/company-groups": "b2b_company_group:read", "/invitations": "b2b_company:read", "/admission-requests": "b2b_company:read", "/carts": "b2b_company:read", "/draft-orders": "order:read", "/sales-proposals": "order:read", "/quote-requests": "order:read",
+  "/approvals": "b2b_company:read", "/companies": "b2b_company:read", "/company-groups": "b2b_company_group:read", "/invitations": "b2b_company:read", "/admission-requests": "b2b_company:read", "/carts": "b2b_company:read", "/draft-orders": "order:read", "/sales-proposals": "order:read",
   "/payments": "payment:read", "/bank-transfers": "order:read", "/company-credits": "company_credit_account:read", "/company-wishlists": "store:read", "/product-lists": "store:read", "/settings/purchase-rules": "b2b_company:read",
   "/orders": "order:read", "/products": "product:read", "/collections": "product_collection:read", "/categories": "product_category:read", "/product-options": "product_option:read", "/inventory": "inventory_item:read", "/reservations": "reservation_item:read", "/customers": "customer:read", "/buyers": "customer:read", "/customer-groups": "customer_group:read", "/promotions": "promotion:read", "/campaigns": "campaign:read", "/price-lists": "price_list:read",
 }
@@ -268,6 +269,10 @@ const useCoreSections = (): NavSection[] | null => {
   const { getExtensionRoutePaths } = useExtension()
   const commerce = useCommerceMenuState()
 
+  const extensionRoutes = getExtensionRoutePaths()
+  const salesDesk = useSalesDeskMenu(
+    commerce.ready && commerce.b2b && hasSalesDesk(extensionRoutes) && hasAllPermissions(["order:read"])
+  )
   if (!commerce.ready) {
     return null
   }
@@ -276,13 +281,15 @@ const useCoreSections = (): NavSection[] | null => {
     icon: link.icon ? MENU_ICONS[link.icon] : undefined,
     label: t(link.label as never),
     to: link.to,
+    containerOnly: link.containerOnly,
     permissions: menuPermissions(link.to),
     items: (link.items ?? []).map(toItem),
   })
 
   return buildCommerceMenu(commerce.mode, {
     b2b: commerce.b2b,
-    extensionRoutes: getExtensionRoutePaths(),
+    extensionRoutes,
+    salesDesk,
   }).map((section) => ({
     id: section.id,
     heading: section.heading ? t(section.heading as never) : undefined,

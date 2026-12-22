@@ -17,9 +17,12 @@ export const VENDOR_NAMES=Object.freeze([...RELEASE_NAMES.filter(name=>name!=='c
 export const CLI_VENDOR_NAMES=Object.freeze(VENDOR_NAMES.filter(name=>!['@mantajs/approvals','@mantajs/purchase-rules'].includes(name)));
 const coreVendors=Object.freeze(['@mantajs/core','@mantajs/dashboard']);
 const coreRelease=Object.freeze([...coreVendors,'create-manta-app']);
+const deskVendors=Object.freeze([...coreVendors,'@mantajs/sales-proposals']);
+const deskRelease=Object.freeze([...deskVendors,'create-manta-app']);
 // The full repository remains intact. Each publication uses one closed selection.
 export function releaseSelection(composition){
  if(composition===undefined)return {packages:RELEASE_NAMES,vendors:CLI_VENDOR_NAMES,external:Object.keys(EXTERNAL_REPOSITORIES)};
+ if(composition==='sales-desk')return {packages:deskRelease,vendors:deskVendors,external:[]};
  assert.equal(composition,'core','Unknown release composition');
  return {packages:coreRelease,vendors:coreVendors,external:[]};
 }
@@ -52,7 +55,7 @@ export function validateQualificationProfile(qualification,version){
 }
 export function validatePlan(p,a,c){
  const selection=releaseSelection(p.composition);
- const field=p.composition==='core'?' composition':'';
+ const field=p.composition!==undefined?' composition':'';
  assert.equal(a.composition,p.composition,'Plan and attestation must agree on release composition');
  exactKeys(p,'schemaVersion enabled repository releaseId releaseTag sourceCommit qualification documentation packages external'+field);assert.equal(p.schemaVersion,1);assert.equal(p.enabled,true);assert.equal(p.repository,REPOSITORY);assert(Number.isSafeInteger(p.releaseId)&&p.releaseId>0);assert.match(p.releaseTag,/^suite-[a-zA-Z0-9._-]{1,100}$/);sha(p.sourceCommit);assert(c.isAncestor(p.sourceCommit,c.head),'Source commit is not an ancestor');
  exactKeys(p.qualification,'assetId sha256');assert(Number.isSafeInteger(p.qualification.assetId)&&p.qualification.assetId>0);digest(p.qualification.sha256);
@@ -64,7 +67,7 @@ export function validatePlan(p,a,c){
   assert(c.isAncestor(row.sourceCommit,c.head));assert.equal(c.gitTree(row.workspace,row.sourceCommit),row.sourceTree,'Qualified package source tree changed');assert.equal(c.gitTree(row.workspace,c.head),row.sourceTree,'Current package source tree changed');const manifest=c.packageManifest(row.workspace);assert.equal(manifest.name,row.name);assert.equal(manifest.version,row.version);assert.notEqual(manifest.private,true);
   const q=a.packages.find(x=>x.name===row.name);assert(q,'Qualification is missing');exactKeys(q,'name version sourceCommit sourceTree sha256 integrity checks audit');for(const k of ['name','version','sourceCommit','sourceTree','sha256','integrity'])assert.equal(q[k],row[k],`Qualification mismatch: ${k}`);
   exactKeys(q.checks,candidateQualification(a.qualification)?'build archiveContent licenses privacy':'types quality tests build distribution licenses privacy');for(const value of Object.values(q.checks))assert.equal(value,'passed','Incomplete archive qualification');if(candidateQualification(a.qualification)){exactKeys(q.audit,'status scope');assert.equal(q.audit.status,'deferred-after-publication');assert.equal(q.audit.scope,'runtime-and-application-peers-and-bundled');}else{
-   const requireModerate = p.composition==='core' && npmSemver().gte(row.version,'1.1.0-beta.2');
+   const requireModerate = p.composition!==undefined && npmSemver().gte(row.version,'1.1.0-beta.2');
    exactKeys(q.audit,requireModerate?'checkedAt expiresAt moderate high critical scope':'checkedAt expiresAt high critical scope');
    if(requireModerate)assert.equal(q.audit.moderate,0,'Unresolved moderate production advisory');
    assert.equal(q.audit.high,0);assert.equal(q.audit.critical,0);assert.equal(q.audit.scope,'runtime-and-application-peers-and-bundled');const at=Date.parse(q.audit.checkedAt),expires=Date.parse(q.audit.expiresAt);assert(Number.isFinite(at)&&Number.isFinite(expires)&&at<=c.now&&expires>c.now&&expires-at<=86400000&&c.now-at<=86400000,'Dependency audit must be current within24h');}
@@ -110,13 +113,13 @@ export function verifyVendorSet(cliFile,records,expectedCli,composition){
  const bytes=readFileSync(cliFile);if(expectedCli){assert.equal(hash(bytes),expectedCli.sha256);assert.equal(bytes.length,expectedCli.bytes);assert.equal('sha512-'+createHash('sha512').update(bytes).digest('base64'),expectedCli.integrity);}
  const members=execFileSync('tar',['-tzf','-'],{input:bytes,encoding:'utf8',timeout:30000,maxBuffer:4*1024**2}).trim().split('\n');
  const paths=members.filter(p=>/^package\/vendor\/[^/]+\.tgz$/.test(p));
- if(composition==='core'){
+ if(composition!==undefined){
   const files=members.filter(p=>(p.startsWith('package/vendor/')&&p!=='package/vendor/')||p.endsWith('.tgz'));
   assert.deepEqual(files.sort(),[...paths].sort(),'Unexpected archive or nested CLI vendor entry');
  }
  assert.equal(paths.length,vendors.length,'CLI must bundle every qualified launch archive exactly once');assert.equal(new Set(paths).size,paths.length,'Duplicate vendor archive path');const seen=new Set();
  for(const path of paths){const body=execFileSync('tar',['-xOzf','-',path],{input:bytes,timeout:30000,maxBuffer:64*1024**2});const digest=hash(body);const record=records.find(p=>p.sha256===digest);assert(record,'CLI embeds a different/unqualified suite archive');
-  if(composition==='core')assert.equal(path,`package/vendor/mantajs-${record.name.slice('@mantajs/'.length)}-${record.version}.tgz`,'CLI vendor archive path must match its exact package and version');
+  if(composition!==undefined)assert.equal(path,`package/vendor/mantajs-${record.name.slice('@mantajs/'.length)}-${record.version}.tgz`,'CLI vendor archive path must match its exact package and version');
   assert(!seen.has(record.name),'Duplicate bundled package');seen.add(record.name);assert.equal('sha512-'+createHash('sha512').update(body).digest('base64'),record.integrity);}
  assert.deepEqual([...seen].sort(),records.map(r=>r.name).sort());return {archives:paths.length,exactPackageNames:[...seen].sort()};
 }

@@ -39,6 +39,7 @@ async function store(path, data) {
     headers: {
       "Content-Type": "application/json",
       "x-publishable-api-key": key,
+      ...(path.startsWith("/store/b2b/") ? { "X-Manta-Company-Id": companyId } : {}),
       Authorization: `Bearer ${customerToken}`,
     },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
@@ -52,7 +53,7 @@ const address = {
   city: "Lyon", postal_code: "69001", country_code: "fr", phone: "+33000000000",
 };
 const { customer } = await store("/store/customers/me");
-const c = `/store/b2b/companies/${encodeURIComponent(companyId)}`;
+const c = "/store/b2b";
 await store(`${c}/products?region_id=${encodeURIComponent(region)}&sales_channel_id=${encodeURIComponent(channel)}&limit=20&offset=0`);
 const { cart } = await store(`${c}/carts`, {
   region_id: region, sales_channel_id: channel,
@@ -68,7 +69,7 @@ const { order } = await store(`${p}/complete`, {});
 console.log({ company_id: companyId, cart_id: cart.id, order_id: order.id });
 ```
 
-Then verify `GET /store/b2b/companies/:company_id/orders/:order_id`: expected Company, explicit contact, variant/quantity, currency, native price/discount/tax/shipping, reservations and placement actor. Admission grants no automatic professional discount. Also verify that a native personal call cannot retrieve this order.
+Then verify `GET /store/b2b/orders/:order_id`: expected Company, explicit contact, variant/quantity, currency, native price/discount/tax/shipping, reservations and placement actor. Admission grants no automatic professional discount. Also verify that a native personal call cannot retrieve this order.
 
 ## Acceptance scenarios
 

@@ -1,5 +1,7 @@
 # HTTP route inventory
 
+For company-scoped Store requests, send the selected company ID in `X-Manta-Company-Id`.
+
 This inventory lists the route files shipped by Core, including exported aliases. It does not replace the authentication, request body, permission and error contracts in [API](api.md).
 
 | Methods | Path |
@@ -150,43 +152,51 @@ This inventory lists the route files shipped by Core, including exported aliases
 | GET, POST | `/admin/customers` |
 | POST | `/admin/orders/export` |
 | GET | `/admin/search` |
-| DELETE, GET, POST | `/store/b2b/companies/:company_id/addresses/:address_id` |
-| GET, POST | `/store/b2b/companies/:company_id/addresses` |
-| GET | `/store/b2b/companies/:company_id/members` |
-| GET, POST | `/store/b2b/companies/:company_id/invitations` |
-| POST | `/store/b2b/companies/:company_id/invitations/:invitation_id/retry` |
-| POST | `/store/b2b/companies/:company_id/invitations/:invitation_id/revoke` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/complete` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/customer` |
-| DELETE, POST | `/store/b2b/companies/:company_id/carts/:cart_id/line-items/:line_id` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/line-items` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/line-item-intents` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-collections/:payment_collection_id/payment-sessions/:session_id` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-collections` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-sessions/:session_id` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/payment-sessions` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/promotions` |
-| GET, POST | `/store/b2b/companies/:company_id/carts/:cart_id` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/shipping-methods` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/shipping-options/:option_id/calculate` |
-| GET | `/store/b2b/companies/:company_id/carts/:cart_id/shipping-options` |
-| POST | `/store/b2b/companies/:company_id/carts/:cart_id/taxes` |
-| GET, POST | `/store/b2b/companies/:company_id/carts` |
-| GET | `/store/b2b/companies/:company_id/orders/:order_id` |
-| POST | `/store/b2b/companies/:company_id/orders/:order_id/transfer/accept` |
-| POST | `/store/b2b/companies/:company_id/orders/:order_id/transfer/cancel` |
-| POST | `/store/b2b/companies/:company_id/orders/:order_id/transfer/decline` |
-| POST | `/store/b2b/companies/:company_id/orders/:order_id/transfer/request` |
-| GET | `/store/b2b/companies/:company_id/orders` |
-| POST | `/store/b2b/companies/:company_id/payment-collections` |
-| GET | `/store/b2b/companies/:company_id/product-variants/:variant_id` |
-| GET | `/store/b2b/companies/:company_id/product-variants` |
-| GET | `/store/b2b/companies/:company_id/products/:product_id` |
-| GET | `/store/b2b/companies/:company_id/products` |
-| POST | `/store/b2b/companies/:company_id/returns` |
-| GET | `/store/b2b/companies/:company_id` |
-| POST | `/store/b2b/companies/:company_id/shipping-options/:option_id/calculate` |
+| GET, POST | `/store/b2b/addresses` |
+| DELETE, GET, POST | `/store/b2b/addresses/:address_id` |
+| GET, POST | `/store/b2b/admission-requests` |
+| GET | `/store/b2b/admission-requests/:id` |
+| GET | `/store/b2b/admission-settings` |
+| POST | `/store/b2b/buyers/:customer_id/role` |
+| GET, POST | `/store/b2b/carts` |
+| GET, POST | `/store/b2b/carts/:cart_id` |
+| POST | `/store/b2b/carts/:cart_id/complete` |
+| POST | `/store/b2b/carts/:cart_id/customer` |
+| POST | `/store/b2b/carts/:cart_id/line-item-intents` |
+| POST | `/store/b2b/carts/:cart_id/line-items` |
+| DELETE, POST | `/store/b2b/carts/:cart_id/line-items/:line_id` |
+| POST | `/store/b2b/carts/:cart_id/payment-collections` |
+| POST | `/store/b2b/carts/:cart_id/payment-collections/:payment_collection_id/payment-sessions/:session_id` |
+| POST | `/store/b2b/carts/:cart_id/payment-sessions` |
+| POST | `/store/b2b/carts/:cart_id/payment-sessions/:session_id` |
+| POST | `/store/b2b/carts/:cart_id/promotions` |
+| POST | `/store/b2b/carts/:cart_id/shipping-methods` |
+| GET | `/store/b2b/carts/:cart_id/shipping-options` |
+| POST | `/store/b2b/carts/:cart_id/shipping-options/:option_id/calculate` |
+| POST | `/store/b2b/carts/:cart_id/taxes` |
+| GET, POST | `/store/b2b/company` |
+| GET, POST | `/store/b2b/invitations` |
+| POST | `/store/b2b/invitations/:invitation_id/retry` |
+| POST | `/store/b2b/invitations/:invitation_id/revoke` |
+| POST | `/store/b2b/invitations/accept` |
+| POST | `/store/b2b/invitations/claim` |
 | GET, POST | `/store/b2b/me/companies` |
+| GET | `/store/b2b/members` |
+| GET | `/store/b2b/orders` |
+| GET | `/store/b2b/orders/:order_id` |
+| POST | `/store/b2b/orders/:order_id/transfer/accept` |
+| POST | `/store/b2b/orders/:order_id/transfer/cancel` |
+| POST | `/store/b2b/orders/:order_id/transfer/decline` |
+| POST | `/store/b2b/orders/:order_id/transfer/request` |
+| POST | `/store/b2b/payment-collections` |
+| GET | `/store/b2b/product-variants` |
+| GET | `/store/b2b/product-variants/:variant_id` |
+| GET | `/store/b2b/products` |
+| GET | `/store/b2b/products/:product_id` |
+| POST | `/store/b2b/returns` |
+| GET | `/store/b2b/search` |
+| POST | `/store/b2b/shipping-options/:option_id/calculate` |
+| GET | `/store/b2b/starter-capabilities` |
 | GET | `/store/product-variants/:id` |
 | GET | `/store/product-variants` |
 | GET | `/store/products/:id` |

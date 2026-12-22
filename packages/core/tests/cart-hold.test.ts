@@ -332,8 +332,8 @@ function storeRequest(
   };
   const req: any = {
     method: "GET",
+    headers: { "x-manta-company-id": "company_A" },
     params: {
-      company_id: "company_A",
       cart_id: "cart_A",
       line_id: "line_A",
       session_id: "session_A",

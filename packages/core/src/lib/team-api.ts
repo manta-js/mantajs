@@ -1,3 +1,4 @@
+import { storeCompanyId } from "../extensions/store-company";
 import { companyRole } from "./company-roles";
 import { invitationConflictResponse } from "./invitation-error-response";
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
@@ -14,7 +15,7 @@ async function team(req: MedusaRequest, res: MedusaResponse, capability: "member
   const actor = (req as any).auth_context;
   if (actor?.actor_type !== "customer" || !actor.actor_id)
     throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer authentication required");
-  const company = await requireCompany(req.scope, req.params.company_id, actor.actor_id, capability);
+  const company = await requireCompany(req.scope, storeCompanyId(req), actor.actor_id, capability);
   const svc = core(req.scope);
   return { company, actorId: actor.actor_id as string, svc };
 }

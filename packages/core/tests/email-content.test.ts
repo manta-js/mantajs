@@ -38,7 +38,7 @@ test("both React emails escape company names; invitation URLs escape attributes 
 test("native invitation notification contains rendered subject/html and retains template/data; OFF stays OFF", async () => {
   for (const enabled of [true, false]) {
     const sent: any[] = [];
-    const row = { id: "inv", company_id: "company", email: "member@example.test", expires_at: "2026-12-20T00:00:00Z" };
+    const row = { id: "inv", company_id: "company", email: "member@example.test", expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() };
     const service = { listAdmissionSettings: async () => [{ enabled, accept_url: "https://shop.example/accept" }], retrieveCompany: async () => ({ name: "Company & Sons" }), recordInvitationDeliveryAtomic: async () => ({ applied: true, invitation: row }) };
     const req: any = { scope: { resolve: (name: string) => name === "b2b_core" ? service : { createNotifications: async (input: any) => { sent.push(input); } } } };
     await deliverCompanyInvitation(req, { invitation: row, token: "opaque-token" });
@@ -79,7 +79,7 @@ test("native invitation carries the explicit verified Cloud sender", async (t) =
   const previous = process.env.MANTA_EMAIL_FROM;
   t.after(() => { if (previous === undefined) delete process.env.MANTA_EMAIL_FROM; else process.env.MANTA_EMAIL_FROM = previous; });
   process.env.MANTA_EMAIL_FROM = "Sender <sender@example.test>";
-  const row = { id: "inv", company_id: "company", email: "member@example.test", expires_at: "2026-12-20T00:00:00Z" };
+  const row = { id: "inv", company_id: "company", email: "member@example.test", expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() };
   let notification: any;
   const service = { listAdmissionSettings: async () => [{ enabled: true, accept_url: "https://shop.example/accept" }], retrieveCompany: async () => ({ name: "Company" }), recordInvitationDeliveryAtomic: async () => ({ applied: true, invitation: row }) };
   await deliverCompanyInvitation({ scope: { resolve: (name: string) => name === "b2b_core" ? service : { createNotifications: async (input: any) => { notification = input; } } } } as any, { invitation: row, token: "opaque-fixture" });
@@ -92,7 +92,7 @@ test("invalid invitation sender stays pending with a manual link and a specific 
   t.after(() => { if (previous === undefined) delete process.env.MANTA_EMAIL_FROM; else process.env.MANTA_EMAIL_FROM = previous; });
   process.env.MANTA_EMAIL_FROM = "invalid-sender\r\nprivate-configuration";
   const token = "opaque-sender-failure";
-  const row = { id: "inv", company_id: "company", email: "member@example.test", status: "pending", expires_at: "2026-12-20T00:00:00Z" };
+  const row = { id: "inv", company_id: "company", email: "member@example.test", status: "pending", expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() };
   let providerCalls = 0, persisted: any;
   const service = {
     listAdmissionSettings: async () => [{ enabled: true, accept_url: "https://shop.example/accept" }],
@@ -118,7 +118,7 @@ test("lookup and render preparation failures preserve the invitation without bla
   delete process.env.MANTA_EMAIL_FROM;
   for (const stage of ["company-lookup", "render-input", "notification-lookup"]) {
     const token = "opaque-preparation-failure", rawFailure = "private lookup shop.example opaque-preparation-failure";
-    const row = { id: "inv", company_id: "company", email: "member@example.test", status: "pending", expires_at: stage === "render-input" ? "not-a-date" : "2026-12-20T00:00:00Z" };
+    const row = { id: "inv", company_id: "company", email: "member@example.test", status: "pending", expires_at: stage === "render-input" ? "not-a-date" : new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() };
     let providerCalls = 0, persisted: any;
     const service = {
       listAdmissionSettings: async () => [{ enabled: true, accept_url: "https://shop.example/accept" }],
@@ -145,7 +145,7 @@ test("only a native notification call failure is classified as a provider failur
   const previous = process.env.MANTA_EMAIL_FROM;
   t.after(() => { if (previous === undefined) delete process.env.MANTA_EMAIL_FROM; else process.env.MANTA_EMAIL_FROM = previous; });
   delete process.env.MANTA_EMAIL_FROM;
-  const row = { id: "inv", company_id: "company", email: "member@example.test", status: "pending", expires_at: "2026-12-20T00:00:00Z" };
+  const row = { id: "inv", company_id: "company", email: "member@example.test", status: "pending", expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() };
   let providerCalls = 0, persisted: any;
   const service = {
     listAdmissionSettings: async () => [{ enabled: true, accept_url: "https://shop.example/accept" }],

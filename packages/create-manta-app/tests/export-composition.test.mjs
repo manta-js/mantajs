@@ -38,3 +38,14 @@ test('absence is omitted, registered read failures propagate instead of suggesti
  const {scope}=fixture({companyCredit:{listCompanyCreditSettings:async()=>{throw new Error('legacy read unavailable')}}});
  await assert.rejects(exportComposition(scope),/legacy read unavailable/);
 });
+test('a single plugin keeps both legacy entry points without enabling assistance',async()=>{
+ const {scope}=fixture({b2b_proposition_management:{negotiationFeatures:new Set(['quotation','sales-proposals']),listQuoteSettings:async()=>[]}});
+ const result=await exportComposition(scope);
+ assert.deepEqual(result.plugins,['sales-proposals','lists']);
+ assert.deepEqual(result.options['sales-proposals'],{merchant:true,quote:true});
+});
+test('current settings report assistance independently from quote requests',async()=>{
+ const {scope}=fixture({b2b_draft_owner:{id:'sales_proposals',capabilities:()=>({merchant:true,canInitiate:false,assistance:true,messages:true,changes:false})}});
+ const result=await exportComposition(scope);
+ assert.deepEqual(result.options['sales-proposals'],{merchant:true,quote:false,assistance:true,messages:true,changes:false});
+});

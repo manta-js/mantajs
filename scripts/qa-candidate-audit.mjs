@@ -6,26 +6,30 @@ import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {boundedRequest} from '../release/prepare-suite.mjs';
-import {auditLevel,assertProductionAudit,productionAuditSummary,validateVersion,selectedPackages} from './qa-cli-consumer.mjs';
+import {auditLevel,assertProductionAudit,productionAuditSummary,validateVersion,selectedPackages,supportsSalesDesk} from './qa-cli-consumer.mjs';
 const REPO='manta-js/mantajs',REGISTRY='https://registry.npmjs.org/';
-const OWNED=selectedPackages('core');
-const NAMES=['manta','forge'].flatMap(s=>['backend','frontend'].map(a=>`${s}-core-${a}`));
 const sha=raw=>createHash('sha256').update(raw).digest('hex');
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const artifactFile=(name,version)=>`${name.replace('@','').replace('/','-')}-${version}.tgz`;
 const ordered=x=>JSON.stringify(Object.entries(x??{}).sort(([a],[b])=>a.localeCompare(b)));
 export function validateAuditPayload(payload,version){
  validateVersion(version);assert(record(payload)&&payload.schemaVersion===1&&payload.version===version);
- assert(Array.isArray(payload.artifacts));assert.deepEqual(payload.artifacts.map(a=>a.name).sort(),[...OWNED].sort());
+ const compositions=supportsSalesDesk(version)?['core','sales-desk']:['core'];
+ const owned=selectedPackages(compositions.at(-1));
+ const expected=new Map();
+ for(const composition of compositions)for(const starter of ['manta','forge'])for(const kind of ['backend','frontend']){
+  expected.set([starter,composition,kind].join('-'),selectedPackages(composition));
+ }
+ assert(Array.isArray(payload.artifacts));assert.deepEqual(payload.artifacts.map(a=>a.name).sort(),[...owned].sort());
  const artifacts=new Map(payload.artifacts.map(a=>{assert.equal(a.version,version);assert(/^sha512-[A-Za-z0-9+/]{86}==$/.test(a.integrity));return[a.name,a];}));
- assert(Array.isArray(payload.graphs));assert.deepEqual(payload.graphs.map(g=>g.name).sort(),[...NAMES].sort());
+ assert(Array.isArray(payload.graphs));assert.deepEqual(payload.graphs.map(g=>g.name).sort(),[...expected.keys()].sort());
  for(const g of payload.graphs){
   assert(record(g.packageJson)&&record(g.workspaces)&&record(g.packageLock));
   const full=g.name.endsWith('-frontend');assert.deepEqual(Object.keys(g.workspaces).sort(),full?['apps/backend/package.json','apps/storefront/package.json']:['apps/backend/package.json']);
   const lock=g.packageLock;assert.equal(lock.lockfileVersion,3);assert(record(lock.packages)&&record(lock.packages['']));
   const manifests=[['',g.packageJson],...Object.entries(g.workspaces).map(([name,p])=>[name.slice(0,-'/package.json'.length),p])];
   for(const [location,manifest]of manifests){assert(record(manifest)&&record(lock.packages[location]));for(const key of ['dependencies','devDependencies','optionalDependencies'])assert.equal(ordered(manifest[key]),ordered(lock.packages[location][key]),'Manifest differs from the native lock');}
-  const wanted=OWNED,found=[];
+  const wanted=expected.get(g.name),found=[];
   for(const [location,entry]of Object.entries(lock.packages)){
    assert(record(entry));
    const name=location.match(/(?:^|\/)node_modules\/(@mantajs\/[^/]+)$/)?.[1];
@@ -67,6 +71,6 @@ async function main(){
   let raw,error;try{raw=execFileSync(process.execPath,[npm,...candidateAuditArguments(version)],{cwd,env,timeout:120000,maxBuffer:16*1024**2,stdio:['ignore','pipe','pipe']});}catch(e){raw=e.stdout;error=e;}
   assert(raw,'Native audit response missing');const summary=productionAuditSummary(raw.toString());const result={graph:graph.name,inputSha256:digest,lockSha256:sha(Buffer.from(json(graph.packageLock))),...summary};console.log(JSON.stringify(result));assertProductionAudit(summary,version);assert(!error,'Native audit did not succeed');results.push(result);
  }
- console.log(JSON.stringify({status:'passed',version,scope:'Native production advisory audit of four exact Core candidate lock graphs; actual installed graph equality is qualified separately by the cold consumer.',inputSha256:digest,graphs:results.length}));
+ console.log(JSON.stringify({status:'passed',version,scope:'Native production advisory audit of all exact candidate lock graphs; actual installed graph equality is qualified separately by the cold consumer.',inputSha256:digest,graphs:results.length}));
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.error('Candidate dependency audit failed:',e.message);process.exitCode=1;});

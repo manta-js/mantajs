@@ -37,7 +37,7 @@ const input = { company_id: "company", cart_id: "cart", customer_id: "active-col
 test("real Company Store payment handler persists the successful actual colleague action, never payload secrets or original Buyer", async () => {
   const f = fixture();
   let response: any;
-  await updatePaymentSession({ params: { company_id: "company", cart_id: "cart", session_id: "session" }, auth_context: { actor_id: "active-colleague", actor_type: "customer" }, body: { client_data: input.client_data }, scope: f.container } as any, { json: (body: any) => { response = body; } } as any);
+  await updatePaymentSession({ headers: { "x-manta-company-id": "company" }, params: { cart_id: "cart", session_id: "session" }, auth_context: { actor_id: "active-colleague", actor_type: "customer" }, body: { client_data: input.client_data }, scope: f.container } as any, { json: (body: any) => { response = body; } } as any);
   assert.ok(response.cart);
   assert.equal(f.events.length, 1);
   assert.equal(f.events[0].action, "payment_session_updated");
@@ -46,7 +46,7 @@ test("real Company Store payment handler persists the successful actual colleagu
   assert.ok(f.sequence.indexOf("payment-write") < f.sequence.indexOf("audit"));
   assert.ok(f.sequence.indexOf("audit") < f.sequence.lastIndexOf("release"));
   assert.doesNotMatch(JSON.stringify(f.events), /never-audit|forged|original-buyer|checkout-customer/);
-  await updatePaymentSession({ params: { company_id: "company", cart_id: "cart", session_id: "session" }, auth_context: { actor_id: "active-colleague", actor_type: "customer" }, body: { client_data: { token: "next-native-request" } }, scope: f.container } as any, { json() {} } as any);
+  await updatePaymentSession({ headers: { "x-manta-company-id": "company" }, params: { cart_id: "cart", session_id: "session" }, auth_context: { actor_id: "active-colleague", actor_type: "customer" }, body: { client_data: { token: "next-native-request" } }, scope: f.container } as any, { json() {} } as any);
   assert.equal(f.events.length, 2);
   assert.notEqual(f.events[0].id, f.events[1].id, "independent native SDK workflow contexts produce independent action IDs");
 });

@@ -4,7 +4,13 @@ import { build, stop } from "esbuild";
 import { fileURLToPath } from "node:url";
 declare global { var __orderSalesHost: any; }
 const built = await build({stdin:{contents:`export {useOrderSalesContext,orderSalesFilter} from ${JSON.stringify(fileURLToPath(new URL("../src/admin/commerce/use-order-sales-filter.ts",import.meta.url)))};`,loader:"ts",resolveDir:fileURLToPath(new URL("../src/admin/commerce",import.meta.url))},bundle:true,write:false,format:"esm",platform:"node",plugins:[{name:"native-react-ports",setup(builder){
+  builder.onResolve({filter:/^@medusajs\/dashboard\/hooks$/},()=>({path:"hooks",namespace:"permissions"}));
+  builder.onLoad({filter:/.*/,namespace:"permissions"},()=>({loader:"js",contents:`export const usePermissions=()=>({hasPermission:p=>p==="store:read"&&globalThis.__mayReadStore!==false});`}));
+  builder.onResolve({filter:/^@tanstack\/react-query$/},()=>({path:"query",namespace:"settings"}));
+  builder.onLoad({filter:/.*/,namespace:"settings"},()=>({loader:"js",contents:`export const useQuery=({queryKey,enabled})=>({enabled:globalThis.__settingsQueryEnabled=enabled,isPending:globalThis.__loadingCommerce===true,data:queryKey.join("/") === "b2b-commerce-settings/detail" ? globalThis.__commerceSettings : undefined});`}));
   builder.onResolve({filter:/^(react|react-i18next)$/},args=>({path:args.path,namespace:"port"}));
+  builder.onResolve({filter:/^\.\/api$/},()=>({path:"api",namespace:"settings-api"}));
+  builder.onLoad({filter:/.*/,namespace:"settings-api"},()=>({loader:"js",contents:"export const api=async()=>({});"}));
   builder.onResolve({filter:/company-order-scope$/},()=>({path:"company",namespace:"port"}));
   builder.onLoad({filter:/.*/,namespace:"port"},args=>({loader:"js",contents:args.path==="react"?'export const useState=v=>globalThis.__orderSalesHost.useState(v);export const useEffect=(f,d)=>globalThis.__orderSalesHost.useEffect(f,d);':args.path==="company"?'export const useCompanyOrderScope=()=>undefined;':'export const useTranslation=()=>({});export const getI18n=()=>({t:(_k,o)=>o.defaultValue});'}));
 }}]});
@@ -50,4 +56,37 @@ test("Orders tracking reads only auth-only context and isolates actor responses 
 test("a fixed Company context skips the optional probe; missing plugin adds no filter",async()=>{
   let calls=0;const client={fetch:async()=>{calls++;throw Object.assign(Error("Absent"),{status:404});}};const fixed=new Host(client,false);fixed.mount();await settle();assert.equal(calls,0);assert.equal(fixed.render().loading,false);fixed.unmount();
   const absent=new Host(client);absent.mount();await settle();assert.equal(absent.render().context,null);assert.equal(absent.render().error,"");assert.equal(calls,1);absent.unmount();
+});
+test("an explicitly unavailable portfolio skips the optional context probe", async () => {
+  (globalThis as any).__loadingCommerce = true;
+  let calls = 0;
+  const host = new Host({ fetch: async () => { calls++; } });
+  try {
+    host.mount();
+    await settle();
+    assert.equal(calls, 0);
+    assert.equal(host.render().loading, true);
+    (globalThis as any).__loadingCommerce = false;
+    (globalThis as any).__commerceSettings = { capabilities: { sales_representative: false } };
+    host.mount();
+    await settle();
+    assert.equal(calls, 0);
+    assert.deepEqual(host.render(), { context: null, loading: false, error: "" });
+  } finally {
+    host.unmount();
+    delete (globalThis as any).__commerceSettings;
+    delete (globalThis as any).__loadingCommerce;
+  }
+});
+test("an order reader without store:read does not load store settings", async () => {
+  (globalThis as any).__mayReadStore = false;
+  const host = new Host({ fetch: async () => ({ installed: true }) });
+  try {
+    host.mount();
+    await settle();
+    assert.equal((globalThis as any).__settingsQueryEnabled, false);
+  } finally {
+    host.unmount();
+    delete (globalThis as any).__mayReadStore;
+  }
 });

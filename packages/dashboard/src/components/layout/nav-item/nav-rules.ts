@@ -27,6 +27,6 @@ export const filterPermittedNavItems = <T extends NavBranch>(
 ): T[] => items.flatMap(item => {
   const children = item.items ? filterPermittedNavItems(item.items, hasAllPermissions) : undefined
   const permitted = !item.permissions?.length || hasAllPermissions(item.permissions)
-  if (!permitted && !children?.length) return []
+  if ((!permitted || item.containerOnly) && !children?.length) return []
   return [{ ...item, ...(!permitted ? { containerOnly: true } : {}), ...(children ? { items: children } : {}) }]
 })

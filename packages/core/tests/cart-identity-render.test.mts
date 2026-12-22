@@ -119,3 +119,16 @@ test('Cart does not call an author unknown while the recorded creation remains o
  assert.ok(!text(html).includes('Actor not recorded'));
  assert.ok(!text(html).includes('Cart created'));
 });
+
+test("list and detail show the same status on active, inactive and transferred carts", () => {
+  for (const [label, state, last_activity_at] of [
+    ["Active", "open", new Date().toISOString()],
+    ["Abandoned", "open", "2020-01-01T10:00:00Z"],
+    ["Transferred", "transferred", "2020-01-01T10:00:00Z"],
+  ]) {
+    const cart = { ...fixture, purchase_state: { state }, last_activity_at };
+    for (const component of ["CartsList", "CartDetail"]) {
+      assert.ok(text(render(component, cart)).includes(label), component + " " + label);
+    }
+  }
+});

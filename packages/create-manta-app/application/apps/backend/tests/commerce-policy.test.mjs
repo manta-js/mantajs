@@ -45,8 +45,8 @@ test("private B2B blocks native commerce regardless of identity", () => {
 test("private B2B permits Company resources, identity and region metadata", () => {
   for (const [method, path] of [
     ["GET", "/store/b2b/me/companies"],
-    ["GET", "/store/b2b/companies/comp_1/products"],
-    ["POST", "/store/b2b/companies/comp_1/carts/cart_1/complete"],
+    ["GET", "/store/b2b/products"],
+    ["POST", "/store/b2b/carts/cart_1/complete"],
     ["GET", "/store/customers/me"],
     ["GET", "/store/regions"],
     ["GET", "/store/locales"],

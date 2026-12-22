@@ -1,5 +1,7 @@
 # Migrations, operations and performance
 
+For company-scoped Store requests, send the selected company ID in `X-Manta-Company-Id`.
+
 [Reference](index.md) · [Installation](installation.md) · [Security](security.md)
 
 ## Migrate a fresh or existing database
@@ -147,7 +149,7 @@ Before recovery, confirm the old process has stopped working and check persisted
 
 HTTP checkout retry after a lost response and step recovery after process death are distinct scenarios. PSP and subscriber idempotency keys remain necessary. No universal automatic recovery or exactly-once delivery is promised; test the actual workflow/locking/event-bus profile and interruption point. Redis evidence in the [baseline](verification.md) concerns only the subscriber after checkout commit. The Medusa 2.23.0 campaign also interrupted the backend and Redis before Order creation, then replayed HTTP checkout after restart: exactly one order persisted, including after a second replay. This recipe uses the default in-memory workflow engine and creates a new SDK parent per HTTP request. It qualifies neither recovery of the same `transactionId` nor checkpoints in a persistent Redis/PostgreSQL workflow engine; these configurations require a dedicated recipe before adoption.
 
-After checkout compensation, also check `Payment.canceled_at`: a native session can still show `authorized` while its payment was canceled. Core then refuses another checkout of the uncompleted cart with `400 invalid_data`. Renew sessions through `POST /store/b2b/companies/:company_id/carts/:cart_id/payment-sessions` with the appropriate provider, then complete again. Verify the new payment is authorized and not canceled; HTTP 200 or session status alone is insufficient.
+After checkout compensation, also check `Payment.canceled_at`: a native session can still show `authorized` while its payment was canceled. Core then refuses another checkout of the uncompleted cart with `400 invalid_data`. Renew sessions through `POST /store/b2b/carts/:cart_id/payment-sessions` with the appropriate provider, then complete again. Verify the new payment is authorized and not canceled; HTTP 200 or session status alone is insufficient.
 
 Core retains checkpoints at placement and reservation boundaries. In this edition targeting Medusa 2.23.1, its local `persisted-native-step` adapter also serializes synchronous subworkflow compensation state into the parent checkpoint, then restores their transactions to invoke native compensation. Native children without `store: true` have no durable state of their own loaded by the SDK. This retention does not prove automatic recovery after abrupt process termination; compensation and replay tests qualify only the interruption points actually exercised. The adapter neither replaces native operations nor globally configures their retention. It depends on the qualified SDK and requires requalification on native changes. These states include native data needed for compensation: size grows with the cart and hooks. Monitor checkpoint size and retained executions; do not purge an execution that may still need compensation.
 

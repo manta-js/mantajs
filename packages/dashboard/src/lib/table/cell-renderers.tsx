@@ -424,7 +424,6 @@ const CountryCodeRenderer: CellRenderer = (_, row, column, _t) => {
       <div className="flex size-4 items-center justify-center overflow-hidden rounded-xs">
         <ReactCountryFlag
           countryCode={countryCode.toUpperCase()}
-          svg
           style={{
             width: "16px",
             height: "16px",

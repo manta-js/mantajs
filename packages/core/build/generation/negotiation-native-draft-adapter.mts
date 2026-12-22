@@ -24,8 +24,16 @@ const reviewed = [
     start: "var Footer = ({ order }) => {",
     end: "// src/admin/routes/draft-orders/[id]/page.tsx",
     sha256: "cb04521ab88a8c81bec1a9769f4e7200e230a2ef4a57ea8348a82bb95e65921a",
-    adapt() {
-      return "const Footer = () => null;\n";
+    adapt(section: string) {
+      // Preserve the reviewed Medusa footer shell, never its direct conversion
+      // mutation. Only the bound proposal supplies the permitted actions.
+      const start = section.indexOf('return /* @__PURE__ */ jsx("div", {');
+      const actions = section.indexOf("children:", start);
+      if (start < 0 || actions < 0) throw Error("Native draft footer changed");
+      return `const Footer = ({ children }) => {
+        ${section.slice(start, actions)}children
+        });
+      };\n`;
     },
   },
 ];

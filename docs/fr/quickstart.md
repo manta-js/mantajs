@@ -10,7 +10,7 @@ Choisissez un nouveau dossier de projet. Avec Medusa 2.23.1, évitez la suite de
 npx create-manta-app
 ```
 
-Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.4`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
+Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.5`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
 
 1. Choisissez **B2B only** pour un portail privé ou **B2B + B2C** pour une boutique mixte. Sélectionnez **Manta** ou **Forge**, indiquez l’adresse e-mail du marchand et choisissez la base de données.
 2. Ouvrez le Dashboard du marchand à l’adresse indiquée dans le terminal. Utilisez un autre profil de navigateur pour la boutique.

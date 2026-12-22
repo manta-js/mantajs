@@ -162,7 +162,7 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
     const cartIds = [...new Set(contexts.map((ctx) => ctx.cart_id))];
     const companyIds = [...new Set(contexts.map((ctx) => ctx.company_id))];
     // Each batch explicitly covers the page; native and DML defaults may be smaller.
-    const [{ data }, companies, holds] = await Promise.all([
+    const [{ data }, companies, holds, actions] = await Promise.all([
       req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
         entity: "cart",
         fields: adminCartFields,
@@ -171,11 +171,17 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
       }),
       svc.listCompanies({ id: companyIds }, { take: companyIds.length }),
       svc.listCartHolds({ cart_id: cartIds }, { take: cartIds.length }),
+      req.scope.resolve(ContainerRegistrationKeys.PG_CONNECTION)("b2b_cart_activity")
+        .whereIn(["cart_id", "company_id"], contexts.map(ctx => [ctx.cart_id, ctx.company_id]))
+        .whereNull("deleted_at")
+        .select("cart_id").max("occurred_at as at").groupBy("cart_id"),
     ]);
     const cartsById = new Map(data.map((cart: any) => [cart.id, cart]));
     const companiesById = new Map(
       companies.map((company) => [company.id, company]),
     );
+    const lastActions = new Map<string, string>();
+    for (const action of actions) lastActions.set(action.cart_id, new Date(action.at).toISOString());
     const holdsByCartId = new Map(holds.map((hold) => [hold.cart_id, hold]));
     carts = contexts.map((ctx) => {
       const cart: any = cartsById.get(ctx.cart_id);
@@ -188,6 +194,7 @@ export async function cartsCollection(req: MedusaRequest, res: MedusaResponse) {
         ...cart,
         company,
         company_id: ctx.company_id,
+        last_activity_at: [cartMilestones(cart, ctx, hold)[0]?.at, lastActions.get(ctx.cart_id)].filter(Boolean).sort().at(-1) ?? null,
         purchase_state: {
           cart_id: ctx.cart_id,
           state,

@@ -1,8 +1,8 @@
-# core 1.1.0-beta.4
+# core 1.1.0-beta.5
 
-Published [`@mantajs/core@1.1.0-beta.4`](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.4). See the [starter changes](beta-4.md).
+[`@mantajs/core@1.1.0-beta.5`](https://www.npmjs.com/package/@mantajs/core/v/1.1.0-beta.5). See the [upgrade guide](beta-5.md).
 
-Target Medusa 2.23.1 with the exact source identity in [release-manifest.json](release-manifest.json). Historical receipt and documentation for 1.0.5 remain in [history](history/release.1.0.5.md) and do not qualify this version. No Cloud deployment, external email delivery, real funds or production readiness is inferred.
+Target Medusa 2.23.1 with the package versions in [release-manifest.json](release-manifest.json). Historical receipt and documentation for 1.0.5 remain in [history](history/release.1.0.5.md) and do not qualify this version. No Cloud deployment, external email delivery, real funds or production readiness is inferred.
 
 See [installation](installation.md), [compatibility](compatibility.md) and [operations](operations.md).
 ## migration correction

@@ -1,4 +1,46 @@
 {
+  "mantaAdmin": {
+    "deleteView": "Supprimer la vue",
+    "confirmDelete": "Supprimer définitivement la vue « {{name}} » ?",
+    "resetDefault": "Réinitialiser la vue par défaut",
+    "resetWarning": "Rétablir la vue d’origine pour tous les utilisateurs ? La vue par défaut enregistrée sera supprimée.",
+    "reset": "Réinitialiser",
+    "default": "Par défaut",
+    "resetView": "Rétablir les réglages d’origine",
+    "editName": "Modifier le nom",
+    "defaultView": "Vue par défaut",
+    "systemDefault": "Vue système",
+    "editView": "Modifier la vue",
+    "saveView": "Enregistrer la vue actuelle",
+    "editViewName": "Renommer la vue",
+    "newView": "Enregistrer une nouvelle vue",
+    "rename": "Modifiez le nom de la vue enregistrée.",
+    "saveConfig": "Enregistrez vos réglages dans une nouvelle vue.",
+    "viewName": "Nom de la vue",
+    "requiredName": "Le nom est obligatoire",
+    "emptyName": "Saisissez un nom",
+    "nameHint": "Nom de la vue",
+    "update": "Mettre à jour",
+    "chooseOperator": "Choisir un opérateur",
+    "outsideCampaign": "Aucune campagne associée",
+    "addCampaign": "Associez cette promotion à une campagne existante.",
+    "attach": "Ajouter à une campagne",
+    "usageLimit": "Limite d’utilisation",
+    "priceHint": "Modifier les prix des produits de cette liste",
+    "unavailable": "Cette campagne est indisponible dans ce contexte d’achat. Choisissez une autre campagne ou continuez sans campagne.",
+    "targetFirst": "Réservez cette promotion aux entreprises avant de choisir une campagne B2B.",
+    "businessOnly": "Réservez cette promotion aux entreprises avant de l’ajouter à une campagne B2B.",
+    "personalViews": "Vues personnelles",
+    "toggleOptions": "Afficher ou masquer les options",
+    "clearSelection": "Effacer la sélection",
+    "copyError": "Copier les détails de l’erreur",
+    "alreadyListed": "Ce produit figure déjà dans la liste de prix",
+    "noVariants": "Ce produit n’a aucune variante",
+    "itemDescription": "Description de l’article",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "resetCanvas": "Réinitialiser la vue"
+  },
   "$schema": "./$schema.json",
   "general": {
     "fullList": "Tout",
@@ -4135,7 +4177,7 @@
       "bankTransfer": "Virement bancaire",
       "productLists": "Listes de produits",
       "purchaseRules": "Règles d’achat",
-      "salesProposals": "Propositions commerciales",
+      "salesProposals": "Propositions",
       "carts": "Paniers",
       "quotations": "Devis",
       "teamInvitations": "Invitations",
@@ -4150,7 +4192,11 @@
       "admissionRequests": "Demandes d’accès",
       "orders": "Commandes",
       "quoteRequests": "Demandes de devis",
-      "approvals": "Approbations"
+      "approvals": "Approbations",
+      "sales": "Ventes",
+      "salesDesk": "Sales Desk",
+      "deskQuotes": "Demandes de devis",
+      "deskAssistance": "Assistance"
     },
     "offers": {
       "title": "Ciblage",
@@ -4189,11 +4235,37 @@
       "active": "Actif",
       "inactive": "Inactif",
       "noMemberships": "Aucune appartenance à une entreprise.",
-      "editHeader": "Modifier l’acheteur"
+      "editHeader": "Modifier l’acheteur",
+      "noCompany": "Aucune entreprise"
     },
     "orders": {
       "company": "Entreprise",
       "contact": "Acheteur"
+    },
+    "drafts": {
+      "create": {
+        "title": "Créer un brouillon de commande",
+        "description": "Créez un brouillon de commande pour préparer un achat au nom d’une entreprise.",
+        "company": "Entreprise",
+        "companyHint": "Choisissez l’entreprise concernée par ce brouillon.",
+        "buyer": "Acheteur",
+        "buyerHint": "Choisissez un acheteur actif de l’entreprise.",
+        "contact": "Email de l’acheteur",
+        "contactHint": "Indiquez l’adresse e-mail de l’acheteur pour cette commande.",
+        "address": "Adresse de l’entreprise",
+        "addressHint": "Sélectionnez une adresse pour estimer les frais de livraison et les taxes, ou laissez ce choix à l’acheteur.",
+        "regionHint": "Choisissez une région utilisant la devise de l’entreprise.",
+        "salesChannelHint": "Choisissez le canal de vente de ce brouillon."
+      }
+    },
+    "audience": {
+      "header": "Ciblage",
+      "edit": "Modifier le ciblage",
+      "hint": "Sélectionnez des entreprises ou des groupes d’entreprises. Sans sélection, toutes les entreprises sont concernées.",
+      "companies": "Entreprises",
+      "companyGroups": "Groupes d’entreprises",
+      "everyCompany": "Toutes les entreprises",
+      "saved": "Ciblage enregistré"
     }
   }
 }

@@ -214,7 +214,7 @@ export const PromotionGeneralSection = ({
       {typeof promotion.limit === "number" && (
         <div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle">
           <Text size="small" weight="plus" leading="compact">
-            Usage Limit
+            {t("mantaAdmin.usageLimit")}
           </Text>
 
           <div className="flex items-center gap-x-2">

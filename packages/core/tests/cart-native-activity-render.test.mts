@@ -46,3 +46,24 @@ test("native short timeline keeps all three actions visible and upstream drift f
   assert.ok(!html.includes("more activities"));
   assert.throws(() => adaptNativeCartActivity(timeline.replace("const OrderActivityItem = (", "const DifferentItem = (")), /component changed/);
 });
+
+test("the B2B order timeline merges optional history using conversion time for placement", () => {
+  assert.match(adapted, /NativeOrderActivityHost orderId=\{order.id\}/);
+  assert.match(adapted, /placedTotal \?\? initialOrder.total/);
+  assert.match(adapted, /placedAt \?\? initialOrder.created_at/);
+  assert.match(adapted, /\.\.\.additional/);
+  assert.throws(() => adaptNativeCartActivity(timeline.replace("const items = useActivityItems(order)", "")), /timeline changed/);
+});
+
+test("conversion hides draft activity, keeps later edits and leaves direct orders intact", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const block = adapted.slice(adapted.indexOf("const placedTime ="), adapted.indexOf("const sortedActivities ="));
+  const items = [
+    { timestamp: "2026-12-21T16:13:21.607Z" },
+    { timestamp: "2026-12-21T16:13:35.716Z" },
+    { timestamp: new Date("2026-12-21T17:00:00Z") },
+  ];
+  const visible = (placedAt?: string) => runInNewContext(block + "\norderItems", { placedAt, items });
+  assert.deepEqual(visible("2026-12-21T16:13:35.716Z"), items.slice(1));
+  assert.equal(visible(), items);
+});

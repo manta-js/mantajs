@@ -98,7 +98,9 @@ export function prepareVersion(repository,version,{archivesManifest,composition,
  let project=read(cli+'src/project.mjs');
  const versionExport=/export const versions = \{[^;]*\};/;
  assert(versionExport.test(project),'CLI version map changed shape; review concurrent changes');
- const pluginMap=Object.fromEntries(names.filter(name=>name!=='create-manta-app').map(name=>[name.slice('@mantajs/'.length),version]));
+ // Sales Desk is an explicit CLI option pinned to the Core version.
+ const cliDefaults=composition==='sales-desk'?releaseSelection('core').vendors:names;
+ const pluginMap=Object.fromEntries(cliDefaults.filter(name=>name!=='create-manta-app').map(name=>[name.slice('@mantajs/'.length),version]));
  project=project.replace(versionExport,`export const versions = ${JSON.stringify(pluginMap)};`);
  assert(/release:'[^']+'/.test(project),'CLI project release changed shape; review concurrent changes');
  project=project.replace(/release:'[^']+'/,`release:'${version}'`);
@@ -112,13 +114,16 @@ export function prepareVersion(repository,version,{archivesManifest,composition,
   stage(cli+file,json(versionReferences(JSON.parse(read(cli+file)),version)));
  }
  // Locks bind the actual new TARs. No previous archive integrity is relabelled.
- for(const starter of ['manta','forge'])for(const suffix of (composition==='core'?['','-backend']:['','-backend','-all','-all-backend'])){
+ const suffixes=['','-backend'];
+ if(composition==='sales-desk')suffixes.push('-sales-desk','-sales-desk-backend');
+ if(composition===undefined)suffixes.push('-all','-all-backend');
+ for(const starter of ['manta','forge'])for(const suffix of suffixes){
   const file=cli+`application/locks/${starter}${suffix}.json`;
   stage(file,json(versionLock(JSON.parse(read(file)),version,archives,{pendingArchives:!archives})));
  }
  // Do not write after a concurrent editor changed any input used to calculate this patch.
  if(apply){for(const row of changes)assert.equal(read(row.file),row.before,`Concurrent edit: ${row.file}`);for(const row of changes)writeFileSync(resolve(root,row.file),row.after);}
- return {version,applied:apply,archivesBound:!!archives,locksPendingExactNewArchives:!archives,nativeCompositionQualificationRequired:true,changes:changes.map(({file,beforeSha256,afterSha256})=>({file,beforeSha256,afterSha256})),next:archives?'Review metadata/archive bindings; regenerate changed composition graphs with native npm, rebuild CLI bundles/vendor/provenance and repack CLI; qualify exact new locks and cold consumers.':composition==='core'?'Repack Core and Dashboard before binding the four Core locks.':'Repack nine workspace plugins and external Bank/Documents after their own metadata update, then rerun with --archives before building CLI. No new archive or publication is claimed.'};
+ return {version,applied:apply,archivesBound:!!archives,locksPendingExactNewArchives:!archives,nativeCompositionQualificationRequired:true,changes:changes.map(({file,beforeSha256,afterSha256})=>({file,beforeSha256,afterSha256})),next:archives?'Review metadata/archive bindings; regenerate changed composition graphs with native npm, rebuild CLI bundles/vendor/provenance and repack CLI; qualify exact new locks and cold consumers.':composition==='core'?'Repack Core and Dashboard before binding the four Core locks.':composition==='sales-desk'?'Repack Core, Dashboard and Sales Proposals, then regenerate the eight Core and Sales Desk locks.':'Repack nine workspace plugins and external Bank/Documents after their own metadata update, then rerun with --archives before building CLI. No new archive or publication is claimed.'};
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

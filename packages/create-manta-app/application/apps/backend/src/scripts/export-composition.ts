@@ -29,13 +29,28 @@ export async function exportComposition(scope: Scope) {
   const commerce = await row("b2b_core", "listCommerceSettings", { scope: "store" })
   const mode = commerce?.mode ?? "mixed"
   if (mode !== "mixed" && mode !== "b2b_only") throw new Error("Invalid legacy commerce mode")
-  if (scope.hasRegistration("b2b_proposition_management")) {
+  if (scope.hasRegistration("b2b_draft_owner") && scope.resolve<{id:string}>("b2b_draft_owner").id === "sales_proposals") {
+    const owner = scope.resolve<{capabilities(scope: Scope): LegacyRow}>("b2b_draft_owner")
+    const flags = owner.capabilities(scope)
+    plugins.push("sales-proposals")
+    options["sales-proposals"] = {
+      merchant: flag(flags.merchant, false),
+      quote: flag(flags.canInitiate, false),
+      assistance: flag(flags.assistance, false),
+      messages: flag(flags.messages, false),
+      changes: flag(flags.changes, false),
+    }
+  } else if (scope.hasRegistration("b2b_proposition_management")) {
     const engine = scope.resolve<LegacyService>("b2b_proposition_management")
     const features = engine.negotiationFeatures
     if (!(features instanceof Set)) throw new Error("Legacy negotiation features unavailable")
     const quote = await row("b2b_proposition_management", "listQuoteSettings", { id: "default" })
-    if (features.has("quotation") && flag(quote?.customer_initiated)) plugins.push("quotation")
-    if (features.has("sales-proposals") && flag(quote?.merchant_initiated)) plugins.push("sales-proposals")
+    const customer = features.has("quotation") && flag(quote?.customer_initiated)
+    const merchant = features.has("sales-proposals") && flag(quote?.merchant_initiated)
+    if (customer || merchant) {
+      plugins.push("sales-proposals")
+      options["sales-proposals"] = { merchant, quote: customer }
+    }
   }
   if (scope.hasRegistration("lists")) {
     const lists = await row("lists", "listListsSettings", { id: "lists_settings" })

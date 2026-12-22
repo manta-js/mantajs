@@ -52,6 +52,8 @@ export * from "./src/hooks/api/returns.tsx"
 export * from "./src/hooks/api/views.tsx"`, resolveDir: root, loader: "ts" },
   bundle: true, write: false, format: "esm", platform: "node", packages: "external", logLevel: "silent",
   plugins: [{ name: "mutation-sdk-boundaries", setup(builder) {
+    // The test imports the bundle from a data URL, so React needs an absolute URL.
+    builder.onResolve({ filter: /^react$/ }, () => ({ path: import.meta.resolve("react"), external: true }))
     builder.onResolve({ filter: /(^@tanstack\/react-query$|\/(lib\/client|lib\/query-client|providers\/commerce-space-provider)(?:\.tsx?)?$)/ }, (args) => ({
       path: Object.keys(stubs).find(key => args.path === key || args.path.replace(/\.tsx?$/, "").endsWith(`/${key}`)), namespace: "stub",
     }))

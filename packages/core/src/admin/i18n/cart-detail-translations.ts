@@ -1,5 +1,6 @@
 export const cartDetailTranslations = {
   en: {
+    status: "Status", active: "Active", abandoned: "Abandoned",
     transferRequested: "Transfer requested", item: "Item", contactUpdated: "Contact or address updated", itemsAdded: "Items added", itemUpdated: "Item quantity updated", itemsDeleted: "Items removed",
     promotionsUpdated: "Promotions updated", shippingUpdated: "Shipping method updated", taxesUpdated: "Taxes recalculated",
     paymentCollectionCreated: "Payment collection created", paymentSessionCreated: "Payment session created", paymentSessionUpdated: "Payment session updated", customerAttached: "Checkout customer updated",
@@ -13,6 +14,7 @@ export const cartDetailTranslations = {
     company: "Company", unavailableCompany: "Company unavailable", order: "Order", merchant: "Merchant", buyer: "Buyer", system: "System", refresh: "Refresh",
   },
   fr: {
+    status: "Statut", active: "Actif", abandoned: "Abandonné",
     transferRequested: "Transfert demandé", item: "Article", contactUpdated: "Coordonnées ou adresse modifiées", itemsAdded: "Articles ajoutés", itemUpdated: "Quantité modifiée", itemsDeleted: "Articles supprimés",
     promotionsUpdated: "Promotions modifiées", shippingUpdated: "Mode de livraison modifié", taxesUpdated: "Taxes recalculées",
     paymentCollectionCreated: "Collection de paiement créée", paymentSessionCreated: "Session de paiement créée", paymentSessionUpdated: "Session de paiement modifiée", customerAttached: "Client de commande modifié",

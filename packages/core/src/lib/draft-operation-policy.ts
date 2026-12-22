@@ -1,3 +1,4 @@
+import { draftOwner, delegation } from "./draft-owner";
 import type { MedusaRequest } from "@medusajs/framework/http";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { MedusaError } from "@medusajs/framework/utils";
@@ -47,6 +48,24 @@ export async function withDraftOperationPolicies<T>(
   req: MedusaRequest,
   job: () => Promise<T>,
 ): Promise<T> {
+  if (req.method !== "GET" && req.params.id) {
+    const link = await delegation(req.scope, req.params.id);
+    if (link) {
+      const owner = draftOwner(req.scope);
+      if (
+        !owner ||
+        owner.id !== link.owner ||
+        !req.scope.hasRegistration(DRAFT_OPERATION_POLICIES) ||
+        !req.scope
+          .resolve<Map<string, DraftOperationPolicy>>(DRAFT_OPERATION_POLICIES)
+          .has(owner.policy)
+      )
+        throw new MedusaError(
+          MedusaError.Types.NOT_ALLOWED,
+          "Draft owner unavailable",
+        );
+    }
+  }
   if (!req.scope.hasRegistration(DRAFT_OPERATION_POLICIES)) return job();
   const policies = [
     ...req.scope

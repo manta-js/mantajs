@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/core",
-  "version": "1.1.0-beta.4",
+  "version": "1.1.0-beta.5",
   "description": "Company accounts, shared carts and business orders for Medusa 2.23.1",
   "files": [
     ".medusa/server",
@@ -12,6 +12,7 @@
     "llms.txt",
     "LICENSE",
     "src/admin/lib/sales-portfolio.tsx",
+    "src/admin/lib/use-portfolio-availability.ts",
     "src/admin/lib/sales-selection.ts",
     "src/admin/lib/api.ts",
     "src/admin/i18n/core-labels.ts",
@@ -40,14 +41,6 @@
     "./llms.txt": "./llms.txt",
     "./admin-sales": "./src/admin/lib/sales-portfolio.tsx",
     "./admin-draft-host": "./src/admin/commerce/native-draft-host.tsx",
-    "./negotiation": {
-      "types": "./.medusa/server/src/negotiation/index.d.ts",
-      "default": "./.medusa/server/src/negotiation/index.js"
-    },
-    "./negotiation/*": {
-      "types": "./.medusa/server/src/negotiation/*.d.ts",
-      "default": "./.medusa/server/src/negotiation/*.js"
-    },
     "./notification-resend": {
       "types": "./.medusa/server/src/notification-resend/index.d.ts",
       "default": "./.medusa/server/src/notification-resend/index.js"
@@ -62,9 +55,9 @@
     }
   },
   "scripts": {
-    "build": "node build/generate.mts --write && node build/generation/build-product-select.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts && node build/emit-recipes.mts --package core",
-    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mts tests/negotiation/*.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tests.json && tsc --noEmit -p build/tsconfig.generation.json && tsc --noEmit -p tsconfig.render-tests.json && tsc --noEmit -p build/tsconfig.recipe.json"
+    "build": "node build/generate.mts --write && node build/generation/build-product-select.mts --write && medusa plugin:build && tsc -p tsconfig.types.json && node build/copy-migration-assets.mts",
+    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.ts tests/*.test.mts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tests.json && tsc --noEmit -p build/tsconfig.generation.json && tsc --noEmit -p tsconfig.render-tests.json"
   },
   "peerDependencies": {
     "@medusajs/framework": "2.23.1",

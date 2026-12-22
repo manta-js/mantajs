@@ -1,6 +1,6 @@
-# Core composition locks
+# Composition locks
 
-Manta and Forge each have a storefront and a backend-only graph. The local
-Core and Dashboard tarballs determine the vendor file names and SHA-512
-integrities. Regenerate and qualify these four locks after any archive change.
-Historical all-plugin locks are excluded from both distributed templates.
+Manta and Forge each have storefront and backend-only graphs. The default
+uses Core and Dashboard. The sales-desk variant adds @mantajs/sales-proposals.
+Regenerate the eight locks with npm 11.21.3 and qualify the exact local TAR
+integrities before bundling. Historical all-plugin locks stay excluded.

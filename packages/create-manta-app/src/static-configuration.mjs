@@ -24,10 +24,11 @@ function compositionRanges(source) {
 
 /** Emit the application's explicit composition. No runtime environment selects plugins. */
 export function renderBackendConfig(source, {mode='mixed',composition='core'}={}) {
-  if(!['b2b','mixed'].includes(mode)||composition!=='core')throw new Error('Invalid static composition');
+  if(!['b2b','mixed'].includes(mode)||!['core','sales-desk'].includes(composition))throw new Error('Invalid static composition');
   const ranges=compositionRanges(source);
   const declarations=`const optionsCore = { commerce: { mode: "${mode==='b2b'?'b2b_only':'mixed'}" as const }, extensions: [] }\nconst commerceMode: string = optionsCore.commerce.mode\n`;
   const plugins=['{ resolve: "@mantajs/core", options: optionsCore }'];
+  if(composition==='sales-desk')plugins.push('{ resolve: "@mantajs/sales-proposals", options: { merchant: true, quote: true, assistance: true, merchant_cart: false, changes: true } }');
   // Markers delimit only composition; database, HTTP, Redis, file/email are retained.
   const sections={
     IMPORTS: '// BEGIN MANTA IMPORTS\n// END MANTA IMPORTS',
@@ -50,13 +51,13 @@ export const storefrontPlugins = Object.freeze([]);
 
 /** Configure the starter through its typed Next adapter, preserving native options. */
 export function renderStorefrontConfig(source, {mode='mixed',composition='core'}={}) {
-  if(!['b2b','mixed'].includes(mode)||composition!=='core')throw new Error('Invalid static composition');
+  if(!['b2b','mixed'].includes(mode)||!['core','sales-desk'].includes(composition))throw new Error('Invalid static composition');
   const tokens=[...source.matchAll(/\b(?:BEGIN|END) MANTA CONFIG\b/g)];
   const begin=[...source.matchAll(/\/\* BEGIN MANTA CONFIG \*\//g)];
   const end=[...source.matchAll(/\/\* END MANTA CONFIG \*\//g)];
   if(tokens.length!==2||begin.length!==1||end.length!==1||begin[0].index>=end[0].index)
     throw new Error('Invalid Next composition: require one ordered /* BEGIN MANTA CONFIG */ and /* END MANTA CONFIG */. Regenerate the starter template.');
-  const manta={commerce:{mode:mode==='b2b'?'b2b_only':'mixed'},plugins:storefrontPlugins};
+  const manta={commerce:{mode:mode==='b2b'?'b2b_only':'mixed'},plugins:composition==="sales-desk"?["sales-proposals"]:storefrontPlugins};
   const body='\n  manta: '+JSON.stringify(manta,null,2).replaceAll('\n','\n  ')+',\n  ';
   return source.slice(0,begin[0].index+begin[0][0].length)+body+source.slice(end[0].index);
 }

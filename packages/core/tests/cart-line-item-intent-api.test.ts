@@ -34,7 +34,7 @@ function fixture(company: boolean, options: { revoked?: boolean; inactive?: bool
     }),
   });
   if (company || options.nativeBinding) scope.register({ b2b_core: asValue(core) });
-  const req: any = { scope, params: company ? { company_id: "company", cart_id: "cart" } : { id: "cart" }, body: { intent_id, items }, publishable_key_context: { sales_channel_ids: ["channel"] }, ...(company ? { auth_context: { actor_type: "customer", actor_id: "customer" } } : {}) };
+  const req: any = { scope, headers: company ? { "x-manta-company-id": "company" } : {}, params: company ? { cart_id: "cart" } : { id: "cart" }, body: { intent_id, items }, publishable_key_context: { sales_channel_ids: ["channel"] }, ...(company ? { auth_context: { actor_type: "customer", actor_id: "customer" } } : {}) };
   const res: any = { statusCode: 200, headers: {}, setHeader(name: string, value: string) { this.headers[name] = value; }, status(value: number) { this.statusCode = value; return this; }, json(value: any) { this.body = value; return this; } };
   return { req, res, sequence, cart };
 }

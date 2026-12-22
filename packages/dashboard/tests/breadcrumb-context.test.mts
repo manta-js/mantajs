@@ -33,3 +33,11 @@ test("settings and unrelated paths retain their existing breadcrumbs", () => {
     assert.deepEqual(contextualizeBreadcrumbs(path, crumbs, labels), crumbs)
   }
 })
+
+for (const family of ["sales-proposals", "carts"]) {
+  for (const view of ["active", "history"]) test(`B2B ${family} ${view} breadcrumbs preserve list and detail links`, () => {
+    const url = new URL(`https://admin.example/b2b/${family}/record_1?view=${view}`)
+    const crumbs = [{ label: "B2B", path: "/b2b" }, { label: family, path: `/b2b/${family}?view=${view}` }, { label: "Detail", path: `/b2b/${family}/record_1` }]
+    assert.deepEqual(contextualizeBreadcrumbs(url.pathname, crumbs, labels), [{ label: "B2B", path: "/b2b/orders" }, ...crumbs.slice(1)])
+  })
+}

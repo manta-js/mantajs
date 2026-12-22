@@ -298,7 +298,7 @@ export function InventoryCreateForm({ locations }: InventoryCreateFormProps) {
                             <Form.Control>
                               <Textarea
                                 {...field}
-                                placeholder="The item description"
+                                placeholder={t("mantaAdmin.itemDescription")}
                               />
                             </Form.Control>
                           </Form.Item>

@@ -1,3 +1,4 @@
+import { draftOwner } from "./draft-owner";
 import { cartActionDetails } from "./cart-action-details";
 export type CartMilestone = { kind: "created" | "updated" | "held" | "released" | "transferred" | "completed" | "ordered"; at: string; actor_id?: string | null };
 /** Projections of durable timestamps, not a synthetic audit journal. A reused
@@ -57,10 +58,8 @@ export async function cartActivity(req: MedusaRequest, res: MedusaResponse) {
  * A committed source Cart cannot transfer again. Failed/incomplete requests are
  * not claimed as successful actions, and recovery is not attributed to requester. */
 export async function cartTransferRequestFact(req: MedusaRequest, companyId: string, cartId: string) {
-  if (!req.scope.hasRegistration?.("b2b_proposition_management")) return null;
-  const service = req.scope.resolve<import("../modules/b2b-proposition-management/service").default>("b2b_proposition_management");
-  const [row] = await service.listCartTransfers({ company_id: companyId, source_cart_id: cartId, state: "committed" }, { take: 1, order: { created_at: "ASC" }, select: ["id", "company_id", "source_cart_id", "actor_type", "actor_id", "created_at", "hold_committed_at", "state"] });
-  if (!row?.hold_committed_at || row.company_id !== companyId || row.source_cart_id !== cartId) return null;
+  const row=await draftOwner(req.scope)?.transfer(req.scope,companyId,cartId);
+  if(!row)return null;
   const actor: { type: string; id?: string; first_name?: string | null; last_name?: string | null } = { type: row.actor_type };
   if (["user", "customer"].includes(row.actor_type) && row.actor_id && await cartDetailAllows(req, row.actor_type as "user" | "customer")) {
     const { data } = await req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({ entity: row.actor_type, fields: ["id", "first_name", "last_name"], filters: { id: row.actor_id }, pagination: { take: 1 } });
