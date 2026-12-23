@@ -81,7 +81,7 @@ export function createDraftPromotionQueue(draftId: string) {
 }
 
 export function adaptNativeDraftPromotions(source: string) {
-  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.1 (MIT),"))
+  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.2 (MIT),"))
     throw Error("Native draft version changed; review promotion finalization");
   const start = source.indexOf("var PromotionForm = ({ preview }) => {");
   const middle = source.indexOf("var PromotionItem =", start);

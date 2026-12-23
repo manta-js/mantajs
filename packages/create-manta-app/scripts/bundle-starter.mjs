@@ -13,7 +13,7 @@ const variants=bundleLocks(starter,bundleComposition);
 const templateName=starter==='forge'?'application-forge':'application';
 const provenanceFile=starter==='forge'?'starter-forge-source.json':'starter-source.json';
 const pinFile=starter==='forge'?'storefront-forge-source.json':'storefront-source.json';
-if(!storefront)throw new Error('Usage: node scripts/bundle-starter.mjs /path/to/starter-manta [/path/to/qualified-package-archives] [manta|forge] [core|sales-desk]');
+if(!storefront)throw new Error('Usage: node scripts/bundle-starter.mjs /path/to/starter-manta [/path/to/qualified-package-archives] [manta|forge] [core|sales-desk|sales-desk-approvals]');
 const root=fileURLToPath(new URL('../',import.meta.url));
 const absolute=path.resolve(storefront);
 const git=(cwd,args,encoding='utf8')=>execFileSync('git',['-C',cwd,...args],{encoding,maxBuffer:64*1024*1024});

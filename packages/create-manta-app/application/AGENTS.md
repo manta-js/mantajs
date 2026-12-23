@@ -1,6 +1,6 @@
 # Developing a Manta application
 
-This application uses native Medusa APIs, modules, links, Query and workflows. Core provides company membership, access and purchasing. Check the commerce mode in medusa-config.ts and the matching manta key in next.config.ts if a storefront is present. The creator installs Core and Dashboard only.
+This application uses native Medusa APIs, modules, links, Query and workflows. Core provides company membership, access and purchasing. Check the commerce mode in medusa-config.ts and the matching manta key in next.config.ts if a storefront is present. Core and Dashboard are included. Sales Proposal, Approvals and direct Stripe test support are preselected. Check manta.project.json for the selected options. With no Stripe credentials checkout uses PP System.
 
 Connect documentation from the project root:
 

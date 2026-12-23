@@ -2,14 +2,14 @@
 
 Create a Manta B2B commerce application with Core, the merchant Dashboard and an optional Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**.
 
-The [CLI](https://www.npmjs.com/package/create-manta-app) builds on Medusa’s `create-medusa-app` 2.25.1. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
+The [CLI](https://www.npmjs.com/package/create-manta-app) builds on Medusa’s `create-medusa-app` 2.25.2. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
 
-## Start a project with beta 5
+## Start a project
 
 Use Node 24.x, npm and Git >=2.28. Company cart actions require Redis-backed native workflows and locks. Docker mode supplies dedicated PostgreSQL and Redis; for local/external PostgreSQL, also configure a dedicated Redis with `--redis-url` or `REDIS_URL` before following the cart journey. Starting without Redis is limited to discovery and cannot qualify the first Company cart action. No global install is needed:
 
 ```sh
-npx create-manta-app@1.1.0-beta.7
+npx create-manta-app@1.1.0-beta.8
 ```
 
 For local builds only, supply `--packages-dir /absolute/path/to/archives` with matching Core and Dashboard archives. Include the Sales Proposal archive when using `--composition sales-proposals`.
@@ -32,17 +32,33 @@ The interactive creator asks:
 1. Your project name.
 2. B2B only, or B2B + B2C.
 3. No storefront, Manta (fashion), or Forge (industrial).
-4. Plugins. **Sales Proposal** is checked by default. Keep it to send proposals, handle quote requests and help buyers with their carts. Press Space to toggle it, then Enter to continue.
-5. Merchant account email.
-6. PostgreSQL: local, external, or Docker.
+4. B2B plugins. **Sales Proposal** and **Approvals** are checked by default. Keep it to send proposals, handle quote requests and help buyers with their carts. Press Space to toggle it, then Enter to continue.
+   Keep **Approvals** to let company admins manage purchase limits and complete orders on behalf of members.
+5. Medusa plugins. Keep **Stripe (test mode)** selected to add card payments alongside the built-in test provider.
+6. Merchant account email.
+7. PostgreSQL: local, external, or Docker.
 
 Use the arrow keys to select one option and Enter to confirm. Core and Dashboard are selected automatically.
 
-For unattended setup, `--yes` installs Core and Dashboard. Add `--composition sales-proposals` to install Sales Proposal for merchant-prepared orders, quote requests and cart assistance. The generated backend loads `@mantajs/sales-proposals` and the storefront enables `sales-proposals`. The creator rejects `--composition all` before setup. Choose `--starter manta` (default), `--starter forge` or `--no-storefront` for backend and Dashboard only.
+For unattended setup, `--yes` includes Core, Dashboard, Sales Proposal, Approvals and Stripe test support. Use `--composition core --no-stripe` for the base project. Use `--composition sales-proposals` to install Sales Proposal for merchant-prepared orders, quote requests and cart assistance. The generated backend loads `@mantajs/sales-proposals` and the storefront enables `sales-proposals`. The creator rejects `--composition all` before setup. Choose `--starter manta` (default), `--starter forge` or `--no-storefront` for backend and Dashboard only.
 
 The creator writes the commerce mode in `apps/backend/medusa-config.ts` and the matching `manta` key in `apps/storefront/next.config.ts` when a storefront is selected. Keep both modes aligned and rebuild after editing. The setup workflow preserves these files. The demo uses company price lists and a test payment method that does not charge a card.
 
 New storefronts use their explicit build configuration. Historical capability endpoints remain available for compatibility; they do not select the new storefront composition. Native payment-provider endpoints remain authoritative for region-specific checkout availability.
+
+### Purchase approvals and Stripe
+
+Choose `--composition approvals` for purchase approvals alone, or `--composition sales-proposals,approvals` for both. In local archive mode include the matching Approvals archive. The creator registers the approval module and Core checkout extension together.
+
+Stripe test support is preselected. Without credentials, checkout uses PP System. To activate Stripe after setup, configure the backend keys, add the public key to the storefront environment, restart both services and enable Stripe in the region settings. Medusa includes the provider. The generated backend configures manual capture and adds Stripe to the demo region alongside PP System. Supply the following environment variables before creating a project, or use `--skip-db` and fill them in under `apps/backend/.env` before running `npm run setup`.
+
+- `STRIPE_API_KEY` is the server-side test key.
+- `STRIPE_WEBHOOK_SECRET` is the signing secret for the endpoint `/hooks/payment/stripe_stripe`.
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is the matching public test key. Only the storefront needs it. Setup copies this public key into the new storefront environment file.
+
+Never pass credentials on the command line. Configure webhook delivery for your backend before testing asynchronous payments. On self-hosted deployments supply the secret and webhook signing key to the backend and the publishable key when building the storefront. Existing regions require payment provider assignment in Medusa.
+
+If you use [Medusa Payments on Cloud](https://docs.medusajs.com/cloud/payments/accounts/stripe), uncheck the additional provider (`--no-stripe`) to avoid configuring a second integration. Account linking happens in Cloud. This creator only sets up the direct Stripe test provider. Cloud-managed checkout requires its own compatible storefront integration.
 
 ### PostgreSQL local
 
@@ -158,4 +174,4 @@ Native Codex parsing/editing uses temporary directories with permissions0700 and
 
 Check the exact Core and Dashboard archives, migrations, test payment and both storefronts before promotion. Invitation acceptance requires a configured storefront URL. Configure an email provider separately.
 
-Generated roots include npm 11.21.3's native `allowScripts` policy for the reviewed backend install hooks: `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6`, and `@medusajs/telemetry@2.25.1`. New dependencies or versions require manual review; storefront hooks otherwise retain npm's native default policy. See the generated README for installation guidance.
+Generated roots include npm 11.21.3's native `allowScripts` policy for the reviewed backend install hooks: `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6`, and `@medusajs/telemetry@2.25.2`. New dependencies or versions require manual review; storefront hooks otherwise retain npm's native default policy. See the generated README for installation guidance.

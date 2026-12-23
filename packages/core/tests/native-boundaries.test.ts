@@ -154,7 +154,7 @@ async function passesGenericGuards(url: string) {
   return true;
 }
 
-/** Internal 2.25.1 `createWorkflow` IDs missing from the public exports. */
+/** Internal 2.25.2 `createWorkflow` IDs missing from the public exports. */
 const reviewedPrivateNativeWorkflowIds = [
   "get-variant-items-with-prices-workflow",
   "refresh-draft-order-adjustments",
@@ -189,7 +189,7 @@ async function deniedByGenericGuards(url: string, message: RegExp) {
   return denied;
 }
 
-test("the native registry is the exhaustive 2.25.1 createWorkflow inventory", () => {
+test("the native registry is the exhaustive 2.25.2 createWorkflow inventory", () => {
   assert.equal(nativeWorkflowIds.size, 349);
   for (const id of nativeWorkflowIds) assert.equal(id, id.toLowerCase());
   // Every public workflow export resolves to a registry entry: exported step

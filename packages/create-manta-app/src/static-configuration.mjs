@@ -1,3 +1,4 @@
+import {selectedPlugins} from './plugins.mjs';
 /** Validate the same exact delimiters used for replacement, before any mutation. */
 function compositionRanges(source) {
   const ranges=[];
@@ -23,18 +24,31 @@ function compositionRanges(source) {
 }
 
 /** Emit the application's explicit composition. No runtime environment selects plugins. */
-export function renderBackendConfig(source, {mode='mixed',composition='core'}={}) {
-  if(!['b2b','mixed'].includes(mode)||!['core','sales-desk'].includes(composition))throw new Error('Invalid static composition');
+export function renderBackendConfig(source, {mode='mixed',composition='core',stripe=false}={}) {
+  if(!['b2b','mixed'].includes(mode))throw new Error('Invalid static composition');
+  const selected=selectedPlugins(composition);
+  const approvals=selected.includes('approvals');
   const ranges=compositionRanges(source);
-  const declarations=`const optionsCore = { commerce: { mode: "${mode==='b2b'?'b2b_only':'mixed'}" as const }, extensions: [] }\nconst commerceMode: string = optionsCore.commerce.mode\n`;
+  const declarations=`const optionsCore = { commerce: { mode: "${mode==='b2b'?'b2b_only':'mixed'}" as const }, extensions: [${approvals?"createApprovalsExtension()":""}] }\nconst commerceMode: string = optionsCore.commerce.mode\n`;
   const plugins=['{ resolve: "@mantajs/core", options: optionsCore }'];
-  if(composition==='sales-desk')plugins.push('{ resolve: "@mantajs/sales-proposals", options: { merchant: true, quote: true, assistance: true, merchant_cart: false, changes: true } }');
+  if(approvals)plugins.push('{ resolve: "@mantajs/approvals", options: {} }');
+  if(selected.includes('sales-proposals'))plugins.push('{ resolve: "@mantajs/sales-proposals", options: { merchant: true, quote: true, assistance: true, merchant_cart: false, changes: true } }');
   // Markers delimit only composition; database, HTTP, Redis, file/email are retained.
   const sections={
-    IMPORTS: '// BEGIN MANTA IMPORTS\n// END MANTA IMPORTS',
-    OPTIONS: '// BEGIN MANTA OPTIONS\n'+declarations+'// END MANTA OPTIONS',
+    IMPORTS: '// BEGIN MANTA IMPORTS\n'+(approvals?'import { createApprovalsExtension } from "@mantajs/approvals/extensions"\n':'')+'// END MANTA IMPORTS',
+    OPTIONS: '// BEGIN MANTA OPTIONS\n'+(stripe?`const stripeConfigured = Boolean(process.env.STRIPE_API_KEY || process.env.STRIPE_WEBHOOK_SECRET)
+if (stripeConfigured && (!/^sk_test_[A-Za-z0-9]+$/.test(process.env.STRIPE_API_KEY || "") ||
+    !/^whsec_[A-Za-z0-9]+$/.test(process.env.STRIPE_WEBHOOK_SECRET || "")))
+  throw new Error("Configure STRIPE_API_KEY (test mode) and STRIPE_WEBHOOK_SECRET")
+`:'')+declarations+'// END MANTA OPTIONS',
     PLUGINS: '  // BEGIN MANTA PLUGINS\n  plugins: [\n    '+plugins.join(',\n    ')+',\n  ],\n  // END MANTA PLUGINS',
-    MODULES: '/* BEGIN MANTA MODULES */ /* END MANTA MODULES */',
+    MODULES: stripe?`/* BEGIN MANTA MODULES */
+    ...(stripeConfigured ? [{ resolve: "@medusajs/medusa/payment", options: { providers: [
+      { resolve: "@medusajs/medusa/payment-stripe", id: "stripe", options: {
+        apiKey: process.env.STRIPE_API_KEY, webhookSecret: process.env.STRIPE_WEBHOOK_SECRET, capture: false
+      } }
+    ] } }] : []),
+    /* END MANTA MODULES */`:'/* BEGIN MANTA MODULES */ /* END MANTA MODULES */',
   };
   // Replace validated source ranges from right to left; no second matcher can
   // silently disagree with the preflight or leave an omitted provider behind.
@@ -51,13 +65,13 @@ export const storefrontPlugins = Object.freeze([]);
 
 /** Configure the starter through its typed Next adapter, preserving native options. */
 export function renderStorefrontConfig(source, {mode='mixed',composition='core'}={}) {
-  if(!['b2b','mixed'].includes(mode)||!['core','sales-desk'].includes(composition))throw new Error('Invalid static composition');
+  if(!['b2b','mixed'].includes(mode))throw new Error('Invalid static composition');
   const tokens=[...source.matchAll(/\b(?:BEGIN|END) MANTA CONFIG\b/g)];
   const begin=[...source.matchAll(/\/\* BEGIN MANTA CONFIG \*\//g)];
   const end=[...source.matchAll(/\/\* END MANTA CONFIG \*\//g)];
   if(tokens.length!==2||begin.length!==1||end.length!==1||begin[0].index>=end[0].index)
     throw new Error('Invalid Next composition: require one ordered /* BEGIN MANTA CONFIG */ and /* END MANTA CONFIG */. Regenerate the starter template.');
-  const manta={commerce:{mode:mode==='b2b'?'b2b_only':'mixed'},plugins:composition==="sales-desk"?["sales-proposals"]:storefrontPlugins};
+  const manta={commerce:{mode:mode==='b2b'?'b2b_only':'mixed'},plugins:selectedPlugins(composition)};
   const body='\n  manta: '+JSON.stringify(manta,null,2).replaceAll('\n','\n  ')+',\n  ';
   return source.slice(0,begin[0].index+begin[0][0].length)+body+source.slice(end[0].index);
 }

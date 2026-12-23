@@ -44,7 +44,10 @@ export function writeStorefrontEnv(project, manifest, { file, env = process.env 
     if (typeof manifest[key] !== 'string' || /[\r\n\0]/.test(manifest[key]) || !manifest[key]) throw new Error(`Missing or invalid demo manifest ${key}`);
   }
   if (existsSync(file)) return false;
+  const activeStripe=project.stripe && Boolean(env.STRIPE_API_KEY || env.STRIPE_WEBHOOK_SECRET || env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
+  if(activeStripe && !/^pk_test_[A-Za-z0-9]+$/.test(env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY??''))throw new Error('Set NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY for the storefront in test mode');
   const values = {
+    ...(activeStripe?{NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}:{}),
     MEDUSA_BACKEND_URL: env.STARTER_BACKEND_URL || 'http://localhost:9000',
     MANTA_PUBLIC_ORIGIN: env.STARTER_STOREFRONT_URL || 'http://localhost:8000',
     NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: manifest.publishable_key,

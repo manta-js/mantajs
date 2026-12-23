@@ -1,3 +1,4 @@
+import { protectStripeSessions } from "../lib/stripe-projection";
 import { AdminGetB2BCampaignsParams } from "./admin/b2b/campaigns/validators";
 import { offerCompanyOptionsMiddlewares } from "../lib/offer-company-options";
 import { listTransformQueryConfig as campaignListQueryConfig } from "@medusajs/medusa/api/admin/campaigns/query-config";
@@ -591,6 +592,7 @@ export default defineMiddlewares({
       middlewares: [
         (_req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
           res.vary("X-Manta-Company-Id");
+          protectStripeSessions(res);
           next();
         },
         authenticateB2BStore,

@@ -1,18 +1,18 @@
 {
   "upstream": {
     "name": "@medusajs/draft-order",
-    "version": "2.25.1",
+    "version": "2.25.2",
     "license": "MIT",
     "entry": ".medusa/server/src/admin/index.mjs",
     "sha256": "fd15c384e87c6e568e43c668048ec74670af40d10ee935e3f2fe9515267fadd9"
   },
   "stagedInput": {
-    "sha256": "b6d77418fb8b111e53187fff380dc243c811a3071066bfcd91ea227024e16b85",
+    "sha256": "4f9c3848b286bdae704a2ec849b2921801d46e783c762cf5dc26d5b5d9847087",
     "tool": "packages/dashboard/scripts/adapt-draft-order.mts"
   },
   "output": {
     "path": "src/admin/commerce/draft-source.mjs",
-    "sha256": "dae7c9153a3d79850e687ba1e88e8f041b2364e4bb8e62aa970767f957474498"
+    "sha256": "bf421c902e0149ecbac95e066b5292a80b951565217af05230a74e21bd2d925c"
   },
   "tool": "build/generation/adapt-core-draft-order.mts"
 }

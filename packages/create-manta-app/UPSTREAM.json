@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "repository": "https://github.com/medusajs/medusa",
   "package": "packages/cli/create-medusa-app",
-  "version": "2.25.1",
-  "tag": "v2.25.1",
-  "commit": "f01a8c8a54cfe9d6b62cd90c90987487af69575d",
+  "version": "2.25.2",
+  "tag": "v2.25.2",
+  "commit": "817e32e8ba68cd3f8341f006721b67c118a7e08f",
   "license": "MIT; see retained upstream LICENSE",
   "activeFork": {
     "src/medusa/create-db.mjs": [

@@ -1,3 +1,4 @@
+import { stripeProvider } from "./stripe-projection";
 import { assertPaymentCartMutable,verifyPaymentAttempt } from "./company-payment-authorization";
 import { authorizeCompanyCartMutation } from "./extension-runtime";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -58,6 +59,8 @@ export function assertCartPaymentSession(
     )
   )
     fail("Payment session not found in this company cart");
+  if (collection.payment_sessions.find((session: any) => session.id === sessionId)?.provider_id === stripeProvider)
+    fail("Submit card details directly to Stripe");
   return collection;
 }
 

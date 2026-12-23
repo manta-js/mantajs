@@ -44,7 +44,7 @@
       ]
     }
   },
-  "version": "2.25.1",
+  "version": "2.25.2",
   "source": {
     "version": "2.25.1",
     "retrieved_at": "2026-12-22T02:41:16.694977+00:00",
@@ -105,7 +105,7 @@
       "outDir": "declarations"
     }
   },
-  "comparison": "TypeScript transpilation of official sources vs installed JS; AST printer removes comments/formatting only",
+  "comparison": "The five compiled Cloud files in npm 2.25.2 are byte-identical to the verified 2.25.1 runtime. Type sources and compiler input remain at 2.25.1.",
   "runtime": [
     {
       "source": "src/modules/cloud/index.ts",

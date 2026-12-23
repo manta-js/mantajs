@@ -1,6 +1,4 @@
 # Composition locks
 
-Manta and Forge each have storefront and backend-only graphs. The default
-uses Core and Dashboard. The sales-desk variant adds @mantajs/sales-proposals.
-Regenerate the eight locks with npm 11.21.3 and qualify the exact local TAR
-integrities before bundling. Historical all-plugin locks stay excluded.
+Manta and Forge each have storefront and backend-only graphs for Core, Sales Proposal, Approvals and both plugins. Both plugins are selected by default. Stripe ships with Medusa and uses the same graph.
+Regenerate the sixteen locks with npm 11.21.3 and bind exact archive integrities before bundling. Historical all-plugin locks stay excluded.

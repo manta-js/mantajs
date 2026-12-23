@@ -22,7 +22,7 @@ Clear the **Purpose** filter to see all records. Disabling an entry point remove
 
 ## Development setup
 
-Build the matching Core, Dashboard and Sales Desk workspaces together. Use Medusa 2.25.1. Register Core first and add this entry to the backend plugins array. Run Medusa migrations and rebuild the dashboard after installation.
+Build the matching Core, Dashboard and Sales Desk workspaces together. Use Medusa 2.25.2. Register Core first and add this entry to the backend plugins array. Run Medusa migrations and rebuild the dashboard after installation.
 
 ```ts
 {
@@ -79,3 +79,16 @@ Accepting an offer records the buyer's agreement. Placing the order converts the
 Open a converted proposal and select **Proposal converted to order** in **Activity** to open the order. The order timeline begins at checkout with the final amount. Earlier versions and change requests remain in the proposal.
 
 Use `GET /admin/b2b/sales-proposals?status=confirmed` to list conversions. To retrieve a particular order's negotiation, use `GET /admin/b2b/sales-proposals?order_id={order_id}`. An order created directly returns an empty list.
+
+## Pay a negotiated order with Stripe
+
+Enable Medusa's Stripe provider in the buyer's region and connect the signed webhook to Medusa. Use test credentials for development. Keep the secret key and webhook signing secret on the backend. The storefront only needs a publishable key.
+
+If the purchase needs approval, the requester submits the accepted revision. The approving company admin then completes checkout. Only this admin can start or resume that delegated payment. A change to the revision or delivery terms requires a fresh review.
+
+1. Accept the final revision and delivery total. Call `POST /store/b2b/sales-proposals/{id}/confirm` with `{"revision":2,"provider_id":"pp_stripe_stripe"}`, using the actual revision.
+2. On HTTP 202 with `placement.requires_action`, pass `payment_session.data.client_secret` to Stripe.js in the buyer's browser. Never log the secret or submit card data to Manta.
+3. After Stripe confirmation, repeat the same request with `"stripe_confirmed":true`. Medusa checks the provider before converting the draft. A signed webhook may already have completed the order.
+4. Display confirmation only when the response contains an order. If authorization is pending, resume the same request as the same buyer. Keep the original revision, payment method and company header.
+
+For a standard Medusa system payment, send `pp_system_default` in the initial request and skip Stripe.js.

@@ -17,7 +17,7 @@ const rules = [
   ],
 ];
 export function adaptNativeDraftItemsSave(source: string, contextModule: string) {
-  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.1 (MIT),"))
+  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.2 (MIT),"))
     throw new Error("Native draft version changed; review global item saving");
   const sections = rules.map(([startToken, endToken, expected], index) => {
     const start = source.indexOf(startToken),

@@ -11,7 +11,7 @@ const core = fileURLToPath(new URL("../src/admin/commerce/", import.meta.url));
 const nativeRoot = fileURLToPath(new URL("../../dashboard/src/", import.meta.url));
 const source = await readFile(path.join(core, "draft-source.mjs"), "utf8");
 const prefix = source.slice(0, source.search(/^import\s/m));
-assert.ok(prefix.startsWith("// Adapted from @medusajs/draft-order 2.25.1 (MIT),"));
+assert.ok(prefix.startsWith("// Adapted from @medusajs/draft-order 2.25.2 (MIT),"));
 const context = path.join(core, "draft-item-editor-context.tsx");
 
 test("Company identity preserves the exact native version/license preamble for later guarded adapters", () => {
@@ -37,7 +37,7 @@ for (const facade of ["quotation", "sales-proposals"]) {
   });
 }
 test("Company adaptation never bypasses version or item-section integrity failures", () => {
-  const wrongVersion = source.replace("@medusajs/draft-order 2.25.1", "@medusajs/draft-order 2.24.0");
+  const wrongVersion = source.replace("@medusajs/draft-order 2.25.2", "@medusajs/draft-order 2.24.0");
   assert.throws(() => adaptNativeDraftItemsSave(adaptCoreDraftIdentity(wrongVersion, core), context), /Native draft version changed/);
   const changedItems = source.replace("var ItemsForm = ({ preview, currencyCode }) => {", "var ItemsForm = ({ preview, currencyCode }) => {\n// Unreviewed item behavior");
   assert.throws(() => adaptNativeDraftItemsSave(adaptCoreDraftIdentity(changedItems, core), context), /Native draft item forms changed/);

@@ -118,10 +118,11 @@ test('TAR provenance repository metadata must match its known publisher',async()
 const REQUIRED_V2_NAMES=['@mantajs/core','@mantajs/dashboard','@mantajs/quotation','@mantajs/sales-proposals','@mantajs/purchase-rules','@mantajs/company-credit','@mantajs/lists','@mantajs/approvals','@mantajs/sales-representative','create-manta-app'];
 const REQUIRED_V2_VENDOR_NAMES=[...REQUIRED_V2_NAMES.filter(name=>name!=='create-manta-app'),'@mantajs/bank-transfer','@mantajs/documents'];
 const LAUNCH_VENDOR_NAMES=REQUIRED_V2_VENDOR_NAMES.filter(name=>!['@mantajs/approvals','@mantajs/purchase-rules'].includes(name));
-test('Sales Desk workspaces are the exact private distribution and preserve the historical catalogue',async()=>{
+test('Sales Proposal and Approvals workspaces are the exact private distribution and preserve the historical catalogue',async()=>{
  const root=JSON.parse(await readFile(new URL('../../package.json',import.meta.url)));assert.equal(root.private,true);
  const manifests=await Promise.all(root.workspaces.map(async workspace=>JSON.parse(await readFile(new URL(`../../${workspace}/package.json`,import.meta.url)))));
- const selected=['@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals','create-manta-app'];
+ const selected=['@mantajs/approvals','@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals','create-manta-app'];
+ assert.deepEqual([...releasePolicy.releaseSelection('sales-desk-approvals').packages].sort(),selected);
  assert.deepEqual(manifests.map(p=>p.name).sort(),selected);
  assert(manifests.every(p=>p.version===root.version));assert(manifests.every(p=>p.private!==true));
  assert.deepEqual(Object.keys(WORKSPACES),REQUIRED_V2_NAMES);assert.deepEqual(selected.map(name=>WORKSPACES[name]).sort(),[...root.workspaces].sort());assert(!Object.hasOwn(WORKSPACES,'@mantajs/bank-transfer'));
@@ -172,9 +173,9 @@ test('deferred V2 addons stay outside main and their historical peers cannot joi
  const core=JSON.parse(await readFile(new URL('../../packages/core/package.json',import.meta.url)));
  for(const workspace of ['lists','approvals','sales-representative','quotation','sales-proposals','company-credit','purchase-rules']){
   const file=new URL(`../../packages/${workspace}/package.json`,import.meta.url);
-  if(workspace==='sales-proposals'){
+  if(['sales-proposals','approvals'].includes(workspace)){
    const active=JSON.parse(await readFile(file));
-   assert.equal(active.name,'@mantajs/sales-proposals');
+   assert.equal(active.name,'@mantajs/'+workspace);
    assert.equal(active.version,core.version);
    assert.equal(active.peerDependencies['@mantajs/core'],core.version);
    assert(verifySuiteRelationships([core,active],[]).edges>=1);

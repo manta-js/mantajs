@@ -27,6 +27,10 @@ for (const matcher of [
     req.scope = { resolve: (key: string) => {
       if (key === "logger") return { warn() {}, error() {}, info() {}, debug() {} };
       if (key === "configModule") return { projectConfig: { http: { jwtSecret: secret } } };
+      if (key === "auth") return { listAuthMfa: async (filter: unknown) => {
+        assert.deepEqual(filter, { auth_identity_id: "identity", status: "enabled" });
+        return req.headers["x-test-mfa-enabled"] ? [{ id: "factor" }] : [];
+      } };
       if (key === "api_key") return { authenticate: async () => ({ id: "key_test" }) };
       throw new Error(`Unexpected dependency ${key}`);
     } };
@@ -63,6 +67,7 @@ for (const matcher of [
       const url = `http://127.0.0.1:${address.port}${requestPath}`;
       for (const scenario of [
         { headers: { authorization: `Bearer ${user}` }, status: 200 },
+        { headers: { authorization: `Bearer ${user}`, "x-test-mfa-enabled": "1" }, status: 401 },
         { headers: { authorization: `Bearer ${user}`, "x-test-delegated": "1" }, status: 403 },
         { headers: { authorization: `Bearer ${user}`, "x-test-late-scope": "1" }, status: 403 },
         { headers: { authorization: `Bearer ${user}`, "x-test-no-permissions": "1" }, status: 403 },
@@ -73,7 +78,7 @@ for (const matcher of [
         const before = effects;
         const response = await fetch(url, { method, headers: scenario.headers });
         await response.arrayBuffer();
-        assert.equal(response.status, scenario.status, `${requestPath}: ${JSON.stringify(scenario.headers)}`);
+        assert.equal(response.status, scenario.status, `${requestPath}: ${Object.keys(scenario.headers).join(", ")}`);
         assert.equal(effects - before, scenario.status === 200 ? 1 : 0, "refusal must precede effects");
       }
   } finally {

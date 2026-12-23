@@ -22,6 +22,10 @@ const deskRelease=Object.freeze([...deskVendors,'create-manta-app']);
 // The full repository remains intact. Each publication uses one closed selection.
 export function releaseSelection(composition){
  if(composition===undefined)return {packages:RELEASE_NAMES,vendors:CLI_VENDOR_NAMES,external:Object.keys(EXTERNAL_REPOSITORIES)};
+ if(composition==='sales-desk-approvals'){
+  const vendors=[...deskVendors,'@mantajs/approvals'];
+  return {packages:[...vendors,'create-manta-app'],vendors,external:[]};
+ }
  if(composition==='sales-desk')return {packages:deskRelease,vendors:deskVendors,external:[]};
  assert.equal(composition,'core','Unknown release composition');
  return {packages:coreRelease,vendors:coreVendors,external:[]};
@@ -70,11 +74,12 @@ export function validatePlan(p,a,c){
    const requireModerate = p.composition!==undefined && npmSemver().gte(row.version,'1.1.0-beta.2');
    if (requireModerate && q.audit.moderate !== 0) {
     // Only the reviewed releases. Count all affected packages in the largest generated graph.
-    // The nine reviewed npm reports contain one distinct moderate advisory.
-    const approved = JSON.parse(readFileSync(new URL(row.version === '1.1.0-beta.7' ? './beta7-audit.json' : row.version === '1.1.0-beta.6' ? './beta6-audit.json' : './beta5-audit.json', import.meta.url), 'utf8'));
-    assert.equal(p.composition, 'sales-desk', 'Unresolved moderate production advisory');
+    // Each exception binds one reviewed graph to its exact source, archives and audit reports.
+    const beta8 = row.version === '1.1.0-beta.8';
+    const approved = JSON.parse(readFileSync(new URL(beta8 ? './beta8-audit.json' : row.version === '1.1.0-beta.7' ? './beta7-audit.json' : row.version === '1.1.0-beta.6' ? './beta6-audit.json' : './beta5-audit.json', import.meta.url), 'utf8'));
+    assert.equal(p.composition, beta8 ? 'sales-desk-approvals' : 'sales-desk', 'Unresolved moderate production advisory');
     assert.equal(row.version, approved.version, 'Unresolved moderate production advisory');
-    assert.equal(q.audit.moderate, 8, 'Unexpected moderate production advisory count');
+    assert.equal(q.audit.moderate, beta8 ? 9 : 8, 'Unexpected moderate production advisory count');
     exactKeys(q.audit,'checkedAt expiresAt moderate high critical scope exception');
     assert.equal(p.sourceCommit, approved.source);
     assert.equal(row.sha256, approved.archives[row.name]);

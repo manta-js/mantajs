@@ -5,7 +5,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-export const TRUST_READ_NAMES=Object.freeze(['@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals','create-manta-app']);
+export const TRUST_READ_NAMES=Object.freeze(['@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals','@mantajs/approvals','create-manta-app']);
 const errors=Object.freeze({EOTP:'Owner verification required by registry.',E403:'Registry denied trust inspection.',E401:'Registry authentication denied.',ENEEDAUTH:'Registry authentication denied.',E404:'Registry trust endpoint unavailable.',ETIMEDOUT:'Registry inspection timed out.',ESOCKETTIMEDOUT:'Registry inspection timed out.',ENOTFOUND:'Registry could not be reached.',EAI_AGAIN:'Registry could not be reached.'});
 function jsonDocuments(raw){
  const values=[];let cursor=0;

@@ -99,7 +99,7 @@ export function prepareVersion(repository,version,{archivesManifest,composition,
  const versionExport=/export const versions = \{[^;]*\};/;
  assert(versionExport.test(project),'CLI version map changed shape; review concurrent changes');
  // Sales Desk is an explicit CLI option pinned to the Core version.
- const cliDefaults=composition==='sales-desk'?releaseSelection('core').vendors:names;
+ const cliDefaults=['sales-desk','sales-desk-approvals'].includes(composition)?releaseSelection('core').vendors:names;
  const pluginMap=Object.fromEntries(cliDefaults.filter(name=>name!=='create-manta-app').map(name=>[name.slice('@mantajs/'.length),version]));
  project=project.replace(versionExport,`export const versions = ${JSON.stringify(pluginMap)};`);
  assert(/release:'[^']+'/.test(project),'CLI project release changed shape; review concurrent changes');
@@ -115,7 +115,8 @@ export function prepareVersion(repository,version,{archivesManifest,composition,
  }
  // Locks bind the actual new TARs. No previous archive integrity is relabelled.
  const suffixes=['','-backend'];
- if(composition==='sales-desk')suffixes.push('-sales-desk','-sales-desk-backend');
+ if(composition==='sales-desk-approvals')suffixes.push('-approvals','-approvals-backend','-sales-desk-approvals','-sales-desk-approvals-backend');
+ if(['sales-desk','sales-desk-approvals'].includes(composition))suffixes.push('-sales-desk','-sales-desk-backend');
  if(composition===undefined)suffixes.push('-all','-all-backend');
  for(const starter of ['manta','forge'])for(const suffix of suffixes){
   const file=cli+`application/locks/${starter}${suffix}.json`;

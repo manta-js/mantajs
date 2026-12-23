@@ -26,7 +26,7 @@ test('native denial and malformed output never echo credentials, URLs, fingerpri
  for(const stdout of ['', 'not-json '+secret,'null','"'+secret+'"']){const row=safeTrustObservation(TRUST_READ_NAMES[0],{status:0,stdout});assert.equal(row.configurationMatches,false);assert.doesNotMatch(JSON.stringify(row),/PRIVATE_TOKEN/);}
 });
 test('diagnostic command construction accepts only four fixed native GET trust reads',()=>{
- assert.deepEqual(TRUST_READ_NAMES,['@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals','create-manta-app']);
+ assert.deepEqual(TRUST_READ_NAMES,['@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals','@mantajs/approvals','create-manta-app']);
  for(const name of TRUST_READ_NAMES)assert.deepEqual(trustReadCommand(name).slice(0,3),['trust','list',name]);
  for(const name of ['@mantajs/lists','--publish','../secret','create-manta-app; npm publish'])assert.throws(()=>trustReadCommand(name));
 });
@@ -42,7 +42,7 @@ test('the hosted diagnostic pipes raw output, uses private config, emits only sa
    assert.equal(args[0],'trust');assert.equal(args[1],'list');assert(TRUST_READ_NAMES.includes(args[2]));
    return args[2]===TRUST_READ_NAMES[0]?{status:1,stdout:JSON.stringify({error:{code:'EOTP',detail:token}}),stderr:token}:{status:0,stdout:JSON.stringify(JSON.stringify(publisher)),stderr:token};
   }});
-  assert.equal(calls.length,5);assert.equal(result.length,4);assert.equal(result[0].code,'EOTP');assert.equal(logs.length,4);assert.doesNotMatch(JSON.stringify(logs),/PRIVATE_|private-publisher|https:|fingerprint|sha256/);assert.equal(existsSync(privateDirectory),false);
+  assert.equal(calls.length,6);assert.equal(result.length,5);assert.equal(result[0].code,'EOTP');assert.equal(logs.length,5);assert.doesNotMatch(JSON.stringify(logs),/PRIVATE_|private-publisher|https:|fingerprint|sha256/);assert.equal(existsSync(privateDirectory),false);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test('wrong hosted context and wrong npm version stop before registry inspection',()=>{

@@ -1,6 +1,6 @@
 {
   "name": "@mantajs/sales-proposals",
-  "version": "1.1.0-beta.7",
+  "version": "1.1.0-beta.8",
   "description": "Assisted B2B sales and quote requests for Manta",
   "files": [
     ".medusa/server",
@@ -27,23 +27,24 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p build/tsconfig.recipe.json && tsc -p tsconfig.unit.json"
   },
   "dependencies": {
-    "@tanstack/react-query": "5.107.1"
+    "@tanstack/react-query": "5.107.1",
+    "react-i18next": "18.0.1"
   },
   "peerDependencies": {
-    "@mantajs/core": "1.1.0-beta.7",
-    "@medusajs/framework": "2.25.1",
-    "@medusajs/medusa": "2.25.1",
-    "@medusajs/admin-sdk": "2.25.1",
-    "@medusajs/ui": "4.3.8",
-    "@medusajs/dashboard": "2.25.1",
+    "@mantajs/core": "1.1.0-beta.8",
+    "@medusajs/framework": "2.25.2",
+    "@medusajs/medusa": "2.25.2",
+    "@medusajs/admin-sdk": "2.25.2",
+    "@medusajs/ui": "4.3.9",
+    "@medusajs/dashboard": "2.25.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "7.18.5",
-    "@medusajs/icons": "2.25.1",
-    "@medusajs/js-sdk": "2.25.1"
+    "@medusajs/icons": "2.25.2",
+    "@medusajs/js-sdk": "2.25.2"
   },
   "devDependencies": {
-    "@medusajs/cli": "2.25.1"
+    "@medusajs/cli": "2.25.2"
   },
   "engines": {
     "node": ">=22.22.0"

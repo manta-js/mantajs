@@ -56,7 +56,7 @@ test("strings and JSX text that contain from or import are not imports", (t) => 
   assert.deepEqual(importedPackages(dir), ["@medusajs/ui", "lodash", "react-router-dom"])
 })
 
-test("the pinned host packages must all be the qualified Medusa 2.25.1", (t) => {
+test("the pinned host packages must all be the qualified Medusa 2.25.2", (t) => {
   const projectDir = project(t, { extra: ["react", "date-fns"], versions: { "@medusajs/icons": "2.22.2", react: "18.3.1", "date-fns": "3.6.0" } })
   const { rows, blocking } = buildInventory({ projectDir, packageJson: PACKAGE_JSON, srcDir: sources(t) })
   for (const name of PINNED_MEDUSA) assert.ok(rows.some((row) => row.name === name), name)
@@ -68,19 +68,19 @@ test("the pinned host packages must all be the qualified Medusa 2.25.1", (t) => 
   assert.deepEqual(react, { name: "react", expected: "^18.3.1", installed: "18.3.1", imported: true, status: "ok" })
 })
 
-test("a coherent 2.25.1 host is accepted independently of the vendored source version", (t) => {
+test("a coherent 2.25.2 host is accepted independently of the vendored source version", (t) => {
   const projectDir = project(t, { extra: ["react", "date-fns"], versions: { react: "18.3.1", "date-fns": "3.6.0" } })
   const vendoredPackage = { ...PACKAGE_JSON, medusaDashboardFork: { upstreamVersion: "2.22.5" } }
   const { rows, blocking } = buildInventory({ projectDir, packageJson: vendoredPackage, srcDir: sources(t) })
   assert.deepEqual(blocking, [])
   for (const name of PINNED_MEDUSA) {
-    assert.equal(defined(rows.find((row) => row.name === name)).expected, "2.25.1")
+    assert.equal(defined(rows.find((row) => row.name === name)).expected, "2.25.2")
   }
 })
 
 test("every pinned host package refuses historical, future and prerelease mixtures", async (t) => {
   for (const name of PINNED_MEDUSA) {
-    for (const version of ["2.22.5", "2.23.0", "2.23.2", "2.25.1-rc.1"]) {
+    for (const version of ["2.22.5", "2.23.0", "2.23.2", "2.25.2-rc.1"]) {
       await t.test(`${name}@${version}`, (t) => {
         const projectDir = project(t, { extra: ["react", "date-fns"], versions: { [name]: version, react: "18.3.1", "date-fns": "3.6.0" } })
         const { blocking } = buildInventory({ projectDir, packageJson: PACKAGE_JSON, srcDir: sources(t) })

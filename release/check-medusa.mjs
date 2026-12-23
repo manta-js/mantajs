@@ -25,7 +25,7 @@ export function checkMedusa(latest, read, includeLocks = true) {
   if (!includeLocks) return
   const verifyLock = file => pin(read(file).packages['node_modules/@medusajs/medusa']?.version, file)
   verifyLock('package-lock.json')
-  for (const theme of ['manta','forge']) for (const scope of ['','-sales-desk']) {
+  for (const theme of ['manta','forge']) for (const scope of ['','-sales-desk','-approvals','-sales-desk-approvals']) {
     for (const target of ['','-backend']) verifyLock(cli+'/application/locks/'+theme+scope+target+'.json')
   }
 }

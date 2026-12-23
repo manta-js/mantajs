@@ -135,6 +135,7 @@ export async function requireCart(
   assertCompanyResource(companyId, binding);
   const cart = await getCart(scope, cartId);
   if (
+    cart.id !== cartId ||
     cart.metadata?.b2b_context?.company_id &&
     cart.metadata.b2b_context.company_id !== companyId
   )

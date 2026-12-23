@@ -1,6 +1,6 @@
 {
   "name": "mantajs",
-  "version": "1.1.0-beta.7",
+  "version": "1.1.0-beta.8",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -15,13 +15,14 @@
     "packages/dashboard",
     "packages/core",
     "packages/create-manta-app",
-    "packages/sales-proposals"
+    "packages/sales-proposals",
+    "packages/approvals"
   ],
   "scripts": {
     "prebuild": "node release/check-medusa.mjs --before-locks",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tsconfig.tools.json",
-    "test": "npm run test:unit --workspace @mantajs/core && npm run test:unit --workspace @mantajs/sales-proposals && npm test --workspace @mantajs/dashboard && npm run test:creator",
+    "test": "npm run test:unit --workspace @mantajs/core && npm run test:unit --workspace @mantajs/sales-proposals && npm test --workspace @mantajs/dashboard && npm run test:creator && npm run test:unit --workspace @mantajs/approvals",
     "lint": "eslint --config eslint.config.mts --flag unstable_native_nodejs_ts_config \"packages/**/*.{ts,tsx,mts,cts}\" \"*.{mts,cts}\" --max-warnings=0",
     "prepare": "npm run build",
     "test:creator": "npm test --workspace create-manta-app"
@@ -29,16 +30,16 @@
   "devDependencies": {
     "tsx": "^4.20.6",
     "typescript": "6.0.3",
-    "@medusajs/framework": "2.25.1",
-    "@medusajs/medusa": "2.25.1",
-    "@medusajs/core-flows": "2.25.1",
-    "@medusajs/cli": "2.25.1",
-    "@medusajs/dashboard": "2.25.1",
-    "@medusajs/admin-sdk": "2.25.1",
-    "@medusajs/icons": "2.25.1",
-    "@medusajs/js-sdk": "2.25.1",
-    "@medusajs/draft-order": "2.25.1",
-    "@medusajs/eslint-plugin": "2.25.1",
+    "@medusajs/framework": "2.25.2",
+    "@medusajs/medusa": "2.25.2",
+    "@medusajs/core-flows": "2.25.2",
+    "@medusajs/cli": "2.25.2",
+    "@medusajs/dashboard": "2.25.2",
+    "@medusajs/admin-sdk": "2.25.2",
+    "@medusajs/icons": "2.25.2",
+    "@medusajs/js-sdk": "2.25.2",
+    "@medusajs/draft-order": "2.25.2",
+    "@medusajs/eslint-plugin": "2.25.2",
     "eslint": "10.15.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "@typescript-eslint/parser": "8.74.0",

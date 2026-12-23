@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "..",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "paths": {
+      "@mantajs/core/extensions": [
+        "../core/src/extensions/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/admin/**/*",
+    "tests/**/*"
+  ],
+  "exclude": []
+}

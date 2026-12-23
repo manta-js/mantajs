@@ -75,3 +75,10 @@ test("body identity, roles, prices and invalid UUIDs cannot override server bind
     await assert.rejects((company ? addCompanyCartLineItemIntent : addNativeCartLineItemIntent)(f.req, f.res)); assert.equal(f.sequence.includes("receipt"), false);
   }
 });
+test("a second company cart cannot receive another cart's product intent", async () => {
+  const f = fixture(true);
+  f.cart.id = "second-cart";
+  await assert.rejects(addCompanyCartLineItemIntent(f.req, f.res), /Business cart attribution/);
+  assert(!f.sequence.includes("receipt"));
+  assert(!f.sequence.includes("run"));
+});

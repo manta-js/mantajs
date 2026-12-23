@@ -31,7 +31,7 @@ export function project(t: TestContext, { config, versions = {}, extra = ["react
     write(
       dir,
       `node_modules/${name}/package.json`,
-      JSON.stringify({ name, version: versions[name] ?? (name === "react" ? "18.3.1" : name.startsWith("@medusajs/") ? "2.25.1" : "1.0.0") })
+      JSON.stringify({ name, version: versions[name] ?? (name === "react" ? "18.3.1" : name.startsWith("@medusajs/") ? "2.25.2" : "1.0.0") })
     )
   }
   if (config) write(dir, config.name, config.text)
@@ -51,7 +51,7 @@ export function dashboardPackage(t: TestContext, { files = {} }: { files?: Recor
       name: "@mantajs/dashboard",
       version: "0.0.0-test",
       dependencies: { react: "^18.3.1" },
-      medusaDashboardFork: { upstream: "@medusajs/dashboard", upstreamVersion: "2.25.1" },
+      medusaDashboardFork: { upstream: "@medusajs/dashboard", upstreamVersion: "2.25.2" },
     })
   )
   write(dir, "LICENSE", "MIT License\n")

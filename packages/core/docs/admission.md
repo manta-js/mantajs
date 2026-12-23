@@ -62,7 +62,7 @@ Each global row includes `company:{id,name}` and `issuer`, `last_issuer`, `revok
 
 ## Company team in the storefront
 
-Every active Buyer of an active Company can view its team. Core 1.1.0-beta.7 applies [Company roles](guides/en/company-roles.md) to invitations: only an Admin may invite a colleague, who joins as a Member. Native Customer session/bearer authentication and the normal publishable key apply. Inactive Buyers, suspended Companies and memberships in another Company cannot use these routes. Responses use `Cache-Control: private, no-store`.
+Every active Buyer of an active Company can view its team. Core 1.1.0-beta.8 applies [Company roles](guides/en/company-roles.md) to invitations: only an Admin may invite a colleague, who joins as a Member. Native Customer session/bearer authentication and the normal publishable key apply. Inactive Buyers, suspended Companies and memberships in another Company cannot use these routes. Responses use `Cache-Control: private, no-store`.
 
 | Method | Route suffix under `/store/b2b` with `X-Manta-Company-Id` | Result |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ separate contracts. Default Admin buyer additions always require an acceptance U
 Configure native email transport separately;
 links may be deliberately shared privately while email delivery stays off.
 
-Core uses native `Modules.NOTIFICATION.createNotifications`, **channel `email`**, template **`manta-company-invitation`**, with `to`, rendered **`content.subject`** and **`content.html`**, and exactly **`data:{invitation_id,company_id,expires_at}`**. The private invitation URL is in transient rendered content and the issuance response, never `data.invitation_url` or another persisted Notification data field. Applications do not implement this template ID themselves. Native Notification 2.25.1 stores delivery metadata but has no content column; restrict notification recipient/data access and retention.
+Core uses native `Modules.NOTIFICATION.createNotifications`, **channel `email`**, template **`manta-company-invitation`**, with `to`, rendered **`content.subject`** and **`content.html`**, and exactly **`data:{invitation_id,company_id,expires_at}`**. The private invitation URL is in transient rendered content and the issuance response, never `data.invitation_url` or another persisted Notification data field. Applications do not implement this template ID themselves. Native Notification 2.25.2 stores delivery metadata but has no content column; restrict notification recipient/data access and retention.
 
 On Medusa Cloud, leave email providers unconfigured for automatic Medusa Emails. Do not register a replacement Cloud provider. Outside Cloud, explicitly register optional `@mantajs/core/notification-resend`; the generated CLI backend does so only with both `RESEND_API_KEY` and `RESEND_FROM_EMAIL`. A partial pair fails startup. Core itself does not register a transport or enable delivery. `MANTA_EMAIL_FROM` optionally supplies the permitted verified-domain Cloud sender; it never selects Resend. See [deployment prerequisites](#cloud-and-resend-deployment-prerequisites). Use capture or mocked transports for local qualification; they do not prove a real Cloud deployment, external delivery or inbox receipt.
 

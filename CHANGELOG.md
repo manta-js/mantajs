@@ -1,5 +1,19 @@
 # Manta · Changelog
 
+## 1.1.0-beta.8
+
+### English
+
+- **Approvals** lets company admins require approval for every purchase, set a per-order limit or manage a monthly budget. Members start without limits.
+- A submitted cart stays separate. Keep shopping while it is under review, or edit and resubmit a rejected purchase. After approval, the requester or a company admin can check out.
+- **create-manta-app** offers Approvals and optional Stripe checkout in both Manta and Forge.
+
+### Français
+
+- Avec **Approvals**, un administrateur d’entreprise peut demander une validation systématique, fixer un plafond par commande ou définir un budget mensuel. Par défaut, les membres achètent sans plafond.
+- Le panier soumis reste séparé. Le membre peut continuer ses achats et corriger une demande refusée avant de la soumettre à nouveau. Après accord, le demandeur ou un administrateur de l’entreprise peut passer commande.
+- **create-manta-app** propose Approvals et le paiement Stripe en option dans Manta et Forge.
+
 ## 1.1.0-beta.7
 
 ### English

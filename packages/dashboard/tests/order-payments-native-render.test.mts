@@ -20,7 +20,7 @@ const built = await build({ entryPoints: [source], bundle: true, write: false, f
   builder.onLoad({ filter: /.*/, namespace: "boundary" }, ({ path: id }) => ({ loader: "js", contents:
     id.startsWith("virtual:") ? "export default ({children})=>children(globalThis.__paymentPresentation||{});"
       : id.endsWith("hooks/api") ? "export const useCapturePayment=()=>({mutateAsync:async()=>{}});export const useAuthorizePaymentSession=()=>({mutateAsync:async()=>{},isPending:false});"
-      : id.endsWith("use-resource-permissions") ? "export const useCapturePermissions=()=>({canCreate:true});export const useOrderPermissions=()=>({canUpdate:true});export const useRefundPermissions=()=>({canCreate:true});"
+      : id.endsWith("use-resource-permissions") ? "export const useCapturePermissions=()=>({canCreate:true});export const useOrderPermissions=()=>({canUpdate:globalThis.__orderUpdate});export const usePaymentCollectionPermissions=()=>({canUpdate:globalThis.__paymentCollectionUpdate});export const useRefundPermissions=()=>({canCreate:true});"
       : "export const useSpacePath=()=>value=>value;",
   }))
 } }] })
@@ -33,8 +33,8 @@ const { TooltipProvider } = require("@medusajs/ui")
 const payment = (id: string, provider_id: string) => ({ id, provider_id, created_at: "2026-12-15T10:00:00Z", amount: 50, currency_code: "eur", captured_at: null, canceled_at: null, refunds: [], captures: [] })
 const bank = payment("pay_bank0000001", "pp_bank-transfer_bank"), stripe = payment("pay_card0000002", "pp_stripe_stripe")
 const order = { id: "order_native", status: "pending", payment_status: "awaiting", currency_code: "eur", credit_lines: [], payment_collections: [{ id: "paycol_native", amount: 100, captured_amount: 0, refunded_amount: 0, payments: [bank, stripe], payment_sessions: [{ id: "payses_bank", status: "pending_authorization", provider_id: bank.provider_id }, { id: "payses_card", status: "pending_authorization", provider_id: stripe.provider_id }] }] }
-function render(presentation: OrderPaymentsPresentation) {
-  Object.assign(globalThis, { __paymentPresentation: presentation })
+function render(presentation: OrderPaymentsPresentation, orderUpdate = true, paymentCollectionUpdate = true) {
+  Object.assign(globalThis, { __paymentPresentation: presentation, __orderUpdate: orderUpdate, __paymentCollectionUpdate: paymentCollectionUpdate })
   return renderToStaticMarkup(React.createElement(I18nextProvider, { i18n: instance }, React.createElement(MemoryRouter, null, React.createElement(TooltipProvider, null, React.createElement(compiled.exports.OrderPaymentSection, { order, plugins: [] })))))
 }
 const actionButtons = (html: string, label: RegExp) => [...html.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].filter(match => label.test(match[0].replace(/<[^>]*>/g, " "))).length
@@ -59,4 +59,12 @@ test("unknown handled IDs do not suppress Stripe or other native actions", () =>
   const html = render({ handledPaymentIds: ["pay_foreign"], handledPendingSessionIds: ["payses_foreign"] })
   assert.equal(actionButtons(html, /Capture/i), 2)
   assert.equal(actionButtons(html, /Check status/i), 2)
+})
+
+test("checking payment status requires both order and payment collection update permissions", () => {
+  for (const [orderUpdate, paymentCollectionUpdate] of [[true, false], [false, true], [false, false]]) {
+    const html = render({}, orderUpdate, paymentCollectionUpdate)
+    assert.equal(actionButtons(html, /Check status/i), 0)
+    assert.match(html, /Stripe/)
+  }
 })

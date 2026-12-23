@@ -125,7 +125,10 @@ test("Store middleware runs the mode gate before native segmentation and preserv
   assert.deepEqual(native?.middlewares, [guardStoreCommerceMode, nativeGuard]);
   const [vary, auth] = routes.find((route) => route.matcher === "/store/b2b/*")!.middlewares!;
   let varied = "";
-  await vary({} as any, { vary: (header: string) => { varied = header; } } as any, () => {});
+  const response = { vary: (header: string) => { varied = header; }, json: (body: unknown) => body };
+  await vary({} as any, response as any, () => {});
+  const payment_session = { provider_id: "pp_stripe_stripe", data: { client_secret: "test-secret" } };
+  assert.deepEqual(response.json({ payment_session }), { payment_session: { provider_id: "pp_stripe_stripe", data: {} } });
   assert.equal(varied, "X-Manta-Company-Id");
   for (const originalUrl of ["/store/b2b/admission-settings", "/store/b2b/starter-capabilities"]) {
     let continued = false;

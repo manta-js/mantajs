@@ -1,22 +1,22 @@
 # @mantajs/dashboard
 
-A community fork of the Medusa 2.25.1 admin dashboard (`@medusajs/dashboard`)
+A community fork of the Medusa 2.25.2 admin dashboard (`@medusajs/dashboard`)
 with B2B navigation. It keeps the native pages, components, hooks, forms and
 widget zones, and it replaces the `@medusajs/dashboard` entry that
 `@medusajs/admin-bundler` builds. Admin extensions and plugins keep working
 through the native discovery and share the dashboard's single React Query
 client.
 
-The complete 2.25.1 Admin source baseline is MIT, with the explicit Manta delta and hashes recorded in [provenance](../upstream/dashboard.json). Native authentication and permission gates remain in place. See [NOTICE](../NOTICE.md) for backend Enterprise licensing boundaries.
+The complete 2.25.2 Admin source baseline is MIT, with the explicit Manta delta and hashes recorded in [provenance](../upstream/dashboard.json). Native authentication and permission gates remain in place. See [NOTICE](../NOTICE.md) for backend Enterprise licensing boundaries.
 
 ## Requirements
 
-A functioning, supported **Medusa 2.25.1 application**. If needed, create one using [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app). Keep the existing application configuration. Detailed versions belong to [compatibility](compatibility.md).
+A functioning, supported **Medusa 2.25.2 application**. If needed, create one using [Medusa’s official project creation guide](https://docs.medusajs.com/resources/create-medusa-app). Keep the existing application configuration. Detailed versions belong to [compatibility](compatibility.md).
 
 ## Install
 
 ```bash
-npm install @mantajs/dashboard@1.1.0-beta.7
+npm install @mantajs/dashboard@1.1.0-beta.8
 npx b2b-dashboard install          # dry run: prints the dependency inventory and the planned edit
 npx b2b-dashboard install --write  # applies it, keeping medusa-config.ts.b2b-dashboard.bak
 ```
@@ -121,7 +121,7 @@ a blocking problem.
 
 ## Limits
 
-Native 2.25.1 permission providers, role/policy pages, SSO and audit Admin integrations remain present and gated. The proprietary Enterprise backend modules are not included, enabled, licensed or qualified by this package. Follow [compatibility](compatibility.md) and retain the notices. Only compositions recorded in the final archive receipt are qualified; arbitrary third-party plugins and ejected changes need their own checks.
+Native 2.25.2 permission providers, role/policy pages, SSO and audit Admin integrations remain present and gated. The proprietary Enterprise backend modules are not included, enabled, licensed or qualified by this package. Follow [compatibility](compatibility.md) and retain the notices. Only compositions recorded in the final archive receipt are qualified; arbitrary third-party plugins and ejected changes need their own checks.
 
 ## License
 

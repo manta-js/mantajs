@@ -1,7 +1,7 @@
 import { publicationEmail } from "./delivery";
-import { checkNativeProvider, createNativePayment } from "./native-payment";
-import { deliveryDeferred, assertCheckoutDelivery, merchandiseSignature } from "./deferred-delivery";
-import { nativeNegotiatedDraft } from "./draft-purchase";
+import { checkNativeProvider, createNativePayment, stripeProvider, stripeHandoff } from "./native-payment";
+import { deliveryDeferred, merchandiseSignature } from "./deferred-delivery";
+import { checkPlacementDelivery, nativeNegotiatedDraft } from "./draft-purchase";
 import { installDraftPaymentGuard, withDraftPlacementInvocation } from "./draft-payment-guard";
 import { advanceDraftAttempt, liveDraftAttempt, prepareNegotiatedDraftPlacement, storedDraftAttempt, verifyDraftAttempt } from "./draft-placement";
 import { acceptProposition, publicAcceptance } from "./commercial-acceptance";
@@ -667,18 +667,43 @@ export async function accept(req: MedusaRequest, res: MedusaResponse) {
   return res.json({ proposition: await project(req.scope, p, true, undefined, undefined, actor(req)), acceptance: publicAcceptance(acceptance), order: null, placement: { resource_reference: { type: "draft_order", id: p.draft_order_id }, state: "not_started" } });
 }
 
-async function replyDraftPlacement(req: MedusaRequest, res: MedusaResponse, p: any, saved: any, attempt: any) {
+async function replyDraftPlacement(req: MedusaRequest, res: MedusaResponse, p: any, saved: any, attempt: any, stripeConfirmed = false) {
+  if (attempt.customer_id !== actor(req)) conflict("Only the original buyer can resume checkout");
   const checked = await verifyDraftAttempt(req.scope, attempt, actor(req));
   if (checked.order.is_draft_order === true && ["provider_pending", "reconciliation_required"].includes(attempt.state)) return res.json({ proposition: await project(req.scope, p, true, undefined, undefined, actor(req)), order: null, payment_schedule: null, placement: { state: "reconciliation_required", resume_available: false, requires_action: false } });
   if (checked.order.is_draft_order === true) {
     if (saved.provider_id && saved.payments?.length !== 1) conflict("Payment preparation is incomplete");
+    const pendingStripe = async () => res.status(202).json({
+      proposition: await project(req.scope, p, true, undefined, undefined, actor(req)),
+      order: null, placement: { state: "pending", resume_available: true, requires_action: false },
+    });
+    if (saved.provider_id === stripeProvider && saved.payments?.length !== 1)
+      conflict("Resume the original Stripe payment session");
     const sessions: { id: string; provider_id: string; status: string; data: unknown }[] = [];
     for (const item of saved.payments ?? []) {
       let session = await req.scope.resolve<any>(Modules.PAYMENT).retrievePaymentSession(item.session.id);
-      if (!["authorized", "pending_authorization", "canceled", "error"].includes(session.status)) {
+      if (saved.provider_id === stripeProvider && session.status !== "authorized") {
+        await checkNativeProvider(req.scope, checked.order, stripeProvider);
+        if (session.status === "pending_authorization")
+          return pendingStripe();
+        const payment_session = stripeHandoff(session, attempt, checked.order, actor(req));
+        if (!stripeConfirmed) {
+          res.setHeader("Cache-Control", "private, no-store");
+          return res.status(202).json({
+            proposition: await project(req.scope, p, true, undefined, undefined, actor(req)),
+            order: null, payment_session,
+            placement: { state: "requires_action", resume_available: true, requires_action: true },
+          });
+        }
+      }
+      // A browser callback only asks Medusa to verify the payment with the provider.
+      if (!["authorized", "pending_authorization", "canceled"].includes(session.status) &&
+          (session.status !== "error" || saved.provider_id === stripeProvider)) {
         await req.scope.resolve<any>(Modules.PAYMENT).authorizePaymentSession(session.id, {});
         session = await req.scope.resolve<any>(Modules.PAYMENT).retrievePaymentSession(session.id);
       }
+      if (saved.provider_id === stripeProvider && session.status === "pending_authorization")
+        return pendingStripe();
       sessions.push({ id: session.id, provider_id: session.provider_id, status: session.status, data: session.data });
     }
     if (saved.provider_id && sessions.some(s => s.status !== "authorized" || s.provider_id !== saved.provider_id))
@@ -696,7 +721,8 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
     z
       .object({
         revision: revisionSchema,
-        provider_id: z.literal("pp_system_default").optional(),
+        provider_id: z.enum(["pp_system_default", stripeProvider]).optional(),
+        stripe_confirmed: z.boolean().optional(),
         payment_code: z.string().min(1).max(100).optional(),
         payment_policy_version: z.number().int().nonnegative().optional(),
         payment_data: z.record(z.string(), z.unknown()).optional(),
@@ -726,11 +752,13 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
         payment_schedule: await getOrderSchedule(req.scope, p.order_id!),
       });
     }
+    if (input.provider_id === stripeProvider && input.payment_data !== undefined)
+      conflict("Stripe payment details must be submitted directly to Stripe");
     const previous = await liveDraftAttempt(req.scope, p.draft_order_id);
     if (previous?.confirmation_input?.signature) {
       if (input.provider_id && previous.confirmation_input.provider_id !== input.provider_id) conflict("Resume the original payment method");
       if (input.payment_code !== undefined && (previous.confirmation_input.payment_code ?? undefined) !== input.payment_code) conflict("Resume the original payment option");
-      return replyDraftPlacement(req, res, p, previous.confirmation_input, previous);
+      return replyDraftPlacement(req, res, p, previous.confirmation_input, previous, input.stripe_confirmed === true && input.provider_id === stripeProvider);
     }
     assertQuoteOpen(p);
     await assertPropositionTransferComplete(req.scope, p);
@@ -741,7 +769,7 @@ export async function confirm(req: MedusaRequest, res: MedusaResponse) {
       input: { order_id: p.draft_order_id },
     });
     const current = await order(req.scope, p.draft_order_id);
-    if (deliveryDeferred(p)) assertCheckoutDelivery(p, await nativeNegotiatedDraft(req.scope, p.draft_order_id), actor(req));
+    if (deliveryDeferred(p)) await checkPlacementDelivery(req.scope, p, await nativeNegotiatedDraft(req.scope, p.draft_order_id), actor(req));
     const signature = commercialSignature(deliveryDeferred(p) ? current : p.published_snapshot);
     if (commercialSignature(current) !== signature)
       conflict(

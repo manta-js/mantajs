@@ -1,0 +1,40 @@
+{
+  "name": "@mantajs/approvals",
+  "version": "1.1.0-beta.8",
+  "license": "MIT",
+  "description": "Company spending limits and purchase approvals for Manta",
+  "files": [
+    ".medusa/server",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./modules/*": "./.medusa/server/src/modules/*/index.js",
+    "./extensions": "./.medusa/server/src/extensions.js",
+    "./workflows": "./.medusa/server/src/workflows/index.js",
+    "./notifications": "./.medusa/server/src/lib/notifications.js",
+    "./.medusa/server/src/modules/*": "./.medusa/server/src/modules/*/index.js"
+  },
+  "scripts": {
+    "test:unit": "tsx --tsconfig tsconfig.unit.json --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "medusa plugin:build && tsc -p tsconfig.types.json"
+  },
+  "peerDependencies": {
+    "@mantajs/core": "1.1.0-beta.8",
+    "@medusajs/framework": "2.25.2",
+    "@medusajs/medusa": "2.25.2"
+  },
+  "devDependencies": {
+    "@medusajs/cli": "2.25.2"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  }
+}

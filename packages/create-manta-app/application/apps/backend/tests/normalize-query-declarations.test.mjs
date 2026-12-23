@@ -6,7 +6,7 @@ import path from "node:path"
 import test from "node:test"
 const require = createRequire(import.meta.url)
 const { normalizeQueryDeclarations } = require("../scripts/normalize-query-declarations.cjs")
-const normalize = text => normalizeQueryDeclarations(text, "2.25.1")
+const normalize = text => normalizeQueryDeclarations(text, "2.25.2")
 const translation = "    translation_settings: TranslationSettings\n"
 const quotes = "    b2b_quote_settings: B2bQuoteSettings\n"
 // Exact adjacent pair reproduced by native all-extension build, query lines 3252/3253.

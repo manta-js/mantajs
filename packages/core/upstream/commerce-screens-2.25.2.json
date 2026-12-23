@@ -1,31 +1,31 @@
 {
   "upstream": {
     "name": "@medusajs/dashboard",
-    "version": "2.25.1",
+    "version": "2.25.2",
     "source": "Complete npm src/; upstream dist/ is not used",
-    "archive_sha256": "75e5cf935e9caf3d1e4726eb8ffe5c106b5cdff5173b41b8059ccadbf66d0592",
+    "archive_sha256": "f409f02b0133121125cd7ba300c6d9734c9e2e50017af5d2235dfc2708e94543",
     "registry": {
-      "shasum": "4f96fc18ab21bdce1698b04e64cfd1f41862d3db",
-      "tarball": "https://registry.npmjs.org/@medusajs/dashboard/-/dashboard-2.25.1.tgz",
+      "shasum": "c3de49d3ecc11ef8e57702273ebbc503b93361fc",
+      "tarball": "https://registry.npmjs.org/@medusajs/dashboard/-/dashboard-2.25.2.tgz",
       "fileCount": 2575,
-      "integrity": "sha512-pSJnLkUWPlfVfB/AwmEnZzrMImb6MhWtw9vMTEuXQsePYAq87TQyCubFdLhezulQtaRj7MuQWRcBHfU/90TYEA==",
+      "integrity": "sha512-nmgEw8190buBvYtbbgNQMuXWqcFCHIQkD81WhJFSxAL67kN0Zlo6u9ksccXCvWeM6x8Zeq60XMJmPwY7K+/pEw==",
       "signatures": [
         {
-          "sig": "MEQCIBA1ZsTaBXNwiEyNqmuafojdLuX/v42Lq+GfbB7uU5//AiA8Za5rUkk58XktC0QA/BEYEC7iJE5ITsWWsG5sQe4+ug==",
+          "sig": "MEUCIQDYiUwy+hRIy0ViS9kkvl/vTuGFD6CinCpQYo9FRw+sUgIgB/QW6taA+EoeNlRQTElxBV/sFwiL3gbZqvGrMntaPIM=",
           "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
         },
         {
-          "sig": "MEUCIEXYNAuuLnJYg1jK5aYgQQF4lnyE/QZyZGTBAqBmvfZGAiEAlx68GWAA3XMbKsaerXJ9EZBfFgI7CWMJwLdoS05b9MY=",
+          "sig": "MEYCIQDGosKwN/wkw+b5kySlvqwU3vsOpbzDio96m4TTAZLPfwIhAKP1KqSbmCbjMQoZbJ/4xq8/K4Ewfjy9K70cyobMosrJ",
           "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
         }
       ],
       "attestations": {
-        "url": "https://registry.npmjs.org/-/npm/v1/attestations/@medusajs%2fdashboard@2.25.1",
+        "url": "https://registry.npmjs.org/-/npm/v1/attestations/@medusajs%2fdashboard@2.25.2",
         "provenance": {
           "predicateType": "https://slsa.dev/provenance/v1"
         }
       },
-      "unpackedSize": 43756539
+      "unpackedSize": 43757874
     }
   },
   "entries": {
@@ -102,7 +102,7 @@
     "packages/core/src/admin/commerce/company-orders-native.tsx.source": "dc3350b761d3c5bdd9f492c744a5ce4647a1d722c1cb6e1cdaacd5ae96615b17",
     "packages/core/src/admin/commerce/draft-item-editor-context.tsx": "e6e9f50d282864ff7b97cd8626c09f432998de2ac76a8c49d57d9cbb9195d5a7",
     "packages/core/src/admin/commerce/draft-item-editors.ts": "9f8317dab3a46d38da4c7f52a29767b0373f9a65f3fc49fe6ac80340266b79b4",
-    "packages/core/src/admin/commerce/draft-source.mjs": "dae7c9153a3d79850e687ba1e88e8f041b2364e4bb8e62aa970767f957474498",
+    "packages/core/src/admin/commerce/draft-source.mjs": "bf421c902e0149ecbac95e066b5292a80b951565217af05230a74e21bd2d925c",
     "packages/core/src/admin/commerce/identity-link.tsx": "cfc7c5b6d33c79a368b7715a18767b55a91f169f66f30e7943ede298722d2e8d",
     "packages/core/src/admin/commerce/invitation-table-native.tsx.source": "cf339d8a26c817b6d01f347ebff9beaf850f744d1069e78d336bf815a8aaafbe",
     "packages/core/src/admin/commerce/native-remote-table.tsx.source": "e775019a2ee6dadfee429edbade9f65484e642cc5f8d3fc62e7eeaf423eb8f74",
@@ -118,9 +118,9 @@
     "packages/core/src/admin/components/buyer-personal-account.ts": "4a0a1bacdc0ebe53404f946b8f8ffac4bd2c7697a0c66c812ce4835338b62cf6",
     "packages/core/src/admin/components/company-buyer-access.tsx": "1d9ad7b67bef8569a75272a5b54b16728d3a50004345d6b293a92b3d7aabc6f1",
     "packages/core/src/admin/components/invitation-cells.tsx": "55910fbd1cd23f2e4e92245a79e977b0ab4872daddf76a39ae337a74a20c5f1a",
-    "packages/core/src/admin/components/native-combobox.tsx": "328dabff0c970d631de4d6c1bf41302ac32fbcf6c76a5461a7f443f3bebf5a3a",
+    "packages/core/src/admin/components/native-combobox.tsx": "a6112f9e45698648b56901d8859ca28d996b92dd1533e4525320db45ce933cd6",
     "packages/core/src/admin/components/native-forward-ref.tsx": "3aae1b596e48fbd0d2941d36baa2ef921dc42d321b61f6b6ded234907b846d33",
-    "packages/core/src/admin/components/native-table-status-cell.tsx": "7669cda6fd462e9373b09c4724309e0b5af952ab5830d6a115efd8b157361a4b",
+    "packages/core/src/admin/components/native-table-status-cell.tsx": "ce267597638713374c964502525b8349df685b80f48de5eac4d05b4772b6a47e",
     "packages/core/src/admin/i18n/core-labels.ts": "3e144a3a076019864051143146a8b41b20c865d0ab2a681d8c6b0f230a640b24",
     "packages/core/src/admin/lib/api.ts": "b8dbad7cf7fd00126af3fa08722ba8a69eb12d5e69a5377cb00da9161a2c9976",
     "packages/core/src/admin/lib/invitation-error-message.ts": "cb88a6ed0a66b5b5fb06c391ed79f45acebd96a005cd766d872eaf3b78637430",
@@ -703,7 +703,7 @@
     "packages/dashboard/src/routes/orders/order-detail/components/order-general-section/index.ts": "ca584dfabba024579b5c410fed2ef97c21bfa292da846d3a7e7de7979d14fe45",
     "packages/dashboard/src/routes/orders/order-detail/components/order-general-section/order-general-section.tsx": "15b46bbbf9643377ab7375d00f00d3daba3f4897ddba55470444bee1e6ca9b7f",
     "packages/dashboard/src/routes/orders/order-detail/components/order-payment-section/index.ts": "54a8f9e0234ee22f6de7ede1e6b4fd21612c65cfd0d263e738e132bc9aba2c76",
-    "packages/dashboard/src/routes/orders/order-detail/components/order-payment-section/order-payment-section.tsx": "b2d088e6ee61804413ab7909ef9b174afbe7db2b662a0ee570e4a5c3a433ccb2",
+    "packages/dashboard/src/routes/orders/order-detail/components/order-payment-section/order-payment-section.tsx": "bf6a0589b42ea31f17a8e92991408476ed0f33ae050b172615384023435003c5",
     "packages/dashboard/src/routes/orders/order-detail/components/order-summary-section/index.ts": "72a9948e256326a7bdd6ea801d7be1292d379a6dd25768f104815d74424ae532",
     "packages/dashboard/src/routes/orders/order-detail/components/order-summary-section/order-summary-section.tsx": "fa19de07d3363ab9b8a61ca5b6a75413eb279afbfd65de299165359325bce341",
     "packages/dashboard/src/routes/orders/order-detail/components/order-summary-section/return-info-popover.tsx": "e441f8d00dc19223901198f06b3c759b095a8f3d56e42ea9060d546addb8d046",
@@ -881,7 +881,7 @@
   },
   "output": {
     "path": "src/admin/commerce/screens.js",
-    "sha256": "9aa92aea9bc0d89e639d1f78a74ff5a4cbdbccbd883510c0dd1430d881f500ff"
+    "sha256": "9aa9536ba2a0ca0c7c59b671e4a9488878f27f62c45bcd50d2ba1e4f509efc54"
   },
   "tool": "build/generate.mts"
 }

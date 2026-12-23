@@ -92,14 +92,14 @@ test('Core rehearsal changes only the three selected workspaces and four Core lo
  assert.throws(()=>qualifiedArchives({packages:[{name:'@mantajs/core'},{name:'@mantajs/dashboard'},{name:'@mantajs/lists'}]},'1.1.0-alpha.4','core'),/Unexpected archives/);
 });
 
-test('Sales Desk rehearsal stages the four workspaces and both lock variants without optional plugins',()=>{
+test('Approvals rehearsal stages five workspaces and all sixteen starter locks',()=>{
  const root=new URL('../../',import.meta.url).pathname;
  const version='1.1.0-beta.99';
- const files=prepareVersion(root,version,{composition:'sales-desk'}).changes.map(row=>row.file);
- const expected=['manta','forge'].flatMap(starter=>['','-backend','-sales-desk','-sales-desk-backend'].map(suffix=>
+ const files=prepareVersion(root,version,{composition:'sales-desk-approvals'}).changes.map(row=>row.file);
+ const expected=['manta','forge'].flatMap(starter=>['','-backend','-sales-desk','-sales-desk-backend','-approvals','-approvals-backend','-sales-desk-approvals','-sales-desk-approvals-backend'].map(suffix=>
   'packages/create-manta-app/application/locks/'+starter+suffix+'.json'));
  assert.deepEqual(files.filter(file=>file.includes('/locks/')).sort(),expected.sort());
- for(const dir of ['core','dashboard','sales-proposals','create-manta-app'])assert.ok(files.includes('packages/'+dir+'/package.json'));
+ for(const dir of ['core','dashboard','sales-proposals','approvals','create-manta-app'])assert.ok(files.includes('packages/'+dir+'/package.json'));
  assert.throws(()=>prepareVersion(root,version,{composition:'core'}),/workspace set/);
  assert.throws(()=>prepareVersion(root,version),/workspace set/);
  assert.throws(()=>qualifiedArchives({packages:[{name:'@mantajs/core'},{name:'@mantajs/dashboard'},{name:'@mantajs/documents'}]},version,'sales-desk'),/Unexpected archives/);

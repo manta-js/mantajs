@@ -3,7 +3,7 @@ const once = (source: string, before: string, after: string) => {
   return source.replace(before, after);
 };
 
-/** Reviewed insertion points in the pinned Medusa 2.25.1 native draft layout.
+/** Reviewed insertion points in the pinned Medusa 2.25.2 native draft layout.
  * Applied after the existing native section/hash adapters, in both Core and
  * commercial builds. The B2C extension is deliberately untouched. */
 export function adaptNativeDraftHost(source: string, proposalHost = false, quotationHost = false) {

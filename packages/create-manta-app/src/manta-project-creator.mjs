@@ -1,5 +1,5 @@
 // Manta fork of MedusaProjectCreator.create/initializeProject/setupProject/
-// startServices from create-medusa-app v2.25.1 (MIT, Copyright Medusa).
+// startServices from create-medusa-app v2.25.2 (MIT, Copyright Medusa).
 // Changes: fixed Manta composition, pinned bundled template, local/external/
 // Docker DB, private onboarding, Manta seed and product-specific app variables.
 import {readFile} from 'node:fs/promises';

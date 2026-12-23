@@ -1,3 +1,4 @@
+import { allowStripeHandoff, stripeProvider } from "./stripe-projection";
 import { storeCompanyId } from "../extensions/store-company";
 import { companyDetailsInput, storeCompanyIdentity, storeBillingDetails } from "./company-details";
 import { companyCapabilities, companyRole } from "./company-roles";
@@ -296,7 +297,9 @@ export async function payment(req: MedusaRequest, res: MedusaResponse) {
     req,
   );
   // Refresh, collection and session run under one cart_id lock and re-check it.
-  await createCompanyCartPaymentWorkflow(req.scope).run({
+  if (provider_id === stripeProvider && data && Object.keys(data).length)
+    fail("Submit card details directly to Stripe");
+  const { result } = await createCompanyCartPaymentWorkflow(req.scope).run({
     input: {
       company_id: storeCompanyId(req),
       cart_id: cart.id,
@@ -306,6 +309,7 @@ export async function payment(req: MedusaRequest, res: MedusaResponse) {
       expected_cart_updated_at,
     },
   });
+  if (provider_id === stripeProvider) allowStripeHandoff(res, result.id);
   const updated = await getCart(req.scope, cart.id);
   return res.json({
     cart: updated,

@@ -6,8 +6,8 @@
 
 | Component | Target for this edition |
 | --- | --- |
-| Medusa and declared native packages | 2.25.1, aligned versions |
-| UI | 4.3.8 |
+| Medusa and declared native packages | 2.25.2, aligned versions |
+| UI | 4.3.9 |
 | React / React DOM | 19.3.1, one shared identity in the Admin |
 | React Router | 7.18.5 |
 | Qualification Node / npm | 24.14.1 / 11.21.3 |
@@ -17,32 +17,32 @@
 
 ## Qualification and compositions
 
-This source documents Core 1.1.0-beta.7, including [admission and team invitations](admission.md). Core 1.0.5 is the historical npm release; its distribution identity, release manifest, counts and screenshots remain tied to that version and do not describe this version.
+This source documents Core 1.1.0-beta.8, including [admission and team invitations](admission.md). Core 1.0.5 is the historical npm release; its distribution identity, release manifest, counts and screenshots remain tied to that version and do not describe this version.
 
-Core provides its pages, including Admission requests, Invitations and company commerce settings, in the native Medusa Admin. Dashboard is optional: use Dashboard 1.1.0-beta.7 with this edition. The `company-shop`, `reseller-portal`, `retail-reseller`, `professional-supplier` and `complete-commerce` scenarios describe test recipes, not enabled Core modes or implicit qualification of every business model. Each add-on/provider retains its own version and scenarios.
+Core provides its pages, including Admission requests, Invitations and company commerce settings, in the native Medusa Admin. Dashboard is optional: use Dashboard 1.1.0-beta.8 with this edition. The `company-shop`, `reseller-portal`, `retail-reseller`, `professional-supplier` and `complete-commerce` scenarios describe test recipes, not enabled Core modes or implicit qualification of every business model. Each add-on/provider retains its own version and scenarios.
 
 ## Limits to preserve
 
 - Test providers qualify no real PSP, bank, mandate or webhook.
 - PostgreSQL Search does not qualify Medusa Cloud Search.
 - The community profile does not prove a licensed Enterprise/RBAC integration; native rules still require configuration and testing.
-- Dashboard retains native 2.25.1 Admin RBAC, SSO and audit integrations. Using them requires the corresponding backend services and licenses; this profile does not qualify them.
+- Dashboard retains native 2.25.2 Admin RBAC, SSO and audit integrations. Using them requires the corresponding backend services and licenses; this profile does not qualify them.
 - CompanyGroups are commercial audiences without hierarchy or inherited permissions. Company purchasing budgets, departments and purchase approvals require an extension; merchant review of Company applications is included.
 - Recovery of a partial Cart→Draft operation is not automatic: [operations](operations.md#cartdraftpreparation-diagnose-a-partial-operation).
 
 ## Native Admin product creation limitation
 
-An isolated unmodified Medusa 2.25.1 Admin baseline, without Core or Manta Dashboard, reproduced duplicate **Create Product** dialogs marked `aria-hidden`, preventing the tested accessible-role/keyboard creation journey. Pointer interaction may still work; that baseline does not establish that every product creation method fails or qualify a pointer-only workaround. Manta Dashboard corrects the duplicate mounting; the default native Medusa Admin without Manta Dashboard retains this accessibility limitation. The failed native accessible journey remains a failure for this release.
+An isolated unmodified Medusa 2.25.2 Admin baseline, without Core or Manta Dashboard, reproduced duplicate **Create Product** dialogs marked `aria-hidden`, preventing the tested accessible-role/keyboard creation journey. Pointer interaction may still work; that baseline does not establish that every product creation method fails or qualify a pointer-only workaround. Manta Dashboard corrects the duplicate mounting; the default native Medusa Admin without Manta Dashboard retains this accessibility limitation. The failed native accessible journey remains a failure for this release.
 
 ## Provenance
 
-Embedded commerce/Admin screens are generated from the Dashboard fork based on official Medusa 2.25.1 sources, with Company adaptations and the host permission context. The [generation record](../upstream/commerce-screens-2.25.1.json) identifies inputs, their hashes and output; notices in `upstream/` preserve applicable licenses. The Draft integration also uses native 2.25.1 source. See the [local quantity fix](draft-number-input-local-delta.md).
+Embedded commerce/Admin screens are generated from the Dashboard fork based on official Medusa 2.25.2 sources, with Company adaptations and the host permission context. The [generation record](../upstream/commerce-screens-2.25.2.json) identifies inputs, their hashes and output; notices in `upstream/` preserve applicable licenses. The Draft integration also uses native 2.25.2 source. See the [local quantity fix](draft-number-input-local-delta.md).
 
 ## Company workflows and native customizations
 
 Company routes use Core orchestrations to preserve their pricing context on unmodified Medusa. Commercial attributes from the Core extension contract are preserved. A third-party hook registered on a native workflow no longer called by these routes, notably `setShippingOptionsContext`, is not automatically carried over; its integration must be checked for the relevant Company journey. Personal routes remain native.
 
-### Company Search initialization on Medusa 2.25.1
+### Company Search initialization on Medusa 2.25.2
 
 The Company subscriber uses public Search methods `listIndexes` and `ingest`. During first initialization, `listIndexes` returns `pending` both before and during data loading. To distinguish these states, Core reads, without modifying, `search_index.active_version` and the current `search_index_version.status`, joined by `search_index_id` and ordered by `version`. This read depends on the pinned native schema.
 

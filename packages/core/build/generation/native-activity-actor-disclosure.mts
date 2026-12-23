@@ -9,7 +9,7 @@ export function adaptNativeActivityActorDisclosure(source: string) {
   const reviewed =
     "143ed8b445268ab1d44299c988b7d3a5d03733a54e412ff6af6099caddd468cb";
   if (
-    !source.startsWith("// Adapted from @medusajs/draft-order 2.25.1 (MIT),") ||
+    !source.startsWith("// Adapted from @medusajs/draft-order 2.25.2 (MIT),") ||
     start < 0 ||
     end <= start ||
     createHash("sha256").update(source.slice(start, end)).digest("hex") !==

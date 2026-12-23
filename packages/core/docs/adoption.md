@@ -42,7 +42,7 @@ Rule out Core when the need is limited to a personal CustomerGroup discount with
 
 ## Constraints to accept before integration
 
-- **Versions**: Medusa 2.25.1/UI 4.3.8 and requalification on version changes. Use Core 1.1.0-beta.7 for the admission and team capabilities described here. See [installation](installation.md).
+- **Versions**: Medusa 2.25.2/UI 4.3.9 and requalification on version changes. Use Core 1.1.0-beta.8 for the admission and team capabilities described here. See [installation](installation.md).
 - **Effect on native consumers**: `GET /admin/orders` and `POST /admin/orders/export` become B2C; use `/admin/b2b/orders` for B2B. Company details and actions use `/admin/b2b/orders/:id` and `/admin/b2b/draft-orders/:id`; native detail/action routes return 404 for a Company order. Personal Store lists exclude B2B.
 - **Sharing**: active members access shared Company resources; the historical creator is not an exclusive owner. CompanyGroup is an audience without hierarchy or inherited permissions.
 - **Consent**: default Member additions invite every account by email and grant no Company access before explicit acceptance. The recipient sets their own profile; claim never merges a historical Guest by email. A self-submitted Company application retains its recorded applicant’s consent.

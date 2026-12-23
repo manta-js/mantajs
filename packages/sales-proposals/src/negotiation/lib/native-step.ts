@@ -1,3 +1,4 @@
+import { MedusaError } from "@medusajs/framework/utils";
 import type { ReturnWorkflow } from "@medusajs/framework/workflows-sdk";
 import {
   DistributedTransaction,
@@ -130,7 +131,10 @@ export async function runNative<TInput, TOutput>(
     },
   });
   if (!(transaction instanceof DistributedTransaction)) {
-    throw new Error("Native compensation requires a local Medusa transaction");
+    throw new MedusaError(
+      MedusaError.Types.UNEXPECTED_STATE,
+      "Native compensation requires a local Medusa transaction",
+    );
   }
   const native: DistributedTransactionType = transaction;
   const snapshot: NativeSnapshot = {

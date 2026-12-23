@@ -1,0 +1,38 @@
+{
+  "version": "1.1.0-beta.8",
+  "source": "51014bf47063335c4c2052c1057c66be1efbdda9",
+  "archives": {
+    "@mantajs/core": "2774ff869c0325d68f270f83bbc1b71ace717c2e6bf1ecdd166a584ce83b9f3b",
+    "@mantajs/dashboard": "b55d3ea44f343cfdc169ab5b98181dba0581978045cf71a5e06ef760b39dc0be",
+    "@mantajs/sales-proposals": "034a955a57ab87143443c0c9f2e3ab889f1dc2dbfd9966cc9576517cba5ce411",
+    "@mantajs/approvals": "6a2ccec78948fd93e8be9cd15f6d2ad7e28919450a8fe7bf1fd8f7e5049c2245",
+    "create-manta-app": "f473d6e7aef44293ac5c7b03cbfbb8c601cbe300686ba6b0c7cfa6aad81f29bc"
+  },
+  "checkedAt": "2026-12-22T17:49:47.058633+00:00",
+  "exception": {
+    "advisory": "GHSA-r9w7-75q6-r884",
+    "dependency": "cron-parser@4.9.0",
+    "via": "node-schedule@2.1.2",
+    "medusa": "2.25.2",
+    "reports": [
+      "6ba1cffdb6fb902a6322c0b3c8b3db75f356b708fddc4d088bdda156a61a0e3a",
+      "5766d37516b5bedc988017763b8abd69b7ca92b57e4b6f499eacb082783bfe00",
+      "919a84770b75dfd4ec5e9679ad50b2b0ec19ecbc787b5106a85683af3cd0c63d",
+      "d5b455aed051d81662bb1b13c88c5ab3a535801cb0ddb5561347bb1dd0c25fb4",
+      "32f03d71c1ecae01580f911434400e6ee27e6e2ffc20aab77304398ea5e54e0e",
+      "01a62541def1746b701991eda1e1e6158d8166c0d5623b35ab1ece2fdda53659",
+      "6f6955a5a39cf854e5d03a48f7c25e250ed9f400ac75c4362df29ea35feaffa8",
+      "e3978623c72f40fa0b50edb548165a8cb850f6e141a7467edbd446078b122a7d",
+      "6ba1cffdb6fb902a6322c0b3c8b3db75f356b708fddc4d088bdda156a61a0e3a",
+      "5766d37516b5bedc988017763b8abd69b7ca92b57e4b6f499eacb082783bfe00",
+      "919a84770b75dfd4ec5e9679ad50b2b0ec19ecbc787b5106a85683af3cd0c63d",
+      "d5b455aed051d81662bb1b13c88c5ab3a535801cb0ddb5561347bb1dd0c25fb4",
+      "32f03d71c1ecae01580f911434400e6ee27e6e2ffc20aab77304398ea5e54e0e",
+      "01a62541def1746b701991eda1e1e6158d8166c0d5623b35ab1ece2fdda53659",
+      "6f6955a5a39cf854e5d03a48f7c25e250ed9f400ac75c4362df29ea35feaffa8",
+      "e3978623c72f40fa0b50edb548165a8cb850f6e141a7467edbd446078b122a7d",
+      "01a62541def1746b701991eda1e1e6158d8166c0d5623b35ab1ece2fdda53659",
+      "01a62541def1746b701991eda1e1e6158d8166c0d5623b35ab1ece2fdda53659"
+    ]
+  }
+}

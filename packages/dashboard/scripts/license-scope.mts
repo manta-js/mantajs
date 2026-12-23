@@ -1,4 +1,4 @@
-// Dashboard 2.25.1 Admin integrations are MIT. Restricted backend modules
+// Dashboard 2.25.2 Admin integrations are MIT. Restricted backend modules
 // remain excluded by policy. This scanner checks recognizable paths, imports
 // and provenance markers; it does not establish licensing compliance.
 
@@ -17,7 +17,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-export const ENTERPRISE_LICENSE = { tag: "v2.25.1", url: "https://raw.githubusercontent.com/medusajs/medusa/v2.25.1/ENTERPRISE-LICENSE.md", sha256: "f7f84d2626d7641f81e2817304298aa8b7930d3ad879750021be5a01dc726de9" }
+export const ENTERPRISE_LICENSE = { tag: "v2.25.2", url: "https://raw.githubusercontent.com/medusajs/medusa/v2.25.2/ENTERPRISE-LICENSE.md", sha256: "f7f84d2626d7641f81e2817304298aa8b7930d3ad879750021be5a01dc726de9" }
 export const ENTERPRISE_DASHBOARD_PATHS = ["packages/modules/rbac/", "packages/modules/providers/auth-oidc/", "packages/modules/audit/", "@medusajs/rbac/", "@medusajs/auth-oidc/", "@medusajs/audit/"]
 export const ENTERPRISE_BACKEND_PACKAGES = ["@medusajs/rbac", "@medusajs/auth-oidc", "@medusajs/audit"]
 

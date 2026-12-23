@@ -65,7 +65,7 @@ Global search retains the native Medusa entities. Manta Dashboard uses the B2B s
 
 Default search favors exact all-term results, then fuzzy text-name matching when no precise result exists; email and purely numeric searches must not become approximate identities. Accent/case normalization does not change business data. CompanyGroups use their CRUD name search.
 
-Company/address/Buyer/Customer events update the index. Medusa 2.25.1 supplies PostgreSQL Search in its default configuration. If Search is disabled, the Companies directory fails with 400 `Search module is not loaded.`; it has no unindexed fallback. For a custom deployment, configure its worker/event processing and Search provider, then use the application’s native index-management tools for migration/initialization. For explicit reindexing, create `scripts/reindex-b2b.ts` in **the consuming application**:
+Company/address/Buyer/Customer events update the index. Medusa 2.25.2 supplies PostgreSQL Search in its default configuration. If Search is disabled, the Companies directory fails with 400 `Search module is not loaded.`; it has no unindexed fallback. For a custom deployment, configure its worker/event processing and Search provider, then use the application’s native index-management tools for migration/initialization. For explicit reindexing, create `scripts/reindex-b2b.ts` in **the consuming application**:
 
 ```ts
 import { Modules } from "@medusajs/framework/utils";
@@ -106,7 +106,7 @@ Never delete a cart lock or create a second provider payment to bypass a conflic
 
 ### A cart blocked by the beta 5 lock conflict
 
-This procedure is restricted to Core 1.1.0-beta.7 on Medusa 2.25.1. Verify the
+This procedure is restricted to Core 1.1.0-beta.8 on Medusa 2.25.2. Verify the
 server logged a failed acquisition of this same cart key during payment session
 creation. A 409 alone is insufficient. Stop writers and workers, back up the
 database and confirm with the provider that no payment operation started.
@@ -122,7 +122,7 @@ ask the original buyer to reload the cart and review the total again.
 
 ```sql
 -- Operator-only, one known failed cart, with writes stopped and a verified backup.
--- Use only for the 1.1.0-beta.7 nested cart lock failure on Medusa 2.25.1.
+-- Use only for the 1.1.0-beta.8 nested cart lock failure on Medusa 2.25.2.
 -- Refuse anything with a provider claim, session, receipt, order or active collection.
 UPDATE b2b_checkout_attempt AS a
 SET state = 'canceled', updated_at = now(),
@@ -204,7 +204,7 @@ HTTP checkout retry after a lost response and step recovery after process death 
 
 After checkout compensation, also check `Payment.canceled_at`: a native session can still show `authorized` while its payment was canceled. Core then refuses another checkout of the uncompleted cart with `400 invalid_data`. Renew sessions through `POST /store/b2b/carts/:cart_id/payment-sessions` with the appropriate provider, then complete again. Verify the new payment is authorized and not canceled; HTTP 200 or session status alone is insufficient.
 
-Core retains checkpoints at placement and reservation boundaries. In this edition targeting Medusa 2.25.1, its local `persisted-native-step` adapter also serializes synchronous subworkflow compensation state into the parent checkpoint, then restores their transactions to invoke native compensation. Native children without `store: true` have no durable state of their own loaded by the SDK. This retention does not prove automatic recovery after abrupt process termination; compensation and replay tests qualify only the interruption points actually exercised. The adapter neither replaces native operations nor globally configures their retention. It depends on the qualified SDK and requires requalification on native changes. These states include native data needed for compensation: size grows with the cart and hooks. Monitor checkpoint size and retained executions; do not purge an execution that may still need compensation.
+Core retains checkpoints at placement and reservation boundaries. In this edition targeting Medusa 2.25.2, its local `persisted-native-step` adapter also serializes synchronous subworkflow compensation state into the parent checkpoint, then restores their transactions to invoke native compensation. Native children without `store: true` have no durable state of their own loaded by the SDK. This retention does not prove automatic recovery after abrupt process termination; compensation and replay tests qualify only the interruption points actually exercised. The adapter neither replaces native operations nor globally configures their retention. It depends on the qualified SDK and requires requalification on native changes. These states include native data needed for compensation: size grows with the cart and hooks. Monitor checkpoint size and retained executions; do not purge an execution that may still need compensation.
 
 Before updating Core, the SDK or hooks, stop new writes, finish or reconcile in-progress executions, back up and deploy. Resuming a transaction with a different definition or handlers is not qualified. A new fix does not repair recovery data already lost by an old execution. Termination during compensation, asynchronous subworkflows added by extensions and interruptions inside an ORM transaction or PSP require their own tests.
 

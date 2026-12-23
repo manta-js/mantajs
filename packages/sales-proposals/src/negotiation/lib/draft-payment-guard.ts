@@ -1,3 +1,4 @@
+import { canFinalizeSession } from "./native-payment";
 import { assertPrivateDraftConversion } from "./private-draft-conversion";
 import { verifyMerchantPlacement, type MerchantPlacement } from "./merchant-placement";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -27,7 +28,7 @@ async function resumeAfterNativePayment(scope: MedusaContainer, sessionId: strin
   const checked = await verifyDraftAttempt(scope, attempt);
   if (checked.order.is_draft_order === true) {
    if (attempt.state !== "session_bound" || !attempt.payment_sessions.length || attempt.payment_sessions.some((item: any) => !item.session_id)) return;
-   for (const claim of attempt.payment_sessions) { const session = await scope.resolve<any>(Modules.PAYMENT).retrievePaymentSession(claim.session_id); if (!["authorized", "pending_authorization"].includes(session.status)) return; }
+   for (const claim of attempt.payment_sessions) { const session = await scope.resolve<any>(Modules.PAYMENT).retrievePaymentSession(claim.session_id); if (!canFinalizeSession(session)) return; }
   } else if (!["converting", "converted", "committed", "reconciliation_required"].includes(attempt.state)) return;
   await resumePlacement!(scope, { ...attempt.confirmation_input, draft_placement_attempt_id: attempt.id });
  });

@@ -1,3 +1,4 @@
+import {selectedPlugins,profilesFor,stripeSettings} from './plugins.mjs';
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { randomBytes, createHash } from 'node:crypto';
@@ -6,21 +7,20 @@ import path from 'node:path';
 import { renderBackendConfig, renderApplicationMiddlewares, renderStorefrontConfig } from './static-configuration.mjs';
 import {getBackendDirectory,getStorefrontDirectory} from './medusa/project-paths.mjs';
 // Candidate versions only. Registry availability is checked before any project/DB write.
-export const versions = {"core":"1.1.0-beta.7","dashboard":"1.1.0-beta.7"};
+export const versions = {"core":"1.1.0-beta.8","dashboard":"1.1.0-beta.8"};
 export function selectedVersions({composition='core'}={}) {
-  if(composition==='sales-desk')return {...versions,'sales-proposals':versions.core};
-  if(composition!=='core')throw new Error('Use --composition core or sales-desk.');
-  return {...versions};
+  const packages={...versions};
+  for(const name of selectedPlugins(composition))packages[name]=versions.core;
+  return packages;
 }
 export function bundleLocks(starter, composition='core') {
-  selectedVersions({composition});
-  const variants = composition==='sales-desk' ? ['core','sales-desk'] : ['core'];
+  const variants = profilesFor(composition);
   return variants.flatMap(profile => [true,false].map(storefront =>
     ({ filename: lockName({starter,storefront,composition:profile}), composition:profile, storefront })));
 }
 export function lockName(options) {
   selectedVersions(options);
-  return `${options.starter??'manta'}${options.composition==='sales-desk'?'-sales-desk':''}${options.storefront===false?'-backend':''}.json`;
+  return `${options.starter??'manta'}${options.composition&&options.composition!=='core'?'-'+options.composition:''}${options.storefront===false?'-backend':''}.json`;
 }
 const dependencyFields=['dependencies','devDependencies','optionalDependencies','peerDependencies'];
 export function assertNoExtensions(manifest) {
@@ -175,6 +175,7 @@ async function installationLock(options,backend) {
  return lock;
 }
 export async function planProject(options) {
+ stripeSettings(options);
  const backendConfig=renderBackendConfig(await readFile(path.join(getBackendDirectory(options.template),'medusa-config.ts'),'utf8'),options);
  let frontendConfig;
  if(options.storefront!==false) {
@@ -254,10 +255,11 @@ export async function scaffold(options) {
     const env={DATABASE_URL:databaseUrl,JWT_SECRET:secret(),COOKIE_SECRET:secret(),PORT:'9000',FRONTEND_PORT:'8000',STARTER_BACKEND_URL:'http://localhost:9000',STARTER_STOREFRONT_URL:'http://localhost:8000',STORE_CORS:'http://localhost:8000',AUTH_CORS:'http://localhost:8000,http://localhost:9000',ADMIN_CORS:'http://localhost:9000'};
     if(options.storefront===false){delete env.FRONTEND_PORT;delete env.STARTER_STOREFRONT_URL;env.STORE_CORS='';env.AUTH_CORS='http://localhost:9000';}
     if(env.STARTER_STOREFRONT_URL){env.MANTA_INVITATION_ACCEPT_URL=new URL('/business-invitation',env.STARTER_STOREFRONT_URL).href;}
+    Object.assign(env,stripeSettings(options));
     if(options.redisUrl)env.REDIS_URL=options.redisUrl;
     else if(options.database==='docker')env.REDIS_URL=`redis://127.0.0.1:${options.redisPort||6379}`;
     await writeFile(path.join(getBackendDirectory(dest),'.env'),Object.entries(env).map(([k,v])=>`${k}=${JSON.stringify(v)}`).join('\n')+'\n',{mode:0o600});
-    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:options.composition??'core',storefront:options.storefront!==false,release:'1.1.0-beta.7',databaseName:options.dbName||null}));
+    await writeFile(path.join(dest,'manta.project.json'),json({schemaVersion:1,...(options.stripe?{stripe:true}:{}),mode:options.mode,adminEmail:options.adminEmail,database:options.database,starter:`starter-${options.starter??'manta'}`,composition:options.composition??'core',storefront:options.storefront!==false,release:'1.1.0-beta.8',databaseName:options.dbName||null}));
     if(options.database==='docker') {
       await writeFile(path.join(dest,'.env'),`MANTA_PROJECT_ID=manta-${options.name}-${randomBytes(4).toString('hex')}\nPOSTGRES_PASSWORD=${postgresPassword}\nPOSTGRES_PORT=${options.dbPort}\nREDIS_PORT=${options.redisPort||6379}\n`,{mode:0o600});
     } else await rm(path.join(dest,'compose.yaml'),{force:true});
@@ -314,6 +316,7 @@ export async function pruneApplicationIntegrations(project, options) {
   // Core-only applications carry no plugin-specific host bridge or route.
   for(const [relative,transform] of [
     ['src/migration-scripts/initial-data-seed.ts',source=>source
+      .replace('const demoPaymentProviders = ["pp_system_default"];',options.stripe?'const demoPaymentProviders = process.env.STRIPE_API_KEY ? ["pp_system_default", "pp_stripe_stripe"] : ["pp_system_default"];':'const demoPaymentProviders = ["pp_system_default"];')
       .replace(/^  const registeredProviders = .*\n/m,'')
       .replace(/^  if \(registeredProviders\.some.*\n    demoPaymentProviders\.push.*\n/m,'')],
     ['src/lib/addon-capabilities.ts',source=>{

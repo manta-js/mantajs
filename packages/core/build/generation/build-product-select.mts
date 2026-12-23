@@ -14,7 +14,7 @@ const nativeRoot = path.dirname(require.resolve("@medusajs/draft-order/package.j
 const nativePath = path.join(nativeRoot, ".medusa/server/src/admin/index.mjs");
 const source = await readFile(nativePath, "utf8");
 const manifest = JSON.parse(await readFile(path.join(nativeRoot, "package.json"), "utf8"));
-if (manifest.version !== "2.25.1" || createHash("sha256").update(source).digest("hex") !== "fd15c384e87c6e568e43c668048ec74670af40d10ee935e3f2fe9515267fadd9" || !source.includes("var ExistingItemsForm = ({ orderId, items }) => {") ||
+if (manifest.version !== "2.25.2" || createHash("sha256").update(source).digest("hex") !== "fd15c384e87c6e568e43c668048ec74670af40d10ee935e3f2fe9515267fadd9" || !source.includes("var ExistingItemsForm = ({ orderId, items }) => {") ||
     !source.includes("const columns = useColumns();") || !source.includes("rowSelection: {"))
   throw Error("Native Draft Add items changed; review its selection export");
 const { build } = require("esbuild") as { build: typeof Esbuild };
@@ -35,7 +35,7 @@ const result = await build({
     builder.onLoad({ filter: /product-select-native\.tsx\.source$/ }, async args => ({ contents: await readFile(args.path, "utf8"), loader: "tsx" }));
   } }],
 });
-const output = `// Generated from native @medusajs/draft-order 2.25.1 (MIT). Copyright Medusa.\n// Native source SHA256 ${createHash("sha256").update(source).digest("hex")}\n${result.outputFiles[0].text}`;
+const output = `// Generated from native @medusajs/draft-order 2.25.2 (MIT). Copyright Medusa.\n// Native source SHA256 ${createHash("sha256").update(source).digest("hex")}\n${result.outputFiles[0].text}`;
 const destination = path.join(root, "packages/core/src/admin/commerce/product-select-native.js");
 if (process.argv.includes("--write")) await writeFile(destination, output);
 if (process.argv.includes("--check") && await readFile(destination, "utf8") !== output)

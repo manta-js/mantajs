@@ -1,6 +1,6 @@
 # Manta backend and merchant Admin
 
-Medusa2.25.1 with the selected Manta Core and Dashboard candidates. Both B2B and mixed modes include the Manta packages. Start setup and development from the application root; see [Your first Manta B2B shop](../../GETTING_STARTED.md).
+Medusa2.25.2 with the selected Manta Core and Dashboard candidates. Both B2B and mixed modes include the Manta packages. Start setup and development from the application root; see [Your first Manta B2B shop](../../GETTING_STARTED.md).
 
 Composition is declared in `medusa-config.ts`. The private backend `.env` contains the dedicated PostgreSQL connection, infrastructure URLs and unique application secrets. When `REDIS_URL` is provided, native Medusa cache/caching, event bus, locking and workflow providers use Redis. Without it, local single-process development uses Medusa's default providers; the updated storefront Cart additions require Redis and will refuse that in-memory configuration.
 

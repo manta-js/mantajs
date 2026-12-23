@@ -199,14 +199,14 @@ test("project TypeScript without isSatisfiesExpression still plans and writes a 
   assert.equal(fs.existsSync(untouched), false)
 })
 
-test("a Medusa version other than the qualified 2.25.1 blocks the installation", (t) => {
+test("a Medusa version other than the qualified 2.25.2 blocks the installation", (t) => {
   const projectDir = project(t, {
     config: { name: "medusa-config.ts", text: TS_CONFIG },
     versions: { "@medusajs/medusa": "2.22.2" },
   })
   const report = install({ projectDir, packageRoot: dashboardPackage(t), write: true })
   assert.equal(report.status, "refused")
-  assert.match(report.refusals.join("\n"), /@medusajs\/medusa: version-mismatch \(expected 2\.25\.1, installed 2\.22\.2\)/)
+  assert.match(report.refusals.join("\n"), /@medusajs\/medusa: version-mismatch \(expected 2\.25\.2, installed 2\.22\.2\)/)
   assert.equal(read(projectDir, "medusa-config.ts"), TS_CONFIG)
 })
 

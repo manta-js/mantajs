@@ -1,7 +1,7 @@
 {
   "name": "@mantajs/core",
-  "version": "1.1.0-beta.7",
-  "description": "Company accounts, shared carts and business orders for Medusa 2.25.1",
+  "version": "1.1.0-beta.8",
+  "description": "Company accounts, shared carts and business orders for Medusa 2.25.2",
   "files": [
     ".medusa/server",
     "README.md",
@@ -60,25 +60,25 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin.json && tsc -p tsconfig.tests.json && tsc --noEmit -p build/tsconfig.generation.json && tsc --noEmit -p tsconfig.render-tests.json"
   },
   "peerDependencies": {
-    "@medusajs/framework": "2.25.1",
-    "@medusajs/medusa": "2.25.1",
-    "@medusajs/admin-sdk": "2.25.1",
-    "@medusajs/ui": "4.3.8",
-    "@medusajs/icons": "2.25.1",
+    "@medusajs/framework": "2.25.2",
+    "@medusajs/medusa": "2.25.2",
+    "@medusajs/admin-sdk": "2.25.2",
+    "@medusajs/ui": "4.3.9",
+    "@medusajs/icons": "2.25.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "7.18.5",
-    "@medusajs/dashboard": "2.25.1",
-    "@medusajs/draft-order": "2.25.1",
+    "@medusajs/dashboard": "2.25.2",
+    "@medusajs/draft-order": "2.25.2",
     "@b2b/company-payment-options": "0.2.1-medusa.2.23.1.1"
   },
   "devDependencies": {
-    "@medusajs/framework": "2.25.1",
-    "@medusajs/medusa": "2.25.1",
-    "@medusajs/admin-sdk": "2.25.1",
-    "@medusajs/cli": "2.25.1",
-    "@medusajs/ui": "4.3.8",
-    "@medusajs/icons": "2.25.1",
+    "@medusajs/framework": "2.25.2",
+    "@medusajs/medusa": "2.25.2",
+    "@medusajs/admin-sdk": "2.25.2",
+    "@medusajs/cli": "2.25.2",
+    "@medusajs/ui": "4.3.9",
+    "@medusajs/icons": "2.25.2",
     "@swc/core": "^1.7.28",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
@@ -88,8 +88,8 @@
     "react-router-dom": "7.18.5",
     "ts-node": "^10.9.2",
     "vite": "8.4.0",
-    "@medusajs/dashboard": "2.25.1",
-    "@medusajs/draft-order": "2.25.1"
+    "@medusajs/dashboard": "2.25.2",
+    "@medusajs/draft-order": "2.25.2"
   },
   "engines": {
     "node": ">=22.22.0"
@@ -98,8 +98,8 @@
     "@ariakit/react": "^0.4.15",
     "@hookform/error-message": "^2.0.1",
     "@hookform/resolvers": "6.0.0",
-    "@medusajs/admin-shared": "2.25.1",
-    "@medusajs/js-sdk": "2.25.1",
+    "@medusajs/admin-shared": "2.25.2",
+    "@medusajs/js-sdk": "2.25.2",
     "@tanstack/react-query": "5.107.1",
     "@tanstack/react-table": "9.3.1",
     "@tanstack/react-virtual": "^3.14.22",

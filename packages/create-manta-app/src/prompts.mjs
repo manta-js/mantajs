@@ -1,3 +1,4 @@
+import {compositionFor} from './plugins.mjs';
 import {createInterface} from 'node:readline/promises';
 import {Writable} from 'node:stream';
 import {select,multiselect} from './select.mjs';
@@ -36,10 +37,17 @@ export async function collect(options,supplied) {
       options.storefront=choice!=='none';options.starter=choice==='none'?'manta':choice;
     }
     if(!supplied.composition){
-      const plugins=await ask.multiselect('Plugins',[
+      const plugins=await ask.multiselect('B2B plugins',[
         {value:'sales-proposals',label:'Sales Proposal',description:'Send proposals, quote prices and help buyers with their carts.'},
-      ],['sales-proposals']);
-      options.composition=plugins.includes('sales-proposals')?'sales-desk':'core';
+        {value:'approvals',label:'Approvals',description:'Let company admins set spending limits, review purchases and complete checkout.'},
+      ],['sales-proposals','approvals']);
+      options.composition=compositionFor(plugins);
+    }
+    if(!supplied.stripe&&!supplied['no-stripe']){
+      const providers=await ask.multiselect('Medusa plugins',[
+        {value:'stripe',label:'Stripe (test mode)',description:'Add Stripe alongside the default provider. Uncheck for Medusa Payments on Cloud.'},
+      ],['stripe']);
+      options.stripe=providers.includes('stripe');
     }
     if(!supplied['admin-email'])options.adminEmail=(await ask('Merchant account email [admin@example.test]: '))||options.adminEmail;
     if(!supplied.database)options.database=await ask.select('PostgreSQL',[

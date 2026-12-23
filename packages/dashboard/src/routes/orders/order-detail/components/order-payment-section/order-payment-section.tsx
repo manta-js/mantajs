@@ -25,6 +25,7 @@ import {
 import {
   useCapturePermissions,
   useOrderPermissions,
+  usePaymentCollectionPermissions,
   useRefundPermissions,
 } from "../../../../../hooks/use-resource-permissions"
 import { formatCurrency } from "../../../../../lib/format-currency"
@@ -386,10 +387,15 @@ const PendingAuthorizationBanner = ({
   sessionId: string
 }) => {
   const { t } = useTranslation()
+  const { canUpdate: canUpdateOrder } = useOrderPermissions()
+  const { canUpdate: canUpdatePaymentCollection } =
+    usePaymentCollectionPermissions()
   const { mutateAsync, isPending } = useAuthorizePaymentSession(
     order.id,
     sessionId
   )
+
+  const canAuthorizePayment = canUpdateOrder && canUpdatePaymentCollection
 
   const handleCheckStatus = async () => {
     await mutateAsync(undefined, {
@@ -415,15 +421,17 @@ const PendingAuthorizationBanner = ({
         </Text>
       </div>
 
-      <Button
-        className="shrink-0"
-        size="small"
-        variant="secondary"
-        onClick={handleCheckStatus}
-        disabled={isPending}
-      >
-        {t("orders.payment.checkStatus")}
-      </Button>
+      {canAuthorizePayment && (
+        <Button
+          className="shrink-0"
+          size="small"
+          variant="secondary"
+          onClick={handleCheckStatus}
+          disabled={isPending}
+        >
+          {t("orders.payment.checkStatus")}
+        </Button>
+      )}
     </div>
   )
 }
