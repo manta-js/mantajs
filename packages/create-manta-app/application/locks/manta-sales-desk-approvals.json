@@ -6506,7 +6506,7 @@
         "@medusajs/framework": "2.25.2",
         "@medusajs/medusa": "2.25.2"
       },
-      "integrity": "sha512-AfCMpuXppW0amrPGBWi+mgEv0/RVAl6ey6xcZRKyFMB9yul0ulT6FgHgkqZv1Pmxc2mq4gJ5wXh4rJBbf59oYw=="
+      "integrity": "sha512-ldUJgyl+POH72RxXQGqDGVvkcHsvG/sOWRlgBhjGct7SsDDSMOQU19yFlxXi8BH3gwX3kt7jEz2Dw7gIGGWOlw=="
     },
     "node_modules/@mantajs/core": {
       "version": "1.1.0-beta.8",

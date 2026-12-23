@@ -35,6 +35,16 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "beta"
+    "tag": "beta",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manta-js/mantajs.git",
+    "directory": "packages/approvals"
+  },
+  "homepage": "https://mantajs.com/docs/purchasing/#approvals",
+  "bugs": {
+    "url": "https://github.com/manta-js/mantajs/issues"
   }
 }
