@@ -4,13 +4,13 @@
 
 Lancez une commande, puis laissez l’assistant interactif préparer votre application.
 
-Sales Desk regroupe les propositions du marchand, les demandes de devis et les demandes d’aide sur un panier. Chaque vue suit les réglages de la boutique. Par défaut, le CLI installe Core et Dashboard. Pour inclure Sales Desk, lancez `npx create-manta-app@1.1.0-beta.7 ma-boutique --composition sales-desk`.
+[Sales Proposal](https://mantajs.com/fr/docs/plugins/sales-proposals/) réunit propositions, devis et assistance. [Approvals](https://mantajs.com/fr/docs/plugins/approvals/) permet aux administrateurs de définir les règles d’achat. Les deux plugins et Stripe en mode test sont présélectionnés. Utilisez `--composition core --no-stripe` pour garder uniquement Core et Dashboard.
 
 ## Avant de commencer
 
 Installez Node.js 24, npm et Git. Choisissez Docker pour lancer PostgreSQL et Redis en local, ou préparez une base PostgreSQL et une instance Redis dédiées. Avec PostgreSQL local ou externe, définissez `REDIS_URL` dans le terminal en gardant sa valeur privée. Le panier utilise Redis pour coordonner les modifications. Vous pouvez donc réussir à ouvrir le catalogue sans pouvoir modifier le panier.
 
-Avec Medusa 2.25.1, évitez la suite de lettres minuscules `dist` dans le nom du projet et de ses dossiers parents. Par exemple, `distribution` et `my-district` peuvent faire échouer l’installation. [Résoudre l’erreur shipping_profile](compatibility.md#shipping-profile)
+Avec Medusa 2.25.2, évitez la suite de lettres minuscules `dist` dans le nom du projet et de ses dossiers parents. Par exemple, `distribution` et `my-district` peuvent faire échouer l’installation. [Résoudre l’erreur shipping_profile](compatibility.md#shipping-profile)
 
 ## Lancer l’assistant
 
@@ -18,7 +18,7 @@ Avec Medusa 2.25.1, évitez la suite de lettres minuscules `dist` dans le nom du
 npx create-manta-app
 ```
 
-Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.7`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
+Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.8`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
 
 L’assistant demande le nom du projet, le mode de commerce et la boutique, puis le compte marchand et la base. Utilisez ↑/↓ et Entrée dans les menus.
 

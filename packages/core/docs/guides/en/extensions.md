@@ -2,7 +2,7 @@
 
 Choose between listening to business events, adding workflow logic and composing an integration.
 
-Core 1.1.0-beta.7 · Medusa 2.25.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
+Core 1.1.0-beta.8 · Medusa 2.25.2. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
 
 ## React to a completed action
 

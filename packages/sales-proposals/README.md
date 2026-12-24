@@ -1,5 +1,17 @@
 # Sales Proposal
 
+[Guide](https://mantajs.com/docs/plugins/sales-proposals/) · [Français](https://mantajs.com/fr/docs/plugins/sales-proposals/) · [Changelog](https://mantajs.com/docs/changelog/#beta-8)
+
+![Review a proposal and its revisions](https://mantajs.com/docs/images/sales-desk/en-details.png)
+
+## Quick start
+
+```sh
+npx create-manta-app@1.1.0-beta.8 my-shop --composition sales-proposals
+```
+
+Choose Manta or Forge. For an existing installation use Medusa 2.25.2 and matching Manta 1.1.0-beta.8 packages.
+
 A merchant can prepare an order for a company. A buyer can ask for a price or request help with a cart. Sales Desk keeps the request, published versions and decisions together on a single proposal backed by a Medusa draft order.
 
 ## Apply a promotion
@@ -18,11 +30,11 @@ In the B2B workspace, expand **Sales**. Each enabled option adds a shortcut alon
 | Quote requests | A buyer requesting a price | `intent=quote` |
 | Assistance | A buyer asking for help with a cart | `intent=assistance` |
 
-Clear the **Purpose** filter to see all records. Disabling an entry point removes its shortcut. Existing records stay in the full list. Even without the plugin, **Sales** contains **Drafts** and **Carts**. Select **Orders** directly to see placed orders.
+Disabling an entry point removes its shortcut. Existing records stay in the full list. Even without the plugin, **Sales** contains **Drafts** and **Carts**. Select **Orders** directly to see placed orders.
 
 ## Development setup
 
-Build the matching Core, Dashboard and Sales Desk workspaces together. Use Medusa 2.25.2. Register Core first and add this entry to the backend plugins array. Run Medusa migrations and rebuild the dashboard after installation.
+Install Core, Dashboard and Sales Proposal at the same version. Use Medusa 2.25.2. Register Core first and add this entry to the backend plugins array. Run Medusa migrations and rebuild the dashboard after installation.
 
 ```ts
 {
@@ -31,7 +43,7 @@ Build the matching Core, Dashboard and Sales Desk workspaces together. Use Medus
     merchant: true,
     quote: true,
     assistance: true,
-    merchant_cart: true,
+    merchant_cart: false,
     changes: true,
   },
 }

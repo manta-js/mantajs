@@ -1,12 +1,14 @@
 # Shared carts and checkout
 
+[Sales Proposal](https://mantajs.com/docs/plugins/sales-proposals/) covers merchant offers, quote requests and cart assistance. [Approvals](https://mantajs.com/docs/plugins/approvals/) lets company admins set purchase rules. Both plugins and Stripe test support are preselected. Use `--composition core --no-stripe` for Core and Dashboard alone.
+
 [English guide](index.md) · [Français](../fr/purchasing.md)
 
 Prepare a purchase with a colleague and review the total before placing the order.
 
 ## Work on the same cart
 
-In this example, Karim, a Member of Northstar Sports, adds two pairs of Skyline Runner at €60 each to the shared cart. Alice, an Admin, refreshes the cart, checks the subtotal of €120 before tax and shipping, then confirms the order. Either buyer can place an order without a role-based spending limit or approval. Company prices, stock, shipping and payment rules apply to both.
+In this example, Karim, a Member of Northstar Sports, adds two pairs of Skyline Runner at €60 each to the shared cart. Alice, an Admin, refreshes the cart, checks the subtotal of €120 before tax and shipping, then confirms the order. Members have no spending limit by default. With Approvals, a company admin can require a review before checkout. Company prices, stock, shipping and payment rules apply to both.
 
 ## Prepare the purchase
 

@@ -4,13 +4,13 @@
 
 Install Node.js 24, npm and Git. For a local trial, Docker Engine and Compose can start PostgreSQL and Redis for you. If you supply your own PostgreSQL database, dedicate it to this project and set `REDIS_URL` privately before running the creator. Redis is required for the company cart.
 
-Choose a new project directory. With Medusa 2.25.1, avoid lowercase `dist` anywhere in its path, including parent directories.
+Choose a new project directory. With Medusa 2.25.2, avoid lowercase `dist` anywhere in its path, including parent directories.
 
 ```sh
 npx create-manta-app
 ```
 
-To pin this release, run `npx create-manta-app@1.1.0-beta.7`. See [CLI options](../../packages/create-manta-app/README.md).
+To pin this release, run `npx create-manta-app@1.1.0-beta.8`. See [CLI options](../../packages/create-manta-app/README.md).
 
 1. Choose **B2B only** for a private portal or **B2B + B2C** for mixed commerce. Select **Manta** or **Forge**, enter the merchant email and choose the database.
 2. Open the merchant Dashboard at the address printed in the terminal. Use a separate browser profile for the storefront.

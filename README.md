@@ -1,38 +1,39 @@
 # Manta · B2B commerce for Medusa
 
-[English guide](docs/en/index.md) · [Guide en français](docs/fr/index.md) · [1.1.0-beta.7](CHANGELOG.md)
+[English](https://mantajs.com/docs/) · [Français](https://mantajs.com/fr/docs/) · [Live demo](https://mantajs.com/demo/) · [1.1.0-beta.8](CHANGELOG.md) · [MIT](LICENSE)
 
-Manta gives each customer company its own team, prices, shared cart and order history. Run a private B2B portal or let customers switch between personal and company shopping in one store.
+Run a B2B portal or combine personal and company purchases in one Medusa store. Buyers can reorder, negotiate a quote and submit a purchase for internal approval without losing their current cart.
 
-Manta permet à chaque entreprise cliente de gérer son équipe et de retrouver ses tarifs, son panier partagé et ses commandes. Choisissez un portail B2B privé ou une boutique mixte pour les achats personnels et professionnels.
+Créez un portail B2B ou réunissez achats personnels et professionnels sur Medusa. Un acheteur peut repasser commande, négocier un devis et soumettre un achat à son entreprise tout en poursuivant ses achats.
 
-Sales Desk groups merchant proposals, quote requests and requests for help with a cart. Each view follows your store settings. Core and Dashboard remain the default. To include Sales Desk, run `npx create-manta-app@1.1.0-beta.7 my-store --composition sales-desk`.
-
-Sales Desk regroupe les propositions du marchand, les demandes de devis et les demandes d’aide sur un panier. Chaque vue suit les réglages de la boutique. Par défaut, le CLI installe Core et Dashboard. Pour inclure Sales Desk, lancez `npx create-manta-app@1.1.0-beta.7 ma-boutique --composition sales-desk`.
+![A merchant reviews an offer and its revisions in the Manta dashboard](https://mantajs.com/docs/images/sales-desk/en-details.png)
 
 ## Start a project · Créer un projet
 
-Use Node.js 24, npm and Git. Choose Docker for PostgreSQL and Redis, or [prepare both services](docs/en/start.md). With Medusa 2.25.1, avoid `dist` anywhere in the project path.
+Use Node.js 24, npm and Git. Choose Docker or supply PostgreSQL and Redis. This release targets Medusa 2.25.2.
 
-Utilisez Node.js 24, npm et Git. Choisissez Docker pour PostgreSQL et Redis ou [préparez les deux services](docs/fr/start.md). Avec Medusa 2.25.1, évitez `dist` dans le chemin du projet.
+Utilisez Node.js 24, npm et Git. Choisissez Docker ou connectez PostgreSQL et Redis. Cette version cible Medusa 2.25.2.
 
 ```sh
-npx create-manta-app
+npx create-manta-app@1.1.0-beta.8 my-shop
 ```
 
-To pin this release, run `npx create-manta-app@1.1.0-beta.7`. [CLI options](packages/create-manta-app/README.md).
+Choose Manta or Forge. Sales Proposal, Approvals and Stripe test support are preselected. Use Space to toggle options. For Core and Dashboard alone, add `--composition core --no-stripe`.
 
-Pour installer précisément cette version, utilisez `npx create-manta-app@1.1.0-beta.7`. [Guide de démarrage](docs/fr/start.md).
+Choisissez Manta ou Forge. Sales Proposal, Approvals et Stripe en mode test sont présélectionnés. Utilisez Espace pour modifier la sélection. Pour garder uniquement Core et Dashboard, ajoutez `--composition core --no-stripe`.
 
-Choose **Manta** or **Forge** to try a company order. Both storefronts use the same Medusa backend. You can also create a project without a storefront.
-
-Choisissez **Manta** ou **Forge** pour tester une commande entreprise. Les deux boutiques utilisent le même backend Medusa. Vous pouvez aussi créer un projet sans boutique.
-
-| Beta 4 | English | Français |
+| Package | English | Français |
 | --- | --- | --- |
-| [create-manta-app](packages/create-manta-app/) | [Place your first order](docs/en/quickstart.md) | [Passer la première commande](docs/fr/quickstart.md) |
-| [@mantajs/core](packages/core/) | [Manage company access](docs/en/companies-access.md) | [Gérer les accès entreprise](docs/fr/companies-access.md) |
-| [@mantajs/dashboard](packages/dashboard/) | [Merchant administration](docs/en/administration.md) | [Administration marchand](docs/fr/administration.md) |
-| [@mantajs/sales-proposals](packages/sales-proposals/) | Manage quotes and prepared orders | Gérer les devis et les commandes préparées |
+| [create-manta-app](packages/create-manta-app/) | [Install](https://mantajs.com/docs/start/) | [Installer](https://mantajs.com/fr/docs/start/) |
+| [Core](packages/core/) | [Company accounts](https://mantajs.com/docs/companies-access/) | [Comptes entreprise](https://mantajs.com/fr/docs/companies-access/) |
+| [Dashboard](packages/dashboard/) | [Merchant workspace](https://mantajs.com/docs/administration/) | [Espace marchand](https://mantajs.com/fr/docs/administration/) |
+| [Sales Proposal](packages/sales-proposals/) | [Quotes and assistance](https://mantajs.com/docs/plugins/sales-proposals/) | [Devis et assistance](https://mantajs.com/fr/docs/plugins/sales-proposals/) |
+| [Approvals](packages/approvals/) | [Spending limits](https://mantajs.com/docs/plugins/approvals/) | [Plafonds d’achat](https://mantajs.com/fr/docs/plugins/approvals/) |
 
-[Core walkthroughs](docs/en/recipes.md) · [Cas pratiques](docs/fr/recipes.md) · [Documentation](docs/README.md) · [MIT](LICENSE)
+## Try a purchase · Tester un achat
+
+As company admin, set a member’s monthly budget to €500. Two successive €300 purchases trigger review on the second one. The admin can approve and pay, or reject with a reason. The member can edit the rejected cart without changing the new one.
+
+Comme administrateur de l’entreprise, fixez le budget mensuel d’un membre à 500 €. Après un achat de 300 €, un second achat de 300 € nécessite un accord. L’administrateur peut approuver et payer ou motiver un refus. Le membre peut corriger le panier refusé sans modifier son nouveau panier.
+
+[Developer guides](docs/README.md) · [Manta MCP](https://mantajs.com/docs/mcp) · [LLM index](https://mantajs.com/docs/llms.txt)

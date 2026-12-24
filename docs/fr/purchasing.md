@@ -1,12 +1,14 @@
 # Panier partagé et passage de commande
 
+[Sales Proposal](https://mantajs.com/fr/docs/plugins/sales-proposals/) réunit propositions, devis et assistance. [Approvals](https://mantajs.com/fr/docs/plugins/approvals/) permet aux administrateurs de définir les règles d’achat. Les deux plugins et Stripe en mode test sont présélectionnés. Utilisez `--composition core --no-stripe` pour garder uniquement Core et Dashboard.
+
 [Guide français](index.md) · [English](../en/purchasing.md)
 
 Préparez vos achats avec un collègue et vérifiez le total avant de commander.
 
 ## Travailler sur le même panier
 
-Dans cet exemple, Karim, Membre de Northstar Sports, ajoute deux paires de Skyline Runner à 60 € la paire au panier partagé. Alice, Admin, actualise le panier, vérifie le sous-total de 120 € hors taxes et livraison, puis confirme la commande. Chacun peut commander sans plafond lié au rôle ni validation hiérarchique. Les mêmes tarifs d’entreprise et conditions de stock, de livraison et de paiement s’appliquent aux deux acheteurs.
+Dans cet exemple, Karim, Membre de Northstar Sports, ajoute deux paires de Skyline Runner à 60 € la paire au panier partagé. Alice, Admin, actualise le panier, vérifie le sous-total de 120 € hors taxes et livraison, puis confirme la commande. Par défaut, un membre peut commander sans plafond. Avec Approvals, un administrateur peut exiger son accord avant la commande. Les mêmes tarifs d’entreprise et conditions de stock, de livraison et de paiement s’appliquent aux deux acheteurs.
 
 ## Préparer l’achat
 

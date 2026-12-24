@@ -2,7 +2,7 @@
 
 Set up the optional Admin shell and choose the right menu for your store.
 
-@mantajs/dashboard 1.1.0-beta.7 · Medusa 2.25.1
+@mantajs/dashboard 1.1.0-beta.8 · Medusa 2.25.2
 
 ## What it changes
 

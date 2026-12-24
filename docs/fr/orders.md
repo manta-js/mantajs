@@ -1,5 +1,7 @@
 # Commandes de l’entreprise
 
+[Sales Proposal](https://mantajs.com/fr/docs/plugins/sales-proposals/) réunit propositions, devis et assistance. [Approvals](https://mantajs.com/fr/docs/plugins/approvals/) permet aux administrateurs de définir les règles d’achat. Les deux plugins et Stripe en mode test sont présélectionnés. Utilisez `--composition core --no-stripe` pour garder uniquement Core et Dashboard.
+
 [Guide français](index.md) · [English](../en/orders.md)
 
 Retrouvez une commande côté acheteur et côté marchand.

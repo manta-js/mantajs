@@ -1,5 +1,7 @@
 # Acheter pour une entreprise avec Manta
 
+[Sales Proposal](https://mantajs.com/fr/docs/plugins/sales-proposals/) réunit propositions, devis et assistance. [Approvals](https://mantajs.com/fr/docs/plugins/approvals/) permet aux administrateurs de définir les règles d’achat. Les deux plugins et Stripe en mode test sont présélectionnés. Utilisez `--composition core --no-stripe` pour garder uniquement Core et Dashboard.
+
 [English](../en/index.md) · [Installer et passer une commande de test](quickstart.md)
 
 Alice est Admin de Northstar Sports. Elle invite Karim. Quand il accepte, il rejoint l’équipe comme Membre. Tous deux peuvent commander. Alice peut aussi inviter des collègues, gérer leurs rôles et modifier le nom et les coordonnées de facturation de l’entreprise.

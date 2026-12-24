@@ -1,5 +1,7 @@
 # Company orders
 
+[Sales Proposal](https://mantajs.com/docs/plugins/sales-proposals/) covers merchant offers, quote requests and cart assistance. [Approvals](https://mantajs.com/docs/plugins/approvals/) lets company admins set purchase rules. Both plugins and Stripe test support are preselected. Use `--composition core --no-stripe` for Core and Dashboard alone.
+
 [English guide](index.md) · [Français](../fr/orders.md)
 
 Find a completed purchase on both sides of the transaction.

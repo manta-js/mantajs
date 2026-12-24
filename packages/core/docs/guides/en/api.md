@@ -2,7 +2,7 @@
 
 Find the exact routes, authentication requirements and request and response contracts.
 
-Core 1.1.0-beta.7 · Medusa 2.25.1. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
+Core 1.1.0-beta.8 · Medusa 2.25.2. Start with [the functional documentation](../../index.md); historical 1.0.5 archive receipts remain separate.
 
 ## Store API
 

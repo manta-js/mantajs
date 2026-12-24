@@ -1,6 +1,10 @@
 # Manta Core
 
-[Beta scope and migration limits](docs/beta-5.md)
+[Guide](https://mantajs.com/docs/companies-access/) · [Français](https://mantajs.com/fr/docs/companies-access/) · [Changelog](https://mantajs.com/docs/changelog/#beta-8)
+
+[Sales Proposal](https://mantajs.com/docs/plugins/sales-proposals/) and [Approvals](https://mantajs.com/docs/plugins/approvals/) can each run with Core independently.
+
+[Historical beta 5 migration notes](docs/beta-5.md)
 
 `@mantajs/core` makes a company a purchasing account in Medusa. People keep their own logins, can buy for several businesses and share each company's carts, addresses and orders. The merchant controls business admission; company admins can invite members without sharing passwords. Medusa continues to run catalogue, pricing, payments, stock and order processing.
 
@@ -27,12 +31,6 @@ Core targets Medusa **2.25.2** for this release. See [compatibility](docs/compat
 
 Company drafts use Medusa orders. Install `@mantajs/sales-proposals` to share an offer or receive a quote request. Company groups define commercial audiences.
 
-## License
-
-[MIT](LICENSE). Native-derived Admin components retain the [Medusa license and source records](upstream/README.md).
-
-Company order Payments reuse the optional host `OrderPaymentsAdapter` presentation when available. With the unmodified Medusa Dashboard, Core keeps the native payment controls without an application virtual-module resolver. This changes presentation only; payment authorization, captures and permissions remain native.
-
 ## Pay a company cart with Stripe
 
 Enable Medusa's Stripe provider in the region. As the purchasing buyer, send `{"provider_id":"pp_stripe_stripe"}` to `POST /store/b2b/carts/{cart_id}/payment-sessions` with the company header. Confirm the returned session's `data.client_secret` through Stripe.js before completing the cart. Keep card details in Stripe.js. A shared cart read does not expose the secret. To resume, repeat the preparation request as the original payer. For a delegated purchase, this is the company admin who approved the request. The requesting member cannot retrieve the admin's payment details.
@@ -40,3 +38,9 @@ Enable Medusa's Stripe provider in the region. As the purchasing buyer, send `{"
 ## Keep purchases separate
 
 Create a company cart with `POST /store/b2b/carts` and keep its returned ID. Each purchase can have its own native cart in the same company. Send the company header and the specific cart ID on every read, item change and checkout. Keep the catalogue cart ID separate from any purchase being reviewed. When submitting a request, detach only the matching catalogue reference. Resume a rejected request by its original cart ID, without replacing the current catalogue cart. A completed cart cannot be edited.
+
+Company order Payments reuse the optional host `OrderPaymentsAdapter` presentation when available. With the unmodified Medusa Dashboard, Core keeps the native payment controls without an application virtual-module resolver. This changes presentation only; payment authorization, captures and permissions remain native.
+
+## License
+
+[MIT](LICENSE). Native-derived Admin components retain the [Medusa license and source records](upstream/README.md).

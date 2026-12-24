@@ -1,4 +1,4 @@
-# Store API · Manta Core 1.1.0-beta.7 (candidate)
+# Store API · Manta Core 1.1.0-beta.8
 
 [English guide](../en/index.md) · [Guide français](../fr/index.md)
 
@@ -66,18 +66,39 @@ Send `X-Manta-Company-Id` on each company request. Select an active membership f
 
 Envoyez `X-Manta-Company-Id` avec chaque requête liée à une entreprise. Choisissez un accès actif dans `GET /store/b2b/me/companies`. Lisez la fiche avec `GET /store/b2b/company`. Isolez les caches par compte et par entreprise.
 
-## Sales Desk
+## Approvals
 
-- `/store/b2b/sales-proposals/:proposition_id/accept`
-- `/store/b2b/sales-proposals/:proposition_id/cancel`
-- `/store/b2b/sales-proposals/:proposition_id/checkout-delivery`
-- `/store/b2b/sales-proposals/:proposition_id/confirm`
-- `/store/b2b/sales-proposals/:proposition_id/documents/:document_id/download`
-- `/store/b2b/sales-proposals/:proposition_id/documents`
-- `/store/b2b/sales-proposals/:proposition_id/messages`
-- `/store/b2b/sales-proposals/:proposition_id/reject`
-- `/store/b2b/sales-proposals/:proposition_id/request-change`
-- `/store/b2b/sales-proposals/:proposition_id`
-- `/store/b2b/sales-proposals`
-- `/store/b2b/sales-proposals/transfer-preview`
-- `/store/b2b/sales-proposals/transfers/:transfer_id`
+[Purchase rules and checkout](../../packages/approvals/) · [Règles et validation](https://mantajs.com/fr/docs/plugins/approvals/)
+
+```http
+GET /store/b2b/approval-policies
+POST /store/b2b/approval-policies
+POST /store/b2b/approvals/:id
+GET /store/b2b/approvals/:id
+GET /store/b2b/approvals
+POST /store/b2b/approvals
+GET /store/b2b/carts/:id/approval
+GET /store/b2b/draft-orders/:id/approval
+```
+
+## Sales Proposal
+
+[Sales Proposal guide](../../packages/sales-proposals/) · [Devis et assistance](https://mantajs.com/fr/docs/plugins/sales-proposals/)
+
+```http
+POST /store/b2b/sales-proposals/:proposition_id/accept
+POST /store/b2b/sales-proposals/:proposition_id/cancel
+GET /store/b2b/sales-proposals/:proposition_id/checkout-delivery
+POST /store/b2b/sales-proposals/:proposition_id/checkout-delivery
+POST /store/b2b/sales-proposals/:proposition_id/confirm
+GET /store/b2b/sales-proposals/:proposition_id/documents/:document_id/download
+GET /store/b2b/sales-proposals/:proposition_id/documents
+GET /store/b2b/sales-proposals/:proposition_id/messages
+POST /store/b2b/sales-proposals/:proposition_id/reject
+POST /store/b2b/sales-proposals/:proposition_id/request-change
+GET /store/b2b/sales-proposals/:proposition_id
+GET /store/b2b/sales-proposals
+POST /store/b2b/sales-proposals
+GET /store/b2b/sales-proposals/transfer-preview
+GET /store/b2b/sales-proposals/transfers/:transfer_id
+```

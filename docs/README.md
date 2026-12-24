@@ -1,7 +1,9 @@
-# Manta · 1.1.0-beta.7
+# Manta · 1.1.0-beta.8
 
 | English | Français |
 | --- | --- |
+| [Sales Proposal](../packages/sales-proposals/) | [Devis et assistance](https://mantajs.com/fr/docs/plugins/sales-proposals/) |
+| [Approvals](../packages/approvals/) | [Approbation des achats](https://mantajs.com/fr/docs/plugins/approvals/) |
 | [Explore Manta](en/index.md) | [Découvrir Manta](fr/index.md) |
 | [Place a first order](en/quickstart.md) | [Passer une première commande](fr/quickstart.md) |
 | [Create your Manta application](en/start.md) | [Créer votre application Manta](fr/start.md) |

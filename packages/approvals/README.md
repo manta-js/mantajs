@@ -1,5 +1,17 @@
 # Purchase approvals
 
+[Guide](https://mantajs.com/docs/plugins/approvals/) · [Français](https://mantajs.com/fr/docs/plugins/approvals/) · [Changelog](https://mantajs.com/docs/changelog/#beta-8)
+
+![Add items after a rejected request](https://mantajs.com/docs/images/approvals/edit-purchase.png)
+
+## Quick start
+
+```sh
+npx create-manta-app@1.1.0-beta.8 my-shop --composition approvals
+```
+
+Choose Manta or Forge. For an existing installation use Medusa 2.25.2 and matching Manta 1.1.0-beta.8 packages.
+
 Company admins set purchase rules in their company workspace. Members start with unlimited purchases. A rule applies only to one membership, even when the same person buys for multiple companies. Admins can always place their own orders.
 
 | Rule | When the member needs an admin |

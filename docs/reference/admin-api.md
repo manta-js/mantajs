@@ -1,4 +1,4 @@
-# Admin API · Manta Core 1.1.0-beta.7 (candidate)
+# Admin API · Manta Core 1.1.0-beta.8
 
 [English guide](../en/index.md) · [Guide français](../fr/index.md)
 
@@ -178,8 +178,65 @@ Use `GET /admin/b2b/settings/commerce` to read the settings. Change them in the 
 
 Lisez les paramètres avec `GET /admin/b2b/settings/commerce` et modifiez-les dans la configuration du backend. Sur cette route, `POST` renvoie `409 configuration_managed_in_code` et ne modifie aucun paramètre.
 
-## Sales Desk
+## Sales Proposal
 
-With Sales Desk installed, `GET /admin/b2b/sales-proposals?status=confirmed` lists converted proposals. Use `?order_id={id}` to read the corresponding negotiation, including earlier revisions and messages. Payment status is separate.
+With Sales Proposal installed, `GET /admin/b2b/sales-proposals?status=confirmed` lists converted proposals. Use `?order_id={id}` to read the corresponding negotiation, including earlier revisions and messages. Payment status is separate.
 
-Avec Sales Desk, filtrez les propositions converties par `status=confirmed`. Le filtre `order_id` retrouve le dossier de la commande et son historique. Le règlement se consulte séparément.
+Avec Sales Proposal, filtrez les propositions converties par `status=confirmed`. Le filtre `order_id` retrouve le dossier de la commande et son historique. Le règlement se consulte séparément.
+
+[Sales Proposal guide](../../packages/sales-proposals/) · [Devis et assistance](https://mantajs.com/fr/docs/plugins/sales-proposals/)
+
+```http
+POST /admin/b2b/sales-proposals/:proposition_id/cancel
+POST /admin/b2b/sales-proposals/:proposition_id/convert-to-order
+GET /admin/b2b/sales-proposals/:proposition_id/delivery-requests
+POST /admin/b2b/sales-proposals/:proposition_id/delivery-requests
+GET /admin/b2b/sales-proposals/:proposition_id/documents/:document_id/download
+GET /admin/b2b/sales-proposals/:proposition_id/documents
+POST /admin/b2b/sales-proposals/:proposition_id/documents
+GET /admin/b2b/sales-proposals/:proposition_id/follow-up/journal
+GET /admin/b2b/sales-proposals/:proposition_id/follow-up
+POST /admin/b2b/sales-proposals/:proposition_id/follow-up
+GET /admin/b2b/sales-proposals/:proposition_id/messages
+GET /admin/b2b/sales-proposals/:proposition_id/notes
+POST /admin/b2b/sales-proposals/:proposition_id/notes
+GET /admin/b2b/sales-proposals/:proposition_id/print
+POST /admin/b2b/sales-proposals/:proposition_id/publish
+POST /admin/b2b/sales-proposals/:proposition_id/reject
+GET /admin/b2b/sales-proposals/:proposition_id
+POST /admin/b2b/sales-proposals/:proposition_id
+POST /admin/b2b/sales-proposals/:proposition_id/withdraw
+GET /admin/b2b/sales-proposals
+POST /admin/b2b/sales-proposals
+GET /admin/b2b/sales-proposals/transfer-preview
+GET /admin/b2b/sales-proposals/transfers/:transfer_id
+GET /admin/b2b/sales-proposals/transfers
+GET /admin/b2b/settings/sales-proposals
+POST /admin/b2b/settings/sales-proposals
+```
+
+### Dashboard editor · Éditeur du Dashboard
+
+```http
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/confirm
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/items/:action_id
+DELETE /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/items/:action_id
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/items/item/:item_id
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/items
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/promotions
+DELETE /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/promotions
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/request
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit
+DELETE /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/shipping-methods/:action_id
+DELETE /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/shipping-methods/:action_id
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/shipping-methods/method/:method_id
+DELETE /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/shipping-methods/method/:method_id
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id/edit/shipping-methods
+GET /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id
+POST /admin/b2b/sales-proposals/:proposition_id/native/draft-orders/:id
+GET /admin/b2b/sales-proposals/:proposition_id/native/orders/:id/changes
+GET /admin/b2b/sales-proposals/:proposition_id/native/orders/:id/preview
+GET /admin/b2b/sales-proposals/:proposition_id/native/orders/:id
+GET /admin/b2b/sales-proposals/:proposition_id/native/orders/:id/shipping-options
+```

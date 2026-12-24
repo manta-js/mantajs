@@ -1,5 +1,7 @@
 # Create Manta App
 
+[Guide](https://mantajs.com/docs/start/) · [Français](https://mantajs.com/fr/docs/start/) · [Changelog](https://mantajs.com/docs/changelog/#beta-8)
+
 Create a Manta B2B commerce application with Core, the merchant Dashboard and an optional Manta or Forge storefront. Choose **B2B only** or **B2B + B2C**.
 
 The [CLI](https://www.npmjs.com/package/create-manta-app) builds on Medusa’s `create-medusa-app` 2.25.2. It uses Medusa migrations, user invitations and an initial product catalog. See [UPSTREAM.json](UPSTREAM.json) for the original sources and pinned revision.
@@ -32,7 +34,7 @@ The interactive creator asks:
 1. Your project name.
 2. B2B only, or B2B + B2C.
 3. No storefront, Manta (fashion), or Forge (industrial).
-4. B2B plugins. **Sales Proposal** and **Approvals** are checked by default. Keep it to send proposals, handle quote requests and help buyers with their carts. Press Space to toggle it, then Enter to continue.
+4. B2B plugins. **Sales Proposal** and **Approvals** are checked by default. Keep Sales Proposal to send proposals, handle quote requests and help buyers with their carts. Press Space to toggle it, then Enter to continue.
    Keep **Approvals** to let company admins manage purchase limits and complete orders on behalf of members.
 5. Medusa plugins. Keep **Stripe (test mode)** selected to add card payments alongside the built-in test provider.
 6. Merchant account email.
@@ -110,42 +112,6 @@ Use `--dry-run` for the plan, or `--help` for all options. `--yes` uses supplied
 
 Existing project directories and symlinks are refused. A generation failure removes only the newly reserved directory. Later failures preserve the project and any created database for recovery. Enter it, review `apps/backend/.env`, and repeat the failed stage: `npm ci` when a lock is present, `docker compose up -d --wait` in Docker mode, `npm run setup`, then `npm run dev`. For a generated-only local project, first create a dedicated PostgreSQL database and configure its URL. Setup preserves configuration/data and the existing invitation on replay. Production demo setup is refused.
 
-## Maintainer packaging
-
-```sh
-# From packages/create-manta-app, with a clean committed source checkout.
-# Clone the selected storefront separately, then check out its exact pin:
-git clone https://github.com/manta-js/starter-manta.git /path/to/starter-manta
-git -C /path/to/starter-manta checkout --detach <exact-commit-from-storefront-source.json>
-node scripts/bundle-starter.mjs /path/to/starter-manta /path/to/qualified-package-archives manta
-node scripts/bundle-starter.mjs /path/to/starter-forge /path/to/qualified-package-archives forge
-# Install the creator dependencies with the committed package-local lock first.
-npm ci --workspaces=false --ignore-scripts
-npm pack --workspaces=false --pack-destination /path/to/output
-```
-
-The backend and common setup/dev scripts are maintained in `application/` in this repository. `storefront-source.json` pins the separate storefront repository; there is one repository per storefront and no preset or plugin picker. The bundler exports only committed files from both repositories, refuses dirty sources and an unexpected storefront revision, and generates the complete `templates/application` snapshot locally. No separately maintained full-application mirror repository is needed. The composed storefront workspace metadata is updated against its dependency lock; dependency changes require a newly qualified lock.
-
-Bundle clean, committed sources. The prepack check verifies the exact snapshot and candidate archive hashes. Neutral `gitignore` filenames prevent npm rewriting template ignores; scaffolding restores them. `pg` is bundled so an archive can run without fetching runtime creator dependencies. Installing the generated application still needs its dependency graph.
-
-Manta creator, backend template and orchestration sources belong in `manta-js/mantajs`; frontend sources remain in the independently clonable `manta-js/starter-manta` and `manta-js/starter-forge` repositories. Each keeps its own license and pinned reference. The generated snapshot, candidate tarballs and creator dependencies are ignored by Git. `starter-source.json` / `starter-forge-source.json` bind the backend source commit/tree, storefront commit/tree, transformations and all generated file/archive hashes.
-
-The creator preserves the MIT notices and source references for Medusa and the Manta and Forge storefronts.
-
-Maintain the fork by reviewing upstream changes against the recorded commit, preserving the Manta-specific difference set and replaying the two-profile, database, seed, interruption and onboarding recipes. Startup time depends on package downloads, compilation and database readiness.
-
-Generated applications are initialized as clean Git repositories with a first commit. Secrets and runtime output remain ignored. By default, the creator uses exact pinned npm registry versions, even when its own archive includes preview packages. Registry generation writes a root `package-lock.json` for the selected storefront or backend-only application. It uses public npm registry URLs and integrity digests for Core and Dashboard. The creator removes local vendor archives and uses `npm ci` for installation. A missing or invalid lock stops creation. `--no-install` and `--dry-run` perform no registry requests. Explicit `--packages-dir /path/to/archives` selects local preview archives and their matching composition-specific locks; unused lock sources are removed.
-
-For Medusa Cloud, see the generated starter README: Node 24.x, backend path `apps/backend`, optional separate storefront `apps/storefront`, package-local builds, and runtime assets inside the backend. The default registry composition does not use root vendor tarballs. Explicit `--packages-dir` previews retain root vendor tarballs, whose Cloud pruning/distribution remains unqualified. No Cloud deployment has been run.
-
-Git is checked before database creation. If Git initialization or the first commit later fails, the generated project and its private database configuration are preserved; run the recovery Git command shown in the error from that directory, then continue `npm ci` and `npm run setup`. Do not rerun creation against the already-created database.
-
-## Candidate packaging
-
-`storefront-source.json` and `storefront-forge-source.json` pin separate public baselines. Release maintainers must update them to the exact qualified/published frontend commits before packing. For isolated local qualification only, `MANTA_BUNDLE_COMMIT=<full40characterSHA>` explicitly overrides the selected pin; generated provenance records this local override and is not a publication receipt. The bundler exports tracked content only and rejects dirty sources, maintained frontend mirrors, tampering and missing exact archives. Prepack verifies both starter snapshots. No new frontend source is maintained under the application template.
-
-`--template-dir` accepts a clean template. The bundle exports each pinned storefront with the Core backend. It removes optional backend integrations and keeps only `<starter>.json` and `<starter>-backend.json` for the selected starter. Preview archives are checked against the selected lock before database setup.
-
 ## Invitation email delivery
 
 The backend keeps the automatic [Medusa Cloud email provider](https://docs.medusajs.com/cloud/emails) when no email override is configured. Core supplies rendered invitation subject/HTML while keeping native template/data. Cloud email is unavailable locally; external Cloud recipients require a verified sender domain (otherwise recipients are limited to organization members).
@@ -169,9 +135,3 @@ Codex uses its native TOML editor, which can normalize formatting and comments; 
 The configurator refuses the home directory, CODEX_HOME, and project targets that resolve to global client configuration, including directory aliases. Claude resolution follows local scope over project scope over user scope; a shadowed name gets a distinct project name. Claude/Cursor approval and enablement are managed by the client, not inferred from JSON configuration. Existing approval lists remain unchanged.
 
 Native Codex parsing/editing uses temporary directories with permissions0700 and config copies0600; normal success and error paths remove them in finally. Forced process termination can interrupt that cleanup, so temporary copies may remain accessible to the same user until cleaned. No claim is made that every interruption cleans temporary files.
-
-## Candidate acceptance
-
-Check the exact Core and Dashboard archives, migrations, test payment and both storefronts before promotion. Invitation acceptance requires a configured storefront URL. Configure an email provider separately.
-
-Generated roots include npm 11.21.3's native `allowScripts` policy for the reviewed backend install hooks: `@swc/core@1.16.30`, `msgpackr-extract@3.0.7`, `protobufjs@7.6.6`, and `@medusajs/telemetry@2.25.2`. New dependencies or versions require manual review; storefront hooks otherwise retain npm's native default policy. See the generated README for installation guidance.

@@ -1,8 +1,12 @@
 > [@mantajs/dashboard@1.1.0-beta.8](https://www.npmjs.com/package/@mantajs/dashboard/v/1.1.0-beta.8) targets Medusa 2.25.2.
 
-[Beta scope and migration limits](docs/beta-5.md)
+[Historical beta 5 migration notes](docs/beta-5.md)
 
 # Manta Dashboard 1.1.0-beta.8
+
+[Guide](https://mantajs.com/docs/administration/) · [Français](https://mantajs.com/fr/docs/administration/) · [Changelog](https://mantajs.com/docs/changelog/#beta-8)
+
+In **Sales**, open Drafts or Carts. With Sales Proposal, enabled views for Proposals, Quote requests and Assistance appear alongside them. Company admins manage Approvals in the storefront.
 
 Optional MIT community fork of the Medusa Admin navigation, with shared catalog pages and separate B2C/B2B spaces. **Core owns the company pages, APIs and business rules.** Core also runs in the native Medusa Admin without this Dashboard.
 
