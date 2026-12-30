@@ -68,6 +68,8 @@ Envoyez `X-Manta-Company-Id` avec chaque requête liée à une entreprise. Chois
 
 ## Approvals
 
+A successful eligibility check does not reserve a budget. When creating a payment session, Manta checks again and reserves funds in the same transaction. If a concurrent checkout returns `400 not_allowed` requiring approval, reread `GET /store/b2b/carts/:id/approval` before submitting a request. [Reservation and recovery](https://mantajs.com/docs/reference/store-api/#purchase-approvals)
+
 [Purchase rules and checkout](../../packages/approvals/) · [Règles et validation](https://mantajs.com/fr/docs/plugins/approvals/)
 
 ```http

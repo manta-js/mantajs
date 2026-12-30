@@ -10,6 +10,14 @@ Prepare a purchase with a colleague and review the total before placing the orde
 
 In this example, Karim, a Member of Northstar Sports, adds two pairs of Skyline Runner at €60 each to the shared cart. Alice, an Admin, refreshes the cart, checks the subtotal of €120 before tax and shipping, then confirms the order. Members have no spending limit by default. With Approvals, a company admin can require a review before checkout. Company prices, stock, shipping and payment rules apply to both.
 
+## When two carts share a budget
+
+Submitting a request keeps its cart for review. The next item you add from the catalog goes into another cart. Both carts still draw on the same monthly limit for that member in that company.
+
+With €200 left, two €200 carts can both look eligible. The first payment session reserves the amount. The second purchase needs approval unless the reservation is released. Sending or approving a request alone reserves nothing. An admin can authorize an exception. The order counts toward the member’s spending even if the admin pays.
+
+[Review the spending breakdown](https://mantajs.com/docs/plugins/approvals/#shared-budget)
+
 ## Prepare the purchase
 
 1. Sign in and select the company in Manta’s workspace selector. Confirm the company name before adding products.

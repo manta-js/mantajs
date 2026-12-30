@@ -10,6 +10,14 @@ Préparez vos achats avec un collègue et vérifiez le total avant de commander.
 
 Dans cet exemple, Karim, Membre de Northstar Sports, ajoute deux paires de Skyline Runner à 60 € la paire au panier partagé. Alice, Admin, actualise le panier, vérifie le sous-total de 120 € hors taxes et livraison, puis confirme la commande. Par défaut, un membre peut commander sans plafond. Avec Approvals, un administrateur peut exiger son accord avant la commande. Les mêmes tarifs d’entreprise et conditions de stock, de livraison et de paiement s’appliquent aux deux acheteurs.
 
+## Deux paniers et un seul budget
+
+Quand vous demandez un accord, le panier soumis reste figé. Le prochain article ajouté depuis le catalogue va dans un autre panier. Les deux paniers partagent le plafond mensuel du membre dans cette entreprise.
+
+S’il reste 200 €, deux paniers de 200 € peuvent sembler éligibles. La première session de paiement réserve ce montant. Le second achat nécessite alors un accord, sauf si la réservation est libérée. Ni la demande ni son approbation ne réservent de montant. Un administrateur peut autoriser un dépassement. Même s’il règle la commande, la dépense reste attribuée au membre.
+
+[Consulter le détail des dépenses](https://mantajs.com/fr/docs/plugins/approvals/#shared-budget)
+
 ## Préparer l’achat
 
 1. Connectez-vous et sélectionnez l’entreprise dans le sélecteur d’espace Manta. Vérifiez son nom avant d’ajouter des produits.
