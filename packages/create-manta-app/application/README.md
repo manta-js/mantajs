@@ -49,6 +49,8 @@ See [Medusa Cloud email prerequisites](https://docs.medusajs.com/cloud/emails) a
 
 The backend declares Core in `apps/backend/medusa-config.ts`. If you change `commerce.mode` between `b2b_only` and `mixed`, match it in the storefront’s `manta` key in `apps/storefront/next.config.ts` and rebuild both applications. Keep the storefront plugin array aligned with the backend. Core alone uses `[]`. The two optional IDs are `sales-proposals` and `approvals`. See [Sales Proposal](https://mantajs.com/docs/plugins/sales-proposals/) and [Approvals](https://mantajs.com/docs/plugins/approvals/).
 
+With Approvals enabled, sign in as a company admin to set a monthly limit, then test checkout as that member. [Two carts share the same available amount](https://mantajs.com/docs/plugins/approvals/#shared-budget). Sending an approval request leaves the amount available until payment starts.
+
 ## Native dependency security policies
 
 Use the declared Node 24.14.1 and npm 11.21.3 toolchain when resolving this graph. The generated application root ships these npm overrides for the Medusa 2.25.2 dependency graph:

@@ -96,7 +96,7 @@ Use `GET /admin/b2b/sales-proposals?status=confirmed` to list conversions. To re
 
 Enable Medusa's Stripe provider in the buyer's region and connect the signed webhook to Medusa. Use test credentials for development. Keep the secret key and webhook signing secret on the backend. The storefront only needs a publishable key.
 
-If the purchase needs approval, the requester submits the accepted revision. The approving company admin then completes checkout. Only this admin can start or resume that delegated payment. A change to the revision or delivery terms requires a fresh review.
+If the purchase needs approval, the requester submits the accepted revision. The requester or any active admin of that company can start checkout. Once a payment is in progress, resume it as the same buyer. [Approvals](https://mantajs.com/docs/plugins/approvals/#shared-budget) checks the member’s remaining budget across carts and proposals. A change to the revision or delivery terms requires a fresh review.
 
 1. Accept the final revision and delivery total. Call `POST /store/b2b/sales-proposals/{id}/confirm` with `{"revision":2,"provider_id":"pp_stripe_stripe"}`, using the actual revision.
 2. On HTTP 202 with `placement.requires_action`, pass `payment_session.data.client_secret` to Stripe.js in the buyer's browser. Never log the secret or submit card data to Manta.

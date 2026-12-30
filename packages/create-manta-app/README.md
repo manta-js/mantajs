@@ -50,7 +50,7 @@ New storefronts use their explicit build configuration. Historical capability en
 
 ### Purchase approvals and Stripe
 
-Choose `--composition approvals` for purchase approvals alone, or `--composition sales-proposals,approvals` for both. In local archive mode include the matching Approvals archive. The creator registers the approval module and Core checkout extension together.
+Choose `--composition approvals` for purchase approvals alone, or `--composition sales-proposals,approvals` for both. In local archive mode include the matching Approvals archive. The creator registers the approval module and Core checkout extension together. Test [two carts with one budget](https://mantajs.com/docs/plugins/approvals/#shared-budget) as a member. Company admins can always place their own orders.
 
 Stripe test support is preselected. Without credentials, checkout uses PP System. To activate Stripe after setup, configure the backend keys, add the public key to the storefront environment, restart both services and enable Stripe in the region settings. Medusa includes the provider. The generated backend configures manual capture and adds Stripe to the demo region alongside PP System. Supply the following environment variables before creating a project, or use `--skip-db` and fill them in under `apps/backend/.env` before running `npm run setup`.
 

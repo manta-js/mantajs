@@ -2,7 +2,7 @@
 
 [Guide](https://mantajs.com/docs/companies-access/) · [Français](https://mantajs.com/fr/docs/companies-access/) · [Changelog](https://mantajs.com/docs/changelog/#beta-8)
 
-[Sales Proposal](https://mantajs.com/docs/plugins/sales-proposals/) and [Approvals](https://mantajs.com/docs/plugins/approvals/) can each run with Core independently.
+[Sales Proposal](https://mantajs.com/docs/plugins/sales-proposals/) and [Approvals](https://mantajs.com/docs/plugins/approvals/) can each run with Core independently. Core locks individual carts during checkout. With Approvals enabled, an additional [budget check](https://mantajs.com/docs/reference/store-api/#purchase-approvals) covers all carts of the same member in a company.
 
 [Historical beta 5 migration notes](docs/beta-5.md)
 

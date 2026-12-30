@@ -23,11 +23,19 @@ Company admins set purchase rules in their company workspace. Members start with
 
 The exact limit is allowed. Monthly periods start at midnight UTC on the first of each month. Each member has one rule. An amount limit in EUR requires approval for a USD purchase. The plugin does not convert currencies.
 
+## Two carts, one monthly budget
+
+Karim can spend €500 a month without approval. After a €300 order he opens two €200 carts. Both can look eligible. As soon as one checkout reserves €200, the other needs approval. If the reservation is released, check again. If checkout completes, the €200 moves from reserved to ordered.
+
+Submitting a request freezes that cart. Neither a pending request nor approval reserves money. An admin can allow a specific purchase above the limit. The resulting order still counts towards the member’s spending.
+
+[Deux paniers et un budget mensuel](https://mantajs.com/fr/docs/plugins/approvals/#shared-budget) · [Store API](https://mantajs.com/docs/reference/store-api/#purchase-approvals)
+
 ## Review and place an order
 
-With a €500 monthly budget, Alice can order €300. For a second €300 purchase she reviews the final delivery details and sends a request. Another active company admin reviews the products and amount, selects **Approve** and can then choose **Place order**. If they leave, they can resume from Approvals. Approval does not charge a payment method.
+If Karim wants to spend another €300 after his first €300 order, he reviews delivery and sends a request. Alice, a company admin, reviews the products and amount, selects **Approve** and can then choose **Place order**. If they leave, they can resume from Approvals. Approval does not charge a payment method.
 
-Any active admin at the same company or the original requester can complete an approved purchase. The first buyer to start payment reserves it until payment completes or the reservation is released. Other carts remain available. No assignment or new role is needed. A requester cannot approve their own purchase.
+Any active admin at the same company or the original requester can complete an approved purchase. Once payment starts, a second buyer cannot pay for that same purchase while the reservation is active. No assignment or new role is needed. A requester cannot approve their own purchase.
 
 To approve, send `{"status":"approved"}` to `POST /store/b2b/approvals/:id`. The response records the approver in `handled_by`. Only `consumed_order_id` records a completed order.
 
@@ -35,7 +43,7 @@ The admin can reject a request and leave an optional message of up to 1,000 char
 
 To change a pending purchase, invalidate the request before editing. A different amount, revision, month or rule requires a fresh review. A purchase with a payment reservation stays locked until payment is resolved.
 
-Team spending shows member purchases, dates and amounts, including purchases completed by a company admin on a member's behalf. Alice's two purchases total €600. Reservations are shown separately. Orders placed directly by admins are outside the member budget ledger. Existing orders from before installation are not imported.
+Team spending shows member purchases, dates and amounts, including purchases completed by a company admin on a member's behalf. If both orders are placed, Karim’s spending is €600, including the approved exception. Reservations are shown separately. Orders placed directly by admins are outside the member budget ledger. Existing orders from before installation are not imported.
 
 ## Configure the backend
 
@@ -52,6 +60,14 @@ const plugins = [
 
 Run `npx medusa db:migrate` before starting the backend. Add `"approvals"` to `manta.plugins` in the storefront's Next configuration and rebuild. Sales Proposal is optional. When installed, use the matching implementation that supports delegated checkout of an accepted revision.
 
+## Concurrent checkouts
+
+Treat `can_place: true` as a snapshot. On `POST /store/b2b/carts/:id/payment-sessions`, the budget check and reservation share a PostgreSQL transaction. In addition to the cart lock, the service serializes access by company and buyer, then locks the budget row for that currency and UTC month. A member can spend up to `limit − committed − reserved` without approval.
+
+If a competing checkout returns `400 not_allowed` requiring approval, reread `GET /store/b2b/carts/:id/approval`. Check `approval_required` and any existing request before offering to submit one. After a timeout, check the order and payment state before retrying.
+
+[Transaction](https://github.com/manta-js/mantajs/blob/main/packages/approvals/src/modules/approval/service.ts) · [Reservation and completion](https://github.com/manta-js/mantajs/blob/main/packages/approvals/src/lib/flow.ts)
+
 ## Store API
 
 Authenticate as a customer and send the publishable key and `X-Manta-Company-Id`. All routes below are relative to `/store/b2b`.
@@ -60,7 +76,7 @@ Authenticate as a customer and send the publishable key and `X-Manta-Company-Id`
 | --- | --- |
 | GET /approval-policies | Own policy for members, team policies and current spending for admins |
 | POST /approval-policies | Admin sets buyer_id, currency_code, mode and decimal string limit |
-| GET /carts/:id/approval | Check current cart authority |
+| GET /carts/:id/approval | Check eligibility without reserving funds |
 | GET /draft-orders/:id/approval | Check an accepted proposal revision |
 | GET /approvals | List requests visible to the caller |
 | GET /approvals/:id | Read the submitted purchase |

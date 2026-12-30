@@ -4,6 +4,7 @@
 | --- | --- |
 | [Sales Proposal](../packages/sales-proposals/) | [Devis et assistance](https://mantajs.com/fr/docs/plugins/sales-proposals/) |
 | [Approvals](../packages/approvals/) | [Approbation des achats](https://mantajs.com/fr/docs/plugins/approvals/) |
+| [Concurrent checkouts](https://mantajs.com/docs/reference/store-api/#purchase-approvals) | [Deux paniers, un budget](https://mantajs.com/fr/docs/plugins/approvals/#shared-budget) |
 | [Explore Manta](en/index.md) | [Découvrir Manta](fr/index.md) |
 | [Place a first order](en/quickstart.md) | [Passer une première commande](fr/quickstart.md) |
 | [Create your Manta application](en/start.md) | [Créer votre application Manta](fr/start.md) |

@@ -8,6 +8,10 @@ Créez un portail B2B ou réunissez achats personnels et professionnels sur Medu
 
 ![A merchant reviews an offer and its revisions in the Manta dashboard](https://mantajs.com/docs/images/sales-desk/en-details.png)
 
+With Approvals, all carts for one member in a company [share a monthly budget](https://mantajs.com/docs/plugins/approvals/#shared-budget). A payment session reserves funds. A pending request does not.
+
+Avec Approvals, les paniers d’un membre dans une entreprise [partagent le même budget mensuel](https://mantajs.com/fr/docs/plugins/approvals/#shared-budget). La session de paiement réserve le montant. Une demande en attente laisse le budget disponible.
+
 ## Start a project · Créer un projet
 
 Use Node.js 24, npm and Git. Choose Docker or supply PostgreSQL and Redis. This release targets Medusa 2.25.2.
