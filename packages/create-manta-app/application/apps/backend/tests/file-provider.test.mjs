@@ -54,6 +54,8 @@ test("invalid configured URLs fail instead of silently publishing localhost imag
 function config(profile, environment) {
   const module = { exports: {} }
   const resolve = id => {
+    if (id === "./admin-composition") return { dashboardIntegrations: {} }
+    if (id === "@mantajs/approvals/extensions") return { createApprovalsExtension: () => ({ id: "approvals" }) }
     if (id === "./src/lib/file-provider") return { fileProviderModule }
     if (id === "./src/lib/email-provider") return { emailProviderModules }
     if (id === "@mantajs/dashboard/config") return { withB2BDashboard: value => value }

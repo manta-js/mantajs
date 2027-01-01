@@ -243,6 +243,13 @@ export async function scaffold(options) {
     await mkdir(path.join(backendDirectory,'src/lib'),{recursive:true});
     await writeFile(path.join(backendDirectory,'src/lib/application-middlewares.ts'),renderApplicationMiddlewares());
     if(options.storefront!==false)await writeFile(path.join(getStorefrontDirectory(dest),'next.config.ts'),plan.frontendConfig);
+    if(options.storefront!==false){
+      // Standalone themes default to B2C. Generated apps have a fixed mode.
+      const testPath=path.join(getStorefrontDirectory(dest),'src/lib/server/config.test.ts');
+      const test=await readFile(testPath,'utf8').catch(error=>{if(error.code!=='ENOENT')throw error});
+      if(test)await writeFile(testPath,test.replace('defaults to B2C','uses the selected commerce mode')
+        .replaceAll('mode: "b2c"', 'mode: '+JSON.stringify(options.mode)));
+    }
     const releaseLock=plan.releaseLock;
     if(!isDeepStrictEqual(releaseLock.packages['apps/backend'].dependencies,backend.dependencies))throw new Error('Starter lock does not match the selected backend dependencies.');
     releaseLock.name=options.name;releaseLock.packages[''].name=options.name;
