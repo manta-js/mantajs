@@ -4020,7 +4020,7 @@
           "optional": true
         }
       },
-      "integrity": "sha512-4x3a+FExKSy36/GDzwMn/hbgDBQLqy45+DxATEW9bDXShyltIa2yXn3nnNIp0MFs7u/2ggM2llLgYEck83omYQ=="
+      "integrity": "sha512-IAAaFDUeYUXr/t6FV6Bmhd8NHWxoq8P7KQ8lJhN94jRWnwOc0jL333aR0blTjUafrxrMUcgQUgE7tt/rtcFOzw=="
     },
     "node_modules/@mantajs/dashboard": {
       "version": "1.1.0-beta.9",
