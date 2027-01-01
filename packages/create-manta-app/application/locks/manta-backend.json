@@ -4005,7 +4005,7 @@
           "optional": true
         }
       },
-      "integrity": "sha512-IAAaFDUeYUXr/t6FV6Bmhd8NHWxoq8P7KQ8lJhN94jRWnwOc0jL333aR0blTjUafrxrMUcgQUgE7tt/rtcFOzw=="
+      "integrity": "sha512-83BlXf06NxcXkvbacKKZ5xZd+wUZfga4NcKTuxDR/Jel6uBI/cQF+IamII4vkwkQmYMRTtbHxG0U81j0K/0nOw=="
     },
     "node_modules/@mantajs/dashboard": {
       "version": "1.1.0-beta.9",
