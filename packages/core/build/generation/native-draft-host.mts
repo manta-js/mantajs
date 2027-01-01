@@ -3,7 +3,7 @@ const once = (source: string, before: string, after: string) => {
   return source.replace(before, after);
 };
 
-/** Reviewed insertion points in the pinned Medusa 2.25.2 native draft layout.
+/** Reviewed insertion points in the pinned Medusa 2.25.9 native draft layout.
  * Applied after the existing native section/hash adapters, in both Core and
  * commercial builds. The B2C extension is deliberately untouched. */
 export function adaptNativeDraftHost(source: string, proposalHost = false, quotationHost = false) {
@@ -69,10 +69,9 @@ const usePermissions = () => {
     general = once(general, "}] : []] }] })]\n\t});", "}] : []] }] })] })]\n\t});");
     general = once(general, 'className: "flex items-center justify-between gap-4"', 'className: "flex flex-wrap items-center justify-between gap-4"');
     general = once(general, "var GeneralSection = ({ order }) => {", `var GeneralSection = ({ order }) => {
-      const host = useNativeDraftHost();
-      const { t } = useDraftAmountLabels();`);
-    general = once(general, '["Draft Order #", order.display_id]', '[t("b2b.negotiations.salesProposal", "Sales proposal"), " #", order.display_id]');
-    general = once(general, 'from ${order.sales_channel?.name}', '${order.sales_channel?.name ? "from " + order.sales_channel.name : ""}');
+      const host = useNativeDraftHost();`);
+    general = once(general, 't("draftOrders.header", { displayId: order.display_id })', '[t("b2b.negotiations.salesProposal", "Sales proposal"), " #", order.display_id]');
+    general = once(general, 'children: t("orders.onDateFromSalesChannel", {', 'children: !order.sales_channel?.name ? getFullDate({ date: order.created_at, includeTime: true }) : t("orders.onDateFromSalesChannel", {');
   }
   out = out.slice(0, generalStart) + general + out.slice(generalEnd);
   if (proposalHost) {
@@ -84,7 +83,7 @@ const usePermissions = () => {
         'const { draftId: id } = useCommerceSpace();\n  const proposalPath = useSpacePath()("/draft-orders");');
       out = out.slice(0, start) + once(section, "onClose: onCancel,", "prev: proposalPath, onClose: onCancel,") + out.slice(end);
     }
-    out = once(out, '"Edit the items in the draft order"', '"Edit the items in this proposal"');
+    out = once(out, 't("draftOrders.items.description")', 't("mantaDraft.editTheItemsInThisProposal", "Edit the items in this proposal")');
     // Keep Draft's own activity in its editor. Read-only proposals provide a
     // single commercial timeline using the very same list and disclosure.
     out = once(out, 'children: /* @__PURE__ */ jsx(ActivitySection, {',
@@ -129,7 +128,7 @@ export function NativeProposalActivity({ activities, children }) {
     const pending = amountLabel("b2b.drafts.create.pending", "Calculated at checkout");`);
   out = once(out, "children: getLocaleAmount(shippingSubtotal, currencyCode)", "children: pendingDelivery ? pending : getLocaleAmount(shippingSubtotal, currencyCode)");
   out = once(out, "children: taxTotal > 0 ?", "children: pendingTax ? pending : taxTotal > 0 ?");
-  out = once(out, 'children: "Total"', 'children: pendingDelivery ? amountLabel("b2b.drafts.create.estimate", "Estimated total") : "Total"');
+  out = once(out, 'children: t("draftOrders.total")', 'children: pendingDelivery ? amountLabel("b2b.drafts.create.estimate", "Estimated total") : t("draftOrders.total")');
   // Bound preparatory drafts can still be shared, but never converted directly.
   out = once(out, 'const canConvert = hasPermission("order:update");', commercialHost ? 'const canConvert = false;' :
     'const canConvert = hasPermission("order:update") && !order.draft_management?.locked && (!order.draft_management?.bound || order.draft_management?.sharing_enabled);');
@@ -142,8 +141,8 @@ export function NativeProposalActivity({ activities, children }) {
     return !canConvertCompanyDraft && !canShare ? null : jsxs("div", {`);
     footer = once(footer, 'children: /* @__PURE__ */ jsx(Button, {',
       'children: [canShare && jsx(NativeDraftFooterActions, { data: order }), canConvertCompanyDraft && jsx(Button, {');
-    footer = once(footer, 'onClick: handleConvert,\n\t\t\tchildren: "Convert to order"\n\t\t})',
-      'onClick: handleConvert,\n\t\t\tchildren: "Convert to order"\n\t\t})]');
+    footer = once(footer, 'onClick: handleConvert,\n\t\t\tchildren: t("draftOrders.convertToOrder")\n\t\t})',
+      'onClick: handleConvert,\n\t\t\tchildren: t("draftOrders.convertToOrder")\n\t\t})]');
     out = out.slice(0, start) + footer + out.slice(end);
   }
   return out;

@@ -19,7 +19,7 @@ const result=await build({entryPoints:[path.join(root,"routes/campaigns/common/c
  builder.onLoad({filter:/.*/,namespace:"boundary"},args=>{
   const react=`import React from ${JSON.stringify(url("react"))};`,f="globalThis.__campaignBudgetInput"
   return {loader:"js",contents:args.path==="react-hook-form"?`export const useWatch=({name})=>name.endsWith('budget.type')?${f}.type:name.endsWith('currency_code')?'eur':undefined;`
-  :args.path==="react-i18next"?"export const useTranslation=()=>({t:key=>key});"
+  :args.path==="react-i18next"?"export const useTranslation=()=>({t:key=>key,i18n:{language:\"en\"}});"
   :args.path==="@medusajs/ui"?`${react} import {Input as NativeInput,CurrencyInput as NativeCurrency} from ${JSON.stringify(url("@medusajs/ui"))}; export {DatePicker,Heading,RadioGroup,Select,Text,Textarea} from ${JSON.stringify(url("@medusajs/ui"))}; export const Input=React.forwardRef((props,ref)=>{${f}.props=props;return React.createElement(NativeInput,{...props,ref})}); export const CurrencyInput=React.forwardRef((props,ref)=>{${f}.props=props;return React.createElement(NativeCurrency,{...props,ref})});`
   :args.path.endsWith("common/form")?`${react} const Div=({children})=>React.createElement('div',null,children);export const Form={Item:Div,Control:Div,Label:Div,ErrorMessage:()=>null,Field:({name,render})=>name.endsWith('budget.limit')?render({field:{name,value:${f}.value,onChange(value){${f}.changes.push(value)}}}):null};`
   :args.path.endsWith("inputs/combobox")?"export const Combobox=()=>{throw Error('Only the budget limit is under test')};"

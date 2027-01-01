@@ -112,7 +112,7 @@ export const SaveViewDialog: React.FC<SaveViewDialogProps> = ({
   return (
     <Drawer open onOpenChange={onClose}>
       <Drawer.Content className="flex flex-col">
-        <Drawer.Header>
+        <Drawer.Header translations={{ close: t("actions.close") }}>
           <Drawer.Title asChild>
             <Heading>
               {editingView ? t("mantaAdmin.editViewName") : t("mantaAdmin.newView")}

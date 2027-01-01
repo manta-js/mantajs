@@ -21,15 +21,16 @@ function render(management?: { bound: boolean; locked: boolean }, canEdit = true
     usePermissions: () => ({ hasPermission: (permission: string) => permission === "order:delete", hasAllPermissions: () => canEdit }),
     useDeleteDraftOrder: () => ({ mutateAsync() {}, isPending: false }),
     useRegion: () => ({ isPending: false, isError: false }),
-    getFullDate: () => "date",
+    useDate: () => ({ getFullDate: () => "date" }),
+    useTranslation: () => ({ t: (key: string) => key }),
     toast: { error() {} },
   });
   const GeneralSection = vm.runInContext(native + ";GeneralSection", context);
   return JSON.stringify(GeneralSection({ order: { id: "draft_A", display_id: 1, created_at: "2026-12-11", sales_channel: { name: "Current channel" }, draft_management: management } }));
 }
 test("native Core draft menu hides the sales-channel action for every linked stage", () => {
-  assert.ok(render().includes("Edit sales channel"));
-  assert.ok(!render({ bound: true, locked: false }).includes("Edit sales channel"));
-  assert.ok(!render({ bound: true, locked: true }).includes("Edit sales channel"));
-  assert.ok(!render(undefined, false).includes("Edit sales channel"));
+  assert.ok(render().includes("salesChannels.editSalesChannel"));
+  assert.ok(!render({ bound: true, locked: false }).includes("salesChannels.editSalesChannel"));
+  assert.ok(!render({ bound: true, locked: true }).includes("salesChannels.editSalesChannel"));
+  assert.ok(!render(undefined, false).includes("salesChannels.editSalesChannel"));
 });

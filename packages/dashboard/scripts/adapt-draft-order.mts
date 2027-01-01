@@ -1,4 +1,4 @@
-// Adapts the MIT admin bundle of @medusajs/draft-order 2.25.2 to the community
+// Adapts the MIT admin bundle of @medusajs/draft-order 2.25.9 to the community
 // fork of the dashboard. The pages stay the upstream pages; only the points
 // where the bundle meets the dashboard change:
 //   - native permission hooks, guards and route metadata remain unchanged;
@@ -28,10 +28,10 @@ import path from "node:path"
 
 const UPSTREAM = {
   name: "@medusajs/draft-order",
-  version: "2.25.2",
+  version: "2.25.9",
   license: "MIT",
   entry: ".medusa/server/src/admin/index.mjs",
-  sha256: "fd15c384e87c6e568e43c668048ec74670af40d10ee935e3f2fe9515267fadd9",
+  sha256: "5010a6cc29d051e7247452bf2b0e013002121762f74c0b11e6cd9d5922215e9c",
 }
 const OUTPUT = "src/extensions/draft-order/admin.mjs"
 const SOURCE_MANIFEST = "upstream/draft-order.json"
@@ -164,7 +164,7 @@ function pass1(text: string): string {
       if (from === "@medusajs/dashboard/hooks") {
         const bindings = st.importClause?.namedBindings
         const names = bindings && ts.isNamedImports(bindings) ? bindings.elements.map((e) => e.name.text) : []
-        if ([...names].sort().join(",") !== "PermissionGuard,usePermissions") {
+        if ([...names].sort().join(",") !== "PermissionGuard,useDate,usePermissions") {
           fail(sf, st, `unexpected dashboard hooks import: ${names}`)
         }
         edits.push({ ...statementRange(sf, st), text: "/*HOOKS_IMPORT*/\n" })
@@ -325,7 +325,7 @@ function pass1(text: string): string {
   const out = apply(text, edits)
   return out.replace(
     "/*HOOKS_IMPORT*/\n",
-    `import { ${["usePermissions", "PermissionGuard", ...names].join(", ")} } from "@medusajs/dashboard/hooks";\n`
+    `import { ${["usePermissions", "PermissionGuard", "useDate", ...names].join(", ")} } from "@medusajs/dashboard/hooks";\n`
   )
 }
 

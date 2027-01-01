@@ -22,6 +22,7 @@ import { UserMenu } from "../user-menu"
 import {
   useApiKeyPermissions,
   useAuditLogPermissions,
+  useEventPermissions,
   useProductTagPermissions,
   useProductTypePermissions,
   useRbacPolicyPermissions,
@@ -230,6 +231,7 @@ const useDeveloperRoutes = (): INavItem[] => {
 
   const { canRead: canReadApiKeys } = useApiKeyPermissions()
   const { canRead: canReadWorkflows } = useWorkflowExecutionPermissions()
+  const { canRead: canReadEvents } = useEventPermissions()
 
   return useMemo(
     () => [
@@ -253,6 +255,14 @@ const useDeveloperRoutes = (): INavItem[] => {
             },
           ]
         : []),
+      ...(canReadEvents
+        ? [
+            {
+              label: t("events.domain"),
+              to: "/settings/events",
+            },
+          ]
+        : []),
       ...(isSearchEnabled
         ? [
             {
@@ -262,7 +272,7 @@ const useDeveloperRoutes = (): INavItem[] => {
           ]
         : []),
     ],
-    [t, canReadApiKeys, canReadWorkflows, isSearchEnabled]
+    [t, canReadApiKeys, canReadWorkflows, canReadEvents, isSearchEnabled]
   )
 }
 
@@ -321,7 +331,7 @@ const SettingsSidebar = () => {
 
   return (
     <aside className="relative flex flex-1 flex-col justify-between overflow-y-auto">
-      <div className="sticky top-0 bg-ui-bg-subtle">
+      <div className="bg-ui-bg-subtle sticky top-0">
         <Header />
         <div className="flex items-center justify-center px-3">
           <Divider variant="dashed" />
@@ -339,7 +349,7 @@ const SettingsSidebar = () => {
             sections={settingsSections}
           />
         </div>
-        <div className="sticky bottom-0 bg-ui-bg-subtle">
+        <div className="bg-ui-bg-subtle sticky bottom-0">
           <UserSection />
         </div>
       </div>
@@ -365,7 +375,7 @@ const Header = () => {
         to={from}
         replace
         className={clx(
-          "flex items-center rounded-md bg-ui-bg-subtle outline-hidden transition-fg",
+          "bg-ui-bg-subtle transition-fg flex items-center rounded-md outline-hidden",
           "hover:bg-ui-bg-subtle-hover",
           "focus-visible:shadow-borders-focus"
         )}

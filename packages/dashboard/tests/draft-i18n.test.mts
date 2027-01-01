@@ -35,18 +35,18 @@ test("all reviewed Draft labels use populated EN/FR keys and compatible variable
 
 test("Draft generator keeps data and hotkeys intact, while translating visible actions",()=>{
   const source=localizeDraft(read("src/extensions/draft-order/admin.mjs"))
-  assert.match(source,/draftText\("fields.summary"/)
-  assert.match(source,/draftText\("mantaDraft.editItems"/)
-  assert.match(source,/draftText\("fields.subtotal"/)
-  assert.match(source,/draftText\("mantaDraft.more"/)
-  assert.match(source,/Intl.RelativeTimeFormat\(draftLocale\(\)/)
+  assert.match(source,/t\("fields.summary"/)
+  assert.match(source,/t\("draftOrders.items.edit"/)
+  assert.match(source,/t\("fields.subtotal"/)
+  assert.match(source,/t\("orders.activity.showMoreActivities"/)
+  assert.match(source,/getFullDate, getRelativeDate.*useDate\(\)/)
   assert.doesNotMatch(source,/var LOCALE = enUS|children: "(Summary|Subtotal|Billing address|Shipping address|Save|Cancel)"/)
-  for(const key of ["from","keys","changeCounts"]) assert.ok(source.includes('draftText("mantaDraft.'+key+'"'),key)
+  for(const key of ["orders.onDateFromSalesChannel","json.numberOfKeys","draftOrders.activity.${type}.addedCount","draftOrders.activity.${type}.removedCount"]) assert.ok(source.includes(key),key)
   assert.doesNotMatch(source,/ from \$\{order\.sales_channel|, " keys"\]|const getText = \(count, singular, plural\)/)
   assert.doesNotMatch(source,/itemCount === 1 |const symbol = getNativeSymbol\(currencyCode\)/)
   assert.match(source,/getStylizedAmount = .*NumberFormat\(draftLocale/)
   assert.match(source,/event.key === "Enter"/)
-  assert.match(source,/display_name: "Afghanistan"/)
+  assert.match(source,/label: getCountryDisplayName\(country\)/)
 })
 
 test("Manta dashboard keys and variables match across all 35 Medusa catalogs",()=>{

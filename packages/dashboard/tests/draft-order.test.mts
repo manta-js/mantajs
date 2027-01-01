@@ -21,12 +21,12 @@ const rawProvenance = record(json(fs.readFileSync(path.join(root, "upstream/draf
 const output = record(rawProvenance.output)
 const provenance = { ...rawProvenance, upstream: record(rawProvenance.upstream), output: { path: string(output.path), sha256: string(output.sha256) } }
 
-test("the Draft adaptation accepts the actual native 2.25.2 admin bundle", async () => {
-  assert.equal(record(json(fs.readFileSync(path.join(upstreamRoot, "package.json"), "utf8"))).version, "2.25.2")
+test("the Draft adaptation accepts the actual native 2.25.9 admin bundle", async () => {
+  assert.equal(record(json(fs.readFileSync(path.join(upstreamRoot, "package.json"), "utf8"))).version, "2.25.9")
   const plugin = config.b2bDraftOrderVitePlugin({ dir: root, mode: "source" })
   const resolved = await plugin.resolveId.call({ resolve: async () => ({ id: installed }) }, config.DRAFT_ORDER_ADMIN, undefined, {})
   assert.equal(resolved, path.join(root, provenance.output.path))
-  assert.equal(provenance.upstream.version, "2.25.2")
+  assert.equal(provenance.upstream.version, "2.25.9")
   assert.equal(provenance.upstream.sha256, digest(installed))
   assert.equal(provenance.output.sha256, digest(string(resolved)))
 })
@@ -68,7 +68,7 @@ test("only the documented SDK and Dashboard hooks imports change; native asset i
   assert.deepEqual(imports(adapted).filter(([name]) => !replaced.has(name)), imports(upstream).filter(([name]) => !replaced.has(name)))
   const hooks = imports(adapted).find(([name]) => name === "@medusajs/dashboard/hooks")
   assert.ok(hooks)
-  assert.equal(hooks[1], "{ usePermissions, PermissionGuard, useCommerceSpace, useSpacePath, commerceSpaceOfRequest }")
+  assert.equal(hooks[1], "{ usePermissions, PermissionGuard, useDate, useCommerceSpace, useSpacePath, commerceSpaceOfRequest }")
   assert.deepEqual(imports(adapted).filter(([name]) => name.startsWith(".")), imports(upstream).filter(([name]) => name.startsWith(".")))
 })
 

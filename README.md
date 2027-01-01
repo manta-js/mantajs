@@ -1,6 +1,6 @@
 # Manta · B2B commerce for Medusa
 
-[English](https://mantajs.com/docs/) · [Français](https://mantajs.com/fr/docs/) · [Live demo](https://mantajs.com/demo/) · [1.1.0-beta.8](CHANGELOG.md) · [MIT](LICENSE)
+[English](https://mantajs.com/docs/) · [Français](https://mantajs.com/fr/docs/) · [Live demo](https://mantajs.com/demo/) · [1.1.0-beta.9](CHANGELOG.md) · [MIT](LICENSE)
 
 Run a B2B portal or combine personal and company purchases in one Medusa store. Buyers can reorder, negotiate a quote and submit a purchase for internal approval without losing their current cart.
 
@@ -14,12 +14,12 @@ Avec Approvals, les paniers d’un membre dans une entreprise [partagent le mêm
 
 ## Start a project · Créer un projet
 
-Use Node.js 24, npm and Git. Choose Docker or supply PostgreSQL and Redis. This release targets Medusa 2.25.2.
+Use Node.js 24, npm and Git. Choose Docker or supply PostgreSQL and Redis. This release targets Medusa 2.25.9.
 
-Utilisez Node.js 24, npm et Git. Choisissez Docker ou connectez PostgreSQL et Redis. Cette version cible Medusa 2.25.2.
+Utilisez Node.js 24, npm et Git. Choisissez Docker ou connectez PostgreSQL et Redis. Cette version cible Medusa 2.25.9.
 
 ```sh
-npx create-manta-app@1.1.0-beta.8 my-shop
+npx create-manta-app@1.1.0-beta.9 my-shop
 ```
 
 Choose Manta or Forge. Sales Proposal, Approvals and Stripe test support are preselected. Use Space to toggle options. For Core and Dashboard alone, add `--composition core --no-stripe`.

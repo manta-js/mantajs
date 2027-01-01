@@ -81,7 +81,7 @@ export function createDraftPromotionQueue(draftId: string) {
 }
 
 export function adaptNativeDraftPromotions(source: string) {
-  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.2 (MIT),"))
+  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.9 (MIT),"))
     throw Error("Native draft version changed; review promotion finalization");
   const start = source.indexOf("var PromotionForm = ({ preview }) => {");
   const middle = source.indexOf("var PromotionItem =", start);
@@ -93,9 +93,9 @@ export function adaptNativeDraftPromotions(source: string) {
     middle < start ||
     end < middle ||
     createHash("sha256").update(form).digest("hex") !==
-      "8ddbb04203ffd0b40b567716234c95277f42c0ccdb512fa9bb4b38473697fea9" ||
+      "8d63da383ca0981d820a1ef9ed47c3200db3028e9216c1f9e733d88ddf55e2ae" ||
     createHash("sha256").update(item).digest("hex") !==
-      "a1f57b76545e38ad03dd564c3c320075c59007a9cec0e6cfbc950ced520f7672"
+      "d1ec68644929d9227910f0a937c0b7d6bc880bef48b16d141c21c59853c2cd0f"
   )
     throw Error("Native promotion forms changed; review draft finalization");
   let adapted = form

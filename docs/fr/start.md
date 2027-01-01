@@ -10,7 +10,7 @@ Lancez une commande, puis laissez l’assistant interactif préparer votre appli
 
 Installez Node.js 24, npm et Git. Choisissez Docker pour lancer PostgreSQL et Redis en local, ou préparez une base PostgreSQL et une instance Redis dédiées. Avec PostgreSQL local ou externe, définissez `REDIS_URL` dans le terminal en gardant sa valeur privée. Le panier utilise Redis pour coordonner les modifications. Vous pouvez donc réussir à ouvrir le catalogue sans pouvoir modifier le panier.
 
-Avec Medusa 2.25.2, évitez la suite de lettres minuscules `dist` dans le nom du projet et de ses dossiers parents. Par exemple, `distribution` et `my-district` peuvent faire échouer l’installation. [Résoudre l’erreur shipping_profile](compatibility.md#shipping-profile)
+Avec Medusa 2.25.9, évitez la suite de lettres minuscules `dist` dans le nom du projet et de ses dossiers parents. Par exemple, `distribution` et `my-district` peuvent faire échouer l’installation. [Résoudre l’erreur shipping_profile](compatibility.md#shipping-profile)
 
 ## Lancer l’assistant
 
@@ -18,7 +18,7 @@ Avec Medusa 2.25.2, évitez la suite de lettres minuscules `dist` dans le nom du
 npx create-manta-app
 ```
 
-Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.8`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
+Pour installer précisément cette version, lancez `npx create-manta-app@1.1.0-beta.9`. Voir les [options du CLI](../../packages/create-manta-app/README.md).
 
 L’assistant demande le nom du projet, le mode de commerce et la boutique, puis le compte marchand et la base. Utilisez ↑/↓ et Entrée dans les menus.
 

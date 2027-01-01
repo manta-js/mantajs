@@ -1,5 +1,5 @@
 /**
- * Every workflow ID registered by `createWorkflow` in the pinned Medusa 2.25.2
+ * Every workflow ID registered by `createWorkflow` in the pinned Medusa 2.25.9
  * runtime package graph (including Cloud and Medusa migration scripts), public
  * exports and private IDs alike. Generated from a static AST scan
  * of the installed packages and kept literal: a Medusa upgrade must refresh it
@@ -195,6 +195,7 @@ export const nativeWorkflowIds: ReadonlySet<string> = new Set([
   "delete-tax-regions",
   "delete-translations",
   "delete-user",
+  "discard-failed-events",
   "dismiss-item-return-request",
   "dismiss-link",
   "exchange-add-new-item",
@@ -268,10 +269,12 @@ export const nativeWorkflowIds: ReadonlySet<string> = new Set([
   "remove-price-list-prices",
   "remove-return-shipping-method",
   "remove-user-account",
+  "remove-workflow-execution-create-policy",
   "request-draft-order-edit",
   "request-item-return",
   "request-order-transfer-workflow",
   "request-verification-workflow",
+  "retry-failed-events",
   "revoke-api-keys",
   "set-auth-app-metadata-workflow",
   "set-layout-configuration",

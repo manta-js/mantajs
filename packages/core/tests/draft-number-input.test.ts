@@ -45,6 +45,7 @@ const jsx = (type: unknown, props: Record<string, unknown>): Element => ({
 const NumberInput = runInNewContext(
   `const ${declaration.getText(source)}; NumberInput;`,
   {
+    useTranslation: () => ({ t: (key: string) => key }),
     forwardRef: (render: unknown) => render,
     jsx,
     jsxs: jsx,

@@ -7,10 +7,10 @@
 ## Quick start
 
 ```sh
-npx create-manta-app@1.1.0-beta.8 my-shop --composition sales-proposals
+npx create-manta-app@1.1.0-beta.9 my-shop --composition sales-proposals
 ```
 
-Choose Manta or Forge. For an existing installation use Medusa 2.25.2 and matching Manta 1.1.0-beta.8 packages.
+Choose Manta or Forge. For an existing installation use Medusa 2.25.9 and matching Manta 1.1.0-beta.9 packages.
 
 A merchant can prepare an order for a company. A buyer can ask for a price or request help with a cart. Sales Desk keeps the request, published versions and decisions together on a single proposal backed by a Medusa draft order.
 
@@ -34,7 +34,7 @@ Disabling an entry point removes its shortcut. Existing records stay in the full
 
 ## Development setup
 
-Install Core, Dashboard and Sales Proposal at the same version. Use Medusa 2.25.2. Register Core first and add this entry to the backend plugins array. Run Medusa migrations and rebuild the dashboard after installation.
+Install Core, Dashboard and Sales Proposal at the same version. Use Medusa 2.25.9. Register Core first and add this entry to the backend plugins array. Run Medusa migrations and rebuild the dashboard after installation.
 
 ```ts
 {

@@ -1,5 +1,17 @@
 # Manta · Changelog
 
+## 1.1.0-beta.9
+
+### English
+
+- The CLI now installs Medusa 2.25.9 for Manta, Forge and backend-only projects. Keep Core, Dashboard and any optional plugins on the same Manta release.
+- The Dashboard and B2B draft editor follow Medusa’s updated date formatting and translated controls. Existing projects should update the Medusa packages together and run their normal migrations before starting the server.
+
+### Français
+
+- Le CLI installe Medusa 2.25.9 pour Manta, Forge et les projets sans storefront. Gardez Core, Dashboard et les plugins optionnels sur la même version de Manta.
+- Le Dashboard et les brouillons B2B reprennent le formatage des dates et les commandes traduites de Medusa. Sur un projet existant, mettez à jour les paquets Medusa ensemble puis exécutez les migrations avant de redémarrer le serveur.
+
 ## 1.1.0-beta.8
 
 ### English

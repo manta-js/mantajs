@@ -7,9 +7,9 @@ export function adaptNativeActivityActorDisclosure(source: string) {
   );
   const end = source.indexOf("function renderContent(content)", start);
   const reviewed =
-    "143ed8b445268ab1d44299c988b7d3a5d03733a54e412ff6af6099caddd468cb";
+    "2b75643975bac0a243c5453ffaa7e030eb00bf4ddb7c61282a613f224337c205";
   if (
-    !source.startsWith("// Adapted from @medusajs/draft-order 2.25.2 (MIT),") ||
+    !source.startsWith("// Adapted from @medusajs/draft-order 2.25.9 (MIT),") ||
     start < 0 ||
     end <= start ||
     createHash("sha256").update(source.slice(start, end)).digest("hex") !==

@@ -8,7 +8,7 @@ The [release plan](release/plan.json) records the source tree and archive digest
 
 ## Check Core and the optional Sales plugin in a local consumer
 
-Use a fresh Medusa 2.25.2 database for each run. Pack the built workspaces with
+Use a fresh Medusa 2.25.9 database for each run. Pack the built workspaces with
 `npm pack --ignore-scripts` from each package directory. Install the Core
 archive in a local backend with `commerce.mode` set to `mixed`. For the second
 run also install the matching Sales Proposals archive, registering it after

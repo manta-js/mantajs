@@ -3,7 +3,7 @@ const rules = [
   [
     "var ItemsForm = ({ preview, currencyCode }) => {",
     "var Item = ({ item, preview, currencyCode }) => {",
-    "f702b2772be250877d05bbc40ec9bf2ec2821abbbe920d005d260b6acda0194c",
+    "4c26018cba843026c42559cfb2d2869e3f918b58c55ada8d7425dd6eccbaf525",
   ],
   [
     "var VariantItem = ({ item, preview, currencyCode }) => {",
@@ -17,7 +17,7 @@ const rules = [
   ],
 ];
 export function adaptNativeDraftItemsSave(source: string, contextModule: string) {
-  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.2 (MIT),"))
+  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.9 (MIT),"))
     throw new Error("Native draft version changed; review global item saving");
   const sections = rules.map(([startToken, endToken, expected], index) => {
     const start = source.indexOf(startToken),

@@ -2,7 +2,7 @@ import path from 'node:path'
 
 const spaceHooks = ['useCommerceSpace', 'useSpacePath', 'commerceSpaceOfRequest']
 const companyHooks = ['useSpaceDraftColumns', 'useSpaceDraftCreatePage']
-const nativeHooks = new Set(['usePermissions', 'PermissionGuard', 'useRegisterPermissions', 'useRequiredPermissions', 'PermissionsProvider', 'PermissionsRequirement'])
+const nativeHooks = new Set(['useDate', 'usePermissions', 'PermissionGuard', 'useRegisterPermissions', 'useRequiredPermissions', 'PermissionsProvider', 'PermissionsRequirement'])
 function replaceOnce(source: string, before: string, after: string, label: string) {
   if (source.split(before).length !== 2) throw Error(`Core Draft ${label} insertion changed; review native source`)
   return source.replace(before, after)

@@ -7,10 +7,10 @@
 ## Quick start
 
 ```sh
-npx create-manta-app@1.1.0-beta.8 my-shop --composition approvals
+npx create-manta-app@1.1.0-beta.9 my-shop --composition approvals
 ```
 
-Choose Manta or Forge. For an existing installation use Medusa 2.25.2 and matching Manta 1.1.0-beta.8 packages.
+Choose Manta or Forge. For an existing installation use Medusa 2.25.9 and matching Manta 1.1.0-beta.9 packages.
 
 Company admins set purchase rules in their company workspace. Members start with unlimited purchases. A rule applies only to one membership, even when the same person buys for multiple companies. Admins can always place their own orders.
 
@@ -47,7 +47,7 @@ Team spending shows member purchases, dates and amounts, including purchases com
 
 ## Configure the backend
 
-With Medusa 2.25.2 and the matching Manta packages installed, register both the plugin and the checkout extension. Merge the following entries into the existing configuration and keep any other extensions.
+With Medusa 2.25.9 and the matching Manta packages installed, register both the plugin and the checkout extension. Merge the following entries into the existing configuration and keep any other extensions.
 
 ```ts
 import { createApprovalsExtension } from "@mantajs/approvals/extensions"

@@ -90,6 +90,7 @@ test("private drafts retain conversion even when sharing is enabled", () => {
       EDIT_DRAFT_ORDER_PERMISSIONS: ["order:update"], EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS: ["order:update"],
       useNativeDraftHost: () => null,
       useDraftFooterActionRegistered: () => installed,
+      useTranslation: () => ({ t: (key: string) => key }),
       usePermissions: () => ({ hasPermission: () => true, hasAllPermissions: () => true }),
     });
     assert.equal(nodes(tree).some(node => node.type === "Footer"), true);
@@ -105,6 +106,7 @@ test("proposal actions occupy the native summary footer after totals and a dashe
     jsx, jsxs: jsx, Container: "Container", Heading: "Heading", ActionMenu: "ActionMenu", Plus: "Plus", ReceiptPercent: "ReceiptPercent", Divider: "Divider", Total: "Total", Footer: "Footer", Fragment$1: "Fragment",
     EDIT_DRAFT_ORDER_PERMISSIONS: ["order:update"], EDIT_DRAFT_ORDER_PROMOTIONS_PERMISSIONS: ["order:update"],
     useNativeDraftHost: () => ({ summaryActions: { type: "EditItems" }, summaryAfter: { type: "ProposalActions" } }),
+    useTranslation: () => ({ t: (key: string) => key }),
     usePermissions: () => ({ hasPermission: () => false, hasAllPermissions: () => false }),
   });
   const rendered = nodes(tree);
@@ -131,6 +133,7 @@ test("sharing and direct conversion share the native summary footer with indepen
   for (const bound of [false, true]) for (const enabled of [false, true]) for (const create of [false, true]) {
     const tree = vm.runInNewContext(section + `;Footer({order:{id:'draft', draft_management:{bound:${bound},sharing_enabled:${enabled}}}})`, {
       jsx, jsxs: jsx, NativeDraftFooterActions: "Share", Button: "Convert",
+      useTranslation: () => ({ t: (key: string) => key }),
       usePermissions: () => ({ hasPermission: () => create }),
       useSpacePath: () => null, useNavigate: () => null, usePrompt: () => null, useConvertDraftOrder: () => ({}),
     });

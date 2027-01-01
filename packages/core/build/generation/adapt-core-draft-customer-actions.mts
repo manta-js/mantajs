@@ -21,12 +21,12 @@ export function adaptCoreDraftCustomerActions(source: string) {
   header = replaceOnce(header, '\tconst canTransfer = hasAllPermissions(TRANSFER_DRAFT_ORDER_PERMISSIONS);\n', '', 'transfer permission')
   header = replaceOnce(header, '(canTransfer || canEdit)', 'canEdit', 'menu permission')
   header = replaceOnce(header, `groups: [...canTransfer ? [{ actions: [{
-\t\t\tlabel: "Transfer ownership",
+\t\t\tlabel: t("transferOwnership.label"),
 \t\t\tto: "transfer-ownership",
 \t\t\ticon: /* @__PURE__ */ jsx(ArrowPath, {})
 \t\t}] }] : [], ...canEdit ? [{ actions: [{`, 'groups: [{ actions: [{', 'transfer action')
   header = replaceOnce(header, `}, {
-\t\t\tlabel: "Edit billing address",
+\t\t\tlabel: t("addresses.billingAddress.editHeader"),
 \t\t\tto: "billing-address",
 \t\t\ticon: /* @__PURE__ */ jsx(CurrencyDollar, {})
 \t\t}`, '}', 'billing action')

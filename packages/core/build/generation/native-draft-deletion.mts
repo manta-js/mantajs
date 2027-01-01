@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 
-// Both reviewed sections are the same Medusa2.25.2 GeneralSection: the second
+// Both reviewed sections are the same Medusa2.25.9 GeneralSection: the second
 // has the existing negotiation adapter's delete/sales-channel permissions off.
 const reviewed = new Set([
-  "c7f4313acf39af99a631ec73f0448444854b57fc7a60fa512fd96578fe07f788",
-  "1da2ffa796bf0eb453f4cc0e887bfee7e007a8b156d525ac6e7d8c1f1570f8f8",
+  "bb3a2f9a31d88f3b9d862888bdefa4128eb4714f9c840aec1e9e6ea840b36a31",
+  "4a38c7fdba152b9c5addd80d38e6f2ceddea4b7d2b1260af59f1620c9cb4eeb0",
 ]);
 export function adaptNativeDraftDeletion(source: string) {
-  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.2 (MIT),"))
+  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.9 (MIT),"))
     throw Error("Native draft version changed; review permanent deletion");
   const start = source.indexOf("var GeneralSection = ({ order }) => {");
   const end = source.indexOf(

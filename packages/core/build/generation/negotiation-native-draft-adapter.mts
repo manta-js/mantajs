@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 
-// Reviewed against the Core snapshot of @medusajs/draft-order 2.25.2. A bound
+// Reviewed against the Core snapshot of @medusajs/draft-order 2.25.9. A bound
 // negotiation owns its lifetime and sales channel; native deletion/conversion
 // must not bypass the negotiation's confirmation workflow.
 const reviewed = [
   {
     start: "var GeneralSection = ({ order }) => {",
     end: "// src/admin/components/draft-orders/json-view-section.tsx",
-    sha256: "c7f4313acf39af99a631ec73f0448444854b57fc7a60fa512fd96578fe07f788",
+    sha256: "bb3a2f9a31d88f3b9d862888bdefa4128eb4714f9c840aec1e9e6ea840b36a31",
     adapt(section: string) {
       return section
         .replace(
@@ -23,7 +23,7 @@ const reviewed = [
   {
     start: "var Footer = ({ order }) => {",
     end: "// src/admin/routes/draft-orders/[id]/page.tsx",
-    sha256: "cb04521ab88a8c81bec1a9769f4e7200e230a2ef4a57ea8348a82bb95e65921a",
+    sha256: "d46b076e13ba0ee714375c334828d451488796d506dae55580de2aeb6509a1f2",
     adapt(section: string) {
       // Preserve the reviewed Medusa footer shell, never its direct conversion
       // mutation. Only the bound proposal supplies the permitted actions.
@@ -38,7 +38,7 @@ const reviewed = [
   },
 ];
 export function adaptBoundNegotiationDraft(source: string) {
-  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.2 (MIT),"))
+  if (!source.startsWith("// Adapted from @medusajs/draft-order 2.25.9 (MIT),"))
     throw Error(
       "Native negotiation draft version changed; review its scoped adapters",
     );

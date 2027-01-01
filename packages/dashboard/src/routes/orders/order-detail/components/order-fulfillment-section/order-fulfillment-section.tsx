@@ -27,6 +27,7 @@ import {
 } from "../../../../../hooks/api/orders"
 import { useStockLocation } from "../../../../../hooks/api/stock-locations"
 import {
+  useCanFilterShippingOptionsByLocation,
   useFulfillmentPermissions,
   useOrderPermissions,
   useStockLocationPermissions,
@@ -66,7 +67,7 @@ const UnfulfilledItem = ({
   return (
     <div
       key={item.id}
-      className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle"
+      className="text-ui-fg-subtle grid grid-cols-2 items-start px-6 py-4"
     >
       <div className="flex items-start gap-x-4">
         <Thumbnail src={item.thumbnail} />
@@ -158,8 +159,10 @@ const UnfulfilledItemDisplay = ({
   const { t } = useTranslation()
   const { canUpdate: canUpdateOrder } = useOrderPermissions()
   const { canCreate: canCreateFulfillment } = useFulfillmentPermissions()
+  const canSelectShippingOption = useCanFilterShippingOptionsByLocation()
 
-  const canFulfill = canCreateFulfillment && canUpdateOrder
+  const canFulfill =
+    canCreateFulfillment && canUpdateOrder && canSelectShippingOption
 
   if (order.status === "canceled") {
     return
@@ -396,7 +399,7 @@ const Fulfillment = ({
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle">
+      <div className="text-ui-fg-subtle grid grid-cols-2 items-start px-6 py-4">
         <Text size="small" leading="compact" weight="plus">
           {t("orders.fulfillment.itemsLabel")}
         </Text>
@@ -411,7 +414,7 @@ const Fulfillment = ({
         </ul>
       </div>
       {showLocation && (
-        <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle">
+        <div className="text-ui-fg-subtle grid grid-cols-2 items-center px-6 py-4">
           <Text size="small" leading="compact" weight="plus">
             {t("orders.fulfillment.shippingFromLabel")}
           </Text>
@@ -433,7 +436,7 @@ const Fulfillment = ({
           )}
         </div>
       )}
-      <div className="grid grid-cols-2 items-center px-6 py-4 text-ui-fg-subtle">
+      <div className="text-ui-fg-subtle grid grid-cols-2 items-center px-6 py-4">
         <Text size="small" leading="compact" weight="plus">
           {t("fields.provider")}
         </Text>
@@ -442,7 +445,7 @@ const Fulfillment = ({
           {formatProvider(fulfillment.provider_id)}
         </Text>
       </div>
-      <div className="grid grid-cols-2 items-start px-6 py-4 text-ui-fg-subtle">
+      <div className="text-ui-fg-subtle grid grid-cols-2 items-start px-6 py-4">
         <Text size="small" leading="compact" weight="plus">
           {t("orders.fulfillment.trackingLabel")}
         </Text>
@@ -503,7 +506,7 @@ const Fulfillment = ({
       </div>
 
       {(showShippingButton || showDeliveryButton) && (
-        <div className="flex items-center justify-end gap-x-2 rounded-b-xl bg-ui-bg-subtle px-4 py-4">
+        <div className="bg-ui-bg-subtle flex items-center justify-end gap-x-2 rounded-b-xl px-4 py-4">
           {showDeliveryButton && (
             <Button onClick={handleMarkAsDelivered} variant="secondary">
               {t(
@@ -533,7 +536,7 @@ const Fulfillment = ({
               {t("orders.fulfillment.markAsDeliveredWarning")}
             </Prompt.Description>
           </Prompt.Header>
-          <div className="mt-6 flex items-center justify-between border-y border-dotted border-ui-border-base p-6">
+          <div className="border-ui-border-base mt-6 flex items-center justify-between border-y border-dotted p-6">
             <Label
               htmlFor={`send-notification-${fulfillment.id}`}
               className="txt-compact-small text-ui-fg-subtle"

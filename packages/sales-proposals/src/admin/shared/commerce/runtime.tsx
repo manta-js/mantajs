@@ -1,4 +1,4 @@
-export { usePermissions, PermissionGuard } from "@medusajs/dashboard/hooks";
+export { usePermissions, PermissionGuard, useDate } from "@medusajs/dashboard/hooks";
 import type { Admin, Client } from "@medusajs/js-sdk";
 import { createNegotiationSdk } from "./sdk";
 export { createNegotiationSdk } from "./sdk";

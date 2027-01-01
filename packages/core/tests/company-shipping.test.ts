@@ -203,6 +203,8 @@ function fixture(
           );
         return cart.items;
       },
+      listShippingMethodTaxLines: async () => [],
+      listLineItemTaxLines: async () => [],
       setLineItemTaxLines: async () => [],
       setShippingMethodTaxLines: async () => [],
       upsertLineItemTaxLines: async () => [],
