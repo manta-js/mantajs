@@ -185,7 +185,7 @@ function requireHoldText(data: Record<string, unknown>, fields: string[]) {
 }
 
 // Query resolves generated methods using the DML names, including the B2b prefix.
-const CoreModels = MedusaService({
+const coreModels = {
   B2bAdmissionRequest: AdmissionRequest,
   B2bCompanyInvitation: CompanyInvitation,
   B2bAdmissionSetting: AdmissionSetting,
@@ -203,21 +203,24 @@ const CoreModels = MedusaService({
   B2bOrderPlacement: OrderPlacement,
   B2bCartDraftPreparation: CartDraftPreparation,
   B2bCampaignContext: CampaignContext,
-})
+}
 
 // Keep the public beta 8 service methods pointing at the same decorated functions.
 type LegacyMethods<T> = {
   [K in keyof T as K extends `${infer Action}B2b${infer Model}` ? `${Action}${Model}` : never]: T[K]
 }
-interface CoreModelService extends LegacyMethods<InstanceType<typeof CoreModels>> {}
-class CoreModelService extends CoreModels {}
-for (const name of Object.getOwnPropertyNames(CoreModels.prototype)) {
-  if (!/^(retrieve|list|listAndCount|create|update|delete|softDelete|restore)B2b[A-Z]/.test(name)) continue
-  Object.defineProperty(CoreModelService.prototype, name.replace("B2b", ""),
-    Object.getOwnPropertyDescriptor(CoreModels.prototype, name)!)
-}
+type NativeMethods = InstanceType<ReturnType<typeof MedusaService<{ __empty: never }, typeof coreModels>>>
+interface B2BCoreService extends LegacyMethods<NativeMethods> {}
+class B2BCoreService extends MedusaService(coreModels) {
+  static {
+    const native = Object.getPrototypeOf(this.prototype)
+    for (const name of Object.getOwnPropertyNames(native)) {
+      if (!/^(retrieve|list|listAndCount|create|update|delete|softDelete|restore)B2b[A-Z]/.test(name)) continue
+      Object.defineProperty(this.prototype, name.replace("B2b", ""),
+        Object.getOwnPropertyDescriptor(native, name)!)
+    }
+  }
 
-export default class B2BCoreService extends CoreModelService {
   // MedusaService exposes these at runtime; its factory type omits protected members.
   declare protected __container__: Record<string, any>;
   declare protected baseRepository_: {
@@ -1494,3 +1497,5 @@ export default class B2BCoreService extends CoreModelService {
     });
   }
 }
+
+export default B2BCoreService;
