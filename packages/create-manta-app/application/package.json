@@ -26,9 +26,9 @@
       "ajv": "8.20.0",
       "semver": "7.8.6"
     },
-    "glob@14.0.2": "14.0.6",
+    "glob@14": "15.0.21",
     "@mapbox/node-pre-gyp@2.0.3": {
-      "tar": "8.1.12"
+      "tar": "8.2.4"
     }
   },
   "packageManager": "npm@11.21.3",

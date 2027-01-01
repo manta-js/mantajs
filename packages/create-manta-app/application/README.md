@@ -60,7 +60,8 @@ Use the declared Node 24.14.1 and npm 11.21.3 toolchain when resolving this grap
   "overrides": {
     "@medusajs/cloud": { "dompurify": "3.5.0" },
     "@rushstack/node-core-library": { "ajv": "8.20.0", "semver": "7.8.6" },
-    "glob@14.0.2": "14.0.6"
+    "glob@14": "15.0.21",
+    "@mapbox/node-pre-gyp@2.0.3": { "tar": "8.2.4" }
   }
 }
 ```
@@ -69,7 +70,7 @@ Keep the generated package-lock.json in Git and run `npm ci` from the applicatio
 
 These policies belong to the application that installs Medusa. npm ignores overrides declared by a leaf plugin. For an existing Medusa 2.25.9 host, merge the same policies into its installation-root package.json, regenerate its lock with strict peer checks, and run production/full audits plus application tests. Preserve any other deliberate host policies. Installing a Manta plugin alone does not apply these host corrections.
 
-DOMPurify 3.4.17 is pinned by Medusa Cloud; its SAFE_FOR_TEMPLATES bypass requires sanitized output to be reparsed. Glob 14.0.2 is pinned by Medusa CLI/framework/admin-bundler; its advisories concern ignore-pattern expansion and brace-containing root/cwd paths. Rushstack pins AJV ~8.13.0; the AJV advisory requires the $data option. These dependency advisories do not by themselves establish that a specific application route exposes the prerequisite. See [DOMPurify](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j), [Glob](https://github.com/advisories/GHSA-qxr8-q827-836c), and [AJV](https://github.com/advisories/GHSA-2g4f-4pwh-qvx6).
+The generated lockfile pins the versions of Glob and tar used by the build tools. Use `npm explain glob` and `npm explain tar` to check the resolved dependencies.
 
 The scoped Glob policy leaves older Glob versions used only by the Jest development toolchain unchanged. Check the full audit separately from the production audit; do not infer a clean development graph from a clean production graph.
 

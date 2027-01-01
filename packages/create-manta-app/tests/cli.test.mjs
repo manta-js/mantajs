@@ -301,8 +301,8 @@ for(const composition of ['core',undefined]) test(`scaffolding preserves native 
  assert.deepEqual(shipped.overrides,{
   '@medusajs/cloud':{dompurify:'3.5.0'},
   '@rushstack/node-core-library':{ajv:'8.20.0',semver:'7.8.6'},
-  'glob@14.0.2':'14.0.6',
-  '@mapbox/node-pre-gyp@2.0.3':{tar:'8.1.12'},
+  'glob@14':'15.0.21',
+  '@mapbox/node-pre-gyp@2.0.3':{tar:'8.2.4'},
  });
  assert.deepEqual(shipped.allowScripts,{
   '@swc/core@1.16.30':true,
