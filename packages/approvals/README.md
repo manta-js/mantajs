@@ -7,7 +7,7 @@
 ## Quick start
 
 ```sh
-npx create-manta-app@1.1.0-beta.9 my-shop --composition approvals
+npx create-manta-app@1.1.0-beta.9.1 my-shop --composition approvals
 ```
 
 Choose Manta or Forge. For an existing installation use Medusa 2.25.9 and matching Manta 1.1.0-beta.9 packages.
