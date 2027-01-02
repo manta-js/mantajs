@@ -293,7 +293,7 @@ export async function main(env=process.env){
    assertProductionAudit(summary,config.version);
   }});
   await run('exact public creator version',[path.join(cli,'bin/create-manta-app.mjs'),'--version'],root,{expectedStdout:config.version});
-  await run('PostgreSQL driver resolution',[process.execPath,'-e',"require('pg').Client || process.exit(1)"],cli);
+  await run('PostgreSQL driver resolution',['-e',"require('pg').Client || process.exit(1)"],cli);
   if(config.version==='1.1.0-beta.9.1'){
    config.version='1.1.0-beta.9';
    childEnv.CLI_VERSION=config.version;
