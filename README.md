@@ -19,7 +19,7 @@ Use Node.js 24, npm and Git. Choose Docker or supply PostgreSQL and Redis. This 
 Utilisez Node.js 24, npm et Git. Choisissez Docker ou connectez PostgreSQL et Redis. Cette version cible Medusa 2.25.9.
 
 ```sh
-npx create-manta-app@1.1.0-beta.9 my-shop
+npx create-manta-app@1.1.0-beta.9.1 my-shop
 ```
 
 Choose Manta or Forge. Sales Proposal, Approvals and Stripe test support are preselected. Use Space to toggle options. For Core and Dashboard alone, add `--composition core --no-stripe`.

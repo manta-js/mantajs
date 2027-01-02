@@ -47,7 +47,7 @@ export function releaseTag(version){
 // The coordinated CLI Beta is the default bare npx entry; plugins keep their channel.
 export function publicationTag(name,version){
  const channel=releaseTag(version);
- return name==='create-manta-app'&&/^1\.1\.0-beta\.[1-9]\d*$/.test(version)?'latest':channel;
+ return name==='create-manta-app'&&(version==='1.1.0-beta.9.1'||/^1\.1\.0-beta\.[1-9]\d*$/.test(version))?'latest':channel;
 }
 export const ALPHA_PIPELINE_CHECKS=Object.freeze(['coldInstall','coldMigration','contracts','secrets','licenses','dependencyAudit','artifactPack','nativePublisherDryRun']);
 export function candidateQualification(qualification){return qualification?.profile==='alpha-candidate-before-cold-v1';}
@@ -92,7 +92,20 @@ export function validatePlan(p,a,c){
  }
  assert.equal(new Set(p.packages.map(x=>x.filename)).size,selection.packages.length);assert.equal(new Set([p.qualification.assetId,...p.packages.map(x=>x.assetId)]).size,selection.packages.length+1);
  assert.deepEqual(p.external.map(row=>row.name).sort(),selection.external.sort(),'External archives must match release composition');for(const external of p.external){exactKeys(external,'name version integrity sha256 sourceRepository sourceCommit sourceTree qualificationSha256');digest(external.qualificationSha256);assert.equal(external.sourceRepository,EXTERNAL_REPOSITORIES[external.name]);sha(external.sourceCommit);sha(external.sourceTree);digest(external.sha256);sri(external.integrity);assert.equal(npmSemver().valid(external.version),external.version,'Invalid external semantic version');}cleanPublic(p);cleanPublic(a);
- assert.equal(new Set([...p.packages,...p.external].map(row=>row.version)).size,1,'All selected archives must share one coordinated version');
+ // Creator-only packaging repair. No other version split or rebuilt runtime is accepted.
+ if(p.packages.some(r=>r.name==='create-manta-app'&&r.version==='1.1.0-beta.9.1')){
+  assert.equal(p.composition,'sales-desk-approvals');
+  const published={
+  "@mantajs/core": "d6a449d4461a528e2391cb9d91b07c44cf9e0164d0bc7092ca9d5384853dede5",
+  "@mantajs/dashboard": "a685c48a0741bcc1c4f1f47ef5e2d0bbf59c260b1d8e96d572cf3c977e372691",
+  "@mantajs/sales-proposals": "cae259c38354e9a46917acfce775b64747734374ed95015ba0b6e5c0180fee02",
+  "@mantajs/approvals": "43fc90b7101589082f0f9c03bc766e81db63889cee5e6fd38955be3c97074b9b"
+};
+  for(const row of p.packages.filter(r=>r.name!=='create-manta-app')){
+   assert.equal(row.version,'1.1.0-beta.9');
+   assert.equal(row.sha256,published[row.name]);
+  }
+ }else assert.equal(new Set([...p.packages,...p.external].map(row=>row.version)).size,1,'All selected archives must share one coordinated version');
  return {...p,packages:selection.packages.map(name=>p.packages.find(x=>x.name===name))};
 }
 // Manual redirects are allowed only for GitHub's authenticated asset delivery.

@@ -18,7 +18,7 @@ With Medusa 2.25.9, avoid the lowercase sequence `dist` in the project name and 
 npx create-manta-app
 ```
 
-To pin this release, run `npx create-manta-app@1.1.0-beta.9`. See [CLI options](../../packages/create-manta-app/README.md).
+To pin this release, run `npx create-manta-app@1.1.0-beta.9.1`. See [CLI options](../../packages/create-manta-app/README.md).
 
 The assistant asks for your project name, commerce mode and storefront, then the merchant account and database. Use ↑/↓ and Enter for each menu.
 

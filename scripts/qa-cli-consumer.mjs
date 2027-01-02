@@ -15,13 +15,14 @@ export function selectedPackages(composition){
 }
 function requireValue(condition,message){if(!condition)throw new Error(message);}
 export function validateVersion(version){
+ if(version==='1.1.0-beta.9.1')return version;
  requireValue(typeof version==='string'&&/^1\.1\.0-(?:alpha|beta)\.(?:0|[1-9]\d*)$/.test(version)&&version.length<64,'Choose an exact 1.1.0 alpha.N or beta.N release');
  return version;
 }
 export function supportsSalesDesk(version){
- return /^1\.1\.0-beta\./.test(version)&&Number(version.split('.').at(-1))>=5;
+ return version==='1.1.0-beta.9.1'||/^1\.1\.0-beta\./.test(version)&&Number(version.split('.').at(-1))>=5;
 }
-function hasApprovals(version){return supportsSalesDesk(version)&&Number(version.split(".").at(-1))>=8;}
+function hasApprovals(version){return version==='1.1.0-beta.9.1'||supportsSalesDesk(version)&&Number(version.split(".").at(-1))>=8;}
 function consumerMatrix(version){
  validateVersion(version);
  const core=[
@@ -291,6 +292,11 @@ export async function main(env=process.env){
    assertProductionAudit(summary,config.version);
   }});
   await run('exact public creator version',[path.join(cli,'bin/create-manta-app.mjs'),'--version'],root,{expectedStdout:config.version});
+  await run('PostgreSQL driver resolution',[process.execPath,'-e',"require('pg').Client || process.exit(1)"],cli);
+  if(config.version==='1.1.0-beta.9.1'){
+   config.version='1.1.0-beta.9';
+   childEnv.CLI_VERSION=config.version;
+  }
   // npm installation is isolated from this checkout; its bundled template is the
   // public artifact under test, never a backend/template from the repository.
   await writeFile(path.join(proxy,'npm'),`#!${process.execPath}\nimport {npmProxy} from ${JSON.stringify(import.meta.url)};try{process.exitCode=await npmProxy();}catch{console.error('Fresh registry pre-install check failed');process.exitCode=1;}\n`,{mode:0o700});

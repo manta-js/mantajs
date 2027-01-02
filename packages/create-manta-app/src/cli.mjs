@@ -6,7 +6,7 @@ import path from 'node:path';
 import {assertNewDestination,validate} from './project.mjs';
 import {collect} from './prompts.mjs';
 import {MantaProjectCreator} from './manta-project-creator.mjs';
-const version='1.1.0-beta.9';
+const version='1.1.0-beta.9.1';
 const help=`create-manta-app ${version}
 
 Create your complete Manta B2B commerce application.
