@@ -1,18 +1,18 @@
 {
   "composition": "sales-desk-approvals",
   "documentation": {
-    "baseCommit": "dede223c86cf76d747f98456c2d0c17d1569881c",
-    "branch": "docs/medusa-2.25.9",
-    "coverageSha256": "c1edd114d78e29bbac284f1f8cd3ba3cb2131230418a211a6fa54634f5572909",
-    "diffSha256": "979fbf4595c075513fa4c7fbf73c84bdac15400db87d6bb9ec3845d5425cdd82",
+    "baseCommit": "4eb95a516da6b555e2f3fc32c2d1ed7e954b6c0f",
+    "branch": "docs/creator-9-1",
+    "coverageSha256": "86738e4efb56b232aa70cfb4f4ac71576e4a7346254799d778024364f99f0314",
+    "diffSha256": "03b96d76a2e25d586da0052972685422053c0fb3abde4d2ae24f41cbd3e772d2",
     "owner": "MEDUSA-SYNC",
-    "preparedAt": "2027-01-02T00:01:58+00:00"
+    "preparedAt": "2027-01-02T00:57:45+00:00"
   },
   "enabled": true,
   "external": [],
   "packages": [
     {
-      "assetId": 986381971,
+      "assetId": 986820902,
       "bytes": 3285358,
       "filename": "mantajs-core-1.1.0-beta.9.tgz",
       "integrity": "sha512-83BlXf06NxcXkvbacKKZ5xZd+wUZfga4NcKTuxDR/Jel6uBI/cQF+IamII4vkwkQmYMRTtbHxG0U81j0K/0nOw==",
@@ -25,7 +25,7 @@
       "workspace": "packages/core"
     },
     {
-      "assetId": 986381968,
+      "assetId": 986820904,
       "bytes": 9362074,
       "filename": "mantajs-dashboard-1.1.0-beta.9.tgz",
       "integrity": "sha512-w9XzCl6r49n4k4TkSe8b7US8V2aQQtn/Ay6gksYveoaQ1/ZmCye/oVkPIfI4l8+RFtcZVTU94+pLL3asaPd4pw==",
@@ -38,7 +38,7 @@
       "workspace": "packages/dashboard"
     },
     {
-      "assetId": 986381969,
+      "assetId": 986820919,
       "bytes": 1573557,
       "filename": "mantajs-sales-proposals-1.1.0-beta.9.tgz",
       "integrity": "sha512-IPy34otqjlAYcNNqnBJknQKWFkxfCPDnaIDBXk+iTARhwnPx3xZTrgCWUGgZtlg9Arr0xJxF1Snl9xzvsvkkZw==",
@@ -51,7 +51,7 @@
       "workspace": "packages/sales-proposals"
     },
     {
-      "assetId": 986381970,
+      "assetId": 986820917,
       "bytes": 50965,
       "filename": "mantajs-approvals-1.1.0-beta.9.tgz",
       "integrity": "sha512-OylYcJYtZnz7woqqwNQZtZOfXVnA03th7c82VmR23J9IeRy28r2gqAXuELlN0vqDXqNF95rv0NNHUNryZch02Q==",
@@ -64,26 +64,26 @@
       "workspace": "packages/approvals"
     },
     {
-      "assetId": 986381973,
-      "bytes": 31162145,
-      "filename": "create-manta-app-1.1.0-beta.9.tgz",
-      "integrity": "sha512-93Nx5MqGPw3xp0Cv7Ty9qFYyKanbmn6C0kaKhZL2jgET1q5geCYsSlglbqeaycP8vnQ2g+Y9ph+qp+oSwwlnBw==",
+      "assetId": 986820899,
+      "bytes": 31162833,
+      "filename": "create-manta-app-1.1.0-beta.9.1.tgz",
+      "integrity": "sha512-a6lydr9G6Lh2yp0JoyN7amYc7Vt9biZroDuEWRyJB58FN8EUXAk3vJOqdSjEWaJ9owcnOVQYq7VOtVmZ+X7lsw==",
       "name": "create-manta-app",
-      "sha256": "0c32eea5e3563c8176dfbeb0ae0c07d1bd684e3de11c54fcf6b4ef41c52d5990",
-      "sourceCommit": "e6f65dc3ad211d10653de7fd7aa6972025a6e33f",
-      "sourceTree": "1ef981b9f27f839cb093a7c6a879cce372834540",
+      "sha256": "0a435674314894b9b9b92637b9342a3b5da6621baae231c6e46210dccd66282c",
+      "sourceCommit": "24ff7cdd20d98a36ad6cf7330717d9d1f2e41000",
+      "sourceTree": "e793d8382d72a6adf9a984ac808c353ce8a79da5",
       "tag": "latest",
-      "version": "1.1.0-beta.9",
+      "version": "1.1.0-beta.9.1",
       "workspace": "packages/create-manta-app"
     }
   ],
   "qualification": {
-    "assetId": 986597825,
-    "sha256": "fdab58025ecdc7984f1ec6157268b0b789b95b43f5cb5c5110c0928c99d18e39"
+    "assetId": 986821213,
+    "sha256": "1f35537bb5f35337159cfec7e6392ffac559a7c9b593c0c763ef9ecf6e3a33ef"
   },
-  "releaseId": 507004723,
-  "releaseTag": "suite-1.1.0-beta.9-medusa-2259",
+  "releaseId": 507088777,
+  "releaseTag": "suite-1.1.0-beta.9.1-medusa-2259",
   "repository": "manta-js/mantajs",
   "schemaVersion": 1,
-  "sourceCommit": "e6f65dc3ad211d10653de7fd7aa6972025a6e33f"
+  "sourceCommit": "24ff7cdd20d98a36ad6cf7330717d9d1f2e41000"
 }
