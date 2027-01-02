@@ -282,3 +282,9 @@ test('hosted CLI matrix covers both compositions starting with beta 5',()=>{
  assert.equal(invalid.status,1);
  assert.equal(invalid.stdout,'');
 });
+test('the creator packaging repair exercises all profiles with a locked runtime',()=>{
+ const version='1.1.0-beta.9.1';
+ const matrix=spawnSync(process.execPath,[script,'--matrix'],{env:{CLI_VERSION:version},encoding:'utf8'});
+ assert.equal(JSON.parse(matrix.stdout).include.length,12);
+ assert.ok(creatorArguments({version,composition:'core'}).includes('core'));
+});

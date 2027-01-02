@@ -83,6 +83,7 @@ export function verifySchedulerAudit(raw,lock){
   ['1.1.0-beta.5','1.1.0-beta.6','1.1.0-beta.7'].includes(lock['node_modules/@mantajs/core'].version),'Unapproved dependency advisory');
 }
 function lockedRelease(version){
+ if(version==='1.1.0-beta.9.1')return true;
  return /^1\.1\.0-beta\./.test(validateVersion(version))&&Number(version.split('.').at(-1))>=2;
 }
 export function auditLevel(version){return lockedRelease(version)?'moderate':'high';}

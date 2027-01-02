@@ -124,7 +124,7 @@ test('Sales Proposal and Approvals workspaces are the exact private distribution
  const selected=['@mantajs/approvals','@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals','create-manta-app'];
  assert.deepEqual([...releasePolicy.releaseSelection('sales-desk-approvals').packages].sort(),selected);
  assert.deepEqual(manifests.map(p=>p.name).sort(),selected);
- assert(manifests.every(p=>p.version===root.version));assert(manifests.every(p=>p.private!==true));
+ assert(manifests.every(p=>p.version===(p.name==='create-manta-app'&&root.version==='1.1.0-beta.9'?'1.1.0-beta.9.1':root.version)));assert(manifests.every(p=>p.private!==true));
  assert.deepEqual(Object.keys(WORKSPACES),REQUIRED_V2_NAMES);assert.deepEqual(selected.map(name=>WORKSPACES[name]).sort(),[...root.workspaces].sort());assert(!Object.hasOwn(WORKSPACES,'@mantajs/bank-transfer'));
 });
 test('each V2 addon is required independently in the plan and archive attestation',()=>{
