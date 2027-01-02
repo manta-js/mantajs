@@ -273,7 +273,11 @@ test('hosted CLI matrix covers both compositions starting with beta 5',()=>{
   {node:'24.14.1',starter:'forge',composition:'core',mode:'b2b'}
  ];
  for(const release of ['1.1.0-alpha.3','1.1.0-beta.4'])assert.deepEqual(rows(release),core);
- for(const release of [version,'1.1.0-beta.10'])assert.deepEqual(rows(release),[...core,...core.map(row=>({...row,composition:'sales-desk'}))]);
+ for(const release of [version,'1.1.0-beta.7'])assert.deepEqual(rows(release),[...core,...core.map(row=>({...row,composition:'sales-desk'}))]);
+ for(const v of ['1.1.0-beta.8','1.1.0-beta.9','1.1.0-beta.10']){
+  const profiles=rows(v);assert.deepEqual(profiles,[...rows(version),...core.map(row=>({...row,composition:'sales-desk-approvals'}))]);
+  for(const profile of profiles)assert.equal(creatorArguments({...profile,version:v}).includes('--composition'),profile.composition!=='sales-desk-approvals');
+ }
  const invalid=spawnSync(process.execPath,[script,'--matrix'],{env:{CLI_VERSION:'latest'},encoding:'utf8'});
  assert.equal(invalid.status,1);
  assert.equal(invalid.stdout,'');

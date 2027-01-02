@@ -2,12 +2,13 @@ import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {chmod,lstat,mkdir,mkdtemp,readFile,realpath,rm,stat,writeFile} from 'node:fs/promises';
+import {chmod,lstat,mkdir,mkdtemp,readdir,readFile,realpath,rm,stat,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const REGISTRY='https://registry.npmjs.org/';
 export function selectedPackages(composition){
+ if(composition==='sales-desk-approvals')return ['@mantajs/approvals',...selectedPackages('sales-desk')];
  if(composition==='sales-desk')return ['@mantajs/core','@mantajs/dashboard','@mantajs/sales-proposals'];
  requireValue(composition==='core','Invalid composition');
  return ['@mantajs/core','@mantajs/dashboard'];
@@ -20,6 +21,7 @@ export function validateVersion(version){
 export function supportsSalesDesk(version){
  return /^1\.1\.0-beta\./.test(version)&&Number(version.split('.').at(-1))>=5;
 }
+function hasApprovals(version){return supportsSalesDesk(version)&&Number(version.split(".").at(-1))>=8;}
 function consumerMatrix(version){
  validateVersion(version);
  const core=[
@@ -29,10 +31,12 @@ function consumerMatrix(version){
   {node:'24.14.1',starter:'forge',composition:'core',mode:'b2b'}
  ];
  const desk=supportsSalesDesk(version)?core.map(row=>({...row,composition:'sales-desk'})):[];
- return {include:[...core,...desk]};
+ const defaults=hasApprovals(version)?core.map(row=>({...row,composition:'sales-desk-approvals'})):[];
+ return {include:[...core,...desk,...defaults]};
 }
 function validateComposition(composition,version){
  selectedPackages(composition);
+ if(composition==='sales-desk-approvals')requireValue(hasApprovals(version),'Approvals requires beta 8 or later');
  if(composition==='sales-desk')requireValue(supportsSalesDesk(version),'Sales Desk requires beta 5 or later');
 }
 export function configuration(env=process.env){
@@ -51,7 +55,7 @@ export function configuration(env=process.env){
 }
 export function creatorArguments(config){
  selectedPackages(config.composition);
- return ['commerce','--yes',...(config.composition==='sales-desk'?['--composition',config.composition]:[]),'--database','external','--starter',config.starter,'--mode',config.mode,'--no-start','--no-browser'];
+ return ['commerce','--yes',...(config.composition==='sales-desk'||(config.composition==='core'&&hasApprovals(config.version))?['--composition',config.composition]:[]),'--database','external','--starter',config.starter,'--mode',config.mode,'--no-start','--no-browser'];
 }
 export function productionAuditSummary(raw){
  const value=JSON.parse(raw),counts=value?.metadata?.vulnerabilities;
@@ -290,8 +294,18 @@ export async function main(env=process.env){
   // npm installation is isolated from this checkout; its bundled template is the
   // public artifact under test, never a backend/template from the repository.
   await writeFile(path.join(proxy,'npm'),`#!${process.execPath}\nimport {npmProxy} from ${JSON.stringify(import.meta.url)};try{process.exitCode=await npmProxy();}catch{console.error('Fresh registry pre-install check failed');process.exitCode=1;}\n`,{mode:0o700});
-  Object.assign(childEnv,{PATH:proxy+path.delimiter+env.PATH,DATABASE_URL:config.databaseUrl,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_PREINSTALL_RECEIPT:receipt,QA_TEMPLATE_LOCK:path.join(cli,'templates',config.starter==='forge'?'application-forge':'application','locks',config.starter+(config.composition==='sales-desk'?'-sales-desk':'')+'.json')});
-  await run('default registry CLI install and initial setup',[path.join(cli,'bin/create-manta-app.mjs'),...creatorArguments(config)],root);
+  Object.assign(childEnv,{PATH:proxy+path.delimiter+env.PATH,DATABASE_URL:config.databaseUrl,QA_REAL_NPM_CLI:npm,QA_PROJECT:project,QA_PREINSTALL_RECEIPT:receipt,QA_TEMPLATE_LOCK:path.join(cli,'templates',config.starter==='forge'?'application-forge':'application','locks',config.starter+(config.composition==='core'?'':'-'+config.composition)+'.json')});
+  try{await run('default registry CLI install and initial setup',[path.join(cli,'bin/create-manta-app.mjs'),...creatorArguments(config)],root);}catch(error){
+   console.error(existsSync(receipt)?'Registry install complete, setup failed':'Registry install incomplete');
+   const dir=path.join(project,'.starter','cli-logs');
+   if(existsSync(dir))for(const file of await readdir(dir)){
+    const raw=await readFile(path.join(dir,file),'utf8');
+    for(const pattern of ['ECONNREFUSED','EUSAGE','ENOSPC','ERR_MODULE_NOT_FOUND','Cannot find module','not found','migration','seed','duplicate key','Redis','Stripe','password authentication failed','does not exist','No such file','Invalid','not registered','TypeError','ValidationError','not supported','already exists','must be','required','timeout','failed to load','permission denied','not allowed','syntax error']){
+     if(raw.toLowerCase().includes(pattern.toLowerCase()))console.error('Stage diagnostic marker',pattern);
+    }
+   }
+   throw error;
+  }
   requireValue(existsSync(receipt),'The creator did not perform the observed fresh npm install');
   const observed=JSON.parse(await readFile(receipt,'utf8'));
   const checkLock=async()=>{
